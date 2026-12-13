@@ -4,6 +4,7 @@ import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 
 import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
+import android.content.Context;
 import android.content.Intent;
 import android.database.Cursor;
 import android.graphics.Bitmap;
@@ -35,6 +36,10 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
@@ -45,6 +50,10 @@ import androidx.exifinterface.media.ExifInterface;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputLayout;
+
+import androidx.core.widget.NestedScrollView;
+
 import android.widget.HorizontalScrollView;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 
@@ -293,28 +302,31 @@ public class ImageEditActivity extends BaseActivity {
     }
 
     private void showCustomAspectDialog() {
-        LinearLayout root = new LinearLayout(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        Context dialogContext = builder.getContext();
+        LinearLayout root = new LinearLayout(dialogContext);
         root.setOrientation(LinearLayout.HORIZONTAL);
         root.setGravity(Gravity.CENTER_VERTICAL);
         int pad = dp(16);
         root.setPadding(pad, pad / 2, pad, 0);
-        EditText wInput = new EditText(this);
-        wInput.setHint("W");
+        TextInputLayout wField = MpFields.outlinedText(dialogContext, "W", null, false);
+        EditText wInput = wField.getEditText();
         wInput.setText("3");
         wInput.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        wInput.setSingleLine(true);
-        root.addView(wInput, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView colon = new TextView(this);
+        AppFont.applyTo(wInput);
+        root.addView(wField, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView colon = new TextView(dialogContext);
         colon.setText(" : ");
         colon.setTextSize(16);
+        AppFont.applyTo(colon);
         root.addView(colon);
-        EditText hInput = new EditText(this);
-        hInput.setHint("H");
+        TextInputLayout hField = MpFields.outlinedText(dialogContext, "H", null, false);
+        EditText hInput = hField.getEditText();
         hInput.setText("2");
         hInput.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        hInput.setSingleLine(true);
-        root.addView(hInput, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        new MaterialAlertDialogBuilder(this)
+        AppFont.applyTo(hInput);
+        root.addView(hField, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        AlertDialog aspectDialog = DialogUtil.showHorizontal(builder
                 .setTitle(getString(R.string.img_aspect))
                 .setView(root)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -333,7 +345,8 @@ public class ImageEditActivity extends BaseActivity {
                     } catch (NumberFormatException e) {
                         showError(getString(R.string.img_enter_numbers));
                     }
-                }).show();
+                }));
+        applyChrome(aspectDialog);
     }
 
     private ResponsiveButtonBar buildOpsRow() {
@@ -399,47 +412,50 @@ public class ImageEditActivity extends BaseActivity {
         final int baseCropH = cropH;
         final float ratio = initialH > 0 ? initialW / (float) initialH : 1f;
 
-        LinearLayout root = new LinearLayout(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        Context dialogContext = builder.getContext();
+        LinearLayout root = new LinearLayout(dialogContext);
         root.setOrientation(LinearLayout.VERTICAL);
         int pad = dp(16);
         root.setPadding(pad, pad, pad, pad);
 
-        LinearLayout inputRow = new LinearLayout(this);
+        LinearLayout inputRow = new LinearLayout(dialogContext);
         inputRow.setOrientation(LinearLayout.HORIZONTAL);
         inputRow.setGravity(Gravity.CENTER_VERTICAL);
 
-        EditText widthView = new EditText(this);
+        TextInputLayout widthField = MpFields.outlinedText(dialogContext,
+                getString(R.string.width), null, false);
+        EditText widthView = widthField.getEditText();
         widthView.setInputType(InputType.TYPE_CLASS_NUMBER);
-        widthView.setHint(getString(R.string.width));
         widthView.setText(String.valueOf(initialW));
-        widthView.setSingleLine(true);
-        inputRow.addView(widthView, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        AppFont.applyTo(widthView);
+        inputRow.addView(widthField, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        TextView colon = new TextView(this);
+        TextView colon = new TextView(dialogContext);
         colon.setText(" : ");
         colon.setTextSize(16);
         colon.setTypeface(colon.getTypeface(), Typeface.BOLD);
         colon.setPadding(dp(8), 0, dp(8), 0);
+        AppFont.applyTo(colon);
         inputRow.addView(colon);
 
-        EditText heightView = new EditText(this);
+        TextInputLayout heightField = MpFields.outlinedText(dialogContext,
+                getString(R.string.height), null, false);
+        EditText heightView = heightField.getEditText();
         heightView.setInputType(InputType.TYPE_CLASS_NUMBER);
-        heightView.setHint(getString(R.string.height));
         heightView.setText(String.valueOf(initialH));
-        heightView.setSingleLine(true);
-        inputRow.addView(heightView, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        AppFont.applyTo(heightView);
+        inputRow.addView(heightField, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         root.addView(inputRow);
 
-        CheckBox keepAspect = new CheckBox(this);
-        keepAspect.setText(getString(R.string.keep_aspect_ratio));
-        keepAspect.setChecked(true);
+        CheckBox keepAspect = MpFields.checkBox(dialogContext,
+                getString(R.string.keep_aspect_ratio), true, null);
         keepAspect.setPadding(dp(8), dp(8), dp(8), dp(8));
         root.addView(keepAspect);
 
-        CheckBox stretchImage = new CheckBox(this);
-        stretchImage.setText(getString(R.string.stretch_image));
-        stretchImage.setChecked(false);
+        CheckBox stretchImage = MpFields.checkBox(dialogContext,
+                getString(R.string.stretch_image), false, null);
         stretchImage.setPadding(dp(8), dp(8), dp(8), dp(8));
         root.addView(stretchImage);
 
@@ -500,13 +516,12 @@ public class ImageEditActivity extends BaseActivity {
             }
         });
 
-        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
-                .setTitle(getString(R.string.resize_and_save))
+        builder.setTitle(getString(R.string.resize_and_save))
                 .setView(root)
                 .setPositiveButton(android.R.string.ok, null)
                 .setNegativeButton(android.R.string.cancel, null)
-                .setNeutralButton(getString(R.string.preview), null)
-                .create();
+                .setNeutralButton(getString(R.string.preview), null);
+        AlertDialog dialog = builder.create();
 
         dialog.setOnShowListener(d -> {
             dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
@@ -536,8 +551,9 @@ public class ImageEditActivity extends BaseActivity {
                 applyResizeAndCrop(targetW, targetH, cropX, cropY, baseCropW, baseCropH);
             });
         });
-
+        DialogUtil.keepButtonsHorizontal(dialog);
         dialog.show();
+        applyChrome(dialog);
     }
 
     private void showResizePreview(int targetW, int targetH, int cropX, int cropY, int cropW, int cropH) {
@@ -575,18 +591,20 @@ public class ImageEditActivity extends BaseActivity {
 
                 AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> {
                     pm.dismiss();
-                    ImageView iv = new ImageView(this);
+                    MaterialAlertDialogBuilder previewBuilder = BaseDialog.builder(this);
+                    Context previewContext = previewBuilder.getContext();
+                    ImageView iv = new ImageView(previewContext);
                     iv.setAdjustViewBounds(true);
                     iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
                     iv.setImageBitmap(previewBitmap);
                     int p = dp(16);
                     iv.setPadding(p, p, p, p);
 
-                    new MaterialAlertDialogBuilder(this)
+                    AlertDialog previewDialog = DialogUtil.showHorizontal(previewBuilder
                             .setTitle(getString(R.string.preview) + " (" + targetW + " × " + targetH + ")")
                             .setView(iv)
-                            .setPositiveButton(android.R.string.ok, null)
-                            .show();
+                            .setPositiveButton(android.R.string.ok, null));
+                    applyChrome(previewDialog);
                 });
             } catch (Throwable e) {
                 pm.dismiss();
@@ -677,11 +695,11 @@ public class ImageEditActivity extends BaseActivity {
     private void showImageMoreMenu() {
         View anchor = toolbar != null ? toolbar.findViewById(R.id.action_more) : null;
         if (anchor == null) anchor = toolbar;
-        PopupMenu popup = new PopupMenu(this, anchor);
-        popup.getMenu().add(0, 1, 0, R.string.save);
-        popup.getMenu().add(0, 2, 1, R.string.minimize);
-        popup.getMenu().add(0, 3, 2, R.string.exit);
-        popup.setOnMenuItemClickListener(item -> {
+        PopupMenus.show(anchor, menu -> {
+            menu.add(0, 1, 0, R.string.save);
+            menu.add(0, 2, 1, R.string.minimize);
+            menu.add(0, 3, 2, R.string.exit);
+        }, item -> {
             switch (item.getItemId()) {
                 case 1 -> saveAndFinish();
                 case 2 -> MinimizedEditors.minimize(this, getMinimizeTitle());
@@ -689,7 +707,6 @@ public class ImageEditActivity extends BaseActivity {
             }
             return true;
         });
-        popup.show();
     }
 
     private static final class ParkedImageState implements MinimizedEditors.ParkedState {
@@ -1081,44 +1098,39 @@ public class ImageEditActivity extends BaseActivity {
         String[] tags = {
                 ExifInterface.TAG_IMAGE_DESCRIPTION, ExifInterface.TAG_ARTIST,
                 ExifInterface.TAG_COPYRIGHT, ExifInterface.TAG_SOFTWARE};
-        LinearLayout root = new LinearLayout(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        Context dialogContext = builder.getContext();
+        LinearLayout root = new LinearLayout(dialogContext);
         root.setOrientation(LinearLayout.VERTICAL);
         int pad = dp(16);
         root.setPadding(pad, pad / 2, pad, 0);
-        ScrollView scroll = new ScrollView(this);
-        LinearLayout fields = new LinearLayout(this);
+        LinearLayout fields = new LinearLayout(dialogContext);
         fields.setOrientation(LinearLayout.VERTICAL);
-        scroll.addView(fields, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        root.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(360)));
+        root.addView(boundedScroll(dialogContext, fields));
         List<EditText> inputs = new ArrayList<>();
 
-        EditText dateTakenInput = new EditText(this);
-        EditText mtimeInput = new EditText(this);
+        TextInputLayout dateTakenField = MpFields.outlinedText(dialogContext, null, null, false);
+        EditText dateTakenInput = dateTakenField.getEditText();
+        TextInputLayout mtimeField = MpFields.outlinedText(dialogContext, null, null, false);
+        EditText mtimeInput = mtimeField.getEditText();
         SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US);
 
         try {
             ExifInterface exif = new ExifInterface(workingFile.getAbsolutePath());
             for (String tag : tags) {
-                TextView label = new TextView(this);
-                label.setTextSize(13);
-                label.setText(tag);
-                fields.addView(label);
-                EditText input = new EditText(this);
+                TextInputLayout field = MpFields.outlinedText(dialogContext, tag, null, false);
+                EditText input = field.getEditText();
                 String val = exif.getAttribute(tag);
                 input.setText(val == null ? "" : val);
-                input.setSingleLine(true);
-                fields.addView(input);
+                AppFont.applyTo(input);
+                fields.addView(field);
                 inputs.add(input);
             }
 
             // 1. Date taken
-            TextView dateTakenLabel = new TextView(this);
-            dateTakenLabel.setTextSize(13);
-            dateTakenLabel.setText(getString(R.string.date_taken));
-            dateTakenLabel.setPadding(0, dp(8), 0, 0);
-            fields.addView(dateTakenLabel);
+            dateTakenField.setHint(getString(R.string.date_taken));
 
-            LinearLayout dateTakenRow = new LinearLayout(this);
+            LinearLayout dateTakenRow = new LinearLayout(dialogContext);
             dateTakenRow.setOrientation(LinearLayout.HORIZONTAL);
             dateTakenRow.setGravity(Gravity.CENTER_VERTICAL);
 
@@ -1129,25 +1141,24 @@ public class ImageEditActivity extends BaseActivity {
             } else {
                 dateTakenInput.setText(origDate != null ? origDate : "");
             }
-            dateTakenInput.setSingleLine(true);
-            dateTakenRow.addView(dateTakenInput, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
+            AppFont.applyTo(dateTakenInput);
+            dateTakenRow.addView(dateTakenField, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
 
-            ImageView dateTakenPickerBtn = new ImageView(this);
+            ImageView dateTakenPickerBtn = new ImageView(dialogContext);
             dateTakenPickerBtn.setImageResource(R.drawable.ic_calendar_today_24);
+            dateTakenPickerBtn.setContentDescription(getString(R.string.date_taken));
             int iconPad = dp(8);
             dateTakenPickerBtn.setPadding(iconPad, iconPad, iconPad, iconPad);
+            dateTakenPickerBtn.setMinimumWidth(dp(48));
+            dateTakenPickerBtn.setMinimumHeight(dp(48));
             dateTakenPickerBtn.setOnClickListener(v -> showDateTimePicker(dateTakenInput, sdf));
             dateTakenRow.addView(dateTakenPickerBtn);
             fields.addView(dateTakenRow);
 
             // 2. Last modified time
-            TextView mtimeLabel = new TextView(this);
-            mtimeLabel.setTextSize(13);
-            mtimeLabel.setText(getString(R.string.sort_by_modified_time));
-            mtimeLabel.setPadding(0, dp(8), 0, 0);
-            fields.addView(mtimeLabel);
+            mtimeField.setHint(getString(R.string.sort_by_modified_time));
 
-            LinearLayout mtimeRow = new LinearLayout(this);
+            LinearLayout mtimeRow = new LinearLayout(dialogContext);
             mtimeRow.setOrientation(LinearLayout.HORIZONTAL);
             mtimeRow.setGravity(Gravity.CENTER_VERTICAL);
 
@@ -1167,12 +1178,15 @@ public class ImageEditActivity extends BaseActivity {
             if (curMtime <= 0) curMtime = workingFile.lastModified();
             if (curMtime <= 0) curMtime = System.currentTimeMillis();
             mtimeInput.setText(sdf.format(new Date(curMtime)));
-            mtimeInput.setSingleLine(true);
-            mtimeRow.addView(mtimeInput, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
+            AppFont.applyTo(mtimeInput);
+            mtimeRow.addView(mtimeField, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
 
-            ImageView mtimePickerBtn = new ImageView(this);
+            ImageView mtimePickerBtn = new ImageView(dialogContext);
             mtimePickerBtn.setImageResource(R.drawable.ic_calendar_today_24);
+            mtimePickerBtn.setContentDescription(getString(R.string.sort_by_modified_time));
             mtimePickerBtn.setPadding(iconPad, iconPad, iconPad, iconPad);
+            mtimePickerBtn.setMinimumWidth(dp(48));
+            mtimePickerBtn.setMinimumHeight(dp(48));
             mtimePickerBtn.setOnClickListener(v -> showDateTimePicker(mtimeInput, sdf));
             mtimeRow.addView(mtimePickerBtn);
             fields.addView(mtimeRow);
@@ -1182,7 +1196,7 @@ public class ImageEditActivity extends BaseActivity {
             return;
         }
 
-        new MaterialAlertDialogBuilder(this)
+        AlertDialog exifDialog = DialogUtil.showHorizontal(builder
                 .setTitle(getString(R.string.img_exif))
                 .setView(root)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -1246,7 +1260,8 @@ public class ImageEditActivity extends BaseActivity {
                             AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> showError(e.getMessage() != null ? e.getMessage() : e.toString()));
                         }
                     });
-                }).show();
+                }));
+        applyChrome(exifDialog);
     }
 
     private void showDateTimePicker(EditText targetInput, SimpleDateFormat sdf) {
@@ -1298,7 +1313,7 @@ public class ImageEditActivity extends BaseActivity {
             showError(getString(R.string.img_only_jpeg));
             return;
         }
-        new MaterialAlertDialogBuilder(this)
+        AlertDialog stripDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(getString(R.string.img_strip_meta))
                 .setMessage(getString(R.string.img_strip_msg))
                 .setNegativeButton(android.R.string.cancel, null)
@@ -1320,7 +1335,8 @@ public class ImageEditActivity extends BaseActivity {
                             AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> showError(e.getMessage() != null ? e.getMessage() : e.toString()));
                         }
                     });
-                }).show();
+                }));
+        applyChrome(stripDialog);
     }
 
     private boolean allowLossyCrop;
@@ -1338,7 +1354,7 @@ public class ImageEditActivity extends BaseActivity {
             return;
         }
         if (hasCrop() && isJpeg && !allowLossyCrop && !PrivilegeManager.Native.loadJpegtranJni(this)) {
-            DialogUtil.showHorizontal(new MaterialAlertDialogBuilder(this)
+            AlertDialog cropDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                     .setTitle(getString(R.string.img_crop_quality))
                     .setMessage(getString(R.string.img_crop_msg))
                     .setNegativeButton(android.R.string.cancel, null)
@@ -1356,6 +1372,7 @@ public class ImageEditActivity extends BaseActivity {
                                     showError(message);
                                 }
                             })));
+            applyChrome(cropDialog);
             return;
         }
         doSave();
@@ -1534,7 +1551,7 @@ public class ImageEditActivity extends BaseActivity {
             finish();
             return;
         }
-        DialogUtil.showHorizontal(new MaterialAlertDialogBuilder(this)
+        AlertDialog exitDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(getString(R.string.unsaved_changes))
                 .setMessage(getString(R.string.save_before_exit))
                 .setPositiveButton(getString(R.string.save), (d, w) -> saveAndFinish())
@@ -1543,6 +1560,7 @@ public class ImageEditActivity extends BaseActivity {
                     finish();
                 })
                 .setNeutralButton(android.R.string.cancel, null));
+        applyChrome(exitDialog);
     }
 
     @Override
@@ -1584,7 +1602,58 @@ public class ImageEditActivity extends BaseActivity {
     }
 
     private void showError(String message) {
-        Extensions.showMessage(this, message);
+        if (message != null) MpFeedback.show(this, message, null);
+    }
+
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
+    }
+
+    /**
+     * Bounded-scroll precedent (48dp minimum viewport, 55% cap): AppCompat
+     * replaces custom-view LayoutParams during attachment, so measurement
+     * is bounded instead, respecting the space left by the title/actions.
+     */
+    private NestedScrollView boundedScroll(Context context, View body) {
+        NestedScrollView scroll = new NestedScrollView(context) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                int cap55 = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
+                int maxHeight = cap55;
+                if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
+                    int available = MeasureSpec.getSize(heightMeasureSpec);
+                    View buttons = getRootView().findViewById(androidx.appcompat.R.id.buttonPanel);
+                    if (buttons != null && buttons.getVisibility() != View.GONE) {
+                        available -= Math.max(0, buttons.getMeasuredHeight() - minimumHeight(buttons));
+                    }
+                    maxHeight = Math.min(maxHeight, Math.max(0, available));
+                }
+                int minViewport = Math.min(dp(48), Math.max(1, cap55));
+                maxHeight = Math.max(maxHeight, minViewport);
+                super.onMeasure(widthMeasureSpec,
+                        MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
+            }
+        };
+        scroll.setFillViewport(false);
+        scroll.addView(body, new NestedScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return scroll;
+    }
+
+    // Match AlertDialogLayout's minimum-height lookup through a one-child panel.
+    private static int minimumHeight(View view) {
+        if (view.getMinimumHeight() > 0) return view.getMinimumHeight();
+        if (view instanceof ViewGroup group && group.getChildCount() == 1) {
+            return minimumHeight(group.getChildAt(0));
+        }
+        return 0;
     }
 
     private int dp(int value) {
