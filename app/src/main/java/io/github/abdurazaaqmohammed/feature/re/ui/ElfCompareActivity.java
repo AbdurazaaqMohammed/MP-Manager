@@ -42,6 +42,7 @@ import io.github.abdurazaaqmohammed.feature.re.disasm.NativeAnalyzer;
 import io.github.abdurazaaqmohammed.feature.re.elf.ElfAnalysis;
 import io.github.abdurazaaqmohammed.feature.re.elf.FileFacts;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
@@ -113,6 +114,7 @@ public class ElfCompareActivity extends BaseActivity {
         toolbar = new Toolbar(this);
         toolbar.setTitle(R.string.elf_compare_title);
         toolbar.setNavigationIcon(R.drawable.ic_back);
+        toolbar.setNavigationContentDescription(androidx.appcompat.R.string.abc_action_bar_up_description);
         toolbar.setNavigationOnClickListener(v -> finish());
         setSupportActionBar(toolbar);
         root.addView(toolbar, new LinearLayout.LayoutParams(
@@ -123,6 +125,8 @@ public class ElfCompareActivity extends BaseActivity {
         head.setPadding(dp(16), dp(8), dp(16), dp(4));
         status = new TextView(this);
         status.setTextSize(12);
+        // Programmatic views aren't reached by the inflater factory.
+        AppFont.applyTo(status);
         status.setTextColor(MaterialColors.getColor(status, android.R.attr.textColorSecondary,
                 0xFF9E9E9E));
         head.addView(status);
