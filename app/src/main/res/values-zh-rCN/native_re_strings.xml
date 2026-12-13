@@ -93,4 +93,13 @@ B：%2$s</string>
     <string name="native_re_summary">%1$d 个函数 · %2$d 条指令 · %3$d 个交叉引用</string>
     <string name="native_re_tab_failed">无法准备此标签页</string>
     <string name="native_re_title">Native 逆向工程</string>
+    <string-array name="native_re_tabs">
+        <item>概览</item>
+        <item>ELF</item>
+        <item>函数</item>
+        <item>符号</item>
+        <item>导入表</item>
+        <item>导出表</item>
+        <item>字符串</item>
+    </string-array>
 </resources>
