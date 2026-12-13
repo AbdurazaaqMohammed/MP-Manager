@@ -84,7 +84,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
-import io.github.abdurazaaqmohammed.ui.main.ChecksumDialogs;
+import io.github.abdurazaaqmohammed.ui.editor.ChecksumDialogs;
 import io.github.abdurazaaqmohammed.util.hash.HashUtil;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;

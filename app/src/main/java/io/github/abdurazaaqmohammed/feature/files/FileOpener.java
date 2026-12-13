@@ -128,7 +128,7 @@ import javax.xml.transform.stream.StreamResult;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.main.ApkToolsHandler;
-import io.github.abdurazaaqmohammed.ui.main.ChecksumDialogs;
+import io.github.abdurazaaqmohammed.ui.editor.ChecksumDialogs;
 import io.github.abdurazaaqmohammed.ui.main.FileOperationsHelper;
 import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;

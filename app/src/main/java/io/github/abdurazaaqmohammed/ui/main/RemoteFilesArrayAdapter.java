@@ -22,7 +22,7 @@ import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.main.ApkManifestEditor;
 import io.github.abdurazaaqmohammed.ui.main.ApkToolsHandler;
-import io.github.abdurazaaqmohammed.ui.main.ChecksumDialogs;
+import io.github.abdurazaaqmohammed.ui.editor.ChecksumDialogs;
 import io.github.abdurazaaqmohammed.ui.main.FileIconLoader;
 import io.github.abdurazaaqmohammed.ui.main.FileMenuOrder;
 import io.github.abdurazaaqmohammed.ui.main.FileRowStyle;

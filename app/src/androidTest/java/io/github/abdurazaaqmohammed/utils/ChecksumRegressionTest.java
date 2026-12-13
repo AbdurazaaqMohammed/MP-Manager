@@ -19,7 +19,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
-import io.github.abdurazaaqmohammed.ui.main.ChecksumDialogs;
+import io.github.abdurazaaqmohammed.ui.editor.ChecksumDialogs;
 import io.github.abdurazaaqmohammed.util.hash.HashUtil;
 
 /**

@@ -165,7 +165,7 @@ public class NavigationRegressionTest {
         try {
             try (java.io.FileOutputStream out = new java.io.FileOutputStream(first)) { out.write(1); }
             try (java.io.FileOutputStream out = new java.io.FileOutputStream(second)) { out.write(2); }
-            instrumentation.runOnMainSync(() -> new io.github.abdurazaaqmohammed.ui.main.ChecksumDialogs(
+            instrumentation.runOnMainSync(() -> new io.github.abdurazaaqmohammed.ui.editor.ChecksumDialogs(
                     main, main.dialogUtil).showChecksumsDialog(java.util.Arrays.asList(first, second)));
             clickDialogText(R.string.checksum_generate_sfv);
             long deadline = System.currentTimeMillis() + 15000;
@@ -183,7 +183,7 @@ public class NavigationRegressionTest {
                 }
             }
             try (java.io.FileOutputStream out = new java.io.FileOutputStream(second)) { out.write(3); }
-            instrumentation.runOnMainSync(() -> new io.github.abdurazaaqmohammed.ui.main.ChecksumDialogs(
+            instrumentation.runOnMainSync(() -> new io.github.abdurazaaqmohammed.ui.editor.ChecksumDialogs(
                     main, main.dialogUtil).showHashVerifyDialog(md5));
             java.util.concurrent.atomic.AtomicReference<Boolean> reported = new java.util.concurrent.atomic.AtomicReference<>(false);
             deadline = System.currentTimeMillis() + 15000;
