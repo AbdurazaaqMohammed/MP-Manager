@@ -214,19 +214,21 @@ public class StringPoolChunk extends Chunk<StringPoolChunk.H> {
         @SuppressLint("DiscouragedApi")
         public void genId() {
             if (namespace == null) return;
-            String pkg="http://schemas.android.com/apk/res-auto".equals(namespace)?getContext().getPackageName():
+            boolean host = StringPoolChunk.this.hasContext();
+            String pkg="http://schemas.android.com/apk/res-auto".equals(namespace)?(host?getContext().getPackageName():null):
                     namespace.startsWith("http://schemas.android.com/apk/res/")?namespace.substring("http://schemas.android.com/apk/res/".length()):null;
             int resolved = -1;
-            boolean host = StringPoolChunk.this.hasContext();
             if (host && "android".equals(pkg)) {
                 resolved = getContext().getResources().getIdentifier(string,"attr","android");
             }
-            if (resolved <= 0) {
+            if (resolved <= 0 && pkg != null) {
                 // The manifest being edited need not belong to this process, so
                 // the resource table of the opened APK is the authoritative
-                // name to id source for its own attributes.
+                // name to id source for its own attributes. Only res/*
+                // namespaces have a package to look up; custom namespaces
+                // must not inherit an id by bare name match.
                 resolved = attributeIds.find(string);
-                if (resolved <= 0 && host && pkg != null) {
+                if (resolved <= 0 && host) {
                     resolved = getContext().getResources().getIdentifier(string,"attr",pkg);
                 }
             }
