@@ -38,11 +38,11 @@
 
         <ImageButton
             android:id="@+id/fileMenuEditButton"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/edit"
-            android:padding="6dp"
+            android:padding="12dp"
             android:src="@drawable/edit_24px"
             app:tint="?attr/colorOnSurface" />
     </LinearLayout>
