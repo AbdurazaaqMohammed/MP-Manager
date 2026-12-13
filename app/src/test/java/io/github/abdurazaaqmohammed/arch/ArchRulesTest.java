@@ -54,7 +54,22 @@ public class ArchRulesTest {
             // feature.system back — resolved when dumper joins feature/system.
             "io/github/abdurazaaqmohammed/feature/system/ToolLauncher.java",
             "io/github/abdurazaaqmohammed/feature/system/SystemImageEngine.java",
-            "io/github/abdurazaaqmohammed/feature/system/SystemImageMountManager.java"
+            "io/github/abdurazaaqmohammed/feature/system/SystemImageMountManager.java",
+            // Direct consumers of re internals that relocate with their batch —
+            // each entry dies when its family moves into re/ (Phase 7/8):
+            // bytecode-viewer family (Phase 8):
+            "io/github/abdurazaaqmohammed/ui/viewer/ClassAccessEditActivity.java",
+            "io/github/abdurazaaqmohammed/ui/viewer/ClassMethodEditActivity.java",
+            "io/github/abdurazaaqmohammed/ui/viewer/BytecodeViewerActivity.java",
+            "io/github/abdurazaaqmohammed/ui/viewer/ClassFileViewerActivity.java",
+            "io/github/abdurazaaqmohammed/ui/viewer/ClassAnnotationEditActivity.java",
+            // compare family (Phase 8):
+            "io/github/abdurazaaqmohammed/ui/editor/CompareHexActivity.java",
+            "io/github/abdurazaaqmohammed/ui/editor/CompareAxmlActivity.java",
+            // arsc editor layer-2 (Phase 8):
+            "io/github/abdurazaaqmohammed/feature/apk/ArscEditorPlusActivity.java",
+            // dex-editor translation entry (Phase 7/8):
+            "modder/hub/dexeditor/activity/TranslationModeActivity.java"
     );
 
     /**
