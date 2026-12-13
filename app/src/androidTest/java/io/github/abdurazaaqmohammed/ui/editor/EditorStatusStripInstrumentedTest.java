@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.editor;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -22,6 +23,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
 import android.widget.ListView;
+import android.widget.RadioButton;
 import android.widget.TextView;
 
 import androidx.preference.PreferenceManager;
@@ -596,6 +598,200 @@ public class EditorStatusStripInstrumentedTest {
             awaitEditable(fragment, true);
         } finally {
             instrumentation.runOnMainSync(() -> AppFont.invalidate());
+            if (fontFile.exists()) fontFile.delete();
+        }
+    }
+
+    /**
+     * Syntax-picker trio (Wave E): the chooser host, its stacked
+     * export-format dialog and its stacked delete-confirm dialog all go
+     * through BaseDialog + DialogUtil.showHorizontal with shared chrome,
+     * while the retained-host contract is preserved (hostDialog[0] only
+     * dismissed on row selection / Close, nested dialogs open OVER the
+     * undismissed host, dismiss clears pendingSyntaxImportRefresh).
+     * Row action buttons and the header import button meet 48dp, and
+     * title/import-label/radio carry the seeded app font.
+     */
+    @Test
+    @SdkSuppress(minSdkVersion = 29)
+    public void syntaxDialogExportDeleteAndFonts() throws Exception {
+        // Seed the bundled app font like the read-only test above: copy
+        // fonts/mono.ttf into the cache dir, point AppFont.PREF_KEY at it
+        // (the setUp snapshot predates this, so tearDown's restore covers
+        // the default-prefs entry) and invalidate the cached typeface.
+        File fontFile = File.createTempFile("status-strip-syntax-font-", ".ttf",
+                context.getCacheDir());
+        try (InputStream input = context.getAssets().open("fonts/mono.ttf");
+             FileOutputStream output = new FileOutputStream(fontFile)) {
+            byte[] buffer = new byte[8192];
+            int read;
+            while ((read = input.read(buffer)) != -1) output.write(buffer, 0, read);
+        }
+        assertTrue("App font preference saved", prefs.edit()
+                .putString(AppFont.PREF_KEY, fontFile.getAbsolutePath()).commit());
+        instrumentation.runOnMainSync(() -> AppFont.invalidate());
+        // Built-in hide state does NOT live in the default prefs covered by
+        // the class snapshot: CustomSyntaxManager stores it in its own
+        // "custom_syntax_prefs" file, so snapshot/restore it here.
+        SharedPreferences syntaxPrefs = context.getSharedPreferences(
+                "custom_syntax_prefs", Context.MODE_PRIVATE);
+        Map<String, ?> syntaxPrefsBefore = new HashMap<>(syntaxPrefs.getAll());
+        try {
+            pollEditorReady(20_000);
+            UnifiedEditorFragment fragment = editorFragmentSnapshot();
+            assertNotNull("Unified editor fragment present", fragment);
+
+            String chooseSyntax = context.getString(R.string.choose_syntax);
+            String exportDesc = context.getString(R.string.syntax_export);
+            String deleteDesc = context.getString(R.string.syntax_delete);
+            String importsText = context.getString(R.string.imports);
+            instrumentation.runOnMainSync(() -> fragment.showSyntaxDialog());
+            View host = pollDialogByText(chooseSyntax, 20_000);
+            assertNotNull("Syntax chooser dialog shown", host);
+
+            ListView syntaxList = awaitSyntaxList(host);
+            int initialCount = syntaxAdapterCountOnMain(syntaxList);
+            assertTrue("Syntax adapter count > 0 (was " + initialCount + ")",
+                    initialCount > 0);
+
+            final View initialHost = host;
+            instrumentation.runOnMainSync(() -> {
+                Typeface appFont = AppFont.typeface(activity);
+                assertNotNull("Seeded app font loaded", appFont);
+                TextView titleView = findText(initialHost, chooseSyntax);
+                assertNotNull("Syntax title present", titleView);
+                assertAppFont(titleView, "syntax title", appFont);
+                TextView importLabel = findText(initialHost, importsText);
+                assertNotNull("Syntax import label present", importLabel);
+                assertAppFont(importLabel, "syntax import label", appFont);
+            });
+            awaitSyntaxImportHeight(host, importsText);
+
+            View firstRow = awaitSyntaxRow(host, null, null, true);
+            instrumentation.runOnMainSync(() -> {
+                assertTrue("First syntax row is a group", firstRow instanceof ViewGroup);
+                ViewGroup group = (ViewGroup) firstRow;
+                assertTrue("First syntax row starts with a radio",
+                        group.getChildAt(0) instanceof RadioButton);
+                assertAppFont((RadioButton) group.getChildAt(0),
+                        "first syntax row radio", AppFont.typeface(activity));
+            });
+
+            // First visible/exportable row that is NOT the active row, so
+            // deleting it cannot switch the effective syntax.
+            View chosenRow = awaitSyntaxRow(host, exportDesc, null, false);
+            AtomicReference<String> entryLabelRef = new AtomicReference<>();
+            instrumentation.runOnMainSync(() -> {
+                assertTrue("Chosen syntax row is a group", chosenRow instanceof ViewGroup);
+                ViewGroup group = (ViewGroup) chosenRow;
+                assertTrue("Chosen syntax row has radio + two actions",
+                        group.getChildCount() >= 3);
+                assertTrue("Chosen syntax row starts with a radio",
+                        group.getChildAt(0) instanceof RadioButton);
+                RadioButton radio = (RadioButton) group.getChildAt(0);
+                assertTrue("Chosen syntax row is not the checked/active row",
+                        !radio.isChecked());
+                entryLabelRef.set(radio.getText().toString());
+                assertEquals("Chosen row export description", exportDesc,
+                        group.getChildAt(1).getContentDescription().toString());
+                assertEquals("Chosen row delete description", deleteDesc,
+                        group.getChildAt(2).getContentDescription().toString());
+                assertEquals("Chosen row export button visible", View.VISIBLE,
+                        group.getChildAt(1).getVisibility());
+                assertEquals("Chosen row delete button visible", View.VISIBLE,
+                        group.getChildAt(2).getVisibility());
+            });
+            String entryLabel = entryLabelRef.get();
+            assertNotNull("Captured syntax entry label", entryLabel);
+            assertFalse("Captured syntax entry label non-empty", entryLabel.isEmpty());
+            awaitSyntaxActionSizes(chosenRow);
+
+            // Export leg: format dialog stacks OVER the undismissed host.
+            clickSyntaxRowButton(chosenRow, 1);
+            String exportFormatTitle = context.getString(R.string.syntax_export_format_title);
+            View formatDialog = pollDialogByTitle(exportFormatTitle, 20_000);
+            assertNotNull("Export format dialog shown over syntax chooser", formatDialog);
+            instrumentation.runOnMainSync(() -> {
+                Typeface appFont = AppFont.typeface(activity);
+                TextView titleView =
+                        formatDialog.findViewById(androidx.appcompat.R.id.alertTitle);
+                assertNotNull("Export format title present", titleView);
+                assertEquals(exportFormatTitle, titleView.getText().toString());
+                assertAppFont(titleView, "export format title", appFont);
+                TextView negative = formatDialog.findViewById(android.R.id.button2);
+                assertNotNull("Export format Cancel button present", negative);
+                assertEquals(context.getString(R.string.cancel),
+                        negative.getText().toString());
+                assertAppFont(negative, "export format Cancel button", appFont);
+            });
+            clickButton(formatDialog, android.R.id.button2);
+            instrumentation.waitForIdleSync();
+            assertNull("Export format dialog dismissed via Cancel",
+                    pollDialogByTitle(exportFormatTitle, 0));
+            View hostAfterExport = pollDialogByText(chooseSyntax, 20_000);
+            assertNotNull("Syntax chooser still present after export Cancel",
+                    hostAfterExport);
+            host = hostAfterExport;
+
+            // Delete leg 1: confirm stacks over host; Cancel keeps count.
+            View deleteRow = awaitSyntaxRow(host, exportDesc, entryLabel, false);
+            clickSyntaxRowButton(deleteRow, 2);
+            String deleteTitle = context.getString(R.string.syntax_delete);
+            View confirm = pollDialogByTitle(deleteTitle, 20_000);
+            assertNotNull("Delete confirmation shown over syntax chooser", confirm);
+            instrumentation.runOnMainSync(() -> {
+                Typeface appFont = AppFont.typeface(activity);
+                TextView titleView =
+                        confirm.findViewById(androidx.appcompat.R.id.alertTitle);
+                assertNotNull("Delete confirmation title present", titleView);
+                assertEquals(deleteTitle, titleView.getText().toString());
+                assertAppFont(titleView, "delete confirmation title", appFont);
+                TextView message = confirm.findViewById(android.R.id.message);
+                assertNotNull("Delete confirmation message present", message);
+                assertTrue("Delete confirmation names the captured entry: "
+                                + message.getText(),
+                        message.getText().toString().contains(entryLabel));
+                assertAppFont(message, "delete confirmation message", appFont);
+            });
+            assertEquals(context.getString(R.string.cancel),
+                    buttonText(confirm, android.R.id.button2));
+            clickButton(confirm, android.R.id.button2);
+            instrumentation.waitForIdleSync();
+            assertNull("Delete confirmation dismissed via Cancel",
+                    pollDialogByTitle(deleteTitle, 0));
+            assertEquals("Syntax adapter count unchanged after delete Cancel",
+                    initialCount, syntaxAdapterCountOnMain(syntaxList));
+
+            // Delete leg 2: Positive deletes; host count drops by one.
+            View deleteRowAgain = awaitSyntaxRow(host, exportDesc, entryLabel, false);
+            clickSyntaxRowButton(deleteRowAgain, 2);
+            View confirmAgain = pollDialogByTitle(deleteTitle, 20_000);
+            assertNotNull("Delete confirmation re-shown", confirmAgain);
+            assertEquals(deleteTitle, buttonText(confirmAgain, android.R.id.button1));
+            clickButton(confirmAgain, android.R.id.button1);
+            instrumentation.waitForIdleSync();
+            assertNull("Delete confirmation dismissed via Delete",
+                    pollDialogByTitle(deleteTitle, 0));
+            awaitSyntaxAdapterCount(syntaxList, initialCount - 1);
+            View hostAfterDelete = pollDialogByText(chooseSyntax, 20_000);
+            assertNotNull("Syntax chooser still present after delete", hostAfterDelete);
+            host = hostAfterDelete;
+
+            // Close leg: retained host dismisses and clears the import
+            // refresh callback (setOnDismissListener contract).
+            assertEquals(context.getString(R.string.close),
+                    buttonText(host, android.R.id.button2));
+            clickButton(host, android.R.id.button2);
+            instrumentation.waitForIdleSync();
+            awaitDialogTextGone(chooseSyntax, 10_000);
+            assertNull("pendingSyntaxImportRefresh cleared on host dismiss",
+                    objectFieldOnMain(fragment, "pendingSyntaxImportRefresh"));
+        } finally {
+            instrumentation.runOnMainSync(() -> {
+                AppFont.invalidate();
+                restore(syntaxPrefs, syntaxPrefsBefore);
+            });
+            instrumentation.waitForIdleSync();
             if (fontFile.exists()) fontFile.delete();
         }
     }
@@ -1282,6 +1478,212 @@ public class EditorStatusStripInstrumentedTest {
         int style = actual.getStyle();
         assertEquals("App font applied to " + role,
                 Typeface.create(font, style), actual);
+    }
+
+    private ListView awaitSyntaxList(View host) throws InterruptedException {
+        AtomicReference<ListView> found = new AtomicReference<>();
+        long deadline = SystemClock.uptimeMillis() + 10_000;
+        while (SystemClock.uptimeMillis() < deadline) {
+            instrumentation.runOnMainSync(() -> {
+                ListView list = syntaxListIn(host);
+                if (list != null && list.getAdapter() != null
+                        && list.getAdapter().getCount() > 0) {
+                    found.set(list);
+                }
+            });
+            if (found.get() != null) return found.get();
+            Thread.sleep(200);
+        }
+        fail("Syntax chooser list with entries never appeared");
+        return null;
+    }
+
+    private static ListView syntaxListIn(View host) {
+        if (host == null) return null;
+        View byId = host.findViewById(android.R.id.list);
+        if (byId instanceof ListView list) return list;
+        return findByType(host, ListView.class);
+    }
+
+    private int syntaxAdapterCountOnMain(ListView list) {
+        AtomicReference<Integer> count = new AtomicReference<>(-1);
+        instrumentation.runOnMainSync(() -> {
+            if (list != null && list.getAdapter() != null) {
+                count.set(list.getAdapter().getCount());
+            }
+        });
+        return count.get();
+    }
+
+    private void awaitSyntaxAdapterCount(ListView list, int expected)
+            throws InterruptedException {
+        long deadline = SystemClock.uptimeMillis() + 10_000;
+        while (SystemClock.uptimeMillis() < deadline) {
+            if (syntaxAdapterCountOnMain(list) == expected) return;
+            Thread.sleep(200);
+        }
+        fail("Syntax adapter count never reached " + expected
+                + " (was " + syntaxAdapterCountOnMain(list) + ")");
+    }
+
+    private void awaitSyntaxImportHeight(View host, String importsText)
+            throws InterruptedException {
+        AtomicReference<Boolean> measured = new AtomicReference<>(false);
+        long deadline = SystemClock.uptimeMillis() + 10_000;
+        while (SystemClock.uptimeMillis() < deadline) {
+            instrumentation.runOnMainSync(() -> {
+                TextView label = findText(host, importsText);
+                View parent = label != null && label.getParent() instanceof View view
+                        ? view : null;
+                measured.set(parent != null && parent.getHeight() >= min48Px);
+            });
+            if (Boolean.TRUE.equals(measured.get())) return;
+            Thread.sleep(200);
+        }
+        fail("Syntax import button never reached 48dp height");
+    }
+
+    /**
+     * Polls for a syntax row. With {@code firstOnly} the first laid-out row
+     * wins; otherwise the first row with a visible export button whose radio
+     * is unchecked (and, when {@code entryLabel} is non-null, matching it).
+     * Custom entries are skipped so the delete leg only ever hides a
+     * built-in, which the in-test prefs restore fully undoes.
+     */
+    private View awaitSyntaxRow(View host, String exportDesc, String entryLabel,
+                                boolean firstOnly) throws InterruptedException {
+        AtomicReference<View> found = new AtomicReference<>();
+        long deadline = SystemClock.uptimeMillis() + 10_000;
+        while (SystemClock.uptimeMillis() < deadline) {
+            instrumentation.runOnMainSync(() ->
+                    found.set(findSyntaxRow(host, exportDesc, entryLabel, firstOnly)));
+            if (found.get() != null) return found.get();
+            Thread.sleep(200);
+        }
+        fail("Syntax row never appeared (firstOnly=" + firstOnly
+                + ", entryLabel=" + entryLabel + ")");
+        return null;
+    }
+
+    /** Must be called on the main thread. */
+    private static View findSyntaxRow(View host, String exportDesc, String entryLabel,
+                                      boolean firstOnly) {
+        ListView list = syntaxListIn(host);
+        if (list == null || list.getAdapter() == null) return null;
+        for (int i = 0; i < list.getChildCount(); i++) {
+            View row = list.getChildAt(i);
+            if (!(row instanceof ViewGroup group) || group.getChildCount() < 3) continue;
+            if (!(group.getChildAt(0) instanceof RadioButton radio)) continue;
+            if (firstOnly) return row;
+            View exportBtn = group.getChildAt(1);
+            View deleteBtn = group.getChildAt(2);
+            if (exportBtn.getVisibility() != View.VISIBLE
+                    || deleteBtn.getVisibility() != View.VISIBLE) continue;
+            if (exportDesc != null
+                    && !exportDesc.contentEquals(exportBtn.getContentDescription())) {
+                continue;
+            }
+            if (radio.isChecked()) continue;
+            if (entryLabel != null
+                    && !entryLabel.equals(radio.getText().toString())) continue;
+            int position = list.getFirstVisiblePosition() + i;
+            Object item = position >= 0 && position < list.getAdapter().getCount()
+                    ? list.getAdapter().getItem(position) : null;
+            if (item != null && syntaxEntryCustom(item)) continue;
+            return row;
+        }
+        return null;
+    }
+
+    private static boolean syntaxEntryCustom(Object item) {
+        for (Class<?> type = item.getClass(); type != null; type = type.getSuperclass()) {
+            try {
+                Field field = type.getDeclaredField("custom");
+                field.setAccessible(true);
+                return field.getBoolean(item);
+            } catch (NoSuchFieldException ignored) {
+                // walk up to the superclass
+            } catch (Exception e) {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    private void awaitSyntaxActionSizes(View row) throws InterruptedException {
+        AtomicReference<Boolean> measured = new AtomicReference<>(false);
+        long deadline = SystemClock.uptimeMillis() + 10_000;
+        while (SystemClock.uptimeMillis() < deadline) {
+            instrumentation.runOnMainSync(() -> {
+                boolean ok = false;
+                if (row instanceof ViewGroup group && group.getChildCount() >= 3) {
+                    View exportBtn = group.getChildAt(1);
+                    View deleteBtn = group.getChildAt(2);
+                    ok = exportBtn.getWidth() >= min48Px
+                            && exportBtn.getHeight() >= min48Px
+                            && deleteBtn.getWidth() >= min48Px
+                            && deleteBtn.getHeight() >= min48Px;
+                }
+                measured.set(ok);
+            });
+            if (Boolean.TRUE.equals(measured.get())) return;
+            Thread.sleep(200);
+        }
+        fail("Syntax row export/delete buttons never reached 48dp");
+    }
+
+    private void clickSyntaxRowButton(View row, int childIndex) {
+        instrumentation.runOnMainSync(() -> {
+            assertTrue("Syntax row is a group", row instanceof ViewGroup);
+            ViewGroup group = (ViewGroup) row;
+            assertTrue("Syntax row button present at index " + childIndex,
+                    group.getChildCount() > childIndex);
+            group.getChildAt(childIndex).performClick();
+        });
+        instrumentation.waitForIdleSync();
+    }
+
+    private View dialogRootByTextOnce(String text) {
+        for (View root : WindowInspector.getGlobalWindowViews()) {
+            if (ownerActivity(root) != activity) continue;
+            if (findText(root, text) != null) return root;
+        }
+        return null;
+    }
+
+    private void awaitDialogTextGone(String text, long timeoutMs)
+            throws InterruptedException {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (SystemClock.uptimeMillis() < deadline) {
+            if (dialogRootByTextOnce(text) == null) return;
+            Thread.sleep(200);
+        }
+        fail("Dialog containing '" + text + "' did not dismiss");
+    }
+
+    private Object objectFieldOnMain(Object target, String name) {
+        AtomicReference<Object> value = new AtomicReference<>();
+        instrumentation.runOnMainSync(() -> {
+            try {
+                for (Class<?> type = target.getClass(); type != null;
+                     type = type.getSuperclass()) {
+                    try {
+                        Field field = type.getDeclaredField(name);
+                        field.setAccessible(true);
+                        value.set(field.get(target));
+                        return;
+                    } catch (NoSuchFieldException ignored) {
+                        // walk up to the superclass
+                    }
+                }
+                fail("No field named " + name);
+            } catch (AssertionError e) {
+                throw e;
+            } catch (Exception e) {
+                throw new AssertionError(e);
+            }
+        });
+        return value.get();
     }
 
     private static void restore(SharedPreferences preferences, Map<String, ?> snapshot) {
