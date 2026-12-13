@@ -81,6 +81,8 @@ import androidx.appcompat.widget.SearchView;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.drawable.DrawableCompat;
+import androidx.appcompat.app.AlertDialog;
+import androidx.core.widget.NestedScrollView;
 import androidx.fragment.app.DialogFragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -105,7 +107,11 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import modder.hub.dexeditor.GraphDot.DrawFlowDiagram;
 import modder.hub.dexeditor.GraphDot.Method;
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import modder.hub.dexeditor.activity.AIOverViewActivity;
 import modder.hub.dexeditor.activity.DexEditorActivity;
 import modder.hub.dexeditor.smali.SharedSmaliUtils;
@@ -276,7 +282,7 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
                     }
                 } else {
                     Activity _context = getActivity();
-                    Extensions.showMessage(_context, "No strings found");
+                    MpFeedback.show(_context, "No strings found", null);
                 }
                 return true;
             }
@@ -485,8 +491,9 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
         SharedPreferences prefs = activity.getSharedPreferences("smali_nav_menu_prefs", Context.MODE_PRIVATE);
         Map<String, SwitchCompat> switchMap = new LinkedHashMap<>();
 
-        ScrollView scrollView = new ScrollView(activity);
-        LinearLayout root = new LinearLayout(activity);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        Context dialogContext = builder.getContext();
+        LinearLayout root = new LinearLayout(dialogContext);
         root.setOrientation(LinearLayout.VERTICAL);
         int pad = dpToPx(16);
         root.setPadding(pad, dpToPx(8), pad, dpToPx(16));
@@ -521,11 +528,12 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
         addNavSwitchRow(root, switchMap, "nav_method_smali_to_java", getString(R.string.smali_to_java), prefs.getBoolean("nav_method_smali_to_java", true));
         addNavSwitchRow(root, switchMap, "nav_method_clear_code", getString(R.string.clear_method), prefs.getBoolean("nav_method_clear_code", true));
 
-        scrollView.addView(root);
-
-        new MaterialAlertDialogBuilder(activity)
+        int backgroundInset = dpToPx(24);
+        builder.setBackgroundInsetTop(backgroundInset)
+                .setBackgroundInsetBottom(backgroundInset);
+        AlertDialog navDialog = DialogUtil.showHorizontal(builder
                 .setTitle(R.string.nav_menu_title)
-                .setView(scrollView)
+                .setView(boundedScroll(dialogContext, root))
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> {
                     SharedPreferences.Editor editor = prefs.edit();
                     for (Map.Entry<String, SwitchCompat> entry : switchMap.entrySet()) {
@@ -533,8 +541,8 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
                     }
                     editor.apply();
                 })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null));
+        applyChrome(navDialog);
     }
 
     private void addNavSectionHeader(LinearLayout root, String title) {
@@ -542,6 +550,7 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
         tv.setText(title);
         tv.setTypeface(Typeface.DEFAULT_BOLD);
         tv.setTextSize(15);
+        AppFont.applyTo(tv);
         int primary = themeColor(com.google.android.material.R.attr.colorPrimary, 0xFF3860AF);
         tv.setTextColor(primary);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -563,6 +572,7 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
         tv.setText(title);
         tv.setTextSize(14);
         tv.setTextColor(onSurfaceColor());
+        AppFont.applyTo(tv);
         LinearLayout.LayoutParams textLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f);
         tv.setLayoutParams(textLp);
 
@@ -570,6 +580,8 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
         sw.setChecked(isChecked);
         sw.setClickable(false);
         sw.setFocusable(false);
+        AppFont.applyTo(sw);
+        row.setMinimumHeight(dpToPx(48));
 
         row.addView(tv);
         row.addView(sw);
@@ -584,6 +596,57 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
 
     private int dpToPx(int dp) {
         return (int) (dp * getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
+    }
+
+    /**
+     * Bounded-scroll precedent (48dp minimum viewport, 55% cap): AppCompat
+     * replaces custom-view LayoutParams during attachment, so measurement
+     * is bounded instead, respecting the space left by the title/actions.
+     */
+    private NestedScrollView boundedScroll(Context context, View body) {
+        NestedScrollView scroll = new NestedScrollView(context) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                int cap55 = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
+                int maxHeight = cap55;
+                if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
+                    int available = MeasureSpec.getSize(heightMeasureSpec);
+                    View buttons = getRootView().findViewById(androidx.appcompat.R.id.buttonPanel);
+                    if (buttons != null && buttons.getVisibility() != View.GONE) {
+                        available -= Math.max(0, buttons.getMeasuredHeight() - minimumHeight(buttons));
+                    }
+                    maxHeight = Math.min(maxHeight, Math.max(0, available));
+                }
+                int minViewport = Math.min(dpToPx(48), Math.max(1, cap55));
+                maxHeight = Math.max(maxHeight, minViewport);
+                super.onMeasure(widthMeasureSpec,
+                        MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
+            }
+        };
+        scroll.setFillViewport(false);
+        scroll.addView(body, new NestedScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return scroll;
+    }
+
+    // Match AlertDialogLayout's minimum-height lookup through a one-child panel.
+    private static int minimumHeight(View view) {
+        if (view.getMinimumHeight() > 0) return view.getMinimumHeight();
+        if (view instanceof ViewGroup group && group.getChildCount() == 1) {
+            return minimumHeight(group.getChildAt(0));
+        }
+        return 0;
     }
 
     // Generate and display a flowchart for the given method
@@ -682,12 +745,11 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
     private void showFieldUsageSubMenu(View anchor, String methodOrFieldName) {
         String[] parsed = splitFieldTarget(methodOrFieldName);
         if (parsed == null || getActivity() == null) return;
-        PopupMenu sub = new PopupMenu(getActivity(), anchor);
-        Menu m = sub.getMenu();
-        m.add(0, 23, 0, "Find all usages");
-        m.add(0, 24, 1, "Find get usages");
-        m.add(0, 25, 2, "Find put usages");
-        sub.setOnMenuItemClickListener(item1 -> {
+        PopupMenus.show(anchor, m -> {
+            m.add(0, 23, 0, "Find all usages");
+            m.add(0, 24, 1, "Find get usages");
+            m.add(0, 25, 2, "Find put usages");
+        }, item1 -> {
             DexEditorActivity activity = (DexEditorActivity) getActivity();
             if (activity == null) return false;
             String slashClass = SmaliHelper.smali2OnlySlash(fullClassName);
@@ -696,7 +758,6 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
             activity.searchFieldUsages(slashClass, parsed[0], parsed[1], mode);
             return true;
         });
-        sub.show();
     }
 
     private void findMethodUsagesWithOverridePrompt(String methodOrFieldName) {
@@ -720,7 +781,7 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
         final String proto = parsed[1];
         final String sClass = slashClass;
         if (overrideCount > 0) {
-            DialogUtil.showHorizontal(new MaterialAlertDialogBuilder(activity)
+            AlertDialog overrideDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
                     .setTitle(R.string.find_usages)
                     .setMessage(activity.getString(R.string.overriding_methods_found, overrideCount))
                     .setPositiveButton(android.R.string.ok, (d, w) -> {
@@ -734,6 +795,7 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
                         if (a != null) a.searchMethodUsages(sClass, mName, proto, false);
                     })
                     .setNeutralButton(android.R.string.cancel, null));
+            applyChrome(overrideDialog);
         } else {
             dismiss();
             activity.searchMethodUsages(slashClass, mName, proto, false);
@@ -873,7 +935,7 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
                     activity.isChanged = true;
                     activity.refreshExplorerPage(1);
                     new LoadDataRunnable().run();
-                    Extensions.showMessage(activity, "Method cleared");
+                    MpFeedback.show(activity, "Method cleared", null);
                 });
             } catch (Throwable e) {
                 final String msg = String.valueOf(e.getMessage());
@@ -1231,9 +1293,8 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
                 final String methodOrFieldName1 = Objects.requireNonNull(methodOrFieldInfo.get(position).get("MethodOrFieldName")).toString();
 
                 // Create a popup menu attached to the clicked view
-                PopupMenu popupMenu = new PopupMenu(getActivity(), _view);
-                Menu menu = popupMenu.getMenu();
                 SharedPreferences navPrefs = requireContext().getSharedPreferences("smali_nav_menu_prefs", Context.MODE_PRIVATE);
+                PopupMenus.show(_view, menu -> {
 
                 // Check if this is a class signature (starts with L and ends with ;)
                 if (methodOrFieldName1.startsWith("L") && methodOrFieldName1.endsWith(";")) {
@@ -1312,7 +1373,7 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
                     }
                 }
                 // Set click listener for popup menu items
-                popupMenu.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() {
+                }, new androidx.appcompat.widget.PopupMenu.OnMenuItemClickListener() {
                     @SuppressLint("NewApi")
                     @Override
                     public boolean onMenuItemClick(MenuItem menuItem) {
@@ -1440,8 +1501,6 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
                     }
                 });
 
-                // Show the popup menu
-                popupMenu.show();
                 return true;  // Consume the long click event
             });
 
@@ -1606,17 +1665,13 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
             }
 
             holder.backgroundLayout.setOnLongClickListener(_view -> {
-                PopupMenu popupMenu = new PopupMenu(getActivity(), _view);
-                Menu menu = popupMenu.getMenu();
-                menu.add(1, 1, 1, android.R.string.copy);
-                popupMenu.setOnMenuItemClickListener(item1 -> {
+                PopupMenus.show(_view, menu -> menu.add(1, 1, 1, android.R.string.copy), item1 -> {
                     if (item1.getItemId() == 1) {
                         CopyUtil.copyToClipboard(requireActivity(), stringName);
                         return true;
                     }
                     return false;
                 });
-                popupMenu.show();
                 return true;
             });
 
