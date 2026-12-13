@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.feature.files;
 
 
 import io.github.abdurazaaqmohammed.data.prefs.FolderPins;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 
 import android.content.Context;
@@ -19,7 +20,8 @@ import android.widget.SeekBar;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.widget.PopupMenu;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -43,7 +45,6 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.io.SafFile;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
-import io.github.codehasan.colorpicker.extensions.Extensions;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -340,7 +341,7 @@ public class BookmarksController {
             if (bookmarksAdapter != null) bookmarksAdapter.notifyDataSetChanged();
         }
         activity.refreshSidebarAsync(activity.getSidebarSectionOrder());
-        Extensions.showMessage(activity, activity.rss.getString(R.string.added_to_bookmarks, SafFile.displayPathOf(resolved)));
+        MpFeedback.show(activity, activity.rss.getString(R.string.added_to_bookmarks, SafFile.displayPathOf(resolved)), activity.findViewById(R.id.bottomBar));
     }
 
     private void showBookmarkTargetDialog(File file) {
@@ -454,19 +455,18 @@ public class BookmarksController {
     }
 
     private void showBookmarksBarMenu(View anchor) {
-        PopupMenu popup = new PopupMenu(activity, anchor);
         String ag = activity.rss.getString(R.string.add_group);
         String ah = activity.rss.getString(R.string.adjust_height);
-        popup.getMenu().add(ag);
-        popup.getMenu().add(ah);
-        popup.setOnMenuItemClickListener(item -> {
+        PopupMenus.show(anchor, menu -> {
+            menu.add(ag);
+            menu.add(ah);
+        }, item -> {
             CharSequence title = item.getTitle();
             if (TextUtils.isEmpty(title)) ;
             else if (ag.contentEquals(title)) showAddGroupDialog();
             else showAdjustHeightDialog();
             return true;
         });
-        popup.show();
     }
 
     private void showAddGroupDialog() {
@@ -483,11 +483,11 @@ public class BookmarksController {
                 CharSequence nameCs = input.getText();
                 String name = nameCs == null ? "" : nameCs.toString().trim();
                 if (name.isEmpty()) {
-                    Extensions.showMessage(activity, R.string.group_name_e);
+                    MpFeedback.show(activity, activity.getString(R.string.group_name_e), activity.findViewById(R.id.bottomBar));
                     return;
                 }
                 if (bookmarkGroups.contains(name)) {
-                    Extensions.showMessage(activity, R.string.group_already_exists);
+                    MpFeedback.show(activity, activity.getString(R.string.group_already_exists), activity.findViewById(R.id.bottomBar));
                     return;
                 }
                  bookmarkGroups.add(name);
@@ -500,7 +500,18 @@ public class BookmarksController {
                     if (bookmarksTabs.getTabAt(tab) != null) bookmarksTabs.getTabAt(tab).select();
                 });
             });
-        DialogUtil.showHorizontal(builder);
+        applyChrome(DialogUtil.showHorizontal(builder));
+    }
+
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
 
     private void showAdjustHeightDialog() {
@@ -568,7 +579,7 @@ public class BookmarksController {
                 });
         // Cancel restores the saved height after any live preview
         builder.setOnDismissListener(d -> applyBookmarksBarHeight(settings.getInt("bookmarks_bar_pct", 35)));
-        DialogUtil.showHorizontal(builder);
+        applyChrome(DialogUtil.showHorizontal(builder));
     }
 
     private boolean handleBookmarkListClick(BookmarkListController controller, int position) {
@@ -596,18 +607,17 @@ public class BookmarksController {
     private void showBookmarkItemMenu(BookmarkListController controller, int position, View anchor) {
         if (position < 0 || position >= controller.items.size()) return;
         Haptics.perform(anchor, Haptics.Event.LONG_PRESS);
-        PopupMenu popup = new PopupMenu(activity, anchor);
-        popup.setForceShowIcon(true);
-        popup.getMenu().add(0, 1, 0, R.string.edit_bookmark).setIcon(R.drawable.edit_24px);
-        popup.getMenu().add(0, 2, 1, R.string.move).setIcon(R.drawable.baseline_content_cut_24);
-        popup.getMenu().add(0, 3, 2, R.string.move_to_top).setIcon(R.drawable.ic_arrow_up_mt);
-        popup.getMenu().add(0, 4, 3, R.string.plugin_create_shortcut).setIcon(R.drawable.baseline_open_in_new_24);
-        popup.getMenu().add(0, 5, 4, R.string.delete).setIcon(R.drawable.baseline_delete_24);
-        popup.getMenu().add(0, 6, 5, R.string.batch_operations).setIcon(R.drawable.baseline_select_all_24);
         File bookmark = controller.items.get(position);
-        if (bookmark.isDirectory()) popup.getMenu().add(0, 7, 6,
-                FolderPins.isPinned(activity, bookmark) ? R.string.unpin_folder : R.string.pin_folder).setIcon(R.drawable.keep_24px);
-        popup.setOnMenuItemClickListener(item -> {
+        PopupMenus.show(anchor, menu -> {
+            menu.add(0, 1, 0, R.string.edit_bookmark).setIcon(R.drawable.edit_24px);
+            menu.add(0, 2, 1, R.string.move).setIcon(R.drawable.baseline_content_cut_24);
+            menu.add(0, 3, 2, R.string.move_to_top).setIcon(R.drawable.ic_arrow_up_mt);
+            menu.add(0, 4, 3, R.string.plugin_create_shortcut).setIcon(R.drawable.baseline_open_in_new_24);
+            menu.add(0, 5, 4, R.string.delete).setIcon(R.drawable.baseline_delete_24);
+            menu.add(0, 6, 5, R.string.batch_operations).setIcon(R.drawable.baseline_select_all_24);
+            if (bookmark.isDirectory()) menu.add(0, 7, 6,
+                    FolderPins.isPinned(activity, bookmark) ? R.string.unpin_folder : R.string.pin_folder).setIcon(R.drawable.keep_24px);
+        }, item -> {
             if (position >= controller.items.size()) return false;
             Haptics.perform(anchor, Haptics.Event.ACTION);
             switch (item.getItemId()) {
@@ -625,7 +635,6 @@ public class BookmarksController {
             }
             return true;
         });
-        popup.show();
     }
 
     private void moveBookmarkToTop(BookmarkListController controller, int position) {
@@ -676,7 +685,7 @@ public class BookmarksController {
     private void showMoveBookmarkDialog(BookmarkListController controller, int position) {
         List<String> targets = bookmarkTargetTabs(controller);
         if (targets.isEmpty()) {
-            Extensions.showMessage(activity, R.string.no_other_groups);
+            MpFeedback.show(activity, activity.getString(R.string.no_other_groups), activity.findViewById(R.id.bottomBar));
             return;
         }
         List<Integer> indices = bookmarkTargetIndices(controller);
@@ -768,7 +777,7 @@ public class BookmarksController {
         List<String> targets = bookmarkTargetTabs(source);
         List<Integer> indices = bookmarkTargetIndices(source);
         if (targets.isEmpty()) {
-            Extensions.showMessage(activity, R.string.no_other_groups);
+            MpFeedback.show(activity, activity.getString(R.string.no_other_groups), activity.findViewById(R.id.bottomBar));
             return;
         }
         List<Integer> positions = new ArrayList<>(batchSelected);
@@ -809,7 +818,7 @@ public class BookmarksController {
             controller = groupControllers.get(group);
         }
         if (controller == null || controller.items.isEmpty()) {
-            Extensions.showMessage(activity, activity.rss.getString(R.string.cannot_open_item));
+            MpFeedback.show(activity, activity.rss.getString(R.string.cannot_open_item), activity.findViewById(R.id.bottomBar));
             return;
         }
         if (batchController != null) exitBookmarkBatchMode();
