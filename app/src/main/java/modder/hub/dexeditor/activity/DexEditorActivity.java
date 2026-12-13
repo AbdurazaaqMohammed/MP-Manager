@@ -3779,11 +3779,12 @@ public class DexEditorActivity extends BaseActivity {
             return;
         }
         String[] formats = {getString(R.string.dex_export_smali), getString(R.string.dex_export_dex), getString(R.string.dex_export_jar)};
-        new MaterialAlertDialogBuilder(this)
+        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.dex_export_title)
                 .setItems(formats, (d, which) -> openExportFolderPicker(selected, which))
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null));
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
     }
 
     private void openExportFolderPicker(List<TreeNode> selected, int format) {

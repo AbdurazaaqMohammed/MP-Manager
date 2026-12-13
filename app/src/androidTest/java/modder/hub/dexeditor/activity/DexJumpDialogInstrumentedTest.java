@@ -22,6 +22,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
 import android.widget.CompoundButton;
+import android.widget.ListView;
 import android.widget.PopupMenu;
 import android.widget.Spinner;
 import android.widget.TextView;
@@ -67,6 +68,8 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.editor.UnifiedEditorFragment;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+
+import modder.hub.dexeditor.adapter.TreeAdapter;
 
 /**
  * DexEditorActivity jump-to-line dialog (Wave E): shared
@@ -958,6 +961,195 @@ public class DexJumpDialogInstrumentedTest {
                         + cursorBeforeClick + "; message was: " + message,
                         cursor != cursorBeforeClick);
             }
+        } finally {
+            instrumentation.runOnMainSync(() -> AppFont.invalidate());
+            if (fontFile.exists()) fontFile.delete();
+        }
+    }
+
+    /**
+     * Batch-export format dialog (Wave E): {@code showBatchExportDialog} now
+     * builds through {@code BaseDialog} + {@code DialogUtil.showHorizontal}
+     * with app-font chrome on the title and Cancel button (the
+     * {@code setItems} rows stay framework-rendered). The empty-selection
+     * leg runs first (before any class is opened, tree still visible):
+     * {@code fab_export} lives in a container that is GONE outside
+     * selection mode, but {@code performClick} on main still fires its
+     * listener, which takes the empty-selection toast path and shows no
+     * dialog. Selection is then seeded through the production
+     * {@code currentTreeAdapter()} entry (reflectively) +
+     * {@code invertSelection()}. The format leg clicks the first row,
+     * which hands off to {@code openExportFolderPicker} (its
+     * {@code FilePickerDialog} window is polled by its
+     * {@code dex_export_choose_folder} title) and the picker is dismissed
+     * by BACK dispatch first, then its Cancel button; if it were still
+     * showing at test end its window belongs to this activity, which
+     * {@code @After} finishes (dismissing it on destroy).
+     */
+    @Test public void batchExportDialogFormatsAndPickerHandoff() throws Exception {
+        File fontFile = seedBundledAppFont();
+        try {
+            String title = context.getString(R.string.dex_export_title);
+            String pickerTitle = context.getString(R.string.dex_export_choose_folder);
+
+            Runnable clickFabExport = () -> instrumentation.runOnMainSync(() -> {
+                View decor = activity.getWindow().getDecorView();
+                View fab = decor == null ? null : decor.findViewById(R.id.fab_export);
+                assertNotNull("fab_export present in decor", fab);
+                fab.performClick();
+            });
+
+            // Empty-selection leg: no dialog within the poll window.
+            clickFabExport.run();
+            instrumentation.waitForIdleSync();
+            assertNull("No batch-export dialog on empty selection",
+                    pollDialog(title, 2_500));
+
+            // Seed selection via the production currentTreeAdapter() entry.
+            final Method currentTreeAdapterMethod =
+                    DexEditorActivity.class.getDeclaredMethod("currentTreeAdapter");
+            currentTreeAdapterMethod.setAccessible(true);
+            AtomicReference<Object> adapterRef = new AtomicReference<>();
+            AtomicReference<String> adapterState = new AtomicReference<>("not-polled");
+            long adapterDeadline = SystemClock.uptimeMillis() + 30_000;
+            while (SystemClock.uptimeMillis() < adapterDeadline) {
+                instrumentation.runOnMainSync(() -> {
+                    try {
+                        Object adapter = currentTreeAdapterMethod.invoke(activity);
+                        adapterRef.set(adapter);
+                        adapterState.set(adapter == null ? "adapter=null"
+                                : adapter.getClass().getName());
+                    } catch (Throwable t) {
+                        adapterRef.set(null);
+                        adapterState.set("exception " + t.getClass().getSimpleName()
+                                + ": " + t.getMessage());
+                    }
+                });
+                if (adapterRef.get() != null) break;
+                Thread.sleep(200);
+            }
+            assertNotNull("Current tree adapter available; last state: " + adapterState.get(),
+                    adapterRef.get());
+            assertTrue("Current tree adapter is TreeAdapter; last state: " + adapterState.get(),
+                    adapterRef.get() instanceof TreeAdapter);
+
+            instrumentation.runOnMainSync(
+                    () -> ((TreeAdapter) adapterRef.get()).invertSelection());
+            instrumentation.waitForIdleSync();
+            AtomicReference<Integer> selectedCount = new AtomicReference<>(0);
+            long selectionDeadline = SystemClock.uptimeMillis() + 10_000;
+            while (SystemClock.uptimeMillis() < selectionDeadline) {
+                instrumentation.runOnMainSync(() -> selectedCount.set(
+                        ((TreeAdapter) adapterRef.get()).getSelectedNodes().size()));
+                if (selectedCount.get() != null && selectedCount.get() > 0) break;
+                Thread.sleep(200);
+            }
+            assertTrue("Selection seeded via invertSelection (count="
+                            + selectedCount.get() + ")",
+                    selectedCount.get() != null && selectedCount.get() > 0);
+
+            // Format leg: dialog chrome, list items and Cancel target.
+            clickFabExport.run();
+            instrumentation.waitForIdleSync();
+            View dialog = pollDialog(title, 30_000);
+            assertNotNull("Batch-export dialog shown", dialog);
+            awaitButtonsAtLeast48(dialog, android.R.id.button2);
+            instrumentation.runOnMainSync(() -> {
+                Typeface appFont = AppFont.typeface(activity);
+                assertNotNull("Seeded app font loaded", appFont);
+                TextView titleView =
+                        dialog.findViewById(androidx.appcompat.R.id.alertTitle);
+                assertNotNull("Batch-export dialog title present", titleView);
+                assertEquals(title, titleView.getText().toString());
+                assertAppFont(titleView, "batch-export dialog title", appFont);
+                TextView cancel = dialog.findViewById(android.R.id.button2);
+                assertNotNull("Batch-export Cancel button present", cancel);
+                assertEquals(context.getString(android.R.string.cancel),
+                        cancel.getText().toString());
+                assertAppFont(cancel, "batch-export Cancel button", appFont);
+
+                List<ListView> lists = findAll(dialog, ListView.class);
+                assertEquals("Exactly one format list", 1, lists.size());
+                ListView list = lists.get(0);
+                assertNotNull("Format list adapter present", list.getAdapter());
+                assertEquals("Format count", 3, list.getAdapter().getCount());
+                assertEquals(context.getString(R.string.dex_export_smali),
+                        String.valueOf(list.getAdapter().getItem(0)));
+                assertEquals(context.getString(R.string.dex_export_dex),
+                        String.valueOf(list.getAdapter().getItem(1)));
+                assertEquals(context.getString(R.string.dex_export_jar),
+                        String.valueOf(list.getAdapter().getItem(2)));
+            });
+
+            // Cancel leg.
+            clickButton(dialog, android.R.id.button2);
+            awaitDialogGone(title, 10_000);
+
+            // Picker handoff leg: first format row opens the folder picker.
+            clickFabExport.run();
+            instrumentation.waitForIdleSync();
+            View dialogAgain = pollDialog(title, 30_000);
+            assertNotNull("Batch-export dialog re-shown for picker handoff", dialogAgain);
+            awaitButtonsAtLeast48(dialogAgain, android.R.id.button2);
+            instrumentation.runOnMainSync(() -> {
+                List<ListView> lists = findAll(dialogAgain, ListView.class);
+                assertEquals("Exactly one format list for picker handoff", 1, lists.size());
+                ListView list = lists.get(0);
+                assertNotNull("Format list adapter present for picker handoff",
+                        list.getAdapter());
+                assertEquals("Format count for picker handoff", 3, list.getAdapter().getCount());
+                View row = list.getChildCount() > 0 ? list.getChildAt(0) : null;
+                long id = list.getAdapter().getItemId(0);
+                list.performItemClick(row, 0, id);
+            });
+            instrumentation.waitForIdleSync();
+            awaitDialogGone(title, 10_000);
+
+            View picker = pollDialog(pickerTitle, 15_000);
+            assertNotNull("Export folder picker shown after choosing first format", picker);
+
+            // Dismiss the picker: BACK dispatch to its decor root first
+            // (FilePickerDialog's dialog is cancelable by default), then its
+            // Cancel button (button2, null listener -> framework dismiss).
+            String dismissVia = "none";
+            boolean pickerGone = false;
+            instrumentation.runOnMainSync(() -> {
+                picker.dispatchKeyEvent(
+                        new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK));
+                picker.dispatchKeyEvent(
+                        new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK));
+            });
+            instrumentation.waitForIdleSync();
+            long backDeadline = SystemClock.uptimeMillis() + 2_500;
+            while (SystemClock.uptimeMillis() < backDeadline) {
+                if (pollDialog(pickerTitle, 0) == null) {
+                    pickerGone = true;
+                    break;
+                }
+                Thread.sleep(200);
+            }
+            if (pickerGone) {
+                dismissVia = "BACK";
+            } else {
+                View pickerAgain = pollDialog(pickerTitle, 2_000);
+                if (pickerAgain == null) {
+                    pickerGone = true;
+                    dismissVia = "disappeared-between-polls";
+                } else {
+                    clickButton(pickerAgain, android.R.id.button2);
+                    dismissVia = "cancel-button";
+                    long cancelDeadline = SystemClock.uptimeMillis() + 10_000;
+                    while (SystemClock.uptimeMillis() < cancelDeadline) {
+                        if (pollDialog(pickerTitle, 0) == null) {
+                            pickerGone = true;
+                            break;
+                        }
+                        Thread.sleep(200);
+                    }
+                }
+            }
+            assertTrue("Export picker dismissed via " + dismissVia
+                    + " (BACK first, then Cancel button)", pickerGone);
         } finally {
             instrumentation.runOnMainSync(() -> AppFont.invalidate());
             if (fontFile.exists()) fontFile.delete();
