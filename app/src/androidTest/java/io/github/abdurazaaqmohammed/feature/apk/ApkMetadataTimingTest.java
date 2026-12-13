@@ -309,7 +309,7 @@ public class ApkMetadataTimingTest {
         copyFile(own, baseline);
         ApkInfoCache.clearForTest();
         assertNull("fresh path must have no signature cache entry",
-                io.github.abdurazaaqmohammed.feature.apk.ApkSignatureInfo.getCached(baseline));
+                io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo.getCached(baseline));
 
         // Old chain, in original sequential order, each stage timed separately.
         long chainStart = System.nanoTime();
@@ -320,24 +320,24 @@ public class ApkMetadataTimingTest {
         assertNotNull("old-chain package parse", pi);
 
         t = System.nanoTime();
-        boolean il2cpp = io.github.abdurazaaqmohammed.feature.apk.Il2CppDumperUtil.hasIl2Cpp(baseline);
+        boolean il2cpp = io.github.abdurazaaqmohammed.re.apk.Il2CppDumperUtil.hasIl2Cpp(baseline);
         long il2cppMs = elapsedMs(t);
         t = System.nanoTime();
-        boolean nativeLibs = io.github.abdurazaaqmohammed.feature.apk.NativeLibPatcher.hasNativeLibs(baseline);
+        boolean nativeLibs = io.github.abdurazaaqmohammed.re.apk.NativeLibPatcher.hasNativeLibs(baseline);
         long nativeMs = elapsedMs(t);
         t = System.nanoTime();
         boolean flutter = io.github.abdurazaaqmohammed.feature.apk.flutter.FlutterDetector.isFlutterApk(baseline);
         long flutterMs = elapsedMs(t);
 
         t = System.nanoTime();
-        io.github.abdurazaaqmohammed.feature.apk.ApkSignatureInfo sig =
-                io.github.abdurazaaqmohammed.feature.apk.ApkSignatureInfo.analyze(baseline);
+        io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo sig =
+                io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo.analyze(baseline);
         long signatureMs = elapsedMs(t);
         assertNotNull("old-chain signature analysis", sig);
 
         t = System.nanoTime();
-        io.github.abdurazaaqmohammed.feature.apk.ApkProtectionDetector.Result prot =
-                io.github.abdurazaaqmohammed.feature.apk.ApkProtectionDetector.detect(baseline);
+        io.github.abdurazaaqmohammed.re.apk.ApkProtectionDetector.Result prot =
+                io.github.abdurazaaqmohammed.re.apk.ApkProtectionDetector.detect(baseline);
         long protectionMs = elapsedMs(t);
         assertNotNull("old-chain protection detection", prot);
 

@@ -525,19 +525,19 @@
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density|layoutDirection" />
         <activity
-            android:name="io.github.abdurazaaqmohammed.feature.apk.ArscEditorPlusActivity"
+            android:name="io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity"
             android:exported="false"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:windowSoftInputMode="adjustResize|stateHidden" />
         <activity
-            android:name="io.github.abdurazaaqmohammed.feature.apk.ArscEditorActivity"
+            android:name="io.github.abdurazaaqmohammed.re.apk.ArscEditorActivity"
             android:exported="false"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:windowSoftInputMode="adjustResize|stateHidden" />
         <activity
-            android:name="io.github.abdurazaaqmohammed.feature.apk.ArscTextActivity"
+            android:name="io.github.abdurazaaqmohammed.re.apk.ArscTextActivity"
             android:exported="false"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:configChanges="orientation|screenSize|keyboardHidden|uiMode"

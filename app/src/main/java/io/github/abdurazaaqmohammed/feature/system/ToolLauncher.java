@@ -9,7 +9,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.apk.APKExtractorActivity;
-import io.github.abdurazaaqmohammed.feature.apk.JiaguDumpDialog;
+import io.github.abdurazaaqmohammed.re.apk.JiaguDumpDialog;
 import io.github.abdurazaaqmohammed.feature.files.BookmarkShortcuts;
 import io.github.abdurazaaqmohammed.feature.dumper.PartitionDumperDialog;
 import io.github.abdurazaaqmohammed.feature.httpserv.HttpFileServerActivity;

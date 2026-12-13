@@ -1,9 +1,9 @@
 package io.github.abdurazaaqmohammed.mcp;
 
-import io.github.abdurazaaqmohammed.feature.apk.JiaguDumpEngine;
+import io.github.abdurazaaqmohammed.re.apk.JiaguDumpEngine;
 
-import io.github.abdurazaaqmohammed.feature.apk.ApkSignatureInfo;
-import io.github.abdurazaaqmohammed.feature.apk.SignWrapper;
+import io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo;
+import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
 
 
 import android.content.Intent;

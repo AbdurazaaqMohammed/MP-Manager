@@ -21,7 +21,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import io.github.abdurazaaqmohammed.feature.apk.ArscData;
+import io.github.abdurazaaqmohammed.re.apk.ArscData;
 import io.github.abdurazaaqmohammed.re.translation.ArscTranslationEngine.ConfigEntry;
 import io.github.abdurazaaqmohammed.re.translation.ArscTranslationEngine.ConfigStrings;
 import modder.hub.dexeditor.utils.SavedDictionaryHelper;

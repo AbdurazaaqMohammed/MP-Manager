@@ -5,7 +5,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.feature.apk.OverlayInjectorUtil;
 import io.github.abdurazaaqmohammed.feature.apk.OverlayProfiles;
-import io.github.abdurazaaqmohammed.feature.apk.SignWrapper;
+import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
 import io.github.abdurazaaqmohammed.util.misc.ToastInjectorUtil;
 
 import android.content.ClipData;
@@ -2760,7 +2760,7 @@ public class ApkOverlayTools {
     private void runAddOverlay(File file, List<String> selectedActivities,
                                OverlayInjectorUtil.ToastOptions toast,
                                OverlayInjectorUtil.DialogOptions dialog, boolean sign) {
-        SignWrapper[] wrapper = new SignWrapper[1];
+        io.github.abdurazaaqmohammed.re.apk.SignWrapper[] wrapper = new io.github.abdurazaaqmohammed.re.apk.SignWrapper[1];
         Runnable doAdd = () -> {
             ProgressManager pm = new ProgressManager(context, true).show();
             APKLogger logger = pm.getLogger();
@@ -2776,7 +2776,7 @@ public class ApkOverlayTools {
                 }
             });
         };
-        if (sign) SignWrapper.requireAuth(context, sw -> {
+        if (sign) io.github.abdurazaaqmohammed.re.apk.SignWrapper.requireAuth(context, sw -> {
             wrapper[0] = sw;
             doAdd.run();
         }); else doAdd.run();
@@ -2814,7 +2814,7 @@ public class ApkOverlayTools {
     }
 
     private void runRemoveAllToasts(File file, boolean sign) {
-        SignWrapper[] wrapper = new SignWrapper[1];
+        io.github.abdurazaaqmohammed.re.apk.SignWrapper[] wrapper = new io.github.abdurazaaqmohammed.re.apk.SignWrapper[1];
         Runnable doRemove = () -> {
             ProgressManager pm = new ProgressManager(context, true).show();
             APKLogger logger = pm.getLogger();
@@ -2830,7 +2830,7 @@ public class ApkOverlayTools {
                 }
             });
         };
-        if (sign) SignWrapper.requireAuth(context, sw -> {
+        if (sign) io.github.abdurazaaqmohammed.re.apk.SignWrapper.requireAuth(context, sw -> {
             wrapper[0] = sw;
             doRemove.run();
         }); else doRemove.run();

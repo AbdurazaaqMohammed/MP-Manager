@@ -1,11 +1,11 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
 import io.github.abdurazaaqmohammed.feature.apk.ApkCompareUtil;
-import io.github.abdurazaaqmohammed.feature.apk.ApkDeepOptimizer;
+import io.github.abdurazaaqmohammed.re.apk.ApkDeepOptimizer;
 import io.github.abdurazaaqmohammed.feature.apk.ApkOptimizer;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
-import io.github.abdurazaaqmohammed.feature.apk.SignWrapper;
+import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
 
 import android.content.SharedPreferences;
 import android.graphics.Typeface;
@@ -79,11 +79,11 @@ public class ApkBatchTools {
         SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
         boolean sign = settings.getBoolean("autosign", true);
         boolean delFiles = settings.getBoolean("delFiles", true);
-        if (sign) SignWrapper.requireAuth(context, sw -> runBatchOptimize(apks, delFiles, sw, settings));
+        if (sign) io.github.abdurazaaqmohammed.re.apk.SignWrapper.requireAuth(context, sw -> runBatchOptimize(apks, delFiles, sw, settings));
         else runBatchOptimize(apks, delFiles, null, settings);
     }
 
-    private void runBatchOptimize(List<File> apks, boolean delFiles, SignWrapper wrapper, SharedPreferences settings) {
+    private void runBatchOptimize(List<File> apks, boolean delFiles, io.github.abdurazaaqmohammed.re.apk.SignWrapper wrapper, SharedPreferences settings) {
         ProgressManager pm = new ProgressManager(context, true).show();
         APKLogger logger = pm.getLogger();
         boolean deepOpt = settings.getBoolean("deep_optimize", false);
@@ -101,7 +101,7 @@ public class ApkBatchTools {
                     File opt;
                     if (deepOpt) {
                         logger.logMessage(context.rss.getString(R.string.deep_optimize_running));
-                        opt = ApkDeepOptimizer.optimize(context, apk, filesToDelete, settings, logger);
+                        opt = io.github.abdurazaaqmohammed.re.apk.ApkDeepOptimizer.optimize(context, apk, filesToDelete, settings, logger);
                     } else {
                         opt = ApkOptimizer.optimize(context, apk, delFiles, settings, logger);
                     }

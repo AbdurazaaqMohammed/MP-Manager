@@ -24,7 +24,7 @@ import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
-import io.github.abdurazaaqmohammed.feature.apk.deepopt.AbiFilter;
+import io.github.abdurazaaqmohammed.re.apk.deepopt.AbiFilter;
 
 /**
  * Discovers the density, language and ABI values that actually exist in an APK,
@@ -48,7 +48,7 @@ final class Aapt2ApkSpecs {
         if (apk == null || !apk.isFile()) throw new IOException("APK is unavailable");
         LinkedHashSet<String> densities = new LinkedHashSet<>();
         LinkedHashSet<String> languages = new LinkedHashSet<>();
-        Set<String> abis = AbiFilter.getAvailableAbis(apk);
+        Set<String> abis = io.github.abdurazaaqmohammed.re.apk.deepopt.AbiFilter.getAvailableAbis(apk);
 
         readResourceConfigs(apk, densities, languages);
         // resources.arsc is authoritative, but some tools also leave qualified

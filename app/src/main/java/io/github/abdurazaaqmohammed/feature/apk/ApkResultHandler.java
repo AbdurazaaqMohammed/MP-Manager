@@ -2,9 +2,9 @@ package io.github.abdurazaaqmohammed.feature.apk;
 
 
 import io.github.abdurazaaqmohammed.feature.apk.ApkIconHelper;
-import io.github.abdurazaaqmohammed.feature.apk.ApkSignaturePreserver;
+import io.github.abdurazaaqmohammed.re.apk.ApkSignaturePreserver;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
-import io.github.abdurazaaqmohammed.feature.apk.SignWrapper;
+import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 import io.github.abdurazaaqmohammed.data.DexWorkspaceStore;
 
@@ -170,7 +170,7 @@ public class ApkResultHandler {
                         .setView(ll)
                         .setPositiveButton(activity.getString(R.string.yes), (dialog, which) -> {
                             dialog.dismiss();
-                            SignWrapper[] wrapper = new SignWrapper[1];
+                            io.github.abdurazaaqmohammed.re.apk.SignWrapper[] wrapper = new io.github.abdurazaaqmohammed.re.apk.SignWrapper[1];
                             Runnable doWork = () -> {
                                 if (!zipFile.isFile() || !new File(path).isFile()) {
                                     Extensions.showMessage(activity, R.string.file_no_longer_available);
@@ -182,7 +182,7 @@ public class ApkResultHandler {
                                 AppExecutors.io().execute(() -> {
                                     try (DexWorkspaceStore.Lease writeLease = DexWorkspaceStore.retain(new File(path))) {
                                     List<String> addedNames = new ArrayList<>();
-                                    byte[] preservedSigBlock = isApk ? ApkSignaturePreserver.extractSigningBlock(zipFile) : null;
+                                    byte[] preservedSigBlock = isApk ? io.github.abdurazaaqmohammed.re.apk.ApkSignaturePreserver.extractSigningBlock(zipFile) : null;
                                     char[] cachedPassword = ArchiveBrowseUtil.getCachedPassword(zipFile);
                                     try (ZipFile zf = ZipCompat.openZip(zipFile, cachedPassword)) {
                                         if (modifiedFileName.startsWith("classes") && modifiedFileName.endsWith(".dex")) {
@@ -263,7 +263,7 @@ public class ApkResultHandler {
                                         if (sign[0]) {
                                             wrapper[0].signApk(zipFile);
                                         } else if (preservedSigBlock != null) {
-                                            ApkSignaturePreserver.injectSigningBlock(zipFile, preservedSigBlock);
+                                            io.github.abdurazaaqmohammed.re.apk.ApkSignaturePreserver.injectSigningBlock(zipFile, preservedSigBlock);
                                         }
                                         pm.dismiss();
                                         activity.handler.post(() -> {
@@ -289,7 +289,7 @@ public class ApkResultHandler {
                                     }
                                 });
                             };
-                            if (sign[0]) SignWrapper.requireAuth(activity, sw -> {
+                            if (sign[0]) io.github.abdurazaaqmohammed.re.apk.SignWrapper.requireAuth(activity, sw -> {
                                 wrapper[0] = sw;
                                 doWork.run();
                             }, resultLease::close); else doWork.run();
@@ -309,10 +309,10 @@ public class ApkResultHandler {
                     .getBoolean("autosign", true);
         } catch (Exception ignored) {
         }
-        chainUpdateOuter(innerZip, new SignWrapper[1], sign, pane1, 0);
+        chainUpdateOuter(innerZip, new io.github.abdurazaaqmohammed.re.apk.SignWrapper[1], sign, pane1, 0);
     }
 
-    private void chainUpdateOuter(File innerZip, SignWrapper[] wrapper, boolean sign, boolean pane1, int depth) {
+    private void chainUpdateOuter(File innerZip, io.github.abdurazaaqmohammed.re.apk.SignWrapper[] wrapper, boolean sign, boolean pane1, int depth) {
         if (depth > 5 || innerZip == null) return;
         MainActivity.ArchiveParent parent;
         try {
@@ -396,7 +396,7 @@ public class ApkResultHandler {
                         });
                     };
                     if (sign && outerApk && wrapper[0] == null) {
-                        SignWrapper.requireAuth(activity, sw -> {
+                        io.github.abdurazaaqmohammed.re.apk.SignWrapper.requireAuth(activity, sw -> {
                             wrapper[0] = sw;
                             apply.run();
                         });

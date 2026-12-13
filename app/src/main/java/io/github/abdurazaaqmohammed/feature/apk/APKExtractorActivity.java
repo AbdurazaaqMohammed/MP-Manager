@@ -8,10 +8,10 @@ import io.github.abdurazaaqmohammed.feature.apk.AppInfo;
 import io.github.abdurazaaqmohammed.feature.apk.ExtractedApksIndex;
 import io.github.abdurazaaqmohammed.feature.apk.ExtractorIconCache;
 
-import io.github.abdurazaaqmohammed.feature.apk.ApkSignatureInfo;
+import io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.feature.apk.MergeUtil;
-import io.github.abdurazaaqmohammed.feature.apk.SignWrapper;
+import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
 import io.github.abdurazaaqmohammed.ui.main.SignatureKeyDialog;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 
@@ -191,7 +191,7 @@ public class APKExtractorActivity extends BaseActivity {
         String cached = sigTypeCache.get(cacheKey);
         if (cached != null) return cached;
         try {
-            String label = ApkSignatureInfo.analyze(apk).getStatusLabel();
+            String label = io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo.analyze(apk).getStatusLabel();
             if (label != null) sigTypeCache.put(cacheKey, label);
             return label;
         } catch (Exception e) {
@@ -1412,7 +1412,7 @@ public class APKExtractorActivity extends BaseActivity {
                             return;
                         }
                         final List<File> signTargets = toSign;
-                        SignWrapper.requireAuth(APKExtractorActivity.this, sw -> {
+                        io.github.abdurazaaqmohammed.re.apk.SignWrapper.requireAuth(APKExtractorActivity.this, sw -> {
                             ProgressManager signPm = new ProgressManager(this, true);
                             signPm.setTotal(signTargets.size());
                             signPm.setProgress(0, signTargets.size());
@@ -1700,7 +1700,7 @@ public class APKExtractorActivity extends BaseActivity {
         if (LegacyUtils.aboveSdk20 && ai.isSplit && antisplit && ai.filePath != null) {
             File baseApk = new File(ai.filePath);
             File apkDirectory = baseApk.getParentFile();
-            ApkProtectionDetector.Result prot = ApkProtectionDetector.detect(apkDirectory);
+            io.github.abdurazaaqmohammed.re.apk.ApkProtectionDetector.Result prot = io.github.abdurazaaqmohammed.re.apk.ApkProtectionDetector.detect(apkDirectory);
             if (prot.isProtected) {
                 new MaterialAlertDialogBuilder(this)
                         .setTitle(R.string.protected_app_warning_title)
@@ -1920,7 +1920,7 @@ public class APKExtractorActivity extends BaseActivity {
                 boolean wasSplit = LegacyUtils.aboveSdk20 && ai.isSplit;
                 if (wasSplit && antisplit && signApk && PreferenceManager.getDefaultSharedPreferences(this).getBoolean("autosign", true)) {
                     File toSign = finalOutput;
-                    AppExecutors.runOnUiIfAlive(this, () -> SignWrapper.requireAuth(this, sw -> {
+                    AppExecutors.runOnUiIfAlive(this, () -> io.github.abdurazaaqmohammed.re.apk.SignWrapper.requireAuth(this, sw -> {
                         ProgressManager signPm = new ProgressManager(this, true);
                         signPm.setText(getString(R.string.signing, toSign.getName()));
                         signPm.show();
@@ -1990,7 +1990,7 @@ public class APKExtractorActivity extends BaseActivity {
 
             if (fileUris.isEmpty()) return;
             if (!mergedFiles.isEmpty() && signApk && PreferenceManager.getDefaultSharedPreferences(this).getBoolean("autosign", true)) {
-                AppExecutors.runOnUiIfAlive(this, () -> SignWrapper.requireAuth(this, sw -> {
+                AppExecutors.runOnUiIfAlive(this, () -> io.github.abdurazaaqmohammed.re.apk.SignWrapper.requireAuth(this, sw -> {
                     ProgressManager signPm = new ProgressManager(this, true);
                     signPm.show();
                     AppExecutors.io().execute(() -> {
@@ -2071,7 +2071,7 @@ public class APKExtractorActivity extends BaseActivity {
                 boolean merged = split && antisplit && toShare[0] != null;
                 if (merged && signApk && PreferenceManager.getDefaultSharedPreferences(this).getBoolean("autosign", true)) {
                     File toSign = toShare[0];
-                    AppExecutors.runOnUiIfAlive(this, () -> SignWrapper.requireAuth(this, sw -> {
+                    AppExecutors.runOnUiIfAlive(this, () -> io.github.abdurazaaqmohammed.re.apk.SignWrapper.requireAuth(this, sw -> {
                         ProgressManager signPm = new ProgressManager(this, true);
                         signPm.setText(getString(R.string.signing, toSign.getName()));
                         signPm.show();

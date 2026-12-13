@@ -1,12 +1,12 @@
 package io.github.abdurazaaqmohammed.re.dex;
 
 
-import io.github.abdurazaaqmohammed.feature.apk.DexAntiConfuse;
-import io.github.abdurazaaqmohammed.feature.apk.DexDebugStripper;
-import io.github.abdurazaaqmohammed.feature.apk.DexMergeUtil;
-import io.github.abdurazaaqmohammed.feature.apk.DexRepairEngine;
-import io.github.abdurazaaqmohammed.feature.apk.DexStringDecryptor;
-import io.github.abdurazaaqmohammed.feature.apk.DexStringUtil;
+import io.github.abdurazaaqmohammed.re.apk.DexAntiConfuse;
+import io.github.abdurazaaqmohammed.re.apk.DexDebugStripper;
+import io.github.abdurazaaqmohammed.re.apk.DexMergeUtil;
+import io.github.abdurazaaqmohammed.re.apk.DexRepairEngine;
+import io.github.abdurazaaqmohammed.re.apk.DexStringDecryptor;
+import io.github.abdurazaaqmohammed.re.apk.DexStringUtil;
 import io.github.abdurazaaqmohammed.ui.common.ArchivePasswordPrompt;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
@@ -91,8 +91,8 @@ import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.re.api.ReHost;
 import io.github.abdurazaaqmohammed.ui.viewer.ApkDrawableRenderer;
 import io.github.abdurazaaqmohammed.ui.editor.DrawablePreviewDialog;
-import io.github.abdurazaaqmohammed.feature.apk.ArscEditorPlusActivity;
-import io.github.abdurazaaqmohammed.feature.apk.ArscEditorActivity;
+import io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity;
+import io.github.abdurazaaqmohammed.re.apk.ArscEditorActivity;
 import io.github.abdurazaaqmohammed.ui.editor.TextEditorActivity;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;

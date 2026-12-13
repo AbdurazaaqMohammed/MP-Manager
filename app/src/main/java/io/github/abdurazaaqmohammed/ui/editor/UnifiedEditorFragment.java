@@ -42,7 +42,7 @@ import io.github.abdurazaaqmohammed.feature.editor.ColorPreviewHelper;
 import io.github.abdurazaaqmohammed.feature.editor.ColorPreviewLanguageWrapper;
 import io.github.abdurazaaqmohammed.feature.editor.CustomSyntaxManager;
 import io.github.abdurazaaqmohammed.feature.editor.SyntaxApplyPolicy;
-import io.github.abdurazaaqmohammed.feature.apk.ArscTextActivity;
+import io.github.abdurazaaqmohammed.re.apk.ArscTextActivity;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemePackEditorColors;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;

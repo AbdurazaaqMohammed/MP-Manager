@@ -36,8 +36,8 @@ import java.util.concurrent.atomic.AtomicLong;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
-import io.github.abdurazaaqmohammed.feature.apk.ArscData;
-import io.github.abdurazaaqmohammed.feature.apk.ArscWriteBack;
+import io.github.abdurazaaqmohammed.re.apk.ArscData;
+import io.github.abdurazaaqmohammed.re.apk.ArscWriteBack;
 import io.github.abdurazaaqmohammed.re.translation.ArscTranslationEngine.AddConfigResult;
 import io.github.abdurazaaqmohammed.re.translation.ArscTranslationEngine.ConfigEntry;
 import io.github.abdurazaaqmohammed.ui.UiFields;

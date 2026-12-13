@@ -40,7 +40,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.main.AppRecyclerViewAdapter;
-import io.github.abdurazaaqmohammed.feature.apk.SignatureInfoDialog;
+import io.github.abdurazaaqmohammed.re.apk.SignatureInfoDialog;
 import io.github.abdurazaaqmohammed.util.io.CopyUtil;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 
@@ -339,7 +339,7 @@ public final class AppDetailsDialog {
                         sigParent.setClickable(true);
                         sigParent.setFocusable(true);
                         sigParent.setBackgroundResource(getSelectableBackground(dialogContext));
-                        View.OnClickListener openSig = v -> SignatureInfoDialog.show(act, new File(ai.filePath));
+                        View.OnClickListener openSig = v -> io.github.abdurazaaqmohammed.re.apk.SignatureInfoDialog.show(act, new File(ai.filePath));
                         sigParent.setOnClickListener(openSig);
                         sigValue.setOnClickListener(openSig);
                     }

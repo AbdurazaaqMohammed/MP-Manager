@@ -8,8 +8,8 @@ import java.util.ArrayList;
 
 import androidx.annotation.Nullable;
 
-import io.github.abdurazaaqmohammed.feature.apk.ArscEditorActivity;
-import io.github.abdurazaaqmohammed.feature.apk.ArscEditorPlusActivity;
+import io.github.abdurazaaqmohammed.re.apk.ArscEditorActivity;
+import io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity;
 import io.github.abdurazaaqmohammed.feature.apk.flutter.FlutterToolsDialog;
 import io.github.abdurazaaqmohammed.re.arm64.Arm64DisassemblerActivity;
 import io.github.abdurazaaqmohammed.re.dex.DexTools;

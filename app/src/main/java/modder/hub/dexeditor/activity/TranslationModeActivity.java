@@ -65,7 +65,7 @@ import java.util.regex.PatternSyntaxException;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
-import io.github.abdurazaaqmohammed.feature.apk.ArscData;
+import io.github.abdurazaaqmohammed.re.apk.ArscData;
 import io.github.abdurazaaqmohammed.re.translation.ArscTranslationActivity;
 import io.github.abdurazaaqmohammed.re.translation.ArscTranslationEngine;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;

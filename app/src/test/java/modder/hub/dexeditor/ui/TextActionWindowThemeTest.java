@@ -118,7 +118,7 @@ public class TextActionWindowThemeTest {
 
     @Test
     public void viewersMenusAndDialogsAvoidHardcodedLightOrWhiteTextColors() throws Exception {
-        String arsc = readRepoText("app/src/main/java/io/github/abdurazaaqmohammed/feature/apk/ArscTextActivity.java");
+        String arsc = readRepoText("app/src/main/java/io/github/abdurazaaqmohammed/re/apk/ArscTextActivity.java");
         assertFalse("ArscTextActivity must not fall back to 0xFFFFFFFF", arsc.contains("0xFFFFFFFF"));
         assertTrue("ArscTextActivity should use ThemeRegistry.elevatedSurfaceColor", arsc.contains("ThemeRegistry.elevatedSurfaceColor"));
 

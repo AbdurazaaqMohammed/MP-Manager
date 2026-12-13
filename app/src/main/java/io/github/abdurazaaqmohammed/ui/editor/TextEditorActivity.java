@@ -46,7 +46,7 @@ import com.apk.axml.aXMLDecoder;
 import com.apk.axml.aXMLEncoder;
 import com.apk.axml.aXMLUtils.StringPoolChunk;
 import com.apk.axml.serializableItems.ResEntry;
-import io.github.abdurazaaqmohammed.feature.apk.ManifestPermissionCommenter;
+import io.github.abdurazaaqmohammed.re.apk.ManifestPermissionCommenter;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 

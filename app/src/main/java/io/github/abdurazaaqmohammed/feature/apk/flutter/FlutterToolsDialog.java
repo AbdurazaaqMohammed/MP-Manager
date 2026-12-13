@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.apk.flutter;
 
-import io.github.abdurazaaqmohammed.feature.apk.SignWrapper;
+import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
 
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -241,7 +241,7 @@ public final class FlutterToolsDialog {
     }
 
     private static void performSslBypassApk(Activity context, File apkFile) {
-        SignWrapper.requireAuth((androidx.appcompat.app.AppCompatActivity) context, sw -> {
+        io.github.abdurazaaqmohammed.re.apk.SignWrapper.requireAuth((androidx.appcompat.app.AppCompatActivity) context, sw -> {
             ProgressManager pm = new ProgressManager(context, true).show();
             pm.setText(context.getString(R.string.flutter_ssl_unpin));
 

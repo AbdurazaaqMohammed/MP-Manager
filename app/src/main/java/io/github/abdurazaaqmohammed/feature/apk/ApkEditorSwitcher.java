@@ -307,7 +307,7 @@ public final class ApkEditorSwitcher {
         if (!SWITCH_IN_FLIGHT.compareAndSet(false, true)) return;
 
         MinimizedEditors.CompanionRestore restore = MinimizedEditors.takeCompanionRestore(
-                ArscEditorPlusActivity.class, target.scopeKey);
+                io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity.class, target.scopeKey);
         if (restore != null) {
             try {
                 performCompanionLaunch(dexActivity, restore.intent, target.scopeKey, restore, null);
@@ -319,9 +319,9 @@ public final class ApkEditorSwitcher {
 
         if (target.directSiblingFile != null) {
             try {
-                Intent arscIntent = new Intent(dexActivity, ArscEditorPlusActivity.class)
+                Intent arscIntent = new Intent(dexActivity, io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity.class)
                         .putExtra("path", target.directSiblingFile.getAbsolutePath())
-                        .putExtra("arscMode", ArscEditorPlusActivity.MODE_PLUS)
+                        .putExtra("arscMode", io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity.MODE_PLUS)
                         .putExtra(MinimizedEditors.EXTRA_SWITCH_SCOPE_KEY, target.scopeKey);
                 performCompanionLaunch(dexActivity, arscIntent, target.scopeKey, null, null);
             } finally {
@@ -353,11 +353,11 @@ public final class ApkEditorSwitcher {
                         if (dexActivity.isFinishing() || dexActivity.isDestroyed()) {
                             return;
                         }
-                        Intent arscIntent = new Intent(dexActivity, ArscEditorPlusActivity.class)
+                        Intent arscIntent = new Intent(dexActivity, io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity.class)
                                 .putExtra("path", outFile.getAbsolutePath())
                                 .putExtra("apkPath", target.archiveFile.getAbsolutePath())
                                 .putExtra("zipEntryPath", "resources.arsc")
-                                .putExtra("arscMode", ArscEditorPlusActivity.MODE_PLUS)
+                                .putExtra("arscMode", io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity.MODE_PLUS)
                                 .putExtra(MinimizedEditors.EXTRA_SWITCH_SCOPE_KEY, target.scopeKey);
                         performCompanionLaunch(dexActivity, arscIntent, target.scopeKey, null, null);
                     } finally {

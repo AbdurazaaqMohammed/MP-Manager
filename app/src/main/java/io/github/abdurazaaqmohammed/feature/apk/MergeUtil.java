@@ -2,7 +2,7 @@ package io.github.abdurazaaqmohammed.feature.apk;
 
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.util.misc.RunUtil;
-import io.github.abdurazaaqmohammed.feature.apk.SignWrapper;
+import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
 
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
@@ -199,7 +199,7 @@ public class MergeUtil {
                 return;
             }
             String baseName = findBaseSplit(splits);
-            ApkProtectionDetector.Result prot = ApkProtectionDetector.detect(file);
+            io.github.abdurazaaqmohammed.re.apk.ApkProtectionDetector.Result prot = io.github.abdurazaaqmohammed.re.apk.ApkProtectionDetector.detect(file);
             context.handler.post(() -> {
                 if (prot.isProtected) {
                     new MaterialAlertDialogBuilder(context)
@@ -459,7 +459,7 @@ public class MergeUtil {
                             bundle.loadApkDirectory(dir, false);
                         }
                     }
-                    ApkProtectionDetector.Result prot = ApkProtectionDetector.detect(bundle);
+                    io.github.abdurazaaqmohammed.re.apk.ApkProtectionDetector.Result prot = io.github.abdurazaaqmohammed.re.apk.ApkProtectionDetector.detect(bundle);
                     if (prot.isProtected) {
                         logger.logMessage("⚠️ Protected APK: " + prot.getSummary());
                     }
@@ -480,7 +480,7 @@ public class MergeUtil {
                         mergedModule.writeApk(outputFile);
                         pm.dismiss();
                         if (options.autosign) {
-                            context.handler.post(() -> SignWrapper.requireAuth(context, sw -> {
+                            context.handler.post(() -> io.github.abdurazaaqmohammed.re.apk.SignWrapper.requireAuth(context, sw -> {
                                 ProgressManager signPm = new ProgressManager(context, true);
                                 signPm.setText(R.string.signing, outputFile.getName());
                                 signPm.show();

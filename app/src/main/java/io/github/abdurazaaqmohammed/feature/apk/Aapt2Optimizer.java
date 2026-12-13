@@ -23,7 +23,7 @@ import java.util.UUID;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
-import io.github.abdurazaaqmohammed.feature.apk.deepopt.AbiFilter;
+import io.github.abdurazaaqmohammed.re.apk.deepopt.AbiFilter;
 import io.github.abdurazaaqmohammed.util.archive.Aapt2Jni;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
@@ -96,7 +96,7 @@ public final class Aapt2Optimizer {
         if (input == null || !input.isFile()) throw new IOException("Input APK is unavailable");
         if (binary == null || !binary.isFile()) throw new IOException("AAPT2 is unavailable for this device");
         if (options == null) throw new IllegalArgumentException("Missing optimization options");
-        Set<String> availableAbis = AbiFilter.getAvailableAbis(input);
+        Set<String> availableAbis = io.github.abdurazaaqmohammed.re.apk.deepopt.AbiFilter.getAvailableAbis(input);
         if (!options.abis.isEmpty() && !availableAbis.isEmpty()
                 && Collections.disjoint(availableAbis, options.abis)) {
             throw new IOException("None of the selected architectures is present in the APK: " + availableAbis);
@@ -153,7 +153,7 @@ public final class Aapt2Optimizer {
     }
 
     /** Signs an optimizer-owned output without overwriting unrelated .tmp or .idsig files. */
-    static void signOutput(Context context, File output, SignWrapper signer) throws Exception {
+    static void signOutput(Context context, File output, io.github.abdurazaaqmohammed.re.apk.SignWrapper signer) throws Exception {
         File dir = new File(context.getCacheDir(), "aapt2-sign-" + UUID.randomUUID());
         if (!dir.mkdir()) throw new IOException("Cannot create signing workspace");
         File sidecar = null;
@@ -219,7 +219,7 @@ public final class Aapt2Optimizer {
                 String upper = name.toUpperCase(Locale.ROOT);
                 if ((upper.startsWith("META-INF/") && (upper.endsWith(".SF") || upper.endsWith(".RSA")
                         || upper.endsWith(".DSA") || upper.endsWith(".EC") || upper.equals("META-INF/MANIFEST.MF")))
-                        || AbiFilter.shouldPruneAbi(name, abis)) skip.add(name);
+                        || io.github.abdurazaaqmohammed.re.apk.deepopt.AbiFilter.shouldPruneAbi(name, abis)) skip.add(name);
             }
         }
         return skip;

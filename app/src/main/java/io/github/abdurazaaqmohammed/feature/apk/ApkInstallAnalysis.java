@@ -1,7 +1,7 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
 import io.github.abdurazaaqmohammed.feature.apk.ApkInfoUtil;
-import io.github.abdurazaaqmohammed.feature.apk.ApkSignatureInfo;
+import io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo;
 
 import android.content.Context;
 import android.content.pm.PackageInfo;
@@ -71,14 +71,14 @@ public final class ApkInstallAnalysis {
     public final String signerCertSha256;
     public final String installedSignerCertSha256;
     public final int candidateSignatureStatus;
-    public final SecurityScanReport securityScan;
+    public final io.github.abdurazaaqmohammed.re.apk.SecurityScanReport securityScan;
 
     private ApkInstallAnalysis(boolean installed, String packageName, String versionName, long versionCode,
                               String installedVersionName, long installedVersionCode, int versionRelation,
                               int signerRelation, boolean sameBytes, String checksum, String installedChecksum,
                               String signerSubject, String installedSignerSubject,
                               String signerCertSha256, String installedSignerCertSha256,
-                              int candidateSignatureStatus, SecurityScanReport securityScan) {
+                              int candidateSignatureStatus, io.github.abdurazaaqmohammed.re.apk.SecurityScanReport securityScan) {
         this.installed = installed;
         this.packageName = packageName;
         this.versionName = versionName;
@@ -255,15 +255,15 @@ public final class ApkInstallAnalysis {
 
             String checksum = sha256(effectiveApk);
 
-            ApkSignatureInfo archiveSig = null;
+            io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo archiveSig = null;
             try {
-                archiveSig = ApkSignatureInfo.analyze(effectiveApk);
+                archiveSig = io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo.analyze(effectiveApk);
             } catch (Throwable ignored) {
             }
             String archiveCert = archiveSig == null ? null : sha256(archiveSig.getPrimaryCertificate());
             String archiveSubject = archiveSig == null ? null : subjectOf(archiveSig.getPrimaryCertificate());
 
-            int candidateSigStatus = archiveSig == null ? ApkSignatureInfo.STATUS_UNKNOWN : archiveSig.getStatus();
+            int candidateSigStatus = archiveSig == null ? io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo.STATUS_UNKNOWN : archiveSig.getStatus();
             boolean debugCert = isDebugCert(archiveSubject);
             boolean v1Only = isV1Only(archiveSig);
 
@@ -286,7 +286,7 @@ public final class ApkInstallAnalysis {
 
             List<String> detectedProtections = collectProtections(splitFiles);
             int[] permRisk = permissionRiskCounts(context, splitFiles, effectiveApk, archive, fetchedByPath);
-            SecurityScanReport unsignedScan = SecurityScanReport.build(candidateSigStatus,
+            io.github.abdurazaaqmohammed.re.apk.SecurityScanReport unsignedScan = io.github.abdurazaaqmohammed.re.apk.SecurityScanReport.build(candidateSigStatus,
                     SIGNER_UNKNOWN, detectedProtections, permRisk[0], permRisk[1], debugCert, v1Only);
 
             if (pkg == null) {
@@ -345,7 +345,7 @@ public final class ApkInstallAnalysis {
 
             String installedSubject = subjectOf(installedSignerCert(installedInfo));
 
-            SecurityScanReport scan = SecurityScanReport.build(candidateSigStatus,
+            io.github.abdurazaaqmohammed.re.apk.SecurityScanReport scan = io.github.abdurazaaqmohammed.re.apk.SecurityScanReport.build(candidateSigStatus,
                     signerRelation, detectedProtections, permRisk[0], permRisk[1], debugCert, v1Only);
             return new ApkInstallAnalysis(true, pkg, versionName, versionCode, installedName, installedCode,
                     relation, signerRelation, sameBytes, checksum, installedChecksum, archiveSubject,
@@ -370,7 +370,7 @@ public final class ApkInstallAnalysis {
         if (apks != null) {
             for (File apk : apks) {
                 try {
-                    ApkProtectionDetector.Result r = ApkProtectionDetector.detect(apk);
+                    io.github.abdurazaaqmohammed.re.apk.ApkProtectionDetector.Result r = io.github.abdurazaaqmohammed.re.apk.ApkProtectionDetector.detect(apk);
                     if (r != null && r.protections != null) union.addAll(r.protections);
                 } catch (Throwable ignored) {
                     // Fail open: one unreadable split must not lose the rest.
@@ -466,7 +466,7 @@ public final class ApkInstallAnalysis {
      * {@link ApkSignatureInfo#getSchemes()}) contains v1 and no v2/v3/v3.1;
      * v4 only ever accompanies v3, so it also disqualifies v1-only.
      */
-    private static boolean isV1Only(ApkSignatureInfo sig) {
+    private static boolean isV1Only(io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo sig) {
         if (sig == null) return false;
         String schemes = sig.getSchemes();
         if (schemes == null || schemes.isEmpty()) return false;
@@ -614,7 +614,7 @@ public final class ApkInstallAnalysis {
         if (apks == null) return out;
         for (File f : apks) {
             try {
-                ApkSignatureInfo info = ApkSignatureInfo.analyze(f);
+                io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo info = io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo.analyze(f);
                 out.add(info == null ? null : sha256(info.getPrimaryCertificate()));
             } catch (Throwable t) {
                 out.add(null);

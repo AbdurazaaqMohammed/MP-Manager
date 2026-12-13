@@ -2,8 +2,8 @@ package io.github.abdurazaaqmohammed.ui.main;
 
 
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
-import io.github.abdurazaaqmohammed.feature.apk.KeystoreInspector;
-import io.github.abdurazaaqmohammed.feature.apk.SignWrapper;
+import io.github.abdurazaaqmohammed.re.apk.KeystoreInspector;
+import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 import io.github.abdurazaaqmohammed.ui.common.SigningProfilesDialog;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
