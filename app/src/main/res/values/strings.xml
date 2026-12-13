@@ -2548,6 +2548,16 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="auto_backup_settings">Auto-backup preferences</string>
     <string name="auto_backup_settings_summary">Automatically save preferences on every change inside the MP Manager folder</string>
     <string name="auto_backup_path_label">Auto-backup file: %1$s</string>
+    <string name="cloud_backup_now">Update cloud backup now</string>
+    <string name="cloud_backup_now_summary">Daily Android cloud backup stays automatic. Tap to request an immediate backup (uses Root or Shizuku, or opens system Backup settings).</string>
+    <string name="cloud_backup_now_running">Updating cloud backup…</string>
+    <string name="cloud_backup_now_success">Cloud backup updated successfully</string>
+    <string name="cloud_backup_now_no_privilege">Immediate cloud backup requires Root or Shizuku. Automatic daily Android cloud backup remains active, or you can open Android Backup settings to back up manually.</string>
+    <string name="cloud_backup_now_disabled">Android cloud backup is currently disabled in system settings.</string>
+    <string name="cloud_backup_now_rejected">Cloud backup was deferred by the system transport. Make sure you are online with a backup account and try again later.</string>
+    <string name="cloud_backup_now_quota">Cloud backup failed: app data exceeded the system backup size quota.</string>
+    <string name="cloud_backup_now_failed">Cloud backup failed: %1$s</string>
+    <string name="open_system_backup_settings">Open Backup settings</string>
     <string name="first_run_restore_title">Preferences Backup Found</string>
     <string name="first_run_restore_message">A previous automatic preferences backup was found:\n%1$s\n\nLast saved: %2$s\n\nDo you want to restore your previous preferences?</string>
     <string name="first_run_restore_action">Restore</string>

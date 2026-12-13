@@ -282,6 +282,30 @@
                         android:textColor="?attr/colorOnSurfaceVariant" />
                 </LinearLayout>
 
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:layout_marginBottom="10dp"
+                    android:tag="setting_item">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_cloud_backup_now"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/cloud_backup_now"
+                        style="@style/Widget.MPManager.Button.Outlined" />
+
+                    <TextView
+                        android:id="@+id/cloudBackupNowSummary"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="@string/cloud_backup_now_summary"
+                        android:textSize="12sp"
+                        android:textColor="?attr/colorOnSurfaceVariant" />
+                </LinearLayout>
+
                 <io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content">
