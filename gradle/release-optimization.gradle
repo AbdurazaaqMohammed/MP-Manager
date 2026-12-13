@@ -477,3 +477,222 @@ tasks.register('archiveReleaseOptimization') {
 tasks.matching { it.name ==~ /assemble[A-Z].*Release/ }.configureEach {
     finalizedBy(tasks.named('archiveReleaseOptimization'))
 }
+
+// ---------------------------------------------------------------------------
+// Resource-name collapse (AndResGuard) stage.
+//
+// Opt-in: -Pmp.andResGuard=true. The stage rewrites the already-signed release
+// APK (flattens res/ into r/, collapses resource names to a fixed string,
+// rewrites resources.arsc) and then re-signs it, because any byte change
+// invalidates the signature. Runtime getIdentifier() lookups keep working
+// because the whitelisted drawable names and every framework namespace stay
+// untouched. The tool is the vendored, patched AndResGuard fork under
+// tools/andresguard: it understands AGP's flattened res/ layout and enables
+// per-directory case sensitivity on Windows before extraction, so resource
+// files that differ only by case are not merged.
+//
+// Outputs per variant:
+//   build/andresguard/<variant>/app-<flavor>-release-protected.apk
+//   build/andresguard/<variant>/resource_mapping_*.txt
+// plus a copy inside release-optimization/<version>/<variant>/andresguard/
+// ---------------------------------------------------------------------------
+def andResGuardEnabled = providers.gradleProperty('mp.andResGuard')
+        .map { it.toBoolean() }
+        .getOrElse(false)
+def andResGuardToolDir = new File(repoRoot, 'tools/andresguard')
+def andResGuardCommonsIo = 'commons-io:commons-io:2.11.0'
+def andResGuardWhitelist = 'io.github.abdurazaaqmohammed.MPManager.R.drawable.*'
+
+def compileAndResGuard = null
+if (andResGuardEnabled) {
+    compileAndResGuard = tasks.register('compileAndResGuard', JavaCompile) {
+        group = 'release optimization'
+        description = 'Compiles the vendored AndResGuard fork used by the release pipeline.'
+        source = fileTree(new File(andResGuardToolDir, 'src')) { include '**/*.java' }
+        classpath = configurations.detachedConfiguration(
+                dependencies.create(andResGuardCommonsIo))
+        destinationDirectory.set(new File(appBuild, 'andresguard/tool-classes'))
+        sourceCompatibility = '17'
+        targetCompatibility = '17'
+        options.encoding = 'UTF-8'
+        options.compilerArgs += ['-nowarn']
+        onlyIf { new File(andResGuardToolDir, 'src').isDirectory() }
+    }
+}
+
+def registerAndResGuard = { String flavorName ->
+    if (!andResGuardEnabled) return
+    def cap = flavorName.substring(0, 1).toUpperCase() + flavorName.substring(1)
+    def variantName = "${flavorName}Release"
+    def taskName = "andResGuard${cap}"
+    def stageDir = new File(appBuild, "andresguard/${variantName}")
+
+    def argTask = tasks.register(taskName, JavaExec) {
+        group = 'release optimization'
+        description = "Collapses resource names and flattens res/ for ${variantName} (" +
+                're-signs the APK; requires -Pmp.andResGuard=true).'
+        dependsOn "assemble${cap}Release"
+        dependsOn compileAndResGuard
+        classpath = files(new File(appBuild, 'andresguard/tool-classes')) +
+                configurations.detachedConfiguration(dependencies.create(andResGuardCommonsIo))
+        mainClass.set('RunAndResGuard')
+        // Root-level resource paths, truncated non-XML extensions and exact
+        // duplicate-resource merging are on by default; each can be disabled
+        // with its Gradle property.
+        jvmArgs = [
+                "-Dmp.rootlessRes=${providers.gradleProperty('mp.rootlessRes').map { it.toBoolean() }.getOrElse(true)}".toString(),
+                "-Dmp.stripResExt=${providers.gradleProperty('mp.stripResExt').map { it.toBoolean() }.getOrElse(true)}".toString(),
+                "-Dmp.mergeDuplicatedRes=${providers.gradleProperty('mp.mergeDuplicatedRes').map { it.toBoolean() }.getOrElse(true)}".toString()
+        ]
+
+        doFirst {
+            def candidates = apksForVariant(variantName)
+                    .findAll { !it.name.toLowerCase().contains('protected') }
+            if (candidates.isEmpty()) {
+                throw new GradleException(
+                        "No ${variantName} APK found. Run assemble${cap}Release first.")
+            }
+            def source = candidates.find { it.name.contains('universal') } ?:
+                    candidates.max { it.length() }
+            stageDir.mkdirs()
+            logger.lifecycle("AndResGuard input: ${source.absolutePath}")
+            args = [
+                    source.absolutePath,
+                    stageDir.absolutePath,
+                    findSdkTool('zipalign')?.absolutePath ?: '',
+                    'radhe',
+                    andResGuardWhitelist
+            ]
+        }
+
+        doLast {
+            // AndResGuard derives its output name from the input APK, so an
+            // already-unsigned input yields "<name>_unsigned.apk" while a
+            // signed one yields "<name>/app-...-release_unsigned.apk".
+            def unsigned = new File(stageDir,
+                    "app-${flavorName}-release_unsigned.apk")
+            if (!unsigned.isFile()) {
+                def produced = stageDir.listFiles()?.findAll {
+                    it.isFile() && it.name.startsWith("app-${flavorName}-release") &&
+                            it.name.endsWith('_unsigned.apk')
+                } ?: []
+                if (!produced.isEmpty()) {
+                    unsigned = produced.max { it.lastModified() }
+                }
+            }
+            if (!unsigned.isFile()) {
+                throw new GradleException('AndResGuard produced no APK in ' + stageDir)
+            }
+            logger.lifecycle("AndResGuard output: ${unsigned.absolutePath}")
+            def inputApk = unsigned
+            def zopfliEnabled = project.providers.gradleProperty('mp.zopfli')
+                    .map { it.toBoolean() }.getOrElse(true)
+            if (zopfliEnabled) {
+                def zopfliOut = new File(stageDir,
+                        "app-${flavorName}-release_zopfli.apk")
+                def script = new File(repoRoot, 'tools/zopfli_repack.py')
+                if (!script.isFile()) {
+                    throw new GradleException('zopfli repack script missing: ' + script)
+                }
+                def pyExe = System.getenv('PYTHON') ?: 'python'
+                def process = new ProcessBuilder(pyExe, script.absolutePath,
+                        inputApk.absolutePath, zopfliOut.absolutePath,
+                        project.providers.gradleProperty('mp.zopfliIterations')
+                                .getOrElse('5'))
+                        .redirectErrorStream(true).start()
+                def zopfliLog = process.inputStream.getText('UTF-8')
+                if (process.waitFor() != 0 || !zopfliOut.isFile()) {
+                    throw new GradleException('zopfli repack failed: ' + zopfliLog)
+                }
+                logger.lifecycle(zopfliLog.trim())
+                inputApk = zopfliOut
+            }
+            def zipalign = findSdkTool('zipalign')
+            def aligned = new File(stageDir, 'protected-aligned.apk')
+            def align = runTool(zipalign, ['-f', '-p', '4',
+                                           inputApk.absolutePath, aligned.absolutePath])
+            if (align.exit != 0 || !aligned.isFile()) {
+                throw new GradleException('zipalign failed for protected APK: ' + align.output)
+            }
+
+            def protectedApk = new File(stageDir, "app-${flavorName}-release-protected.apk")
+            def signing = android.signingConfigs.findByName('release')
+            def signed = false
+            if (signing != null && signing.storeFile?.exists() && signing.storePassword) {
+                def apksigner = findSdkTool('apksigner')
+                def signArgs = [
+                        'sign',
+                        '--ks', signing.storeFile.absolutePath,
+                        '--ks-pass', "pass:${signing.storePassword}".toString(),
+                        '--ks-key-alias', signing.keyAlias ?: '',
+                        '--key-pass', "pass:${signing.keyPassword ?: signing.storePassword}".toString(),
+                        '--out', protectedApk.absolutePath,
+                        aligned.absolutePath
+                ]
+                def result = runTool(apksigner, signArgs)
+                if (result.exit != 0 || !protectedApk.isFile()) {
+                    throw new GradleException('apksigner failed for protected APK: ' + result.output)
+                }
+                signed = true
+            } else {
+                Files.copy(aligned.toPath(), protectedApk.toPath(),
+                        StandardCopyOption.REPLACE_EXISTING)
+                logger.warn('AndResGuard: release signing config missing; protected APK is unsigned.')
+            }
+
+            def verify = runTool(findSdkTool('apksigner'),
+                    ['verify', '--verbose', protectedApk.absolutePath])
+            def mapping = new File(stageDir,
+                    "resource_mapping_app-${flavorName}-release.txt")
+            def argVariantDir = new File(archiveDir, variantName)
+            def argArchive = new File(argVariantDir, 'andresguard')
+            argArchive.mkdirs()
+            if (mapping.isFile()) {
+                Files.copy(mapping.toPath(), new File(argArchive, 'resource-mapping.txt').toPath(),
+                        StandardCopyOption.REPLACE_EXISTING)
+            }
+            Files.copy(protectedApk.toPath(),
+                    new File(argArchive, protectedApk.name).toPath(),
+                    StandardCopyOption.REPLACE_EXISTING)
+
+            def lines = []
+            lines << "== AndResGuard / ${variantName} =="
+            lines << "  output  : ${protectedApk.absolutePath}"
+            lines << "  signed  : ${signed}"
+            lines << "  size    : ${protectedApk.length()} bytes"
+            lines << "  sha256  : ${sha256(protectedApk)}"
+            lines << "  verify  : ${verify.exit == 0 ? 'OK' : 'FAILED: ' + verify.output}"
+            def argSummary = new File(argArchive, 'summary.txt')
+            argSummary.text = lines.join(System.lineSeparator()) + System.lineSeparator()
+            logger.lifecycle(lines.join(System.lineSeparator()))
+        }
+    }
+
+    // A single command: ./gradlew assemble<Flavor>Release -Pmp.andResGuard=true
+    tasks.matching { it.name == "assemble${cap}Release" }.configureEach {
+        finalizedBy(argTask)
+    }
+    return argTask
+}
+
+android.productFlavors.all { flavor ->
+    registerAndResGuard(flavor.name)
+}
+
+task andResGuardRelease {
+    group = 'release optimization'
+    description = 'Runs the resource-collapse stage for every release flavor (needs -Pmp.andResGuard=true).'
+    if (!andResGuardEnabled) {
+        doLast {
+            logger.lifecycle('mp.andResGuard is not enabled; pass -Pmp.andResGuard=true.')
+        }
+    }
+}
+if (andResGuardEnabled) {
+    tasks.named('andResGuardRelease').configure {
+        android.productFlavors.all { flavor ->
+            def cap = flavor.name.substring(0, 1).toUpperCase() + flavor.name.substring(1)
+            dependsOn "andResGuard${cap}"
+        }
+    }
+}
