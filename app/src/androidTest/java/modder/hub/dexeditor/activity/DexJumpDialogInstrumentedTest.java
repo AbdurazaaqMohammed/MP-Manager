@@ -1,6 +1,7 @@
 package modder.hub.dexeditor.activity;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -14,11 +15,17 @@ import android.graphics.Typeface;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.text.InputType;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
+import android.widget.CompoundButton;
+import android.widget.PopupMenu;
+import android.widget.Spinner;
 import android.widget.TextView;
 
+import androidx.appcompat.widget.SwitchCompat;
 import androidx.preference.PreferenceManager;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -42,6 +49,7 @@ import org.junit.Test;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -439,6 +447,305 @@ public class DexJumpDialogInstrumentedTest {
         }
     }
 
+    /**
+     * Compilation-options dialog (Wave E): shared
+     * {@code BaseDialog}/{@code DialogUtil.showHorizontal} construction with
+     * the builder-context inflation and spinner adapter; the platform
+     * spinner and the eight switches keep their wiring verbatim, with the
+     * app font applied to the in-layout title, every switch and both
+     * buttons. Cancel leaves the persisted {@code compile_*} values and
+     * {@code sessionOptions} untouched; OK with "remember" on persists them
+     * and the next open reloads them.
+     */
+    @Test public void compilationOptionsDialogPersistAndCancel() throws Exception {
+        // dexPref is a separate prefs file ("dexPref", MODE_PRIVATE), outside
+        // the default-prefs snapshot harness: snapshot it here and restore
+        // the whole file in finally so the compile_* writes below cannot
+        // pollute other tests.
+        SharedPreferences dexPref = context.getSharedPreferences("dexPref", Context.MODE_PRIVATE);
+        Map<String, ?> dexPrefBefore = new HashMap<>(dexPref.getAll());
+        File fontFile = seedBundledAppFont();
+        try {
+            // Normalize to the out-of-the-box defaults so the initial-state
+            // asserts are deterministic regardless of earlier runs: removing
+            // the compile_* keys restores the dialog defaults (e.g.
+            // remember=true), and sessionOptions (loaded from those prefs at
+            // launch) is reset to the CompilationOptions defaults.
+            instrumentation.runOnMainSync(() -> {
+                dexPref.edit()
+                        .remove("compile_remember_options")
+                        .remove("compile_autosave_background")
+                        .remove("compile_dex_version")
+                        .remove("compile_remove_all_debug")
+                        .remove("compile_remove_debug_source")
+                        .remove("compile_remove_debug_line")
+                        .remove("compile_remove_debug_param")
+                        .remove("compile_remove_debug_prologue")
+                        .remove("compile_remove_debug_local")
+                        .commit();
+                resetSessionOptionsOnMain();
+            });
+            boolean priorRemoveDebugLine = dexPref.getBoolean("compile_remove_debug_line", false);
+            assertFalse("compile_remove_debug_line absent after normalization",
+                    dexPref.contains("compile_remove_debug_line"));
+
+            String title = context.getString(R.string.compilation_options);
+            driveCompilationOptionsMenu();
+            View dialog = pollCompilationDialog(title, 30_000);
+            assertNotNull("Compilation options dialog shown", dialog);
+            awaitButtonsAtLeast48(dialog, android.R.id.button1, android.R.id.button2);
+            instrumentation.runOnMainSync(() -> {
+                Typeface appFont = AppFont.typeface(activity);
+                assertNotNull("Seeded app font loaded", appFont);
+                TextView titleView = findText(dialog, title);
+                assertNotNull("In-layout compilation title present", titleView);
+                assertAppFont(titleView, "compilation dialog title", appFont);
+                Spinner spinner = dialog.findViewById(R.id.spinner_dex_version);
+                assertNotNull("Dex version spinner present", spinner);
+                assertNotNull("Spinner adapter present", spinner.getAdapter());
+                assertEquals("Initial spinner selection",
+                        "Keep the same",
+                        spinner.getAdapter().getItem(spinner.getSelectedItemPosition()));
+                SwitchCompat remember = dialog.findViewById(R.id.sw_remember_options);
+                assertNotNull("Remember switch present", remember);
+                assertTrue("Remember defaults on", remember.isChecked());
+                SwitchCompat removeAll = dialog.findViewById(R.id.sw_remove_all_debug);
+                assertNotNull("Remove-all switch present", removeAll);
+                assertFalse("Remove-all defaults off", removeAll.isChecked());
+                SwitchCompat line = dialog.findViewById(R.id.sw_remove_debug_line);
+                assertNotNull("Remove-debug-line switch present", line);
+                assertAppFont(line, "remove-debug-line switch", appFont);
+                TextView ok = dialog.findViewById(android.R.id.button1);
+                assertNotNull("OK button present", ok);
+                assertEquals(context.getString(android.R.string.ok), ok.getText().toString());
+                assertAppFont(ok, "OK button", appFont);
+                TextView cancel = dialog.findViewById(android.R.id.button2);
+                assertNotNull("Cancel button present", cancel);
+                assertEquals(context.getString(android.R.string.cancel),
+                        cancel.getText().toString());
+                assertAppFont(cancel, "Cancel button", appFont);
+            });
+
+            // Remove-all interaction: sub-switches disabled + checked, then
+            // re-enabled when remove-all goes off (checked state retained).
+            int[] subIds = {R.id.sw_remove_debug_source, R.id.sw_remove_debug_line,
+                    R.id.sw_remove_debug_param, R.id.sw_remove_debug_prologue,
+                    R.id.sw_remove_debug_local};
+            instrumentation.runOnMainSync(() -> {
+                SwitchCompat removeAll = dialog.findViewById(R.id.sw_remove_all_debug);
+                assertNotNull("Remove-all switch present for interaction", removeAll);
+                removeAll.setChecked(true);
+                for (int id : subIds) {
+                    SwitchCompat sub = dialog.findViewById(id);
+                    assertNotNull("Sub-switch present: " + id, sub);
+                    assertFalse("Sub-switch disabled while remove-all on: " + id,
+                            sub.isEnabled());
+                    assertTrue("Sub-switch checked while remove-all on: " + id,
+                            sub.isChecked());
+                }
+                removeAll.setChecked(false);
+                for (int id : subIds) {
+                    SwitchCompat sub = dialog.findViewById(id);
+                    assertNotNull("Sub-switch present after remove-all off: " + id, sub);
+                    assertTrue("Sub-switch re-enabled: " + id, sub.isEnabled());
+                }
+                SwitchCompat line = dialog.findViewById(R.id.sw_remove_debug_line);
+                assertNotNull("Remove-debug-line switch for interaction", line);
+                line.setChecked(true);
+                Spinner spinner = dialog.findViewById(R.id.spinner_dex_version);
+                assertNotNull("Spinner for interaction", spinner);
+                spinner.setSelection(1);
+            });
+            instrumentation.waitForIdleSync();
+
+            boolean sessionRemoveAllBefore = sessionOptionBooleanOnMain("removeAllDebug");
+            clickButton(dialog, android.R.id.button2);
+            awaitCompilationDialogGone(title, 10_000);
+            assertEquals("Cancel leaves compile_remove_debug_line untouched",
+                    priorRemoveDebugLine,
+                    dexPref.getBoolean("compile_remove_debug_line", false));
+            assertFalse("compile_remove_debug_line still absent after Cancel",
+                    dexPref.contains("compile_remove_debug_line"));
+            assertEquals("Cancel leaves session removeAllDebug unchanged",
+                    sessionRemoveAllBefore, sessionOptionBooleanOnMain("removeAllDebug"));
+            assertFalse("Cancel leaves session removeDebugLine unchanged",
+                    sessionOptionBooleanOnMain("removeDebugLine"));
+
+            // Reopen, choose line-strip + dex 35, OK persists (remember on).
+            driveCompilationOptionsMenu();
+            View dialog2 = pollCompilationDialog(title, 30_000);
+            assertNotNull("Compilation options dialog re-shown", dialog2);
+            instrumentation.runOnMainSync(() -> {
+                SwitchCompat line = dialog2.findViewById(R.id.sw_remove_debug_line);
+                assertNotNull("Remove-debug-line switch on reopen", line);
+                line.setChecked(true);
+                Spinner spinner = dialog2.findViewById(R.id.spinner_dex_version);
+                assertNotNull("Spinner on reopen", spinner);
+                spinner.setSelection(1);
+            });
+            clickButton(dialog2, android.R.id.button1);
+            awaitCompilationDialogGone(title, 10_000);
+
+            long persistDeadline = SystemClock.uptimeMillis() + 10_000;
+            while (SystemClock.uptimeMillis() < persistDeadline) {
+                if (dexPref.getBoolean("compile_remove_debug_line", false)
+                        && "35".equals(dexPref.getString("compile_dex_version", null))) {
+                    break;
+                }
+                Thread.sleep(200);
+            }
+            assertTrue("compile_remove_debug_line persisted on OK",
+                    dexPref.getBoolean("compile_remove_debug_line", false));
+            assertEquals("compile_dex_version persisted on OK",
+                    "35", dexPref.getString("compile_dex_version", null));
+
+            // Reopen: sessionOptions (also persisted) restores both choices.
+            driveCompilationOptionsMenu();
+            View dialog3 = pollCompilationDialog(title, 30_000);
+            assertNotNull("Compilation options dialog shown after persist", dialog3);
+            instrumentation.runOnMainSync(() -> {
+                SwitchCompat line = dialog3.findViewById(R.id.sw_remove_debug_line);
+                assertNotNull("Remove-debug-line switch after persist", line);
+                assertTrue("Persisted line-strip restored on open", line.isChecked());
+                Spinner spinner = dialog3.findViewById(R.id.spinner_dex_version);
+                assertNotNull("Spinner after persist", spinner);
+                assertEquals("Persisted dex version restored on open",
+                        "35", spinner.getAdapter().getItem(spinner.getSelectedItemPosition()));
+            });
+            clickButton(dialog3, android.R.id.button2);
+            awaitCompilationDialogGone(title, 10_000);
+        } finally {
+            instrumentation.runOnMainSync(() -> {
+                AppFont.invalidate();
+                restore(dexPref, dexPrefBefore);
+            });
+            instrumentation.waitForIdleSync();
+            if (fontFile.exists()) fontFile.delete();
+        }
+    }
+
+    /**
+     * Exit-confirmation dialog, Minimize leg (Wave E): the modified-tabs
+     * multi-choice panel is built in the builder context and shown via
+     * {@code DialogUtil.showHorizontal} (no manual
+     * {@code keepButtonsHorizontal}), with app fonts on the title and all
+     * three buttons. Driven through the real {@code onBackPressed} path.
+     * In this harness Minimize always finishes/parks the editor
+     * ({@code finishMinimizedToParent}); the destroyed instance's tabs
+     * remain readable and must be unchanged. The save-and-exit leg is not
+     * driven (async save machinery; its handler is unchanged). Split from
+     * the exit-directly leg so each method gets the fresh
+     * {@code @Before}-launched activity (a parked instance cannot relaunch
+     * cleanly — it restores parked state instead of loading a class tree).
+     */
+    @Test public void exitConfirmationMinimizeParksWithTabsRetained() throws Exception {
+        File fontFile = seedBundledAppFont();
+        try {
+            String exitTitle = context.getString(R.string.unsaved_changes);
+            openClassAndModifyTab();
+            int tabsBefore = tabCountOnMain();
+            assertTrue("Tab present before exit confirmation", tabsBefore >= 1);
+            AtomicReference<String> tabTitleRef = new AtomicReference<>();
+            instrumentation.runOnMainSync(() -> tabTitleRef.set(activity.tabs.get(0).title));
+            String tabTitle = tabTitleRef.get();
+            assertNotNull("Tab title captured", tabTitle);
+
+            View dialog = triggerExitConfirmation(exitTitle);
+            assertNotNull("Exit confirmation dialog shown", dialog);
+            awaitButtonsAtLeast48(dialog, android.R.id.button1, android.R.id.button2,
+                    android.R.id.button3);
+            instrumentation.runOnMainSync(() -> {
+                Typeface appFont = AppFont.typeface(activity);
+                assertNotNull("Seeded app font loaded", appFont);
+                TextView titleView =
+                        dialog.findViewById(androidx.appcompat.R.id.alertTitle);
+                assertNotNull("Exit dialog title present", titleView);
+                assertEquals(exitTitle, titleView.getText().toString());
+                assertAppFont(titleView, "exit dialog title", appFont);
+                TextView positive = dialog.findViewById(android.R.id.button1);
+                assertNotNull("Save-and-exit button present", positive);
+                assertEquals(context.getString(R.string.save_and_exit),
+                        positive.getText().toString());
+                assertAppFont(positive, "save-and-exit button", appFont);
+                TextView negative = dialog.findViewById(android.R.id.button2);
+                assertNotNull("Minimize button present", negative);
+                assertEquals(context.getString(R.string.minimize),
+                        negative.getText().toString());
+                assertAppFont(negative, "minimize button", appFont);
+                TextView neutral = dialog.findViewById(android.R.id.button3);
+                assertNotNull("Exit-directly button present", neutral);
+                assertEquals(context.getString(R.string.exit_directly),
+                        neutral.getText().toString());
+                assertAppFont(neutral, "exit-directly button", appFont);
+
+                // Multi-choice panel: the row labelled with the modified
+                // tab's title carries a checkbox, initially checked.
+                TextView label = findText(dialog, tabTitle);
+                assertNotNull("Modified tab row label present: " + tabTitle, label);
+                CompoundButton check = null;
+                if (label.getParent() instanceof ViewGroup row) {
+                    for (int i = 0; i < row.getChildCount(); i++) {
+                        if (row.getChildAt(i) instanceof CompoundButton compound) {
+                            check = compound;
+                        }
+                    }
+                }
+                assertNotNull("Modified tab row checkbox present", check);
+                assertTrue("Modified tab initially checked", check.isChecked());
+            });
+
+            // Minimize leg: capture the tab count on main before the click,
+            // then assert the destroyed instance still reports it.
+            int tabsBeforeClick = tabsSizeViaReflectionOnMain();
+            clickButton(dialog, android.R.id.button2);
+            awaitDialogGone(exitTitle, 10_000);
+            instrumentation.waitForIdleSync();
+            boolean parked = pollFinishingOrDestroyed(10_000);
+            AtomicReference<String> minimizeState =
+                    new AtomicReference<>("polled-finishing");
+            if (!parked) {
+                instrumentation.runOnMainSync(() -> minimizeState.set(
+                        "isFinishing=" + activity.isFinishing()
+                                + " isDestroyed=" + activity.isDestroyed()
+                                + " lifecycle=" + activity.getLifecycle().getCurrentState()
+                                + " tabs=" + activity.tabs.size()));
+            }
+            assertTrue("Minimize finishes/parks the editor within 10s; last state: "
+                    + minimizeState.get(), parked);
+            assertEquals("Tab count unchanged after Minimize (destroyed instance)",
+                    tabsBeforeClick, tabsSizeViaReflectionOnMain());
+        } finally {
+            instrumentation.runOnMainSync(() -> AppFont.invalidate());
+            if (fontFile.exists()) fontFile.delete();
+        }
+    }
+
+    /**
+     * Exit-confirmation dialog, Exit-directly leg (Wave E): fresh
+     * {@code @Before}-launched activity, modified tab, real
+     * {@code onBackPressed} path, then the neutral button finishes the
+     * editor and dismisses the dialog. The save-and-exit leg remains
+     * undriven by design (async save machinery; handler unchanged).
+     */
+    @Test public void exitConfirmationExitDirectlyFinishes() throws Exception {
+        File fontFile = seedBundledAppFont();
+        try {
+            String exitTitle = context.getString(R.string.unsaved_changes);
+            openClassAndModifyTab();
+            assertTrue("Tab present before exit confirmation", tabCountOnMain() >= 1);
+
+            View dialog = triggerExitConfirmation(exitTitle);
+            assertNotNull("Exit confirmation dialog shown", dialog);
+            clickButton(dialog, android.R.id.button3);
+            assertTrue("Exit directly finishes the editor within 10s",
+                    pollFinishingOrDestroyed(10_000));
+            awaitDialogGone(exitTitle, 10_000);
+        } finally {
+            instrumentation.runOnMainSync(() -> AppFont.invalidate());
+            if (fontFile.exists()) fontFile.delete();
+        }
+    }
+
     private static ImmutableMethod fooMethod() {
         return new ImmutableMethod(TYPE, "foo", Collections.emptyList(), "V",
                 AccessFlags.PUBLIC.getValue() | AccessFlags.STATIC.getValue(),
@@ -647,6 +954,166 @@ public class DexJumpDialogInstrumentedTest {
         int style = actual.getStyle();
         assertEquals("App font applied to " + role,
                 Typeface.create(font, style), actual);
+    }
+
+    // Bundled-font seeding shared by the reload/close sibling pattern:
+    // copy fonts/mono.ttf into filesDir, point AppFont.PREF_KEY at it (the
+    // setUp snapshot predates this, so tearDown's restore covers it) and
+    // invalidate the cached typeface. Callers invalidate + delete in finally.
+    private File seedBundledAppFont() throws Exception {
+        File fontFile = File.createTempFile("dex-jump-dialog-font-", ".ttf",
+                context.getFilesDir());
+        try (InputStream input = context.getAssets().open("fonts/mono.ttf");
+             FileOutputStream output = new FileOutputStream(fontFile)) {
+            byte[] buffer = new byte[8192];
+            int read;
+            while ((read = input.read(buffer)) != -1) output.write(buffer, 0, read);
+        }
+        assertTrue("App font preference saved", prefs.edit()
+                .putString(AppFont.PREF_KEY, fontFile.getAbsolutePath()).commit());
+        instrumentation.runOnMainSync(() -> AppFont.invalidate());
+        return fontFile;
+    }
+
+    // Real menu path for the compilation-options dialog: a fresh PopupMenu
+    // menu is built by onCreateOptionsMenu and the action_preferences item
+    // (in the action_more submenu of dex_editor_main_menu, inflated while
+    // the editor pager is hidden) is dispatched through
+    // onOptionsItemSelected. Pattern from DexSmaliInstructionsDialogInstrumentedTest.
+    private void driveCompilationOptionsMenu() {
+        instrumentation.runOnMainSync(() -> {
+            View toolbar = activity.findViewById(R.id._toolbar);
+            assertNotNull("Dex editor toolbar present", toolbar);
+            Menu menu = new PopupMenu(activity, toolbar).getMenu();
+            assertTrue("Options menu created", activity.onCreateOptionsMenu(menu));
+            MenuItem item = menu.findItem(R.id.action_preferences);
+            if (item == null) {
+                MenuItem more = menu.findItem(R.id.action_more);
+                assertNotNull("More menu item present", more);
+                assertNotNull("More submenu present", more.getSubMenu());
+                item = more.getSubMenu().findItem(R.id.action_preferences);
+            }
+            assertNotNull("Preferences menu item present", item);
+            assertTrue("Preferences handled", activity.onOptionsItemSelected(item));
+        });
+        instrumentation.waitForIdleSync();
+    }
+
+    // The compilation dialog has no builder title/alertTitle: poll by the
+    // in-layout title text plus the dex-version spinner id.
+    private View pollCompilationDialog(String title, long timeoutMs)
+            throws InterruptedException {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (true) {
+            for (View root : WindowInspector.getGlobalWindowViews()) {
+                if (ownerActivity(root) != activity) continue;
+                if (root.findViewById(R.id.spinner_dex_version) != null
+                        && findText(root, title) != null) {
+                    return root;
+                }
+            }
+            if (timeoutMs <= 0 || SystemClock.uptimeMillis() >= deadline) return null;
+            Thread.sleep(200);
+        }
+    }
+
+    private void awaitCompilationDialogGone(String title, long timeoutMs)
+            throws InterruptedException {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (SystemClock.uptimeMillis() < deadline) {
+            if (pollCompilationDialog(title, 0) == null) return;
+            Thread.sleep(200);
+        }
+        assertNull("Compilation dialog dismissed: " + title,
+                pollCompilationDialog(title, 0));
+    }
+
+    private void resetSessionOptionsOnMain() {
+        try {
+            Field field = DexEditorActivity.class.getDeclaredField("sessionOptions");
+            field.setAccessible(true);
+            Object options = field.get(activity);
+            options.getClass().getField("dexVersion").set(options, "Keep the same");
+            options.getClass().getField("removeAllDebug").setBoolean(options, false);
+            options.getClass().getField("removeDebugSource").setBoolean(options, false);
+            options.getClass().getField("removeDebugLine").setBoolean(options, false);
+            options.getClass().getField("removeDebugParam").setBoolean(options, false);
+            options.getClass().getField("removeDebugPrologue").setBoolean(options, false);
+            options.getClass().getField("removeDebugLocal").setBoolean(options, false);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    private boolean sessionOptionBooleanOnMain(String fieldName) {
+        AtomicReference<Boolean> value = new AtomicReference<>(false);
+        instrumentation.runOnMainSync(() -> {
+            try {
+                Field field = DexEditorActivity.class.getDeclaredField("sessionOptions");
+                field.setAccessible(true);
+                Object options = field.get(activity);
+                value.set(options.getClass().getField(fieldName).getBoolean(options));
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError(e);
+            }
+        });
+        return Boolean.TRUE.equals(value.get());
+    }
+
+    private void openClassAndModifyTab() throws Exception {
+        instrumentation.runOnMainSync(() -> activity.openClass(OPEN_NAME));
+        UnifiedEditorFragment fragment = awaitEditorFragment();
+        assertNotNull("Editor fragment ready", fragment);
+        instrumentation.runOnMainSync(() -> {
+            fragment.getEditor().setSelection(0, 0);
+            fragment.getEditor().commitText("x", false, false);
+        });
+        instrumentation.waitForIdleSync();
+        awaitTabModified();
+    }
+
+    // Real onBackPressed path: with the editor pager visible the first
+    // presses navigate back / hide the editor (animated, so presses are
+    // spaced by the poll window); a later press reaches the modified-tabs
+    // branch and shows the exit confirmation.
+    private View triggerExitConfirmation(String exitTitle) throws InterruptedException {
+        View dialog = null;
+        for (int attempt = 0; attempt < 5 && dialog == null; attempt++) {
+            instrumentation.runOnMainSync(() -> activity.onBackPressed());
+            instrumentation.waitForIdleSync();
+            dialog = pollDialog(exitTitle, 3_000);
+        }
+        return dialog;
+    }
+
+    private boolean pollFinishingOrDestroyed(long timeoutMs) throws InterruptedException {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (true) {
+            AtomicReference<Boolean> done = new AtomicReference<>(false);
+            instrumentation.runOnMainSync(() ->
+                    done.set(activity.isFinishing() || activity.isDestroyed()));
+            if (Boolean.TRUE.equals(done.get())) return true;
+            if (SystemClock.uptimeMillis() >= deadline) return false;
+            Thread.sleep(200);
+        }
+    }
+
+    // Tabs size read reflectively on main; destroyed-instance fields remain
+    // readable after the Minimize park-finish, which is what the minimize
+    // leg asserts (tabs retained, unchanged).
+    private int tabsSizeViaReflectionOnMain() {
+        AtomicReference<Integer> size = new AtomicReference<>(-1);
+        instrumentation.runOnMainSync(() -> {
+            try {
+                Field field = DexEditorActivity.class.getDeclaredField("tabs");
+                field.setAccessible(true);
+                Object tabs = field.get(activity);
+                size.set(tabs instanceof List ? ((List<?>) tabs).size() : -1);
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError(e);
+            }
+        });
+        return size.get() == null ? -1 : size.get();
     }
 
     private static void restore(SharedPreferences preferences, Map<String, ?> snapshot) {

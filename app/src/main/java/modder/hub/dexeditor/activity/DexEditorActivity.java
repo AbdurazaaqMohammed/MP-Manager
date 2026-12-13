@@ -1968,7 +1968,9 @@ public class DexEditorActivity extends BaseActivity {
     // I know the smali libry support version 40 and 41 api
     // but this smali library was newly lauched when I used never knew that there is  bugs releted to api
     private void showCompilationOptionsDialog() {
-        View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_compilation_options, null);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        Context dialogContext = builder.getContext();
+        View dialogView = BaseDialog.inflate(dialogContext, R.layout.dialog_compilation_options);
         Spinner spinnerDexVersion = dialogView.findViewById(R.id.spinner_dex_version);
         SwitchCompat swRemoveAllDebug = dialogView.findViewById(R.id.sw_remove_all_debug);
         SwitchCompat swRemoveDebugSource = dialogView.findViewById(R.id.sw_remove_debug_source);
@@ -1978,9 +1980,12 @@ public class DexEditorActivity extends BaseActivity {
         SwitchCompat swRemoveDebugLocal = dialogView.findViewById(R.id.sw_remove_debug_local);
         SwitchCompat swRememberOptions = dialogView.findViewById(R.id.sw_remember_options);
         SwitchCompat swAutoSave = dialogView.findViewById(R.id.sw_autosave_background);
+        List<SwitchCompat> switches = List.of(swRemoveAllDebug, swRemoveDebugSource,
+                swRemoveDebugLine, swRemoveDebugParam, swRemoveDebugPrologue,
+                swRemoveDebugLocal, swRememberOptions, swAutoSave);
 
         String[] versions = {"Keep the same", "35", "37", "38", "39"}; // upto 39 is okk
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, versions);
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(dialogContext, android.R.layout.simple_spinner_item, versions);
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spinnerDexVersion.setAdapter(adapter);
 
@@ -2024,9 +2029,7 @@ public class DexEditorActivity extends BaseActivity {
             swRemoveDebugLocal.setEnabled(false);
         }
 
-        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this);
-        builder.setView(dialogView);
-        builder.setPositiveButton(android.R.string.ok, (dialog, which) -> {
+        AlertDialog compilationDialog = DialogUtil.showHorizontal(builder.setView(dialogView).setPositiveButton(android.R.string.ok, (dialog, which) -> {
             sessionOptions.dexVersion = spinnerDexVersion.getSelectedItem().toString();
             sessionOptions.removeAllDebug = swRemoveAllDebug.isChecked();
             sessionOptions.removeDebugSource = swRemoveDebugSource.isChecked();
@@ -2063,10 +2066,25 @@ public class DexEditorActivity extends BaseActivity {
             // "Remember" off means one-shot: the switches go back to the defaults the
             // next time this dialog opens instead of keeping the last chosen values.
             if (!remember) resetSessionCompilationOptions();
-        });
-        builder.setNegativeButton(android.R.string.cancel, null);
-        AlertDialog dialog = builder.create();
-        dialog.show();
+        }).setNegativeButton(android.R.string.cancel, null));
+        // No builder title on this dialog: the in-layout title TextView (no id in
+        // dialog_compilation_options.xml) is the compilation_options text among
+        // the content column's direct children.
+        ViewGroup compilationContent = (ViewGroup) ((ViewGroup) dialogView).getChildAt(0);
+        for (int i = 0; i < compilationContent.getChildCount(); i++) {
+            View child = compilationContent.getChildAt(i);
+            if (child instanceof TextView title
+                    && getString(R.string.compilation_options).contentEquals(title.getText())) {
+                AppFont.applyTo(title);
+                break;
+            }
+        }
+        for (SwitchCompat switchView : switches) {
+            AppFont.applyTo(switchView);
+        }
+        AppFont.applyTo(compilationDialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(compilationDialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(compilationDialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
 
     /**
@@ -2187,7 +2205,7 @@ public class DexEditorActivity extends BaseActivity {
             if (tab.isModified) modifiedTabs.add(tab);
         }
 
-        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
         builder.setTitle(R.string.unsaved_changes);
 
         if (!modifiedTabs.isEmpty()) {
@@ -2198,7 +2216,7 @@ public class DexEditorActivity extends BaseActivity {
                 checked[i] = true;
             }
             LinearLayout panel = io.github.abdurazaaqmohammed.ui.common.util.UiButtons.createMultiChoicePanel(
-                    this,
+                    builder.getContext(),
                     java.util.Arrays.asList(titles),
                     checked,
                     getString(android.R.string.selectAll),
@@ -2212,9 +2230,12 @@ public class DexEditorActivity extends BaseActivity {
 
         builder.setNegativeButton(R.string.minimize, (dialog, which) -> minimizeThis());
         builder.setNeutralButton(R.string.exit_directly, (dialog, which) -> exitActivity());
-        AlertDialog dialog = builder.create();
-        dialog.show();
-        io.github.abdurazaaqmohammed.ui.common.util.DialogUtil.keepButtonsHorizontal(dialog);
+        AlertDialog dialog = DialogUtil.showHorizontal(builder);
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
 
     @Override
