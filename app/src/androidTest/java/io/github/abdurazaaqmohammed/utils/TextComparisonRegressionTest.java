@@ -2,13 +2,24 @@ package io.github.abdurazaaqmohammed.utils;
 
 import android.app.Activity;
 import android.app.Instrumentation;
+import android.content.Context;
+import android.content.ContextWrapper;
 import android.content.Intent;
+import android.os.SystemClock;
+import android.text.InputType;
 import android.view.Menu;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.inspector.WindowInspector;
 import android.widget.PopupMenu;
+import android.widget.TextView;
 
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
+
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 
 import org.junit.After;
 import org.junit.Before;
@@ -17,6 +28,8 @@ import org.junit.Test;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
@@ -130,5 +143,119 @@ public class TextComparisonRegressionTest {
         } finally {
             instrumentation.removeMonitor(monitor);
         }
+    }
+
+    @Test
+    @SdkSuppress(minSdkVersion = 29)
+    public void jumpDialogValidationAndDismiss() throws Exception {
+        Context context = instrumentation.getTargetContext();
+        String title = context.getString(R.string.jump_to_line);
+        instrumentation.runOnMainSync(() -> assertTrue(activity.onOptionsItemSelected(
+                menu.findItem(R.id.action_diff_jump))));
+        instrumentation.waitForIdleSync();
+
+        View dialog = pollDialogByTitle(title, 30_000);
+        assertNotNull("Jump-to-line dialog shown", dialog);
+
+        List<TextInputLayout> fields = findAll(dialog, TextInputLayout.class);
+        assertEquals("Exactly one outlined jump field", 1, fields.size());
+        TextInputLayout field = fields.get(0);
+
+        AtomicReference<TextInputEditText> inputRef = new AtomicReference<>();
+        AtomicReference<String> placeholderRef = new AtomicReference<>();
+        instrumentation.runOnMainSync(() -> {
+            assertEquals(TextInputLayout.BOX_BACKGROUND_OUTLINE, field.getBoxBackgroundMode());
+            assertEquals(context.getString(R.string.enter_line_to_jump_to),
+                    field.getHint().toString());
+            assertNotNull("Jump field has an edit text", field.getEditText());
+            TextInputEditText input = (TextInputEditText) field.getEditText();
+            inputRef.set(input);
+            assertEquals(InputType.TYPE_CLASS_NUMBER,
+                    input.getInputType() & InputType.TYPE_MASK_CLASS);
+            placeholderRef.set(field.getPlaceholderText() == null ? null
+                    : field.getPlaceholderText().toString());
+        });
+        assertNotNull("Jump input captured", inputRef.get());
+        TextInputEditText input = inputRef.get();
+        String placeholder = placeholderRef.get();
+        assertNotNull("Range placeholder present", placeholder);
+        assertTrue("Placeholder is a range hint: " + placeholder,
+                placeholder.startsWith("1\u2026"));
+        int lines = Integer.parseInt(placeholder.substring(placeholder.indexOf('\u2026') + 1));
+        assertTrue("Placeholder line count >= 1: " + placeholder, lines >= 1);
+
+        // Empty input: keep-open inline error.
+        clickButton(dialog, android.R.id.button1);
+        assertNotNull("Dialog stays open on empty input", pollDialogByTitle(title, 2_000));
+        assertEquals(context.getString(R.string.enter_line_to_jump_to), fieldError(field));
+
+        // Out-of-range input: keep-open inline error.
+        instrumentation.runOnMainSync(() -> input.setText("999999"));
+        clickButton(dialog, android.R.id.button1);
+        assertNotNull("Dialog stays open on out-of-range input", pollDialogByTitle(title, 2_000));
+        assertEquals(context.getString(R.string.value_is_out_of_range), fieldError(field));
+
+        // Valid line within the advertised range: dismisses.
+        String valid = lines >= 2 ? "2" : "1";
+        instrumentation.runOnMainSync(() -> input.setText(valid));
+        clickButton(dialog, android.R.id.button1);
+        instrumentation.waitForIdleSync();
+        assertNull("Jump dialog dismissed after valid line", pollDialogByTitle(title, 0));
+    }
+
+    private String fieldError(TextInputLayout field) {
+        AtomicReference<String> error = new AtomicReference<>();
+        instrumentation.runOnMainSync(() ->
+                error.set(field.getError() == null ? null : field.getError().toString()));
+        return error.get();
+    }
+
+    private View pollDialogByTitle(String title, long timeoutMs) throws InterruptedException {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (true) {
+            for (View root : WindowInspector.getGlobalWindowViews()) {
+                if (ownerActivity(root) != activity) continue;
+                View titleView = root.findViewById(androidx.appcompat.R.id.alertTitle);
+                if (titleView instanceof TextView textView
+                        && title.equals(textView.getText().toString())) {
+                    return root;
+                }
+            }
+            if (timeoutMs <= 0 || SystemClock.uptimeMillis() >= deadline) return null;
+            Thread.sleep(200);
+        }
+    }
+
+    private void clickButton(View dialog, int buttonId) {
+        instrumentation.runOnMainSync(() -> {
+            View button = dialog.findViewById(buttonId);
+            assertNotNull("Dialog button present: " + buttonId, button);
+            button.performClick();
+        });
+        instrumentation.waitForIdleSync();
+    }
+
+    private static <T extends View> List<T> findAll(View view, Class<T> type) {
+        List<T> out = new ArrayList<>();
+        collect(view, type, out);
+        return out;
+    }
+
+    private static <T extends View> void collect(View view, Class<T> type, List<T> out) {
+        if (type.isInstance(view)) out.add(type.cast(view));
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                collect(group.getChildAt(i), type, out);
+            }
+        }
+    }
+
+    private static Activity ownerActivity(View root) {
+        Context c = root.getContext();
+        while (c instanceof ContextWrapper wrapper) {
+            if (c instanceof Activity activity) return activity;
+            c = wrapper.getBaseContext();
+        }
+        return c instanceof Activity activity ? activity : null;
     }
 }

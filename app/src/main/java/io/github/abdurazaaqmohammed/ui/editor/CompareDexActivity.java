@@ -40,6 +40,7 @@ import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.OverScroller;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
@@ -57,6 +58,8 @@ import com.github.difflib.text.DiffRowGenerator;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 
 import org.json.JSONObject;
 
@@ -94,6 +97,9 @@ import java.util.zip.ZipOutputStream;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.domain.files.FileSorting;
 import io.github.abdurazaaqmohammed.feature.dex.DexCompareEngine;
@@ -1079,21 +1085,32 @@ public class CompareDexActivity extends BaseActivity {
     }
 
     private void showJumpDialog() {
-        EditText input = new EditText(this);
-        input.setSingleLine(true);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        Context dialogContext = builder.getContext();
+        TextInputLayout field = MpFields.outlinedText(dialogContext,
+                getString(R.string.enter_line_to_jump_to),
+                "1…" + diffLines.size(), false);
+        final TextInputEditText input = (TextInputEditText) field.getEditText();
         input.setInputType(InputType.TYPE_CLASS_NUMBER);
-        input.setHint("1…" + diffLines.size());
-        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.jump_to_line)
-                .setView(input)
+        AppFont.applyTo(input);
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        LinearLayout container = new LinearLayout(dialogContext);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(pad, pad / 2, pad, 0);
+        container.addView(field, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        builder.setTitle(R.string.jump_to_line)
+                .setView(container)
                 .setPositiveButton(android.R.string.ok, null)
-                .setNegativeButton(android.R.string.cancel, null)
-                .create();
-        dialog.show();
+                .setNegativeButton(android.R.string.cancel, null);
+        AlertDialog dialog = DialogUtil.showHorizontal(builder);
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             CharSequence text = input.getText();
             if (TextUtils.isEmpty(text)) {
-                input.setError(getString(R.string.enter_line_to_jump_to));
+                field.setError(getString(R.string.enter_line_to_jump_to));
                 return;
             }
             try {
@@ -1102,7 +1119,7 @@ public class CompareDexActivity extends BaseActivity {
                 scrollToDiffLine(line - 1);
                 dialog.dismiss();
             } catch (NumberFormatException e) {
-                input.setError(getString(R.string.value_is_out_of_range));
+                field.setError(getString(R.string.value_is_out_of_range));
             }
         });
     }

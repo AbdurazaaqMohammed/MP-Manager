@@ -1483,32 +1483,41 @@ public class DexEditorActivity extends BaseActivity {
 
     // jump to line
     private void showJumpToLineDialog(UnifiedEditorFragment fragment) {
-        View view = LayoutInflater.from(this).inflate(R.layout.dialog_jump_to_line, null);
-        EditText editText = view.findViewById(R.id.editText);
         CodeEditor smaliEditor = fragment.getEditor();
 
-        // set dynamic hint
-        String hint = "1⋯" + smaliEditor.getLineCount();
-        editText.setHint(hint);
-
-        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.jump_to_line)
-                .setView(view)
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        Context dialogContext = builder.getContext();
+        TextInputLayout field = MpFields.outlinedText(dialogContext,
+                getString(R.string.enter_line_to_jump_to),
+                "1⋯" + smaliEditor.getLineCount(), false);
+        final TextInputEditText input = (TextInputEditText) field.getEditText();
+        input.setInputType(InputType.TYPE_CLASS_NUMBER);
+        AppFont.applyTo(input);
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        LinearLayout container = new LinearLayout(dialogContext);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(pad, pad / 2, pad, 0);
+        container.addView(field, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        builder.setTitle(R.string.jump_to_line)
+                .setView(container)
                 .setPositiveButton(android.R.string.ok, null)
                 .setNegativeButton(android.R.string.cancel, null);
 
-        AlertDialog dialog_mt = builder.create();
-        dialog_mt.show();
-        dialog_mt.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            CharSequence text = editText.getText();
+        AlertDialog dialog = DialogUtil.showHorizontal(builder);
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            CharSequence text = input.getText();
             if (TextUtils.isEmpty(text)) {
-                editText.setError(getString(R.string.enter_line_to_jump_to));
+                field.setError(getString(R.string.enter_line_to_jump_to));
             } else {
                 try {
                     smaliEditor.jumpToLine(Integer.parseInt(text.toString()) - 1);
-                    dialog_mt.dismiss();
+                    dialog.dismiss();
                 } catch (Exception e) {
-                    editText.setError(getString(R.string.value_is_out_of_range));
+                    field.setError(getString(R.string.value_is_out_of_range));
                 }
             }
 
