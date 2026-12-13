@@ -44,6 +44,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.SearchView;
 import androidx.appcompat.widget.Toolbar;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -56,6 +57,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 
 public class SmaliInstructionsDialog {
 	private final Context context;
@@ -75,7 +79,9 @@ public class SmaliInstructionsDialog {
 	}
 
 	public void show() {
-		View view = LayoutInflater.from(context).inflate(R.layout.dialog_instructions, null);
+		MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
+		Context dialogContext = builder.getContext();
+		View view = BaseDialog.inflate(dialogContext, R.layout.dialog_instructions);
 		Toolbar toolbar = view.findViewById(R.id.toolbar);
 		toolbar.inflateMenu(R.menu.menu_search);
 		toolbar.setTitle(R.string.smali_instructions);
@@ -90,6 +96,8 @@ public class SmaliInstructionsDialog {
 				searchView.setQuery(currentQuery, false);
 				searchView.clearFocus();
 			}
+			TextView searchText = searchView.findViewById(androidx.appcompat.R.id.search_src_text);
+			if (searchText != null) AppFont.applyTo(searchText);
 			searchView.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
 				@Override public boolean onQueryTextSubmit(String query) { return false; }
 				@Override public boolean onQueryTextChange(String newText) {
@@ -104,15 +112,22 @@ public class SmaliInstructionsDialog {
 		adapter = new InstructionsAdapter(originalItems);
 
 		FastScrollerRecyclerView recyclerView = view.findViewById(R.id.instructions_recycler);
-		recyclerView.setLayoutManager(new LinearLayoutManager(context));
+		recyclerView.setLayoutManager(new LinearLayoutManager(dialogContext));
 		recyclerView.setAdapter(adapter);
 
 		if (!TextUtils.isEmpty(currentQuery)) filterInstructions(currentQuery);
 
-		new MaterialAlertDialogBuilder(context)
+		AlertDialog dialog = DialogUtil.showHorizontal(builder
 				.setView(view)
-				.setPositiveButton(android.R.string.ok, null)
-				.show();
+				.setPositiveButton(android.R.string.ok, null));
+		AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+		for (int i = 0; i < toolbar.getChildCount(); i++) {
+			View child = toolbar.getChildAt(i);
+			if (child instanceof TextView titleText
+					&& TextUtils.equals(titleText.getText(), toolbar.getTitle())) {
+				AppFont.applyTo(titleText);
+			}
+		}
 	}
 
 	private void filterInstructions(String query) {
@@ -210,6 +225,8 @@ public class SmaliInstructionsDialog {
 				super(view);
 				headerText = view.findViewById(R.id.header_text);
 				contentText = view.findViewById(R.id.content_text);
+				AppFont.applyTo(headerText);
+				AppFont.applyTo(contentText);
 			}
 		}
 	}
