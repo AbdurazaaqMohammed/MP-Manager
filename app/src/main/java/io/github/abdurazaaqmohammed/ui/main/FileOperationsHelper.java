@@ -556,7 +556,7 @@ public class FileOperationsHelper {
             return transferIntoSafPane(items, destinationFolder, true);
         }
         MainFilesArrayAdapter otherPaneAdapter = (MainFilesArrayAdapter) rvAdapter;
-        boolean destIsZip = otherPaneAdapter != null && otherPaneAdapter.isInZip;
+        boolean destIsZip = isArchivePaneTarget(otherPaneAdapter, destinationFolder);
         if (destIsZip && !ArchiveBrowseUtil.isZipLike(destinationFolder)) {
             // Browsing a 7z/rar/tar: entries cannot be written back into it.
             Extensions.showMessage(context, R.string.archive_not_editable);
@@ -948,7 +948,7 @@ public class FileOperationsHelper {
             return transferIntoSafPane(items, destinationFolder, false);
         }
         MainFilesArrayAdapter otherPaneAdapter = (MainFilesArrayAdapter) rvAdapter;
-        boolean destIsZip = otherPaneAdapter != null && otherPaneAdapter.isInZip;
+        boolean destIsZip = isArchivePaneTarget(otherPaneAdapter, destinationFolder);
         if (destIsZip && !ArchiveBrowseUtil.isZipLike(destinationFolder)) {
             // Browsing a 7z/rar/tar: entries cannot be written back into it.
             Extensions.showMessage(context, R.string.archive_not_editable);
@@ -959,6 +959,21 @@ public class FileOperationsHelper {
         } else {
             return copyToRegularFolder(items, destinationFolder);
         }
+    }
+
+    /**
+     * True when {@code destinationFolder} is the archive the other pane is
+     * browsing. A same-pane paste passes an explicit folder while the other
+     * pane may still sit inside a zip; that folder is not the zip, so the
+     * paste must stay on the regular-folder path instead of being routed
+     * into the archive.
+     */
+    private boolean isArchivePaneTarget(MainFilesArrayAdapter otherPaneAdapter, File destinationFolder) {
+        if (otherPaneAdapter == null || !otherPaneAdapter.isInZip) return false;
+        File otherPaneFolder = adapter.pane1 ? context.pane2Folder : context.pane1Folder;
+        if (otherPaneFolder == null || destinationFolder == null) return false;
+        return io.github.abdurazaaqmohammed.util.io.RenameHelper.sameFile(
+                destinationFolder, otherPaneFolder);
     }
 
     /**
