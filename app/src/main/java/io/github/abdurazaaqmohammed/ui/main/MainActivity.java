@@ -409,12 +409,15 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         ImageViewerActivity.open(this, filePath);
     }
 
+    private static String fileExtension(String name) {
+        if (name == null) return "";
+        int dot = name.lastIndexOf('.');
+        return dot < 0 ? "" : name.substring(dot).toLowerCase(Locale.ROOT);
+    }
+
     public void playMediaFile(String filePath) {
         String lower = filePath == null ? "" : filePath.toLowerCase(Locale.ROOT);
-        boolean isVideo = lower.endsWith(".mp4") || lower.endsWith(".mkv") || lower.endsWith(".avi")
-                || lower.endsWith(".mov") || lower.endsWith(".webm") || lower.endsWith(".3gp")
-                || lower.endsWith(".ts") || lower.endsWith(".flv") || lower.endsWith(".wmv")
-                || lower.endsWith(".m4v");
+        boolean isVideo = FileUtils.matchExt(fileExtension(lower), FileUtils.VIDEO_EXTS);
         boolean useActivity = isVideo || PreferenceManager.getDefaultSharedPreferences(this).getBoolean("player_open_activity", false);
         if (useActivity) MediaPlayerActivity.openAndPlay(this, filePath);
         else {
@@ -430,11 +433,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                             for (File f : all) {
                                 if (f == null || !f.isFile()) continue;
                                 String n = f.getName().toLowerCase(Locale.ROOT);
-                                if (n.endsWith(".mp3") || n.endsWith(".wav") || n.endsWith(".flac") || n.endsWith(".ogg")
-                                        || n.endsWith(".m4a") || n.endsWith(".aac") || n.endsWith(".wma") || n.endsWith(".opus")
-                                        || n.endsWith(".mp4") || n.endsWith(".mkv") || n.endsWith(".avi") || n.endsWith(".mov")
-                                        || n.endsWith(".webm") || n.endsWith(".3gp") || n.endsWith(".ts") || n.endsWith(".flv")
-                                        || n.endsWith(".wmv") || n.endsWith(".m4v")) media.add(f);
+                                String ext = fileExtension(n);
+                                if (FileUtils.matchExt(ext, FileUtils.AUDIO_EXTS)
+                                        || FileUtils.matchExt(ext, FileUtils.VIDEO_EXTS)) media.add(f);
                             }
                             ListPrefs lp = new ListPrefs(this);
                             String dirPath = dir.getAbsolutePath();

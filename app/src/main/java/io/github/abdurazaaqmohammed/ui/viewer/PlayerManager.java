@@ -32,6 +32,7 @@ import io.github.abdurazaaqmohammed.data.prefs.ListPrefs;
 import io.github.abdurazaaqmohammed.domain.files.FileSorting;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
 
 public class PlayerManager {
 
@@ -683,11 +684,11 @@ public class PlayerManager {
     private static boolean isMediaName(String name) {
         if (name == null) return false;
         String n = name.toLowerCase(Locale.ROOT);
-        return n.endsWith(".mp3") || n.endsWith(".wav") || n.endsWith(".flac") || n.endsWith(".ogg")
-                || n.endsWith(".m4a") || n.endsWith(".aac") || n.endsWith(".wma") || n.endsWith(".opus")
-                || n.endsWith(".mp4") || n.endsWith(".mkv") || n.endsWith(".avi") || n.endsWith(".mov")
-                || n.endsWith(".webm") || n.endsWith(".3gp") || n.endsWith(".ts") || n.endsWith(".flv")
-                || n.endsWith(".wmv") || n.endsWith(".m4v");
+        int dot = n.lastIndexOf('.');
+        if (dot < 0) return false;
+        String ext = n.substring(dot);
+        return FileUtils.matchExt(ext, FileUtils.AUDIO_EXTS)
+                || FileUtils.matchExt(ext, FileUtils.VIDEO_EXTS);
     }
 
     private List<File> sortedMediaSiblings(File currentFile) {
@@ -1236,15 +1237,17 @@ public class PlayerManager {
     public int getLastVideoWidth() { return lastVideoWidth; }
     public int getLastVideoHeight() { return lastVideoHeight; }
 
+    private static boolean isVideoPath(String path) {
+        String lower = path == null ? "" : path.toLowerCase(Locale.ROOT);
+        int dot = lower.lastIndexOf('.');
+        return dot >= 0 && FileUtils.matchExt(lower.substring(dot), FileUtils.VIDEO_EXTS);
+    }
+
     public static MediaItem buildMediaItemFast(String filePath) {
         Uri uri = Uri.fromFile(new File(filePath));
         String name = filePath.substring(filePath.lastIndexOf('/') + 1);
         String title = filePath.lastIndexOf('\\') >= 0 ? filePath.substring(filePath.lastIndexOf('\\') + 1) : name;
-        String lower = filePath.toLowerCase(Locale.ROOT);
-        boolean isVideo = lower.endsWith(".mp4") || lower.endsWith(".mkv") || lower.endsWith(".avi")
-                || lower.endsWith(".mov") || lower.endsWith(".webm") || lower.endsWith(".3gp")
-                || lower.endsWith(".ts") || lower.endsWith(".flv") || lower.endsWith(".wmv")
-                || lower.endsWith(".m4v");
+        boolean isVideo = isVideoPath(filePath);
         return new MediaItem(uri, filePath, title, null, null, 0, isVideo);
     }
 
@@ -1252,11 +1255,7 @@ public class PlayerManager {
         Uri uri = Uri.fromFile(new File(filePath));
         String title = null, artist = null, album = null;
         long duration = 0;
-        String lower = filePath.toLowerCase(Locale.ROOT);
-        boolean isVideo = lower.endsWith(".mp4") || lower.endsWith(".mkv") || lower.endsWith(".avi")
-                || lower.endsWith(".mov") || lower.endsWith(".webm") || lower.endsWith(".3gp")
-                || lower.endsWith(".ts") || lower.endsWith(".flv") || lower.endsWith(".wmv")
-                || lower.endsWith(".m4v");
+        boolean isVideo = isVideoPath(filePath);
         MediaMetadataRetriever mmr = new MediaMetadataRetriever();
         try {
             mmr.setDataSource(context, uri);

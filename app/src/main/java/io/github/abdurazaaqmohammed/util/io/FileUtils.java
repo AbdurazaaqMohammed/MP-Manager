@@ -132,8 +132,9 @@ public class FileUtils {
             ".m2ts", ".ogv"
     };
     public static final String[] AUDIO_EXTS = {
-            ".mp3", ".wav", ".flac", ".ogg", ".m4a", ".aac", ".wma", ".opus",
-            ".aif", ".aiff", ".amr", ".caf", ".mid", ".midi", ".mod", ".s3m", ".xm", ".it", ".oga", ".sf2"
+            ".mp3", ".wav", ".flac", ".ogg", ".m4a", ".m4b", ".aac", ".wma", ".opus", ".mp2",
+            ".aif", ".aiff", ".amr", ".caf", ".mid", ".midi", ".mod", ".s3m", ".xm", ".it", ".oga", ".sf2",
+            ".mka", ".ac3", ".eac3"
     };
     public static final String[] ARCHIVE_EXTS = {
             ".zip", ".rar", ".7z", ".tar", ".gz", ".bz2", ".xz", ".zst", ".zstd", ".tar.zst", ".tzst",
