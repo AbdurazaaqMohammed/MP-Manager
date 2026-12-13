@@ -72,7 +72,7 @@ Explicit deferrals and boundaries:
   before changing manifest policy.
 - Activity-monitor settings: existing manifest/preference-resource integration
   defects must be resolved before migration (historical §8.20).
-- Production RTL opt-in and real TalkBack speech/gesture review remain open.
+- Production RTL locale review and real TalkBack speech/gesture review remain open (accessibility-node contracts and forced-RTL drawer mirroring are now instrumented — see §5 TalkBack/RTL evidence; manifest already declares `supportsRtl`).
 - Comic-viewer gesture interplay and 100-image performance remain open;
   synthetic pack coverage does not establish real-pack palette design contrast.
 - New feature UI enters this plan when implemented. Merging a feature does not
@@ -280,7 +280,7 @@ selection/drafts and save/discard behavior. Do not claim unexecuted matrix cover
 
 ## 5. Latest checkpoint
 
-Current slice: Open With drawer gestures runtime review (Wave C, test-only).
+Current slice: TalkBack/RTL gate verification (Wave A, test-only).
 TextEditor-dialog evidence is preserved in commit `37fc2da2`;
 Dex-palette evidence is preserved in commit `4748cd22`;
 Token evidence is preserved in commit `369cfd63`;
@@ -350,6 +350,7 @@ Jiagu, PartitionDumper flash-picker, SQLite/Realm/H2/KV viewer, SetEdit/Logcat
 page and StorageManager checkpoints are preserved in Git history, as is the
 SetEdit/Logcat-dialog checkpoint in commit `540ec5a4`.
 
+- API 31 (`medium_phone_2(AVD) - 12` + `MPManager_UI_API31(AVD) - 12`, both attached) TalkBack/RTL evidence (test-only slice, no production change): new `TalkBackRtlGateInstrumentedTest` exit 0, **2/2 on each device, BUILD SUCCESSFUL in 32s** (MCP auth-switch checkable node state + pref/token follow-through, port hint and toggle label nodes; forced-RTL decor with START sidebar drawer laid out at the right edge). Regression guard `McpServerDialogInstrumentedTest` BUILD SUCCESSFUL in 35s. Real TalkBack speech/gesture and production RTL locale review remain open (above). Prior Drawer-gesture evidence stands below.
 - API 31 (`medium_phone_2(AVD) - 12` + `MPManager_UI_API31(AVD) - 12`, both attached) Drawer-gesture evidence (test-only slice, no production change): new `OpenWithDrawerGestureInstrumentedTest` exit 0, **1/1 on each device, BUILD SUCCESSFUL in 33s** (injected edge swipe blocked by the modal Open With dialog, real injection; post-dismiss open via decor-level dispatch because injected drags do not engage ViewDragHelper in this harness — documented in the test). Regression attempt `OpenWithDialogInstrumentedTest#gridDefaultsCustomizerAndMimeToggle` still fails at first-tile layout, the stash-bisected pre-existing environmental failure from the last slice. Prior Jiagu-unpack evidence stands below.
 - API 31 (`medium_phone_2(AVD) - 12` + `MPManager_UI_API31(AVD) - 12`, both attached) Jiagu-unpack evidence (test-only slice, no production change): new `JiaguUnpackDialogInstrumentedTest` exit 0, **2/2 on each device, BUILD SUCCESSFUL in 1m 4s** (crafted zip APK with `assets/libjiagu_x64.so` entry over the app's own APK: not-protected message on the plain APK, no-dump message with package name on the crafted APK, seeded-dump confirm carrying count/path with cancel leaving the APK byte-identical; first run green). Regression guard `ApkCloneDialogInstrumentedTest` BUILD SUCCESSFUL in 28s. Prior Clone-dialog evidence stands below.
 - API 31 (`medium_phone_2(AVD) - 12` + `MPManager_UI_API31(AVD) - 12`, both attached) Clone-dialog evidence: `ApkCloneDialogInstrumentedTest` exit 0, **1/1 on each device, BUILD SUCCESSFUL in 34s** (new class in this commit: real APK-more-menu path with adapter-position row click, clone dialog preset/app-font/48dp sign controls, invalid-package keep-open MpFeedback; first runs caught hidden-row state and stale-holder dispatch, fixed test-side). Regression guard `SignatureInfoDialogsInstrumentedTest` BUILD SUCCESSFUL in 51s. Clone execution/signing auth itself is out of scope. Prior OpenWith-small-width evidence stands below.
