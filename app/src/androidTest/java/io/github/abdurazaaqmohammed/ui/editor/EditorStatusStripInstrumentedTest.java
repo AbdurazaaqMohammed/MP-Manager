@@ -8,6 +8,7 @@ import static org.junit.Assert.fail;
 
 import android.app.Activity;
 import android.app.Instrumentation;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
@@ -15,6 +16,7 @@ import android.content.SharedPreferences;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.LayoutInflater;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
@@ -298,6 +300,85 @@ public class EditorStatusStripInstrumentedTest {
                 pollDialogByTitle(context.getString(R.string.stats), 0));
     }
 
+    @Test
+    @SdkSuppress(minSdkVersion = 29)
+    public void editAndFileMenusShowDispatchAndDismiss() throws Exception {
+        pollEditorReady(20_000);
+        View anchor = pollView(R.id.status_cursor_btn, 20_000);
+        assertNotNull("Cursor status button present as menu anchor", anchor);
+        UnifiedEditorFragment fragment = editorFragmentSnapshot();
+        assertNotNull("Unified editor fragment present", fragment);
+
+        // Leg 1: edit menu shows 16 items; Copy line copies fixture line 0 and dismisses.
+        instrumentation.runOnMainSync(() -> fragment.getEditor().setSelection(0, 0));
+        instrumentation.runOnMainSync(() -> fragment.showEditMenu(anchor));
+        String copyLine = context.getString(R.string.copy_line);
+        String toggleComment = context.getString(R.string.toggle_comment);
+        View editPopup = pollPopupWithTexts(20_000, copyLine, toggleComment);
+        assertNotNull("Edit menu popup shown", editPopup);
+        AtomicReference<Integer> editCount = new AtomicReference<>();
+        instrumentation.runOnMainSync(() -> {
+            ListView list = findListViewWithText(editPopup, copyLine);
+            assertNotNull("Edit menu list present", list);
+            assertNotNull("Edit menu adapter present", list.getAdapter());
+            editCount.set(list.getAdapter().getCount());
+        });
+        assertEquals("Edit menu item count (12 base + 4)",
+                16, editCount.get() == null ? -1 : editCount.get().intValue());
+        clickPopupRow(editPopup, copyLine);
+        awaitPopupGone(10_000, copyLine, toggleComment);
+        long clipDeadline = SystemClock.uptimeMillis() + 10_000;
+        String clipText = null;
+        while (SystemClock.uptimeMillis() < clipDeadline) {
+            clipText = clipboardText();
+            if ("hello".equals(clipText)) break;
+            Thread.sleep(200);
+        }
+        assertEquals("Copy line puts fixture first line on the clipboard", "hello", clipText);
+
+        // Leg 2: file menu shows; Start of line moves a (1,3) cursor to column 0.
+        instrumentation.runOnMainSync(() -> fragment.getEditor().setSelection(1, 3));
+        instrumentation.runOnMainSync(() -> fragment.showFileMenu(anchor));
+        String jumpToLine = context.getString(R.string.jump_to_line);
+        String wordWrap = context.getString(R.string.word_wrap);
+        View filePopup = pollPopupWithTexts(20_000, jumpToLine, wordWrap);
+        assertNotNull("File menu popup shown", filePopup);
+        AtomicReference<Integer> fileCount = new AtomicReference<>();
+        instrumentation.runOnMainSync(() -> {
+            ListView list = findListViewWithText(filePopup, jumpToLine);
+            assertNotNull("File menu list present", list);
+            assertNotNull("File menu adapter present", list.getAdapter());
+            fileCount.set(list.getAdapter().getCount());
+        });
+        assertTrue("File menu item count >= 10 (was " + fileCount.get() + ")",
+                fileCount.get() != null && fileCount.get() >= 10);
+        clickPopupRow(filePopup, context.getString(R.string.start_of_line));
+        long cursorDeadline = SystemClock.uptimeMillis() + 10_000;
+        while (SystemClock.uptimeMillis() < cursorDeadline) {
+            if (cursorLineOnMain() == 1 && cursorColumnOnMain() == 0) break;
+            Thread.sleep(200);
+        }
+        assertEquals("Start of line keeps cursor on line index 1", 1, cursorLineOnMain());
+        assertEquals("Start of line moves cursor to column 0", 0, cursorColumnOnMain());
+
+        // Leg 3: File row opens the submenu; Stats opens (and OK dismisses) the dialog.
+        instrumentation.runOnMainSync(() -> fragment.showFileMenu(anchor));
+        View filePopupAgain = pollPopupWithTexts(20_000, jumpToLine, wordWrap);
+        assertNotNull("File menu popup re-shown", filePopupAgain);
+        clickPopupRow(filePopupAgain, context.getString(R.string.file));
+        String stats = context.getString(R.string.stats);
+        String reloadFile = context.getString(R.string.reload_file);
+        View subPopup = pollPopupWithTexts(20_000, stats, reloadFile);
+        assertNotNull("Sub-file menu popup shown", subPopup);
+        clickPopupRow(subPopup, stats);
+        View statsDialog = pollDialogByTitle(stats, 20_000);
+        assertNotNull("Statistics dialog shown from submenu", statsDialog);
+        clickButton(statsDialog, android.R.id.button1);
+        instrumentation.waitForIdleSync();
+        assertNull("Statistics dialog dismissed via OK",
+                pollDialogByTitle(stats, 0));
+    }
+
     private void pollEditorReady(long timeoutMs) throws InterruptedException {
         long deadline = SystemClock.uptimeMillis() + timeoutMs;
         while (SystemClock.uptimeMillis() < deadline) {
@@ -337,6 +418,30 @@ public class EditorStatusStripInstrumentedTest {
             }
         });
         return line.get();
+    }
+
+    private int cursorColumnOnMain() {
+        UnifiedEditorFragment fragment = editorFragmentSnapshot();
+        if (fragment == null) return -1;
+        AtomicReference<Integer> column = new AtomicReference<>(-1);
+        instrumentation.runOnMainSync(() -> {
+            CodeEditor editor = fragment.getEditor();
+            if (editor != null && editor.getCursor() != null) {
+                column.set(editor.getCursor().getLeftColumn());
+            }
+        });
+        return column.get();
+    }
+
+    private String clipboardText() {
+        ClipboardManager clipboard = (ClipboardManager)
+                context.getSystemService(Context.CLIPBOARD_SERVICE);
+        if (clipboard == null || !clipboard.hasPrimaryClip()
+                || clipboard.getPrimaryClip().getItemCount() == 0) {
+            return null;
+        }
+        CharSequence text = clipboard.getPrimaryClip().getItemAt(0).getText();
+        return text != null ? text.toString() : null;
     }
 
     private LineSeparator lineSeparatorOnMain() {
@@ -413,6 +518,114 @@ public class EditorStatusStripInstrumentedTest {
         instrumentation.waitForIdleSync();
         assertTrue("Row selection performed for position " + position,
                 Boolean.TRUE.equals(clicked.get()));
+    }
+
+    private View pollPopupWithTexts(long timeoutMs, String... texts) throws InterruptedException {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (true) {
+            AtomicReference<View> found = new AtomicReference<>();
+            instrumentation.runOnMainSync(() -> {
+                for (View root : WindowInspector.getGlobalWindowViews()) {
+                    if (activity != null && activity.getWindow() != null
+                            && root == activity.getWindow().peekDecorView()) continue;
+                    boolean all = true;
+                    for (String text : texts) {
+                        if (findListViewWithText(root, text) == null
+                                && findText(root, text) == null) {
+                            all = false;
+                            break;
+                        }
+                    }
+                    if (all) {
+                        found.set(root);
+                        return;
+                    }
+                }
+            });
+            if (found.get() != null) return found.get();
+            if (timeoutMs <= 0 || SystemClock.uptimeMillis() >= deadline) return null;
+            Thread.sleep(200);
+        }
+    }
+
+    private void awaitPopupGone(long timeoutMs, String... texts) throws InterruptedException {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (SystemClock.uptimeMillis() < deadline) {
+            if (pollPopupWithTexts(0, texts) == null) return;
+            Thread.sleep(200);
+        }
+        fail("Popup did not dismiss");
+    }
+
+    private static ListView findListViewWithText(View root, String text) {
+        if (root instanceof ListView list && listContainsText(list, text)) return list;
+        if (root instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                ListView found = findListViewWithText(group.getChildAt(i), text);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private static boolean listContainsText(ListView list, String text) {
+        if (findText(list, text) != null) return true;
+        if (list.getAdapter() == null) return false;
+        for (int i = 0; i < list.getAdapter().getCount(); i++) {
+            Object item = list.getAdapter().getItem(i);
+            if (item instanceof MenuItem menuItem && menuItem.getTitle() != null
+                    && text.contentEquals(menuItem.getTitle())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static int positionForText(ListView list, String text) {
+        for (int i = 0; i < list.getChildCount(); i++) {
+            if (findText(list.getChildAt(i), text) != null) {
+                return list.getFirstVisiblePosition() + i;
+            }
+        }
+        if (list.getAdapter() != null) {
+            for (int i = 0; i < list.getAdapter().getCount(); i++) {
+                Object item = list.getAdapter().getItem(i);
+                if (item instanceof MenuItem menuItem && menuItem.getTitle() != null
+                        && text.contentEquals(menuItem.getTitle())) {
+                    return i;
+                }
+            }
+        }
+        return -1;
+    }
+
+    private static View rowForText(ListView list, String text) {
+        int position = positionForText(list, text);
+        if (position < 0) return null;
+        int childIndex = position - list.getFirstVisiblePosition();
+        if (childIndex >= 0 && childIndex < list.getChildCount()) {
+            View row = list.getChildAt(childIndex);
+            if (row != null && row.isShown()) return row;
+        }
+        return list.getAdapter() != null
+                ? list.getAdapter().getView(position, null, list) : null;
+    }
+
+    private void clickPopupRow(View popupRoot, String text) {
+        AtomicReference<Boolean> clicked = new AtomicReference<>(false);
+        instrumentation.runOnMainSync(() -> {
+            ListView list = findListViewWithText(popupRoot, text);
+            assertNotNull("Popup list present for row: " + text, list);
+            assertNotNull("Popup adapter present for row: " + text, list.getAdapter());
+            int position = positionForText(list, text);
+            assertTrue("Popup row present: " + text, position >= 0);
+            View row = rowForText(list, text);
+            assertNotNull("Popup row view present: " + text, row);
+            clicked.set(list.performItemClick(row, position,
+                    list.getAdapter().getItemId(position)));
+        });
+        instrumentation.waitForIdleSync();
+        assertTrue("Popup row click handled: " + text, Boolean.TRUE.equals(clicked.get()));
     }
 
     private View pollDialogByTitle(String title, long timeoutMs) throws InterruptedException {

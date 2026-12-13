@@ -50,6 +50,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.editor.EditorSettingsActivity;
 import io.github.abdurazaaqmohammed.util.io.CopyUtil;
 import io.github.codehasan.colorpicker.extensions.Extensions;
@@ -75,8 +76,6 @@ import java.io.BufferedWriter;
 import java.io.FileWriter;
 import java.io.InputStreamReader;
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -1825,30 +1824,28 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     }
 
     public void showEditMenu(View anchor) {
-        PopupMenu popupMenu = new PopupMenu(requireContext(), anchor);
-        forceShowIcons(popupMenu);
-        String[] baseOptions = { getString(R.string.copy_line), getString(R.string.cut_line), getString(R.string.delete_line), getString(R.string.empty_line), getString(R.string.replace_line_with_clipboard),
-                getString(R.string.duplicate_line), getString(R.string.convert_to_uppercase), getString(R.string.convert_to_lowercase), getString(R.string.convert_to_sentence_case),
-                getString(R.string.convert_to_camelcase), getString(R.string.increase_indent), getString(R.string.decrease_indent) };
-        int[] baseIcons = {
-                R.drawable.baseline_content_copy_24, R.drawable.baseline_content_cut_24,
-                R.drawable.baseline_delete_24, R.drawable.baseline_remove_circle_24,
-                R.drawable.reset_focus_24px, R.drawable.control_point_duplicate_24px,
-                R.drawable.uppercase_24px, R.drawable.lowercase_24px,
-                R.drawable.match_case_24px, R.drawable.match_case_off_24px,
-                R.drawable.horizontal_align_right_24px, R.drawable.horizontal_align_left_24px };
-        for (int i = 0; i < baseOptions.length; i++) {
-            popupMenu.getMenu().add(0, i, 0, baseOptions[i]).setIcon(baseIcons[i]);
-        }
-        popupMenu.getMenu().add(0, EDIT_ACTION_TOGGLE_COMMENT, 0, R.string.toggle_comment).setIcon(R.drawable.ic_hash_mt);
-        popupMenu.getMenu().add(0, EDIT_ACTION_COMPRESS_CODE, 0, R.string.compress_code).setIcon(R.drawable.ic_compress_code_mt);
-        popupMenu.getMenu().add(0, EDIT_ACTION_FORMAT_CODE, 0, R.string.format_code).setIcon(R.drawable.ic_format_code_mt);
-        popupMenu.getMenu().add(0, EDIT_ACTION_CUSTOMIZE, 0, R.string.customize).setIcon(R.drawable.ic_setting_mt);
-        popupMenu.setOnMenuItemClickListener(item -> {
+        PopupMenus.show(anchor, menu -> {
+            String[] baseOptions = { getString(R.string.copy_line), getString(R.string.cut_line), getString(R.string.delete_line), getString(R.string.empty_line), getString(R.string.replace_line_with_clipboard),
+                    getString(R.string.duplicate_line), getString(R.string.convert_to_uppercase), getString(R.string.convert_to_lowercase), getString(R.string.convert_to_sentence_case),
+                    getString(R.string.convert_to_camelcase), getString(R.string.increase_indent), getString(R.string.decrease_indent) };
+            int[] baseIcons = {
+                    R.drawable.baseline_content_copy_24, R.drawable.baseline_content_cut_24,
+                    R.drawable.baseline_delete_24, R.drawable.baseline_remove_circle_24,
+                    R.drawable.reset_focus_24px, R.drawable.control_point_duplicate_24px,
+                    R.drawable.uppercase_24px, R.drawable.lowercase_24px,
+                    R.drawable.match_case_24px, R.drawable.match_case_off_24px,
+                    R.drawable.horizontal_align_right_24px, R.drawable.horizontal_align_left_24px };
+            for (int i = 0; i < baseOptions.length; i++) {
+                menu.add(0, i, 0, baseOptions[i]).setIcon(baseIcons[i]);
+            }
+            menu.add(0, EDIT_ACTION_TOGGLE_COMMENT, 0, R.string.toggle_comment).setIcon(R.drawable.ic_hash_mt);
+            menu.add(0, EDIT_ACTION_COMPRESS_CODE, 0, R.string.compress_code).setIcon(R.drawable.ic_compress_code_mt);
+            menu.add(0, EDIT_ACTION_FORMAT_CODE, 0, R.string.format_code).setIcon(R.drawable.ic_format_code_mt);
+            menu.add(0, EDIT_ACTION_CUSTOMIZE, 0, R.string.customize).setIcon(R.drawable.ic_setting_mt);
+        }, item -> {
             executeEditAction(item.getItemId());
             return true;
         });
-        popupMenu.show();
     }
 
     private static final int EDIT_ACTION_TOGGLE_COMMENT = 12;
@@ -2096,44 +2093,41 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     private static final int FILE_MENU_CLOSE = 15;
 
     public void showFileMenu(View anchor) {
-        PopupMenu popupMenu = new PopupMenu(requireContext(), anchor);
-        forceShowIcons(popupMenu);
-        Menu menu = popupMenu.getMenu();
-        menu.add(0, FILE_MENU_FILE, 0, R.string.file).setIcon(R.drawable.baseline_insert_drive_file_24);
-        menu.add(0, FILE_MENU_SEARCH, 0, R.string.search).setIcon(R.drawable.baseline_search_24);
-        menu.add(0, FILE_MENU_SYNTAX, 0, R.string.syntax).setIcon(R.drawable.baseline_text_snippet_24);
-        if (isJsonEditorMode()) {
-            menu.add(0, FILE_MENU_TRANSLATE_JSON, 0, R.string.translation_mode).setIcon(R.drawable.ic_translate_mt);
-        }
-        menu.add(0, FILE_MENU_PREV_POS, 0, R.string.previous_position)
-                .setIcon(R.drawable.keyboard_double_arrow_left_24px)
-                .setEnabled(canGoBack());
-        menu.add(0, FILE_MENU_NEXT_POS, 0, R.string.next_position)
-                .setIcon(R.drawable.keyboard_double_arrow_right_24px)
-                .setEnabled(canGoForward());
-        menu.add(0, FILE_MENU_JUMP_LINE, 0, R.string.jump_to_line).setIcon(R.drawable.jump_to_element_24px);
-        menu.add(0, FILE_MENU_LINE_START, 0, R.string.start_of_line).setIcon(R.drawable.text_select_jump_to_beginning_24px);
-        menu.add(0, FILE_MENU_LINE_END, 0, R.string.end_of_line).setIcon(R.drawable.text_select_jump_to_end_24px);
-        menu.add(0, FILE_MENU_WORD_WRAP, 0, R.string.word_wrap)
-                .setIcon(R.drawable.wrap_text_24px)
-                .setCheckable(true)
-                .setChecked(editor.isWordwrap());
-        if (type != TYPE_JAVA) {
-            menu.add(0, FILE_MENU_READ_ONLY, 0,
-                    largeFileMode && !editor.isEditable() ? R.string.editor_enable_editing : R.string.read_only)
-                    .setIcon(R.drawable.edit_off_24px)
+        PopupMenus.show(anchor, menu -> {
+            menu.add(0, FILE_MENU_FILE, 0, R.string.file).setIcon(R.drawable.baseline_insert_drive_file_24);
+            menu.add(0, FILE_MENU_SEARCH, 0, R.string.search).setIcon(R.drawable.baseline_search_24);
+            menu.add(0, FILE_MENU_SYNTAX, 0, R.string.syntax).setIcon(R.drawable.baseline_text_snippet_24);
+            if (isJsonEditorMode()) {
+                menu.add(0, FILE_MENU_TRANSLATE_JSON, 0, R.string.translation_mode).setIcon(R.drawable.ic_translate_mt);
+            }
+            menu.add(0, FILE_MENU_PREV_POS, 0, R.string.previous_position)
+                    .setIcon(R.drawable.keyboard_double_arrow_left_24px)
+                    .setEnabled(canGoBack());
+            menu.add(0, FILE_MENU_NEXT_POS, 0, R.string.next_position)
+                    .setIcon(R.drawable.keyboard_double_arrow_right_24px)
+                    .setEnabled(canGoForward());
+            menu.add(0, FILE_MENU_JUMP_LINE, 0, R.string.jump_to_line).setIcon(R.drawable.jump_to_element_24px);
+            menu.add(0, FILE_MENU_LINE_START, 0, R.string.start_of_line).setIcon(R.drawable.text_select_jump_to_beginning_24px);
+            menu.add(0, FILE_MENU_LINE_END, 0, R.string.end_of_line).setIcon(R.drawable.text_select_jump_to_end_24px);
+            menu.add(0, FILE_MENU_WORD_WRAP, 0, R.string.word_wrap)
+                    .setIcon(R.drawable.wrap_text_24px)
                     .setCheckable(true)
-                    .setChecked(!editor.isEditable());
-        }
-        if (isSmali) {
-            menu.add(0, FILE_MENU_SMALI_JAVA, 0, R.string.smali_to_java).setIcon(R.drawable.ic_java_mt);
-            menu.add(0, FILE_MENU_INSTRUCTIONS, 0, R.string.instructions_query).setIcon(R.drawable.ic_instruction_query_mt);
-            menu.add(0, FILE_MENU_METHODS, 0, R.string.method_field_list).setIcon(R.drawable.ic_navigation);
-        }
-        menu.add(0, FILE_MENU_PREFS, 0, R.string.preferences).setIcon(R.drawable.baseline_settings_24);
-        menu.add(0, FILE_MENU_CLOSE, 0, R.string.close_file).setIcon(R.drawable.baseline_exit_to_app_24);
-
-        popupMenu.setOnMenuItemClickListener(clicked -> {
+                    .setChecked(editor.isWordwrap());
+            if (type != TYPE_JAVA) {
+                menu.add(0, FILE_MENU_READ_ONLY, 0,
+                        largeFileMode && !editor.isEditable() ? R.string.editor_enable_editing : R.string.read_only)
+                        .setIcon(R.drawable.edit_off_24px)
+                        .setCheckable(true)
+                        .setChecked(!editor.isEditable());
+            }
+            if (isSmali) {
+                menu.add(0, FILE_MENU_SMALI_JAVA, 0, R.string.smali_to_java).setIcon(R.drawable.ic_java_mt);
+                menu.add(0, FILE_MENU_INSTRUCTIONS, 0, R.string.instructions_query).setIcon(R.drawable.ic_instruction_query_mt);
+                menu.add(0, FILE_MENU_METHODS, 0, R.string.method_field_list).setIcon(R.drawable.ic_navigation);
+            }
+            menu.add(0, FILE_MENU_PREFS, 0, R.string.preferences).setIcon(R.drawable.baseline_settings_24);
+            menu.add(0, FILE_MENU_CLOSE, 0, R.string.close_file).setIcon(R.drawable.baseline_exit_to_app_24);
+        }, clicked -> {
             switch (clicked.getItemId()) {
                 case FILE_MENU_FILE -> showSubFileMenu(anchor);
                 case FILE_MENU_SEARCH -> searchPanel.setVisibility(View.VISIBLE);
@@ -2208,7 +2202,6 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             }
             return true;
         });
-        popupMenu.show();
     }
 
     private boolean isJsonEditorMode() {
@@ -2281,8 +2274,6 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         final int subStats = 4;
         final int subAxml = 5;
 
-        PopupMenu popupMenu = new PopupMenu(requireContext(), anchor);
-        forceShowIcons(popupMenu);
         // Main builds the menu from parallel label/icon lists so item ids stay
         // stable even when encoding-aware entries are hidden.
         List<String> opts = new ArrayList<>();
@@ -2300,15 +2291,16 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                     ? getString(R.string.save_as_plain_xml) : getString(R.string.save_as_axml));
             icns.add(R.drawable.baseline_text_snippet_24);
         }
-        for (int i = 0; i < opts.size(); i++) {
-            // PR reload capability gating + main's encoding-aware guard.
-            if ((i == subReload || i == subReloadCharset) && !canReload) continue;
-            if ((i == subReloadCharset || i == subSetEncoding)
-                    && (!(getActivity() instanceof TextEditorActivity)
-                    || ((TextEditorActivity) getActivity()).getTextFileEncoding() == null)) continue;
-            popupMenu.getMenu().add(0, i, 0, opts.get(i)).setIcon(icns.get(i));
-        }
-        popupMenu.setOnMenuItemClickListener(item -> {
+        PopupMenus.show(anchor, menu -> {
+            for (int i = 0; i < opts.size(); i++) {
+                // PR reload capability gating + main's encoding-aware guard.
+                if ((i == subReload || i == subReloadCharset) && !canReload) continue;
+                if ((i == subReloadCharset || i == subSetEncoding)
+                        && (!(getActivity() instanceof TextEditorActivity)
+                        || ((TextEditorActivity) getActivity()).getTextFileEncoding() == null)) continue;
+                menu.add(0, i, 0, opts.get(i)).setIcon(icns.get(i));
+            }
+        }, item -> {
             switch (item.getItemId()) {
                 case subReload:
                     if (callback != null) callback.onReloadRequested();
@@ -2322,7 +2314,6 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             }
             return true;
         });
-        popupMenu.show();
     }
 
     private static final class SyntaxEntry {
@@ -3683,16 +3674,4 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         }
     }
 
-    private void forceShowIcons(PopupMenu popupMenu) {
-        try {
-            Field field = popupMenu.getClass().getDeclaredField("mPopup");
-            field.setAccessible(true);
-            Object menuPopupHelper = field.get(popupMenu);
-            Method setForceIcons = menuPopupHelper.getClass().getDeclaredMethod("setForceShowIcon",
-                    boolean.class);
-            setForceIcons.invoke(menuPopupHelper, true);
-        } catch (Exception e) {
-            new ErrorUtil(getActivity()).showError(e);
-        }
-    }
 }
