@@ -146,6 +146,10 @@ public class TextEditorEncodingTest {
         TextFileEncoding destination = new TextFileEncoding("UTF-16LE", true);
         instrumentation.runOnMainSync(() -> activity.changeTextFileEncoding(destination, false));
         save();
+        // The write may complete asynchronously (e.g. Dead-Man guard), so
+        // wait for the modified flag to clear before reading the file back,
+        // as detectsAndSavesOriginalBytesThroughRealEditor does.
+        await(() -> !(boolean) field(tab(), "modified"));
         assertArrayEquals(fixtureBytes("UTF-16LE", true, decoded), Files.readAllBytes(file.toPath()));
         closeEditor();
         launch(file);

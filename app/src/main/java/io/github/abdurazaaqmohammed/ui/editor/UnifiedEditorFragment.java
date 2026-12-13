@@ -30,6 +30,7 @@ import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ListView;
 import android.widget.PopupMenu;
 import android.widget.ProgressBar;
 import android.widget.RadioButton;
@@ -44,7 +45,10 @@ import io.github.abdurazaaqmohammed.feature.editor.CustomSyntaxManager;
 import io.github.abdurazaaqmohammed.feature.editor.SyntaxApplyPolicy;
 import io.github.abdurazaaqmohammed.feature.apk.ArscTextActivity;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemePackEditorColors;
-import io.github.abdurazaaqmohammed.ui.UiFields;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.editor.EditorSettingsActivity;
 import io.github.abdurazaaqmohammed.util.io.CopyUtil;
 import io.github.codehasan.colorpicker.extensions.Extensions;
@@ -60,6 +64,7 @@ import android.view.inputmethod.InputMethodManager;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
 import org.eclipse.tm4e.core.registry.IGrammarSource;
@@ -2967,12 +2972,24 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     }
 
     public void showJumpToLineDialog() {
-        EditText input = new EditText(requireContext());
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(requireContext());
+        Context dialogContext = builder.getContext();
+        TextInputLayout field = MpFields.outlinedText(dialogContext,
+                getString(R.string.jump_to_line), null, false);
+        final TextInputEditText input = (TextInputEditText) field.getEditText();
+        // Keep TYPE_CLASS_TEXT (not number): EditorStatusHelper.parseJumpTarget
+        // also accepts "line:col" targets such as "15:8".
         input.setInputType(InputType.TYPE_CLASS_TEXT);
         input.setSingleLine(true);
-        new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.jump_to_line)
-                .setView(UiFields.wrap(requireContext(), input, getString(R.string.jump_to_line), 16))
+        AppFont.applyTo(input);
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        LinearLayout container = new LinearLayout(dialogContext);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(pad, pad / 2, pad, 0);
+        container.addView(field, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        builder.setTitle(R.string.jump_to_line)
+                .setView(container)
                 .setPositiveButton(R.string.go, (dialog, which) -> {
                     int[] target = EditorStatusHelper.parseJumpTarget(
                             input.getText().toString(), editor.getLineCount());
@@ -2982,8 +2999,8 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                     editor.setSelection(target[0], col, true);
                     editor.ensureSelectionVisible();
                 })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null);
+        DialogUtil.showHorizontal(builder);
     }
 
     private void showCharsetDialog(boolean reload) {
@@ -2996,29 +3013,47 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         if (!encodings.contains(current)) encodings.add(0, current);
         String[] labels = new String[encodings.size()];
         for (int i = 0; i < labels.length; i++) labels[i] = encodings.get(i).displayName();
-        new MaterialAlertDialogBuilder(requireContext())
+        final MaterialAlertDialogBuilder builder = BaseDialog.builder(requireContext());
+        AlertDialog dialog = DialogUtil.showHorizontal(builder
                 .setTitle(getString(reload ? R.string.reload_with_charset : R.string.set_encoding))
-                .setSingleChoiceItems(labels, encodings.indexOf(current), (dialog, which) -> {
-                    dialog.dismiss();
+                .setSingleChoiceItems(labels, encodings.indexOf(current), (d, which) -> {
+                    d.dismiss();
                     activity.changeTextFileEncoding(encodings.get(which), reload);
                 })
-                .setNeutralButton(R.string.info, (dialog, which) -> new MaterialAlertDialogBuilder(requireContext())
-                        .setMessage(R.string.editor_encoding_detection_hint)
-                        .setPositiveButton(android.R.string.ok, null).show())
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNeutralButton(R.string.info, (d, which) -> DialogUtil.showHorizontal(
+                        BaseDialog.builder(builder.getContext())
+                                .setMessage(R.string.editor_encoding_detection_hint)
+                                .setPositiveButton(android.R.string.ok, null)))
+                .setNegativeButton(android.R.string.cancel, null));
+        applyFontToListRows(dialog);
+    }
+
+    private void applyFontToListRows(AlertDialog dialog) {
+        ListView list = dialog.getListView();
+        if (list == null) return;
+        list.post(() -> applyAppFontToTextViews(list));
+    }
+
+    private static void applyAppFontToTextViews(View view) {
+        if (view instanceof TextView textView) {
+            AppFont.applyTo(textView);
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                applyAppFontToTextViews(group.getChildAt(i));
+            }
+        }
     }
 
     private void showLinebreakDialog() {
-        new MaterialAlertDialogBuilder(requireContext())
+        DialogUtil.showHorizontal(BaseDialog.builder(requireContext())
                 .setTitle(R.string.set_linebreak_type)
                 .setItems(LINEBREAKS, (dialog, which) -> {
                     LineSeparator ls = which == 0 ? LineSeparator.LF : which == 1 ? LineSeparator.CRLF : LineSeparator.CR;
                     editor.setLineSeparator(ls);
                     refreshStatusStrip();
                     Extensions.showMessage(requireActivity(), getString(R.string.linebreak_type_set_to, LINEBREAKS[which]));
-                })
-                .show();
+                }));
     }
 
     public void showStatistics() {
