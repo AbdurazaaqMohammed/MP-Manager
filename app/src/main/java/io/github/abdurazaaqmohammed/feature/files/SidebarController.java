@@ -1383,7 +1383,12 @@ public class SidebarController {
         MaterialAlertDialogBuilder builder = activity.dialogUtil.getDialogBuilder();
         Context dialogContext = builder.getContext();
 
-        int pad = (int) (12 * dialogContext.getResources().getDisplayMetrics().density);
+        float density = dialogContext.getResources().getDisplayMetrics().density;
+        int pad = (int) (12 * density);
+        int rowPadH = (int) (8 * density);
+        int rowPadV = (int) (8 * density);
+        int cbGap = (int) (4 * density);
+        int textGap = (int) (8 * density);
 
         LinearLayout root = new LinearLayout(dialogContext);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -1392,12 +1397,14 @@ public class SidebarController {
         LinearLayout header = new LinearLayout(dialogContext);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(pad, (int) (8 * dialogContext.getResources().getDisplayMetrics().density), pad, (int) (8 * dialogContext.getResources().getDisplayMetrics().density));
+        header.setPadding(pad, rowPadV, pad, rowPadV);
 
         TextView titleText = new TextView(dialogContext);
         titleText.setTextSize(18);
         titleText.setTypeface(null, Typeface.BOLD);
         AppFont.applyTo(titleText);
+        titleText.setMaxLines(2);
+        titleText.setEllipsize(TextUtils.TruncateAt.END);
         titleText.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
         titleText.setText(activity.getString(R.string.recycle_bin) + " (" + allEntries.size() + ")");
         header.addView(titleText);
@@ -1406,10 +1413,9 @@ public class SidebarController {
                 dialogContext, R.drawable.baseline_search_24, activity.getString(R.string.filter));
         header.addView(filterBtn);
 
-        MaterialButton cancelSelectionBtn = UiButtons.createIcon(
-                dialogContext, R.drawable.ic_close, activity.getString(android.R.string.cancel));
-        cancelSelectionBtn.setVisibility(View.GONE);
-        header.addView(cancelSelectionBtn);
+        MaterialButton selectionToggleBtn = UiButtons.createIcon(
+                dialogContext, R.drawable.baseline_select_all_24, activity.getString(R.string.menu_select_all));
+        header.addView(selectionToggleBtn);
 
         MaterialButton sortBtn = UiButtons.createIcon(
                 dialogContext, R.drawable.baseline_sort_24, activity.getString(R.string.sort_by));
@@ -1484,7 +1490,11 @@ public class SidebarController {
                 UiButtons.applyErrorStyle(actionLeftBtn, true);
                 actionRightBtn.setText(activity.getString(R.string.close));
                 actionRightBtn.setTextColor(defaultRightText);
-                cancelSelectionBtn.setVisibility(View.GONE);
+                selectionToggleBtn.setIconResource(R.drawable.baseline_select_all_24);
+                selectionToggleBtn.setContentDescription(activity.getString(R.string.menu_select_all));
+                boolean hasVisible = !filteredEntries.isEmpty();
+                selectionToggleBtn.setEnabled(hasVisible);
+                selectionToggleBtn.setAlpha(hasVisible ? 1.0f : 0.4f);
             } else {
                 titleText.setText(activity.getString(R.string.selected_count, selectedEntries.size()));
                 actionLeftBtn.setText(activity.getString(R.string.restore_all));
@@ -1494,13 +1504,35 @@ public class SidebarController {
                 actionLeftBtn.setStrokeColor(defaultLeftStroke);
                 actionRightBtn.setText(activity.getString(R.string.delete_all));
                 UiButtons.applyErrorStyle(actionRightBtn, false);
-                cancelSelectionBtn.setVisibility(View.VISIBLE);
+                selectionToggleBtn.setIconResource(R.drawable.ic_close);
+                selectionToggleBtn.setContentDescription(activity.getString(R.string.select_none));
+                selectionToggleBtn.setEnabled(true);
+                selectionToggleBtn.setAlpha(1.0f);
             }
         };
 
-        cancelSelectionBtn.setOnClickListener(v -> {
-            selectedEntries.clear();
+        selectionToggleBtn.setOnClickListener(v -> {
+            if (!selectedEntries.isEmpty()) {
+                selectedEntries.clear();
+                sortAndRefresh.run();
+            } else if (!filteredEntries.isEmpty()) {
+                selectedEntries.addAll(filteredEntries);
+                sortAndRefresh.run();
+            }
+        });
+
+        selectionToggleBtn.setOnLongClickListener(v -> {
+            if (filteredEntries.isEmpty()) {
+                return true;
+            }
+            Haptics.perform(v, Haptics.Event.LONG_PRESS);
+            for (RecycleBin.Entry entry : filteredEntries) {
+                if (!selectedEntries.remove(entry)) {
+                    selectedEntries.add(entry);
+                }
+            }
             sortAndRefresh.run();
+            return true;
         });
 
         sortBtn.setOnClickListener(v -> PopupMenus.show(sortBtn, menu -> {
@@ -1576,9 +1608,11 @@ public class SidebarController {
             @Override
             public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
                 LinearLayout row = new LinearLayout(dialogContext);
+                row.setLayoutParams(new RecyclerView.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                 row.setOrientation(LinearLayout.HORIZONTAL);
                 row.setGravity(Gravity.CENTER_VERTICAL);
-                row.setPadding(pad, (int) (8 * dialogContext.getResources().getDisplayMetrics().density), pad, (int) (8 * dialogContext.getResources().getDisplayMetrics().density));
+                row.setPaddingRelative(rowPadH, rowPadV, rowPadH, rowPadV);
 
                 MaterialCheckBox cb = MpFields.checkBox(dialogContext, null, false, null);
                 // The row owns selection; the checkbox only reflects that state.
@@ -1586,31 +1620,44 @@ public class SidebarController {
                 cb.setFocusable(false);
                 cb.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
                 cb.setVisibility(View.GONE);
+                cb.setMinWidth(0);
+                cb.setMinimumWidth(0);
+                cb.setMinHeight(0);
+                cb.setMinimumHeight(0);
+                cb.setPadding(0, 0, 0, 0);
+                LinearLayout.LayoutParams cbLp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                cbLp.setMarginEnd(cbGap);
+                cb.setLayoutParams(cbLp);
                 row.addView(cb);
 
                 ImageView icon = new ImageView(dialogContext);
-                LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(
-                        (int) (32 * dialogContext.getResources().getDisplayMetrics().density),
-                        (int) (32 * dialogContext.getResources().getDisplayMetrics().density));
+                int iconSize = (int) (32 * density);
+                LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(iconSize, iconSize);
                 icon.setLayoutParams(iconLp);
                 row.addView(icon);
 
                 LinearLayout textCol = new LinearLayout(dialogContext);
                 textCol.setOrientation(LinearLayout.VERTICAL);
                 LinearLayout.LayoutParams textLp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                textLp.setMarginStart(pad);
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f);
+                textLp.setMarginStart(textGap);
                 textCol.setLayoutParams(textLp);
 
                 TextView title = new TextView(dialogContext);
+                title.setLayoutParams(new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                 title.setTextSize(14);
                 title.setTypeface(null, Typeface.BOLD);
                 AppFont.applyTo(title);
-                title.setSingleLine(true);
+                title.setSingleLine(false);
+                title.setMaxLines(2);
                 title.setEllipsize(TextUtils.TruncateAt.END);
                 textCol.addView(title);
 
                 TextView sub = new TextView(dialogContext);
+                sub.setLayoutParams(new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                 sub.setTextSize(11);
                 AppFont.applyTo(sub);
                 sub.setSingleLine(true);
@@ -1658,6 +1705,7 @@ public class SidebarController {
                 if (!selectedEntries.isEmpty()) {
                     cb.setVisibility(View.VISIBLE);
                     cb.setChecked(selectedEntries.contains(entry));
+                    cb.jumpDrawablesToCurrentState();
                 } else {
                     cb.setVisibility(View.GONE);
                 }
