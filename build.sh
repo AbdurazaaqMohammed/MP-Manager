@@ -79,6 +79,17 @@ echo "=========================================="
 echo "  Building MP-Manager ($FLAVOR $BUILD_TYPE)..."
 echo "=========================================="
 
+# The repo ships its release keystore at app/release.keystore (PKCS12,
+# password 000000, alias mido — recorded in commit 2326d04d's build.gradle).
+# build.gradle finds the file but leaves storePassword empty unless these
+# are set, silently producing an unsigned APK; export them so release
+# builds sign with the project key. Override externally if desired.
+if [ "$BUILD_TYPE" == "Release" ] && [ -z "${RELEASE_STORE_PASSWORD:-}" ]; then
+    export RELEASE_STORE_PASSWORD="${RELEASE_STORE_PASSWORD:-000000}"
+    export RELEASE_KEY_ALIAS="${RELEASE_KEY_ALIAS:-mido}"
+    export RELEASE_KEY_PASSWORD="${RELEASE_KEY_PASSWORD:-000000}"
+fi
+
 GRADLE_CMD="./gradlew"
 if [ -d "/data/user/0/com.agy/files" ] && command -v bash >/dev/null; then
     : # Termux: keep plain ./gradlew invocation (no daemon on device)
@@ -87,9 +98,11 @@ fi
 $GRADLE_CMD "$GRADLE_TASK"
 
 # ---------------------------------------------------------------- collect
-# Where the APK lands: the checkout's release/ everywhere, plus the phone's
-# Download folder when running on the Termux layout so the package is
-# reachable from the Android UI without a file manager dive.
+# Release builds come out unsigned when no release.keystore is present
+# (build.gradle skips the signingConfig silently); Android refuses to
+# install unsigned APKs, so sign with the debug key as a fallback. A real
+# release.keystore in the project root still wins because Gradle signs the
+# APK itself in that case and the fallback is skipped.
 RELEASE_DIR="$PROJECT_DIR/release"
 mkdir -p "$RELEASE_DIR"
 
@@ -102,6 +115,28 @@ fi
 OUTPUT_APK=$(find "$APK_DIR" -name "*.apk" 2>/dev/null | head -1)
 
 if [ -f "$OUTPUT_APK" ]; then
+    if [ "$BUILD_TYPE" == "Release" ] && [[ "$OUTPUT_APK" == *-unsigned.apk ]]; then
+        DEBUG_KS="${DEBUG_KEYSTORE:-$HOME/.android/debug.keystore}"
+        if [ ! -f "$DEBUG_KS" ]; then
+            # Any gradle debug build generates it; do it explicitly if absent.
+            $GRADLE_CMD ":app:assembleLiteDebug" >/dev/null 2>&1 || true
+        fi
+        if [ -f "$DEBUG_KS" ]; then
+            BT="$(ls -1 "$SDK_DIR/build-tools" | sort -V | tail -1)"
+            echo "Signing unsigned release APK with the debug key ($DEBUG_KS)..."
+            "$SDK_DIR/build-tools/$BT/zipalign" -f -p 4 "$OUTPUT_APK" "$OUTPUT_APK.aligned"
+            "$SDK_DIR/build-tools/$BT/apksigner" sign \
+                --ks "$DEBUG_KS" --ks-pass pass:android \
+                --ks-key-alias androiddebugkey \
+                --out "$OUTPUT_APK.signed" "$OUTPUT_APK.aligned"
+            rm -f "$OUTPUT_APK" "$OUTPUT_APK.aligned"
+            mv "$OUTPUT_APK.signed" "$OUTPUT_APK"
+            echo "  Signed (debug key — sideload only; a real release.keystore replaces this)."
+        else
+            echo "WARNING: no debug keystore found; the release APK stays UNSIGNED and will not install." >&2
+        fi
+    fi
+
     for DEST in "${DESTS[@]}"; do
         cp -f "$OUTPUT_APK" "$DEST"
         echo "  APK copied to: $DEST"
