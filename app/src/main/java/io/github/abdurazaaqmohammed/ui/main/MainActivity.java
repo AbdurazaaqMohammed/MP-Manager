@@ -3595,12 +3595,23 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         session.onBinderReceived(() -> AppExecutors.runOnUiIfAlive(MainActivity.this, () -> {
             if (session.isGranted()) loadFolderInPane(folder, pane1, false);
         }));
-        new MaterialAlertDialogBuilder(this)
+        AlertDialog shizukuDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle("Shizuku")
                 .setMessage(message)
                 .setPositiveButton(positiveLabel, (d, w) -> onPositive.run())
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null));
+        applyChrome(shizukuDialog);
+    }
+
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
 
     private void bindBottomLongPress(View view, BottomBarShortcuts.ButtonId buttonId) {
@@ -5002,11 +5013,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             handler.post(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 if (entries.isEmpty()) {
-                    dialogUtil.styleAlertDialog(dialogUtil.getDialogBuilder()
+                    AlertDialog emptyDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                             .setTitle(R.string.recycle_bin)
                             .setMessage(R.string.recycle_bin_empty)
-                            .setPositiveButton(android.R.string.ok, null)
-                            .create());
+                            .setPositiveButton(android.R.string.ok, null));
+                    applyChrome(emptyDialog);
                     return;
                 }
                 CharSequence[] labels = new CharSequence[entries.size()];
@@ -5018,29 +5029,32 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                             + (e.originPath == null || e.originPath.isEmpty()
                             ? "" : "\n" + rss.getString(R.string.deleted_from_x, e.originPath));
                 }
-                dialogUtil.styleAlertDialog(dialogUtil.getDialogBuilder()
+                AlertDialog binDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                         .setTitle(getString(R.string.recycle_bin) + " (" + entries.size() + ")")
                         .setItems(labels, (dialog, which) ->
                                 showRecycleBinItemDialog(entries.get(which)))
-                        .setNeutralButton(R.string.empty_recycle_bin, (dialog, which) ->
-                                new MaterialAlertDialogBuilder(MainActivity.this)
-                                        .setTitle(R.string.empty_recycle_bin)
-                                        .setMessage(R.string.empty_recycle_bin_confirm)
-                                        .setPositiveButton(R.string.delete, (d, w) -> {
-                                            RecycleBin.emptyBin(MainActivity.this);
-                                            Extensions.showMessage(MainActivity.this, R.string.recycle_bin_emptied);
-                                        })
-                                        .setNegativeButton(android.R.string.cancel, null)
-                                        .show())
-                        .setNegativeButton(android.R.string.cancel, null)
-                        .create());
+                        .setNeutralButton(R.string.empty_recycle_bin, (dialog, which) -> {
+                            AlertDialog emptyConfirm = DialogUtil.showHorizontal(BaseDialog.builder(MainActivity.this)
+                                    .setTitle(R.string.empty_recycle_bin)
+                                    .setMessage(R.string.empty_recycle_bin_confirm)
+                                    .setPositiveButton(R.string.delete, (d, w) -> {
+                                        RecycleBin.emptyBin(MainActivity.this);
+                                        MpFeedback.show(MainActivity.this,
+                                                getString(R.string.recycle_bin_emptied),
+                                                findViewById(R.id.bottomBar));
+                                    })
+                                    .setNegativeButton(android.R.string.cancel, null));
+                            applyChrome(emptyConfirm);
+                        })
+                        .setNegativeButton(android.R.string.cancel, null));
+                applyChrome(binDialog);
             });
         });
     }
 
     private void showRecycleBinItemDialog(RecycleBin.Entry entry) {
         String[] actions = {rss.getString(R.string.restore), rss.getString(R.string.delete_forever)};
-        dialogUtil.styleAlertDialog(dialogUtil.getDialogBuilder()
+        AlertDialog itemDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(entry.displayName())
                 .setItems(actions, (dialog, which) -> {
                     if (which == 0) {
@@ -5049,14 +5063,18 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                             AppExecutors.runOnUiIfAlive(MainActivity.this, () -> {
                                 if (res != null && res.restoredFile != null) {
                                     File restored = res.restoredFile;
-                                    Extensions.showMessage(MainActivity.this, rss.getString(R.string.restore_to_x, restored.getAbsolutePath()));
+                                    MpFeedback.show(MainActivity.this,
+                                            rss.getString(R.string.restore_to_x, restored.getAbsolutePath()),
+                                            findViewById(R.id.bottomBar));
                                     File parent = restored.getParentFile();
                                     if (parent != null
                                             && (parent.equals(pane1Folder) || parent.equals(pane2Folder))) {
                                         refreshPaneAfterChange(parent.equals(pane1Folder), restored.getName());
                                     }
                                 } else {
-                                    Extensions.showMessage(MainActivity.this, R.string.restore_failed);
+                                    MpFeedback.show(MainActivity.this,
+                                            getString(R.string.restore_failed),
+                                            findViewById(R.id.bottomBar));
                                 }
                             });
                         });
@@ -5064,12 +5082,14 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                         AppExecutors.io().execute(() -> {
                             boolean ok = RecycleBin.deleteEntry(MainActivity.this, entry);
                             if (!ok) AppExecutors.runOnUiIfAlive(MainActivity.this, () ->
-                                    Extensions.showMessage(MainActivity.this, R.string.delete_forever_failed));
+                                    MpFeedback.show(MainActivity.this,
+                                            getString(R.string.delete_forever_failed),
+                                            findViewById(R.id.bottomBar)));
                         });
                     }
                 })
-                .setNegativeButton(android.R.string.cancel, null)
-                .create());
+                .setNegativeButton(android.R.string.cancel, null));
+        applyChrome(itemDialog);
     }
 
     public void showFindInFilesDialog() {
