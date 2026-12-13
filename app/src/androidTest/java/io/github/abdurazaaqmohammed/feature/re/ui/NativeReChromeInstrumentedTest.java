@@ -7,6 +7,7 @@ import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.res.Configuration;
 import android.graphics.Typeface;
 import android.os.SystemClock;
 import android.view.View;
@@ -33,6 +34,7 @@ import java.io.InputStream;
 import java.lang.reflect.Constructor;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -646,6 +648,109 @@ public class NativeReChromeInstrumentedTest {
             assertNotNull("Subtitle-bearing Overview row present after Report", subtitle);
             assertAppFont(subtitle, "first visible Overview subtitle after Report", font);
         });
+    }
+
+    /**
+     * Localization slice (Wave F): the Overview row titles render from
+     * {@code R.string} with the English values byte-identical to the former
+     * hardcoded literals (the search tests filter on "Architecture"), a
+     * sample of the new keys resolves to distinct zh-rCN text, and the CFG
+     * dialog summary composed from the localized format still equals
+     * {@link CfgGraph#summary()} under English.
+     */
+    @Test public void localizedRowTextRendersEnglishAndZhResources() throws Exception {
+        NativeReActivity activity = launchAndAwaitLoaded();
+        awaitMain("Overview rows laid out",
+                () -> adapter(activity).getItemCount() > 0 && rowsLaidOut(activity));
+
+        // EN render: a visible row title equals both the resource and the
+        // former hardcoded literal.
+        List<String> visibleTitles = new ArrayList<>();
+        INSTRUMENTATION.runOnMainSync(() -> {
+            RecyclerView list = rowList(activity);
+            assertNotNull("Row list present", list);
+            for (int i = 0; i < list.getChildCount(); i++) {
+                TextView title = list.getChildAt(i).findViewById(android.R.id.text1);
+                if (title != null && title.getText() != null) {
+                    visibleTitles.add(title.getText().toString());
+                }
+            }
+        });
+        String architecture = activity.getString(R.string.native_re_fact_architecture);
+        assertEquals("EN architecture value unchanged", "Architecture", architecture);
+        assertTrue("Visible Overview titles include the architecture row: " + visibleTitles,
+                visibleTitles.contains(architecture));
+        assertTrue("Visible Overview titles include literal Architecture: " + visibleTitles,
+                visibleTitles.contains("Architecture"));
+        // Second fixture-stable row, via resources (title may scroll off, so
+        // guard the English value invariance rather than visibility).
+        assertEquals("EN file-size value unchanged", "File size",
+                activity.getString(R.string.native_re_fact_file_size));
+        assertEquals("EN functions value unchanged", "Functions",
+                activity.getString(R.string.native_re_fact_functions));
+
+        // ZH resources: a sample of new keys (plain, formatted, suffix)
+        // resolves to distinct zh-rCN text with identical placeholders.
+        Configuration zhConfig = new Configuration();
+        zhConfig.setLocale(Locale.SIMPLIFIED_CHINESE);
+        Context zhContext = context.createConfigurationContext(zhConfig);
+        assertZhDiffers(activity, zhContext, R.string.native_re_fact_architecture);
+        assertNotEquals("ZH architecture differs from EN literal", "Architecture",
+                zhContext.getString(R.string.native_re_fact_architecture));
+        assertFormatZhDiffers(activity, zhContext, R.string.native_re_status_functions,
+                new Object[]{7});
+        assertFormatZhDiffers(activity, zhContext, R.string.native_re_functions_row_meta,
+                new Object[]{240L, 3, 42});
+        assertFormatZhDiffers(activity, zhContext, R.string.native_re_cfg_summary,
+                new Object[]{4, 5, 1});
+        assertZhDiffers(activity, zhContext, R.string.native_re_cfg_no_graph);
+        assertFormatZhDiffers(activity, zhContext, R.string.native_re_string_xref_many,
+                new Object[]{3});
+        assertFormatZhDiffers(activity, zhContext, R.string.native_re_string_meta,
+                new Object[]{"0x00001000", "0x00002000", 5});
+
+        // CFG summary: the dialog composes the localized format from the
+        // graph fields; in English it must reproduce CfgGraph.summary()
+        // exactly (the slice-2 summary-by-content pattern).
+        NativeAnalyzer.Function function = syntheticCfgFunction();
+        CfgGraph graph = CfgGraph.fromFunction(function);
+        String expectedSummary = activity.getString(R.string.native_re_cfg_summary,
+                graph.nodes.size(), graph.edgeCount(), graph.backEdgeCount);
+        assertEquals("EN cfg summary composition equals graph.summary()",
+                graph.summary(), expectedSummary);
+        INSTRUMENTATION.runOnMainSync(() -> CfgDialog.show(activity, function));
+        View dialog = pollSecondaryDialog(activity, 10_000);
+        assertNotNull("CFG dialog shown; windows=" + dumpDialogWindows(activity), dialog);
+        awaitMain("CFG localized summary measured", () -> {
+            TextView summary = findTextViewByExactText(dialog, expectedSummary);
+            return summary != null && summary.getHeight() > 0;
+        });
+        INSTRUMENTATION.runOnMainSync(() -> {
+            TextView summary = findTextViewByExactText(dialog, expectedSummary);
+            assertNotNull("CFG summary shows the localized composition", summary);
+            assertEquals("CFG summary text", expectedSummary, summary.getText().toString());
+            TextView close = dialog.findViewById(android.R.id.button1);
+            assertNotNull("CFG positive button", close);
+            assertTrue("Close click handled", close.performClick());
+        });
+        INSTRUMENTATION.waitForIdleSync();
+        awaitMain("CFG dialog dismissed",
+                () -> findSecondaryDialogOnce(activity) == null);
+    }
+
+    private static void assertZhDiffers(Activity activity, Context zhContext, int resId) {
+        String en = activity.getString(resId);
+        String zh = zhContext.getString(resId);
+        assertFalse("ZH text non-empty for " + resId, zh.trim().isEmpty());
+        assertNotEquals("ZH differs from EN for resource " + resId, en, zh);
+    }
+
+    private static void assertFormatZhDiffers(Activity activity, Context zhContext,
+                                              int resId, Object[] args) {
+        String en = activity.getString(resId, args);
+        String zh = zhContext.getString(resId, args);
+        assertFalse("ZH formatted text non-empty for " + resId, zh.trim().isEmpty());
+        assertNotEquals("ZH formatted differs from EN for resource " + resId, en, zh);
     }
 
     // -------------------------------------------------------- dialog fixtures

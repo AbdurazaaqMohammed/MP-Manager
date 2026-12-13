@@ -58,7 +58,8 @@ public final class CfgDialog {
         root.setPadding(pad, dp(density, 6), pad, 0);
 
         TextView heading = new TextView(dialogContext);
-        heading.setText(title == null ? "Control flow graph" : title);
+        heading.setText(title == null
+                ? dialogContext.getString(R.string.native_re_cfg_title_fallback) : title);
         heading.setTextSize(15);
         heading.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         heading.setTextColor(MaterialColors.getColor(heading, android.R.attr.textColorPrimary,
@@ -70,8 +71,12 @@ public final class CfgDialog {
         AppFont.applyTo(summary);
         summary.setTextColor(MaterialColors.getColor(summary, android.R.attr.textColorSecondary,
                 0xFF9E9E9E));
-        summary.setText(graph == null ? "No graph" : graph.summary()
-                + (graph.truncated ? " · capped at " + CfgGraph.MAX_BLOCKS + " blocks" : ""));
+        summary.setText(graph == null
+                ? dialogContext.getString(R.string.native_re_cfg_no_graph)
+                : cfgSummary(dialogContext, graph)
+                        + (graph.truncated ? dialogContext.getString(
+                                R.string.native_re_cfg_capped_suffix, CfgGraph.MAX_BLOCKS)
+                                : ""));
         root.addView(summary);
 
         // AppCompat replaces custom-view LayoutParams during attachment. Bound
@@ -122,9 +127,10 @@ public final class CfgDialog {
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(density, 132)));
 
         view.setOnNodeSelected(node -> {
-            detail.setText(CfgView.describeBlock(node));
+            detail.setText(CfgView.describeBlock(dialogContext, node));
             detailScroll.setVisibility(View.VISIBLE);
-            summary.setText(graph == null ? "" : graph.summary() + " · " + node.label());
+            summary.setText(graph == null ? "" : cfgSummary(dialogContext, graph)
+                    + " · " + node.label());
         });
 
         LinearLayout actions = new LinearLayout(dialogContext);
@@ -150,6 +156,11 @@ public final class CfgDialog {
                 .setView(root)
                 .setPositiveButton(R.string.native_re_close, null));
         AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+    }
+
+    private static String cfgSummary(Context context, CfgGraph graph) {
+        return context.getString(R.string.native_re_cfg_summary, graph.nodes.size(),
+                graph.edgeCount(), graph.backEdgeCount);
     }
 
     private static MaterialButton action(Context context, String text, Runnable run) {
