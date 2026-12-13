@@ -57,6 +57,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
@@ -75,12 +76,14 @@ import java.io.FileWriter;
 import java.io.InputStreamReader;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.function.Supplier;
 
 import android.zero.studio.widget.editor.symbolinput.BottomBarMigration;
 import com.zerostudio.idea.widget.editor.symbolinput.v2.SymbolDrawerView;
@@ -3471,11 +3474,23 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         dialog.show();
     }
 
-    private void showAvailableTranslationDlg() {
+    /** Test seam: when set, supplies PROCESS_TEXT resolvers instead of querying the package manager (emulator has no resolver). */
+    @VisibleForTesting
+    static Supplier<List<ResolveInfo>> translationServicesOverrideForTest;
+
+    private List<ResolveInfo> queryTranslationServices() {
+        if (translationServicesOverrideForTest != null) {
+            List<ResolveInfo> override = translationServicesOverrideForTest.get();
+            return override != null ? override : Collections.emptyList();
+        }
         Intent intent = new Intent("android.intent.action.PROCESS_TEXT");
         intent.addCategory("android.intent.category.DEFAULT");
         intent.setType("text/plain");
-        final List<ResolveInfo> resolveInfoList = packageManager.queryIntentActivities(intent, 0);
+        return packageManager.queryIntentActivities(intent, 0);
+    }
+
+    private void showAvailableTranslationDlg() {
+        final List<ResolveInfo> resolveInfoList = queryTranslationServices();
         if (resolveInfoList.isEmpty()) {
             MpFeedback.show(requireActivity(), requireActivity().getString(R.string.translation_no_services), null);
             return;
@@ -3492,12 +3507,12 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 selectedIndex = i;
             }
         }
-        new MaterialAlertDialogBuilder(requireContext())
+        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(requireContext())
                 .setTitle(R.string.available_tl)
-                .setSingleChoiceItems(items, selectedIndex, (dialog, which) -> {
+                .setSingleChoiceItems(items, selectedIndex, (d, which) -> {
                     selectedPackage[0] = resolveInfoList.get(which).activityInfo.packageName;
                 })
-                .setPositiveButton(R.string.save, (dialog, which) -> {
+                .setPositiveButton(R.string.save, (d, which) -> {
                     if (selectedPackage[0] == null || selectedPackage[0].isEmpty()) {
                         MpFeedback.show(requireActivity(), requireActivity().getString(R.string.translation_select_app), null);
                         return;
@@ -3506,8 +3521,9 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                     preferencesEditor.apply();
                     MpFeedback.show(requireActivity(), requireActivity().getString(R.string.translation_service_saved), null);
                 })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null));
+        applyMessageDialogChrome(dialog);
+        applyFontToListRows(dialog);
     }
 
     public static void clearCache() {

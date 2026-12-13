@@ -14,6 +14,9 @@ import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.ActivityInfo;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.ResolveInfo;
 import android.graphics.Typeface;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
@@ -927,6 +930,217 @@ public class EditorStatusStripInstrumentedTest {
                     + ", queue=" + feedbackTexts, invalidPath);
         } finally {
             instrumentation.getUiAutomation().setOnAccessibilityEventListener(null);
+        }
+    }
+
+    /**
+     * Translation-service picker (Wave E): showAvailableTranslationDlg now
+     * goes through BaseDialog + DialogUtil.showHorizontal with shared
+     * chrome (title/buttons via applyMessageDialogChrome, list rows via
+     * applyFontToListRows), while single-choice selection records only (no
+     * dismiss), Save persists the selection, and Save with no selection
+     * reports translation_select_app and auto-dismisses. The emulator has
+     * no PROCESS_TEXT resolver, so fake resolvers are supplied through the
+     * fragment's VisibleForTesting seam (cleared in finally).
+     */
+    @Test
+    @SdkSuppress(minSdkVersion = 29)
+    public void translationPickerChromeSaveAndValidation() throws Exception {
+        // Seed the bundled app font like the read-only test above.
+        File fontFile = File.createTempFile("status-strip-translation-font-", ".ttf",
+                context.getCacheDir());
+        try (InputStream input = context.getAssets().open("fonts/mono.ttf");
+             FileOutputStream output = new FileOutputStream(fontFile)) {
+            byte[] buffer = new byte[8192];
+            int read;
+            while ((read = input.read(buffer)) != -1) output.write(buffer, 0, read);
+        }
+        assertTrue("App font preference saved", prefs.edit()
+                .putString(AppFont.PREF_KEY, fontFile.getAbsolutePath()).commit());
+        instrumentation.runOnMainSync(() -> AppFont.invalidate());
+
+        // The picker selection lives in its own named prefs file (not the
+        // default prefs the class snapshot covers): snapshot it here.
+        SharedPreferences translationPrefs = context.getSharedPreferences(
+                "SelectedTranslationPackageName", Context.MODE_PRIVATE);
+        boolean hadSelectedPackage = translationPrefs.contains("selectedPackage");
+        String originalSelectedPackage = translationPrefs.getString("selectedPackage", null);
+
+        ConcurrentLinkedQueue<String> feedbackTexts = new ConcurrentLinkedQueue<>();
+        instrumentation.getUiAutomation().setOnAccessibilityEventListener(event -> {
+            if (event.getEventType() == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) {
+                for (CharSequence text : event.getText()) {
+                    if (text != null) feedbackTexts.add(text.toString());
+                }
+            }
+        });
+        try {
+            pollEditorReady(20_000);
+            UnifiedEditorFragment fragment = editorFragmentSnapshot();
+            assertNotNull("Unified editor fragment present", fragment);
+
+            String[] fakePackages = {"com.fake.translate", "com.fake.other"};
+            String[] fakeLabels = {"Fake Translate", "Other Tool"};
+            List<ResolveInfo> fakeList = new ArrayList<>();
+            for (int i = 0; i < fakePackages.length; i++) {
+                ApplicationInfo appInfo = new ApplicationInfo();
+                appInfo.packageName = fakePackages[i];
+                appInfo.nonLocalizedLabel = fakeLabels[i];
+                ActivityInfo activityInfo = new ActivityInfo();
+                activityInfo.packageName = fakePackages[i];
+                activityInfo.applicationInfo = appInfo;
+                ResolveInfo resolveInfo = new ResolveInfo();
+                resolveInfo.activityInfo = activityInfo;
+                fakeList.add(resolveInfo);
+            }
+            instrumentation.runOnMainSync(() ->
+                    UnifiedEditorFragment.translationServicesOverrideForTest = () -> fakeList);
+            instrumentation.runOnMainSync(() -> assertTrue(
+                    "Preset translation package saved",
+                    translationPrefs.edit()
+                            .putString("selectedPackage", fakePackages[0]).commit()));
+
+            Method showPicker = UnifiedEditorFragment.class
+                    .getDeclaredMethod("showAvailableTranslationDlg");
+            showPicker.setAccessible(true);
+            Runnable openPicker = () -> {
+                try {
+                    showPicker.invoke(fragment);
+                } catch (Exception e) {
+                    throw new AssertionError(e);
+                }
+            };
+            instrumentation.runOnMainSync(openPicker);
+            instrumentation.waitForIdleSync();
+
+            String pickerTitle = context.getString(R.string.available_tl);
+            final View dialog = pollDialogByTitle(pickerTitle, 20_000);
+            assertNotNull("Translation picker dialog shown", dialog);
+            awaitButtonsAtLeast48(dialog, android.R.id.button1, android.R.id.button2);
+
+            AtomicReference<ListView> listRef = new AtomicReference<>();
+            AtomicReference<Integer> adapterCount = new AtomicReference<>();
+            AtomicReference<Integer> checkedPosition = new AtomicReference<>();
+            instrumentation.runOnMainSync(() -> {
+                Typeface appFont = AppFont.typeface(activity);
+                assertNotNull("Seeded app font loaded", appFont);
+                TextView titleView =
+                        dialog.findViewById(androidx.appcompat.R.id.alertTitle);
+                assertNotNull("Translation picker title present", titleView);
+                assertEquals(pickerTitle, titleView.getText().toString());
+                assertAppFont(titleView, "translation picker title", appFont);
+                TextView positive = dialog.findViewById(android.R.id.button1);
+                assertNotNull("Translation picker Save button present", positive);
+                assertEquals(context.getString(R.string.save),
+                        positive.getText().toString());
+                assertAppFont(positive, "translation picker Save button", appFont);
+                TextView negative = dialog.findViewById(android.R.id.button2);
+                assertNotNull("Translation picker Cancel button present", negative);
+                assertEquals(context.getString(android.R.string.cancel),
+                        negative.getText().toString());
+                assertAppFont(negative, "translation picker Cancel button", appFont);
+                ListView list = findByType(dialog, ListView.class);
+                assertNotNull("Translation picker list present", list);
+                listRef.set(list);
+                assertNotNull("Translation picker adapter present", list.getAdapter());
+                adapterCount.set(list.getAdapter().getCount());
+                checkedPosition.set(list.getCheckedItemPosition());
+            });
+            assertEquals("Translation picker adapter count",
+                    2, adapterCount.get() == null ? -1 : adapterCount.get().intValue());
+            assertEquals("Preset package checked in translation picker",
+                    0, checkedPosition.get() == null ? -999 : checkedPosition.get().intValue());
+            ListView list = listRef.get();
+            assertNotNull("Translation picker list captured", list);
+
+            // applyFontToListRows posts to the list, so poll the first
+            // row's typeface instead of asserting it single-shot. Resolve
+            // the row view directly: the fake activity carries no label of
+            // its own, so its row text is the package-name fallback, not
+            // the app label, and a text lookup would be brittle.
+            AtomicReference<Typeface> appFontRef = new AtomicReference<>();
+            instrumentation.runOnMainSync(() -> appFontRef.set(AppFont.typeface(activity)));
+            long rowFontDeadline = SystemClock.uptimeMillis() + 10_000;
+            boolean rowFontOk = false;
+            while (SystemClock.uptimeMillis() < rowFontDeadline && !rowFontOk) {
+                AtomicBoolean ok = new AtomicBoolean(false);
+                instrumentation.runOnMainSync(() -> {
+                    View row = list.getChildCount() > 0 ? list.getChildAt(0) : null;
+                    TextView rowText = null;
+                    if (row instanceof TextView) {
+                        rowText = (TextView) row;
+                    } else if (row != null) {
+                        rowText = findByType(row, TextView.class);
+                    }
+                    if (rowText != null && rowText.getTypeface() != null
+                            && appFontRef.get() != null) {
+                        int style = rowText.getTypeface().getStyle();
+                        ok.set(Typeface.create(appFontRef.get(), style)
+                                .equals(rowText.getTypeface()));
+                    }
+                });
+                rowFontOk = ok.get();
+                if (!rowFontOk) Thread.sleep(200);
+            }
+            assertTrue("First translation row carries the app font", rowFontOk);
+
+            // Single-choice click records the selection only: the dialog
+            // stays up with row 1 checked.
+            selectListRow(list, 1);
+            View stillShown = pollDialogByTitle(pickerTitle, 2_000);
+            assertNotNull("Translation picker stays after row selection "
+                    + "(records only, no dismiss)", stillShown);
+            AtomicReference<Integer> checkedAfterClick = new AtomicReference<>();
+            instrumentation.runOnMainSync(() ->
+                    checkedAfterClick.set(list.getCheckedItemPosition()));
+            assertEquals("Row 1 checked after click",
+                    1, checkedAfterClick.get() == null ? -999
+                            : checkedAfterClick.get().intValue());
+
+            clickButton(dialog, android.R.id.button1);
+            assertNull("Translation picker dismissed via Save",
+                    pollDialogByTitle(pickerTitle, 0));
+            String savedFeedback = context.getString(R.string.translation_service_saved);
+            String savedPath = awaitFeedbackText(feedbackTexts, savedFeedback, 30_000);
+            assertNotNull("translation_service_saved feedback captured via MpFeedback "
+                    + "(accessibility queue or snackbar decor); path=" + savedPath
+                    + ", queue=" + feedbackTexts, savedPath);
+            assertEquals("Save persists the clicked package",
+                    fakePackages[1], translationPrefs.getString("selectedPackage", null));
+
+            // Empty-selection leg: no preset package, Save immediately.
+            instrumentation.runOnMainSync(() -> assertTrue(
+                    "Selected package removed for validation leg",
+                    translationPrefs.edit().remove("selectedPackage").commit()));
+            instrumentation.runOnMainSync(openPicker);
+            instrumentation.waitForIdleSync();
+            final View dialogAgain = pollDialogByTitle(pickerTitle, 20_000);
+            assertNotNull("Translation picker re-shown for validation leg", dialogAgain);
+            clickButton(dialogAgain, android.R.id.button1);
+            assertNull("Translation picker auto-dismisses via Save with no selection",
+                    pollDialogByTitle(pickerTitle, 0));
+            String selectAppFeedback = context.getString(R.string.translation_select_app);
+            String selectAppPath = awaitFeedbackText(feedbackTexts, selectAppFeedback, 30_000);
+            assertNotNull("translation_select_app feedback captured via MpFeedback "
+                    + "(accessibility queue or snackbar decor); path=" + selectAppPath
+                    + ", queue=" + feedbackTexts, selectAppPath);
+            assertFalse("No package persisted after empty-selection Save",
+                    translationPrefs.contains("selectedPackage"));
+        } finally {
+            instrumentation.runOnMainSync(() -> {
+                UnifiedEditorFragment.translationServicesOverrideForTest = null;
+                AppFont.invalidate();
+                SharedPreferences.Editor edit = translationPrefs.edit();
+                if (hadSelectedPackage) {
+                    edit.putString("selectedPackage", originalSelectedPackage);
+                } else {
+                    edit.remove("selectedPackage");
+                }
+                edit.commit();
+            });
+            instrumentation.getUiAutomation().setOnAccessibilityEventListener(null);
+            instrumentation.waitForIdleSync();
+            if (fontFile.exists()) fontFile.delete();
         }
     }
 
