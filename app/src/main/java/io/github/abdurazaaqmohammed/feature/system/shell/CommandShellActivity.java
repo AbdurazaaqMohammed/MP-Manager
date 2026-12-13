@@ -840,7 +840,18 @@ public class CommandShellActivity extends BaseActivity {
         if (suBinary == null || suBinary.trim().isEmpty()) {
             suBinary = "su";
         }
-        ProcessBuilder pb = new ProcessBuilder(suBinary, "-c", "export MP_SHELL_INTERACTIVE=1; " + cmd);
+        String payload = "export MP_SHELL_INTERACTIVE=1; " + cmd;
+        String quotedPayload = ShellQuote.quoteForSh(payload);
+        // Enter PID 1's global mount namespace when nsenter is available so root commands
+        // can access /data/user/0/* and /storage/emulated/0/Android/data/* outside Android 11+
+        // app data isolation, falling back cleanly on older/restricted environments.
+        String wrapped =
+                "if command -v nsenter >/dev/null 2>&1 && nsenter --mount=/proc/1/ns/mnt -- /system/bin/true 2>/dev/null; then "
+                        + "exec nsenter --mount=/proc/1/ns/mnt -- /system/bin/sh -c " + quotedPayload + "; "
+                        + "elif command -v nsenter >/dev/null 2>&1 && nsenter -t 1 -m -- /system/bin/true 2>/dev/null; then "
+                        + "exec nsenter -t 1 -m -- /system/bin/sh -c " + quotedPayload + "; "
+                        + "else exec /system/bin/sh -c " + quotedPayload + "; fi";
+        ProcessBuilder pb = new ProcessBuilder(suBinary, "-c", wrapped);
         return runStreamingProcess(pb.start(), "Process");
     }
 
