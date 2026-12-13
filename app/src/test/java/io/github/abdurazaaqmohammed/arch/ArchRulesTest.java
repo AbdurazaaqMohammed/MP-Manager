@@ -55,19 +55,42 @@ public class ArchRulesTest {
             "io/github/abdurazaaqmohammed/feature/system/ToolLauncher.java",
             "io/github/abdurazaaqmohammed/feature/system/SystemImageEngine.java",
             "io/github/abdurazaaqmohammed/feature/system/SystemImageMountManager.java",
-            // Direct consumers of re internals that relocate with their batch —
-            // each entry dies when its family moves into re/ (Phase 7/8). The
-            // bytecode-viewer and compare family entries died with the Phase 8
-            // relocation; the two compare consumers below were surfaced by it.
-            // compare family surviving consumers (Phase 9 gateway flip):
+            // Surviving consumers of the families that relocated in Phase 7/8 —
+            // each flips to the gateway (or migrates into the domain) in its
+            // follow-up slice; the list shrinks as those land.
             "io/github/abdurazaaqmohammed/ui/main/MainFilesArrayAdapter.java",
             "io/github/abdurazaaqmohammed/ui/viewer/SharedEntryActivity.java",
-            // arsc editor layer-2 (Phase 8):
-            "io/github/abdurazaaqmohammed/feature/apk/ArscEditorPlusActivity.java",
-            // apk dialogs reach into re.dex for the decompile/export flow and
-            // the dex-editor tree shares that coupling — both flip to the
-            // gateway or relocate when the apk/bytecode batch lands (Phase 8):
+            // apk file-management half that stayed in feature/apk — its
+            // RE-affine half moved to re/apk; these call-sites flip to the
+            // gateway in the dedicated slice after the re/ PR:
+            "io/github/abdurazaaqmohammed/feature/apk/APKExtractorActivity.java",
+            "io/github/abdurazaaqmohammed/feature/apk/Aapt2ApkSpecs.java",
+            "io/github/abdurazaaqmohammed/feature/apk/Aapt2Optimizer.java",
+            "io/github/abdurazaaqmohammed/feature/apk/ApkBatchTools.java",
             "io/github/abdurazaaqmohammed/feature/apk/ApkInfoDialogs.java",
+            "io/github/abdurazaaqmohammed/feature/apk/ApkInstallAnalysis.java",
+            "io/github/abdurazaaqmohammed/feature/apk/ApkOptimizer.java",
+            "io/github/abdurazaaqmohammed/feature/apk/ApkOverlayTools.java",
+            "io/github/abdurazaaqmohammed/feature/apk/ApkResultHandler.java",
+            "io/github/abdurazaaqmohammed/feature/apk/AppDetailsDialog.java",
+            "io/github/abdurazaaqmohammed/feature/apk/InstallInfoDialog.java",
+            "io/github/abdurazaaqmohammed/feature/apk/MergeUtil.java",
+            "io/github/abdurazaaqmohammed/feature/apk/OverlayInjectorUtil.java",
+            "io/github/abdurazaaqmohammed/feature/apk/flutter/FlutterToolsDialog.java",
+            "io/github/abdurazaaqmohammed/data/prefs/MinimizedEditors.java",
+            "io/github/abdurazaaqmohammed/feature/files/EntryDialogs.java",
+            "io/github/abdurazaaqmohammed/feature/system/FridaConsoleActivity.java",
+            "io/github/abdurazaaqmohammed/mcp/McpApkTools.java",
+            "io/github/abdurazaaqmohammed/ui/editor/ArscResourceLanguage.java",
+            "io/github/abdurazaaqmohammed/ui/editor/TextEditorActivity.java",
+            "io/github/abdurazaaqmohammed/ui/editor/UnifiedEditorFragment.java",
+            "io/github/abdurazaaqmohammed/ui/main/ApkManifestEditor.java",
+            "io/github/abdurazaaqmohammed/ui/main/ApkToolsHandler.java",
+            "io/github/abdurazaaqmohammed/ui/main/FileOperationsHelper.java",
+            "io/github/abdurazaaqmohammed/ui/main/MainActivity.java",
+            "io/github/abdurazaaqmohammed/ui/main/SignatureKeyDialog.java",
+            "io/github/abdurazaaqmohammed/util/io/RenameUtil.java",
+            "io/github/abdurazaaqmohammed/util/misc/ToastInjectorUtil.java",
             "modder/hub/dexeditor/activity/DexEditorActivity.java",
             "modder/hub/dexeditor/smali/Smali2Java.java",
             "modder/hub/dexeditor/utils/DexBatchExporter.java",
@@ -77,18 +100,24 @@ public class ArchRulesTest {
 
     /**
      * Rule 2 exceptions — domain files still importing the host shell. The
-     * dex shell-coupling entries were retired when feature/dex relocated into
-     * the domain; only the bytecode-viewer renderer entry remains until the
-     * Phase 8 batch moves it.
+     * apk screens brought their installer/signature flows with them; these
+     * entries die when those flows decouple from MainActivity/UIHelper
+     * (dedicated slice after the re/ PR).
      */
     private static final List<String> RULE2_ALLOWED = List.of(
-            // DexTools renders drawable previews through ui.viewer's renderer;
-            // both relocate together in the bytecode-viewer batch.
+            // DexTools renders drawable previews through ui.viewer's renderer.
             "io/github/abdurazaaqmohammed/re/dex/DexTools.java",
-            // CompareDexActivity reads FileIconSpec for its picker icons; the
-            // spec type belongs to the shared file layer — flip when the
-            // compare batch wires the compare screens through the gateway.
-            "io/github/abdurazaaqmohammed/re/compare/CompareDexActivity.java"
+            // CompareDexActivity reads FileIconSpec for its picker icons.
+            "io/github/abdurazaaqmohammed/re/compare/CompareDexActivity.java",
+            // apk-family host couplings (signature/install/arsc/frida/privacy):
+            "io/github/abdurazaaqmohammed/re/apk/ApkSignatureTools.java",
+            "io/github/abdurazaaqmohammed/re/apk/ArscEditorPlusActivity.java",
+            "io/github/abdurazaaqmohammed/re/apk/ArscTreeAdapter.java",
+            "io/github/abdurazaaqmohammed/re/apk/JiaguUnpackDialog.java",
+            "io/github/abdurazaaqmohammed/re/apk/SignWrapper.java",
+            "io/github/abdurazaaqmohammed/re/apk/frida/FridaGadgetDialog.java",
+            "io/github/abdurazaaqmohammed/re/apk/loginjection/LogInjectionDialog.java",
+            "io/github/abdurazaaqmohammed/re/apk/privacy/PrivacyAuditDialog.java"
     );
 
     private static final Pattern IMPORT = Pattern.compile(
