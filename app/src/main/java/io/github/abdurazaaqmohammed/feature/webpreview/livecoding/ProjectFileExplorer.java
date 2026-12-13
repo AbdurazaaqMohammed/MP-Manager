@@ -97,6 +97,8 @@ public final class ProjectFileExplorer {
         this.recyclerView = root.findViewById(R.id.lr_explorer_recycler);
         this.searchBar = root.findViewById(R.id.lr_explorer_search_bar);
         this.searchInput = root.findViewById(R.id.lr_explorer_search_input);
+        // Inflater factory does not reach this TextInputEditText's typeface.
+        AppFont.applyTo(searchInput);
 
         this.adapter = new TreeAdapter();
         recyclerView.setLayoutManager(new LinearLayoutManager(activity));
@@ -108,18 +110,25 @@ public final class ProjectFileExplorer {
         root.findViewById(R.id.lr_explorer_expand_btn).setOnClickListener(v -> {
             if (listener != null) listener.onCloseExplorerRequested();
         });
-        root.findViewById(R.id.lr_explorer_search_btn).setOnClickListener(v -> {
+        final View searchBtn = root.findViewById(R.id.lr_explorer_search_btn);
+        searchBtn.setOnClickListener(v -> {
             if (searchBar.getVisibility() == View.VISIBLE) {
                 searchBar.setVisibility(View.GONE);
                 searchInput.setText("");
+                searchBtn.setContentDescription(
+                        activity.getString(R.string.wp_lc_search_files_hint));
             } else {
                 searchBar.setVisibility(View.VISIBLE);
+                searchBtn.setContentDescription(
+                        activity.getString(R.string.wp_lc_close_search));
                 searchInput.requestFocus();
             }
         });
         root.findViewById(R.id.lr_explorer_search_close).setOnClickListener(v -> {
             searchBar.setVisibility(View.GONE);
             searchInput.setText("");
+            searchBtn.setContentDescription(
+                    activity.getString(R.string.wp_lc_search_files_hint));
         });
         root.findViewById(R.id.lr_explorer_add_btn).setOnClickListener(v -> promptNewFileDialog());
 

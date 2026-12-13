@@ -99,6 +99,7 @@
     <string name="wp_lc_saved_toast">已保存 %1$s</string>
     <string name="wp_lc_search_code_hint">在当前文件中查找…</string>
     <string name="wp_lc_search_files_hint">筛选项目文件…</string>
+    <string name="wp_lc_close_search">关闭搜索</string>
     <string name="wp_lc_toggle_wrap">切换自动换行</string>
     <string name="wp_lc_track_code_off">预览中跟随编辑代码：关</string>
     <string name="wp_lc_track_code_on">预览中跟随编辑代码：开</string>

@@ -184,6 +184,7 @@
     <string name="wp_lc_discard">Discard</string>
     <string name="wp_lc_search_code_hint">Find in current file…</string>
     <string name="wp_lc_search_files_hint">Filter project files…</string>
+    <string name="wp_lc_close_search">Close search</string>
     <string name="wp_lc_new_file">New Project File</string>
     <string name="wp_lc_new_file_hint">e.g. css/theme.css or about.html</string>
     <string name="wp_lc_new_file_error">Invalid path or file already exists inside project.</string>
