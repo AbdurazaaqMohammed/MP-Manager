@@ -65,6 +65,28 @@ public class aXMLDecoder {
 	 */
 	private static final Map<Integer, String> FRAMEWORK_ATTR_NAMES = new HashMap<>();
 
+	/** Reverse of {@link #FRAMEWORK_ATTR_NAMES}, built lazily for the encoder. */
+	private static Map<String, Integer> frameworkAttrIdsByName;
+
+	/**
+	 * Framework attr id for a bare attribute name (e.g. {@code versionCode}
+	 * → {@code 0x0101021B}), or -1 when unknown. Lets the encoder restore
+	 * android-namespace resource ids without a live Android context.
+	 */
+	public static int frameworkAttrId(String name) {
+		if (name == null) return -1;
+		Map<String, Integer> byName = frameworkAttrIdsByName;
+		if (byName == null) {
+			byName = new HashMap<>();
+			for (Map.Entry<Integer, String> e : FRAMEWORK_ATTR_NAMES.entrySet()) {
+				byName.putIfAbsent(e.getValue(), e.getKey());
+			}
+			frameworkAttrIdsByName = byName;
+		}
+		Integer id = byName.get(name);
+		return id != null ? id : -1;
+	}
+
 	static {
 		FRAMEWORK_ATTR_NAMES.put(0x01010000, "theme");
 		FRAMEWORK_ATTR_NAMES.put(0x01010001, "label");
@@ -413,13 +435,22 @@ public class aXMLDecoder {
 
 		result.add(new XMLEntry(XML_DECLARATION, "", "", ""));
 
+		// NPVM-protected manifests blank some element names to the empty pool
+		// string (e.g. the aapt-generated <permission> definition). Android
+		// skips unknown elements, so the app still runs — but emitting
+		// "< android:name=...>" produces text no XML parser can re-read, which
+		// made every save of such a manifest fail in the encoder. Drop the
+		// nameless element and its subtree instead.
+		int skipDepth = 0;
+
 		while (true) {
 			int type = parser.next();
 			if (type == XmlPullParser.END_DOCUMENT) break;
 
 		if (type == XmlPullParser.START_TAG) {
 			String tag = parser.getName();
-			if (tag == null) tag = "";
+			if (skipDepth > 0) { skipDepth++; continue; }
+			if (tag == null || tag.isEmpty()) { skipDepth = 1; continue; }
 			if (!stack.isEmpty()) Objects.requireNonNull(stack.peek()).hadChildren = true;
 
 			int depth = stack.size();
@@ -481,6 +512,7 @@ public class aXMLDecoder {
 			stack.push(new OpenElem(tag, closeIndex));
 
 		} else if (type == XmlPullParser.END_TAG) {
+			if (skipDepth > 0) { skipDepth--; continue; }
 			String tag = parser.getName();
 
 			OpenElem open = stack.pop();
@@ -504,6 +536,7 @@ public class aXMLDecoder {
 			}
 
 		} else if (type == XmlPullParser.TEXT) {
+			if (skipDepth > 0) continue;
 			if (!stack.isEmpty()) Objects.requireNonNull(stack.peek()).hadChildren = true;
 			String text = parser.getText();
 			if (text != null && !text.isEmpty())

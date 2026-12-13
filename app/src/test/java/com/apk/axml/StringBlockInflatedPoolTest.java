@@ -5,10 +5,13 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import com.apk.axml.aXMLUtils.AXmlResourceParser;
 import com.apk.axml.aXMLUtils.IntReader;
 import com.apk.axml.aXMLUtils.StringBlock;
+import com.apk.axml.aXMLUtils.StringPoolChunk;
 
 import org.junit.Test;
+import org.xmlpull.v1.XmlPullParser;
 
 import java.io.ByteArrayInputStream;
 import java.nio.ByteBuffer;
@@ -235,6 +238,90 @@ public class StringBlockInflatedPoolTest {
         assertTrue(out, out.contains("</manifest>"));
         assertFalse(out, out.contains("android:tag"));
         assertFalse(out, out.contains("should-not-appear"));
+    }
+
+    private static byte[] buildAxmlWithBlankElement() {
+        ByteBuffer resourceIds = le(7 * 4);
+        resourceIds.putInt(0x0101021B);
+        for (int i = 1; i < 7; i++) {
+            resourceIds.putInt(0);
+        }
+        ByteBuffer startNs = le(16);
+        startNs.putInt(0);
+        startNs.putInt(-1);
+        startNs.putInt(S_ANDROID_PREFIX);
+        startNs.putInt(S_ANDROID_NS);
+
+        byte[][] parts = {
+                buildUtf16Pool(STRINGS, INFLATED_COUNT),
+                chunk(0x0180, 8, resourceIds.array()),
+                chunk(0x0100, 16, startNs.array()),
+                startTag(S_MANIFEST, new int[][]{
+                        {S_ANDROID_NS, S_EMPTY, -1, TYPE_INT_DEC, 42},
+                }),
+                // NPVM blanks this element's name to the empty pool string
+                // (in the wild: the aapt-generated <permission> definition),
+                // with a child nested inside it.
+                startTag(S_EMPTY, new int[][]{
+                        {S_ANDROID_NS, S_NAME, 9, TYPE_STRING, 9},
+                }),
+                startTag(S_ACTIVITY, new int[][]{
+                        {S_ANDROID_NS, S_NAME, 8, TYPE_STRING, 8},
+                }),
+                endTag(S_ACTIVITY),
+                endTag(S_EMPTY),
+                endTag(S_MANIFEST),
+        };
+        int total = 8;
+        for (byte[] part : parts) {
+            total += part.length;
+        }
+        ByteBuffer out = le(total);
+        out.putInt((8 << 16) | 0x0003);
+        out.putInt(total);
+        for (byte[] part : parts) {
+            out.put(part);
+        }
+        return out.array();
+    }
+
+    @Test
+    public void decoderSkipsBlankNamedElementSubtreeAndRoundTrips() throws Exception {
+        // Regression: a blank-named element used to decode to
+        // "< android:name=...>", which the encoder's pull parser rejects, so
+        // every save of an NPVM manifest failed before writing a byte.
+        String out = new aXMLDecoder(new ByteArrayInputStream(buildAxmlWithBlankElement())).decodeAsString();
+        assertTrue(out, out.contains("android:versionCode=\"42\""));
+        assertFalse(out, out.contains("< android:name"));
+        assertFalse(out, out.contains("should-not-appear"));
+        assertFalse(out, out.contains("com.example.MainActivity"));
+
+        byte[] encoded = new aXMLEncoder().encodeString(
+                out, null, null, StringPoolChunk.Encoding.UTF8);
+        assertTrue(encoded.length > 0);
+        String back = new aXMLDecoder(new ByteArrayInputStream(encoded)).decodeAsString();
+        assertTrue(back, back.contains("android:versionCode=\"42\""));
+        assertTrue(back, back.contains("<manifest"));
+    }
+
+    @Test
+    public void roundTripRestoresAndroidAttrIdsWithoutContext() throws Exception {
+        String out = new aXMLDecoder(new ByteArrayInputStream(buildAxml())).decodeAsString();
+        byte[] encoded = new aXMLEncoder().encodeString(
+                out, null, null, StringPoolChunk.Encoding.UTF8);
+        AXmlResourceParser parser = new AXmlResourceParser();
+        parser.open(new ByteArrayInputStream(encoded));
+        while (parser.next() != XmlPullParser.START_TAG) {
+            // advance to the root element
+        }
+        int versionCodeResId = -1;
+        for (int i = 0; i < parser.getAttributeCount(); i++) {
+            if ("versionCode".equals(parser.getAttributeName(i))) {
+                versionCodeResId = parser.getAttributeNameResource(i);
+            }
+        }
+        parser.close();
+        assertEquals(0x0101021B, versionCodeResId);
     }
 
     @Test
