@@ -11,6 +11,7 @@ import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.text.InputType;
@@ -22,6 +23,8 @@ import android.widget.PopupMenu;
 import android.widget.TextView;
 
 import androidx.preference.PreferenceManager;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 
@@ -190,6 +193,130 @@ public class CompareDexJumpInstrumentedTest {
         clickButton(dialog, android.R.id.button1);
         instrumentation.waitForIdleSync();
         assertNull("Jump dialog dismissed after valid line", pollDialogByTitle(title, 0));
+    }
+
+    @Test public void recreationRestoresDiffScreenAndScroll() throws Exception {
+        pollClassesLoaded();
+        openFirstDiff();
+        pollDiffLinesLoaded();
+
+        AtomicInteger preCount = new AtomicInteger(-1);
+        instrumentation.runOnMainSync(() -> {
+            RecyclerView list = (RecyclerView) reflectiveFieldValue("diffListView");
+            assertNotNull("Diff adapter present", list.getAdapter());
+            preCount.set(list.getAdapter().getItemCount());
+        });
+        assertTrue("Diff adapter populated", preCount.get() > 0);
+        int chosen = preCount.get() > 1 ? preCount.get() - 1 : 0;
+
+        AtomicReference<String> capturedType = new AtomicReference<>();
+        instrumentation.runOnMainSync(() -> {
+            try {
+                Field hideChanged = CompareDexActivity.class.getDeclaredField("hideChanged");
+                hideChanged.setAccessible(true);
+                hideChanged.setBoolean(activity, true);
+            } catch (Exception e) {
+                throw new AssertionError(e);
+            }
+            capturedType.set((String) reflectiveFieldValue("currentType"));
+        });
+        assertNotNull("Current type captured", capturedType.get());
+
+        instrumentation.runOnMainSync(() ->
+                dexDiffLayoutManagerOnMain().scrollToPositionWithOffset(chosen, -10));
+        instrumentation.waitForIdleSync();
+        // The last-row target may clamp when the short fixture fits the
+        // viewport, so capture the settled position (equal to the target
+        // whenever it is reachable) and assert restore against that.
+        AtomicInteger settledPos = new AtomicInteger(-1);
+        long settleDeadline = SystemClock.uptimeMillis() + 5_000;
+        while (SystemClock.uptimeMillis() < settleDeadline) {
+            instrumentation.runOnMainSync(() ->
+                    settledPos.set(dexDiffLayoutManagerOnMain().findFirstVisibleItemPosition()));
+            if (settledPos.get() == chosen) break;
+            Thread.sleep(100);
+        }
+        instrumentation.waitForIdleSync();
+
+        Bundle bundle = new Bundle();
+        int[] expectedPos = {-1};
+        int[] expectedOffset = {0};
+        instrumentation.runOnMainSync(() -> {
+            LinearLayoutManager lm = dexDiffLayoutManagerOnMain();
+            RecyclerView list = (RecyclerView) reflectiveFieldValue("diffListView");
+            expectedPos[0] = lm.findFirstVisibleItemPosition();
+            View firstChild = lm.getChildAt(0);
+            expectedOffset[0] = firstChild == null ? 0
+                    : firstChild.getTop() - list.getPaddingTop();
+            activity.onSaveInstanceState(bundle);
+        });
+        assertTrue("saved bundle lost the diff-screen flag",
+                bundle.getBoolean("dexcmp_diff_screen", false));
+        assertEquals("saved bundle lost the current type",
+                capturedType.get(), bundle.getString("dexcmp_current_type"));
+        assertTrue("saved bundle lost the hide-changed toggle",
+                bundle.getBoolean("dexcmp_hide_changed", false));
+        assertEquals("saved bundle lost the scroll position",
+                expectedPos[0], bundle.getInt("dexcmp_scroll_pos", -1));
+        assertEquals("saved bundle scroll offset",
+                expectedOffset[0], bundle.getInt("dexcmp_scroll_offset", Integer.MIN_VALUE));
+        int chosenPos = expectedPos[0];
+        assertTrue("settled scroll position captured", chosenPos >= 0);
+
+        recreateDexActivity();
+
+        boolean[] matched = {false};
+        long deadline = SystemClock.uptimeMillis() + 30_000;
+        while (!matched[0] && SystemClock.uptimeMillis() < deadline) {
+            instrumentation.runOnMainSync(() -> {
+                Boolean diffScreen = (Boolean) reflectiveFieldValue("diffScreen");
+                String type = (String) reflectiveFieldValue("currentType");
+                Boolean hideChanged = (Boolean) reflectiveFieldValue("hideChanged");
+                RecyclerView list = (RecyclerView) reflectiveFieldValue("diffListView");
+                int count = list.getAdapter() == null ? -1 : list.getAdapter().getItemCount();
+                int first = list.getLayoutManager() instanceof LinearLayoutManager lm
+                        ? lm.findFirstVisibleItemPosition() : -1;
+                matched[0] = Boolean.TRUE.equals(diffScreen)
+                        && capturedType.get().equals(type)
+                        && Boolean.TRUE.equals(hideChanged)
+                        && count == preCount.get()
+                        && first == chosenPos;
+            });
+            if (!matched[0]) Thread.sleep(200);
+        }
+        assertTrue("recreated activity did not restore diff screen, type, "
+                + "hide-changed toggle and scroll position", matched[0]);
+    }
+
+    private Object reflectiveFieldValue(String name) {
+        try {
+            Field field = CompareDexActivity.class.getDeclaredField(name);
+            field.setAccessible(true);
+            return field.get(activity);
+        } catch (Exception e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    // Must run on the main thread.
+    private LinearLayoutManager dexDiffLayoutManagerOnMain() {
+        RecyclerView list = (RecyclerView) reflectiveFieldValue("diffListView");
+        return (LinearLayoutManager) list.getLayoutManager();
+    }
+
+    private void recreateDexActivity() {
+        Instrumentation.ActivityMonitor monitor = instrumentation.addMonitor(
+                CompareDexActivity.class.getName(), null, false);
+        try {
+            instrumentation.runOnMainSync(() -> activity.recreate());
+            Activity restored = monitor.waitForActivityWithTimeout(15000);
+            instrumentation.removeMonitor(monitor);
+            assertNotNull("recreated activity was not launched", restored);
+            activity = (CompareDexActivity) restored;
+            instrumentation.waitForIdleSync();
+        } finally {
+            instrumentation.removeMonitor(monitor);
+        }
     }
 
     private void pollClassesLoaded() throws Exception {

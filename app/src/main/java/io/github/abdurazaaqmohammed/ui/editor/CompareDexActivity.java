@@ -149,6 +149,16 @@ public class CompareDexActivity extends BaseActivity {
     private static final String PREF_VIEW_MODE = "view_mode";
     private static final String PREF_WORD_WRAP = "word_wrap";
 
+    private static final String KEY_HIDE_ADDED = "dexcmp_hide_added";
+    private static final String KEY_HIDE_REMOVED = "dexcmp_hide_removed";
+    private static final String KEY_HIDE_CHANGED = "dexcmp_hide_changed";
+    private static final String KEY_IGNORE = "dexcmp_ignore";
+    private static final String KEY_MATCH_CASE = "dexcmp_match_case";
+    private static final String KEY_DIFF_SCREEN = "dexcmp_diff_screen";
+    private static final String KEY_CURRENT_TYPE = "dexcmp_current_type";
+    private static final String KEY_SCROLL_POS = "dexcmp_scroll_pos";
+    private static final String KEY_SCROLL_OFFSET = "dexcmp_scroll_offset";
+
     private boolean hideAdded;
     private boolean hideRemoved;
     private boolean hideChanged;
@@ -175,6 +185,10 @@ public class CompareDexActivity extends BaseActivity {
 
     private boolean diffScreen;
     private String currentType;
+    private boolean pendingDiffScreen;
+    private String pendingCurrentType;
+    private int pendingScrollPos = -1;
+    private int pendingScrollOffset;
     private String currentLeftSmali = "";
     private String currentRightSmali = "";
     private int lastSearchIndex = -1;
@@ -238,6 +252,23 @@ public class CompareDexActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (savedInstanceState != null) {
+            hideAdded = savedInstanceState.getBoolean(KEY_HIDE_ADDED, hideAdded);
+            hideRemoved = savedInstanceState.getBoolean(KEY_HIDE_REMOVED, hideRemoved);
+            hideChanged = savedInstanceState.getBoolean(KEY_HIDE_CHANGED, hideChanged);
+            String savedIgnore = savedInstanceState.getString(KEY_IGNORE);
+            if (savedIgnore != null) {
+                try {
+                    ignoreMode = IgnoreMode.valueOf(savedIgnore);
+                } catch (Exception ignored) {
+                }
+            }
+            matchCase = savedInstanceState.getBoolean(KEY_MATCH_CASE, matchCase);
+            pendingDiffScreen = savedInstanceState.getBoolean(KEY_DIFF_SCREEN, false);
+            pendingCurrentType = savedInstanceState.getString(KEY_CURRENT_TYPE);
+            pendingScrollPos = savedInstanceState.getInt(KEY_SCROLL_POS, -1);
+            pendingScrollOffset = savedInstanceState.getInt(KEY_SCROLL_OFFSET, 0);
+        }
         setContentView(R.layout.activity_compare_dex);
 
         toolbar = findViewById(R.id.compare_dex_toolbar);
@@ -759,6 +790,7 @@ public class CompareDexActivity extends BaseActivity {
                             EditorLongPressHints.minimizeHint(),
                             EditorLongPressHints.hint(R.string.lp_target_export_compare, R.string.lp_action_export_saf),
                             EditorLongPressHints.hint(R.string.lp_target_compare_dex_row, R.string.lp_action_compare_dex_copy));
+                    applyPendingRestoredState();
                 });
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(CompareDexActivity.this, () -> {
@@ -827,6 +859,7 @@ public class CompareDexActivity extends BaseActivity {
                             EditorLongPressHints.minimizeHint(),
                             EditorLongPressHints.hint(R.string.lp_target_export_compare, R.string.lp_action_export_saf),
                             EditorLongPressHints.hint(R.string.lp_target_compare_dex_row, R.string.lp_action_compare_dex_copy));
+                    applyPendingRestoredState();
                 });
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(CompareDexActivity.this, () -> {
@@ -864,6 +897,45 @@ public class CompareDexActivity extends BaseActivity {
         }
         buildTree();
         treeAdapter.notifyDataSetChanged();
+    }
+
+    /** Reopens the bundle-restored diff screen (or restores the class-list
+     * scroll) once, after the fresh class install. When a diff entry is
+     * reopened, the pending scroll stays armed and is applied by the
+     * rebuildDiff completion that installs its diff lines; the list scroll
+     * is consumed here. Parked (minimize) launches never reach here. */
+    private void applyPendingRestoredState() {
+        if (pendingDiffScreen && pendingCurrentType != null) {
+            DexCompareEngine.ComparedClass entry = null;
+            for (DexCompareEngine.ComparedClass item : allClasses) {
+                if (pendingCurrentType.equals(item.type)) {
+                    entry = item;
+                    break;
+                }
+            }
+            pendingDiffScreen = false;
+            pendingCurrentType = null;
+            if (entry != null) {
+                openDiff(entry);
+                return;
+            }
+        } else {
+            pendingDiffScreen = false;
+            pendingCurrentType = null;
+        }
+        if (pendingScrollPos >= 0 && classListView != null) {
+            int count = treeAdapter != null ? treeAdapter.getItemCount() : 0;
+            if (count > 0) {
+                int pos = Math.min(pendingScrollPos, count - 1);
+                if (classListView.getLayoutManager() instanceof LinearLayoutManager lm) {
+                    lm.scrollToPositionWithOffset(pos, pendingScrollOffset);
+                } else {
+                    classListView.scrollToPosition(pos);
+                }
+            }
+        }
+        pendingScrollPos = -1;
+        pendingScrollOffset = 0;
     }
 
     // ==========================================
@@ -942,6 +1014,19 @@ public class CompareDexActivity extends BaseActivity {
                     diffListView.setVisibility(View.VISIBLE);
                     lastSearchIndex = -1;
                     activeSearchQuery = "";
+                    if (pendingScrollPos >= 0) {
+                        int pendingPos = pendingScrollPos;
+                        int pendingOffset = pendingScrollOffset;
+                        pendingScrollPos = -1;
+                        pendingScrollOffset = 0;
+                        if (pendingPos < diffLines.size()) {
+                            scrollToDiffLine(pendingPos);
+                            if (pendingOffset != 0
+                                    && diffListView.getLayoutManager() instanceof LinearLayoutManager lm) {
+                                lm.scrollToPositionWithOffset(pendingPos, pendingOffset);
+                            }
+                        }
+                    }
                 });
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(CompareDexActivity.this, () -> {
@@ -1206,6 +1291,34 @@ public class CompareDexActivity extends BaseActivity {
             detail = !TextUtils.isEmpty(names2) ? (names1 + "  ⟷  " + names2) : names1;
         }
         return MinimizedEditors.composeLabel(this, R.string.compare_dex, detail);
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        // Explicit keys because the class install and the diff rebuild are
+        // async; the engine/diff lines themselves are recomputed on restore.
+        // viewMode/wordWrap are prefs-persisted and deliberately not bundled.
+        outState.putBoolean(KEY_HIDE_ADDED, hideAdded);
+        outState.putBoolean(KEY_HIDE_REMOVED, hideRemoved);
+        outState.putBoolean(KEY_HIDE_CHANGED, hideChanged);
+        outState.putString(KEY_IGNORE,
+                ignoreMode != null ? ignoreMode.name() : IgnoreMode.NONE.name());
+        outState.putBoolean(KEY_MATCH_CASE, matchCase);
+        outState.putBoolean(KEY_DIFF_SCREEN, diffScreen);
+        outState.putString(KEY_CURRENT_TYPE, currentType);
+        RecyclerView activeList = diffScreen ? diffListView : classListView;
+        int scrollPos = -1;
+        int offset = 0;
+        if (activeList != null
+                && activeList.getLayoutManager() instanceof LinearLayoutManager lm) {
+            scrollPos = lm.findFirstVisibleItemPosition();
+            if (scrollPos >= 0 && lm.getChildAt(0) != null) {
+                offset = lm.getChildAt(0).getTop() - activeList.getPaddingTop();
+            }
+        }
+        outState.putInt(KEY_SCROLL_POS, scrollPos);
+        outState.putInt(KEY_SCROLL_OFFSET, offset);
     }
 
     @Override
