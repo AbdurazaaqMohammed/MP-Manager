@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.feature.apk.deepopt;
+package io.github.abdurazaaqmohammed.re.apk.deepopt;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;

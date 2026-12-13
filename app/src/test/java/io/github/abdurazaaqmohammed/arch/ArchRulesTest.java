@@ -70,6 +70,9 @@ public class ArchRulesTest {
             "io/github/abdurazaaqmohammed/feature/apk/ApkInfoDialogs.java",
             "io/github/abdurazaaqmohammed/feature/apk/ApkInstallAnalysis.java",
             "io/github/abdurazaaqmohammed/feature/apk/ApkOptimizer.java",
+            // Deep-optimize dialog (landed via #257 after this ratchet): same
+            // apk file-management half, flips to the gateway with the group.
+            "io/github/abdurazaaqmohammed/feature/apk/ApkOptimizeDialog.java",
             "io/github/abdurazaaqmohammed/feature/apk/ApkOverlayTools.java",
             "io/github/abdurazaaqmohammed/feature/apk/ApkResultHandler.java",
             "io/github/abdurazaaqmohammed/feature/apk/AppDetailsDialog.java",

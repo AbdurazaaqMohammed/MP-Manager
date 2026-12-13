@@ -10,6 +10,7 @@
 #
 # Usage:
 #   ./build.sh              # full release APK (default)
+#   ./build.sh release      # full release APK (legacy spelling, still accepted)
 #   ./build.sh lite         # lite release APK
 #   ./build.sh debug        # full debug APK
 #   ./build.sh debug lite   # lite debug APK
@@ -59,8 +60,8 @@ if [ "${1:-}" == "debug" ]; then
     GRADLE_TASK="assembleFullDebug"
     APK_DIR="app/build/outputs/apk/full/debug"
     OUT_PREFIX="MP-Manager-debug.apk"
-elif [ -n "${1:-}" ] && [ "${1:-}" != "lite" ]; then
-    echo "Error: first argument must be 'debug' or 'lite' (got: '$1')." >&2
+elif [ -n "${1:-}" ] && [ "${1:-}" != "lite" ] && [ "${1:-}" != "release" ]; then
+    echo "Error: first argument must be 'debug', 'lite', or 'release' (got: '$1')." >&2
     exit 1
 fi
 
@@ -79,16 +80,10 @@ echo "=========================================="
 echo "  Building MP-Manager ($FLAVOR $BUILD_TYPE)..."
 echo "=========================================="
 
-# The repo ships its release keystore at app/release.keystore (PKCS12,
-# password 000000, alias mido — recorded in commit 2326d04d's build.gradle).
-# build.gradle finds the file but leaves storePassword empty unless these
-# are set, silently producing an unsigned APK; export them so release
-# builds sign with the project key. Override externally if desired.
-if [ "$BUILD_TYPE" == "Release" ] && [ -z "${RELEASE_STORE_PASSWORD:-}" ]; then
-    export RELEASE_STORE_PASSWORD="${RELEASE_STORE_PASSWORD:-000000}"
-    export RELEASE_KEY_ALIAS="${RELEASE_KEY_ALIAS:-mido}"
-    export RELEASE_KEY_PASSWORD="${RELEASE_KEY_PASSWORD:-000000}"
-fi
+# Signing passwords are never hardcoded here: set RELEASE_STORE_PASSWORD /
+# RELEASE_KEY_ALIAS / RELEASE_KEY_PASSWORD in the environment (or build.gradle
+# defaults) for a properly signed release. Without them the release APK is
+# unsigned and the debug-key fallback in the collect step below applies.
 
 GRADLE_CMD="./gradlew"
 if [ -d "/data/user/0/com.agy/files" ] && command -v bash >/dev/null; then
