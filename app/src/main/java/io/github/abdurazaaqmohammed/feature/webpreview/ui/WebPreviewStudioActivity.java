@@ -78,6 +78,7 @@ public class WebPreviewStudioActivity extends BaseActivity {
     private RecentAdapter recentAdapter;
     private View recentSection;
     private TextView emptyView;
+    private static final String KEY_QUERY = "studio_search_query";
     private String currentQuery = "";
 
     private final ActivityResultLauncher<Uri> safFolderLauncher = registerForActivityResult(
@@ -117,6 +118,7 @@ public class WebPreviewStudioActivity extends BaseActivity {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        String restoredQuery = savedInstanceState == null ? null : savedInstanceState.getString(KEY_QUERY);
         setContentView(R.layout.activity_web_preview_studio);
         library = WebPreviewManager.library(this);
 
@@ -200,10 +202,23 @@ public class WebPreviewStudioActivity extends BaseActivity {
             }
             @Override public void afterTextChanged(Editable s) {}
         });
+        // Explicit bundle query instead of relying on view-state + watcher
+        // timing: re-apply after the watcher is attached so it syncs
+        // currentQuery and filters before the initial refresh below.
+        // Framework view-restore afterwards reapplies the same text.
+        if (restoredQuery != null && !restoredQuery.isEmpty()) {
+            searchInput.setText(restoredQuery);
+        }
 
         refreshLibraryLists();
         EditorLongPressHints.showIfNeeded(this, "web_preview_studio", R.string.web_preview_studio_title,
                 EditorLongPressHints.hint(R.string.lp_target_web_project_row, R.string.lp_action_web_project_menu));
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putString(KEY_QUERY, currentQuery);
     }
 
     @Override

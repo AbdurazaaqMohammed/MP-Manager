@@ -23,6 +23,7 @@ import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.net.Uri;
+import android.os.Bundle;
 import android.os.SystemClock;
 import android.text.InputType;
 import android.text.format.Formatter;
@@ -806,6 +807,65 @@ public class WebPreviewDialogsInstrumentedTest {
                 finishHost();
             }
         }
+    }
+
+    @Test public void studioLibraryQueryRestoresAcrossRecreation() throws Exception {
+        hintPrefs = context.getSharedPreferences(EditorLongPressHints.PREFS_NAME, Context.MODE_PRIVATE);
+        hintsBefore = new HashMap<>(hintPrefs.getAll());
+        assertTrue("Studio hint suppressed", hintPrefs.edit()
+                .putBoolean(EditorLongPressHints.prefKey("web_preview_studio"), true).commit());
+        configureAppearance(BuiltInThemes.LIGHT_ID, false);
+        seedLibrary();
+        host = (WebPreviewStudioActivity) instrumentation.startActivitySync(new Intent(context,
+                WebPreviewStudioActivity.class).addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        await("Studio did not become foreground", () -> !host.isDestroyed() && host.hasWindowFocus());
+        TextView searchInput = host.findViewById(R.id.wp_library_search);
+        RecyclerView libraryList = host.findViewById(R.id.wp_library_list);
+        TextView emptyView = host.findViewById(R.id.wp_library_empty);
+        assertNotNull("Library search input present", searchInput);
+        assertNotNull("Library list present", libraryList);
+        assertNotNull("Library empty view present", emptyView);
+        instrumentation.runOnMainSync(() -> searchInput.setText("beta"));
+        await("Library did not filter to beta", () ->
+                libraryList.getAdapter() != null && libraryList.getAdapter().getItemCount() == 1);
+        // Bundle contract: the watcher-synced query field is saved explicitly.
+        // Manual invoke is side-effect-free here (only writes the bundle).
+        AtomicReference<String> savedQuery = new AtomicReference<>();
+        instrumentation.runOnMainSync(() -> {
+            Bundle bundle = new Bundle();
+            try {
+                Method save = WebPreviewStudioActivity.class.getDeclaredMethod(
+                        "onSaveInstanceState", Bundle.class);
+                save.setAccessible(true);
+                save.invoke(host, bundle);
+            } catch (Exception error) {
+                throw new AssertionError("onSaveInstanceState invoke failed", error);
+            }
+            savedQuery.set(bundle.getString("studio_search_query"));
+        });
+        assertEquals("Saved-state bundle carries the library query", "beta", savedQuery.get());
+        recreateStudioHost();
+        await("Restored library query did not filter to beta", () -> {
+            TextView input = host.findViewById(R.id.wp_library_search);
+            RecyclerView list = host.findViewById(R.id.wp_library_list);
+            TextView empty = host.findViewById(R.id.wp_library_empty);
+            return input != null && list != null && empty != null && list.getAdapter() != null
+                    && "beta".contentEquals(input.getText())
+                    && list.getAdapter().getItemCount() == 1
+                    && empty.getVisibility() == View.GONE;
+        });
+        instrumentation.runOnMainSync(() -> {
+            TextView input = host.findViewById(R.id.wp_library_search);
+            assertNotNull("Restored library search input present", input);
+            input.setText("");
+        });
+        await("Cleared restored query did not restore the library", () -> {
+            RecyclerView list = host.findViewById(R.id.wp_library_list);
+            return list != null && list.getAdapter() != null
+                    && list.getAdapter().getItemCount() == 3;
+        });
+        finishHost();
     }
 
     @Test public void jsConsoleDetailsPreserveBehaviorAcrossThemesAndFonts() throws Exception {
@@ -1763,6 +1823,22 @@ public class WebPreviewDialogsInstrumentedTest {
 
     private void awaitDismissed(View dialog) throws InterruptedException {
         await("Dialog did not dismiss", () -> !dialog.isAttachedToWindow() || !dialog.isShown());
+    }
+
+    private void recreateStudioHost() {
+        BaseActivity previous = host;
+        Instrumentation.ActivityMonitor monitor = instrumentation.addMonitor(
+                WebPreviewStudioActivity.class.getName(), null, false);
+        try {
+            instrumentation.runOnMainSync(() -> host.recreate());
+            Activity restored = monitor.waitForActivityWithTimeout(10_000);
+            assertNotNull("Studio recreated", restored);
+            host = (WebPreviewStudioActivity) restored;
+            instrumentation.waitForIdleSync();
+            assertTrue("Previous studio instance destroyed", previous.isDestroyed());
+        } finally {
+            instrumentation.removeMonitor(monitor);
+        }
     }
 
     private void finishHost() throws InterruptedException {
