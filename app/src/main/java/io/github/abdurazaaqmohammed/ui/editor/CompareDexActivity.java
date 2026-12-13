@@ -50,6 +50,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.graphics.ColorUtils;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -126,10 +127,13 @@ public class CompareDexActivity extends BaseActivity {
     private String mtcrFilePath;
     private ZipFile mtcrZipFile;
 
-    private static final int COLOR_ADDED = 0xFF4CAF50;
-    private static final int COLOR_REMOVED = 0xFFF44336;
-    private static final int BG_DELETED = 0x33F44336;
-    private static final int BG_INSERTED = 0x3334A853;
+    private static final int FALLBACK_DIFF_ADDED = 0xFF4CAF50;
+    private static final int FALLBACK_DIFF_REMOVED = 0xFFF44336;
+
+    private int diffAddedColor;
+    private int diffRemovedColor;
+    private int bgDeletedColor;
+    private int bgInsertedColor;
 
     /** How whitespace and case are treated while matching lines. */
     private enum IgnoreMode {NONE, TRIM, WHITESPACE, WHITESPACE_EMPTY}
@@ -252,6 +256,11 @@ public class CompareDexActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        diffAddedColor = MaterialColors.getColor(this, R.attr.diffAdded, FALLBACK_DIFF_ADDED);
+        diffRemovedColor = MaterialColors.getColor(this,
+                com.google.android.material.R.attr.colorError, FALLBACK_DIFF_REMOVED);
+        bgDeletedColor = ColorUtils.setAlphaComponent(diffRemovedColor, 0x33);
+        bgInsertedColor = ColorUtils.setAlphaComponent(diffAddedColor, 0x33);
         if (savedInstanceState != null) {
             hideAdded = savedInstanceState.getBoolean(KEY_HIDE_ADDED, hideAdded);
             hideRemoved = savedInstanceState.getBoolean(KEY_HIDE_REMOVED, hideRemoved);
@@ -1651,11 +1660,11 @@ public class CompareDexActivity extends BaseActivity {
         SpannableStringBuilder sb = new SpannableStringBuilder();
         for (DiffLine line : diffLines) {
             switch (line.tag) {
-                case DELETE -> appendDiffSpanLine(sb, "- " + line.oldLine, BG_DELETED);
-                case INSERT -> appendDiffSpanLine(sb, "+ " + line.newLine, BG_INSERTED);
+                case DELETE -> appendDiffSpanLine(sb, "- " + line.oldLine, bgDeletedColor);
+                case INSERT -> appendDiffSpanLine(sb, "+ " + line.newLine, bgInsertedColor);
                 case CHANGE -> {
-                    appendDiffSpanLine(sb, "- " + line.oldLine, BG_DELETED);
-                    appendDiffSpanLine(sb, "+ " + line.newLine, BG_INSERTED);
+                    appendDiffSpanLine(sb, "- " + line.oldLine, bgDeletedColor);
+                    appendDiffSpanLine(sb, "+ " + line.newLine, bgInsertedColor);
                 }
                 default -> appendDiffSpanLine(sb, "  " + line.oldLine, 0);
             }
@@ -2115,9 +2124,9 @@ public class CompareDexActivity extends BaseActivity {
             }
             int color;
             if (node.item != null && node.item.status == DexCompareEngine.Status.ADDED) {
-                color = COLOR_ADDED;
+                color = diffAddedColor;
             } else if (node.item != null && node.item.status == DexCompareEngine.Status.REMOVED) {
-                color = COLOR_REMOVED;
+                color = diffRemovedColor;
             } else {
                 color = MaterialColors.getColor(CompareDexActivity.this,
                         com.google.android.material.R.attr.colorOnSurface, 0xFFFFFFFF);
@@ -2223,13 +2232,13 @@ public class CompareDexActivity extends BaseActivity {
         private int backgroundColor(DiffRow.Tag tag, boolean oldSide) {
             switch (tag) {
                 case DELETE -> {
-                    return oldSide ? BG_DELETED : 0;
+                    return oldSide ? bgDeletedColor : 0;
                 }
                 case INSERT -> {
-                    return oldSide ? 0 : BG_INSERTED;
+                    return oldSide ? 0 : bgInsertedColor;
                 }
                 case CHANGE -> {
-                    return oldSide ? BG_DELETED : BG_INSERTED;
+                    return oldSide ? bgDeletedColor : bgInsertedColor;
                 }
                 default -> {
                     return 0;
@@ -2244,16 +2253,16 @@ public class CompareDexActivity extends BaseActivity {
                     holder.rowNew.setVisibility(View.GONE);
                 }
                 case DELETE -> {
-                    showOld(holder, line, position, "-", BG_DELETED);
+                    showOld(holder, line, position, "-", bgDeletedColor);
                     holder.rowNew.setVisibility(View.GONE);
                 }
                 case INSERT -> {
                     holder.rowOld.setVisibility(View.GONE);
-                    showNew(holder, line, position, "+", BG_INSERTED);
+                    showNew(holder, line, position, "+", bgInsertedColor);
                 }
                 default -> {
-                    showOld(holder, line, position, "-", BG_DELETED);
-                    showNew(holder, line, position, "+", BG_INSERTED);
+                    showOld(holder, line, position, "-", bgDeletedColor);
+                    showNew(holder, line, position, "+", bgInsertedColor);
                 }
             }
         }

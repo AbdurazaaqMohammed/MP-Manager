@@ -11,6 +11,8 @@ import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
@@ -22,6 +24,7 @@ import android.view.inspector.WindowInspector;
 import android.widget.PopupMenu;
 import android.widget.TextView;
 
+import androidx.core.graphics.ColorUtils;
 import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -39,6 +42,8 @@ import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstructio
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference;
 import com.android.tools.smali.dexlib2.writer.io.FileDataStore;
 import com.android.tools.smali.dexlib2.writer.pool.DexPool;
+import com.github.difflib.text.DiffRow;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
@@ -56,6 +61,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -288,6 +294,110 @@ public class CompareDexJumpInstrumentedTest {
                 + "hide-changed toggle and scroll position", matched[0]);
     }
 
+    @Test public void diffStatusNameColorsResolveThemeTokens() throws Exception {
+        File emptyDex = writeEmptyDex("compare-dex-empty-");
+        try {
+            // REMOVED leg: Foo exists only on the left, so its class-list
+            // name resolves through the Material colorError token.
+            finishAndAwaitDestroyed();
+            relaunchCompareDex(dex1, emptyDex);
+            pollClassesLoaded();
+            int expectedRemoved = resolveThemeColorOnMain(
+                    com.google.android.material.R.attr.colorError, 0xFFF44336);
+            int actualRemoved = pollClassNameColor("Foo");
+            assertEquals("REMOVED class name uses the colorError token",
+                    expectedRemoved, actualRemoved);
+
+            // ADDED leg: Foo exists only on the right, so its class-list
+            // name resolves through the diffAdded token.
+            finishAndAwaitDestroyed();
+            relaunchCompareDex(emptyDex, dex1);
+            pollClassesLoaded();
+            int expectedAdded = resolveThemeColorOnMain(R.attr.diffAdded, 0xFF4CAF50);
+            int actualAdded = pollClassNameColor("Foo");
+            assertEquals("ADDED class name uses the diffAdded token",
+                    expectedAdded, actualAdded);
+        } finally {
+            if (emptyDex.exists()) emptyDex.delete();
+        }
+    }
+
+    @Test public void diffRowBackgroundsResolveThemeTokens() throws Exception {
+        pollClassesLoaded();
+        openFirstDiff();
+        pollDiffLinesLoaded();
+
+        int[] expected = new int[2];
+        instrumentation.runOnMainSync(() -> {
+            int removed = MaterialColors.getColor(activity,
+                    com.google.android.material.R.attr.colorError, 0xFFF44336);
+            int added = MaterialColors.getColor(activity, R.attr.diffAdded, 0xFF4CAF50);
+            expected[0] = ColorUtils.setAlphaComponent(removed, 0x33);
+            expected[1] = ColorUtils.setAlphaComponent(added, 0x33);
+        });
+
+        // The literal differs between the fixtures, so the first CHANGE line
+        // carries the deleted (old) and inserted (new) backgrounds.
+        AtomicInteger changePosition = new AtomicInteger(-1);
+        instrumentation.runOnMainSync(() -> {
+            try {
+                Field diffLinesField = CompareDexActivity.class.getDeclaredField("diffLines");
+                diffLinesField.setAccessible(true);
+                List<?> lines = (List<?>) diffLinesField.get(activity);
+                assertNotNull("Diff lines present", lines);
+                for (int i = 0; i < lines.size(); i++) {
+                    Field tagField = lines.get(i).getClass().getDeclaredField("tag");
+                    tagField.setAccessible(true);
+                    if (DiffRow.Tag.CHANGE.equals(tagField.get(lines.get(i)))) {
+                        changePosition.set(i);
+                        break;
+                    }
+                }
+            } catch (Exception e) {
+                throw new AssertionError(e);
+            }
+        });
+        assertTrue("Fixture produced a CHANGE diff line", changePosition.get() >= 0);
+        instrumentation.runOnMainSync(() -> dexDiffLayoutManagerOnMain()
+                .scrollToPositionWithOffset(changePosition.get(), 0));
+        instrumentation.waitForIdleSync();
+
+        int[] actual = {Integer.MIN_VALUE, Integer.MIN_VALUE};
+        long deadline = SystemClock.uptimeMillis() + 30_000;
+        while (SystemClock.uptimeMillis() < deadline
+                && actual[0] == Integer.MIN_VALUE) {
+            instrumentation.runOnMainSync(() -> {
+                RecyclerView diffList = (RecyclerView) reflectiveFieldValue("diffListView");
+                if (diffList == null) return;
+                for (int i = 0; i < diffList.getChildCount(); i++) {
+                    View row = diffList.getChildAt(i);
+                    View oldSide = row.findViewById(R.id.side_old);
+                    View newSide = row.findViewById(R.id.side_new);
+                    if (oldSide == null || newSide == null) {
+                        oldSide = row.findViewById(R.id.unified_row_old);
+                        newSide = row.findViewById(R.id.unified_row_new);
+                    }
+                    if (oldSide == null || newSide == null) continue;
+                    int oldColor = backgroundColorOf(oldSide);
+                    int newColor = backgroundColorOf(newSide);
+                    if (oldColor == expected[0] && newColor == expected[1]) {
+                        actual[0] = oldColor;
+                        actual[1] = newColor;
+                        return;
+                    }
+                }
+            });
+            if (actual[0] == Integer.MIN_VALUE) Thread.sleep(200);
+        }
+        assertTrue("CHANGE diff row laid out with token backgrounds (old="
+                + Integer.toHexString(actual[0]) + ", new="
+                + Integer.toHexString(actual[1]) + ")", actual[0] != Integer.MIN_VALUE);
+        assertEquals("Old/deleted side background alpha-blends the colorError token",
+                expected[0], actual[0]);
+        assertEquals("New/inserted side background alpha-blends the diffAdded token",
+                expected[1], actual[1]);
+    }
+
     private Object reflectiveFieldValue(String name) {
         try {
             Field field = CompareDexActivity.class.getDeclaredField(name);
@@ -317,6 +427,90 @@ public class CompareDexJumpInstrumentedTest {
         } finally {
             instrumentation.removeMonitor(monitor);
         }
+    }
+
+    private void relaunchCompareDex(File left, File right) {
+        activity = (CompareDexActivity) instrumentation.startActivitySync(
+                CompareDexActivity.intent(context, List.of(left), List.of(right))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        instrumentation.waitForIdleSync();
+    }
+
+    private void finishAndAwaitDestroyed() throws Exception {
+        CompareDexActivity finishing = activity;
+        instrumentation.runOnMainSync(() -> {
+            if (finishing != null && !finishing.isDestroyed()) finishing.finish();
+        });
+        instrumentation.waitForIdleSync();
+        long deadline = SystemClock.uptimeMillis() + 15_000;
+        while ((finishing == null || !finishing.isDestroyed())
+                && SystemClock.uptimeMillis() < deadline) {
+            Thread.sleep(100);
+        }
+        assertTrue("Previous CompareDexActivity destroyed",
+                finishing != null && finishing.isDestroyed());
+    }
+
+    private int resolveThemeColorOnMain(int attrId, int fallback) {
+        AtomicInteger color = new AtomicInteger(Integer.MIN_VALUE);
+        instrumentation.runOnMainSync(() ->
+                color.set(MaterialColors.getColor(activity, attrId, fallback)));
+        return color.get();
+    }
+
+    private int pollClassNameColor(String needle) throws Exception {
+        AtomicInteger color = new AtomicInteger(Integer.MIN_VALUE);
+        AtomicBoolean expandedDir = new AtomicBoolean(false);
+        long deadline = SystemClock.uptimeMillis() + 30_000;
+        while (SystemClock.uptimeMillis() < deadline) {
+            instrumentation.runOnMainSync(() -> {
+                RecyclerView classList = activity.findViewById(R.id.dex_class_list);
+                if (classList == null) return;
+                for (int i = 0; i < classList.getChildCount(); i++) {
+                    View row = classList.getChildAt(i);
+                    TextView name = row.findViewById(R.id.node_name);
+                    if (name == null || name.getText() == null) continue;
+                    if (name.getText().toString().contains(needle)) {
+                        color.set(name.getCurrentTextColor());
+                        return;
+                    }
+                }
+                // Folder rows start collapsed, so the class row is not laid
+                // out until its package row is expanded once.
+                if (!expandedDir.get()) {
+                    for (int i = 0; i < classList.getChildCount(); i++) {
+                        View row = classList.getChildAt(i);
+                        View arrow = row.findViewById(R.id.node_arrow);
+                        if (arrow != null && arrow.getVisibility() == View.VISIBLE) {
+                            row.performClick();
+                            expandedDir.set(true);
+                            break;
+                        }
+                    }
+                }
+            });
+            if (color.get() != Integer.MIN_VALUE) return color.get();
+            Thread.sleep(200);
+        }
+        assertTrue("Class row containing '" + needle + "' laid out in class list", false);
+        return color.get();
+    }
+
+    private static int backgroundColorOf(View view) {
+        Drawable background = view.getBackground();
+        return background instanceof ColorDrawable colorDrawable
+                ? colorDrawable.getColor() : Integer.MIN_VALUE;
+    }
+
+    private File writeEmptyDex(String prefix) throws Exception {
+        File file = File.createTempFile(prefix, ".dex", context.getCacheDir());
+        FileDataStore store = new FileDataStore(file);
+        try {
+            new DexPool(Opcodes.getDefault()).writeTo(store);
+        } finally {
+            store.close();
+        }
+        return file;
     }
 
     private void pollClassesLoaded() throws Exception {
