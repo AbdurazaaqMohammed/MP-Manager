@@ -26,16 +26,14 @@ public class ResourceMapChunk extends Chunk<ResourceMapChunk.H> {
 
     @Override
     public void preWrite() {
-        List<StringPoolChunk.RawString> rss=stringPool().rawStrings;
-        ids= new LinkedList<>();
-        for (StringPoolChunk.RawString r:rss){
-            if (r.origin.id>=0) {
-                ids.add(r.origin.id);
-            } else {
-                break;
-            }
+        List<StringPoolChunk.RawString> rss = stringPool().rawStrings;
+        int[] idsByString = new int[rss.size()];
+        for (int i = 0; i < rss.size(); i++) {
+            idsByString[i] = rss.get(i).origin.id;
         }
-        header.size=ids.size()*4+header.headerSize;
+        ids = new LinkedList<>();
+        for (int id : ResourceIdMapLayout.build(idsByString)) ids.add(id);
+        header.size = ids.size()*4+header.headerSize;
     }
 
     @Override

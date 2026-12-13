@@ -21,6 +21,8 @@ public class AXmlResourceParser implements XmlResourceParser, AutoCloseable {
 			CHUNK_XML_END_NAMESPACE = 1048833,
 			CHUNK_XML_END_TAG = 0x00100103,
 			CHUNK_XML_START_TAG = 0x00100102;
+	/** Upper bound for a resource id table; real manifests stay far below it. */
+	private static final int MAX_RESOURCE_IDS = 1 << 20;
 	private static final String E_NOT_SUPPORTED = "Method is not supported.";
 
 	private int[] mAttributes, mResourceIDs;
@@ -251,30 +253,42 @@ public class AXmlResourceParser implements XmlResourceParser, AutoCloseable {
 				}
 			}
 			if (chunkType == CHUNK_RESOURCEIDS) {
-				int readInt;
+				int chunkSize;
 				try {
-					readInt = this.mReader.readInt();
+					chunkSize = this.mReader.readInt();
 				} catch (EOFException eof) {
 					this.eventType = XmlPullParser.END_DOCUMENT;
 					return;
 				}
-				if (readInt == 0) {
+				// Packed and obfuscated manifests sometimes ship an empty or
+				// truncated resource id map (header only, odd size, or no table
+				// at all). Android renders those manifests from the string pool,
+				// so keeping an empty map is enough to edit them; the old fatal
+				// IOException here blocked the editor from opening the file.
+				int payload = chunkSize - 8;
+				if (payload <= 0) {
 					this.mResourceIDs = new int[0];
 					continue;
 				}
-				if (readInt < 8) {
-					throw new IOException("Invalid resource ids size (" + readInt + ").");
-				}
-				if (readInt % 4 != 0) {
+				if (payload % 4 != 0 || payload / 4 > MAX_RESOURCE_IDS) {
 					try {
-						this.mReader.skip(readInt - 8);
+						this.mReader.skip(payload);
 					} catch (EOFException eof) {
 						this.eventType = XmlPullParser.END_DOCUMENT;
 						return;
 					}
+					this.mResourceIDs = new int[0];
 					continue;
 				}
-				this.mResourceIDs = this.mReader.readIntArray((readInt / 4) - 2);
+				try {
+					this.mResourceIDs = this.mReader.readIntArray(payload / 4);
+				} catch (EOFException eof) {
+					// Truncated table: keep what the file actually contains and
+					// stop reading instead of failing the whole document.
+					this.mResourceIDs = new int[0];
+					this.eventType = XmlPullParser.END_DOCUMENT;
+					return;
+				}
 			} else if (chunkType < 1048832 || chunkType > 1048836) {
 				if (chunkType == 0) {
 					this.eventType = XmlPullParser.END_DOCUMENT;

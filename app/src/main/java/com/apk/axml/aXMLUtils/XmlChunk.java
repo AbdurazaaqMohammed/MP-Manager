@@ -27,6 +27,7 @@ public class XmlChunk extends Chunk<XmlChunk.H> {
         this.context=context;
         this.resourceEntries = resourceEntries;
         stringPool.setEncoding(encoding);
+        stringPool.setResourceEntries(resourceEntries);
     }
 
     public class H extends Chunk.Header {
