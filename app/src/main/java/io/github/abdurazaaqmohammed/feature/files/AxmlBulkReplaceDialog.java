@@ -28,6 +28,8 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
+import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingSession;
+import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingStore;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
@@ -243,7 +245,8 @@ public final class AxmlBulkReplaceDialog {
             AppExecutors.io().execute(() -> {
                 AxmlBulkReplaceEngine.Outcome outcome;
                 try {
-                    outcome = AxmlBulkReplaceEngine.run(targetArchive, activity, options,
+                    outcome = AxmlBulkReplaceEngine.run(targetArchive, activity,
+                            ArchiveStagingStore.getSession(targetArchive), options,
                             false, progress(pm, control));
                 } catch (TransferCancelledException e) {
                     outcome = AxmlBulkReplaceEngine.Outcome.cancelled(0, 0, 0, 0);
@@ -296,10 +299,20 @@ public final class AxmlBulkReplaceDialog {
                 .setConfirmCancel(false)
                 .show();
         TransferControl control = pm.control();
+        final boolean deferStage = archive != null && ArchiveStagingStore.shouldStage(activity, archive);
         AppExecutors.io().execute(() -> {
             AxmlBulkReplaceEngine.Outcome outcome;
+            ArchiveStagingSession stagingSession = null;
             try {
-                outcome = AxmlBulkReplaceEngine.run(archive, activity, options, true,
+                if (deferStage) {
+                    MainActivity.ArchiveParent parent = activity.archiveParentOf(archive.getAbsolutePath());
+                    stagingSession = ArchiveStagingStore.getOrCreateSession(
+                            activity.getCacheDir(),
+                            archive,
+                            parent != null && parent.outerZip() != null ? parent.outerZip().getAbsolutePath() : null,
+                            parent != null ? parent.entryPath() : null);
+                }
+                outcome = AxmlBulkReplaceEngine.run(archive, activity, stagingSession, options, true,
                         progress(pm, control));
             } catch (TransferCancelledException e) {
                 outcome = AxmlBulkReplaceEngine.Outcome.cancelled(0, 0, 0, 0);
@@ -311,6 +324,7 @@ public final class AxmlBulkReplaceDialog {
                 pm.dismiss();
             }
             final AxmlBulkReplaceEngine.Outcome applied = outcome;
+            final ArchiveStagingSession finalStaged = stagingSession;
             AppExecutors.runOnUiIfAlive(activity, () -> {
                 if (applied.cancelled() || control.isCancelled()) {
                     Extensions.showMessage(activity, R.string.axml_replace_cancelled);
@@ -323,7 +337,15 @@ public final class AxmlBulkReplaceDialog {
                 Extensions.showMessage(activity, activity.getString(R.string.axml_replace_done,
                         applied.replacements(), applied.filesChanged()));
                 try {
-                    activity.reloadPane(isPane1, true);
+                    if (deferStage && archive != null) {
+                        activity.refreshPanesViewingArchive(archive);
+                        if (finalStaged != null && !finalStaged.isEmpty()) {
+                            Extensions.showMessage(activity, activity.getString(
+                                    R.string.archive_staged_notice, finalStaged.pendingCount()));
+                        }
+                    } else {
+                        activity.reloadPane(isPane1, true);
+                    }
                 } catch (Exception ignored) {
                 }
             });

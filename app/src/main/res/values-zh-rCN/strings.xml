@@ -477,7 +477,6 @@
     <string name="decompile_options">反编译选项</string>
     <string name="decompile">反编译</string>
     <string name="decompiled_to">已反编译到 %1$s</string>
-    <string name="arsc_differences">ARSC 差异</string>
     <string name="navigation">导航</string>
     <string name="show_strings">显示字符串</string>
     <string name="show_methods">显示方法</string>

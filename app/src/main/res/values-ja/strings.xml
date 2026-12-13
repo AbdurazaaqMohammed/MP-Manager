@@ -520,7 +520,6 @@
 <string name="decompile_options">逆コンパイルオプション</string>
 <string name="decompile">逆コンパイル</string>
 <string name="decompiled_to">%1$sに逆コンパイルしました</string>
-<string name="arsc_differences">ARSCの差分</string>
 <string name="navigation">ナビゲーション</string>
 <string name="show_strings">文字列を表示</string>
 <string name="show_methods">メソッドを表示</string>

@@ -21,6 +21,8 @@ import java.util.Map;
 import net.lingala.zip4j.model.FileHeader;
 
 import io.github.abdurazaaqmohammed.util.archive.ZipCompat;
+import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 public class CompareZipDialog {
     private final Activity context;
@@ -135,17 +137,30 @@ public class CompareZipDialog {
     }
 
     private void extractAndCompareArsc(String innerFileName) {
-        try {
-            File tmp1 = new File(context.getCacheDir(), "cmp1_" + innerFileName.replace("/", "_"));
-            File tmp2 = new File(context.getCacheDir(), "cmp2_" + innerFileName.replace("/", "_"));
+        final ProgressManager progress = new ProgressManager(context, true);
+        progress.setText(context.getString(R.string.loading));
+        progress.show();
+        AppExecutors.io().execute(() -> {
+            try {
+                File tmp1 = new File(context.getCacheDir(), "cmp1_" + innerFileName.replace("/", "_"));
+                File tmp2 = new File(context.getCacheDir(), "cmp2_" + innerFileName.replace("/", "_"));
 
-            extractZipEntry(zip1, innerFileName, tmp1);
-            extractZipEntry(zip2, innerFileName, tmp2);
+                extractZipEntry(zip1, innerFileName, tmp1);
+                extractZipEntry(zip2, innerFileName, tmp2);
 
-            new CompareArscDialog(context, tmp1.getAbsolutePath(), tmp2.getAbsolutePath()).show();
-        } catch (Exception e) {
-            Extensions.showMessage(context, "Error extracting inner arsc: " + e.getMessage());
-        }
+                String label1 = zip1.getName() + "/" + innerFileName;
+                String label2 = zip2.getName() + "/" + innerFileName;
+                AppExecutors.runOnUiIfAlive(context, () -> {
+                    progress.dismiss();
+                    new CompareArscDialog(context, tmp1.getAbsolutePath(), tmp2.getAbsolutePath(), label1, label2).show();
+                });
+            } catch (Exception e) {
+                AppExecutors.runOnUiIfAlive(context, () -> {
+                    progress.dismiss();
+                    Extensions.showMessage(context, "Error extracting inner arsc: " + e.getMessage());
+                });
+            }
+        });
     }
 
     private void extractZipEntry(File zip, String entryName, File out) throws Exception {

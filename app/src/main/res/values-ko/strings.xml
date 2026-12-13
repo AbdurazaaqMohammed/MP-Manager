@@ -520,7 +520,6 @@
 <string name="decompile_options">디컴파일 옵션</string>
 <string name="decompile">디컴파일</string>
 <string name="decompiled_to">%1$s에 디컴파일됨</string>
-<string name="arsc_differences">ARSC 차이점</string>
 <string name="navigation">탐색</string>
 <string name="show_strings">문자열 표시</string>
 <string name="show_methods">메서드 표시</string>

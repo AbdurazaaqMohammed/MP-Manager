@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.feature.files;
 
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.MarqueeTextHelper;
 
 import android.app.Activity;
 import android.util.DisplayMetrics;
@@ -104,6 +105,7 @@ public final class RightMenuCustomizer {
                 })
                 .create();
         dialog.setOnDismissListener(d -> {
+            adapter.setMarqueeActive(false);
             List<String> ids = new ArrayList<>();
             for (RightMenuOrder.MenuItem item : items) ids.add(item.id());
             RightMenuOrder.save(context, ids);
@@ -124,6 +126,8 @@ public final class RightMenuCustomizer {
         private final List<RightMenuOrder.MenuItem> items;
         private final Set<String> hidden;
         private ItemTouchHelper touchHelper;
+        private boolean marqueeActive = true;
+        private final Set<Holder> attachedHolders = new HashSet<>();
 
         OrderAdapter(Activity context, List<RightMenuOrder.MenuItem> items, Set<String> hidden) {
             this.context = context;
@@ -133,6 +137,14 @@ public final class RightMenuCustomizer {
 
         void setTouchHelper(ItemTouchHelper touchHelper) {
             this.touchHelper = touchHelper;
+        }
+
+        void setMarqueeActive(boolean active) {
+            if (marqueeActive == active) return;
+            marqueeActive = active;
+            for (Holder h : attachedHolders) {
+                MarqueeTextHelper.setActive(h.text, active);
+            }
         }
 
         @NonNull
@@ -145,7 +157,7 @@ public final class RightMenuCustomizer {
         @Override
         public void onBindViewHolder(@NonNull Holder holder, int position) {
             RightMenuOrder.MenuItem item = items.get(position);
-            holder.text.setText(item.label());
+            MarqueeTextHelper.setTextPreservingMarquee(holder.text, item.label(), marqueeActive);
             boolean isHidden = hidden.contains(item.id());
 
             int iconRes = RightMenuOrder.iconFor(item.id());
@@ -177,6 +189,24 @@ public final class RightMenuCustomizer {
         }
 
         @Override
+        public void onViewAttachedToWindow(@NonNull Holder holder) {
+            attachedHolders.add(holder);
+            MarqueeTextHelper.setActive(holder.text, marqueeActive);
+        }
+
+        @Override
+        public void onViewDetachedFromWindow(@NonNull Holder holder) {
+            attachedHolders.remove(holder);
+            MarqueeTextHelper.setActive(holder.text, false);
+        }
+
+        @Override
+        public void onViewRecycled(@NonNull Holder holder) {
+            attachedHolders.remove(holder);
+            MarqueeTextHelper.setActive(holder.text, false);
+        }
+
+        @Override
         public int getItemCount() {
             return items.size();
         }
@@ -193,6 +223,7 @@ public final class RightMenuCustomizer {
                 text = itemView.findViewById(R.id.optionText);
                 hideButton = itemView.findViewById(R.id.optionHideButton);
                 dragHandle = itemView.findViewById(R.id.optionDragHandle);
+                MarqueeTextHelper.configure(text);
             }
         }
     }

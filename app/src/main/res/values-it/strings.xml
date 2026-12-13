@@ -520,7 +520,6 @@
 <string name="decompile_options">Opzioni di decompilazione</string>
 <string name="decompile">Decompila</string>
 <string name="decompiled_to">Decompilato in %1$s</string>
-<string name="arsc_differences">Differenze ARSC</string>
 <string name="navigation">Navigazione</string>
 <string name="show_strings">Mostra stringhe</string>
 <string name="show_methods">Mostra metodi</string>

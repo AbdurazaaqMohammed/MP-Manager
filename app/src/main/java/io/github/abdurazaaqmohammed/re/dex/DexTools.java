@@ -26,6 +26,8 @@ import io.github.abdurazaaqmohammed.ui.editor.DrawablePreviewDialog;
 import io.github.abdurazaaqmohammed.ui.editor.TextEditorActivity;
 import io.github.abdurazaaqmohammed.ui.viewer.ApkDrawableRenderer;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
+import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingSession;
+import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingStore;
 import io.github.abdurazaaqmohammed.util.hash.HashUtil;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
@@ -394,15 +396,17 @@ public class DexTools {
     public static class DexPreExtract {
         public final File zipFile;
         public final File outputDir;
+        public final long stagingRevision;
         public final List<String> dexNames = new ArrayList<>();
         public final CountDownLatch done = new CountDownLatch(1);
         public volatile String error;
         public volatile int extracted;
         public volatile int total;
 
-        public DexPreExtract(File zipFile, File outputDir) {
+        public DexPreExtract(File zipFile, File outputDir, long stagingRevision) {
             this.zipFile = zipFile;
             this.outputDir = outputDir;
+            this.stagingRevision = stagingRevision;
         }
     }
 
@@ -432,8 +436,11 @@ public class DexTools {
     public static synchronized DexPreExtract preExtractAllDex(Context ctx, File zipFile, boolean force) {
         cleanupDexWorkDirs(ctx);
         String key = zipFile.getAbsolutePath();
+        final long stagingRevision = ArchiveStagingStore.revisionOf(zipFile);
         DexPreExtract existing = dexPreExtracts.get(key);
-        if (!force && existing != null && existing.error == null && existing.outputDir.isDirectory()) return existing;
+        if (!force && existing != null && existing.error == null
+                && existing.outputDir.isDirectory()
+                && existing.stagingRevision == stagingRevision) return existing;
         if (existing != null) {
             dexPreExtracts.remove(key);
             retiredDexPreExtracts.add(existing);
@@ -442,7 +449,7 @@ public class DexTools {
         try {
             extraction = DexWorkspaceStore.create(ctx.getFilesDir(), DexWorkspaceStore.EXTRACT_PREFIX);
         } catch (IOException e) {
-            DexPreExtract failed = new DexPreExtract(zipFile, new File(ctx.getFilesDir(), "unavailable_dex_workspace"));
+            DexPreExtract failed = new DexPreExtract(zipFile, new File(ctx.getFilesDir(), "unavailable_dex_workspace"), stagingRevision);
             failed.error = Log.getStackTraceString(e);
             failed.done.countDown();
             return failed;
@@ -452,13 +459,13 @@ public class DexTools {
         } catch (IOException e) {
             DexWorkspaceStore.deleteWhenUnused(extraction.directory);
             extraction.close();
-            DexPreExtract failed = new DexPreExtract(zipFile, extraction.directory);
+            DexPreExtract failed = new DexPreExtract(zipFile, extraction.directory, stagingRevision);
             failed.error = Log.getStackTraceString(e);
             failed.done.countDown();
             return failed;
         }
         // These bytes remain essential until the editor and archive update have both finished.
-        DexPreExtract session = new DexPreExtract(zipFile, extraction.directory);
+        DexPreExtract session = new DexPreExtract(zipFile, extraction.directory, stagingRevision);
         dexPreExtracts.put(key, session);
         pruneDexPreExtracts();
         AppExecutors.io().execute(() -> {
@@ -493,6 +500,41 @@ public class DexTools {
                         throw new IOException("Extract failed: " + out.getAbsolutePath());
                     }
                     session.extracted = j + 1;
+                }
+                ArchiveStagingSession stagedSession = ArchiveStagingStore.getSession(zipFile);
+                if (stagedSession != null && !stagedSession.isEmpty()) {
+                    List<ArchiveBrowseUtil.RawEntry> baseEntries = ArchiveBrowseUtil.listEntries(
+                            zipFile, ArchiveBrowseUtil.getCachedPassword(zipFile));
+                    List<ArchiveBrowseUtil.RawEntry> overlay = ArchiveStagingStore.applyOverlay(stagedSession, baseEntries);
+                    List<String> effectiveDexNames = new ArrayList<>();
+                    for (ArchiveBrowseUtil.RawEntry re : overlay) {
+                        if (re.isDirectory()) continue;
+                        String n = re.path();
+                        if (!n.contains("/") && n.startsWith("classes") && n.endsWith(".dex")) {
+                            effectiveDexNames.add(n);
+                        }
+                    }
+                    for (String oldDex : session.dexNames) {
+                        if (!effectiveDexNames.contains(oldDex)) {
+                            File staleOut = new File(session.outputDir, oldDex);
+                            if (staleOut.isFile()) //noinspection ResultOfMethodCallIgnored
+                                staleOut.delete();
+                        }
+                    }
+                    for (String dexName : effectiveDexNames) {
+                        ArchiveStagingSession.ResolvedEntry resolved = ArchiveStagingStore.resolveEntry(stagedSession, baseEntries, dexName);
+                        File out = new File(session.outputDir, dexName);
+                        if (resolved != null && resolved.stagedPayloadFile() != null && resolved.stagedPayloadFile().isFile()) {
+                            FileUtils.copyFile(resolved.stagedPayloadFile(), out);
+                        } else if (resolved != null && resolved.originBasePath() != null
+                                && !dexName.equals(resolved.originBasePath())) {
+                            ArchiveBrowseUtil.extractEntry(zipFile, resolved.originBasePath(), out);
+                        }
+                    }
+                    session.dexNames.clear();
+                    session.dexNames.addAll(effectiveDexNames);
+                    session.total = session.dexNames.size();
+                    session.extracted = session.dexNames.size();
                 }
             } catch (Exception e) {
                 // Full trace rather than getMessage(): wrappers like zip4j's
@@ -915,9 +957,24 @@ public class DexTools {
                     tempFolder.mkdir();
                     File tempFile = new File(tempFolder, name);
                     tempFile.createNewFile();
-                    // One generic stage covers every browsable archive format; the
-                    // special cases below work on the staged copy.
-                    ArchivePasswordPrompt.extractEntry((android.app.Activity) context.context(), zipFile, fullPath, tempFile);
+                    // One generic stage covers every browsable archive format; if there is
+                    // an un-committed edit/add/rename in ArchiveStagingStore, serve it directly.
+                    ArchiveStagingSession stagedSession = ArchiveStagingStore.getSession(zipFile);
+                    if (stagedSession != null && !stagedSession.isEmpty()) {
+                        List<ArchiveBrowseUtil.RawEntry> baseEntries = ArchiveBrowseUtil.listEntries(
+                                zipFile, ArchiveBrowseUtil.getCachedPassword(zipFile));
+                        ArchiveStagingSession.ResolvedEntry resolved = ArchiveStagingStore.resolveEntry(stagedSession, baseEntries, fullPath);
+                        if (resolved != null && resolved.stagedPayloadFile() != null && resolved.stagedPayloadFile().isFile()) {
+                            FileUtils.copyFile(resolved.stagedPayloadFile(), tempFile);
+                        } else if (resolved != null && resolved.originBasePath() != null) {
+                            ArchivePasswordPrompt.extractEntry((android.app.Activity) context.context(),
+                                    zipFile, resolved.originBasePath(), tempFile);
+                        } else {
+                            ArchivePasswordPrompt.extractEntry((android.app.Activity) context.context(), zipFile, fullPath, tempFile);
+                        }
+                    } else {
+                        ArchivePasswordPrompt.extractEntry((android.app.Activity) context.context(), zipFile, fullPath, tempFile);
+                    }
                     if (isNonBaseSplitApkInBundle(context.context(), zipFile, name, tempFile)) {
                         context.uiHandler().post(() -> {
                             context.noteArchiveParent(tempFile, zipFile, fullPath);
@@ -987,7 +1044,21 @@ public class DexTools {
             if (isAxml) {
                 try {
                     tmpRss = File.createTempFile("rss_", ".arsc", context.context().getCacheDir());
-                    ArchiveBrowseUtil.extractEntry(zipFile, "resources.arsc", tmpRss);
+                    ArchiveStagingSession stagedSession = ArchiveStagingStore.getSession(zipFile);
+                    ArchiveStagingSession.ResolvedEntry resolved = null;
+                    if (stagedSession != null && !stagedSession.isEmpty()) {
+                        resolved = ArchiveStagingStore.resolveEntry(
+                                stagedSession,
+                                ArchiveBrowseUtil.listEntries(zipFile, ArchiveBrowseUtil.getCachedPassword(zipFile)),
+                                "resources.arsc");
+                    }
+                    if (resolved != null && resolved.stagedPayloadFile() != null && resolved.stagedPayloadFile().isFile()) {
+                        FileUtils.copyFile(resolved.stagedPayloadFile(), tmpRss);
+                    } else {
+                        String origin = resolved != null && resolved.originBasePath() != null
+                                ? resolved.originBasePath() : "resources.arsc";
+                        ArchiveBrowseUtil.extractEntry(zipFile, origin, tmpRss);
+                    }
                 } catch (Exception rssFailure) {
                     // No resources.arsc alongside the binary xml: fall back
                     // to the plain text editor instead of failing the click.

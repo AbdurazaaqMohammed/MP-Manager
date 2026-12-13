@@ -34,6 +34,7 @@ import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.main.PaneHighlightView;
 import io.github.abdurazaaqmohammed.ui.main.SignatureKeyDialog;
 import io.github.abdurazaaqmohammed.ui.main.UIHelper;
+import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingStore;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.RecycleBin;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -986,11 +987,43 @@ public class SettingsController {
         int selected = matchLocaleTagIndex(langTags, current);
         languageTv.setText(langLabels[selected], false);
         languageTv.setOnItemClickListener((p, v, pos, id) -> {
-            AppCompatDelegate.setApplicationLocales(langTags[pos].isEmpty()
+            LocaleListCompat targetLocales = langTags[pos].isEmpty()
                     ? LocaleListCompat.getEmptyLocaleList()
-                    : LocaleListCompat.forLanguageTags(langTags[pos]));
+                    : LocaleListCompat.forLanguageTags(langTags[pos]);
+            if (targetLocales.equals(AppCompatDelegate.getApplicationLocales())) {
+                return;
+            }
+            int oldDir = activity.getResources().getConfiguration().getLayoutDirection();
+            Locale targetLocale = langTags[pos].isEmpty()
+                    ? resolveSystemLocale()
+                    : Locale.forLanguageTag(langTags[pos]);
+            int newDir = TextUtils.getLayoutDirectionFromLocale(targetLocale);
+
+            AppCompatDelegate.setApplicationLocales(targetLocales);
             SettingsAutoBackupManager.scheduleAutoBackup();
+
+            if (oldDir != newDir) {
+                Intent mainIntent = new Intent(activity, MainActivity.class)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                if (activity instanceof MainSettingsActivity) {
+                    Intent settingsIntent = new Intent(activity, MainSettingsActivity.class);
+                    activity.startActivities(new Intent[]{mainIntent, settingsIntent});
+                } else {
+                    activity.startActivity(mainIntent);
+                }
+                activity.overridePendingTransition(0, 0);
+            }
         });
+    }
+
+    private static Locale resolveSystemLocale() {
+        android.content.res.Configuration sysCfg =
+                android.content.res.Resources.getSystem().getConfiguration();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            return sysCfg.getLocales().isEmpty() ? Locale.getDefault() : sysCfg.getLocales().get(0);
+        }
+        //noinspection deprecation
+        return sysCfg.locale != null ? sysCfg.locale : Locale.getDefault();
     }
 
     private static int matchLocaleTagIndex(String[] langTags, String current) {
@@ -1490,6 +1523,17 @@ public class SettingsController {
         showRestoreDialogToggle.setChecked(UiPrefs.showRestoreDialog(activity));
         showRestoreDialogToggle.setOnCheckedChangeListener((v, checked) ->
                 settings.edit().putBoolean(UiPrefs.SHOW_RESTORE_DIALOG_KEY, checked).apply());
+
+        CompoundButton deferredArchiveSaveToggle = root.findViewById(R.id.deferredArchiveSaveToggle);
+        if (deferredArchiveSaveToggle != null) {
+            deferredArchiveSaveToggle.setChecked(UiPrefs.deferredArchiveSave(activity));
+            deferredArchiveSaveToggle.setOnCheckedChangeListener((v, checked) -> {
+                settings.edit().putBoolean(UiPrefs.DEFERRED_ARCHIVE_SAVE_KEY, checked).apply();
+                if (activity instanceof MainActivity ma) {
+                    ma.updateArchiveSaveButtons();
+                }
+            });
+        }
 
         AutoCompleteTextView recycleBinModeTv = root.findViewById(R.id.recycleBinModeTv);
         List<String> binModes = new ArrayList<>();
@@ -2510,6 +2554,7 @@ public class SettingsController {
             try {
                 deleteCleanableDirContents(activity.getCacheDir());
                 deleteCleanableDirContents(activity.getExternalCacheDir());
+                ArchiveStagingStore.pruneMissingFromDisk();
             } catch (Exception ignored) {
             }
             long after = calculateTotalCacheBytes();
@@ -2518,6 +2563,9 @@ public class SettingsController {
                 String freedStr = FileSize.getHumanReadableFileSize(freed > 0 ? freed : before);
                 Extensions.showMessage(activity, activity.getString(R.string.clear_cache_success, freedStr));
                 updateCacheSizeDisplay(cacheDesc);
+                if (activity instanceof MainActivity ma) {
+                    ma.updateArchiveSaveButtons();
+                }
             });
         });
     }

@@ -359,6 +359,18 @@ public final class UiPrefs {
         }
     }
 
+    public static final String DEFERRED_ARCHIVE_SAVE_KEY = "deferred_archive_save";
+
+    public static boolean deferredArchiveSave(Context context) {
+        if (context == null) return false;
+        try {
+            return PreferenceManager.getDefaultSharedPreferences(context)
+                    .getBoolean(DEFERRED_ARCHIVE_SAVE_KEY, false);
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
     public static final String MINIMIZED_MENU_SIDE_KEY = "minimized_processes_menu_side";
     public static final String MINIMIZED_MENU_RIGHT = "right";
     public static final String MINIMIZED_MENU_LEFT = "left";

@@ -626,7 +626,6 @@
     <string name="decompile_options">Decompile Options</string>
     <string name="decompile">Decompile</string>
     <string name="decompiled_to">Decompiled to %1$s</string>
-    <string name="arsc_differences">ARSC Differences</string>
     <string name="navigation">Navigation</string>
     <string name="show_strings">Show Strings</string>
     <string name="show_methods">Show Methods</string>
@@ -3787,4 +3786,42 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
         <item quantity="one">%1$d file selected</item>
         <item quantity="other">%1$d files selected</item>
     </plurals>
+
+    <!-- Deferred archive save -->
+    <string name="deferred_archive_save">Floating archive save button</string>
+    <string name="deferred_archive_save_desc">Show a floating save button inside writable ZIP and APK archives so you can make multiple edits and save or sign them all at once instead of rebuilding after every edit</string>
+    <string name="save_archive_changes">Save archive changes</string>
+    <string name="archive_staged_notice">Staged (%1$d pending) — tap Save to apply</string>
+    <string name="archive_unsaved_title">Unsaved archive changes</string>
+    <string name="archive_unsaved_message">%1$s has %2$d unsaved change(s). What would you like to do?</string>
+    <string name="archive_exit_save">Save</string>
+    <string name="archive_exit_ignore">Ignore</string>
+    <string name="archive_exit_stay">Stay</string>
+    <string name="archive_pending_changes_title">Pending changes (%1$d)</string>
+    <string name="archive_discard_all">Discard all</string>
+    <string name="archive_discard_all_confirm">Discard all %2$d unsaved change(s) in %1$s?</string>
+    <string name="archive_undo_change">Undo</string>
+    <string name="archive_save_now">Save now</string>
+    <string name="archive_save_apk_message">Save %1$d pending change(s) to %2$s?</string>
+    <string name="archive_saving_changes">Saving %1$d change(s) to %2$s…</string>
+    <string name="archive_changes_saved">Saved changes to %1$s</string>
+    <string name="archive_changes_discarded">Discarded pending changes</string>
+    <string name="archive_op_modify">Modified: %1$s</string>
+    <string name="archive_op_add">Added: %1$s</string>
+    <string name="archive_op_mkdir">New folder: %1$s</string>
+    <string name="archive_op_delete">Deleted: %1$s</string>
+    <string name="archive_op_rename">Renamed: %1$s → %2$s</string>
+    <string name="archive_externally_modified">%1$s was modified externally since editing began. Apply staged changes anyway?</string>
+    <string name="archive_nested_staged">Staged updated %1$s inside %2$s</string>
+    <string name="archive_restored_session">Restored %1$d unsaved change(s) in %2$s</string>
+    <string name="arsc_ignore_resource_ids">Ignore resource ID shifts</string>
+    <string name="arsc_include_type_info">Include type-info</string>
+    <string name="arsc_include_string_pool">Compare string-pool</string>
+    <string name="arsc_no_files_selected">No ARSC or APK files selected</string>
+    <string name="hide_added_resources">Hide added resources</string>
+    <string name="hide_removed_resources">Hide removed resources</string>
+    <string name="hide_changed_resources">Hide changed resources</string>
+    <string name="arsc_path_copied">Resource path copied to clipboard.</string>
+    <string name="lp_target_compare_arsc_row">Resource / folder row</string>
+    <string name="lp_action_compare_arsc_copy">Copy full resource path</string>
 </resources>

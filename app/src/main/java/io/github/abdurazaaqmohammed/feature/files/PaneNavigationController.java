@@ -24,6 +24,10 @@ public class PaneNavigationController {
 
         /** 1 or 2, whichever pane is currently selected. */
         int shownPane();
+
+        default void guardPaneExit(boolean pane1, File destArchiveOrNull, Runnable proceed) {
+            proceed.run();
+        }
     }
 
     private final Host host;
@@ -57,8 +61,12 @@ public class PaneNavigationController {
                         && current.file() != null && current.file().equals(entry.file())) {
                     continue; // Skip deeper levels in same archive
                 }
-                setIndex(pane1, historyIndex);
-                open(entry, pane1);
+                int targetIndex = historyIndex;
+                host.guardPaneExit(pane1, entry.isZip() ? entry.file() : null, () -> {
+                    setIndex(pane1, targetIndex);
+                    open(entry, pane1);
+                    refreshButtons();
+                });
                 return true;
             }
             return false;
@@ -69,9 +77,13 @@ public class PaneNavigationController {
         List<NavigationHistoryEntry> history = historyFor(pane1);
         int historyIndex = pane1 ? pane1HistoryIndex : pane2HistoryIndex;
         if (historyIndex >= -1 && historyIndex < history.size() - 1) {
-            NavigationHistoryEntry entry = history.get(++historyIndex);
-            setIndex(pane1, historyIndex);
-            open(entry, pane1);
+            int nextIndex = historyIndex + 1;
+            NavigationHistoryEntry entry = history.get(nextIndex);
+            host.guardPaneExit(pane1, entry.isZip() ? entry.file() : null, () -> {
+                setIndex(pane1, nextIndex);
+                open(entry, pane1);
+                refreshButtons();
+            });
         }
     }
 
@@ -80,9 +92,11 @@ public class PaneNavigationController {
         if (entry == null) return;
         List<NavigationHistoryEntry> history = historyFor(pane1);
         int idx = history.indexOf(entry);
-        if (idx >= 0) setIndex(pane1, idx);
-        open(entry, pane1);
-        refreshButtons();
+        host.guardPaneExit(pane1, entry.isZip() ? entry.file() : null, () -> {
+            if (idx >= 0) setIndex(pane1, idx);
+            open(entry, pane1);
+            refreshButtons();
+        });
     }
 
     public void push(boolean pane1, NavigationHistoryEntry entry) {

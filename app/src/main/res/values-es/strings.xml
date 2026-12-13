@@ -407,7 +407,6 @@
     <string name="decompile_options">Opciones de descompilación</string>
     <string name="decompile">Descompilar</string>
     <string name="decompiled_to">Descompilado en %1$s</string>
-    <string name="arsc_differences">Diferencias ARSC</string>
     <string name="navigation">Navegación</string>
     <string name="show_strings">Mostrar cadenas</string>
     <string name="show_methods">Mostrar métodos</string>

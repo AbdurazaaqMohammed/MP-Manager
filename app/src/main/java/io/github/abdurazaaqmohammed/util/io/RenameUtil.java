@@ -10,6 +10,8 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingSession;
+import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingStore;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
@@ -183,7 +185,8 @@ public class RenameUtil {
         // signature. Offer to re-sign when the archive being edited is an APK.
         final File zipFile = isInZip && !items.isEmpty() && items.get(0) instanceof ZipEntryInfo
                 ? ((ZipEntryInfo) items.get(0)).getZipFile() : null;
-        final boolean zipIsApk = zipFile != null && ApkIconHelper.isApkArchiveName(zipFile.getName());
+        final boolean deferStage = isInZip && ArchiveStagingStore.shouldStage(context, zipFile);
+        final boolean zipIsApk = zipFile != null && !deferStage && ApkIconHelper.isApkArchiveName(zipFile.getName());
         final SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
         final boolean[] sign = {zipIsApk && settings.getBoolean("autosign", true)};
         if (zipIsApk && view instanceof ViewGroup
@@ -411,6 +414,10 @@ public class RenameUtil {
     private static void executeRenameZip(MainActivity context, List<RenamePlan> plans, String currentZipPath,
                                          boolean pane1, boolean sign) {
         final File zipFile = ((ZipEntryInfo) plans.get(0).item).getZipFile();
+        if (ArchiveStagingStore.shouldStage(context, zipFile)) {
+            executeRenameZip(context, plans, currentZipPath, pane1, null);
+            return;
+        }
         final Runnable afterRename = () -> context.offerOuterUpdate(zipFile, pane1);
         if (!sign || zipFile == null || !ApkIconHelper.isApkArchiveName(zipFile.getName())) {
             executeRenameZip(context, plans, currentZipPath, pane1, afterRename);
@@ -451,6 +458,47 @@ public class RenameUtil {
     private static void executeRenameZip(MainActivity context, List<RenamePlan> plans, String currentZipPath,
                                          boolean pane1, Runnable onDone) {
         File zipFile = ((ZipEntryInfo) plans.get(0).item).getZipFile();
+        if (ArchiveStagingStore.shouldStage(context, zipFile)) {
+            AppExecutors.io().execute(() -> {
+                try {
+                    MainActivity.ArchiveParent outer = context.archiveParentOf(zipFile.getAbsolutePath());
+                    ArchiveStagingSession session = ArchiveStagingStore.getOrCreateSession(
+                            context.getCacheDir(),
+                            zipFile,
+                            outer != null && outer.outerZip() != null ? outer.outerZip().getAbsolutePath() : null,
+                            outer != null ? outer.entryPath() : null);
+                    List<String> newNames = new ArrayList<>();
+                    for (RenamePlan p : plans) {
+                        if (p.noop || p.error != null) continue;
+                        ZipEntryInfo ze = (ZipEntryInfo) p.item;
+                        String oldPath = ze.getFullPath();
+                        if (oldPath == null) continue;
+                        String cleanPath = oldPath.replaceAll("/+$", "");
+                        String parentPath = "";
+                        int slash = cleanPath.lastIndexOf('/');
+                        if (slash >= 0) parentPath = cleanPath.substring(0, slash + 1);
+                        boolean isDir = ze.isDirectory();
+                        String newPath = parentPath + p.newName + (isDir ? "/" : "");
+                        session.stageRename(oldPath, newPath, isDir);
+                        newNames.add(p.newName);
+                    }
+                    final int pending = session.pendingCount();
+                    context.handler.post(() -> {
+                        context.clearPaneSelection(pane1);
+                        context.refreshPanesViewingArchive(zipFile);
+                        context.highlightAndFocusItems(pane1, newNames);
+                        if (pending > 0) {
+                            Extensions.showMessage(context,
+                                    context.getString(R.string.archive_staged_notice, pending));
+                        }
+                        if (onDone != null) onDone.run();
+                    });
+                } catch (Exception e) {
+                    context.handler.post(() -> new ErrorUtil(context).showError(e));
+                }
+            });
+            return;
+        }
         ProgressManager pm = new ProgressManager(context, true).show();
         Handler handler = context.handler;
         AppExecutors.io().execute(() -> {
