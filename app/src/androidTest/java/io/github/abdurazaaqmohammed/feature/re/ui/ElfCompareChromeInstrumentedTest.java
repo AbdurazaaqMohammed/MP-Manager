@@ -13,6 +13,7 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import androidx.appcompat.widget.Toolbar;
+import androidx.lifecycle.Lifecycle;
 import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -25,6 +26,8 @@ import org.junit.Test;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.lang.reflect.Field;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -198,6 +201,133 @@ public class ElfCompareChromeInstrumentedTest {
             assertTrue("Adapter count stays consistent after tab switch (summary was "
                     + summaryCount[0] + ")", rowsAdapter.getItemCount() >= 0);
         });
+    }
+
+    @Test public void savedStateRestoresTabAndFilesAcrossRecreation() throws Exception {
+        File left = elf(dir, "left.elf", 0x1000);
+        File right = elf(dir, "right.elf", 0x1004);
+        Instrumentation.ActivityMonitor picker = new Instrumentation.ActivityMonitor() {
+            @Override public Instrumentation.ActivityResult onStartActivity(Intent intent) {
+                return Intent.ACTION_OPEN_DOCUMENT.equals(intent.getAction())
+                        ? new Instrumentation.ActivityResult(Activity.RESULT_CANCELED, null) : null;
+            }
+        };
+        INSTRUMENTATION.addMonitor(picker);
+        try {
+            activity = (ElfCompareActivity) INSTRUMENTATION.startActivitySync(new Intent(
+                    INSTRUMENTATION.getTargetContext(), ElfCompareActivity.class)
+                    .putExtra(ElfCompareActivity.EXTRA_LEFT_PATH, left.getAbsolutePath())
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            INSTRUMENTATION.waitForIdleSync();
+        } finally {
+            INSTRUMENTATION.removeMonitor(picker);
+        }
+        INSTRUMENTATION.runOnMainSync(() -> activity.onActivityResult(12, Activity.RESULT_OK,
+                new Intent().setData(Uri.fromFile(right))));
+        awaitMain("comparison finished",
+                () -> field(activity, "diff") != null && !(Boolean) field(activity, "running"));
+
+        String[] captured = new String[3];
+        INSTRUMENTATION.runOnMainSync(() -> {
+            imported = (File) field(activity, "rightFile");
+            captured[0] = ((File) field(activity, "leftFile")).getAbsolutePath();
+            captured[1] = imported.getAbsolutePath();
+            captured[2] = (String) field(activity, "rightLabel");
+        });
+
+        INSTRUMENTATION.runOnMainSync(() -> {
+            assertNotNull("Tab 2 present", tabStrip().getTabAt(2));
+            tabStrip().getTabAt(2).select();
+        });
+        awaitMain("Symbols tab selected before recreation",
+                () -> ((Number) field(activity, "selectedTab")).intValue() == 2);
+
+        activity = recreate(activity);
+        awaitMain("comparison recomputed after recreation",
+                () -> field(activity, "diff") != null && !(Boolean) field(activity, "running"));
+
+        INSTRUMENTATION.runOnMainSync(() -> {
+            assertEquals("selectedTab restored to 2", 2,
+                    ((Number) field(activity, "selectedTab")).intValue());
+            assertEquals("Tab strip restored to tab 2", 2,
+                    tabStrip().getSelectedTabPosition());
+            assertEquals("Left file restored", captured[0],
+                    ((File) field(activity, "leftFile")).getAbsolutePath());
+            assertEquals("Right file restored", captured[1],
+                    ((File) field(activity, "rightFile")).getAbsolutePath());
+            assertEquals("Right label restored", captured[2],
+                    (String) field(activity, "rightLabel"));
+            assertFalse("pickerLaunched restored false",
+                    (Boolean) field(activity, "pickerLaunched"));
+            NativeReRowAdapter adapter = adapter();
+            assertNotNull("Row adapter present after recreation", adapter);
+            assertTrue("Rows rendered after recreation", adapter.getItemCount() > 0);
+            ProgressBar progress = (ProgressBar) field(activity, "progress");
+            assertNotNull("Progress present after recreation", progress);
+            assertEquals("Progress gone after recreation", View.GONE, progress.getVisibility());
+        });
+    }
+
+    @Test public void pickerLaunchedFlagSurvivesRecreationWithoutRelaunch() throws Exception {
+        File left = elf(dir, "left.elf", 0x1000);
+        Instrumentation.ActivityMonitor picker = new Instrumentation.ActivityMonitor() {
+            @Override public Instrumentation.ActivityResult onStartActivity(Intent intent) {
+                return Intent.ACTION_OPEN_DOCUMENT.equals(intent.getAction())
+                        ? new Instrumentation.ActivityResult(Activity.RESULT_CANCELED, null) : null;
+            }
+        };
+        INSTRUMENTATION.addMonitor(picker);
+        try {
+            activity = (ElfCompareActivity) INSTRUMENTATION.startActivitySync(new Intent(
+                    INSTRUMENTATION.getTargetContext(), ElfCompareActivity.class)
+                    .putExtra(ElfCompareActivity.EXTRA_LEFT_PATH, left.getAbsolutePath())
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            INSTRUMENTATION.waitForIdleSync();
+        } finally {
+            INSTRUMENTATION.removeMonitor(picker);
+        }
+        // Simulate the system picker being open at recreation time. The
+        // initial canceled result above has already been delivered by the
+        // idle wait; this staging enqueue runs after any such delivery.
+        INSTRUMENTATION.runOnMainSync(() -> {
+            try {
+                Field pickerLaunched = ElfCompareActivity.class.getDeclaredField("pickerLaunched");
+                pickerLaunched.setAccessible(true);
+                pickerLaunched.setBoolean(activity, true);
+                assertTrue("pickerLaunched staged true",
+                        (Boolean) field(activity, "pickerLaunched"));
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError(e);
+            }
+        });
+
+        AtomicInteger documentPickerLaunches = new AtomicInteger();
+        Instrumentation.ActivityMonitor counting = new Instrumentation.ActivityMonitor() {
+            @Override public Instrumentation.ActivityResult onStartActivity(Intent intent) {
+                if (Intent.ACTION_OPEN_DOCUMENT.equals(intent.getAction())) {
+                    documentPickerLaunches.incrementAndGet();
+                    return new Instrumentation.ActivityResult(Activity.RESULT_CANCELED, null);
+                }
+                return null;
+            }
+        };
+        INSTRUMENTATION.addMonitor(counting);
+        try {
+            activity = recreate(activity);
+            INSTRUMENTATION.waitForIdleSync();
+            awaitMain("recreated activity resumed", () -> activity.getLifecycle()
+                    .getCurrentState().isAtLeast(Lifecycle.State.RESUMED));
+            INSTRUMENTATION.runOnMainSync(() -> {
+                assertEquals("No document picker relaunched during recreation", 0,
+                        documentPickerLaunches.get());
+                assertTrue("pickerLaunched restored true",
+                        (Boolean) field(activity, "pickerLaunched"));
+                assertEquals("Left file restored", left.getAbsolutePath(),
+                        ((File) field(activity, "leftFile")).getAbsolutePath());
+            });
+        } finally {
+            INSTRUMENTATION.removeMonitor(counting);
+        }
     }
 
     // -------------------------------------------------------------- helpers
