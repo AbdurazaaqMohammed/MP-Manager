@@ -100,11 +100,15 @@ test keystore throughout:
 | + zopfli, aligned and signed | 25,945,311 |
 
 - Resource stage alone: −365,106 B against the R8-optimized artifact
-- zopfli raw DEFLATE saving: 975,584 B
+- zopfli: 975,584 B off the archive (−3.62%), 940,672 B of that is raw
+  DEFLATE saving; the rest is the central-directory delta before re-signing
 - Signed result against the R8-only artifact: −1,334,391 B (−4.89%)
 
-`apksigner` V1/V2/V3 and `zipalign -c 4` pass on the result, and the stage is
-deterministic: a second run produced the same sizes.
+`apksigner` V1/V2/V3 and `zipalign -c 4` pass on the result, the stage is
+deterministic (a second full run produced the same 25,945,311 B,
+SHA-256 `508c6922156137e7ee4f339f7c58adfc54bfedef0ad0040bffd336dfc4876389`),
+and the artifact installed over the previous build on a realme RMX3939
+(Android 16, arm64-v8a).
 
 ## Deliberately not enabled
 
