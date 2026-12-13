@@ -1,6 +1,8 @@
 package io.github.abdurazaaqmohammed.feature.re.ui;
 
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
@@ -27,11 +29,16 @@ import org.junit.Test;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.lang.reflect.Constructor;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.feature.re.cfg.CfgGraph;
+import io.github.abdurazaaqmohammed.feature.re.disasm.DisasmInsn;
+import io.github.abdurazaaqmohammed.feature.re.disasm.NativeAnalyzer;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 
 import static io.github.abdurazaaqmohammed.feature.re.ui.NativeReTestSupport.*;
@@ -353,6 +360,326 @@ public class NativeReChromeInstrumentedTest {
             assertNotNull("Search input text present", searchText);
             assertAppFont(searchText, "search input", font);
         });
+    }
+
+    /**
+     * FunctionDetail dialog (Wave F slice 2): shared-builder chrome with the
+     * app font on the meta/note/tab prose, monospace title/code retained, a
+     * bounded scroll body, and Copy feeding the clipboard with the current
+     * tab text. The synthetic function is one 240-insn block of nops; with
+     * elf == null there is no decompile tab.
+     */
+    @Test public void functionDetailDialogChromeTabsCopyAndBounds() throws Exception {
+        enableAppFont();
+        NativeReActivity activity = launchAndAwaitLoaded();
+        NativeAnalyzer.Function function = syntheticBigFunction();
+        NativeAnalyzer.Result result = syntheticResult(function, function.instructionCount);
+
+        INSTRUMENTATION.runOnMainSync(() ->
+                FunctionDetailDialog.show(activity, function, result, null, null));
+        View dialog = pollSecondaryDialog(activity, 10_000);
+        assertNotNull("FunctionDetail dialog shown; windows=" + dumpDialogWindows(activity),
+                dialog);
+
+        Typeface font = AppFont.typeface(activity);
+        assertNotNull("Copied app font loaded", font);
+
+        // Meta line carries the app font; title and code stay monospace.
+        String expectedMeta = activity.getString(R.string.native_re_function_meta,
+                function.address, function.size, function.blocks.size(),
+                function.instructionCount, "");
+        awaitMain("FunctionDetail meta measured", () -> {
+            TextView meta = findTextViewByExactText(dialog, expectedMeta);
+            return meta != null && meta.getHeight() > 0;
+        });
+        String[] disassemblyText = {null};
+        INSTRUMENTATION.runOnMainSync(() -> {
+            TextView meta = findTextViewByExactText(dialog, expectedMeta);
+            assertNotNull("Meta line present", meta);
+            assertAppFont(meta, "function meta", font);
+            assertEquals("Meta app typeface (NORMAL)",
+                    Typeface.create(font, Typeface.NORMAL), meta.getTypeface());
+
+            TextView title = findTextViewByExactText(dialog, "synth_big");
+            assertNotNull("Title present", title);
+            assertEquals("Title stays bold", Typeface.BOLD, title.getTypeface().getStyle());
+            assertNotEquals("Title keeps monospace, not the app font",
+                    Typeface.create(font, Typeface.BOLD), title.getTypeface());
+
+            TextView code = findCodeTextView(dialog);
+            assertNotNull("Disassembly code present", code);
+            disassemblyText[0] = code.getText().toString();
+            assertTrue("Disassembly shows synthetic insns",
+                    disassemblyText[0] != null && disassemblyText[0].contains("nop"));
+            assertNotEquals("Code keeps monospace, not the app font",
+                    Typeface.create(font, Typeface.NORMAL), code.getTypeface());
+        });
+        assertNotNull("Disassembly captured", disassemblyText[0]);
+
+        // Tabs: disassembly starts selected; both keep 48dp targets.
+        String disasmLabel = activity.getString(R.string.native_re_disassembly);
+        String pseudoLabel = activity.getString(R.string.native_re_pseudocode);
+        awaitMain("FunctionDetail tabs measured at 48dp", () -> {
+            Button disasm = findButtonIn(dialog, disasmLabel);
+            Button pseudo = findButtonIn(dialog, pseudoLabel);
+            return disasm != null && pseudo != null
+                    && disasm.getHeight() >= dp(48) && pseudo.getHeight() >= dp(48);
+        });
+        INSTRUMENTATION.runOnMainSync(() -> {
+            Button disasm = findButtonIn(dialog, disasmLabel);
+            Button pseudo = findButtonIn(dialog, pseudoLabel);
+            assertNotNull("Disassembly tab present", disasm);
+            assertNotNull("Pseudocode tab present", pseudo);
+            assertTrue("Disassembly tab starts selected", disasm.isSelected());
+            assertFalse("Pseudocode tab starts unselected", pseudo.isSelected());
+        });
+
+        // Pseudocode tab: note appears carrying the app font, code text
+        // changes, and the selected state moves to the pseudocode tab.
+        INSTRUMENTATION.runOnMainSync(() -> assertTrue("Pseudocode tab click handled",
+                findButtonIn(dialog, pseudoLabel).performClick()));
+        INSTRUMENTATION.waitForIdleSync();
+        String pseudoNote = activity.getString(R.string.native_re_pseudocode_note);
+        awaitMain("Pseudocode note visible", () -> {
+            TextView note = findTextViewByExactText(dialog, pseudoNote);
+            return note != null && note.getVisibility() == View.VISIBLE;
+        });
+        String[] pseudocodeText = {null};
+        INSTRUMENTATION.runOnMainSync(() -> {
+            TextView note = findTextViewByExactText(dialog, pseudoNote);
+            assertNotNull("Pseudocode note present", note);
+            assertEquals("Pseudocode note visible", View.VISIBLE, note.getVisibility());
+            assertAppFont(note, "pseudocode note", font);
+
+            Button disasm = findButtonIn(dialog, disasmLabel);
+            Button pseudo = findButtonIn(dialog, pseudoLabel);
+            assertNotNull("Disassembly tab present after switch", disasm);
+            assertNotNull("Pseudocode tab present after switch", pseudo);
+            assertTrue("Pseudocode tab selected after click", pseudo.isSelected());
+            assertFalse("Disassembly tab unselected after click", disasm.isSelected());
+
+            TextView code = findCodeTextView(dialog);
+            assertNotNull("Code present after tab switch", code);
+            pseudocodeText[0] = code.getText().toString();
+            assertNotEquals("Code text changed from disassembly",
+                    disassemblyText[0], pseudocodeText[0]);
+            assertTrue("Pseudocode names the synthetic function",
+                    pseudocodeText[0] != null && pseudocodeText[0].contains("synth_big"));
+            assertNotEquals("Code stays monospace after tab switch",
+                    Typeface.create(font, Typeface.NORMAL), code.getTypeface());
+        });
+        assertNotNull("Pseudocode captured", pseudocodeText[0]);
+
+        // Bounded dialog body, with the Copy action keeping a 48dp target.
+        int screenHeightPx = activity.getResources().getDisplayMetrics().heightPixels;
+        awaitMain("FunctionDetail dialog measured", () -> dialog.getHeight() > 0);
+        INSTRUMENTATION.runOnMainSync(() ->
+                assertTrue("Dialog bounded below screen height (" + dialog.getHeight()
+                                + " < " + screenHeightPx + ")",
+                        dialog.getHeight() < screenHeightPx));
+        String copyLabel = activity.getString(R.string.native_re_copy);
+        awaitMain("Copy action measured at 48dp", () -> {
+            Button copy = findButtonIn(dialog, copyLabel);
+            return copy != null && copy.isShown() && copy.getHeight() >= dp(48);
+        });
+
+        // Copy puts the current (pseudocode) code text on the clipboard.
+        INSTRUMENTATION.runOnMainSync(() -> assertTrue("Copy click handled",
+                findButtonIn(dialog, copyLabel).performClick()));
+        INSTRUMENTATION.waitForIdleSync();
+        INSTRUMENTATION.runOnMainSync(() -> {
+            ClipboardManager clipboard = (ClipboardManager) context
+                    .getSystemService(Context.CLIPBOARD_SERVICE);
+            assertNotNull("Clipboard service", clipboard);
+            ClipData clip = clipboard.getPrimaryClip();
+            assertNotNull("Primary clip after Copy", clip);
+            assertTrue("Primary clip has an item", clip.getItemCount() > 0);
+            assertEquals("Clipboard holds the current code text",
+                    pseudocodeText[0], String.valueOf(clip.getItemAt(0).getText()));
+        });
+
+        // Close via the positive button dismisses the dialog.
+        INSTRUMENTATION.runOnMainSync(() -> {
+            TextView close = dialog.findViewById(android.R.id.button1);
+            assertNotNull("FunctionDetail positive button", close);
+            assertEquals(activity.getString(R.string.native_re_close),
+                    close.getText().toString());
+            assertTrue("Close click handled", close.performClick());
+        });
+        INSTRUMENTATION.waitForIdleSync();
+        awaitMain("FunctionDetail dialog dismissed",
+                () -> findSecondaryDialogOnce(activity) == null);
+    }
+
+    /**
+     * Cfg dialog (Wave F slice 2): shared-builder chrome with the app font on
+     * the summary prose, monospace heading retained, a bounded graph frame,
+     * Fit/DOT actions in the overflow row, and Close as the dialog's positive
+     * button. The synthetic function is four 3-insn blocks each ending in
+     * {@code ret}, which {@link CfgGraph#fromFunction} keys its leaders on.
+     */
+    @Test public void cfgDialogChromeDotAndBounds() throws Exception {
+        enableAppFont();
+        NativeReActivity activity = launchAndAwaitLoaded();
+        NativeAnalyzer.Function function = syntheticCfgFunction();
+
+        INSTRUMENTATION.runOnMainSync(() -> CfgDialog.show(activity, function));
+        View dialog = pollSecondaryDialog(activity, 10_000);
+        assertNotNull("CFG dialog shown; windows=" + dumpDialogWindows(activity), dialog);
+
+        Typeface font = AppFont.typeface(activity);
+        assertNotNull("Copied app font loaded", font);
+
+        String expectedSummary = CfgGraph.fromFunction(function).summary();
+        awaitMain("CFG summary measured", () -> {
+            TextView summary = findTextViewContaining(dialog, expectedSummary);
+            return summary != null && summary.getHeight() > 0;
+        });
+        INSTRUMENTATION.runOnMainSync(() -> {
+            TextView heading = findTextViewByExactText(dialog, "synth_big \u00B7 CFG");
+            assertNotNull("CFG heading present", heading);
+            assertEquals("Heading stays bold", Typeface.BOLD,
+                    heading.getTypeface().getStyle());
+            assertNotEquals("Heading keeps monospace, not the app font",
+                    Typeface.create(font, Typeface.BOLD), heading.getTypeface());
+
+            TextView summary = findTextViewContaining(dialog, expectedSummary);
+            assertNotNull("CFG summary present", summary);
+            assertAppFont(summary, "CFG summary", font);
+        });
+
+        String fitLabel = activity.getString(R.string.native_re_cfg_fit);
+        String dotLabel = activity.getString(R.string.native_re_cfg_dot);
+        awaitMain("CFG Fit/DOT measured at 48dp", () -> {
+            Button fit = findButtonIn(dialog, fitLabel);
+            Button dot = findButtonIn(dialog, dotLabel);
+            return fit != null && dot != null
+                    && fit.getHeight() >= dp(48) && dot.getHeight() >= dp(48);
+        });
+
+        // DOT copies the graphviz text to the clipboard.
+        INSTRUMENTATION.runOnMainSync(() -> assertTrue("DOT click handled",
+                findButtonIn(dialog, dotLabel).performClick()));
+        INSTRUMENTATION.waitForIdleSync();
+        INSTRUMENTATION.runOnMainSync(() -> {
+            ClipboardManager clipboard = (ClipboardManager) context
+                    .getSystemService(Context.CLIPBOARD_SERVICE);
+            assertNotNull("Clipboard service", clipboard);
+            ClipData clip = clipboard.getPrimaryClip();
+            assertNotNull("Primary clip after DOT", clip);
+            assertTrue("Primary clip has an item", clip.getItemCount() > 0);
+            String text = String.valueOf(clip.getItemAt(0).getText());
+            assertTrue("Clipboard holds DOT digraph", text.contains("digraph"));
+            assertTrue("DOT names the synthetic function", text.contains("synth_big"));
+        });
+
+        // Bounded graph frame keeps the whole dialog below screen height.
+        int screenHeightPx = activity.getResources().getDisplayMetrics().heightPixels;
+        awaitMain("CFG dialog measured", () -> dialog.getHeight() > 0);
+        INSTRUMENTATION.runOnMainSync(() ->
+                assertTrue("Dialog bounded below screen height (" + dialog.getHeight()
+                                + " < " + screenHeightPx + ")",
+                        dialog.getHeight() < screenHeightPx));
+
+        // Close via the positive button dismisses the dialog.
+        INSTRUMENTATION.runOnMainSync(() -> {
+            TextView close = dialog.findViewById(android.R.id.button1);
+            assertNotNull("CFG positive button", close);
+            assertEquals(activity.getString(R.string.native_re_close),
+                    close.getText().toString());
+            assertTrue("Close click handled", close.performClick());
+        });
+        INSTRUMENTATION.waitForIdleSync();
+        awaitMain("CFG dialog dismissed",
+                () -> findSecondaryDialogOnce(activity) == null);
+    }
+
+    // -------------------------------------------------------- dialog fixtures
+
+    /** Enables the copied bundled font exactly like the recreation test. */
+    private void enableAppFont() {
+        INSTRUMENTATION.runOnMainSync(() -> {
+            assertTrue(prefs.edit()
+                    .putString(AppFont.PREF_KEY, fontFile.getAbsolutePath()).commit());
+            AppFont.invalidate();
+        });
+    }
+
+    /** One 240-insn nop block at 0x1000, enough to overflow the scroll body. */
+    private static NativeAnalyzer.Function syntheticBigFunction() {
+        NativeAnalyzer.Function function = new NativeAnalyzer.Function(
+                0x1000L, 240L * 4, "synth_big", "synth_big", false, false);
+        NativeAnalyzer.BasicBlock block = new NativeAnalyzer.BasicBlock(0x1000L);
+        for (int i = 0; i < 240; i++) {
+            long address = 0x1000L + (long) i * 4;
+            block.instructions.add(new DisasmInsn(address, 4, "nop"));
+            block.end = address + 4;
+        }
+        function.blocks.add(block);
+        function.instructionCount = block.instructions.size();
+        return function;
+    }
+
+    /** Four blocks of nop/nop/ret; CfgGraph leaders follow each ret. */
+    private static NativeAnalyzer.Function syntheticCfgFunction() {
+        NativeAnalyzer.Function function = new NativeAnalyzer.Function(
+                0x1000L, 48L, "synth_big", "synth_big", false, false);
+        for (int b = 0; b < 4; b++) {
+            long start = 0x1000L + (long) b * 12;
+            NativeAnalyzer.BasicBlock block = new NativeAnalyzer.BasicBlock(start);
+            block.instructions.add(new DisasmInsn(start, 4, "nop"));
+            block.instructions.add(new DisasmInsn(start + 4, 4, "nop"));
+            block.instructions.add(new DisasmInsn(start + 8, 4, "ret"));
+            block.end = start + 12;
+            function.blocks.add(block);
+            function.instructionCount += block.instructions.size();
+        }
+        return function;
+    }
+
+    /**
+     * Result's constructor is package-private to the disasm package, so the
+     * fixture builds it reflectively; byAddress carries the synthetic
+     * function exactly as the analyzer would publish it.
+     */
+    private static NativeAnalyzer.Result syntheticResult(NativeAnalyzer.Function function,
+                                                         int instructionCount) throws Exception {
+        Constructor<NativeAnalyzer.Result> constructor = NativeAnalyzer.Result.class
+                .getDeclaredConstructor(List.class, List.class, Map.class,
+                        int.class, int.class, boolean.class, List.class);
+        constructor.setAccessible(true);
+        return constructor.newInstance(List.of(function), List.<NativeAnalyzer.Xref>of(),
+                Map.of(function.address, function), instructionCount,
+                instructionCount * 4, false, List.<String>of());
+    }
+
+    private static TextView findTextViewByExactText(View root, String text) {
+        for (TextView candidate : all(root, TextView.class)) {
+            if (candidate.getText() != null && text.contentEquals(candidate.getText())) {
+                return candidate;
+            }
+        }
+        return null;
+    }
+
+    private static TextView findTextViewContaining(View root, String substring) {
+        for (TextView candidate : all(root, TextView.class)) {
+            if (candidate.getText() != null
+                    && candidate.getText().toString().contains(substring)) {
+                return candidate;
+            }
+        }
+        return null;
+    }
+
+    /** The disassembly/pseudocode body: the non-button view holding L_1000. */
+    private static TextView findCodeTextView(View root) {
+        for (TextView candidate : all(root, TextView.class)) {
+            if (candidate instanceof Button) continue;
+            CharSequence text = candidate.getText();
+            if (text != null && text.toString().contains("L_1000")) return candidate;
+        }
+        return null;
     }
 
     // ------------------------------------------------------------ launching

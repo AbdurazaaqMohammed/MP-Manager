@@ -15,6 +15,8 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.appcompat.app.AlertDialog;
+
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -23,6 +25,9 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.re.decompile.GhidraDecompiler;
 import io.github.abdurazaaqmohammed.feature.re.disasm.NativeAnalyzer;
 import io.github.abdurazaaqmohammed.feature.re.pseudocode.Pseudocode;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -59,11 +64,14 @@ public final class FunctionDetailDialog {
         float density = activity.getResources().getDisplayMetrics().density;
         int pad = dp(density, 18);
 
-        LinearLayout root = new LinearLayout(activity);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        Context dialogContext = builder.getContext();
+
+        LinearLayout root = new LinearLayout(dialogContext);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(pad, dp(density, 8), pad, 0);
 
-        TextView title = new TextView(activity);
+        TextView title = new TextView(dialogContext);
         title.setText(function.displayName);
         title.setTextSize(16);
         title.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
@@ -71,12 +79,13 @@ public final class FunctionDetailDialog {
         title.setTextColor(titleColor);
         root.addView(title);
 
-        TextView meta = new TextView(activity);
+        TextView meta = new TextView(dialogContext);
         meta.setText(activity.getString(R.string.native_re_function_meta,
                 function.address, function.size, function.blocks.size(),
                 function.instructionCount,
                 function.jni ? activity.getString(R.string.native_re_jni_suffix) : ""));
         meta.setTextSize(11);
+        AppFont.applyTo(meta);
         meta.setTextColor(MaterialColors.getColor(meta, android.R.attr.textColorSecondary, 0xFF9E9E9E));
         root.addView(meta);
 
@@ -85,36 +94,63 @@ public final class FunctionDetailDialog {
         final boolean canDecompile = elf != null && GhidraDecompiler.isAvailable()
                 && GhidraDecompiler.supportsFile(elf);
 
-        LinearLayout tabs = new LinearLayout(activity);
+        LinearLayout tabs = new LinearLayout(dialogContext);
         tabs.setOrientation(LinearLayout.HORIZONTAL);
         tabs.setPadding(0, dp(density, 10), 0, dp(density, 4));
-        MaterialButton disasmTab = tab(activity, activity.getString(R.string.native_re_disassembly));
-        MaterialButton pseudoTab = tab(activity, activity.getString(R.string.native_re_pseudocode));
+        MaterialButton disasmTab = tab(dialogContext, activity.getString(R.string.native_re_disassembly));
+        MaterialButton pseudoTab = tab(dialogContext, activity.getString(R.string.native_re_pseudocode));
         tabs.addView(disasmTab);
         tabs.addView(pseudoTab);
         MaterialButton decompileTab = null;
         if (canDecompile) {
-            decompileTab = tab(activity, activity.getString(R.string.native_re_decompile));
+            decompileTab = tab(dialogContext, activity.getString(R.string.native_re_decompile));
             tabs.addView(decompileTab);
         }
         root.addView(tabs);
 
-        TextView note = new TextView(activity);
+        TextView note = new TextView(dialogContext);
+        AppFont.applyTo(note);
         note.setText(R.string.native_re_pseudocode_note);
         note.setTextSize(10);
         note.setTextColor(MaterialColors.getColor(note, android.R.attr.textColorSecondary, 0xFF9E9E9E));
         note.setVisibility(View.GONE);
         root.addView(note);
 
-        ScrollView scroll = new ScrollView(activity);
-        TextView code = new TextView(activity);
+        // AppCompat replaces custom-view LayoutParams during attachment. Bound
+        // measurement instead, respecting the space left by the actions.
+        ScrollView scroll = new ScrollView(dialogContext) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                int cap55 = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
+                int maxHeight = cap55;
+                if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
+                    int available = MeasureSpec.getSize(heightMeasureSpec);
+                    View buttons = getRootView().findViewById(androidx.appcompat.R.id.buttonPanel);
+                    if (buttons != null && buttons.getVisibility() != View.GONE) {
+                        // AlertDialogLayout reserves only the footer minimum
+                        // before measuring us. Leave room for its full height,
+                        // including the shared action bar's stacked fallback.
+                        available -= Math.max(0, buttons.getMeasuredHeight() - minimumHeight(buttons));
+                    }
+                    maxHeight = Math.min(maxHeight, Math.max(0, available));
+                }
+                // Never let panel/inset accounting collapse the viewport to
+                // nothing: keep a 48dp minimum, still within the 55% cap.
+                int minViewport = Math.min(dp(getResources().getDisplayMetrics().density, 48),
+                        Math.max(1, cap55));
+                maxHeight = Math.max(maxHeight, minViewport);
+                super.onMeasure(widthMeasureSpec,
+                        MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
+            }
+        };
+        TextView code = new TextView(dialogContext);
         code.setTextSize(11);
         code.setTypeface(Typeface.MONOSPACE);
         code.setTextIsSelectable(true);
         code.setTextColor(titleColor);
         code.setHorizontallyScrolling(true);
         code.setPadding(0, dp(density, 8), 0, dp(density, 8));
-        HorizontalScrollView horizontal = new HorizontalScrollView(activity);
+        HorizontalScrollView horizontal = new HorizontalScrollView(dialogContext);
         horizontal.addView(code, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         scroll.addView(horizontal, new ViewGroup.LayoutParams(
@@ -122,18 +158,23 @@ public final class FunctionDetailDialog {
         root.addView(scroll, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        LinearLayout actions = new LinearLayout(activity);
+        LinearLayout actions = new LinearLayout(dialogContext);
         actions.setOrientation(LinearLayout.HORIZONTAL);
         actions.setGravity(Gravity.END);
         actions.setPadding(0, dp(density, 4), 0, 0);
-        if (openHex != null) actions.addView(action(activity, activity.getString(R.string.native_re_hex), openHex));
-        actions.addView(action(activity, activity.getString(R.string.native_re_cfg),
+        if (openHex != null) actions.addView(action(dialogContext, activity.getString(R.string.native_re_hex), openHex));
+        actions.addView(action(dialogContext, activity.getString(R.string.native_re_cfg),
                 () -> CfgDialog.show(activity, function)));
         if (openDisassembler != null) {
-            actions.addView(action(activity, activity.getString(R.string.native_re_disassembler), openDisassembler));
+            actions.addView(action(dialogContext, activity.getString(R.string.native_re_disassembler), openDisassembler));
         }
-        actions.addView(action(activity, activity.getString(R.string.native_re_copy), () -> copy(activity, code.getText().toString())));
-        root.addView(actions);
+        actions.addView(action(dialogContext, activity.getString(R.string.native_re_copy), () -> copy(activity, code.getText().toString())));
+        HorizontalScrollView actionsScroll = new HorizontalScrollView(dialogContext);
+        actionsScroll.setHorizontalScrollBarEnabled(false);
+        actionsScroll.addView(actions, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(actionsScroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         final String[] decompiled = {null};
         final boolean[] decompiling = {false};
@@ -141,17 +182,17 @@ public final class FunctionDetailDialog {
         Runnable selectDisasm = () -> {
             code.setText(disassembly);
             note.setVisibility(View.GONE);
-            styleTab(activity, disasmTab, true);
-            styleTab(activity, pseudoTab, false);
-            if (decompileButton != null) styleTab(activity, decompileButton, false);
+            styleTab(dialogContext, disasmTab, true);
+            styleTab(dialogContext, pseudoTab, false);
+            if (decompileButton != null) styleTab(dialogContext, decompileButton, false);
         };
         Runnable selectPseudo = () -> {
             code.setText(pseudocode);
             note.setText(R.string.native_re_pseudocode_note);
             note.setVisibility(View.VISIBLE);
-            styleTab(activity, disasmTab, false);
-            styleTab(activity, pseudoTab, true);
-            if (decompileButton != null) styleTab(activity, decompileButton, false);
+            styleTab(dialogContext, disasmTab, false);
+            styleTab(dialogContext, pseudoTab, true);
+            if (decompileButton != null) styleTab(dialogContext, decompileButton, false);
         };
         disasmTab.setOnClickListener(v -> selectDisasm.run());
         pseudoTab.setOnClickListener(v -> selectPseudo.run());
@@ -162,9 +203,9 @@ public final class FunctionDetailDialog {
                 note.setText(activity.getString(R.string.native_re_decompile_note,
                         GhidraDecompiler.GHIDRA_VERSION));
                 note.setVisibility(View.VISIBLE);
-                styleTab(activity, disasmTab, false);
-                styleTab(activity, pseudoTab, false);
-                styleTab(activity, decompileButton, true);
+                styleTab(dialogContext, disasmTab, false);
+                styleTab(dialogContext, pseudoTab, false);
+                styleTab(dialogContext, decompileButton, true);
                 if (decompiled[0] != null || decompiling[0]) return;
                 decompiling[0] = true;
                 final String label = function.displayName;
@@ -190,11 +231,10 @@ public final class FunctionDetailDialog {
         }
         selectDisasm.run();
 
-        new MaterialAlertDialogBuilder(activity)
+        AlertDialog dialog = DialogUtil.showHorizontal(builder
                 .setView(root)
-                .setPositiveButton(R.string.native_re_close, null)
-                .create()
-                .show();
+                .setPositiveButton(R.string.native_re_close, null));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
     }
 
     private static String renderDisassembly(NativeAnalyzer.Function function,
@@ -241,6 +281,8 @@ public final class FunctionDetailDialog {
                 selected ? 0xFF22C55E : 0xFF9E9E9E);
         button.setTextColor(color);
         button.setTypeface(Typeface.DEFAULT, selected ? Typeface.BOLD : Typeface.NORMAL);
+        button.setSelected(selected);
+        AppFont.applyTo(button);
     }
 
     private static MaterialButton action(Context context, String text, Runnable run) {
@@ -257,6 +299,15 @@ public final class FunctionDetailDialog {
             cm.setPrimaryClip(ClipData.newPlainText("MP Manager", text));
             Toast.makeText(context, R.string.copied, Toast.LENGTH_SHORT).show();
         }
+    }
+
+    // Match AlertDialogLayout's minimum-height lookup through a one-child panel.
+    private static int minimumHeight(View view) {
+        if (view.getMinimumHeight() > 0) return view.getMinimumHeight();
+        if (view instanceof ViewGroup group && group.getChildCount() == 1) {
+            return minimumHeight(group.getChildAt(0));
+        }
+        return 0;
     }
 
     private static int dp(float density, int value) {

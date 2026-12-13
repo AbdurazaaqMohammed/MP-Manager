@@ -10,10 +10,13 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
+
+import androidx.appcompat.app.AlertDialog;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.color.MaterialColors;
@@ -22,6 +25,9 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.re.cfg.CfgGraph;
 import io.github.abdurazaaqmohammed.feature.re.disasm.NativeAnalyzer;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 
 /**
@@ -43,11 +49,15 @@ public final class CfgDialog {
         if (activity == null) return;
         float density = activity.getResources().getDisplayMetrics().density;
         int pad = dp(density, 16);
-        LinearLayout root = new LinearLayout(activity);
+
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        Context dialogContext = builder.getContext();
+
+        LinearLayout root = new LinearLayout(dialogContext);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(pad, dp(density, 6), pad, 0);
 
-        TextView heading = new TextView(activity);
+        TextView heading = new TextView(dialogContext);
         heading.setText(title == null ? "Control flow graph" : title);
         heading.setTextSize(15);
         heading.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
@@ -55,25 +65,52 @@ public final class CfgDialog {
                 0xFFFFFFFF));
         root.addView(heading);
 
-        TextView summary = new TextView(activity);
+        TextView summary = new TextView(dialogContext);
         summary.setTextSize(10);
+        AppFont.applyTo(summary);
         summary.setTextColor(MaterialColors.getColor(summary, android.R.attr.textColorSecondary,
                 0xFF9E9E9E));
         summary.setText(graph == null ? "No graph" : graph.summary()
                 + (graph.truncated ? " · capped at " + CfgGraph.MAX_BLOCKS + " blocks" : ""));
         root.addView(summary);
 
-        FrameLayout frame = new FrameLayout(activity);
-        CfgView view = new CfgView(activity);
+        // AppCompat replaces custom-view LayoutParams during attachment. Bound
+        // measurement instead, respecting the space left by the actions.
+        FrameLayout frame = new FrameLayout(dialogContext) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                int cap55 = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
+                int maxHeight = cap55;
+                if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
+                    int available = MeasureSpec.getSize(heightMeasureSpec);
+                    View buttons = getRootView().findViewById(androidx.appcompat.R.id.buttonPanel);
+                    if (buttons != null && buttons.getVisibility() != View.GONE) {
+                        // AlertDialogLayout reserves only the footer minimum
+                        // before measuring us. Leave room for its full height,
+                        // including the shared action bar's stacked fallback.
+                        available -= Math.max(0, buttons.getMeasuredHeight() - minimumHeight(buttons));
+                    }
+                    maxHeight = Math.min(maxHeight, Math.max(0, available));
+                }
+                // Never let panel/inset accounting collapse the viewport to
+                // nothing: keep a 48dp minimum, still within the 55% cap.
+                int minViewport = Math.min(dp(getResources().getDisplayMetrics().density, 48),
+                        Math.max(1, cap55));
+                maxHeight = Math.max(maxHeight, minViewport);
+                super.onMeasure(widthMeasureSpec,
+                        MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
+            }
+        };
+        CfgView view = new CfgView(dialogContext);
         view.setGraph(graph);
         frame.addView(view, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         root.addView(frame, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        ScrollView detailScroll = new ScrollView(activity);
+        ScrollView detailScroll = new ScrollView(dialogContext);
         detailScroll.setVisibility(View.GONE);
-        TextView detail = new TextView(activity);
+        TextView detail = new TextView(dialogContext);
         detail.setTextSize(10);
         detail.setTypeface(Typeface.MONOSPACE);
         detail.setTextIsSelectable(true);
@@ -90,27 +127,29 @@ public final class CfgDialog {
             summary.setText(graph == null ? "" : graph.summary() + " · " + node.label());
         });
 
-        LinearLayout actions = new LinearLayout(activity);
+        LinearLayout actions = new LinearLayout(dialogContext);
         actions.setOrientation(LinearLayout.HORIZONTAL);
         actions.setGravity(Gravity.END);
         actions.setPadding(0, dp(density, 2), 0, 0);
-        MaterialButton fit = action(activity, activity.getString(R.string.native_re_cfg_fit),
+        MaterialButton fit = action(dialogContext, activity.getString(R.string.native_re_cfg_fit),
                 view::fit);
-        MaterialButton dot = action(activity, activity.getString(R.string.native_re_cfg_dot), () -> {
+        MaterialButton dot = action(dialogContext, activity.getString(R.string.native_re_cfg_dot), () -> {
             if (graph == null) return;
             copy(activity, graph.toDot(title));
         });
-        MaterialButton close = action(activity, activity.getString(R.string.native_re_close), null);
         actions.addView(fit);
         actions.addView(dot);
-        actions.addView(close);
-        root.addView(actions);
+        HorizontalScrollView actionsScroll = new HorizontalScrollView(dialogContext);
+        actionsScroll.setHorizontalScrollBarEnabled(false);
+        actionsScroll.addView(actions, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(actionsScroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
+        AlertDialog dialog = DialogUtil.showHorizontal(builder
                 .setView(root)
-                .create();
-        close.setOnClickListener(v -> dialog.dismiss());
-        dialog.show();
+                .setPositiveButton(R.string.native_re_close, null));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
     }
 
     private static MaterialButton action(Context context, String text, Runnable run) {
@@ -127,6 +166,15 @@ public final class CfgDialog {
             cm.setPrimaryClip(ClipData.newPlainText("MP Manager", text));
             Toast.makeText(context, R.string.copied, Toast.LENGTH_SHORT).show();
         }
+    }
+
+    // Match AlertDialogLayout's minimum-height lookup through a one-child panel.
+    private static int minimumHeight(View view) {
+        if (view.getMinimumHeight() > 0) return view.getMinimumHeight();
+        if (view instanceof ViewGroup group && group.getChildCount() == 1) {
+            return minimumHeight(group.getChildAt(0));
+        }
+        return 0;
     }
 
     private static int dp(float density, int value) {
