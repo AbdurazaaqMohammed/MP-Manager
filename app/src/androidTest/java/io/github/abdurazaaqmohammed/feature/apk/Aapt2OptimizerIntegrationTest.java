@@ -183,7 +183,7 @@ public class Aapt2OptimizerIntegrationTest {
         Security.addProvider(new JavaKeyStoreProvider());
         File input = fixture(app);
         File output = optimize(app, input, new Aapt2Optimizer.Options("", "", "", "", ""));
-        SignWrapper signer = new SignWrapper(FileUtils.getDebugKeystore(app), "android", true, true, false, false);
+        io.github.abdurazaaqmohammed.re.apk.SignWrapper signer = new io.github.abdurazaaqmohammed.re.apk.SignWrapper(FileUtils.getDebugKeystore(app), "android", true, true, false, false);
         Aapt2Optimizer.signOutput(app, output, signer);
         ApkVerifier.Result verification = new ApkVerifier.Builder(output).build().verify();
         assertTrue(verification.getErrors().toString(), verification.isVerified());
@@ -198,7 +198,7 @@ public class Aapt2OptimizerIntegrationTest {
         File existing = new File(input.getParentFile(), "fixture_aapt2.idsig");
         byte[] sentinel = new byte[]{4, 5, 6};
         Files.write(existing.toPath(), sentinel);
-        SignWrapper signer = new SignWrapper(FileUtils.getDebugKeystore(app), "android", true, true, false, true);
+        io.github.abdurazaaqmohammed.re.apk.SignWrapper signer = new io.github.abdurazaaqmohammed.re.apk.SignWrapper(FileUtils.getDebugKeystore(app), "android", true, true, false, true);
         try {
             Aapt2Optimizer.signOutput(app, output, signer);
             fail("Expected existing sidecar to be protected");

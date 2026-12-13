@@ -37,6 +37,8 @@ import java.util.List;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.re.apk.ApkDeepOptimizer;
+import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
 import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;

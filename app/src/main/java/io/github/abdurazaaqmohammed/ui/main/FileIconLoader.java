@@ -1,10 +1,30 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
-import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
-import io.github.abdurazaaqmohammed.feature.apk.ApkIconHelper;
-import io.github.abdurazaaqmohammed.ui.viewer.SvgRenderer;
-import io.github.abdurazaaqmohammed.util.misc.StickerUtil;
+import io.github.abdurazaaqmohammed.data.prefs.DirSizeCache;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
+import io.github.abdurazaaqmohammed.feature.apk.ApkIconHelper;
+import io.github.abdurazaaqmohammed.feature.rive.RiveRuntimeLibs;
+import io.github.abdurazaaqmohammed.feature.rive.RiveThumbnailCache;
+import io.github.abdurazaaqmohammed.feature.rive.RiveThumbnailRenderer;
+import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
+import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
+import io.github.abdurazaaqmohammed.privilege.internal.RootFile;
+import io.github.abdurazaaqmohammed.privilege.internal.ShizukuFile;
+import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
+import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.ui.viewer.ApkDrawableRenderer;
+import io.github.abdurazaaqmohammed.ui.viewer.SvgRenderer;
+import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
+import io.github.abdurazaaqmohammed.util.io.FileTreeStats;
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import io.github.abdurazaaqmohammed.util.io.SafFs;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.util.misc.StickerUtil;
+import io.github.abdurazaaqmohammed.util.text.FilePermissions;
+import io.github.abdurazaaqmohammed.util.text.FileSize;
+import io.github.abdurazaaqmohammed.util.text.PackageGuards;
+import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 
 
 import android.content.Context;
@@ -14,8 +34,6 @@ import android.graphics.Bitmap;
 import java.io.ByteArrayOutputStream;
 import java.io.FileInputStream;
 import java.io.InputStream;
-import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
-import io.github.abdurazaaqmohammed.util.io.SafFs;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -51,7 +69,6 @@ import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
-import io.github.abdurazaaqmohammed.util.io.FileTreeStats;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -60,24 +77,7 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import io.github.abdurazaaqmohammed.feature.rive.RiveRuntimeLibs;
-import io.github.abdurazaaqmohammed.feature.rive.RiveThumbnailCache;
-import io.github.abdurazaaqmohammed.feature.rive.RiveThumbnailRenderer;
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
-import io.github.abdurazaaqmohammed.privilege.internal.ShizukuFile;
-import io.github.abdurazaaqmohammed.data.prefs.DirSizeCache;
-import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
-import io.github.abdurazaaqmohammed.ui.viewer.ApkDrawableRenderer;
-import io.github.abdurazaaqmohammed.privilege.internal.RootFile;
-import io.github.abdurazaaqmohammed.util.text.FilePermissions;
-import io.github.abdurazaaqmohammed.util.text.FileSize;
-import io.github.abdurazaaqmohammed.util.io.FileUtils;
-import io.github.abdurazaaqmohammed.util.text.PackageGuards;
-import io.github.abdurazaaqmohammed.util.text.ShellQuote;
-import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 import io.github.ratul.topactivity.App;
-import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
-import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 public class FileIconLoader {
 

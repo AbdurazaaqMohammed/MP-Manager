@@ -1,6 +1,18 @@
 package io.github.abdurazaaqmohammed.feature.system;
 
+import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
+import io.github.abdurazaaqmohammed.re.apk.frida.FridaConfig;
+import io.github.abdurazaaqmohammed.re.apk.frida.FridaGadgetPatcher;
+import io.github.abdurazaaqmohammed.re.apk.frida.FridaModuleDialog;
+import io.github.abdurazaaqmohammed.ui.UiFields;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
+import io.github.abdurazaaqmohammed.util.misc.PackageMetaCache;
+import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
@@ -44,19 +56,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.ui.UiFields;
-import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
-import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
-import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
-import io.github.abdurazaaqmohammed.feature.apk.frida.FridaConfig;
-import io.github.abdurazaaqmohammed.feature.apk.frida.FridaGadgetPatcher;
-import io.github.abdurazaaqmohammed.feature.apk.frida.FridaModuleDialog;
-import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
-import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 import io.github.codehasan.colorpicker.extensions.Extensions;
-import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
-import io.github.abdurazaaqmohammed.util.misc.PackageMetaCache;
 
 /**
  * Frida console for rooted devices (frida-hook-engine Path C): injects the

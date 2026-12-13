@@ -1,13 +1,17 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
-import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
-import io.github.abdurazaaqmohammed.util.misc.RunUtil;
-import io.github.abdurazaaqmohammed.feature.apk.SignWrapper;
-
-import io.github.abdurazaaqmohammed.util.io.FileUtils;
-import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.feature.apk.APKExtractorActivity;
+import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
 import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
+import io.github.abdurazaaqmohammed.util.misc.RunUtil;
+
 
 import io.github.codehasan.colorpicker.extensions.Extensions;
 
@@ -65,10 +69,6 @@ import java.util.Locale;
 import java.util.UUID;
 import java.util.zip.Deflater;
 
-import io.github.abdurazaaqmohammed.feature.apk.APKExtractorActivity;
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
-import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 public class MergeUtil {
     public static final String APK_COMPRESS_LEVEL_KEY = "apk_compress_level";
 
@@ -199,7 +199,7 @@ public class MergeUtil {
                 return;
             }
             String baseName = findBaseSplit(splits);
-            ApkProtectionDetector.Result prot = ApkProtectionDetector.detect(file);
+            io.github.abdurazaaqmohammed.re.apk.ApkProtectionDetector.Result prot = io.github.abdurazaaqmohammed.re.apk.ApkProtectionDetector.detect(file);
             context.handler.post(() -> {
                 if (prot.isProtected) {
                     new MaterialAlertDialogBuilder(context)
@@ -459,7 +459,7 @@ public class MergeUtil {
                             bundle.loadApkDirectory(dir, false);
                         }
                     }
-                    ApkProtectionDetector.Result prot = ApkProtectionDetector.detect(bundle);
+                    io.github.abdurazaaqmohammed.re.apk.ApkProtectionDetector.Result prot = io.github.abdurazaaqmohammed.re.apk.ApkProtectionDetector.detect(bundle);
                     if (prot.isProtected) {
                         logger.logMessage("⚠️ Protected APK: " + prot.getSummary());
                     }

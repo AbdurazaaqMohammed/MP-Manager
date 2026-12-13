@@ -1,19 +1,45 @@
 package io.github.abdurazaaqmohammed.feature.files;
 
 
-import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
-import io.github.abdurazaaqmohammed.ui.common.util.DeadManWarningDialog;
-import io.github.abdurazaaqmohammed.feature.system.DeadManProtectedRulesDialog;
-import io.github.abdurazaaqmohammed.privilege.api.DeadManProtectionManager;
-import io.github.abdurazaaqmohammed.feature.apk.InstallerConfig;
-import io.github.abdurazaaqmohammed.util.misc.SettingsAutoBackupManager;
-import io.github.abdurazaaqmohammed.util.misc.SettingsBackupHelper;
-import io.github.abdurazaaqmohammed.ui.main.SignatureKeyDialog;
-import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.BottomBarItems;
 import io.github.abdurazaaqmohammed.data.prefs.BottomBarOverflowMode;
+import io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs;
+import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.data.prefs.WorkingModePrefs;
+import io.github.abdurazaaqmohammed.feature.apk.InstallerConfig;
 import io.github.abdurazaaqmohammed.feature.files.BottomBarButtonCatalog.BarScope;
+import io.github.abdurazaaqmohammed.feature.system.DeadManProtectedRulesDialog;
+import io.github.abdurazaaqmohammed.plugins.ext.ExtensionRegistry;
+import io.github.abdurazaaqmohammed.plugins.ext.SettingAction;
+import io.github.abdurazaaqmohammed.plugins.ext.SettingToggle;
+import io.github.abdurazaaqmohammed.plugins.ipc.ExternalActions;
+import io.github.abdurazaaqmohammed.plugins.ipc.PluginContracts;
+import io.github.abdurazaaqmohammed.plugins.ipc.PluginTrust;
+import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;
+import io.github.abdurazaaqmohammed.privilege.api.DeadManProtectionManager;
+import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
+import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
+import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DeadManWarningDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
+import io.github.abdurazaaqmohammed.ui.common.util.ThemeDialogs;
+import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
+import io.github.abdurazaaqmohammed.ui.main.FileMenuCustomizer;
+import io.github.abdurazaaqmohammed.ui.main.FileMenuOrder;
+import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.ui.main.PaneHighlightView;
+import io.github.abdurazaaqmohammed.ui.main.SignatureKeyDialog;
+import io.github.abdurazaaqmohammed.ui.main.UIHelper;
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import io.github.abdurazaaqmohammed.util.io.RecycleBin;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.util.misc.SettingsAutoBackupManager;
+import io.github.abdurazaaqmohammed.util.misc.SettingsBackupHelper;
 import io.github.abdurazaaqmohammed.util.misc.UpdateUtil;
+import io.github.abdurazaaqmohammed.util.text.FileSize;
+import io.github.abdurazaaqmohammed.util.text.PackageGuards;
 
 
 import android.app.Activity;
@@ -58,31 +84,6 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.textfield.TextInputEditText;
 
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
-import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.ui.main.FileMenuCustomizer;
-import io.github.abdurazaaqmohammed.ui.main.FileMenuOrder;
-import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;
-import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
-import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
-import io.github.abdurazaaqmohammed.ui.common.util.ThemeDialogs;
-import io.github.abdurazaaqmohammed.plugins.ext.ExtensionRegistry;
-import io.github.abdurazaaqmohammed.plugins.ext.SettingAction;
-import io.github.abdurazaaqmohammed.plugins.ext.SettingToggle;
-import io.github.abdurazaaqmohammed.util.text.FileSize;
-import io.github.abdurazaaqmohammed.plugins.ipc.ExternalActions;
-import io.github.abdurazaaqmohammed.plugins.ipc.PluginContracts;
-import io.github.abdurazaaqmohammed.plugins.ipc.PluginTrust;
-import io.github.abdurazaaqmohammed.ui.main.PaneHighlightView;
-import io.github.abdurazaaqmohammed.ui.main.UIHelper;
-import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
-import io.github.abdurazaaqmohammed.util.io.FileUtils;
-import io.github.abdurazaaqmohammed.util.io.RecycleBin;
-import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
-import io.github.abdurazaaqmohammed.util.text.PackageGuards;
-import io.github.abdurazaaqmohammed.data.prefs.WorkingModePrefs;
-import io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 
 import java.io.File;
@@ -102,7 +103,6 @@ import java.util.function.Consumer;
 import net.lingala.zip4j.model.enums.CompressionLevel;
 
 import rikka.shizuku.Shizuku;
-import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 public class SettingsController {
 

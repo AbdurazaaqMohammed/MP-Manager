@@ -1,6 +1,10 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
+import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.apk.ApkIconHelper;
+import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;
+import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
 
 import android.content.Context;
 import android.graphics.Bitmap;
@@ -15,10 +19,6 @@ import android.util.LruCache;
 import androidx.core.content.res.ResourcesCompat;
 import androidx.core.graphics.drawable.DrawableCompat;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;
-import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
-import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import org.apache.commons.io.FilenameUtils;
 import java.io.File;
 import java.util.List;

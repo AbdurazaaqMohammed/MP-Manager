@@ -1,6 +1,11 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
+import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.feature.apk.APKExtractorActivity;
+import io.github.abdurazaaqmohammed.feature.apk.AppInfo;
 import io.github.abdurazaaqmohammed.feature.apk.ExtractedApksIndex;
+import io.github.abdurazaaqmohammed.util.hash.HashUtil;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 import static android.view.View.GONE;
 
@@ -28,7 +33,6 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
-import io.github.abdurazaaqmohammed.util.hash.HashUtil;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.view.Gravity;
@@ -41,10 +45,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 
-import io.github.abdurazaaqmohammed.feature.apk.APKExtractorActivity;
-import io.github.abdurazaaqmohammed.feature.apk.AppInfo;
-import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 public class AppRecyclerViewAdapter extends RecyclerView.Adapter<AppRecyclerViewAdapter.ViewHolder> implements Filterable {
 

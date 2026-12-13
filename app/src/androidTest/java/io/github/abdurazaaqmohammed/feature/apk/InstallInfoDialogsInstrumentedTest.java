@@ -162,14 +162,14 @@ public class InstallInfoDialogsInstrumentedTest {
 
     @Test public void highRiskScanCardAndModeMatrix() throws Exception {
         launch();
-        SecurityScanReport high = SecurityScanReport.build(
-                ApkSignatureInfo.STATUS_NOT_SIGNED, ApkInstallAnalysis.SIGNER_UNKNOWN,
+        io.github.abdurazaaqmohammed.re.apk.SecurityScanReport high = io.github.abdurazaaqmohammed.re.apk.SecurityScanReport.build(
+                io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo.STATUS_NOT_SIGNED, ApkInstallAnalysis.SIGNER_UNKNOWN,
                 Collections.emptyList(), 0, 0, false, false);
-        assertEquals("Unsigned scan is HIGH", SecurityScanReport.Level.HIGH, high.level);
-        SecurityScanReport medium = SecurityScanReport.build(
-                ApkSignatureInfo.STATUS_VERIFIED, ApkInstallAnalysis.SIGNER_SAME,
+        assertEquals("Unsigned scan is HIGH", io.github.abdurazaaqmohammed.re.apk.SecurityScanReport.Level.HIGH, high.level);
+        io.github.abdurazaaqmohammed.re.apk.SecurityScanReport medium = io.github.abdurazaaqmohammed.re.apk.SecurityScanReport.build(
+                io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo.STATUS_VERIFIED, ApkInstallAnalysis.SIGNER_SAME,
                 Collections.singletonList("packer"), 0, 0, false, false);
-        assertEquals("Packer-only scan is MEDIUM", SecurityScanReport.Level.MEDIUM, medium.level);
+        assertEquals("Packer-only scan is MEDIUM", io.github.abdurazaaqmohammed.re.apk.SecurityScanReport.Level.MEDIUM, medium.level);
 
         ApkInstallAnalysis highAnalysis = makeAnalysis(true,
                 ApkInstallAnalysis.VERSION_NEWER, ApkInstallAnalysis.SIGNER_SAME, false, high);
@@ -214,8 +214,8 @@ public class InstallInfoDialogsInstrumentedTest {
 
         // Dedupe: with the different-signer warning card present, the scan
         // card must not repeat the different-signer line.
-        SecurityScanReport differentHigh = SecurityScanReport.build(
-                ApkSignatureInfo.STATUS_NOT_SIGNED, ApkInstallAnalysis.SIGNER_DIFFERENT,
+        io.github.abdurazaaqmohammed.re.apk.SecurityScanReport differentHigh = io.github.abdurazaaqmohammed.re.apk.SecurityScanReport.build(
+                io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo.STATUS_NOT_SIGNED, ApkInstallAnalysis.SIGNER_DIFFERENT,
                 Collections.emptyList(), 0, 0, false, false);
         ApkInstallAnalysis differentAnalysis = makeAnalysis(true,
                 ApkInstallAnalysis.VERSION_NEWER, ApkInstallAnalysis.SIGNER_DIFFERENT,
@@ -401,21 +401,21 @@ public class InstallInfoDialogsInstrumentedTest {
 
     private ApkInstallAnalysis makeAnalysis(boolean installed, int versionRelation,
                                             int signerRelation, boolean sameBytes,
-                                            SecurityScanReport securityScan) throws Exception {
+                                            io.github.abdurazaaqmohammed.re.apk.SecurityScanReport securityScan) throws Exception {
         Constructor<ApkInstallAnalysis> constructor = ApkInstallAnalysis.class.getDeclaredConstructor(
                 boolean.class, String.class, String.class, long.class,
                 String.class, long.class, int.class,
                 int.class, boolean.class, String.class, String.class,
                 String.class, String.class,
                 String.class, String.class,
-                int.class, SecurityScanReport.class);
+                int.class, io.github.abdurazaaqmohammed.re.apk.SecurityScanReport.class);
         constructor.setAccessible(true);
         return constructor.newInstance(installed, "com.example.app", "2.0", 200L,
                 "1.0", 100L, versionRelation,
                 signerRelation, sameBytes, "candidate-checksum", "installed-checksum",
                 "CN=Candidate", "CN=Installed",
                 "candidate-cert-sha256", "installed-cert-sha256",
-                ApkSignatureInfo.STATUS_VERIFIED, securityScan);
+                io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo.STATUS_VERIFIED, securityScan);
     }
 
     // ---------- harness ----------

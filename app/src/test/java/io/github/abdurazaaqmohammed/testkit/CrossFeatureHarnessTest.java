@@ -15,8 +15,8 @@ import java.util.zip.ZipInputStream;
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 
-import io.github.abdurazaaqmohammed.feature.diff.FileHexSource;
-import io.github.abdurazaaqmohammed.feature.diff.HexDiffEngine;
+import io.github.abdurazaaqmohammed.re.diff.FileHexSource;
+import io.github.abdurazaaqmohammed.re.diff.HexDiffEngine;
 import io.github.abdurazaaqmohammed.util.io.ChannelPagedSource;
 import io.github.abdurazaaqmohammed.util.io.PagedLineReader;
 import io.github.abdurazaaqmohammed.util.security.AesGcmSecretCodec;

@@ -56,6 +56,27 @@ scope by operator decision or architecture.
     a second implementation of the same behavior is a defect even when it works.
     When nothing fits, build the new piece as a reusable shared component rather
     than a one-off, so the next feature reuses it.
+12. **UI freeze during domain restructuring.** While the maintainer is actively
+    closing the UI plan's waves, domain moves (the `re/` boundary work) relocate
+    screens verbatim: no shared-component re-splicing, no layout edits, no dialog
+    restyling in move changes. Moved surfaces keep their open wave gates exactly
+    as they were; rebuilding them against `MpFields` / `UiButtons` / `BaseDialog`
+    happens in later slices coordinated with the owning wave's closure, one
+    surface at a time. Move changes may touch imports, package paths, manifest
+    entries and facade call-sites — never rendering or interaction code.
+13. **Domain gate is load-bearing.** `re/` is a vertical-slice domain: its
+    engines and screens live together, and code outside it may only import
+    `re.api.*` (the composition root `App.java` binds the impl). The JVM gate
+    (`ArchRulesTest`) enforces this; its allow-lists are a ratchet — they
+    shrink, never grow: new violations fail CI, and every entry names the
+    batch that resolves it and dies in that batch's commits. Moving files
+    into `re/` (or any future domain) is a pure move in the rule-12 sense:
+    package declarations, imports, manifest entries, facade call-sites and
+    minimal visibility widenings only — update import lines rather than
+    FQN-ifying call-sites, keep body text as it read before, and let
+    refactors land as their own commits. Extending the domain, spinning up a
+    second one, and the anti-patterns are documented in
+    `docs/DOMAIN_BOUNDARIES_PLAN.md` (§ "Extending the domain").
 
 ---
 

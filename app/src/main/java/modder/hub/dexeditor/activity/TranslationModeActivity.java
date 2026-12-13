@@ -65,19 +65,21 @@ import java.util.regex.PatternSyntaxException;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
-import io.github.abdurazaaqmohammed.feature.apk.ArscData;
-import io.github.abdurazaaqmohammed.feature.translation.ArscTranslationActivity;
-import io.github.abdurazaaqmohammed.feature.translation.ArscTranslationEngine;
-import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
-import io.github.abdurazaaqmohammed.feature.translation.DictionaryUiHelper;
-import io.github.abdurazaaqmohammed.feature.translation.JsonTranslationEngine;
-import io.github.abdurazaaqmohammed.feature.translation.TranslationBottomBarShortcuts;
-import io.github.abdurazaaqmohammed.feature.translation.TranslationNoiseFilter;
-import io.github.abdurazaaqmohammed.feature.translation.TranslationPlaceholderChecker;
+import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryDropdown;
+import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
+import io.github.abdurazaaqmohammed.re.apk.ArscData;
+import io.github.abdurazaaqmohammed.re.translation.ArscTranslationActivity;
+import io.github.abdurazaaqmohammed.re.translation.ArscTranslationEngine;
+import io.github.abdurazaaqmohammed.re.translation.DictionaryUiHelper;
+import io.github.abdurazaaqmohammed.re.translation.JsonTranslationEngine;
+import io.github.abdurazaaqmohammed.re.translation.TranslationBottomBarShortcuts;
+import io.github.abdurazaaqmohammed.re.translation.TranslationNoiseFilter;
+import io.github.abdurazaaqmohammed.re.translation.TranslationPlaceholderChecker;
 import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
@@ -86,8 +88,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.editor.DexEditorSession;
 import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
-import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryDropdown;
-import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 import modder.hub.dexeditor.adapter.StringAdapter;
 import modder.hub.dexeditor.smali.SharedSmaliUtils;
@@ -96,7 +97,6 @@ import modder.hub.dexeditor.utils.ClassTree;
 import modder.hub.dexeditor.utils.SavedDictionaryHelper;
 import modder.hub.dexeditor.utils.SmaliSearchText;
 import modder.hub.dexeditor.views.FastScrollerRecyclerView;
-import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
  * Standalone MT-Manager-style DEX and JSON translation mode: a two-column

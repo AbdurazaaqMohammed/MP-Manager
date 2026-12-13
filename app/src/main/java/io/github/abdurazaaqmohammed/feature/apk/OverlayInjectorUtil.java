@@ -1,11 +1,12 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
+import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.re.apk.FastDexPatch;
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import io.github.abdurazaaqmohammed.util.misc.AppLogs;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 
-import io.github.abdurazaaqmohammed.util.misc.AppLogs;
-import io.github.abdurazaaqmohammed.feature.apk.FastDexPatch;
 
-import io.github.abdurazaaqmohammed.util.io.FileUtils;
 
 import android.content.Context;
 import android.util.Base64;
@@ -43,7 +44,6 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
 
 public class OverlayInjectorUtil {
 

@@ -1,6 +1,11 @@
 package io.github.abdurazaaqmohammed.ui.editor;
 
 import io.github.abdurazaaqmohammed.feature.apk.ApkIconHelper;
+import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
+import io.github.abdurazaaqmohammed.ui.main.FileIconSpec;
+import io.github.abdurazaaqmohammed.ui.viewer.SvgRenderer;
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import io.github.abdurazaaqmohammed.util.text.FileSize;
 
 import android.content.Context;
 import android.content.res.Resources;
@@ -29,11 +34,6 @@ import java.util.concurrent.Executors;
 
 import org.apache.commons.io.FilenameUtils;
 
-import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
-import io.github.abdurazaaqmohammed.ui.main.FileIconSpec;
-import io.github.abdurazaaqmohammed.ui.viewer.SvgRenderer;
-import io.github.abdurazaaqmohammed.util.text.FileSize;
-import io.github.abdurazaaqmohammed.util.io.FileUtils;
 
 public class PickerIconLoader {
 

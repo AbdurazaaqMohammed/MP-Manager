@@ -11,8 +11,8 @@ import android.util.Log;
 
 import io.github.abdurazaaqmohammed.MPManager.BuildConfig;
 import io.github.abdurazaaqmohammed.feature.apk.flutter.FlutterDetector;
-import io.github.abdurazaaqmohammed.utils.CertUtil;
 import io.github.abdurazaaqmohammed.util.archive.ZipCompat;
+import io.github.abdurazaaqmohammed.utils.CertUtil;
 
 import java.io.File;
 import java.io.IOException;
@@ -224,7 +224,7 @@ public final class ApkInfoLoader {
         submit(() -> {
             long t0 = SystemClock.elapsedRealtime();
             try {
-                ApkSignatureInfo sigInfo = ApkSignatureInfo.analyze(apk);
+                io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo sigInfo = io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo.analyze(apk);
                 if (live()) {
                     String label = sigInfo == null ? "Unknown" : sigInfo.getStatusLabel();
                     String fp = "";
@@ -250,7 +250,7 @@ public final class ApkInfoLoader {
         submit(() -> {
             long t0 = SystemClock.elapsedRealtime();
             try {
-                ApkProtectionDetector.Result result = ApkProtectionDetector.detect(apk);
+                io.github.abdurazaaqmohammed.re.apk.ApkProtectionDetector.Result result = io.github.abdurazaaqmohammed.re.apk.ApkProtectionDetector.detect(apk);
                 if (live()) {
                     boolean p = result.isProtected;
                     String summary = p ? result.getSummary() : null;

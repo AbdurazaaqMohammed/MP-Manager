@@ -75,6 +75,10 @@ public class App extends Application {
         instance = this;
         io.github.abdurazaaqmohammed.util.misc.SettingsAutoBackupManager.init(this);
         ServiceLocator.init(this);
+        // Reverse-engineering domain: bind the in-module gateway before any
+        // activity can route a file open into the domain.
+        io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.bind(
+                new io.github.abdurazaaqmohammed.re.impl.DefaultReGateway());
         // APK tools can be opened directly without starting MainActivity first.
         io.github.abdurazaaqmohammed.data.prefs.UiPrefs.frameworkDir(this);
         io.github.abdurazaaqmohammed.feature.webpreview.detector.WebProjectDetector.initAsync(this);

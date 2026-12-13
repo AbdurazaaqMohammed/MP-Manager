@@ -43,7 +43,6 @@ import java.util.zip.ZipFile;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.DexWorkspaceStore;
 import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
-import io.github.abdurazaaqmohammed.feature.dex.DexTools;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -140,7 +139,8 @@ public final class ApkEditorSwitcher {
         ArrayList<String> dexList = intent.getStringArrayListExtra("SelectedDexFiles");
         String firstDex = (dexList != null && !dexList.isEmpty()) ? dexList.get(0) : null;
         if (!TextUtils.isEmpty(firstDex)) {
-            File stagedArchive = DexTools.archiveForStagedFile(firstDex);
+            File stagedArchive = io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway()
+                    .archiveForStagedFile(firstDex);
             if (stagedArchive != null) {
                 return "apk:" + canonicalPath(stagedArchive);
             }
@@ -191,7 +191,8 @@ public final class ApkEditorSwitcher {
                 dexIntent.getStringExtra("zipFilePath"),
                 dexIntent.getStringExtra("apkPath"));
         if (archive == null && !TextUtils.isEmpty(firstDexPath)) {
-            archive = DexTools.archiveForStagedFile(firstDexPath);
+            archive = io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway()
+                    .archiveForStagedFile(firstDexPath);
         }
         if (archive != null && archive.isFile() && archive.canRead()) {
             try (ZipFile zf = new ZipFile(archive)) {
@@ -306,7 +307,7 @@ public final class ApkEditorSwitcher {
         if (!SWITCH_IN_FLIGHT.compareAndSet(false, true)) return;
 
         MinimizedEditors.CompanionRestore restore = MinimizedEditors.takeCompanionRestore(
-                ArscEditorPlusActivity.class, target.scopeKey);
+                io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity.class, target.scopeKey);
         if (restore != null) {
             try {
                 performCompanionLaunch(dexActivity, restore.intent, target.scopeKey, restore, null);
@@ -318,9 +319,9 @@ public final class ApkEditorSwitcher {
 
         if (target.directSiblingFile != null) {
             try {
-                Intent arscIntent = new Intent(dexActivity, ArscEditorPlusActivity.class)
+                Intent arscIntent = new Intent(dexActivity, io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity.class)
                         .putExtra("path", target.directSiblingFile.getAbsolutePath())
-                        .putExtra("arscMode", ArscEditorPlusActivity.MODE_PLUS)
+                        .putExtra("arscMode", io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity.MODE_PLUS)
                         .putExtra(MinimizedEditors.EXTRA_SWITCH_SCOPE_KEY, target.scopeKey);
                 performCompanionLaunch(dexActivity, arscIntent, target.scopeKey, null, null);
             } finally {
@@ -352,11 +353,11 @@ public final class ApkEditorSwitcher {
                         if (dexActivity.isFinishing() || dexActivity.isDestroyed()) {
                             return;
                         }
-                        Intent arscIntent = new Intent(dexActivity, ArscEditorPlusActivity.class)
+                        Intent arscIntent = new Intent(dexActivity, io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity.class)
                                 .putExtra("path", outFile.getAbsolutePath())
                                 .putExtra("apkPath", target.archiveFile.getAbsolutePath())
                                 .putExtra("zipEntryPath", "resources.arsc")
-                                .putExtra("arscMode", ArscEditorPlusActivity.MODE_PLUS)
+                                .putExtra("arscMode", io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity.MODE_PLUS)
                                 .putExtra(MinimizedEditors.EXTRA_SWITCH_SCOPE_KEY, target.scopeKey);
                         performCompanionLaunch(dexActivity, arscIntent, target.scopeKey, null, null);
                     } finally {
@@ -467,14 +468,14 @@ public final class ApkEditorSwitcher {
             ArrayList<String> leasedPaths = new ArrayList<>();
             boolean posted = false;
             try {
-                DexTools.DexPreExtract pre = DexTools.preExtractAllDex(
-                        arscActivity, target.archiveFile, false);
-                pre.done.await();
-                if (pre.error != null) {
-                    throw new IOException(pre.error);
+                io.github.abdurazaaqmohammed.re.api.ReGateway.DexPreExtractHandle pre = io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway()
+                        .preExtractAllDex(arscActivity, target.archiveFile, false);
+                pre.await();
+                if (pre.error() != null) {
+                    throw new IOException(pre.error());
                 }
                 for (String entryName : selectedEntries) {
-                    File f = new File(pre.outputDir, entryName);
+                    File f = new File(pre.outputDir(), entryName);
                     if (!f.isFile()) {
                         extractEntry(target.archiveFile, entryName, f);
                     }

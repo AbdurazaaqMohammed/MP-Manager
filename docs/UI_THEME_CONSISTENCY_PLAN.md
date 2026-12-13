@@ -80,14 +80,24 @@ Explicit deferrals and boundaries:
 
 ### Module split interaction
 
-[`MODULE_SPLIT_PLAN.md`](MODULE_SPLIT_PLAN.md) moves code into standalone
-modules and plugin packs. Moving code is not migration: UI that relocates into
-a module or pack does not inherit acceptance. Rebuild such screens with the
-shared components (`MpFields`, `UiButtons`, `BaseDialog`, scaffolds,
-`ThemeRegistry`), re-enter the owning wave's adoption gate, and record the
-slice as usual. The same-change adoption rule applies to pack UI from the
-change that extracts it. Cross-module UI infrastructure that stays in core
-(e.g. `ProgressManager`'s hosted dialogs) keeps its existing gates.
+[`MODULE_SPLIT_PLAN.md`](MODULE_SPLIT_PLAN.md) and
+[`DOMAIN_BOUNDARIES_PLAN.md`](DOMAIN_BOUNDARIES_PLAN.md) move code into
+domain packages, standalone modules and plugin packs. Moving code is not
+migration: UI that relocates does not inherit acceptance. Rebuild such
+screens with the shared components (`MpFields`, `UiButtons`, `BaseDialog`,
+scaffolds, `ThemeRegistry`), re-enter the owning wave's adoption gate, and
+record the slice as usual. The same-change adoption rule applies to pack UI
+from the change that extracts it. Cross-module UI infrastructure that stays
+in core (e.g. `ProgressManager`'s hosted dialogs) keeps its existing gates.
+
+**UI freeze for the domain-boundary work (2026-12-13):** while this plan's
+waves are being closed wave-by-wave, the `re/` relocation moves screens
+**verbatim** — no shared-component re-splicing, no layout edits, no dialog
+restyling in move changes. Moved surfaces keep their existing open gates in
+the waves above, unchanged; rebuild-and-re-gate applies only when a
+coordinated re-splice slice touches that surface after its wave closes.
+Move changes may touch imports, package paths, manifest entries and facade
+call-sites — never rendering or interaction code (also `agent.md` §0 rule 12).
 
 ### PR review intake — 2026-12-11
 

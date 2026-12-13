@@ -236,21 +236,21 @@
         </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.ui.viewer.ClassFileViewerActivity"
+            android:name="io.github.abdurazaaqmohammed.re.bytecode.ClassFileViewerActivity"
             android:exported="false"
             android:label="@string/class_viewer"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode">
         </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.ui.viewer.BytecodeViewerActivity"
+            android:name="io.github.abdurazaaqmohammed.re.bytecode.BytecodeViewerActivity"
             android:exported="false"
             android:label="@string/bytecode_viewer"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode">
         </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.ui.viewer.ClassMethodEditActivity"
+            android:name="io.github.abdurazaaqmohammed.re.bytecode.ClassMethodEditActivity"
             android:exported="false"
             android:label="@string/jasm_editor_title"
             android:windowSoftInputMode="adjustResize"
@@ -258,21 +258,21 @@
         </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.ui.viewer.ClassAccessEditActivity"
+            android:name="io.github.abdurazaaqmohammed.re.bytecode.ClassAccessEditActivity"
             android:exported="false"
             android:label="@string/jasm_access_title"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode">
         </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.ui.viewer.ClassAnnotationEditActivity"
+            android:name="io.github.abdurazaaqmohammed.re.bytecode.ClassAnnotationEditActivity"
             android:exported="false"
             android:label="@string/jasm_annotations_title"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode">
         </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.feature.re.ui.NativeReActivity"
+            android:name="io.github.abdurazaaqmohammed.re.ui.NativeReActivity"
             android:exported="false"
             android:label="Native Reverse Engineering"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode">
@@ -280,14 +280,14 @@
 
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.feature.re.ui.ElfCompareActivity"
+            android:name="io.github.abdurazaaqmohammed.re.ui.ElfCompareActivity"
             android:exported="false"
             android:label="ELF Comparison"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode">
         </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.feature.arm64.Arm64DisassemblerActivity"
+            android:name="io.github.abdurazaaqmohammed.re.arm64.Arm64DisassemblerActivity"
             android:exported="false"
             android:label="ARM64 Disassembler"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode">
@@ -525,55 +525,55 @@
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density|layoutDirection" />
         <activity
-            android:name="io.github.abdurazaaqmohammed.feature.apk.ArscEditorPlusActivity"
+            android:name="io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity"
             android:exported="false"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:windowSoftInputMode="adjustResize|stateHidden" />
         <activity
-            android:name="io.github.abdurazaaqmohammed.feature.apk.ArscEditorActivity"
+            android:name="io.github.abdurazaaqmohammed.re.apk.ArscEditorActivity"
             android:exported="false"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:windowSoftInputMode="adjustResize|stateHidden" />
         <activity
-            android:name="io.github.abdurazaaqmohammed.feature.apk.ArscTextActivity"
+            android:name="io.github.abdurazaaqmohammed.re.apk.ArscTextActivity"
             android:exported="false"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
             android:windowSoftInputMode="adjustResize|stateHidden" />
         <activity
-            android:name="io.github.abdurazaaqmohammed.feature.translation.ArscTranslationActivity"
+            android:name="io.github.abdurazaaqmohammed.re.translation.ArscTranslationActivity"
             android:exported="false"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
             android:windowSoftInputMode="adjustResize|stateHidden" />
         <activity
-            android:name="io.github.abdurazaaqmohammed.ui.editor.CompareTextActivity"
+            android:name="io.github.abdurazaaqmohammed.re.compare.CompareTextActivity"
             android:exported="false"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:windowSoftInputMode="adjustResize|stateHidden"
             android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity
-            android:name="io.github.abdurazaaqmohammed.ui.editor.CompareHexActivity"
+            android:name="io.github.abdurazaaqmohammed.re.compare.CompareHexActivity"
             android:exported="false"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:windowSoftInputMode="adjustResize|stateHidden"
             android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity
-            android:name="io.github.abdurazaaqmohammed.ui.editor.CompareAxmlActivity"
+            android:name="io.github.abdurazaaqmohammed.re.compare.CompareAxmlActivity"
             android:exported="false"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:windowSoftInputMode="adjustResize|stateHidden"
             android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity
-            android:name="io.github.abdurazaaqmohammed.ui.editor.CompareDexActivity"
+            android:name="io.github.abdurazaaqmohammed.re.compare.CompareDexActivity"
             android:exported="false"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:windowSoftInputMode="adjustResize|stateHidden"
             android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity
-            android:name="io.github.abdurazaaqmohammed.feature.dex.DexBrowserActivity"
+            android:name="io.github.abdurazaaqmohammed.re.dex.DexBrowserActivity"
             android:exported="false"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:windowSoftInputMode="adjustResize|stateHidden"

@@ -24,7 +24,7 @@ import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
-import io.github.abdurazaaqmohammed.feature.apk.deepopt.AbiFilter;
+import io.github.abdurazaaqmohammed.re.apk.deepopt.AbiFilter;
 
 /**
  * Discovers the density, language and ABI values that actually exist in an APK,

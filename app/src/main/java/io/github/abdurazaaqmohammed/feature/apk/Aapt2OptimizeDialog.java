@@ -32,9 +32,9 @@ import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.main.UIHelper;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.codehasan.colorpicker.extensions.Extensions;
-import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
  * AAPT2 optimize dialog: scans the APK once, offers profiles and multi-select
@@ -464,7 +464,7 @@ final class Aapt2OptimizeDialog {
     private static void requestSignAndStart(MainActivity activity, File input,
                                             Aapt2Optimizer.Options options, boolean shouldSign) {
         if (shouldSign) {
-            SignWrapper.requireAuth(activity, wrapper -> start(activity, input, options, wrapper));
+            io.github.abdurazaaqmohammed.re.apk.SignWrapper.requireAuth(activity, wrapper -> start(activity, input, options, wrapper));
         } else {
             start(activity, input, options, null);
         }
@@ -525,7 +525,7 @@ final class Aapt2OptimizeDialog {
     }
 
     private static void start(MainActivity activity, File input,
-                              Aapt2Optimizer.Options options, SignWrapper signer) {
+                              Aapt2Optimizer.Options options, io.github.abdurazaaqmohammed.re.apk.SignWrapper signer) {
         ProgressManager progress = new ProgressManager(activity, true).show();
         progress.setText(activity.getString(R.string.aapt2_optimize));
         AppExecutors.io().execute(() -> {

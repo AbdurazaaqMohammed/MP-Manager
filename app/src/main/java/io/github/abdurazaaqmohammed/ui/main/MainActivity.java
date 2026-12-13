@@ -1,30 +1,97 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
-import io.github.abdurazaaqmohammed.feature.diff.FolderDiffEngine;
+import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.UpdateController;
+import io.github.abdurazaaqmohammed.data.DexWorkspaceStore;
+import io.github.abdurazaaqmohammed.data.prefs.BookmarkStore;
+import io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts;
+import io.github.abdurazaaqmohammed.data.prefs.DirSizeCache;
+import io.github.abdurazaaqmohammed.data.prefs.ListPrefs;
+import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.domain.files.FileSorting;
+import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
+import io.github.abdurazaaqmohammed.feature.apk.ApkResultHandler;
+import io.github.abdurazaaqmohammed.feature.boot.BootInspectManager;
 import io.github.abdurazaaqmohammed.feature.files.BookmarkShortcuts;
+import io.github.abdurazaaqmohammed.feature.files.BookmarksController;
+import io.github.abdurazaaqmohammed.feature.files.BottomBarButtonCatalog;
+import io.github.abdurazaaqmohammed.feature.files.BottomBarShortcutCatalog;
+import io.github.abdurazaaqmohammed.feature.files.BottomBarShortcutExecutor;
+import io.github.abdurazaaqmohammed.feature.files.FileSearchController;
+import io.github.abdurazaaqmohammed.feature.files.FolderDiffEngine;
+import io.github.abdurazaaqmohammed.feature.files.FtpController;
+import io.github.abdurazaaqmohammed.feature.files.MainSettingsActivity;
+import io.github.abdurazaaqmohammed.feature.files.MultiSelectController;
+import io.github.abdurazaaqmohammed.feature.files.NavigationHistoryEntry;
+import io.github.abdurazaaqmohammed.feature.files.PaneHighlightController;
+import io.github.abdurazaaqmohammed.feature.files.PaneNavigationController;
+import io.github.abdurazaaqmohammed.feature.files.RightMenuController;
+import io.github.abdurazaaqmohammed.feature.files.SamePanePasteController;
+import io.github.abdurazaaqmohammed.feature.files.SidebarController;
+import io.github.abdurazaaqmohammed.feature.files.SortFilterController;
+import io.github.abdurazaaqmohammed.feature.files.network.NetworkController;
+import io.github.abdurazaaqmohammed.feature.files.network.RemoteEntry;
+import io.github.abdurazaaqmohammed.feature.files.network.RemoteFile;
+import io.github.abdurazaaqmohammed.feature.files.network.SftpServerService;
+import io.github.abdurazaaqmohammed.feature.files.network.SmbClient;
+import io.github.abdurazaaqmohammed.feature.ftp.FTPFileWrapper;
+import io.github.abdurazaaqmohammed.feature.ftp.FtpForegroundService;
+import io.github.abdurazaaqmohammed.feature.system.CacheCleaner;
+import io.github.abdurazaaqmohammed.feature.system.LogcatService;
+import io.github.abdurazaaqmohammed.feature.system.ScreenCaptureService;
 import io.github.abdurazaaqmohammed.feature.system.SystemImageMountManager;
-import io.github.abdurazaaqmohammed.ui.common.ArchivePasswordPrompt;
-import io.github.abdurazaaqmohammed.util.archive.ZipCompat;
-import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
-
 import io.github.abdurazaaqmohammed.feature.system.ToolLauncher;
+import io.github.abdurazaaqmohammed.mcp.McpServerService;
+import io.github.abdurazaaqmohammed.plugins.ipc.ExternalActions;
+import io.github.abdurazaaqmohammed.plugins.ipc.HookRegistry;
+import io.github.abdurazaaqmohammed.plugins.ipc.PluginContracts;
+import io.github.abdurazaaqmohammed.plugins.ipc.PluginEvents;
+import io.github.abdurazaaqmohammed.plugins.ipc.PluginThemeRequests;
+import io.github.abdurazaaqmohammed.plugins.ipc.PluginTrust;
+import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
+import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 import io.github.abdurazaaqmohammed.privilege.internal.RootFile;
 import io.github.abdurazaaqmohammed.privilege.internal.ShizukuListingCache;
+import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
+import io.github.abdurazaaqmohammed.ui.common.ArchivePasswordPrompt;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
+import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
-import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
-import io.github.abdurazaaqmohammed.feature.apk.SignWrapper;
-import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.ui.main.FtpFilesArrayAdapter;
+import io.github.abdurazaaqmohammed.ui.main.HistoryAdapter;
+import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
+import io.github.abdurazaaqmohammed.ui.main.RemoteFilesArrayAdapter;
+import io.github.abdurazaaqmohammed.ui.main.UIHelper;
+import io.github.abdurazaaqmohammed.ui.viewer.ImageViewerActivity;
+import io.github.abdurazaaqmohammed.ui.viewer.MediaItem;
+import io.github.abdurazaaqmohammed.ui.viewer.MediaPlayerActivity;
+import io.github.abdurazaaqmohammed.ui.viewer.MiniPlayerDialog;
+import io.github.abdurazaaqmohammed.ui.viewer.MusicService;
+import io.github.abdurazaaqmohammed.ui.viewer.PlayerManager;
+import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
+import io.github.abdurazaaqmohammed.util.archive.ArchiveUtil;
+import io.github.abdurazaaqmohammed.util.archive.ZipCompat;
+import io.github.abdurazaaqmohammed.util.io.CopyUtil;
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import io.github.abdurazaaqmohammed.util.io.PathGuards;
+import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.RecycleBin;
+import io.github.abdurazaaqmohammed.util.io.SafFile;
+import io.github.abdurazaaqmohammed.util.io.SafFs;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.EditorTasks;
+import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.util.misc.UpdateUtil;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
+
 import static io.github.abdurazaaqmohammed.util.io.FileUtils.doesNotHaveStoragePerm;
 
 import android.Manifest;
@@ -80,47 +147,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 
-import io.github.abdurazaaqmohammed.feature.boot.BootInspectManager;
-import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
-import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
-import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
-import io.github.abdurazaaqmohammed.data.prefs.BookmarkStore;
-import io.github.abdurazaaqmohammed.data.prefs.DirSizeCache;
-import io.github.abdurazaaqmohammed.data.prefs.ListPrefs;
-import io.github.abdurazaaqmohammed.app.UpdateController;
-import io.github.abdurazaaqmohammed.domain.files.FileSorting;
-import io.github.abdurazaaqmohammed.feature.apk.ApkResultHandler;
-import io.github.abdurazaaqmohammed.feature.dex.DexTools;
-import io.github.abdurazaaqmohammed.data.DexWorkspaceStore;
-import io.github.abdurazaaqmohammed.feature.files.BookmarksController;
-import io.github.abdurazaaqmohammed.feature.files.FileSearchController;
-import io.github.abdurazaaqmohammed.feature.files.FtpController;
-import io.github.abdurazaaqmohammed.feature.files.network.NetworkController;
-import io.github.abdurazaaqmohammed.feature.files.network.SmbClient;
-import io.github.abdurazaaqmohammed.feature.files.network.RemoteFile;
-import io.github.abdurazaaqmohammed.feature.files.network.RemoteEntry;
-import io.github.abdurazaaqmohammed.ui.main.RemoteFilesArrayAdapter;
-import io.github.abdurazaaqmohammed.feature.files.MultiSelectController;
-import io.github.abdurazaaqmohammed.feature.files.MainSettingsActivity;
-import io.github.abdurazaaqmohammed.feature.files.SamePanePasteController;
-import io.github.abdurazaaqmohammed.feature.files.NavigationHistoryEntry;
-import io.github.abdurazaaqmohammed.feature.files.PaneHighlightController;
-import io.github.abdurazaaqmohammed.feature.files.PaneNavigationController;
-import io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts;
-import io.github.abdurazaaqmohammed.feature.files.BottomBarButtonCatalog;
-import io.github.abdurazaaqmohammed.feature.files.BottomBarShortcutCatalog;
-import io.github.abdurazaaqmohammed.feature.files.BottomBarShortcutExecutor;
-import io.github.abdurazaaqmohammed.feature.files.RightMenuController;
-import io.github.abdurazaaqmohammed.feature.files.SidebarController;
-import io.github.abdurazaaqmohammed.mcp.McpServerService;
-import io.github.abdurazaaqmohammed.feature.ftp.FtpForegroundService;
-import io.github.abdurazaaqmohammed.feature.files.network.SftpServerService;
-import io.github.abdurazaaqmohammed.ui.viewer.MusicService;
-import io.github.abdurazaaqmohammed.feature.system.CacheCleaner;
-import io.github.abdurazaaqmohammed.feature.system.LogcatService;
-import io.github.abdurazaaqmohammed.feature.system.ScreenCaptureService;
-import io.github.abdurazaaqmohammed.util.io.RecycleBin;
-import io.github.abdurazaaqmohammed.feature.files.SortFilterController;
 
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.view.GestureDetectorCompat;
@@ -175,33 +201,6 @@ import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
-import io.github.abdurazaaqmohammed.feature.ftp.FTPFileWrapper;
-import io.github.abdurazaaqmohammed.plugins.ipc.ExternalActions;
-import io.github.abdurazaaqmohammed.plugins.ipc.HookRegistry;
-import io.github.abdurazaaqmohammed.plugins.ipc.PluginContracts;
-import io.github.abdurazaaqmohammed.plugins.ipc.PluginEvents;
-import io.github.abdurazaaqmohammed.plugins.ipc.PluginThemeRequests;
-import io.github.abdurazaaqmohammed.plugins.ipc.PluginTrust;
-import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
-import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
-import io.github.abdurazaaqmohammed.ui.main.FtpFilesArrayAdapter;
-import io.github.abdurazaaqmohammed.ui.main.HistoryAdapter;
-import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
-import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
-import io.github.abdurazaaqmohammed.ui.viewer.ImageViewerActivity;
-import io.github.abdurazaaqmohammed.ui.viewer.MediaItem;
-import io.github.abdurazaaqmohammed.ui.viewer.MediaPlayerActivity;
-import io.github.abdurazaaqmohammed.ui.viewer.MiniPlayerDialog;
-import io.github.abdurazaaqmohammed.ui.viewer.PlayerManager;
-import io.github.abdurazaaqmohammed.ui.main.UIHelper;
-import io.github.abdurazaaqmohammed.util.io.CopyUtil;
-import io.github.abdurazaaqmohammed.util.io.FileUtils;
-import io.github.abdurazaaqmohammed.util.io.ProgressManager;
-import io.github.abdurazaaqmohammed.util.io.SafFile;
-import io.github.abdurazaaqmohammed.util.io.SafFs;
-import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
-import io.github.abdurazaaqmohammed.util.archive.ArchiveUtil;
-import io.github.abdurazaaqmohammed.util.io.PathGuards;
 import io.github.codehasan.colorpicker.PreferencesDialogFragment;
 import io.github.codehasan.colorpicker.ServiceState;
 import io.github.codehasan.colorpicker.extensions.Extensions;
@@ -214,7 +213,8 @@ import io.github.ratul.topactivity.services.PackageMonitoringService;
 import io.github.ratul.topactivity.utils.PermissionUtil;
 import modder.hub.dexeditor.views.FastScrollerRecyclerView;
 
-public class MainActivity extends BaseActivity implements PaneNavigationController.Host {
+public class MainActivity extends BaseActivity implements PaneNavigationController.Host,
+        io.github.abdurazaaqmohammed.re.api.ReHost {
 
     private static WeakReference<MainActivity> CURRENT = new WeakReference<>(null);
 
@@ -690,7 +690,8 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     // "update the archive?" prompt. Resolve the archive from the
                     // staging directory first, so it works even when the pane is
                     // not the one the file came from; fall back to the pane.
-                    File stagedArchive = DexTools.archiveForStagedFile(modified.getPath());
+                    File stagedArchive = io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway()
+                            .archiveForStagedFile(modified.getPath());
                     if (stagedArchive != null) {
                         handleModifiedFileResult(data.getData(), null, stagedArchive.getAbsolutePath());
                     } else if (isStagedEditPath(modified) && paneFolderIsEditableArchive(pane1)) {
@@ -4196,6 +4197,33 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         } catch (Exception ignored) {
             return null;
         }
+    }
+
+    // ------------------------------------------------------------------
+    // ReHost implementation (io.github.abdurazaaqmohammed.re.api.ReHost).
+    // The reverse-engineering domain drives these instead of importing
+    // MainActivity directly; every method forwards to the existing public
+    // member, so behavior is unchanged.
+    // ------------------------------------------------------------------
+
+    @Override
+    public android.content.Context context() {
+        return this;
+    }
+
+    @Override
+    public android.os.Handler uiHandler() {
+        return handler;
+    }
+
+    @Override
+    public int theme() {
+        return theme;
+    }
+
+    @Override
+    public File paneFolder(boolean pane1) {
+        return pane1 ? pane1Folder : pane2Folder;
     }
 
     private boolean isStagedArchive(File f) {

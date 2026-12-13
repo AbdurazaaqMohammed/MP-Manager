@@ -1,12 +1,31 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
+import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.feature.apk.ApkCompareUtil;
+import io.github.abdurazaaqmohammed.feature.apk.ApkOptimizer;
+import io.github.abdurazaaqmohammed.re.apk.ApkDeepOptimizer;
+import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.ui.main.UIHelper;
+import io.github.abdurazaaqmohammed.util.io.CopyUtil;
+import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 
 import android.graphics.Typeface;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import androidx.preference.PreferenceManager;
+
+import com.reandroid.apk.APKLogger;
+
+import io.github.codehasan.colorpicker.extensions.Extensions;
+
+import java.io.File;
+import java.util.List;
+import java.util.Set;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.main.UIHelper;
@@ -14,8 +33,6 @@ import io.github.abdurazaaqmohammed.util.io.CopyUtil;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
-import java.io.File;
-import java.util.List;
 
 /**
  * APK compare + batch optimize/sign workflows extracted from ApkToolsHandler.

@@ -1,9 +1,14 @@
 package io.github.abdurazaaqmohammed.mcp;
 
-import io.github.abdurazaaqmohammed.feature.apk.JiaguDumpEngine;
+import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
+import io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo;
+import io.github.abdurazaaqmohammed.re.apk.JiaguDumpEngine;
+import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
+import io.github.abdurazaaqmohammed.util.hash.HashUtil;
+import io.github.abdurazaaqmohammed.util.hash.PasswordEncryptor;
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 
-import io.github.abdurazaaqmohammed.feature.apk.ApkSignatureInfo;
-import io.github.abdurazaaqmohammed.feature.apk.SignWrapper;
 
 
 import android.content.Intent;
@@ -67,12 +72,7 @@ import java.util.zip.Deflater;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
-import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
-import io.github.abdurazaaqmohammed.util.io.FileUtils;
-import io.github.abdurazaaqmohammed.util.hash.HashUtil;
 import com.reandroid.apk.ApkModule;
-import io.github.abdurazaaqmohammed.util.hash.PasswordEncryptor;
-import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import modder.hub.dexeditor.smali.Smali2Java;
 
 /**

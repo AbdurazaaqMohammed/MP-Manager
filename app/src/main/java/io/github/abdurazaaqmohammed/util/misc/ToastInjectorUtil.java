@@ -1,10 +1,11 @@
 package io.github.abdurazaaqmohammed.util.misc;
 
+import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.re.apk.FastDexPatch;
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 
-import io.github.abdurazaaqmohammed.feature.apk.FastDexPatch;
 
-import io.github.abdurazaaqmohammed.util.io.FileUtils;
 
 import android.content.Context;
 import android.content.pm.ActivityInfo;
@@ -64,7 +65,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
 
 public class ToastInjectorUtil {
 

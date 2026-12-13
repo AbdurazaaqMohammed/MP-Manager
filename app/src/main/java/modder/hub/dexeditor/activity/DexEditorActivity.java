@@ -64,7 +64,25 @@ import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.WindowManager;
 import android.view.inputmethod.InputMethodManager;
+import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
+import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryDropdown;
+import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
+import io.github.abdurazaaqmohammed.feature.apk.ApkEditorSwitcher;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
+import io.github.abdurazaaqmohammed.ui.editor.DexEditorSession;
+import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
+import io.github.abdurazaaqmohammed.ui.editor.EditorSettingsActivity;
+import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
+import io.github.abdurazaaqmohammed.ui.editor.UnifiedEditorFragment;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import android.view.ViewGroup;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.ArrayAdapter;
@@ -81,14 +99,6 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.ActionBarDrawerToggle;
 import androidx.appcompat.app.AlertDialog;
 
-import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryDropdown;
-import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
-import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
-import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
-import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
-import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
-import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import androidx.appcompat.widget.PopupMenu;
 import androidx.appcompat.widget.SwitchCompat;
 import androidx.appcompat.widget.Toolbar;
@@ -129,22 +139,13 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
-import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
-import io.github.abdurazaaqmohammed.ui.editor.EditorSettingsActivity;
-import io.github.abdurazaaqmohammed.ui.editor.DexEditorSession;
-import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
-import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
-import io.github.abdurazaaqmohammed.feature.apk.ApkEditorSwitcher;
-import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
 import io.github.rosemoe.sora.text.Content;
 import io.github.rosemoe.sora.text.Cursor;
 import io.github.rosemoe.sora.widget.CodeEditor;
 import io.github.rosemoe.sora.widget.component.EditorTextActionWindow;
-import io.github.abdurazaaqmohammed.MPManager.R;
 import modder.hub.dexeditor.adapter.HeaderAdapter;
 import modder.hub.dexeditor.adapter.StringAdapter;
 import modder.hub.dexeditor.adapter.TreeAdapter;
-import io.github.abdurazaaqmohammed.ui.editor.UnifiedEditorFragment;
 import modder.hub.dexeditor.fragment.GraphFragment;
 import modder.hub.dexeditor.fragment.SearchFragment;
 import modder.hub.dexeditor.fragment.SmaliMethodFieldListFragment;
@@ -179,7 +180,6 @@ import com.android.tools.smali.dexlib2.dexbacked.DexBackedClassDef;
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile;
 import com.android.tools.smali.dexlib2.iface.ClassDef;
 import com.google.android.material.checkbox.MaterialCheckBox;
-import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -4955,7 +4955,7 @@ public class DexEditorActivity extends BaseActivity {
         String currentText = frag.getEditor().getText().toString();
         java.util.List<String> dexPaths = getIntent().getStringArrayListExtra("SelectedDexFiles");
         String explicitApk = getIntent().getStringExtra("apkPath");
-        java.io.File candidate = io.github.abdurazaaqmohammed.feature.dex.DexResourceIdResolver
+        java.io.File candidate = io.github.abdurazaaqmohammed.re.dex.DexResourceIdResolver
                 .findCandidateArscOrApk(dexPaths, explicitApk);
         if (candidate != null) {
             applyResourceResolutionFromFile(frag, candidate, currentText);
@@ -4983,17 +4983,17 @@ public class DexEditorActivity extends BaseActivity {
         io.github.abdurazaaqmohammed.util.misc.AppExecutors.io().execute(() -> {
             try {
                 // Extraction scans the whole snapshot; keep it off the UI thread.
-                if (io.github.abdurazaaqmohammed.feature.dex.DexResourceIdResolver
+                if (io.github.abdurazaaqmohammed.re.dex.DexResourceIdResolver
                         .extractUniqueResourceIds(originalSmali).isEmpty()) {
                     io.github.abdurazaaqmohammed.util.misc.AppExecutors.runOnUiIfAlive(this,
                             () -> MpFeedback.show(this, this.getString(R.string.dex_resolve_res_none_found), null));
                     return;
                 }
                 java.util.Map<Integer, String> resMap =
-                        io.github.abdurazaaqmohammed.feature.dex.DexResourceIdResolver
+                        io.github.abdurazaaqmohammed.re.dex.DexResourceIdResolver
                                 .loadResourceMapFromFile(apkOrArsc);
-                io.github.abdurazaaqmohammed.feature.dex.DexResourceIdResolver.AnnotationResult result =
-                        io.github.abdurazaaqmohammed.feature.dex.DexResourceIdResolver
+                io.github.abdurazaaqmohammed.re.dex.DexResourceIdResolver.AnnotationResult result =
+                        io.github.abdurazaaqmohammed.re.dex.DexResourceIdResolver
                                 .annotateSmaliResourceIdsWithReport(originalSmali, resMap);
                 io.github.abdurazaaqmohammed.util.misc.AppExecutors.runOnUiIfAlive(this, () -> {
                     // The editor is editable while the table loads; never replace

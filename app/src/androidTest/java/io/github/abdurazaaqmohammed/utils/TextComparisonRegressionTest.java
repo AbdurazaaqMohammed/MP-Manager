@@ -41,7 +41,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.ui.editor.CompareTextActivity;
+import io.github.abdurazaaqmohammed.re.compare.CompareTextActivity;
 import io.github.abdurazaaqmohammed.util.text.TextDiffEngine;
 
 import static org.junit.Assert.*;

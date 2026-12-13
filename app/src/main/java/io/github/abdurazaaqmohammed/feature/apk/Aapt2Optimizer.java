@@ -23,7 +23,7 @@ import java.util.UUID;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
-import io.github.abdurazaaqmohammed.feature.apk.deepopt.AbiFilter;
+import io.github.abdurazaaqmohammed.re.apk.deepopt.AbiFilter;
 import io.github.abdurazaaqmohammed.util.archive.Aapt2Jni;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
@@ -153,7 +153,7 @@ public final class Aapt2Optimizer {
     }
 
     /** Signs an optimizer-owned output without overwriting unrelated .tmp or .idsig files. */
-    static void signOutput(Context context, File output, SignWrapper signer) throws Exception {
+    static void signOutput(Context context, File output, io.github.abdurazaaqmohammed.re.apk.SignWrapper signer) throws Exception {
         File dir = new File(context.getCacheDir(), "aapt2-sign-" + UUID.randomUUID());
         if (!dir.mkdir()) throw new IOException("Cannot create signing workspace");
         File sidecar = null;
