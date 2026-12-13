@@ -34,6 +34,7 @@ import java.util.Locale;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.rosemoe.sora.event.ClickEvent;
 import io.github.rosemoe.sora.event.ContentChangeEvent;
 import io.github.rosemoe.sora.event.ScrollEvent;
@@ -111,6 +112,9 @@ public final class LiveCodeEditor {
         this.saveBtn = root.findViewById(R.id.lr_editor_save_btn);
         this.searchBar = root.findViewById(R.id.lr_editor_search_bar);
         this.searchInput = root.findViewById(R.id.lr_editor_search_input);
+        // The inflater factory does not reach this TextInputEditText's typeface;
+        // same explicit pattern as ProjectFileExplorer/WebPreviewStudioActivity.
+        AppFont.applyTo(searchInput);
         this.tabsRecycler = root.findViewById(R.id.lr_editor_tabs);
         this.footerLang = root.findViewById(R.id.lr_footer_lang);
         this.footerEncoding = root.findViewById(R.id.lr_footer_encoding);
@@ -738,6 +742,12 @@ public final class LiveCodeEditor {
             hideSearchBar();
         } else {
             searchBar.setVisibility(View.VISIBLE);
+            View searchBtn = rootView.findViewById(R.id.lr_editor_search_btn);
+            if (searchBtn != null) {
+                String closeLabel = context.getString(R.string.wp_lc_close_search);
+                searchBtn.setContentDescription(closeLabel);
+                TooltipCompat.setTooltipText(searchBtn, closeLabel);
+            }
             searchInput.requestFocus();
             String q = searchInput.getText().toString();
             if (!q.isEmpty()) runSearch(q);
@@ -748,6 +758,12 @@ public final class LiveCodeEditor {
     private void hideSearchBar() {
         searchInput.clearFocus();
         searchBar.setVisibility(View.GONE);
+        View searchBtn = rootView.findViewById(R.id.lr_editor_search_btn);
+        if (searchBtn != null) {
+            String hintLabel = context.getString(R.string.wp_lc_search_code_hint);
+            searchBtn.setContentDescription(hintLabel);
+            TooltipCompat.setTooltipText(searchBtn, hintLabel);
+        }
         try {
             editor.getSearcher().stopSearch();
         } catch (Exception ignored) {

@@ -90,6 +90,7 @@ import io.github.abdurazaaqmohammed.feature.webpreview.integration.WebPreviewAct
 import io.github.abdurazaaqmohammed.feature.webpreview.integration.WebPreviewEligibilityChecker;
 import io.github.abdurazaaqmohammed.feature.webpreview.integration.WebPreviewOpeningDialog;
 import io.github.abdurazaaqmohammed.feature.webpreview.library.WebPreviewLibrary;
+import io.github.abdurazaaqmohammed.feature.webpreview.livecoding.LiveCodeEditor;
 import io.github.abdurazaaqmohammed.feature.webpreview.livecoding.ProjectFileExplorer;
 import io.github.abdurazaaqmohammed.feature.webpreview.livecoding.WorkspaceStateManager;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.ConsoleLogEntry;
@@ -431,6 +432,170 @@ public class WebPreviewDialogsInstrumentedTest {
                 assertEquals("Closed search toggle describes the hint",
                         context.getString(R.string.wp_lc_search_files_hint),
                         String.valueOf(root.findViewById(R.id.lr_explorer_search_btn)
+                                .getContentDescription()));
+            });
+            finishHost();
+        }
+    }
+
+    @Test public void editorSearchChromeRealLayoutAcrossFontStates() throws Exception {
+        File projectRoot = new File(fixtureDirectory, "editor-search-project");
+        assertTrue("Writable editor search fixture created",
+                projectRoot.mkdirs() && projectRoot.canWrite());
+        Files.write(new File(projectRoot, "index.html").toPath(),
+                "<!doctype html><title>Editor search fixture</title>"
+                        .getBytes(StandardCharsets.UTF_8));
+        WebProject project = new WebProject("editor-search-fixture", "Editor search fixture",
+                WebProjectType.FOLDER, projectRoot.getAbsolutePath());
+        for (boolean useFont : new boolean[]{false, true}) {
+            configureAppearance(BuiltInThemes.LIGHT_ID, useFont);
+            host = (StorageManagerActivity) instrumentation.startActivitySync(new Intent(context,
+                    StorageManagerActivity.class).addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+            await("Host did not become foreground", () -> !host.isDestroyed() && host.hasWindowFocus());
+            WorkspaceStateManager state = new WorkspaceStateManager();
+            AtomicReference<View> rootReference = new AtomicReference<>();
+            instrumentation.runOnMainSync(() -> {
+                state.resetForProject(project, projectRoot);
+                assertFalse("Folder fixture is writable", state.isReadOnlyProject());
+                View root = LayoutInflater.from(host).inflate(
+                        R.layout.activity_web_live_reload, null, false);
+                host.setContentView(root);
+                root.findViewById(R.id.lr_editor_card).setVisibility(View.VISIBLE);
+                rootReference.set(root);
+            });
+            View root = rootReference.get();
+            await("Editor header did not lay out", () -> {
+                View searchBtn = root.findViewById(R.id.lr_editor_search_btn);
+                return root.isAttachedToWindow() && searchBtn != null
+                        && searchBtn.isLaidOut() && searchBtn.getHeight() > 0
+                        && !searchBtn.isLayoutRequested();
+            });
+            instrumentation.runOnMainSync(() ->
+                    root.findViewById(R.id.lr_editor_fs_back).setVisibility(View.VISIBLE));
+            await("Editor fullscreen-back did not lay out", () -> {
+                View fsBack = root.findViewById(R.id.lr_editor_fs_back);
+                return fsBack != null && fsBack.getVisibility() == View.VISIBLE
+                        && fsBack.isLaidOut() && fsBack.getHeight() > 0
+                        && !fsBack.isLayoutRequested();
+            });
+            // Size/structure first, before LiveCodeEditor construction, so they stand alone.
+            instrumentation.runOnMainSync(() -> {
+                int[] headerButtonIds = {R.id.lr_editor_search_btn, R.id.lr_editor_save_btn,
+                        R.id.lr_editor_expand_btn, R.id.lr_editor_explorer_btn,
+                        R.id.lr_editor_more_btn, R.id.lr_editor_fs_back};
+                View header = null;
+                for (int id : headerButtonIds) {
+                    View button = root.findViewById(id);
+                    assertNotNull("Editor header button present: " + id, button);
+                    assertTrue("Editor header button at least 48dp wide: " + id,
+                            button.getWidth() >= dp(48));
+                    assertTrue("Editor header button at least 48dp high: " + id,
+                            button.getHeight() >= dp(48));
+                    header = (View) button.getParent();
+                }
+                assertNotNull("Editor header row present", header);
+                assertTrue("Editor header row at least 48dp high", header.getHeight() >= dp(48));
+                assertEquals("Editor search bar starts gone", View.GONE,
+                        root.findViewById(R.id.lr_editor_search_bar).getVisibility());
+                EditText input = root.findViewById(R.id.lr_editor_search_input);
+                assertNotNull("Editor search input present", input);
+                assertTrue("Editor search input is inside a TextInputLayout",
+                        fieldLayoutOf(input) != null);
+                TextInputLayout layout = fieldLayoutOf(input);
+                assertEquals("Editor search field is outlined",
+                        TextInputLayout.BOX_BACKGROUND_OUTLINE, layout.getBoxBackgroundMode());
+                assertTrue("Editor search input is single line", input.isSingleLine());
+                assertTrue("Editor search input uses the search IME action",
+                        (input.getImeOptions() & EditorInfo.IME_ACTION_SEARCH) != 0);
+            });
+            AtomicReference<LiveCodeEditor> liveCodeEditorReference = new AtomicReference<>();
+            instrumentation.runOnMainSync(() ->
+                    liveCodeEditorReference.set(new LiveCodeEditor(root, state)));
+            LiveCodeEditor liveCodeEditor = liveCodeEditorReference.get();
+            // AppFont.applyTo runs in the LiveCodeEditor constructor, so the font
+            // assertion can only run after construction (pass 2 would fail before it).
+            instrumentation.runOnMainSync(() -> {
+                EditText input = root.findViewById(R.id.lr_editor_search_input);
+                assertNotNull("Editor search input present after construction", input);
+                assertFont(input, "editor/search-input");
+            });
+            instrumentation.runOnMainSync(() ->
+                    assertTrue("Editor search toggle handled",
+                            root.findViewById(R.id.lr_editor_search_btn).performClick()));
+            await("Editor search field did not lay out", () -> {
+                View bar = root.findViewById(R.id.lr_editor_search_bar);
+                EditText input = root.findViewById(R.id.lr_editor_search_input);
+                View layout = fieldLayoutOf(input);
+                return bar.getVisibility() == View.VISIBLE && layout.isLaidOut()
+                        && layout.getHeight() > 0 && !layout.isLayoutRequested();
+            });
+            instrumentation.runOnMainSync(() -> {
+                EditText input = root.findViewById(R.id.lr_editor_search_input);
+                TextInputLayout layout = fieldLayoutOf(input);
+                assertTrue("Editor search field at least 48dp high", layout.getHeight() >= dp(48));
+                int[] searchButtonIds = {R.id.lr_editor_search_prev, R.id.lr_editor_search_next,
+                        R.id.lr_editor_search_close};
+                for (int id : searchButtonIds) {
+                    View button = root.findViewById(id);
+                    assertNotNull("Editor search button present: " + id, button);
+                    assertTrue("Editor search button at least 48dp wide: " + id,
+                            button.getWidth() >= dp(48));
+                    assertTrue("Editor search button at least 48dp high: " + id,
+                            button.getHeight() >= dp(48));
+                }
+                assertEquals("Open search toggle describes closing",
+                        context.getString(R.string.wp_lc_close_search),
+                        String.valueOf(root.findViewById(R.id.lr_editor_search_btn)
+                                .getContentDescription()));
+            });
+            instrumentation.runOnMainSync(() -> {
+                liveCodeEditor.getCodeEditor().setText("hello world hello");
+                EditText input = root.findViewById(R.id.lr_editor_search_input);
+                input.setText("hello");
+            });
+            await("Editor search did not acquire a query", () -> {
+                try {
+                    return liveCodeEditor.getCodeEditor().getSearcher().hasQuery();
+                } catch (Exception ignored) {
+                    return false;
+                }
+            });
+            instrumentation.runOnMainSync(() ->
+                    assertTrue("Editor search next handled",
+                            root.findViewById(R.id.lr_editor_search_next).performClick()));
+            instrumentation.runOnMainSync(() ->
+                    assertTrue("Editor search previous handled",
+                            root.findViewById(R.id.lr_editor_search_prev).performClick()));
+            instrumentation.runOnMainSync(() ->
+                    assertEquals("Search navigation keeps the bar visible", View.VISIBLE,
+                            root.findViewById(R.id.lr_editor_search_bar).getVisibility()));
+            instrumentation.runOnMainSync(() ->
+                    assertTrue("Editor search close handled",
+                            root.findViewById(R.id.lr_editor_search_close).performClick()));
+            instrumentation.runOnMainSync(() -> {
+                assertEquals("Close button hides the search bar", View.GONE,
+                        root.findViewById(R.id.lr_editor_search_bar).getVisibility());
+                assertEquals("Closed search toggle describes the hint",
+                        context.getString(R.string.wp_lc_search_code_hint),
+                        String.valueOf(root.findViewById(R.id.lr_editor_search_btn)
+                                .getContentDescription()));
+            });
+            instrumentation.runOnMainSync(() ->
+                    assertTrue("Editor search toggle handled",
+                            root.findViewById(R.id.lr_editor_search_btn).performClick()));
+            instrumentation.runOnMainSync(() ->
+                    assertEquals("Reopened search bar visible", View.VISIBLE,
+                            root.findViewById(R.id.lr_editor_search_bar).getVisibility()));
+            instrumentation.runOnMainSync(() ->
+                    assertTrue("Editor search toggle handled",
+                            root.findViewById(R.id.lr_editor_search_btn).performClick()));
+            instrumentation.runOnMainSync(() -> {
+                assertEquals("Toggle hides the search bar", View.GONE,
+                        root.findViewById(R.id.lr_editor_search_bar).getVisibility());
+                assertEquals("Closed search toggle describes the hint",
+                        context.getString(R.string.wp_lc_search_code_hint),
+                        String.valueOf(root.findViewById(R.id.lr_editor_search_btn)
                                 .getContentDescription()));
             });
             finishHost();
