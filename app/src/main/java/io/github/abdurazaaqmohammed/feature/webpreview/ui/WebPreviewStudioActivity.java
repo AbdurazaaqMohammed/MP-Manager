@@ -118,6 +118,7 @@ public class WebPreviewStudioActivity extends BaseActivity {
 
         MaterialToolbar toolbar = findViewById(R.id.wp_studio_toolbar);
         toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
+        toolbar.setNavigationContentDescription(androidx.appcompat.R.string.abc_action_bar_up_description);
         toolbar.setNavigationOnClickListener(v -> finish());
 
         MaterialButton addProjectBtn = findViewById(R.id.btn_add_web_project);
@@ -153,6 +154,9 @@ public class WebPreviewStudioActivity extends BaseActivity {
 
         emptyView = findViewById(R.id.wp_library_empty);
         TextInputEditText searchInput = findViewById(R.id.wp_library_search);
+        // The inflater factory does not reach this TextInputEditText's
+        // typeface, so apply the app font explicitly (as dialog chrome does).
+        AppFont.applyTo(searchInput);
         searchInput.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
@@ -417,6 +421,7 @@ public class WebPreviewStudioActivity extends BaseActivity {
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.setMargins(m, m, m, m);
             card.setLayoutParams(lp);
+            card.setMinimumHeight(dpPx(48));
             card.setRadius(dpPx(16));
             card.setStrokeWidth(dpPx(1));
             card.setCardElevation(0);

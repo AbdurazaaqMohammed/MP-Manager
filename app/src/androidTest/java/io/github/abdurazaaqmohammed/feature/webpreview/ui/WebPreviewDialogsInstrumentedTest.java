@@ -43,6 +43,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.textfield.TextInputLayout;
 
@@ -573,6 +574,7 @@ public class WebPreviewDialogsInstrumentedTest {
     }
 
     private void checkStudioRecentAndProjectMenu() throws Exception {
+        checkStudioPageChrome();
         RecyclerView recent = host.findViewById(R.id.recent_projects_list);
         await("Recent card did not bind", () -> recent.findViewHolderForAdapterPosition(0) != null);
         instrumentation.runOnMainSync(() -> {
@@ -641,6 +643,95 @@ public class WebPreviewDialogsInstrumentedTest {
         instrumentation.runOnMainSync(() -> assertEquals("Rename targets the clicked project",
                 unpreviewed.displayName, only(rename, EditText.class).getText().toString()));
         clickButton(rename, android.R.id.button2);
+    }
+
+    private void checkStudioPageChrome() throws Exception {
+        await("Studio chrome did not lay out", () -> {
+            View add = host.findViewById(R.id.btn_add_web_project);
+            View liveReload = host.findViewById(R.id.card_tool_live_reload);
+            View responsive = host.findViewById(R.id.card_tool_responsive);
+            View jsConsole = host.findViewById(R.id.card_tool_js_console);
+            View projectPreview = host.findViewById(R.id.card_tool_project_preview);
+            RecyclerView recentList = host.findViewById(R.id.recent_projects_list);
+            RecyclerView libraryList = host.findViewById(R.id.wp_library_list);
+            if (add == null || liveReload == null || responsive == null || jsConsole == null
+                    || projectPreview == null || recentList == null || libraryList == null) {
+                return false;
+            }
+            RecyclerView.ViewHolder recentHolder = recentList.findViewHolderForAdapterPosition(0);
+            RecyclerView.ViewHolder libraryHolder = libraryList.findViewHolderForAdapterPosition(0);
+            if (recentHolder == null || libraryHolder == null) return false;
+            View more = libraryHolder.itemView.findViewById(R.id.wp_item_more);
+            return add.isLaidOut() && add.getHeight() > 0
+                    && liveReload.isLaidOut() && liveReload.getHeight() > 0
+                    && responsive.isLaidOut() && responsive.getHeight() > 0
+                    && jsConsole.isLaidOut() && jsConsole.getHeight() > 0
+                    && projectPreview.isLaidOut() && projectPreview.getHeight() > 0
+                    && recentHolder.itemView.isLaidOut() && recentHolder.itemView.getHeight() > 0
+                    && libraryHolder.itemView.isLaidOut()
+                    && more != null && more.isLaidOut() && more.getWidth() > 0 && more.getHeight() > 0;
+        });
+        instrumentation.runOnMainSync(() -> {
+            MaterialToolbar toolbar = host.findViewById(R.id.wp_studio_toolbar);
+            assertNotNull("Studio toolbar present", toolbar);
+            assertEquals("Studio toolbar navigation description",
+                    host.getString(androidx.appcompat.R.string.abc_action_bar_up_description),
+                    String.valueOf(toolbar.getNavigationContentDescription()));
+            int[] chromeIds = {R.id.btn_add_web_project, R.id.card_tool_live_reload,
+                    R.id.card_tool_responsive, R.id.card_tool_js_console,
+                    R.id.card_tool_project_preview};
+            for (int id : chromeIds) {
+                View chrome = host.findViewById(id);
+                assertNotNull("Studio chrome present: " + id, chrome);
+                assertTrue("Studio chrome laid out at least 48dp high: " + id,
+                        chrome.isLaidOut() && chrome.getHeight() > 0 && chrome.getHeight() >= dp(48));
+            }
+            RecyclerView recent = host.findViewById(R.id.recent_projects_list);
+            RecyclerView.ViewHolder recentHolder = recent.findViewHolderForAdapterPosition(0);
+            assertNotNull("Recent holder bound for chrome check", recentHolder);
+            assertTrue("Recent card keeps a 48dp target",
+                    recentHolder.itemView.getHeight() >= dp(48));
+
+            RecyclerView library = host.findViewById(R.id.wp_library_list);
+            RecyclerView.ViewHolder libraryHolder = library.findViewHolderForAdapterPosition(0);
+            assertNotNull("Library holder bound for chrome check", libraryHolder);
+            View more = libraryHolder.itemView.findViewById(R.id.wp_item_more);
+            assertNotNull("Library more button present", more);
+            assertTrue("Library more button at least 48dp wide", more.getWidth() >= dp(48));
+            assertTrue("Library more button at least 48dp high", more.getHeight() >= dp(48));
+            assertEquals("Library more button description", context.getString(R.string.more),
+                    String.valueOf(more.getContentDescription()));
+
+            TextView searchInput = host.findViewById(R.id.wp_library_search);
+            assertNotNull("Library search input present", searchInput);
+            View searchLayout = searchInput;
+            while (searchLayout != null && !(searchLayout instanceof TextInputLayout)) {
+                Object parent = searchLayout.getParent();
+                searchLayout = parent instanceof View ? (View) parent : null;
+            }
+            assertNotNull("Library search layout present", searchLayout);
+            assertTrue("Library search layout at least 48dp high",
+                    searchLayout.getHeight() >= dp(48));
+            assertFont(searchInput, "studio/search");
+        });
+        RecyclerView library = host.findViewById(R.id.wp_library_list);
+        TextView empty = host.findViewById(R.id.wp_library_empty);
+        TextView searchInput = host.findViewById(R.id.wp_library_search);
+        instrumentation.runOnMainSync(() -> {
+            searchInput.setText("beta");
+            assertEquals("Search narrows library to beta", 1, library.getAdapter().getItemCount());
+            assertEquals("Non-empty search result hides empty view", View.GONE, empty.getVisibility());
+        });
+        instrumentation.runOnMainSync(() -> {
+            searchInput.setText("no-such-project");
+            assertEquals("Search with no match empties library", 0, library.getAdapter().getItemCount());
+            assertEquals("Empty search result shows empty view", View.VISIBLE, empty.getVisibility());
+        });
+        instrumentation.runOnMainSync(() -> {
+            searchInput.setText("");
+            assertEquals("Cleared search restores library", 3, library.getAdapter().getItemCount());
+            assertEquals("Cleared search hides empty view", View.GONE, empty.getVisibility());
+        });
     }
 
     private View attachExplorerRoot() {
