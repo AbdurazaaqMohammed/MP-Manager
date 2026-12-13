@@ -14,7 +14,7 @@ import io.github.abdurazaaqmohammed.feature.apk.flutter.FlutterToolsDialog;
 import io.github.abdurazaaqmohammed.feature.arm64.Arm64DisassemblerActivity;
 import io.github.abdurazaaqmohammed.feature.dex.DexTools;
 import io.github.abdurazaaqmohammed.feature.apk.nativelib.ElfParser;
-import io.github.abdurazaaqmohammed.feature.re.ui.NativeReActivity;
+import io.github.abdurazaaqmohammed.re.ui.NativeReActivity;
 import io.github.abdurazaaqmohammed.feature.translation.ArscTranslationActivity;
 import io.github.abdurazaaqmohammed.re.api.DexToolsFacade;
 import io.github.abdurazaaqmohammed.re.api.ReContract;
