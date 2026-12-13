@@ -52,9 +52,9 @@ public class ArchRulesTest {
             // feature/system ↔ feature/dumper: both stay outside re/ (dumper is
             // a system-domain capability, decided 2026-12-13). dumper imports
             // feature.system back — resolved when dumper joins feature/system.
-            "feature/system/ToolLauncher.java",
-            "feature/system/SystemImageEngine.java",
-            "feature/system/SystemImageMountManager.java"
+            "io/github/abdurazaaqmohammed/feature/system/ToolLauncher.java",
+            "io/github/abdurazaaqmohammed/feature/system/SystemImageEngine.java",
+            "io/github/abdurazaaqmohammed/feature/system/SystemImageMountManager.java"
     );
 
     /**
@@ -63,8 +63,10 @@ public class ArchRulesTest {
      * relocation batch.
      */
     private static final List<String> RULE2_ALLOWED = List.of(
-            "feature/dex/DexTools.java",
-            "feature/dex/JadxDecompileHelper.java"
+            // DexTools renders drawable previews through ui.viewer's renderer;
+            // both relocate together in the bytecode-viewer batch.
+            "io/github/abdurazaaqmohammed/feature/dex/DexTools.java",
+            "io/github/abdurazaaqmohammed/feature/dex/JadxDecompileHelper.java"
     );
 
     private static final Pattern IMPORT = Pattern.compile(
@@ -119,11 +121,11 @@ public class ArchRulesTest {
 
     // ------------------------------------------------------------------
     private static boolean insideReDomain(String rel) {
-        if (rel.startsWith("re/")) return true; // api + impl live here
-        return Pattern.matches("feature/(re|arm64|jasm|translation)/.*", rel)
+        if (rel.startsWith("io/github/abdurazaaqmohammed/re/")) return true; // api + impl + engines
+        return rel.matches("io/github/abdurazaaqmohammed/feature/(arm64|jasm|translation)/.*")
                 // dex joins the domain with its relocation batch; until then its
                 // two shell-coupled files sit on RULE2_ALLOWED.
-                || rel.startsWith("feature/dex/");
+                || rel.startsWith("io/github/abdurazaaqmohammed/feature/dex/");
     }
 
     /**
