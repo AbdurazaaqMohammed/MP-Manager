@@ -56,6 +56,14 @@ scope by operator decision or architecture.
     a second implementation of the same behavior is a defect even when it works.
     When nothing fits, build the new piece as a reusable shared component rather
     than a one-off, so the next feature reuses it.
+12. **UI freeze during domain restructuring.** While the maintainer is actively
+    closing the UI plan's waves, domain moves (the `re/` boundary work) relocate
+    screens verbatim: no shared-component re-splicing, no layout edits, no dialog
+    restyling in move changes. Moved surfaces keep their open wave gates exactly
+    as they were; rebuilding them against `MpFields` / `UiButtons` / `BaseDialog`
+    happens in later slices coordinated with the owning wave's closure, one
+    surface at a time. Move changes may touch imports, package paths, manifest
+    entries and facade call-sites — never rendering or interaction code.
 
 ---
 
