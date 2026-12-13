@@ -36,6 +36,8 @@ import io.github.abdurazaaqmohammed.ui.UiFields;
 
 
 import io.github.abdurazaaqmohammed.feature.apk.ApkOptimizeDialog;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -632,6 +634,26 @@ public class ApkInfoDialogs {
         return true;
     }
 
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
+    }
+
+    private static void applyBodyChrome(View root) {
+        if (root instanceof TextView text) AppFont.applyTo(text);
+        if (root instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                applyBodyChrome(group.getChildAt(i));
+            }
+        }
+    }
+
     private void showApkMoreDialog(File file, String fileName, String filePath, boolean pane1) {
         View dialogView = LayoutInflater.from(context).inflate(R.layout.dialog_apk_more_menu, null);
         RecyclerView recyclerView = dialogView.findViewById(R.id.apkMoreMenuList);
@@ -951,7 +973,10 @@ public class ApkInfoDialogs {
                         });
                     }).create());
         } else if (ApkMoreMenuOrder.CLONE.equals(actionId)) {
-            View ll = LayoutInflater.from(context).inflate(R.layout.dialog_clone, null);
+            MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
+            android.content.Context dialogContext = builder.getContext();
+            View ll = BaseDialog.inflate(dialogContext, R.layout.dialog_clone);
+            applyBodyChrome(ll);
             TextView pkgNameView = ll.findViewById(R.id.package_name_input);
             String pkgNameFromApk = overlay.getPackageNameFromApk(filePath);
             pkgNameView.setText(ApkCloner.changeEndCharacter(pkgNameFromApk));
@@ -961,7 +986,7 @@ public class ApkInfoDialogs {
             autosign.setChecked(sign[0] = settings.getBoolean("autosign", true));
             autosign.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("autosign", sign[0] = isChecked).apply());
             ll.findViewById(R.id.sign_settings).setOnClickListener(uiHelper.showSignSettingsDialog());
-            AlertDialog cloneDialog = dialogUtil.getDialogBuilder().setView(ll)
+            AlertDialog cloneDialog = builder.setView(ll)
                     .setNegativeButton(context.rss.getString(android.R.string.cancel), null)
                     .setPositiveButton(context.rss.getString(R.string.clone), null)
                     .create();
@@ -970,7 +995,8 @@ public class ApkInfoDialogs {
                         String pkgNameInput = pkgNameView.getText().toString().trim();
                         if (!ApkCoexistenceCloner.isValidPackageName(pkgNameInput)
                                 || pkgNameInput.equals(pkgNameFromApk)) {
-                            Extensions.showMessage(context, R.string.invalid_pkg_name);
+                            MpFeedback.show(context, context.getString(R.string.invalid_pkg_name),
+                                    context.findViewById(R.id.bottomBar));
                             return;
                         }
                         SignWrapper[] wrapper = new SignWrapper[1];
@@ -991,7 +1017,8 @@ public class ApkInfoDialogs {
                                     }
                                     pm.dismiss();
                                     AppExecutors.runOnUiIfAlive(context, () -> {
-                                        Extensions.showMessage(context, context.getString(R.string.saved) + " " + cloned.getName());
+                                        MpFeedback.show(context, context.getString(R.string.saved) + " " + cloned.getName(),
+                                                context.findViewById(R.id.bottomBar));
                                         context.refreshAllPanes();
                                     });
                                 } catch (Exception e) {
@@ -1006,8 +1033,9 @@ public class ApkInfoDialogs {
                         }); else doClone.run();
                         cloneDialog.dismiss();
                     }));
+            DialogUtil.keepButtonsHorizontal(cloneDialog);
             cloneDialog.show();
-            dialogUtil.keepButtonsHorizontal(cloneDialog);
+            applyChrome(cloneDialog);
         } else if (ApkMoreMenuOrder.ADD_TOAST.equals(actionId)) {
             overlay.showAddToastDialog(file, filePath);
         } else if (ApkMoreMenuOrder.REMOVE_TOASTS.equals(actionId)) {
