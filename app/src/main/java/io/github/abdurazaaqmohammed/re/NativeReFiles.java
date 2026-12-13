@@ -7,8 +7,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.security.MessageDigest;
 import java.util.Collections;
+
+import io.github.abdurazaaqmohammed.util.hash.HashUtil;
 import java.util.LinkedHashMap;
-import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -202,7 +203,7 @@ public final class NativeReFiles {
     public static String sha256Hex(byte[] data) {
         MessageDigest digest = newSha256();
         digest.update(data);
-        return hex(digest.digest());
+        return HashUtil.toHex(digest.digest());
     }
 
     /** Streaming SHA-256 match for a file (RiveRuntimeFiles.matches shape). */
@@ -213,7 +214,7 @@ public final class NativeReFiles {
             byte[] buffer = new byte[65536];
             int count;
             while ((count = input.read(buffer)) != -1) digest.update(buffer, 0, count);
-            return expectedSha256.equals(hex(digest.digest()));
+            return expectedSha256.equals(HashUtil.toHex(digest.digest()));
         } catch (Exception e) {
             return false;
         }
@@ -237,13 +238,5 @@ public final class NativeReFiles {
         } catch (Exception e) {
             throw new IllegalStateException("SHA-256 unavailable", e);
         }
-    }
-
-    private static String hex(byte[] bytes) {
-        StringBuilder result = new StringBuilder(bytes.length * 2);
-        for (byte value : bytes) {
-            result.append(String.format(Locale.ROOT, "%02x", value & 0xFF));
-        }
-        return result.toString();
     }
 }

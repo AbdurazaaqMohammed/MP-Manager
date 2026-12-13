@@ -6,13 +6,13 @@ import java.io.IOException;
 import java.security.MessageDigest;
 import java.util.Locale;
 
+import io.github.abdurazaaqmohammed.util.hash.HashUtil;
+
 /**
  * File-level facts shown in the inspector overview: MD5, SHA-1, SHA-256 and
  * byte entropy. One streaming pass, fixed memory, safe for large files.
  */
 public final class FileFacts {
-
-    private static final char[] HEX = "0123456789abcdef".toCharArray();
 
     public final long size;
     public final String md5;
@@ -60,21 +60,11 @@ public final class FileFacts {
                 entropy -= p * (Math.log(p) / Math.log(2.0));
             }
         }
-        return new FileFacts(total, hex(md5.digest()), hex(sha1.digest()),
-                hex(sha256.digest()), entropy);
+        return new FileFacts(total, HashUtil.toHex(md5.digest()), HashUtil.toHex(sha1.digest()),
+                HashUtil.toHex(sha256.digest()), entropy);
     }
 
     public String entropyText() {
         return String.format(Locale.US, "%.3f bits/byte (of 8)", entropy);
-    }
-
-    private static String hex(byte[] bytes) {
-        char[] out = new char[bytes.length * 2];
-        for (int i = 0; i < bytes.length; i++) {
-            int v = bytes[i] & 0xFF;
-            out[i * 2] = HEX[v >>> 4];
-            out[i * 2 + 1] = HEX[v & 0x0F];
-        }
-        return new String(out);
     }
 }

@@ -56,6 +56,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
+import io.github.abdurazaaqmohammed.util.hash.HashUtil;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 
 /**
@@ -218,7 +219,7 @@ public final class JiaguUnpackEngine {
             String sha;
             try {
                 MessageDigest md = MessageDigest.getInstance("SHA-1");
-                sha = hex(md.digest(bytes));
+                sha = HashUtil.toHex(md.digest(bytes));
             } catch (Exception e) {
                 sha = f.getName() + "-" + bytes.length;
             }
@@ -316,12 +317,6 @@ public final class JiaguUnpackEngine {
         if (b[4] != '0' || b[5] != '3') return false;
         if (b[6] < '5' || b[6] > '9') return false;
         return b[36] == 112 && b[37] == 0 && b[38] == 0 && b[39] == 0; // header_size == 112
-    }
-
-    private static String hex(byte[] d) {
-        StringBuilder sb = new StringBuilder(d.length * 2);
-        for (byte b : d) sb.append(String.format("%02x", b));
-        return sb.toString();
     }
 
     /** Descriptor "Le/a/a;" -> "e.a.a". */

@@ -35,6 +35,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.re.decompile.GhidraDecompiler;
 import io.github.abdurazaaqmohammed.re.disasm.CapstoneBridge;import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.hash.HashUtil;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -386,7 +387,7 @@ public final class NativeReLibraries {
                 if (bytes != expectedSize) {
                     throw new IOException("Native RE download was incomplete");
                 }
-                if (!expectedSha.equals(hex(digest.digest()))) {
+                if (!expectedSha.equals(HashUtil.toHex(digest.digest()))) {
                     deleteQuietly(partial);
                     throw new UnavailableException(UnavailableException.Reason.INTEGRITY,
                             "The downloaded native RE package failed its integrity check "
@@ -484,7 +485,7 @@ public final class NativeReLibraries {
                         }
                         out.getFD().sync();
                     }
-                    if (bytes == 0 || !expectedSha.equals(hex(digest.digest()))) {
+                    if (bytes == 0 || !expectedSha.equals(HashUtil.toHex(digest.digest()))) {
                         deleteQuietly(staging);
                         throw new UnavailableException(UnavailableException.Reason.INTEGRITY,
                                 "A file in the native RE package failed its integrity "
@@ -739,14 +740,6 @@ public final class NativeReLibraries {
         } catch (Exception e) {
             throw new IllegalStateException("SHA-256 unavailable", e);
         }
-    }
-
-    private static String hex(byte[] bytes) {
-        StringBuilder result = new StringBuilder(bytes.length * 2);
-        for (byte value : bytes) {
-            result.append(String.format(Locale.ROOT, "%02x", value & 0xFF));
-        }
-        return result.toString();
     }
 
     private static void checkCancelled() throws InterruptedIOException {
