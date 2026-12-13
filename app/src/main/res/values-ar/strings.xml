@@ -491,7 +491,6 @@
     <string name="decompile_options">خيارات التفكيك (Decompile)</string>
     <string name="decompile">تفكيك</string>
     <string name="decompiled_to">تم التفكيك إلى %1$s</string>
-    <string name="arsc_differences">اختلافات ARSC</string>
     <string name="navigation">التنقل</string>
     <string name="show_strings">إظهار النصوص</string>
     <string name="show_methods">إظهار الدوال (Methods)</string>
@@ -3088,5 +3087,15 @@
     <string name="archive_externally_modified">تم تعديل %1$s خارجياً منذ بدء التعديل. هل تريد تطبيق التعديلات المؤجلة على أي حال؟</string>
     <string name="archive_nested_staged">تم تأجيل تحديث %1$s داخل %2$s</string>
     <string name="archive_restored_session">تمت استعادة %1$d تعديل غير محفوظ في %2$s</string>
+    <string name="arsc_ignore_resource_ids">تجاهل تغيّر أرقام الموارد (IDs)</string>
+    <string name="arsc_include_type_info">تضمين جدول المعرّفات (type-info)</string>
+    <string name="arsc_include_string_pool">مقارنة جدول النصوص (string-pool)</string>
+    <string name="arsc_no_files_selected">لم يتم تحديد ملفات ARSC أو APK</string>
+    <string name="hide_added_resources">إخفاء الموارد المضافة</string>
+    <string name="hide_removed_resources">إخفاء الموارد المحذوفة</string>
+    <string name="hide_changed_resources">إخفاء الموارد المتغيرة</string>
+    <string name="arsc_path_copied">تم نسخ مسار المورد إلى الحافظة.</string>
+    <string name="lp_target_compare_arsc_row">صف المورد أو المجلد</string>
+    <string name="lp_action_compare_arsc_copy">نسخ المسار الكامل للمورد</string>
 
 </resources>

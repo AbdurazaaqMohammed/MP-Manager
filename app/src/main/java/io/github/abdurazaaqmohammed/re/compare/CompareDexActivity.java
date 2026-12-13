@@ -90,6 +90,7 @@ import java.util.TreeSet;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiPredicate;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
@@ -108,6 +109,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
 import io.github.abdurazaaqmohammed.domain.files.FileSorting;
+import io.github.abdurazaaqmohammed.re.apk.ArscCompareEngine;
 import io.github.abdurazaaqmohammed.re.dex.DexCompareEngine;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -128,6 +130,12 @@ public class CompareDexActivity extends BaseActivity {
     public static final String EXTRA_IGNORE_REGISTERS = "ignore_register_count";
     public static final String EXTRA_IGNORE_NOP = "ignore_nop_instructions";
     public static final String EXTRA_MTCR_FILE = "mtcr_file";
+    public static final String EXTRA_MODE = "compare_mode";
+    public static final String EXTRA_ARSC_IGNORE_IDS = "arsc_ignore_resource_ids";
+    public static final String EXTRA_ARSC_INCLUDE_TYPE_INFO = "arsc_include_type_info";
+    public static final String EXTRA_ARSC_INCLUDE_STRING_POOL = "arsc_include_string_pool";
+
+    private enum Mode {DEX, ARSC}
 
     private String mtcrFilePath;
     private ZipFile mtcrZipFile;
@@ -146,17 +154,27 @@ public class CompareDexActivity extends BaseActivity {
     /** Layout used by the diff view. */
     private enum ViewMode {AUTO, SIDE_BY_SIDE, UNIFIED}
 
+    private volatile Mode mode = Mode.DEX;
     private DexCompareEngine engine = new DexCompareEngine();
+    private ArscCompareEngine arscEngine;
     private final List<DexCompareEngine.ComparedClass> allClasses = new ArrayList<>();
     private final List<DexCompareEngine.ComparedClass> shownClasses = new ArrayList<>();
     private final List<DiffLine> diffLines = new ArrayList<>();
     /** Positions inside {@link #diffLines} that are actual differences. */
     private final List<Integer> diffPositions = new ArrayList<>();
     private DexCompareEngine.Options compareOptions = new DexCompareEngine.Options();
+    private ArscCompareEngine.Options arscOptions = new ArscCompareEngine.Options();
 
     private static final String PREF_FILE = "compare_dex_prefs";
     private static final String PREF_VIEW_MODE = "view_mode";
     private static final String PREF_WORD_WRAP = "word_wrap";
+    private static final String PREF_HIDE_ADDED = "hide_added";
+    private static final String PREF_HIDE_REMOVED = "hide_removed";
+    private static final String PREF_HIDE_CHANGED = "hide_changed";
+    private static final String PREF_IGNORE_MODE = "ignore_mode";
+    private static final String PREF_MATCH_CASE = "match_case";
+
+    private static final String KEY_MODE = "dexcmp_mode";
 
     private static final String KEY_HIDE_ADDED = "dexcmp_hide_added";
     private static final String KEY_HIDE_REMOVED = "dexcmp_hide_removed";
@@ -175,6 +193,7 @@ public class CompareDexActivity extends BaseActivity {
     private boolean matchCase = true;
     private ViewMode viewMode = ViewMode.SIDE_BY_SIDE;
     private boolean wordWrap = true;
+    private boolean restoredFromSavedState;
     private int horizontalScrollX = 0;
     private int maxLineLength = 0;
     private final Paint textMeasurePaint = new Paint();
@@ -258,6 +277,32 @@ public class CompareDexActivity extends BaseActivity {
         return intent;
     }
 
+    /** Launches the comparator in ARSC mode for two compiled {@code .arsc} or APK/ZIP files. */
+    public static Intent intentForArsc(Context context, File file1, File file2,
+                                       @Nullable String label1, @Nullable String label2,
+                                       @Nullable ArscCompareEngine.Options options) {
+        ArrayList<String> paths1 = new ArrayList<>();
+        ArrayList<String> paths2 = new ArrayList<>();
+        ArrayList<String> names1 = new ArrayList<>();
+        ArrayList<String> names2 = new ArrayList<>();
+        paths1.add(file1.getAbsolutePath());
+        paths2.add(file2.getAbsolutePath());
+        names1.add(TextUtils.isEmpty(label1) ? file1.getName() : label1);
+        names2.add(TextUtils.isEmpty(label2) ? file2.getName() : label2);
+        Intent intent = new Intent(context, CompareDexActivity.class)
+                .putExtra(EXTRA_MODE, "arsc")
+                .putStringArrayListExtra(EXTRA_FILES1, paths1)
+                .putStringArrayListExtra(EXTRA_FILES2, paths2)
+                .putStringArrayListExtra(EXTRA_NAMES1, names1)
+                .putStringArrayListExtra(EXTRA_NAMES2, names2);
+        if (options != null) {
+            intent.putExtra(EXTRA_ARSC_IGNORE_IDS, options.ignoreResourceIds)
+                    .putExtra(EXTRA_ARSC_INCLUDE_TYPE_INFO, options.includeTypeInfo)
+                    .putExtra(EXTRA_ARSC_INCLUDE_STRING_POOL, options.includeStringPool);
+        }
+        return intent;
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -266,6 +311,35 @@ public class CompareDexActivity extends BaseActivity {
                 com.google.android.material.R.attr.colorError, FALLBACK_DIFF_REMOVED);
         bgDeletedColor = ColorUtils.setAlphaComponent(diffRemovedColor, 0x33);
         bgInsertedColor = ColorUtils.setAlphaComponent(diffAddedColor, 0x33);
+        String rawMode = savedInstanceState != null
+                ? savedInstanceState.getString(KEY_MODE)
+                : getIntent().getStringExtra(EXTRA_MODE);
+        if ("arsc".equalsIgnoreCase(rawMode)) {
+            mode = Mode.ARSC;
+        } else if (rawMode != null) {
+            try {
+                mode = Mode.valueOf(rawMode);
+            } catch (Exception ignored) {
+                mode = Mode.DEX;
+            }
+        }
+        restoredFromSavedState = savedInstanceState != null;
+        SharedPreferences prefs = getSharedPreferences(PREF_FILE, MODE_PRIVATE);
+        loadFilterPrefsForCurrentMode();
+        matchCase = prefs.getBoolean(PREF_MATCH_CASE, true);
+        String savedIgnorePref = prefs.getString(PREF_IGNORE_MODE, IgnoreMode.NONE.name());
+        try {
+            ignoreMode = IgnoreMode.valueOf(savedIgnorePref);
+        } catch (Exception ignored) {
+            ignoreMode = IgnoreMode.NONE;
+        }
+        String savedMode = prefs.getString(PREF_VIEW_MODE, ViewMode.SIDE_BY_SIDE.name());
+        try {
+            viewMode = ViewMode.valueOf(savedMode);
+        } catch (Exception ignored) {
+            viewMode = ViewMode.SIDE_BY_SIDE;
+        }
+        wordWrap = prefs.getBoolean(PREF_WORD_WRAP, true);
         if (savedInstanceState != null) {
             hideAdded = savedInstanceState.getBoolean(KEY_HIDE_ADDED, hideAdded);
             hideRemoved = savedInstanceState.getBoolean(KEY_HIDE_REMOVED, hideRemoved);
@@ -309,19 +383,14 @@ public class CompareDexActivity extends BaseActivity {
                 getIntent().getBooleanExtra(EXTRA_IGNORE_REGISTERS, false),
                 getIntent().getBooleanExtra(EXTRA_IGNORE_NOP, false));
         engine.setOptions(compareOptions);
+        arscOptions = new ArscCompareEngine.Options(
+                getIntent().getBooleanExtra(EXTRA_ARSC_IGNORE_IDS, true),
+                getIntent().getBooleanExtra(EXTRA_ARSC_INCLUDE_TYPE_INFO, true),
+                getIntent().getBooleanExtra(EXTRA_ARSC_INCLUDE_STRING_POOL, false));
 
         treeAdapter = new TreeAdapter();
         classListView.setLayoutManager(new LinearLayoutManager(this));
         classListView.setAdapter(treeAdapter);
-
-        SharedPreferences prefs = getSharedPreferences(PREF_FILE, MODE_PRIVATE);
-        String savedMode = prefs.getString(PREF_VIEW_MODE, ViewMode.SIDE_BY_SIDE.name());
-        try {
-            viewMode = ViewMode.valueOf(savedMode);
-        } catch (Exception ignored) {
-            viewMode = ViewMode.SIDE_BY_SIDE;
-        }
-        wordWrap = prefs.getBoolean(PREF_WORD_WRAP, true);
 
         textMeasurePaint.setTypeface(Typeface.MONOSPACE);
         textMeasurePaint.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 11f, getResources().getDisplayMetrics()));
@@ -357,8 +426,11 @@ public class CompareDexActivity extends BaseActivity {
         updateListSubtitle();
         ParkedCompareDexState parked = takeParkedState(ParkedCompareDexState.class);
         if (parked != null) {
+            if (parked.mode != null) mode = parked.mode;
             if (parked.engine != null) engine = parked.engine;
             engine.setOptions(compareOptions);
+            arscEngine = parked.arscEngine;
+            if (parked.arscOptions != null) arscOptions = parked.arscOptions;
             mtcrFilePath = parked.mtcrFilePath;
             mtcrZipFile = parked.mtcrZipFile;
             if (parked.names1 != null) names1 = parked.names1;
@@ -401,9 +473,7 @@ public class CompareDexActivity extends BaseActivity {
                 diffContainer.setVisibility(View.VISIBLE);
                 diffListView.setVisibility(View.VISIBLE);
                 if (actionBar != null) {
-                    String title = currentType.startsWith("L") && currentType.endsWith(";")
-                            ? currentType.substring(1, currentType.length() - 1) : currentType;
-                    actionBar.setTitle(title);
+                    actionBar.setTitle(entryDisplayName(currentType));
                     actionBar.setSubtitle(null);
                 }
                 activeSearchQuery = parked.activeSearchQuery != null ? parked.activeSearchQuery : "";
@@ -729,10 +799,30 @@ public class CompareDexActivity extends BaseActivity {
         return sb.toString();
     }
 
+    private boolean isArscMode() {
+        return mode == Mode.ARSC;
+    }
+
+    private String filterPrefKey(String base) {
+        return isArscMode() ? ("arsc_" + base) : base;
+    }
+
+    private void loadFilterPrefsForCurrentMode() {
+        SharedPreferences prefs = getSharedPreferences(PREF_FILE, MODE_PRIVATE);
+        hideAdded = prefs.getBoolean(filterPrefKey(PREF_HIDE_ADDED), false);
+        hideRemoved = prefs.getBoolean(filterPrefKey(PREF_HIDE_REMOVED), false);
+        hideChanged = prefs.getBoolean(filterPrefKey(PREF_HIDE_CHANGED), false);
+    }
+
+    private String entryDisplayName(@Nullable String type) {
+        if (type == null) return "";
+        return isArscMode() ? type : DexCompareEngine.displayName(type);
+    }
+
     private void updateListSubtitle() {
         ActionBar actionBar = getSupportActionBar();
         if (actionBar == null) return;
-        actionBar.setTitle(R.string.compare_dex);
+        actionBar.setTitle(isArscMode() ? R.string.compare_arsc : R.string.compare_dex);
         String subtitle = names1;
         if (names2 != null && !names2.isEmpty()) subtitle = names1 + "  ⟷  " + names2;
         actionBar.setSubtitle(subtitle);
@@ -760,8 +850,12 @@ public class CompareDexActivity extends BaseActivity {
         List<String> paths1 = getIntent().getStringArrayListExtra(EXTRA_FILES1);
         List<String> paths2 = getIntent().getStringArrayListExtra(EXTRA_FILES2);
         if (paths1 == null || paths1.isEmpty() || paths2 == null || paths2.isEmpty()) {
-            Extensions.showMessage(this, R.string.dex_no_classes_selected);
+            Extensions.showMessage(this, isArscMode() ? R.string.arsc_no_files_selected : R.string.dex_no_classes_selected);
             finish();
+            return;
+        }
+        if (isArscMode()) {
+            startArscCompare(new File(paths1.get(0)), new File(paths2.get(0)));
             return;
         }
         summaryView.setText(R.string.dex_comparing);
@@ -800,10 +894,7 @@ public class CompareDexActivity extends BaseActivity {
                     allClasses.addAll(differences);
                     applyFilter();
                     progressBar.setVisibility(View.GONE);
-                    EditorLongPressHints.showIfNeeded(CompareDexActivity.this, "compare_dex", R.string.compare_dex,
-                            EditorLongPressHints.minimizeHint(),
-                            EditorLongPressHints.hint(R.string.lp_target_export_compare, R.string.lp_action_export_saf),
-                            EditorLongPressHints.hint(R.string.lp_target_compare_dex_row, R.string.lp_action_compare_dex_copy));
+                    showLongPressHints();
                     applyPendingRestoredState();
                 });
             } catch (Exception e) {
@@ -826,10 +917,20 @@ public class CompareDexActivity extends BaseActivity {
                     try (InputStream in = mtcrZipFile.getInputStream(infoEntry)) {
                         String jsonStr = new String(readAllBytes(in), StandardCharsets.UTF_8);
                         JSONObject obj = new JSONObject(jsonStr);
+                        String mtcrType = obj.optString("type", "dex");
+                        if ("arsc".equalsIgnoreCase(mtcrType)) {
+                            mode = Mode.ARSC;
+                            arscOptions = new ArscCompareEngine.Options(
+                                    obj.optBoolean("ignoreResourceIds", true),
+                                    obj.optBoolean("includeTypeInfo", true),
+                                    obj.optBoolean("includeStringPool", false));
+                        }
                         String f1 = obj.optString("file1", "");
                         String f2 = obj.optString("file2", "");
-                        names1 = new File(f1).getName();
-                        names2 = new File(f2).getName();
+                        String n1 = obj.optString("name1", "");
+                        String n2 = obj.optString("name2", "");
+                        names1 = !TextUtils.isEmpty(n1) ? n1 : new File(f1).getName();
+                        names2 = !TextUtils.isEmpty(n2) ? n2 : new File(f2).getName();
                     } catch (Exception ignored) {}
                 }
                 if (TextUtils.isEmpty(names1)) names1 = file.getName();
@@ -851,8 +952,9 @@ public class CompareDexActivity extends BaseActivity {
                 allPaths.addAll(bSet);
 
                 List<DexCompareEngine.ComparedClass> list = new ArrayList<>();
+                boolean arsc = isArscMode();
                 for (String p : allPaths) {
-                    String type = "L" + p + ";";
+                    String type = arsc ? p : ("L" + p + ";");
                     boolean inA = aSet.contains(p);
                     boolean inB = bSet.contains(p);
                     DexCompareEngine.Status status;
@@ -861,18 +963,20 @@ public class CompareDexActivity extends BaseActivity {
                     else status = DexCompareEngine.Status.ADDED;
                     list.add(new DexCompareEngine.ComparedClass(type, status));
                 }
-                list.sort((c1, c2) -> FileSorting.compareNaturalIgnoreCase(c1.displayName(), c2.displayName()));
+                list.sort((c1, c2) -> FileSorting.compareNaturalIgnoreCase(
+                        entryDisplayName(c1.type), entryDisplayName(c2.type)));
 
                 AppExecutors.runOnUiIfAlive(CompareDexActivity.this, () -> {
+                    if (!restoredFromSavedState) {
+                        loadFilterPrefsForCurrentMode();
+                    }
                     updateListSubtitle();
+                    invalidateOptionsMenu();
                     allClasses.clear();
                     allClasses.addAll(list);
                     applyFilter();
                     progressBar.setVisibility(View.GONE);
-                    EditorLongPressHints.showIfNeeded(CompareDexActivity.this, "compare_dex", R.string.compare_dex,
-                            EditorLongPressHints.minimizeHint(),
-                            EditorLongPressHints.hint(R.string.lp_target_export_compare, R.string.lp_action_export_saf),
-                            EditorLongPressHints.hint(R.string.lp_target_compare_dex_row, R.string.lp_action_compare_dex_copy));
+                    showLongPressHints();
                     applyPendingRestoredState();
                 });
             } catch (Exception e) {
@@ -882,6 +986,86 @@ public class CompareDexActivity extends BaseActivity {
                 });
             }
         });
+    }
+
+    private void startArscCompare(File leftFile, File rightFile) {
+        summaryView.setText(R.string.dex_comparing);
+        progressBar.setVisibility(View.VISIBLE);
+        final ArscCompareEngine localEngine = new ArscCompareEngine(arscOptions);
+        this.arscEngine = localEngine;
+        AppExecutors.io().execute(() -> {
+            try {
+                AtomicReference<Exception> loadError = new AtomicReference<>();
+                Future<?> leftFuture = AppExecutors.io().submit(() -> {
+                    try {
+                        localEngine.loadLeft(leftFile, (done, total) ->
+                                AppExecutors.runOnUiIfAlive(CompareDexActivity.this, () ->
+                                        summaryView.setText(getString(R.string.dex_comparing_loading, names1))));
+                    } catch (Exception e) {
+                        loadError.compareAndSet(null, e);
+                    }
+                });
+                Future<?> rightFuture = AppExecutors.io().submit(() -> {
+                    try {
+                        localEngine.loadRight(rightFile, (done, total) ->
+                                AppExecutors.runOnUiIfAlive(CompareDexActivity.this, () ->
+                                        summaryView.setText(getString(R.string.dex_comparing_loading, names2))));
+                    } catch (Exception e) {
+                        loadError.compareAndSet(null, e);
+                    }
+                });
+                leftFuture.get();
+                rightFuture.get();
+                if (loadError.get() != null) throw loadError.get();
+                if (isFinishing() || isDestroyed()) return;
+
+                List<ArscCompareEngine.ComparedEntry> diffs = localEngine.computeDifferences((done, total) ->
+                        AppExecutors.runOnUiIfAlive(CompareDexActivity.this, () ->
+                                summaryView.setText(getString(R.string.dex_compare_progress,
+                                        total <= 0 ? 100 : done * 100 / total))));
+                List<DexCompareEngine.ComparedClass> converted = new ArrayList<>(diffs.size());
+                for (ArscCompareEngine.ComparedEntry entry : diffs) {
+                    converted.add(new DexCompareEngine.ComparedClass(entry.path, mapArscStatus(entry.status)));
+                }
+                converted.sort((c1, c2) -> FileSorting.compareNaturalIgnoreCase(c1.type, c2.type));
+
+                AppExecutors.runOnUiIfAlive(CompareDexActivity.this, () -> {
+                    allClasses.clear();
+                    allClasses.addAll(converted);
+                    applyFilter();
+                    progressBar.setVisibility(View.GONE);
+                    showLongPressHints();
+                    applyPendingRestoredState();
+                });
+            } catch (Exception e) {
+                AppExecutors.runOnUiIfAlive(CompareDexActivity.this, () -> {
+                    progressBar.setVisibility(View.GONE);
+                    new ErrorUtil(CompareDexActivity.this).showError(e);
+                });
+            }
+        });
+    }
+
+    private static DexCompareEngine.Status mapArscStatus(ArscCompareEngine.Status status) {
+        return switch (status) {
+            case ADDED -> DexCompareEngine.Status.ADDED;
+            case REMOVED -> DexCompareEngine.Status.REMOVED;
+            case CHANGED -> DexCompareEngine.Status.CHANGED;
+        };
+    }
+
+    private void showLongPressHints() {
+        if (isArscMode()) {
+            EditorLongPressHints.showIfNeeded(CompareDexActivity.this, "compare_arsc", R.string.compare_arsc,
+                    EditorLongPressHints.minimizeHint(),
+                    EditorLongPressHints.hint(R.string.lp_target_export_compare, R.string.lp_action_export_saf),
+                    EditorLongPressHints.hint(R.string.lp_target_compare_arsc_row, R.string.lp_action_compare_arsc_copy));
+        } else {
+            EditorLongPressHints.showIfNeeded(CompareDexActivity.this, "compare_dex", R.string.compare_dex,
+                    EditorLongPressHints.minimizeHint(),
+                    EditorLongPressHints.hint(R.string.lp_target_export_compare, R.string.lp_action_export_saf),
+                    EditorLongPressHints.hint(R.string.lp_target_compare_dex_row, R.string.lp_action_compare_dex_copy));
+        }
     }
 
     private static List<File> toFiles(List<String> paths) {
@@ -968,7 +1152,7 @@ public class CompareDexActivity extends BaseActivity {
         diffContainer.setVisibility(View.VISIBLE);
         ActionBar actionBar = getSupportActionBar();
         if (actionBar != null) {
-            actionBar.setTitle(item.displayName());
+            actionBar.setTitle(entryDisplayName(item.type));
             actionBar.setSubtitle(null);
         }
         invalidateOptionsMenu();
@@ -986,11 +1170,12 @@ public class CompareDexActivity extends BaseActivity {
                 String left;
                 String right;
                 if (mtcrZipFile != null) {
-                    String inner = currentType.startsWith("L") && currentType.endsWith(";")
-                            ? currentType.substring(1, currentType.length() - 1)
-                            : currentType;
+                    String inner = isArscMode() ? type : entryPathForClass(type);
                     left = readZipEntryText(mtcrZipFile, "a/" + inner);
                     right = readZipEntryText(mtcrZipFile, "b/" + inner);
+                } else if (isArscMode()) {
+                    left = arscEngine != null ? arscEngine.textLeft(type) : "";
+                    right = arscEngine != null ? arscEngine.textRight(type) : "";
                 } else {
                     left = engine.smaliLeft(type);
                     right = engine.smaliRight(type);
@@ -1111,9 +1296,10 @@ public class CompareDexActivity extends BaseActivity {
     /** Keeps the lines the compare options/blank mode don't ignore, recording their original numbers. */
     private List<String> significantLines(List<String> lines, int[] numbers, boolean dropBlanks) {
         List<String> out = new ArrayList<>(lines.size());
+        boolean applyDexOptions = !isArscMode();
         for (int i = 0; i < lines.size(); i++) {
             String line = lines.get(i);
-            if (compareOptions.ignorable(line)) continue;
+            if (applyDexOptions && compareOptions.ignorable(line)) continue;
             if (dropBlanks && line.trim().isEmpty()) continue;
             numbers[out.size()] = i + 1;
             out.add(line);
@@ -1122,9 +1308,10 @@ public class CompareDexActivity extends BaseActivity {
     }
 
     private BiPredicate<String, String> equalizer() {
+        final boolean applyDexOptions = !isArscMode();
         return (a, b) -> {
             if (a.equals(b)) return true;
-            if (compareOptions.any()) {
+            if (applyDexOptions && compareOptions.any()) {
                 boolean ignoredA = compareOptions.ignorable(a);
                 boolean ignoredB = compareOptions.ignorable(b);
                 if (ignoredA || ignoredB) return ignoredA && ignoredB;
@@ -1304,7 +1491,8 @@ public class CompareDexActivity extends BaseActivity {
         } else if (!TextUtils.isEmpty(names1)) {
             detail = !TextUtils.isEmpty(names2) ? (names1 + "  ⟷  " + names2) : names1;
         }
-        return MinimizedEditors.composeLabel(this, R.string.compare_dex, detail);
+        return MinimizedEditors.composeLabel(
+                this, isArscMode() ? R.string.compare_arsc : R.string.compare_dex, detail);
     }
 
     @Override
@@ -1313,6 +1501,7 @@ public class CompareDexActivity extends BaseActivity {
         // Explicit keys because the class install and the diff rebuild are
         // async; the engine/diff lines themselves are recomputed on restore.
         // viewMode/wordWrap are prefs-persisted and deliberately not bundled.
+        outState.putString(KEY_MODE, mode.name());
         outState.putBoolean(KEY_HIDE_ADDED, hideAdded);
         outState.putBoolean(KEY_HIDE_REMOVED, hideRemoved);
         outState.putBoolean(KEY_HIDE_CHANGED, hideChanged);
@@ -1346,7 +1535,10 @@ public class CompareDexActivity extends BaseActivity {
         String searchText = searchInput != null && searchInput.getText() != null
                 ? searchInput.getText().toString() : "";
         return new ParkedCompareDexState(
+                mode,
                 engine,
+                arscEngine,
+                arscOptions,
                 mtcrZipFile,
                 mtcrFilePath,
                 names1,
@@ -1372,7 +1564,10 @@ public class CompareDexActivity extends BaseActivity {
     }
 
     private static final class ParkedCompareDexState implements MinimizedEditors.ParkedState {
+        final Mode mode;
         final DexCompareEngine engine;
+        final ArscCompareEngine arscEngine;
+        final ArscCompareEngine.Options arscOptions;
         final ZipFile mtcrZipFile;
         final String mtcrFilePath;
         final String names1;
@@ -1396,7 +1591,10 @@ public class CompareDexActivity extends BaseActivity {
         final boolean searchBarVisible;
         final String searchInputText;
 
-        ParkedCompareDexState(DexCompareEngine engine, ZipFile mtcrZipFile, String mtcrFilePath,
+        ParkedCompareDexState(Mode mode, DexCompareEngine engine,
+                              ArscCompareEngine arscEngine,
+                              ArscCompareEngine.Options arscOptions,
+                              ZipFile mtcrZipFile, String mtcrFilePath,
                               String names1, String names2,
                               List<DexCompareEngine.ComparedClass> allClasses,
                               boolean hideAdded, boolean hideRemoved, boolean hideChanged,
@@ -1406,7 +1604,10 @@ public class CompareDexActivity extends BaseActivity {
                               List<DiffLine> diffLines, int lastSearchIndex,
                               String activeSearchQuery, int scrollPos,
                               boolean searchBarVisible, String searchInputText) {
+            this.mode = mode;
             this.engine = engine;
+            this.arscEngine = arscEngine;
+            this.arscOptions = arscOptions;
             this.mtcrZipFile = mtcrZipFile;
             this.mtcrFilePath = mtcrFilePath;
             this.names1 = names1;
@@ -1435,6 +1636,9 @@ public class CompareDexActivity extends BaseActivity {
         public void discard() {
             allClasses.clear();
             diffLines.clear();
+            if (arscEngine != null) {
+                arscEngine.release();
+            }
             if (mtcrZipFile != null) {
                 try {
                     mtcrZipFile.close();
@@ -1510,9 +1714,19 @@ public class CompareDexActivity extends BaseActivity {
             MenuItem added = menu.findItem(R.id.action_hide_added);
             MenuItem removed = menu.findItem(R.id.action_hide_removed);
             MenuItem changed = menu.findItem(R.id.action_hide_changed);
-            if (added != null) added.setChecked(hideAdded);
-            if (removed != null) removed.setChecked(hideRemoved);
-            if (changed != null) changed.setChecked(hideChanged);
+            boolean arsc = isArscMode();
+            if (added != null) {
+                added.setTitle(arsc ? R.string.hide_added_resources : R.string.hide_added_classes);
+                added.setChecked(hideAdded);
+            }
+            if (removed != null) {
+                removed.setTitle(arsc ? R.string.hide_removed_resources : R.string.hide_removed_classes);
+                removed.setChecked(hideRemoved);
+            }
+            if (changed != null) {
+                changed.setTitle(arsc ? R.string.hide_changed_resources : R.string.hide_changed_classes);
+                changed.setChecked(hideChanged);
+            }
         }
         return super.onPrepareOptionsMenu(menu);
     }
@@ -1535,18 +1749,24 @@ public class CompareDexActivity extends BaseActivity {
         if (id == R.id.action_hide_added) {
             hideAdded = !hideAdded;
             item.setChecked(hideAdded);
+            getSharedPreferences(PREF_FILE, MODE_PRIVATE).edit()
+                    .putBoolean(filterPrefKey(PREF_HIDE_ADDED), hideAdded).apply();
             applyFilter();
             return true;
         }
         if (id == R.id.action_hide_removed) {
             hideRemoved = !hideRemoved;
             item.setChecked(hideRemoved);
+            getSharedPreferences(PREF_FILE, MODE_PRIVATE).edit()
+                    .putBoolean(filterPrefKey(PREF_HIDE_REMOVED), hideRemoved).apply();
             applyFilter();
             return true;
         }
         if (id == R.id.action_hide_changed) {
             hideChanged = !hideChanged;
             item.setChecked(hideChanged);
+            getSharedPreferences(PREF_FILE, MODE_PRIVATE).edit()
+                    .putBoolean(filterPrefKey(PREF_HIDE_CHANGED), hideChanged).apply();
             applyFilter();
             return true;
         }
@@ -1588,6 +1808,8 @@ public class CompareDexActivity extends BaseActivity {
         if (id == R.id.action_match_case) {
             matchCase = !matchCase;
             item.setChecked(matchCase);
+            getSharedPreferences(PREF_FILE, MODE_PRIVATE).edit()
+                    .putBoolean(PREF_MATCH_CASE, matchCase).apply();
             rebuildDiff();
             return true;
         }
@@ -1691,8 +1913,7 @@ public class CompareDexActivity extends BaseActivity {
         vScroll.addView(hScroll);
 
         String title = currentType != null
-                ? (currentType.startsWith("L") && currentType.endsWith(";")
-                        ? currentType.substring(1, currentType.length() - 1) : currentType)
+                ? entryDisplayName(currentType)
                 : getString(R.string.select_copy_text);
 
         AlertDialog dialog = new MaterialAlertDialogBuilder(this)
@@ -1847,6 +2068,8 @@ public class CompareDexActivity extends BaseActivity {
 
     private void setIgnoreMode(IgnoreMode mode) {
         ignoreMode = mode;
+        getSharedPreferences(PREF_FILE, MODE_PRIVATE).edit()
+                .putString(PREF_IGNORE_MODE, mode.name()).apply();
         invalidateOptionsMenu();
         rebuildDiff();
     }
@@ -1889,12 +2112,13 @@ public class CompareDexActivity extends BaseActivity {
     private final List<Node> treeRoots = new ArrayList<>();
     private final List<Node> visibleNodes = new ArrayList<>();
 
-    /** Rebuilds the collapsible folder tree from the classes that pass the filter. */
+    /** Rebuilds the collapsible folder tree from the entries that pass the filter. */
     private void buildTree() {
         Map<String, Node> all = new HashMap<>();
         treeRoots.clear();
+        boolean arsc = isArscMode();
         for (DexCompareEngine.ComparedClass item : shownClasses) {
-            String[] parts = item.displayName().split("/");
+            String[] parts = entryDisplayName(item.type).split("/");
             Node parent = null;
             String path = "";
             for (int i = 0; i < parts.length; i++) {
@@ -1920,19 +2144,38 @@ public class CompareDexActivity extends BaseActivity {
             Node leaf = all.get(path);
             if (leaf != null && !leaf.dir) leaf.item = item;
         }
-        sortNodes(treeRoots);
-        compactTree(treeRoots);
+        sortNodes(treeRoots, arsc);
+        if (!arsc) {
+            compactTree(treeRoots);
+        } else {
+            int dirRootCount = 0;
+            Node singleRoot = null;
+            for (Node root : treeRoots) {
+                if (root.dir) {
+                    dirRootCount++;
+                    singleRoot = root;
+                }
+            }
+            if (dirRootCount == 1 && singleRoot != null) {
+                singleRoot.expanded = true;
+            }
+        }
         visibleNodes.clear();
         addVisibleNodes(treeRoots, 0);
     }
 
     /** Same ordering as the DexEditor/ARSC trees: folders first, then case-insensitive. */
-    private static void sortNodes(List<Node> nodes) {
+    private static void sortNodes(List<Node> nodes, boolean arscMode) {
         Collections.sort(nodes, (a, b) -> {
             if (a.dir != b.dir) return a.dir ? -1 : 1;
+            if (arscMode && !a.dir) {
+                boolean aTypeInfo = "type-info".equals(a.name);
+                boolean bTypeInfo = "type-info".equals(b.name);
+                if (aTypeInfo != bTypeInfo) return aTypeInfo ? 1 : -1;
+            }
             return a.name.compareToIgnoreCase(b.name);
         });
-        for (Node node : nodes) sortNodes(node.children);
+        for (Node node : nodes) sortNodes(node.children, arscMode);
     }
 
     /** Merges chains of single folders (a/b/c → a.b.c) like the DexEditor tree does. */
@@ -2058,8 +2301,13 @@ public class CompareDexActivity extends BaseActivity {
                 if (position == RecyclerView.NO_POSITION) return false;
                 Node node = visibleNodes.get(position);
                 if (!node.dir && node.item != null) {
-                    String fullName = node.item.displayName().replace('/', '.');
-                    copyTextWithNotice(fullName, getString(R.string.full_class_name_copied));
+                    if (isArscMode()) {
+                        copyTextWithNotice(entryDisplayName(node.item.type),
+                                getString(R.string.arsc_path_copied));
+                    } else {
+                        String fullName = node.item.displayName().replace('/', '.');
+                        copyTextWithNotice(fullName, getString(R.string.full_class_name_copied));
+                    }
                     return true;
                 } else if (node.dir) {
                     String pkgName = buildNodePackageName(node);
@@ -2076,9 +2324,10 @@ public class CompareDexActivity extends BaseActivity {
         @NonNull
         private String buildNodePackageName(@NonNull Node node) {
             StringBuilder sb = new StringBuilder();
+            String sep = isArscMode() ? "/" : ".";
             for (Node cur = node; cur != null; cur = cur.parent) {
                 if (!TextUtils.isEmpty(cur.name)) {
-                    if (sb.length() > 0) sb.insert(0, '.');
+                    if (sb.length() > 0) sb.insert(0, sep);
                     sb.insert(0, cur.name);
                 }
             }
@@ -2120,7 +2369,13 @@ public class CompareDexActivity extends BaseActivity {
             holder.arrow.setVisibility(View.GONE);
             holder.icon.setVisibility(View.GONE);
             holder.symbol.setVisibility(View.VISIBLE);
-            holder.symbol.setText("C");
+            if (isArscMode()) {
+                holder.symbol.setText("<>");
+                holder.symbol.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.5f);
+            } else {
+                holder.symbol.setText("C");
+                holder.symbol.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+            }
             holder.symbol.setTypeface(Typeface.MONOSPACE);
             holder.iconBg.setVisibility(View.VISIBLE);
             holder.iconBg.setBackground(classBg);
@@ -2338,7 +2593,8 @@ public class CompareDexActivity extends BaseActivity {
             return;
         }
         String timestamp = new SimpleDateFormat("yyyyMMddHHmmss", Locale.US).format(new Date());
-        String outFileName = "Compare dex_" + timestamp + ".mtcr";
+        String prefix = isArscMode() ? "Compare arsc_" : "Compare dex_";
+        String outFileName = prefix + timestamp + ".mtcr";
         File downloadDir = new File("/storage/emulated/0/Download");
         if (!downloadDir.exists()) downloadDir.mkdirs();
         File outFile = new File(downloadDir, outFileName);
@@ -2378,8 +2634,10 @@ public class CompareDexActivity extends BaseActivity {
             return;
         }
         String timestamp = new SimpleDateFormat("yyyyMMddHHmmss", Locale.US).format(new Date());
-        String defaultName = "Compare dex_" + timestamp + ".mtcr";
-        File cacheDir = new File(getCacheDir(), "compare_dex_export");
+        String prefix = isArscMode() ? "Compare arsc_" : "Compare dex_";
+        String exportKey = isArscMode() ? "compare_arsc_export" : "compare_dex_export";
+        String defaultName = prefix + timestamp + ".mtcr";
+        File cacheDir = new File(getCacheDir(), exportKey);
         CompareDexExportSupport.cleanupStaleExportCache(cacheDir);
         cacheDir.mkdirs();
         File cacheFile = new File(cacheDir, "pending_" + timestamp + "_" + System.nanoTime() + ".mtcr");
@@ -2403,7 +2661,7 @@ public class CompareDexActivity extends BaseActivity {
         props.selection_mode = FilePickerDialog.SINGLE_MODE;
         props.selection_type = FilePickerDialog.DIR_SELECT;
         props.root = Environment.getExternalStorageDirectory();
-        props.preferenceKey = "compare_dex_export";
+        props.preferenceKey = exportKey;
         props.allowFileNameInput = true;
         props.defaultFileName = defaultName;
         props.requiredExtension = ".mtcr";
@@ -2479,6 +2737,8 @@ public class CompareDexActivity extends BaseActivity {
                                   List<DexCompareEngine.ComparedClass> snapshot,
                                   CancelCheck cancelCheck,
                                   @Nullable ExportProgress onProgress) throws Exception {
+        final boolean arsc = isArscMode();
+        final ArscCompareEngine activeArsc = arscEngine;
         int threads = Math.min(6, Math.max(2, Runtime.getRuntime().availableProcessors()));
         ExecutorService pool = Executors.newFixedThreadPool(threads);
         try (ZipOutputStream zos = new ZipOutputStream(new BufferedOutputStream(new FileOutputStream(outFile), 131072))) {
@@ -2488,11 +2748,20 @@ public class CompareDexActivity extends BaseActivity {
             List<String> paths2 = getIntent().getStringArrayListExtra(EXTRA_FILES2);
             info.put("file1", paths1 != null && !paths1.isEmpty() ? paths1.get(0) : names1);
             info.put("file2", paths2 != null && !paths2.isEmpty() ? paths2.get(0) : names2);
-            info.put("ignoreDebugInfo", compareOptions.ignoreDebugInfo);
-            info.put("ignoreNopInstruction", compareOptions.ignoreNopInstructions);
-            info.put("ignoreOptimize", compareOptions.ignoreOptimizations);
-            info.put("ignoreRegister", compareOptions.ignoreRegisterCount);
-            info.put("type", "dex");
+            if (!TextUtils.isEmpty(names1)) info.put("name1", names1);
+            if (!TextUtils.isEmpty(names2)) info.put("name2", names2);
+            if (arsc) {
+                info.put("ignoreResourceIds", arscOptions.ignoreResourceIds);
+                info.put("includeTypeInfo", arscOptions.includeTypeInfo);
+                info.put("includeStringPool", arscOptions.includeStringPool);
+                info.put("type", "arsc");
+            } else {
+                info.put("ignoreDebugInfo", compareOptions.ignoreDebugInfo);
+                info.put("ignoreNopInstruction", compareOptions.ignoreNopInstructions);
+                info.put("ignoreOptimize", compareOptions.ignoreOptimizations);
+                info.put("ignoreRegister", compareOptions.ignoreRegisterCount);
+                info.put("type", "dex");
+            }
             info.put("versionCode", 24011893);
 
             zos.putNextEntry(new ZipEntry("info.json"));
@@ -2514,21 +2783,31 @@ public class CompareDexActivity extends BaseActivity {
                         if (cancelCheck.isCancelled()) return new byte[][]{null, null};
                         byte[] leftBytes = null;
                         byte[] rightBytes = null;
-                        String inner = entryPathForClass(cc.type);
+                        String inner = arsc ? cc.type : entryPathForClass(cc.type);
                         if (cc.status == DexCompareEngine.Status.CHANGED || cc.status == DexCompareEngine.Status.REMOVED) {
-                            String smaliL = mtcrZipFile != null
-                                    ? readZipEntryText(mtcrZipFile, "a/" + inner)
-                                    : engine.smaliLeft(cc.type);
-                            if (smaliL != null && !smaliL.isEmpty()) {
-                                leftBytes = smaliL.getBytes(StandardCharsets.UTF_8);
+                            String leftText;
+                            if (mtcrZipFile != null) {
+                                leftText = readZipEntryText(mtcrZipFile, "a/" + inner);
+                            } else if (arsc) {
+                                leftText = activeArsc != null ? activeArsc.textLeft(cc.type) : "";
+                            } else {
+                                leftText = engine.smaliLeft(cc.type);
+                            }
+                            if (leftText != null && !leftText.isEmpty()) {
+                                leftBytes = leftText.getBytes(StandardCharsets.UTF_8);
                             }
                         }
                         if (cc.status == DexCompareEngine.Status.CHANGED || cc.status == DexCompareEngine.Status.ADDED) {
-                            String smaliR = mtcrZipFile != null
-                                    ? readZipEntryText(mtcrZipFile, "b/" + inner)
-                                    : engine.smaliRight(cc.type);
-                            if (smaliR != null && !smaliR.isEmpty()) {
-                                rightBytes = smaliR.getBytes(StandardCharsets.UTF_8);
+                            String rightText;
+                            if (mtcrZipFile != null) {
+                                rightText = readZipEntryText(mtcrZipFile, "b/" + inner);
+                            } else if (arsc) {
+                                rightText = activeArsc != null ? activeArsc.textRight(cc.type) : "";
+                            } else {
+                                rightText = engine.smaliRight(cc.type);
+                            }
+                            if (rightText != null && !rightText.isEmpty()) {
+                                rightBytes = rightText.getBytes(StandardCharsets.UTF_8);
                             }
                         }
                         return new byte[][]{leftBytes, rightBytes};
@@ -2540,9 +2819,7 @@ public class CompareDexActivity extends BaseActivity {
                     }
                     DexCompareEngine.ComparedClass cc = snapshot.get(i);
                     byte[][] pair = futures.get(i - start).get();
-                    String inner = cc.type.startsWith("L") && cc.type.endsWith(";")
-                            ? cc.type.substring(1, cc.type.length() - 1)
-                            : cc.type;
+                    String inner = arsc ? cc.type : entryPathForClass(cc.type);
                     if (pair[0] != null) {
                         zos.putNextEntry(new ZipEntry("a/" + inner));
                         zos.write(pair[0]);
@@ -2593,10 +2870,15 @@ public class CompareDexActivity extends BaseActivity {
         super.onDestroy();
         if (diffListView != null) diffListView.removeCallbacks(horizontalFlingRunnable);
         if (horizontalScroller != null) horizontalScroller.abortAnimation();
-        if (!wasMinimizedFinish() && mtcrZipFile != null) {
-            try {
-                mtcrZipFile.close();
-            } catch (Exception ignored) {}
+        if (!wasMinimizedFinish()) {
+            if (mtcrZipFile != null) {
+                try {
+                    mtcrZipFile.close();
+                } catch (Exception ignored) {}
+            }
+            if (arscEngine != null) {
+                arscEngine.release();
+            }
         }
     }
 }

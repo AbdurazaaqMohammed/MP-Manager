@@ -1461,13 +1461,22 @@ final View.OnClickListener originalClickListener;
                             s.finalCompareFile2 instanceof File ? (File) s.finalCompareFile2 : ((ZipEntryInfo) s.finalCompareFile2).getZipFile()
                     ).show();
                     return;
-                case FileMenuOrder.CMP_ARSC:
+                case FileMenuOrder.CMP_ARSC: {
+                    Object arscObj1 = s.finalCompareFile1;
+                    Object arscObj2 = s.finalCompareFile2;
+                    String label1 = arscObj1 instanceof File
+                            ? ((File) arscObj1).getName()
+                            : ((ZipEntryInfo) arscObj1).getZipFile().getName() + "/" + ((ZipEntryInfo) arscObj1).getName();
+                    String label2 = arscObj2 instanceof File
+                            ? ((File) arscObj2).getName()
+                            : ((ZipEntryInfo) arscObj2).getZipFile().getName() + "/" + ((ZipEntryInfo) arscObj2).getName();
                     AppExecutors.io().execute(() -> {
                         try {
-                            File f1 = resolveCompareFile(s.finalCompareFile1);
-                            File f2 = resolveCompareFile(s.finalCompareFile2);
+                            File f1 = resolveCompareFile(arscObj1);
+                            File f2 = resolveCompareFile(arscObj2);
                             if (f1 != null && f2 != null) {
-                                AppExecutors.runOnUiIfAlive(context, () -> new CompareArscDialog(context, f1.getAbsolutePath(), f2.getAbsolutePath()).show());
+                                AppExecutors.runOnUiIfAlive(context, () ->
+                                        new CompareArscDialog(context, f1.getAbsolutePath(), f2.getAbsolutePath(), label1, label2).show());
                             }
                         } catch (Exception e) {
                             if (!io.github.abdurazaaqmohammed.util.io.TransferCancelledException.isCancellation(e)) {
@@ -1476,6 +1485,7 @@ final View.OnClickListener originalClickListener;
                         }
                     });
                     return;
+                }
                 case FileMenuOrder.CMP_HASH:
                     checksumDialogs.showCompareHashesDialog((File) s.finalCompareFile1, (File) s.finalCompareFile2);
                     return;

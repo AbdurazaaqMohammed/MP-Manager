@@ -55,6 +55,14 @@ public class CompareDexOptionsDialog {
         ignoreOptimizations.setChecked(prefs.getBoolean(KEY_IGNORE_OPT, false));
         ignoreRegisters.setChecked(prefs.getBoolean(KEY_IGNORE_REGISTERS, false));
         ignoreNop.setChecked(prefs.getBoolean(KEY_IGNORE_NOP, false));
+        ignoreDebug.setOnCheckedChangeListener((b, checked) ->
+                prefs.edit().putBoolean(KEY_IGNORE_DEBUG, checked).apply());
+        ignoreOptimizations.setOnCheckedChangeListener((b, checked) ->
+                prefs.edit().putBoolean(KEY_IGNORE_OPT, checked).apply());
+        ignoreRegisters.setOnCheckedChangeListener((b, checked) ->
+                prefs.edit().putBoolean(KEY_IGNORE_REGISTERS, checked).apply());
+        ignoreNop.setOnCheckedChangeListener((b, checked) ->
+                prefs.edit().putBoolean(KEY_IGNORE_NOP, checked).apply());
 
         Runnable refresh = () -> {
             oldName.setText(joinNames(left));

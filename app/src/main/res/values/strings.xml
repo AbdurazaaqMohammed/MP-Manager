@@ -626,7 +626,6 @@
     <string name="decompile_options">Decompile Options</string>
     <string name="decompile">Decompile</string>
     <string name="decompiled_to">Decompiled to %1$s</string>
-    <string name="arsc_differences">ARSC Differences</string>
     <string name="navigation">Navigation</string>
     <string name="show_strings">Show Strings</string>
     <string name="show_methods">Show Methods</string>
@@ -3815,4 +3814,14 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="archive_externally_modified">%1$s was modified externally since editing began. Apply staged changes anyway?</string>
     <string name="archive_nested_staged">Staged updated %1$s inside %2$s</string>
     <string name="archive_restored_session">Restored %1$d unsaved change(s) in %2$s</string>
+    <string name="arsc_ignore_resource_ids">Ignore resource ID shifts</string>
+    <string name="arsc_include_type_info">Include type-info</string>
+    <string name="arsc_include_string_pool">Compare string-pool</string>
+    <string name="arsc_no_files_selected">No ARSC or APK files selected</string>
+    <string name="hide_added_resources">Hide added resources</string>
+    <string name="hide_removed_resources">Hide removed resources</string>
+    <string name="hide_changed_resources">Hide changed resources</string>
+    <string name="arsc_path_copied">Resource path copied to clipboard.</string>
+    <string name="lp_target_compare_arsc_row">Resource / folder row</string>
+    <string name="lp_action_compare_arsc_copy">Copy full resource path</string>
 </resources>

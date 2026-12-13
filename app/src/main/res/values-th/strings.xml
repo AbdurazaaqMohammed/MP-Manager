@@ -64,7 +64,6 @@
     <string name="archive_viewer">ตัวดูไฟล์บีบอัด</string>
     <string name="arsc_backup_x">สำรอง: %1$s</string>
     <string name="arsc_copy_id">ID</string>
-    <string name="arsc_differences">ความแตกต่าง ARSC</string>
     <string name="arsc_edit_x">แก้ไข %1$s</string>
     <string name="arsc_editor">ตัวแก้ไข ARSC</string>
     <string name="arsc_editor_plus">ตัวแก้ไข ARSC Plus</string>
