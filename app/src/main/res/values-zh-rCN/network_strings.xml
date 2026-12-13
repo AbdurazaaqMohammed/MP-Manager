@@ -122,4 +122,8 @@
     <string name="sftp_server_username">用户名</string>
     <string name="sftp_server_username_invalid">请输入用户名（最长 64 个字符，不含空格）</string>
     <string name="webdav_client">WebDAV</string>
+    <string-array name="network_sftp_auth_options">
+        <item>密码</item>
+        <item>私钥</item>
+    </string-array>
 </resources>
