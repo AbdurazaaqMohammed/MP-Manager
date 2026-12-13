@@ -9,7 +9,6 @@ import java.util.ArrayList;
 import androidx.annotation.Nullable;
 
 import io.github.abdurazaaqmohammed.feature.apk.flutter.FlutterToolsDialog;
-import io.github.abdurazaaqmohammed.feature.apk.nativelib.ElfParser;
 import io.github.abdurazaaqmohammed.re.api.DexToolsFacade;
 import io.github.abdurazaaqmohammed.re.api.ReContract;
 import io.github.abdurazaaqmohammed.re.api.ReGateway;
@@ -129,18 +128,6 @@ public final class DefaultReGateway implements ReGateway {
                 return pre.outputDir;
             }
         };
-    }
-
-    @Override
-    public int elfMachine(File file) {
-        // Inline ELF parse (same logic FileOpener uses): the gateway must not
-        // reach back into the files feature for one helper.
-        try (java.io.RandomAccessFile raf = new java.io.RandomAccessFile(file, "r");
-             ElfParser elf = new ElfParser(raf)) {
-            return elf.machine;
-        } catch (Exception ignored) {
-            return -1;
-        }
     }
 
     @Override

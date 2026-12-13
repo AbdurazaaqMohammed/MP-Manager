@@ -71,12 +71,6 @@ public interface ReGateway {
     @Nullable
     DexPreExtractHandle preExtractAllDex(Context context, File zipFile, boolean force);
 
-    /**
-     * ELF machine type of {@code file} (the {@code e_machine} half-word), or
-     * {@code -1} when the file is not a parseable ELF.
-     */
-    int elfMachine(File file);
-
     /** Shows the Flutter library analysis dialog for {@code libFile}. */
     void showFlutterToolsDialog(android.app.Activity activity, File libFile, String fileName);
 
