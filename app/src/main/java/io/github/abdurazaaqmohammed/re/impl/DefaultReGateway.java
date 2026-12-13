@@ -20,7 +20,7 @@ import io.github.abdurazaaqmohammed.re.api.DexToolsFacade;
 import io.github.abdurazaaqmohammed.re.api.ReContract;
 import io.github.abdurazaaqmohammed.re.api.ReGateway;
 import io.github.abdurazaaqmohammed.re.api.ReHost;
-import io.github.abdurazaaqmohammed.ui.editor.CompareDexActivity;
+import io.github.abdurazaaqmohammed.re.compare.CompareDexActivity;
 
 /**
  * Default in-module gateway: the domain and the host ship in the same APK, so

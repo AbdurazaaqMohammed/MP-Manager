@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.ui.editor;
+package io.github.abdurazaaqmohammed.re.compare;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;

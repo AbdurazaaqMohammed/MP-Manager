@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.ui.editor;
+package io.github.abdurazaaqmohammed.re.compare;
 
 import android.content.ClipData;
 import android.content.ClipboardManager;

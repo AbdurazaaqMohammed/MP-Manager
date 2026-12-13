@@ -962,7 +962,7 @@ public class DexTools {
                                 .showZipChecksumVerifyDialog(zipFile, fullPath));
                     } else if (io.github.abdurazaaqmohammed.feature.files.FileOpener.isCompareDiffName(name)) {
                         context.uiHandler().post(() -> context.context().startActivity(
-                                io.github.abdurazaaqmohammed.ui.editor.CompareDexActivity.intentForDiffFile(context.context(), tempFile)));
+                                io.github.abdurazaaqmohammed.re.compare.CompareDexActivity.intentForDiffFile(context.context(), tempFile)));
                     } else {
                         openWith.open(tempFile, name, zipFile, fullPath);
                     }

@@ -1,15 +1,13 @@
-package io.github.abdurazaaqmohammed.ui.viewer;
+package io.github.abdurazaaqmohammed.re.bytecode;
 
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Typeface;
 import android.net.Uri;
+import android.graphics.Typeface;
 import android.os.Bundle;
-import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -18,15 +16,15 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.core.widget.NestedScrollView;
 
 import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.textfield.TextInputLayout;
 
 import java.io.File;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.re.jasm.ClassAnnotationEditor;
+import io.github.abdurazaaqmohammed.re.jasm.ClassAccessEditor;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -37,14 +35,20 @@ import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 
 /**
- * Lists class, field and method annotations and edits one scalar element value
- * at a time. Arrays, enums and nested annotations stay read-only. Saves go
- * through the annotation engine with its atomic replace and one-time .bak.
+ * Lists the class header and its fields and methods, and edits the access
+ * flags of one row at a time. Only flags that leave existing code untouched
+ * are offered; the class file is rewritten atomically with a one-time .bak.
  */
-public class ClassAnnotationEditActivity extends BaseActivity {
+public class ClassAccessEditActivity extends BaseActivity {
 
-    public static final String EXTRA_PATH = "class_annotation_path";
-    public static final String EXTRA_LABEL = "class_annotation_label";
+    public static final String EXTRA_PATH = "class_access_path";
+    public static final String EXTRA_LABEL = "class_access_label";
+
+    private static final int[] VISIBILITY_BITS = {
+            org.objectweb.asm.Opcodes.ACC_PUBLIC,
+            org.objectweb.asm.Opcodes.ACC_PRIVATE,
+            org.objectweb.asm.Opcodes.ACC_PROTECTED
+    };
 
     private LinearLayout list;
     private File file;
@@ -53,7 +57,7 @@ public class ClassAnnotationEditActivity extends BaseActivity {
     private AlertDialog activeDialog;
 
     public static Intent intent(Context context, File file, @Nullable String label) {
-        Intent intent = new Intent(context, ClassAnnotationEditActivity.class);
+        Intent intent = new Intent(context, ClassAccessEditActivity.class);
         intent.putExtra(EXTRA_PATH, file == null ? null : file.getAbsolutePath());
         intent.putExtra(EXTRA_LABEL, label);
         return intent;
@@ -62,19 +66,20 @@ public class ClassAnnotationEditActivity extends BaseActivity {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_class_annotation_edit);
+        setContentView(R.layout.activity_class_access_edit);
 
-        MaterialToolbar toolbar = findViewById(R.id.classAnnotationToolbar);
+        MaterialToolbar toolbar = findViewById(R.id.classAccessToolbar);
         toolbar.setNavigationIcon(R.drawable.ic_back);
         toolbar.setNavigationContentDescription(R.string.close);
         toolbar.setNavigationOnClickListener(v -> finish());
 
-        list = findViewById(R.id.classAnnotationList);
+        list = findViewById(R.id.classAccessList);
         String path = getIntent() == null ? null : getIntent().getStringExtra(EXTRA_PATH);
         String label = getIntent() == null ? null : getIntent().getStringExtra(EXTRA_LABEL);
         if (label != null && !label.isEmpty()) toolbar.setSubtitle(label);
         if (path == null) {
-            showText(getString(R.string.class_file_unreadable, getString(R.string.cannot_open_item)));
+            showText(getString(R.string.class_file_unreadable, getString(R.string.cannot_open_item)),
+                    false);
             return;
         }
         file = new File(path);
@@ -90,21 +95,21 @@ public class ClassAnnotationEditActivity extends BaseActivity {
 
     private void reload() {
         list.removeAllViews();
-        showText(getString(R.string.class_file_loading));
+        showText(getString(R.string.class_file_loading), false);
         AppExecutors.io().execute(() -> {
-            List<ClassAnnotationEditor.Entry> entries = null;
+            List<ClassAccessEditor.Entry> entries = null;
             String failure = null;
             try {
-                entries = ClassAnnotationEditor.list(file);
+                entries = ClassAccessEditor.list(file);
             } catch (Exception e) {
                 failure = e.getMessage() == null ? e.toString() : e.getMessage();
             }
-            List<ClassAnnotationEditor.Entry> result = entries;
+            List<ClassAccessEditor.Entry> result = entries;
             String finalFailure = failure;
             AppExecutors.runOnUiIfAlive(this, () -> {
                 if (finalFailure != null) {
                     list.removeAllViews();
-                    showText(getString(R.string.class_file_unreadable, finalFailure));
+                    showText(getString(R.string.class_file_unreadable, finalFailure), false);
                     return;
                 }
                 render(result);
@@ -112,42 +117,52 @@ public class ClassAnnotationEditActivity extends BaseActivity {
         });
     }
 
-    private void render(List<ClassAnnotationEditor.Entry> entries) {
+    private void render(List<ClassAccessEditor.Entry> entries) {
         list.removeAllViews();
-        if (entries.isEmpty()) {
-            showText(getString(R.string.jasm_annotations_none));
-            return;
+        int fields = 0;
+        int methods = 0;
+        for (ClassAccessEditor.Entry entry : entries) {
+            if (entry.target == ClassAccessEditor.Target.FIELD) fields++;
+            if (entry.target == ClassAccessEditor.Target.METHOD) methods++;
         }
-        for (ClassAnnotationEditor.Entry entry : entries) {
-            if (entry.header) {
-                addHeader(entry.display + (entry.reason == null ? "" : "  [" + entry.reason + "]"),
-                        entry.editable);
-            } else {
-                addRow(entry);
+        boolean classHeader = true;
+        boolean fieldsHeader = true;
+        boolean methodsHeader = true;
+        for (ClassAccessEditor.Entry entry : entries) {
+            if (entry.target == ClassAccessEditor.Target.CLASS && classHeader) {
+                addHeader(getString(R.string.jasm_access_section_class));
+                classHeader = false;
+            } else if (entry.target == ClassAccessEditor.Target.FIELD && fieldsHeader) {
+                addHeader(getString(R.string.jasm_access_section_fields, fields));
+                fieldsHeader = false;
+            } else if (entry.target == ClassAccessEditor.Target.METHOD && methodsHeader) {
+                addHeader(getString(R.string.jasm_access_section_methods, methods));
+                methodsHeader = false;
             }
+            addRow(entry);
         }
     }
 
-    private void addHeader(String text, boolean editable) {
+    private void addHeader(String text) {
         TextView header = new TextView(this);
         header.setText(text);
         header.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_LabelLarge);
         header.setTextColor(MaterialColors.getColor(header,
-                editable ? com.google.android.material.R.attr.colorPrimary
-                        : com.google.android.material.R.attr.colorOnSurfaceVariant));
+                com.google.android.material.R.attr.colorPrimary));
         int pad = dp(16);
         header.setPadding(pad, dp(14), pad, dp(4));
         AppFont.applyTo(header);
         list.addView(header);
     }
 
-    private void addRow(ClassAnnotationEditor.Entry entry) {
+    private void addRow(ClassAccessEditor.Entry entry) {
         TextView row = new TextView(this);
-        row.setText("    " + entry.display);
+        row.setText(entry.display);
         row.setTypeface(Typeface.MONOSPACE);
         row.setTextSize(13);
         row.setTextColor(MaterialColors.getColor(row,
-                entry.editable ? com.google.android.material.R.attr.colorOnSurface
+                entry.editable
+                        ? com.google.android.material.R.attr.colorOnSurface
                         : com.google.android.material.R.attr.colorOnSurfaceVariant));
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setMinimumHeight(dp(48));
@@ -159,7 +174,7 @@ public class ClassAnnotationEditActivity extends BaseActivity {
             row.setBackgroundResource(selectableBackground());
             row.setClickable(true);
             row.setFocusable(true);
-            row.setOnClickListener(v -> showEditor(entry));
+            row.setOnClickListener(v -> showFlags(entry));
         } else if (entry.reason != null) {
             row.setContentDescription(entry.reason);
         }
@@ -167,35 +182,47 @@ public class ClassAnnotationEditActivity extends BaseActivity {
         list.addView(row);
     }
 
-    private void showText(String text) {
+    private void showText(String text, boolean editable) {
         TextView view = new TextView(this);
         view.setText(text);
         view.setTextColor(MaterialColors.getColor(view,
                 com.google.android.material.R.attr.colorOnSurface));
         int pad = dp(16);
         view.setPadding(pad, pad, pad, pad);
+        view.setTextIsSelectable(editable);
         AppFont.applyTo(view);
         list.addView(view);
     }
 
-    private void showEditor(ClassAnnotationEditor.Entry entry) {
+    private void showFlags(ClassAccessEditor.Entry entry) {
         if (saving) return;
+        int[] bits = flagBits(entry.target);
         MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
         Context dialogContext = builder.getContext();
-        LinearLayout root = new LinearLayout(dialogContext);
-        root.setOrientation(LinearLayout.VERTICAL);
-        int horizontal = dp(20);
-        root.setPadding(horizontal, dp(8), horizontal, 0);
-        TextInputLayout inputBox = MpFields.outlinedText(dialogContext, entry.elementName, null, false);
-        EditText input = inputBox.getEditText();
-        input.setInputType(InputType.TYPE_CLASS_TEXT);
-        input.setTypeface(Typeface.MONOSPACE);
-        input.setText(ClassAnnotationEditor.valueText(entry.value));
-        input.setSelection(input.getText().length());
-        AppFont.applyTo(input);
-        root.addView(inputBox, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
+        MaterialCheckBox[] boxes = new MaterialCheckBox[bits.length];
+        LinearLayout box = new LinearLayout(dialogContext);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int horizontal = dp(16);
+        int top = dp(4);
+        box.setPadding(horizontal, top, horizontal, 0);
+        for (int i = 0; i < bits.length; i++) {
+            MaterialCheckBox check = MpFields.checkBox(dialogContext,
+                    flagLabel(entry.target, bits[i]), (entry.access & bits[i]) != 0, null);
+            boxes[i] = check;
+            box.addView(check);
+        }
+        for (int i = 0; i < bits.length; i++) {
+            if (!isVisibility(bits[i])) continue;
+            final int index = i;
+            boxes[i].setOnCheckedChangeListener((button, checked) -> {
+                if (!checked) return;
+                for (int other = 0; other < boxes.length; other++) {
+                    if (other != index && isVisibility(bits[other]) && boxes[other].isChecked()) {
+                        boxes[other].setChecked(false);
+                    }
+                }
+            });
+        }
         // Bound measurement because AppCompat replaces custom-view LayoutParams.
         NestedScrollView scroll = new NestedScrollView(dialogContext) {
             @Override
@@ -219,7 +246,7 @@ public class ClassAnnotationEditActivity extends BaseActivity {
             }
         };
         scroll.setFillViewport(false);
-        scroll.addView(root, new NestedScrollView.LayoutParams(
+        scroll.addView(box, new NestedScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         int backgroundInset = Extensions.dp2px(dialogContext, 24);
@@ -227,21 +254,26 @@ public class ClassAnnotationEditActivity extends BaseActivity {
                 .setBackgroundInsetBottom(backgroundInset);
         if (activeDialog != null && activeDialog.isShowing()) activeDialog.dismiss();
         activeDialog = DialogUtil.showHorizontal(builder
-                .setTitle(entry.elementName + " : " + kindName(entry.value))
-                .setMessage(R.string.jasm_annotations_note)
+                .setTitle(entry.display)
+                .setMessage(R.string.jasm_access_note)
                 .setView(scroll)
                 .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(android.R.string.ok, (dialog, which) ->
-                        saveValue(entry, input.getText().toString())));
+                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
+                    int requested = 0;
+                    for (int i = 0; i < bits.length; i++) {
+                        if (boxes[i].isChecked()) requested |= bits[i];
+                    }
+                    saveFlags(entry, requested);
+                }));
         applyChrome(activeDialog);
     }
 
-    private void saveValue(ClassAnnotationEditor.Entry entry, String text) {
+    private void saveFlags(ClassAccessEditor.Entry entry, int requested) {
         saving = true;
         AppExecutors.io().execute(() -> {
             String failure = null;
             try {
-                ClassAnnotationEditor.save(file, entry, text);
+                ClassAccessEditor.save(file, entry.target, entry.name, entry.descriptor, requested);
             } catch (Exception e) {
                 failure = e.getMessage() == null ? e.toString() : e.getMessage();
             }
@@ -250,10 +282,10 @@ public class ClassAnnotationEditActivity extends BaseActivity {
                 saving = false;
                 if (finalFailure != null) {
                     MpFeedback.show(this,
-                            getString(R.string.jasm_annotations_save_failed, finalFailure), null);
+                            getString(R.string.jasm_access_save_failed, finalFailure), null);
                     return;
                 }
-                MpFeedback.show(this, getString(R.string.jasm_annotations_saved), null);
+                MpFeedback.show(this, getString(R.string.jasm_access_saved), null);
                 reportSavedFile();
                 reload();
             });
@@ -261,8 +293,9 @@ public class ClassAnnotationEditActivity extends BaseActivity {
     }
 
     /**
-     * Hands the saved staged copy to the viewer. The viewer decides whether it
-     * has an archive context; the archive prompt stays with the opener.
+     * Hands the saved staged copy to the viewer, like the method and
+     * annotation editors, so archive-backed edits reach the write-back
+     * prompt instead of dying in the cache copy.
      */
     private void reportSavedFile() {
         if (file == null) return;
@@ -278,11 +311,75 @@ public class ClassAnnotationEditActivity extends BaseActivity {
         setResult(RESULT_OK, result);
     }
 
-    private static String kindName(Object value) {
-        if (value == null) return "value";
-        if (value instanceof org.objectweb.asm.Type) return "class";
-        if (value instanceof String) return "String";
-        return value.getClass().getSimpleName().toLowerCase(java.util.Locale.ROOT);
+    private int[] flagBits(ClassAccessEditor.Target target) {
+        switch (target) {
+            case CLASS:
+                return new int[]{
+                        org.objectweb.asm.Opcodes.ACC_PUBLIC,
+                        org.objectweb.asm.Opcodes.ACC_FINAL,
+                        org.objectweb.asm.Opcodes.ACC_SYNTHETIC
+                };
+            case FIELD:
+                return new int[]{
+                        org.objectweb.asm.Opcodes.ACC_PUBLIC,
+                        org.objectweb.asm.Opcodes.ACC_PRIVATE,
+                        org.objectweb.asm.Opcodes.ACC_PROTECTED,
+                        org.objectweb.asm.Opcodes.ACC_VOLATILE,
+                        org.objectweb.asm.Opcodes.ACC_TRANSIENT,
+                        org.objectweb.asm.Opcodes.ACC_SYNTHETIC
+                };
+            default:
+                return new int[]{
+                        org.objectweb.asm.Opcodes.ACC_PUBLIC,
+                        org.objectweb.asm.Opcodes.ACC_PRIVATE,
+                        org.objectweb.asm.Opcodes.ACC_PROTECTED,
+                        org.objectweb.asm.Opcodes.ACC_FINAL,
+                        org.objectweb.asm.Opcodes.ACC_SYNCHRONIZED,
+                        org.objectweb.asm.Opcodes.ACC_BRIDGE,
+                        org.objectweb.asm.Opcodes.ACC_VARARGS,
+                        org.objectweb.asm.Opcodes.ACC_STRICT,
+                        org.objectweb.asm.Opcodes.ACC_SYNTHETIC
+                };
+        }
+    }
+
+    private String flagLabel(ClassAccessEditor.Target target, int bit) {
+        if (bit == org.objectweb.asm.Opcodes.ACC_PUBLIC) {
+            return getString(R.string.jasm_flag_public);
+        }
+        if (bit == org.objectweb.asm.Opcodes.ACC_PRIVATE) {
+            return getString(R.string.jasm_flag_private);
+        }
+        if (bit == org.objectweb.asm.Opcodes.ACC_PROTECTED) {
+            return getString(R.string.jasm_flag_protected);
+        }
+        if (bit == org.objectweb.asm.Opcodes.ACC_FINAL) {
+            return getString(R.string.jasm_flag_final);
+        }
+        if (bit == org.objectweb.asm.Opcodes.ACC_SYNTHETIC) {
+            return getString(R.string.jasm_flag_synthetic);
+        }
+        if (target == ClassAccessEditor.Target.METHOD) {
+            if (bit == org.objectweb.asm.Opcodes.ACC_SYNCHRONIZED) {
+                return getString(R.string.jasm_flag_synchronized);
+            }
+            if (bit == org.objectweb.asm.Opcodes.ACC_BRIDGE) {
+                return getString(R.string.jasm_flag_bridge);
+            }
+            if (bit == org.objectweb.asm.Opcodes.ACC_VARARGS) {
+                return getString(R.string.jasm_flag_varargs);
+            }
+            return getString(R.string.jasm_flag_strict);
+        }
+        if (bit == org.objectweb.asm.Opcodes.ACC_VOLATILE) {
+            return getString(R.string.jasm_flag_volatile);
+        }
+        return getString(R.string.jasm_flag_transient);
+    }
+
+    private static boolean isVisibility(int bit) {
+        for (int visibility : VISIBILITY_BITS) if (visibility == bit) return true;
+        return false;
     }
 
     private int selectableBackground() {

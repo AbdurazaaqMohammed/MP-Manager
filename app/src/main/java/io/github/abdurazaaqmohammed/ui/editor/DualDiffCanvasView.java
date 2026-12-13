@@ -54,7 +54,7 @@ public class DualDiffCanvasView extends View {
      * invisible wrapped blocks on binary files) or renders poorly, while collapsing
      * long NUL runs so binary headers remain readable next to diffs.
      */
-    static String sanitizeDisplayText(String raw) {
+    public static String sanitizeDisplayText(String raw) {
         if (raw == null || raw.isEmpty()) return "";
         int len = Math.min(raw.length(), MAX_RENDERED_CHARS_PER_LINE);
         boolean needsChange = raw.length() > MAX_RENDERED_CHARS_PER_LINE;

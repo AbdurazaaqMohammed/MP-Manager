@@ -7,12 +7,12 @@ package io.github.abdurazaaqmohammed.ui.editor;
  * word-boundary expansion, select-all bounds, and clipboard extraction
  * independent of Android view coordinates.
  */
-final class DiffColumnSelection {
+public final class DiffColumnSelection {
 
-    static final int SIDE_NONE = 0;
-    static final int SIDE_LEFT = 1;
-    static final int SIDE_RIGHT = 2;
-    static final int SIDE_UNIFIED = 3;
+    public static final int SIDE_NONE = 0;
+    public static final int SIDE_LEFT = 1;
+    public static final int SIDE_RIGHT = 2;
+    public static final int SIDE_UNIFIED = 3;
 
     /** Logical boundary inside a single diff column. */
     static final class Pos implements Comparable<Pos> {

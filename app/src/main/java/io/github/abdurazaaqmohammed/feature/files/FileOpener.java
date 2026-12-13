@@ -1681,7 +1681,7 @@ public class FileOpener {
             return;
         }
         withReadableCopy(file, readable -> {
-            Intent intent = io.github.abdurazaaqmohammed.ui.viewer.ClassFileViewerActivity
+            Intent intent = io.github.abdurazaaqmohammed.re.bytecode.ClassFileViewerActivity
                     .intent(context, readable, fileName, zipFile, zipEntryPath);
             if (zipFile != null && zipEntryPath != null && !zipEntryPath.isEmpty()) {
                 context.startActivityForResult(intent, ReContract.REQUEST_CODE_MODIFIED_FILE);

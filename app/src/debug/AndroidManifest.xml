@@ -20,7 +20,7 @@
              exercised from adb against local sample APKs. Release keeps the
              activity unexported. -->
         <activity
-            android:name="io.github.abdurazaaqmohammed.ui.editor.CompareAxmlActivity"
+            android:name="io.github.abdurazaaqmohammed.re.compare.CompareAxmlActivity"
             android:exported="true"
             tools:replace="android:exported" />
 

@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.ui.editor;
+package io.github.abdurazaaqmohammed.re.compare;
 
 import android.content.Context;
 import android.widget.ArrayAdapter;

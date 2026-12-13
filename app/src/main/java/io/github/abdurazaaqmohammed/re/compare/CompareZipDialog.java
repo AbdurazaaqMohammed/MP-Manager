@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.ui.editor;
+package io.github.abdurazaaqmohammed.re.compare;
 
 import android.app.Activity;
 import android.content.Intent;
@@ -21,7 +21,6 @@ import java.util.Map;
 import net.lingala.zip4j.model.FileHeader;
 
 import io.github.abdurazaaqmohammed.util.archive.ZipCompat;
-import io.github.abdurazaaqmohammed.ui.editor.CompareTextActivity;
 
 public class CompareZipDialog {
     private final Activity context;

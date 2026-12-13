@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.ui.viewer;
+package io.github.abdurazaaqmohammed.re.bytecode;
 
 import android.content.ClipData;
 import android.content.ClipboardManager;

@@ -1,10 +1,12 @@
-package io.github.abdurazaaqmohammed.ui.editor;
+package io.github.abdurazaaqmohammed.re.compare;
 
 import org.junit.Test;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+
+import io.github.abdurazaaqmohammed.ui.editor.FilePickerSupport;
 
 import static org.junit.Assert.*;
 

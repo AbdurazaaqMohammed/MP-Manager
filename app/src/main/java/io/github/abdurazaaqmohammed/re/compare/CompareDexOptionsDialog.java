@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.ui.editor;
+package io.github.abdurazaaqmohammed.re.compare;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -17,7 +17,6 @@ import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.re.dex.DexCompareEngine;
-import io.github.abdurazaaqmohammed.ui.editor.CompareDexActivity;
 
 /**
  * Shown when the "Compare DEX" file action is picked: displays the old (left)

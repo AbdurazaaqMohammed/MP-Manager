@@ -794,13 +794,13 @@ public final class DiffSelectionOverlayView extends View {
         lastContentRect.set(outRect);
     }
 
-    void hideActionModeTemporarily(long durationMs) {
+    public void hideActionModeTemporarily(long durationMs) {
         if (activeActionMode != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             activeActionMode.hide(durationMs);
         }
     }
 
-    void revealActionMode() {
+    public void revealActionMode() {
         if (activeActionMode == null) return;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             activeActionMode.hide(0);

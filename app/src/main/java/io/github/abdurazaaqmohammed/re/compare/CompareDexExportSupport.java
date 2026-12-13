@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.ui.editor;
+package io.github.abdurazaaqmohammed.re.compare;
 
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
