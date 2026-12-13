@@ -10,6 +10,7 @@ import io.github.abdurazaaqmohammed.re.apk.SignatureInfoDialog;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.MarqueeTextHelper;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.main.AppRecyclerViewAdapter;
 import io.github.abdurazaaqmohammed.util.io.CopyUtil;
@@ -468,8 +469,9 @@ public final class AppDetailsDialog {
             iconRes = R.drawable.archive_24px;
         }
         rowIcon.setImageResource(iconRes);
-        rowText.setText(item.labelResId);
+        MarqueeTextHelper.configure(rowText);
         AppFont.applyTo(rowText);
+        MarqueeTextHelper.setTextPreservingMarquee(rowText, dialogContext.getString(item.labelResId), true);
         row.setFocusable(true);
 
         row.setOnClickListener(v -> {
@@ -541,8 +543,9 @@ public final class AppDetailsDialog {
             rowIcon.setImageResource(isHidden ? R.drawable.visibility_off_24px : item.defaultIconResId);
             rowIcon.setAlpha(isHidden ? 0.45f : 1f);
             rowIcon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            rowText.setText(item.labelResId);
+            MarqueeTextHelper.configure(rowText);
             AppFont.applyTo(rowText);
+            MarqueeTextHelper.setTextPreservingMarquee(rowText, act.getString(item.labelResId), true);
             rowText.setAlpha(isHidden ? 0.45f : 1f);
             row.setAlpha(isHidden ? 0.6f : 1f);
 
