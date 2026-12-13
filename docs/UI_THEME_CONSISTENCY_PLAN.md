@@ -57,8 +57,8 @@ screen-wide theme, accessibility or restoration acceptance.
 | B — settings | EditorSettings, MainSettings and Dex Settings chrome; unified settings row coverage; privilege-channel cards (§8.189–8.190) | Preference rows and remaining settings; activity-monitor integration blocked (historical §8.20) |
 | C — file/APK dialogs | Split/merge, command profiles, entry/bookmark/search/property/FTP dialogs; signing/archive managers, Open With, hardening, nine-patch and log-injection dialogs; Jiagu dump/unpack dialogs; batch-extract determinate progress dialog (§8.191); InstallInfo comparison sheet; AppDetails dialog; SignatureInfo dialog; log-injection level exposed-select; batch text-replace form/confirmation; bulk-AXML replace form/confirmation; Privacy Sanitizer audit dialog construction | Runtime review of compile-only migrations; natural-sort preview/execution, clone/signing appearance, Open With customizer/small-width and drawer gestures; Jiagu unpack message dialogs on a crafted protected APK |
 | D — tools/databases | DatabaseOpen and SQLite/H2/Realm/key-value dialog/field migrations; Realm/H2/key-value app-font chrome; SQLite schema font/targets; SQLite viewer font/search/targets; SQLite query font/action targets; SetEdit dialogs and Logcat Settings dialog; StorageManager delete dialogs and page/cache chrome; PartitionDumper dialogs; Logcat page chrome; SetEdit page chrome; StorageManager auto-clear progress dialog; PartitionDumper dump/flash flows; PartitionDumper dump-confirmation picker flow; KV viewer page/dialog chrome and restoration; H2 viewer page/dialog chrome and restoration; Realm viewer page/dialog chrome and restoration; SQLite viewer page/dialog chrome and restoration; PartitionDumper flash image-picker flow (current slice) | — |
-| E — editor/dex | Rename/search/build/switcher controls, class viewer, paged-editor dialogs and save safety; flowchart export; DexTools dialogs; saved-dictionary manager/summary/delete dialogs; class access-flag/annotation editor dialogs; TranslationMode jump/filter/replace/language/edit/service dialogs | Remaining TranslationMode/editor chrome; status-strip jump/EOL/charset, Smali actions, AXML/hex comparison tokens and selection/scroll restoration |
-| F — web/native/remaining | Existing shared foundations available; boot/payload inspect dialogs; FlutterTools dialogs; Frida module dialogs; Frida gadget dialog/patcher dialogs; WebPreviewUiHelper and ProjectFileExplorer dialogs; Studio import dialogs, project popup and recent-card font; archive-subproject chooser; JS console details dialog; explorer row/badge sizing; smart web-opening dialog; comic tune dialog; search-within-results refine dialog + results title/row fonts; Rive viewer dialogs + spinner targets/labels (current slice) | Studio page and explorer search chrome and broader dialog layout/restoration acceptance; native inspector toolbar, fields/actions, localization, saved path/tab/search and dialog rendering |
+| E — editor/dex | Rename/search/build/switcher controls, class viewer, paged-editor dialogs and save safety; flowchart export; DexTools dialogs; saved-dictionary manager/summary/delete dialogs; class access-flag/annotation editor dialogs; TranslationMode jump/filter/replace/language/edit/service/check dialogs (current slice) | Remaining TranslationMode/editor chrome; status-strip jump/EOL/charset, Smali actions, AXML/hex comparison tokens and selection/scroll restoration |
+| F — web/native/remaining | Existing shared foundations available; boot/payload inspect dialogs; FlutterTools dialogs; Frida module dialogs; Frida gadget dialog/patcher dialogs; WebPreviewUiHelper and ProjectFileExplorer dialogs; Studio import dialogs, project popup and recent-card font; archive-subproject chooser; JS console details dialog; explorer row/badge sizing; smart web-opening dialog; comic tune dialog; search-within-results refine dialog + results title/row fonts; Rive viewer dialogs + spinner targets/labels | Studio page and explorer search chrome and broader dialog layout/restoration acceptance; native inspector toolbar, fields/actions, localization, saved path/tab/search and dialog rendering |
 
 Recent database evidence is in historical §§8.152–8.188. The signing branch matrix
 and validation gate are in §§8.108–8.148; paged-editor save/session fixes are in
@@ -250,8 +250,9 @@ selection/drafts and save/discard behavior. Do not claim unexecuted matrix cover
 
 ## 5. Latest checkpoint
 
-Current slice: Rive viewer dialogs + spinner targets/labels (Wave F, #236).
-Service-dialog evidence is preserved in commit `1e3ba17c`;
+Current slice: TranslationMode check dialog (Wave E, guarded-tree slice).
+Rive-dialog evidence is preserved in commit `6503c20e`;
+service-dialog evidence is preserved in commit `1e3ba17c`;
 edit-dialog evidence is preserved in commit `9bc5db7b`;
 language-dialog evidence is preserved in commit `c1cf33c2`;
 replace-dialog evidence is preserved in commit `43229eb7`;
@@ -277,32 +278,27 @@ Jiagu, PartitionDumper flash-picker, SQLite/Realm/H2/KV viewer, SetEdit/Logcat
 page and StorageManager checkpoints are preserved in Git history, as is the
 SetEdit/Logcat-dialog checkpoint in commit `540ec5a4`.
 
-- API 31 (`medium_phone_2(AVD) - 12`): `.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild "-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.ui.viewer.RiveViewerDialogsInstrumentedTest" --console=plain` — exit 0, **1 passed, 0 failures, 0 skipped**, **BUILD SUCCESSFUL in 19s** (171 tasks; 10 executed). Report: `app/build/outputs/androidTest-results/connected/debug/flavors/lite/TEST-medium_phone_2(AVD) - 12-_app-lite.xml` (`consentLicenseCancelAcrossThemes` 6.367s).
+- API 31 (`medium_phone_2(AVD) - 12`): `.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild "-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.feature.translation.TranslationCheckDialogInstrumentedTest" --console=plain` — exit 0, **2 passed, 0 failures, 0 skipped**, **BUILD SUCCESSFUL in 22s** (171 tasks; 10 executed). Report: `app/build/outputs/androidTest-results/connected/debug/flavors/lite/TEST-medium_phone_2(AVD) - 12-_app-lite.xml` (`checkNoTranslationsAcrossThemes` 4.533s, `placeholderMismatchShowErrorsAndRecreation` 3.741s).
 - Verified app APK ID is `io.github.abdurazaaqmohammed.MPManager.editorregression`; the tests assert the isolated regression package at runtime.
-- Service dialog passed 2/2 in commit `1e3ba17c` (first run 1/2 on the password field's reset app font; production reapplies it after setting the password variation); edit dialog passed 2/2 in commit `9bc5db7b`; language dialog passed 2/2 in commit `c1cf33c2`; replace dialog passed 2/2 in commit `43229eb7`; filter dialog passed 2/2 in commit `a3ebb23b`; jump dialog passed 2/2 in commit `35fee796` (two earlier runs failed 1/2 on exact-anchor scroll assertions; settled-position capture restored exactly); privacy Sanitizer passed 2/2 in commit `2f74062e` (first run 1/2 on a test-side radio `performClick()` assertion, fixed test-side); search-within-results passed 2/2 in commit `60600c96`; comic tune passed 2/2 in commit `f8904e5a` (first run 1/2 on the fit buttons' missing app font, fixed and re-verified); class-editor dialogs passed 4/4 (with the write-back regression) in commit `f5a210ee`; bulk-AXML passed 2/2 in commit `c7e6346f`; saved-dictionary passed 2/2 in commit `688942d8`; batch text-replace passed 2/2 in commit `9f25b157`; opening-dialog passed 1/1 in commit `5f7d5a6a`; explorer row/badge passed 1/1 in commit `14d44c23`; JS console details passed 1/1 in commit `72fca714`; the archive-chooser helper method passed 1/1 in commit `28d08c18`; the log-injection combined class passed 4/4 in commit `37a785ca`.
+- Rive dialogs passed 1/1 in commit `6503c20e`; service dialog passed 2/2 in commit `1e3ba17c` (first run 1/2 on the password field's reset app font; production reapplies it after setting the password variation); edit dialog passed 2/2 in commit `9bc5db7b`; language dialog passed 2/2 in commit `c1cf33c2`; replace dialog passed 2/2 in commit `43229eb7`; filter dialog passed 2/2 in commit `a3ebb23b`; jump dialog passed 2/2 in commit `35fee796` (two earlier runs failed 1/2 on exact-anchor scroll assertions; settled-position capture restored exactly); privacy Sanitizer passed 2/2 in commit `2f74062e` (first run 1/2 on a test-side radio `performClick()` assertion, fixed test-side); search-within-results passed 2/2 in commit `60600c96`; comic tune passed 2/2 in commit `f8904e5a` (first run 1/2 on the fit buttons' missing app font, fixed and re-verified); class-editor dialogs passed 4/4 (with the write-back regression) in commit `f5a210ee`; bulk-AXML passed 2/2 in commit `c7e6346f`; saved-dictionary passed 2/2 in commit `688942d8`; batch text-replace passed 2/2 in commit `9f25b157`; opening-dialog passed 1/1 in commit `5f7d5a6a`; explorer row/badge passed 1/1 in commit `14d44c23`; JS console details passed 1/1 in commit `72fca714`; the archive-chooser helper method passed 1/1 in commit `28d08c18`; the log-injection combined class passed 4/4 in commit `37a785ca`.
 
-The Rive viewer dialogs (download consent, download progress and MIT
-license) now build through `BaseDialog.builder` and
+The TranslationMode check dialog now builds through
+`BaseDialog.builder` (was a raw `MaterialAlertDialogBuilder`), shown via
 `DialogUtil.showHorizontal` with explicit app-font title/message/action
-chrome and horizontal button sizing; the license notice renders as a
-padded selectable text body inside the bounded scroll viewport from
-`HardeningDialog` (55% cap, 48dp minimum viewport, 24dp background
-insets) instead of an unbounded dialog message. Consent/progress button
-contracts (License, Cancel-to-failure, non-cancelable progress with its
-cancel generation guard, license-dismiss returning to consent) are
-unchanged. In the layout, both selector spinners keep a 48dp minimum
-height (was 44dp) and their labels are associated via `labelFor`.
-New `RiveViewerDialogsInstrumentedTest` drives the real viewer with the
-downloaded runtime deliberately moved aside (restored after), so the
-consent path is deterministic without any network: consent
-chrome/fonts/48dp targets across light/dark/black, License opening the
-bounded license dialog and returning to consent on OK, and Cancel
-landing on the not-downloaded status with no download attempted.
-Replacing the platform spinners with `MpFields.exposedSelect`, the
-populated-viewer control chrome/playback announcements, large-font/
-short-window layout of the fixed bottom controls, theme-change during
-render, packs and real TalkBack acceptance remain open. The service
-dialog slice is preserved in commit `1e3ba17c`.
+chrome. Message composition and both button branches are unchanged:
+no-mismatch offers OK plus Jump-to-first-untranslated; mismatches offer
+Show-errors (plus Auto-fix when an issue is auto-fixable) and Close.
+New `TranslationCheckDialogInstrumentedTest` drives the real activity
+in JSON mode over a 12-string fixture with the bundled app font: exact
+no-translation summary message and Jump-to-first opening the edit dialog
+across light/dark/black, a `Hello %s`→`Hello` placeholder mismatch
+rendering the exact composed message with Show-errors filtering to one
+row (no Auto-fix for a missing placeholder), and recreation retaining
+the translation, the error filter and the mismatch report. The
+auto-fix branch itself (full-width placeholder repairs, JVM-covered),
+remaining TranslationMode page chrome/dialogs, draft retention,
+large-font behavior, packs and real TalkBack acceptance remain open.
+The Rive dialog slice is preserved in commit `6503c20e`.
 
 Earlier same-day checkpoint from the PR #238 branch (preserved in full in
 merge history/PR_REVIEW_2026-12-12_FOLLOWUP.md): privilege-channel cards,

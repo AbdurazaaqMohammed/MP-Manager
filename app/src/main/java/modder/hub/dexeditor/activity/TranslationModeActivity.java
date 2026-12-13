@@ -2277,7 +2277,7 @@ public class TranslationModeActivity extends BaseActivity {
                 message += "\n" + getString(R.string.translation_check_auto_fixable, autoFixable);
             }
         }
-        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this)
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this)
                 .setTitle(R.string.translation_check)
                 .setMessage(message);
         if (placeholderMismatches > 0) {
@@ -2311,7 +2311,8 @@ public class TranslationModeActivity extends BaseActivity {
                 });
             }
         }
-        DialogUtil.showHorizontal(builder);
+        AlertDialog dialog = DialogUtil.showHorizontal(builder);
+        applyChrome(dialog);
     }
 
     private void showLanguageDialog() {
