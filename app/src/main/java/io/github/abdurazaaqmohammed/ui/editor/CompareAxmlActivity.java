@@ -26,6 +26,7 @@ import com.apk.axml.ResourceTableParser;
 import com.apk.axml.aXMLDecoder;
 import com.apk.axml.serializableItems.ResEntry;
 import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.color.MaterialColors;
 
 import java.io.BufferedInputStream;
 import java.io.ByteArrayOutputStream;
@@ -75,9 +76,15 @@ public class CompareAxmlActivity extends BaseActivity {
     /** Upper bound for the plain-text XML fallback; larger inputs are not documents. */
     private static final int MAX_TEXT_DOCUMENT_BYTES = 32 * 1024 * 1024;
 
-    private static final int COLOR_ADDED = 0xFF2E7D32;
-    private static final int COLOR_REMOVED = 0xFFC62828;
-    private static final int COLOR_MODIFIED = 0xFFB26A00;
+    private static final int FALLBACK_DIFF_ADDED = 0xFF2E7D32;
+    private static final int FALLBACK_DIFF_REMOVED = 0xFFC62828;
+    private static final int FALLBACK_DIFF_MODIFIED = 0xFFB26A00;
+    private static final int FALLBACK_BADGE_REMOVED_TEXT = 0xFFFFFFFF;
+
+    private int diffAddedColor;
+    private int diffRemovedColor;
+    private int diffModifiedColor;
+    private int badgeRemovedTextColor;
 
     private static final int TYPE_SECTION = 0;
     private static final int TYPE_FILE = 1;
@@ -126,6 +133,13 @@ public class CompareAxmlActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        diffAddedColor = MaterialColors.getColor(this, R.attr.diffAdded, FALLBACK_DIFF_ADDED);
+        diffRemovedColor = MaterialColors.getColor(this,
+                com.google.android.material.R.attr.colorError, FALLBACK_DIFF_REMOVED);
+        diffModifiedColor = MaterialColors.getColor(this, R.attr.diffModified,
+                FALLBACK_DIFF_MODIFIED);
+        badgeRemovedTextColor = MaterialColors.getColor(this,
+                com.google.android.material.R.attr.colorOnError, FALLBACK_BADGE_REMOVED_TEXT);
         if (savedInstanceState != null) {
             restoredScrollPosition = savedInstanceState.getInt(KEY_SCROLL_POS, -1);
             restoredScrollOffset = savedInstanceState.getInt(KEY_SCROLL_OFFSET, 0);
@@ -902,10 +916,13 @@ public class CompareAxmlActivity extends BaseActivity {
             }
             FileHolder fileHolder = (FileHolder) holder;
             AxmlArchiveDiff.FileChange change = row.change;
-            int color = change.kind == AxmlArchiveDiff.Kind.ADDED ? COLOR_ADDED
-                    : change.kind == AxmlArchiveDiff.Kind.REMOVED ? COLOR_REMOVED : COLOR_MODIFIED;
+            int color = change.kind == AxmlArchiveDiff.Kind.ADDED ? diffAddedColor
+                    : change.kind == AxmlArchiveDiff.Kind.REMOVED ? diffRemovedColor
+                    : diffModifiedColor;
             fileHolder.badge.setText(change.kind == AxmlArchiveDiff.Kind.ADDED ? "+"
                     : change.kind == AxmlArchiveDiff.Kind.REMOVED ? "−" : "~");
+            fileHolder.badge.setTextColor(change.kind == AxmlArchiveDiff.Kind.REMOVED
+                    ? badgeRemovedTextColor : 0xFFFFFFFF);
             GradientDrawable background = new GradientDrawable();
             background.setColor(color);
             background.setCornerRadius(6f * holder.itemView.getResources().getDisplayMetrics().density);
@@ -969,10 +986,13 @@ public class CompareAxmlActivity extends BaseActivity {
         @Override
         public void onBindViewHolder(@NonNull Holder holder, int position) {
             AxmlDiffEngine.Change change = changes.get(position);
-            int color = change.kind == AxmlDiffEngine.Kind.ADDED ? COLOR_ADDED
-                    : change.kind == AxmlDiffEngine.Kind.REMOVED ? COLOR_REMOVED : COLOR_MODIFIED;
+            int color = change.kind == AxmlDiffEngine.Kind.ADDED ? diffAddedColor
+                    : change.kind == AxmlDiffEngine.Kind.REMOVED ? diffRemovedColor
+                    : diffModifiedColor;
             holder.badge.setText(change.kind == AxmlDiffEngine.Kind.ADDED ? "+"
                     : change.kind == AxmlDiffEngine.Kind.REMOVED ? "−" : "~");
+            holder.badge.setTextColor(change.kind == AxmlDiffEngine.Kind.REMOVED
+                    ? badgeRemovedTextColor : 0xFFFFFFFF);
             GradientDrawable background = new GradientDrawable();
             background.setColor(color);
             background.setCornerRadius(6f * holder.itemView.getResources().getDisplayMetrics().density);

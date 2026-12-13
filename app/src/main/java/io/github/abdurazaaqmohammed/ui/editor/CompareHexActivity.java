@@ -20,10 +20,12 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.ActionBar;
+import androidx.core.graphics.ColorUtils;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputLayout;
 
@@ -73,10 +75,13 @@ public class CompareHexActivity extends BaseActivity {
     private static final int BYTES_PER_ROW = 8;
     private static final int MAX_FILTER_ROWS = 3_000_000;
 
-    private static final int TINT_LEFT = 0x55F44336;
-    private static final int TINT_RIGHT = 0x5534A853;
-    private static final int TINT_LEFT_SOFT = 0x22F44336;
-    private static final int TINT_RIGHT_SOFT = 0x2234A853;
+    private static final int FALLBACK_ERROR_BASE = 0xFFF44336;
+    private static final int FALLBACK_DIFF_ADDED_BASE = 0xFF34A853;
+
+    private int tintLeft;
+    private int tintRight;
+    private int tintLeftSoft;
+    private int tintRightSoft;
 
     private static final String[] HEX_BYTES = new String[256];
 
@@ -144,6 +149,15 @@ public class CompareHexActivity extends BaseActivity {
         emptyView = findViewById(R.id.hex_diff_empty);
         progressBar = findViewById(R.id.hex_diff_progress);
         listView = findViewById(R.id.hex_diff_list);
+
+        int errorColor = MaterialColors.getColor(this,
+                com.google.android.material.R.attr.colorError, FALLBACK_ERROR_BASE);
+        int addedColor = MaterialColors.getColor(this, R.attr.diffAdded,
+                FALLBACK_DIFF_ADDED_BASE);
+        tintLeft = ColorUtils.setAlphaComponent(errorColor, 0x55);
+        tintLeftSoft = ColorUtils.setAlphaComponent(errorColor, 0x22);
+        tintRight = ColorUtils.setAlphaComponent(addedColor, 0x55);
+        tintRightSoft = ColorUtils.setAlphaComponent(addedColor, 0x22);
 
         layoutManager = new LinearLayoutManager(this);
         listView.setLayoutManager(layoutManager);
@@ -648,22 +662,22 @@ public class CompareHexActivity extends BaseActivity {
         int[] leftTint = new int[BYTES_PER_ROW];
         int[] rightTint = new int[BYTES_PER_ROW];
         if (run.type == HexDiffEngine.TYPE_DELETE) {
-            for (int i = 0; i < leftCount; i++) leftTint[i] = TINT_LEFT_SOFT;
+            for (int i = 0; i < leftCount; i++) leftTint[i] = tintLeftSoft;
         } else if (run.type == HexDiffEngine.TYPE_INSERT) {
-            for (int i = 0; i < rightCount; i++) rightTint[i] = TINT_RIGHT_SOFT;
+            for (int i = 0; i < rightCount; i++) rightTint[i] = tintRightSoft;
         } else if (run.type == HexDiffEngine.TYPE_MODIFIED) {
             for (int i = 0; i < BYTES_PER_ROW; i++) {
                 boolean hasLeft = i < leftCount && leftBytes[i] >= 0;
                 boolean hasRight = i < rightCount && rightBytes[i] >= 0;
                 if (hasLeft && hasRight) {
                     if (leftBytes[i] != rightBytes[i]) {
-                        leftTint[i] = TINT_LEFT;
-                        rightTint[i] = TINT_RIGHT;
+                        leftTint[i] = tintLeft;
+                        rightTint[i] = tintRight;
                     }
                 } else if (hasLeft) {
-                    leftTint[i] = TINT_LEFT_SOFT;
+                    leftTint[i] = tintLeftSoft;
                 } else if (hasRight) {
-                    rightTint[i] = TINT_RIGHT_SOFT;
+                    rightTint[i] = tintRightSoft;
                 }
             }
         }

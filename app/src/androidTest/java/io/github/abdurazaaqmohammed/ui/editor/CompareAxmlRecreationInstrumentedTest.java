@@ -2,12 +2,18 @@ package io.github.abdurazaaqmohammed.ui.editor;
 
 import android.app.Instrumentation;
 import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
 
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.platform.app.InstrumentationRegistry;
+
+import com.google.android.material.color.MaterialColors;
 
 import org.junit.After;
 import org.junit.Test;
@@ -15,6 +21,8 @@ import org.junit.Test;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Supplier;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
@@ -156,6 +164,75 @@ public class CompareAxmlRecreationInstrumentedTest {
         }
     }
 
+    @Test
+    public void diffBadgeColorsResolveThemeTokens() throws Exception {
+        left = File.createTempFile("axml-badge-left-", ".xml",
+                instrumentation.getTargetContext().getCacheDir());
+        right = File.createTempFile("axml-badge-right-", ".xml",
+                instrumentation.getTargetContext().getCacheDir());
+        writeDiffBadgeFixtures(left, right);
+
+        activity = (CompareAxmlActivity) instrumentation.startActivitySync(new Intent(
+                instrumentation.getTargetContext(), CompareAxmlActivity.class)
+                .putExtra("file1", left.getAbsolutePath())
+                .putExtra("file2", right.getAbsolutePath())
+                .putExtra("mode", "structure")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+
+        awaitOnMain("AXML comparison was not installed", 30000,
+                () -> progressGoneOnMain() && adapterItemCountOnMain() > 0);
+        awaitOnMain("AXML diff badges were not bound", 15000,
+                () -> badgeRowsBoundOnMain());
+        instrumentation.waitForIdleSync();
+
+        int[] expectedRemovedBackground = {Integer.MIN_VALUE};
+        int[] expectedRemovedTextColor = {Integer.MIN_VALUE};
+        int[] removedBackground = {Integer.MIN_VALUE};
+        int[] removedTextColor = {Integer.MIN_VALUE};
+        int[] modifiedBackground = {Integer.MIN_VALUE};
+        int[] modifiedTextColor = {Integer.MIN_VALUE};
+        String[] removedGlyph = {null};
+        String[] modifiedGlyph = {null};
+        boolean[] foundRemoved = {false};
+        boolean[] foundModified = {false};
+        instrumentation.runOnMainSync(() -> {
+            expectedRemovedBackground[0] = MaterialColors.getColor(activity,
+                    com.google.android.material.R.attr.colorError, 0xFFC62828);
+            expectedRemovedTextColor[0] = MaterialColors.getColor(activity,
+                    com.google.android.material.R.attr.colorOnError, 0xFFFFFFFF);
+            // Fixture kinds (see writeDiffBadgeFixtures): the trailing
+            // left-only item[4] is REMOVED, and the same-path text change on
+            // item[1] is MODIFIED. AxmlDiffEngine lists removed changes
+            // before modified ones, but rows are matched by path here.
+            for (BadgeRow row : badgeRowsOnMain()) {
+                if (row.path.endsWith("item[4]")) {
+                    foundRemoved[0] = true;
+                    removedGlyph[0] = row.glyph;
+                    removedBackground[0] = row.backgroundColor;
+                    removedTextColor[0] = row.textColor;
+                } else if (row.path.endsWith("item[1]")) {
+                    foundModified[0] = true;
+                    modifiedGlyph[0] = row.glyph;
+                    modifiedBackground[0] = row.backgroundColor;
+                    modifiedTextColor[0] = row.textColor;
+                }
+            }
+        });
+
+        assertTrue("no REMOVED badge row was visible", foundRemoved[0]);
+        assertTrue("no MODIFIED badge row was visible", foundModified[0]);
+        assertEquals("REMOVED badge glyph", 1, removedGlyph[0].length());
+        assertEquals("REMOVED badge glyph is the minus sign", 0x2212, removedGlyph[0].charAt(0));
+        assertEquals("MODIFIED badge glyph", "~", modifiedGlyph[0]);
+        assertEquals("REMOVED badge background resolves colorError",
+                expectedRemovedBackground[0], removedBackground[0]);
+        assertEquals("REMOVED badge text resolves colorOnError",
+                expectedRemovedTextColor[0], removedTextColor[0]);
+        assertEquals("MODIFIED badge background uses the diffModified fallback",
+                0xFFB26A00, modifiedBackground[0]);
+        assertEquals("MODIFIED badge text stays white", 0xFFFFFFFF, modifiedTextColor[0]);
+    }
+
     // decodeStream accepts plain text whose trimmed form starts with "<"
     // (and is not binary XML), so this well-formed text takes the plain-text
     // decode path. Every 12th item differs in text: 50 changes out of 600.
@@ -181,6 +258,87 @@ public class CompareAxmlRecreationInstrumentedTest {
         try (FileOutputStream out = new FileOutputStream(rightFile)) {
             out.write(rightContent.toString().getBytes(StandardCharsets.UTF_8));
         }
+    }
+
+    // item[1] changes text at the same path (MODIFIED); the trailing
+    // left-only item[4] has no right-side counterpart (REMOVED). Items carry
+    // no name/key identity attribute, so occurrence indexing keeps the
+    // earlier items aligned.
+    private static void writeDiffBadgeFixtures(File leftFile, File rightFile) throws Exception {
+        String leftContent = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"
+                + "<manifest>\n<application>\n"
+                + "<item id=\"1\">value_1</item>\n"
+                + "<item id=\"2\">value_2</item>\n"
+                + "<item id=\"3\">value_3</item>\n"
+                + "<item id=\"4\">left_only</item>\n"
+                + "</application>\n</manifest>\n";
+        String rightContent = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"
+                + "<manifest>\n<application>\n"
+                + "<item id=\"1\">changed_1</item>\n"
+                + "<item id=\"2\">value_2</item>\n"
+                + "<item id=\"3\">value_3</item>\n"
+                + "</application>\n</manifest>\n";
+        try (FileOutputStream out = new FileOutputStream(leftFile)) {
+            out.write(leftContent.getBytes(StandardCharsets.UTF_8));
+        }
+        try (FileOutputStream out = new FileOutputStream(rightFile)) {
+            out.write(rightContent.getBytes(StandardCharsets.UTF_8));
+        }
+    }
+
+    private static final class BadgeRow {
+        String path = "";
+        String glyph = "";
+        int backgroundColor = Integer.MIN_VALUE;
+        int textColor = Integer.MIN_VALUE;
+    }
+
+    // Must run on the main thread.
+    private List<BadgeRow> badgeRowsOnMain() {
+        List<BadgeRow> rows = new ArrayList<>();
+        RecyclerView list = listOnMain();
+        if (list == null) return rows;
+        for (int i = 0; i < list.getChildCount(); i++) {
+            View child = list.getChildAt(i);
+            View badgeView = findByIdRecursive(child, R.id.axml_change_badge);
+            if (!(badgeView instanceof TextView)) continue;
+            TextView badge = (TextView) badgeView;
+            View pathView = findByIdRecursive(child, R.id.axml_change_path);
+            BadgeRow row = new BadgeRow();
+            row.path = pathView instanceof TextView
+                    ? ((TextView) pathView).getText().toString() : "";
+            row.glyph = badge.getText().toString();
+            row.textColor = badge.getCurrentTextColor();
+            if (badge.getBackground() instanceof GradientDrawable) {
+                ColorStateList colors =
+                        ((GradientDrawable) badge.getBackground()).getColor();
+                if (colors != null) row.backgroundColor = colors.getDefaultColor();
+            }
+            rows.add(row);
+        }
+        return rows;
+    }
+
+    // Must run on the main thread.
+    private boolean badgeRowsBoundOnMain() {
+        List<BadgeRow> rows = badgeRowsOnMain();
+        if (rows.size() < 2) return false;
+        for (BadgeRow row : rows) {
+            if (row.path.isEmpty() || row.backgroundColor == Integer.MIN_VALUE) return false;
+        }
+        return true;
+    }
+
+    private static View findByIdRecursive(View view, int id) {
+        if (view.getId() == id) return view;
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = findByIdRecursive(group.getChildAt(i), id);
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 
     // Must run on the main thread.

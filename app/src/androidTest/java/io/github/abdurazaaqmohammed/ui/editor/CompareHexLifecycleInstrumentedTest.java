@@ -2,16 +2,21 @@ package io.github.abdurazaaqmohammed.ui.editor;
 
 import android.app.Instrumentation;
 import android.content.Intent;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.ProgressBar;
+import android.widget.TextView;
 
 import androidx.appcompat.widget.PopupMenu;
+import androidx.core.graphics.ColorUtils;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.platform.app.InstrumentationRegistry;
+
+import com.google.android.material.color.MaterialColors;
 
 import org.junit.After;
 import org.junit.Test;
@@ -185,6 +190,84 @@ public class CompareHexLifecycleInstrumentedTest {
         dispatchMenuAction(R.id.action_hex_diff_only);
         awaitOnMain("filter did not clear after recreation", 30000,
                 () -> adapterItemCount() == 512);
+    }
+
+    @Test
+    public void diffTintsResolveThemeTokens() throws Exception {
+        byte[] leftBytes = new byte[256];
+        for (int i = 0; i < leftBytes.length; i++) leftBytes[i] = (byte) (i & 0xFF);
+        byte[] rightBytes = leftBytes.clone();
+        rightBytes[0] = (byte) (rightBytes[0] ^ 0xFF);
+        rightBytes[100] = (byte) (rightBytes[100] ^ 0xFF);
+
+        left = File.createTempFile("hex-tint-left-", ".bin",
+                instrumentation.getTargetContext().getCacheDir());
+        right = File.createTempFile("hex-tint-right-", ".bin",
+                instrumentation.getTargetContext().getCacheDir());
+        try (FileOutputStream out = new FileOutputStream(left)) {
+            out.write(leftBytes);
+        }
+        try (FileOutputStream out = new FileOutputStream(right)) {
+            out.write(rightBytes);
+        }
+
+        activity = (CompareHexActivity) instrumentation.startActivitySync(new Intent(
+                instrumentation.getTargetContext(), CompareHexActivity.class)
+                .putExtra("file1", left.getAbsolutePath())
+                .putExtra("file2", right.getAbsolutePath())
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+
+        awaitOnMain("comparison was not installed", 30000,
+                () -> adapterItemCount() > 0 && fieldValue("result") != null);
+        awaitOnMain("first comparison row was not visible", 15000,
+                () -> layoutManager().findFirstVisibleItemPosition() == 0
+                        && firstRowCellBackground(R.id.hex_diff_lcell0) != Integer.MIN_VALUE
+                        && firstRowCellBackground(R.id.hex_diff_rcell0) != Integer.MIN_VALUE);
+        instrumentation.waitForIdleSync();
+
+        int[] expectedLeft = {Integer.MIN_VALUE};
+        int[] expectedRight = {Integer.MIN_VALUE};
+        int[] actualLeft = {Integer.MIN_VALUE};
+        int[] actualRight = {Integer.MIN_VALUE};
+        boolean[] leftIsColorDrawable = {false};
+        boolean[] rightIsColorDrawable = {false};
+        instrumentation.runOnMainSync(() -> {
+            // Byte 0 differs inside a TYPE_MODIFIED run, so bindRow applies
+            // the strong (0x55) tint to the differing byte on both sides:
+            // left is the error (removed-side) color, right is the added-side
+            // color. The soft (0x22) tints are for insert/delete runs and
+            // non-overlapping modified tails, so they are not asserted here.
+            expectedLeft[0] = ColorUtils.setAlphaComponent(MaterialColors.getColor(activity,
+                    com.google.android.material.R.attr.colorError, 0xFFF44336), 0x55);
+            expectedRight[0] = ColorUtils.setAlphaComponent(MaterialColors.getColor(activity,
+                    R.attr.diffAdded, 0xFF34A853), 0x55);
+            View firstChild = layoutManager().getChildAt(0);
+            TextView leftCell = firstChild.findViewById(R.id.hex_diff_lcell0);
+            TextView rightCell = firstChild.findViewById(R.id.hex_diff_rcell0);
+            leftIsColorDrawable[0] = leftCell.getBackground() instanceof ColorDrawable;
+            rightIsColorDrawable[0] = rightCell.getBackground() instanceof ColorDrawable;
+            actualLeft[0] = firstRowCellBackground(R.id.hex_diff_lcell0);
+            actualRight[0] = firstRowCellBackground(R.id.hex_diff_rcell0);
+        });
+
+        assertTrue("left diff cell background is not a ColorDrawable", leftIsColorDrawable[0]);
+        assertTrue("right diff cell background is not a ColorDrawable", rightIsColorDrawable[0]);
+        assertEquals("left diff cell resolves colorError at 0x55 alpha",
+                expectedLeft[0], actualLeft[0]);
+        assertEquals("right diff cell resolves diffAdded at 0x55 alpha",
+                expectedRight[0], actualRight[0]);
+    }
+
+    // Must run on the main thread; Integer.MIN_VALUE when the first row's
+    // cell is missing or its background is not a ColorDrawable.
+    private int firstRowCellBackground(int cellId) {
+        View firstChild = layoutManager().getChildAt(0);
+        if (firstChild == null) return Integer.MIN_VALUE;
+        TextView cell = firstChild.findViewById(cellId);
+        if (cell == null || !(cell.getBackground() instanceof ColorDrawable)) {
+            return Integer.MIN_VALUE;
+        }
+        return ((ColorDrawable) cell.getBackground()).getColor();
     }
 
     // Must run on the main thread.
