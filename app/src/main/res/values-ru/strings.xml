@@ -2399,7 +2399,6 @@
     <string name="run_script">Запустить сценарий</string>
     <string name="run_script_confirm">Запустить этот сценарий?\n\n%s</string>
     <string name="safety_warning_title">⚠️ Предупреждение о безопасности</string>
-    <string name="same_pane_copy_hint">Копирование: перейдите в целевую папку в этой панели, затем нажмите «Вставить»</string>
     <string name="same_pane_invalid_target">Нельзя переместить папку в её собственную подпапку</string>
     <string name="same_pane_move_hint">Перемещение: перейдите в целевую папку в этой панели, затем нажмите «Вставить»</string>
     <string name="same_pane_target_gone">Целевая папка больше недоступна</string>

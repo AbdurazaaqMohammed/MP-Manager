@@ -788,7 +788,6 @@
 <string name="minimized_close_all">Alle schließen</string>
 <string name="installed_successfully">%1$s erfolgreich installiert</string>
 <string name="paste_from">Einfügen aus</string>
-<string name="same_pane_copy_hint">Kopieren: Navigiere in diesem Pane zum Zielordner und tippe auf Einfügen</string>
 <string name="same_pane_move_hint">Verschieben: Navigiere in diesem Pane zum Zielordner und tippe auf Einfügen</string>
 <string name="same_pane_invalid_target">Ein Ordner kann nicht in seinen eigenen Unterordner verschoben werden</string>
 <string name="same_pane_target_gone">Zielordner nicht mehr verfügbar</string>

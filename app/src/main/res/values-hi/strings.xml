@@ -788,7 +788,6 @@
 <string name="minimized_close_all">सभी बंद करें</string>
 <string name="installed_successfully">%1$s सफलतापूर्वक इंस्टॉल हुआ</string>
 <string name="paste_from">इससे पेस्ट करें</string>
-<string name="same_pane_copy_hint">कॉपी: इस पैन में लक्ष्य फ़ोल्डर पर जाएँ, फिर पेस्ट टैप करें</string>
 <string name="same_pane_move_hint">ले जाएँ: इस पैन में लक्ष्य फ़ोल्डर पर जाएँ, फिर पेस्ट टैप करें</string>
 <string name="same_pane_invalid_target">किसी फ़ोल्डर को उसके अपने सबफ़ोल्डर में नहीं ले जाया जा सकता</string>
 <string name="same_pane_target_gone">लक्ष्य फ़ोल्डर अब उपलब्ध नहीं है</string>

@@ -2255,7 +2255,6 @@ androidx/
     <string name="minimize">ย่อ</string>
     <string name="minimized_processes">กระบวนการที่ย่อแล้ว</string>
     <string name="minimized_close_all">ปิดทั้งหมด</string>
-    <string name="same_pane_copy_hint">คัดลอก: ไปยังโฟลเดอร์เป้าหมายในหน้าต่างนี้ แล้วแตะวาง</string>
     <string name="same_pane_move_hint">ย้าย: ไปยังโฟลเดอร์เป้าหมายในหน้าต่างนี้ แล้วแตะวาง</string>
     <string name="same_pane_invalid_target">ไม่สามารถย้ายโฟลเดอร์เข้าไปในโฟลเดอร์ย่อยของตัวเองได้</string>
     <string name="same_pane_target_gone">โฟลเดอร์เป้าหมายไม่พร้อมใช้งานอีกต่อไป</string>

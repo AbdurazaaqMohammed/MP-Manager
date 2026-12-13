@@ -2573,7 +2573,6 @@
     <string name="minimize">تصغير</string>
     <string name="minimized_close_all">إغلاق الكل</string>
     <string name="minimized_processes">العمليات المصغّرة</string>
-    <string name="same_pane_copy_hint">نسخ: انتقل إلى المجلد الهدف في هذا الجزء، ثم اضغط لصق</string>
     <string name="same_pane_invalid_target">لا يمكن نقل مجلد إلى أحد مجلداته الفرعية</string>
     <string name="same_pane_move_hint">نقل: انتقل إلى المجلد الهدف في هذا الجزء، ثم اضغط لصق</string>
     <string name="same_pane_target_gone">المجلد الهدف لم يعد متوفراً</string>

@@ -788,7 +788,6 @@
 <string name="minimized_close_all">Fechar tudo</string>
 <string name="installed_successfully">%1$s instalado com sucesso</string>
 <string name="paste_from">Colar de</string>
-<string name="same_pane_copy_hint">Copiar: navegue até à pasta de destino neste painel e toque em Colar</string>
 <string name="same_pane_move_hint">Mover: navegue até à pasta de destino neste painel e toque em Colar</string>
 <string name="same_pane_invalid_target">Não é possível mover uma pasta para uma subpasta dela própria</string>
 <string name="same_pane_target_gone">A pasta de destino já não está disponível</string>

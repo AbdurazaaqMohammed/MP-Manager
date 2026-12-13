@@ -788,7 +788,6 @@
 <string name="minimized_close_all">모두 닫기</string>
 <string name="installed_successfully">%1$s 설치 완료</string>
 <string name="paste_from">붙여넣기 원본</string>
-<string name="same_pane_copy_hint">복사: 이 창에서 대상 폴더로 이동한 후 붙여넣기를 탭하세요</string>
 <string name="same_pane_move_hint">이동: 이 창에서 대상 폴더로 이동한 후 붙여넣기를 탭하세요</string>
 <string name="same_pane_invalid_target">폴더를 자체 하위 폴더로 이동할 수 없습니다</string>
 <string name="same_pane_target_gone">대상 폴더를 더 이상 사용할 수 없습니다</string>

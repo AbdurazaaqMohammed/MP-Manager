@@ -788,7 +788,6 @@
 <string name="minimized_close_all">すべて閉じる</string>
 <string name="installed_successfully">%1$sをインストールしました</string>
 <string name="paste_from">貼り付け元</string>
-<string name="same_pane_copy_hint">コピー: このペインでコピー先フォルダーに移動してから、貼り付けをタップ</string>
 <string name="same_pane_move_hint">移動: このペインで移動先フォルダーに移動してから、貼り付けをタップ</string>
 <string name="same_pane_invalid_target">フォルダーを自分のサブフォルダーへ移動することはできません</string>
 <string name="same_pane_target_gone">移動先フォルダーが利用できなくなりました</string>

@@ -1797,7 +1797,6 @@
 %s</string>
     <string name="saf_transfer_unsupported">پوشه‌ها و مدخل‌های بایگانی هنوز قابل انتقال به مکان ارائه‌دهنده نیستند — پرونده‌ها را یکی‌یکی رونوشت کنید</string>
     <string name="safety_warning_title">⚠️ هشدار ایمنی</string>
-    <string name="same_pane_copy_hint">رونوشت: در همین پنجره به پوشه مقصد بروید، سپس روی جای‌گذاری ضربه بزنید</string>
     <string name="same_pane_invalid_target">نمی‌توان پوشه را به زیرپوشه خودش جابه‌جا کرد</string>
     <string name="same_pane_move_hint">جابه‌جایی: در همین پنجره به پوشه مقصد بروید، سپس روی جای‌گذاری ضربه بزنید</string>
     <string name="same_pane_target_gone">پوشه مقصد دیگر در دسترس نیست</string>
