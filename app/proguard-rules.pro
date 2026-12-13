@@ -232,12 +232,12 @@
 -keep class com.apk.axml.aXMLUtils.** { *; }
 -keep class com.apk.axml.serializableItems.** { *; }
 
-# 11) Il2CppDumper DocumentsProvider payload: mpmanager.dump.* is compiled
-#     into MP-Manager's own dex ONLY so DocumentsProviderInjector can lift
-#     it out. The app's own manifest declares no provider, and no live code
-#     references it, so R8 deleted it -> "MPManagerDocumentsProvider is
-#     missing from MP-Manager's own dex" on the Il2Cpp+docs-provider path.
--keep class mpmanager.dump.** { *; }
+# 11) DocumentsProvider payload: bin.mt.file.content.* is compiled into
+#     MP-Manager's own dex ONLY so DocumentsProviderInjector can lift it out
+#     and into the patched APK. The app's own manifest declares no provider,
+#     and no live code references these classes, so R8 deleted them ->
+#     "MTDataFilesProvider is missing from MP-Manager's own dex".
+-keep class bin.mt.file.content.** { *; }
 
 # --- JNI bridges: symbol names are derived from package + class + method ---
 # Both native libraries were built with these exact package/class names.

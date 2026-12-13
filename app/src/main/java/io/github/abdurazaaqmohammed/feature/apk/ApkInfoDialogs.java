@@ -186,6 +186,85 @@ public class ApkInfoDialogs {
     }
 
     /**
+     * Standalone DocumentsProvider injection, the same shape as MT Manager's
+     * function: add the provider declaration and a dex holding the provider,
+     * then optionally sign the patched APK.
+     */
+    private void showInjectProviderDialog(File file) {
+        SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
+        final boolean[] sign = new boolean[1];
+
+        LinearLayout layout = new LinearLayout(context);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        int pad = (int) (16 * context.getResources().getDisplayMetrics().density);
+        layout.setPadding(pad, pad, pad, 0);
+
+        TextView hint = new TextView(context);
+        hint.setText(R.string.inject_documents_provider_hint);
+        layout.addView(hint);
+
+        CheckBox autosign = new CheckBox(context);
+        autosign.setText(R.string.auto_sign);
+        autosign.setChecked(sign[0] = settings.getBoolean("autosign", true));
+        autosign.setOnCheckedChangeListener((buttonView, isChecked) ->
+                settings.edit().putBoolean("autosign", sign[0] = isChecked).apply());
+        LinearLayout.LayoutParams cbLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cbLp.topMargin = pad / 2;
+        layout.addView(autosign, cbLp);
+
+        MaterialButton signSettings = UiButtons.create(
+                context, R.string.sign_set, R.drawable.baseline_settings_24, UiButtons.Variant.OUTLINED);
+        signSettings.setOnClickListener(uiHelper.showSignSettingsDialog());
+        LinearLayout.LayoutParams ssLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        ssLp.topMargin = pad / 4;
+        layout.addView(signSettings, ssLp);
+
+        AlertDialog dialog = dialogUtil.getDialogBuilder()
+                .setTitle(R.string.inject_documents_provider)
+                .setView(layout)
+                .setNegativeButton(context.rss.getString(android.R.string.cancel), null)
+                .setPositiveButton(android.R.string.ok, null)
+                .create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(v -> {
+                    SignWrapper[] wrapper = new SignWrapper[1];
+                    Runnable doInject = () -> {
+                        ProgressManager pm = new ProgressManager(context, false).show();
+                        APKLogger logger = pm.getLogger();
+                        AppExecutors.io().execute(() -> {
+                            try {
+                                File out = DocumentsProviderInjector.injectInto(context, file, logger);
+                                if (out != null && sign[0]) wrapper[0].signApk(out);
+                                pm.dismiss();
+                                AppExecutors.runOnUiIfAlive(context, () -> {
+                                    if (out == null) {
+                                        Extensions.showMessage(context, R.string.provider_present);
+                                    } else {
+                                        Extensions.showMessage(context, context.getString(
+                                                R.string.provider_injected_format, out.getName()));
+                                    }
+                                    context.refreshAllPanes();
+                                });
+                            } catch (Exception e) {
+                                pm.dismiss();
+                                AppExecutors.runOnUiIfAlive(context,
+                                        () -> new ErrorUtil(context).showError(e));
+                            }
+                        });
+                    };
+                    if (sign[0]) SignWrapper.requireAuth(context, sw -> {
+                        wrapper[0] = sw;
+                        doInject.run();
+                    }); else doInject.run();
+                    dialog.dismiss();
+                }));
+        dialog.show();
+        dialogUtil.keepButtonsHorizontal(dialog);
+    }
+
+    /**
      * APK data multiplexing (full flavor): redirects entries that are identical
      * to entries inside a stored embedded APK so the duplicated data is stored
      * once, then signs with the raw-file V2/V3 signer. Lite shows an info
@@ -1135,6 +1214,8 @@ public class ApkInfoDialogs {
             overlay.showAddToastDialog(file, filePath);
         } else if (ApkMoreMenuOrder.REMOVE_TOASTS.equals(actionId)) {
             overlay.showRemoveAllToastsDialog(file);
+        } else if (ApkMoreMenuOrder.INJECT_PROVIDER.equals(actionId)) {
+            showInjectProviderDialog(file);
         } else if (ApkMoreMenuOrder.LOG_INJECT.equals(actionId)) {
             LogInjectionDialog.show(context, file);
         } else if (ApkMoreMenuOrder.REMOVE_SIG.equals(actionId)) {

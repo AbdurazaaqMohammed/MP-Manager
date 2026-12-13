@@ -43,7 +43,7 @@ import java.util.zip.ZipOutputStream;
  */
 public class DocumentsProviderInjectTest {
 
-    private static final String AUTHORITY = "com.example.game.mpmanager.dump";
+    private static final String AUTHORITY = "com.example.game.MTDataFilesProvider";
 
     @Rule
     public TemporaryFolder tmp = new TemporaryFolder();
@@ -206,12 +206,12 @@ public class DocumentsProviderInjectTest {
                 "L" + DocumentsProviderInjector.PROVIDER_CLASS.replace('.', '/') + ";"));
     }
 
-    /** All {@code mpmanager/dump/**} class descriptors in an APK or a raw dex. */
+    /** All {@code bin/mt/file/content/**} class descriptors in an APK or a raw dex. */
     private static Set<String> providerClasses(File file) throws Exception {
         Set<String> result = new HashSet<>();
         if (file.getName().endsWith(".dex")) {
             for (ClassDef classDef : DexFileFactory.loadDexFile(file, Opcodes.getDefault()).getClasses()) {
-                if (classDef.getType().startsWith("Lmpmanager/dump/")) result.add(classDef.getType());
+                if (classDef.getType().startsWith("Lbin/mt/file/content/")) result.add(classDef.getType());
             }
             return result;
         }
@@ -221,7 +221,7 @@ public class DocumentsProviderInjectTest {
             MultiDexContainer.DexEntry<? extends DexBackedDexFile> dexEntry = container.getEntry(entry);
             if (dexEntry == null) continue;
             for (ClassDef classDef : dexEntry.getDexFile().getClasses()) {
-                if (classDef.getType().startsWith("Lmpmanager/dump/")) result.add(classDef.getType());
+                if (classDef.getType().startsWith("Lbin/mt/file/content/")) result.add(classDef.getType());
             }
         }
         return result;

@@ -1,6 +1,8 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
+import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
 
 import android.content.Context;
 
@@ -11,9 +13,11 @@ import com.android.tools.smali.dexlib2.iface.ClassDef;
 import com.android.tools.smali.dexlib2.iface.MultiDexContainer;
 import com.android.tools.smali.dexlib2.writer.io.MemoryDataStore;
 import com.android.tools.smali.dexlib2.writer.pool.DexPool;
+import com.reandroid.apk.APKLogger;
 import com.reandroid.arsc.chunk.xml.AndroidManifestBlock;
 import com.reandroid.arsc.chunk.xml.ResXmlAttribute;
 import com.reandroid.arsc.chunk.xml.ResXmlElement;
+import org.apache.commons.io.FilenameUtils;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -25,15 +29,22 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Enumeration;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 /**
- * Adds MP-Manager's {@link mpmanager.dump.MPManagerDocumentsProvider} to an
+ * Adds MT Manager's own {@link bin.mt.file.content.MTDataFilesProvider} to an
  * APK so its private data can be browsed through the Storage Access Framework
- * without root — the same idea as LSPatch's "inject documents provider"
- * option.
+ * without root — the feature behind MT's "Inject Documents Provider" entry.
+ *
+ * <p>The provider source is vendored under {@code bin/mt/file/content/} from
+ * <a href="https://github.com/L-JINBIN/MTDataFilesProvider">L-JINBIN/MTDataFilesProvider</a>,
+ * the library MT itself documents for programmatic injection. Keeping the
+ * upstream class name, authority suffix and {@code mt:*} call methods means a
+ * patched APK behaves the same whether it was patched here or by MT.</p>
  *
  * <p>Two things have to happen for the provider to work, and both are done
  * here:</p>
@@ -53,12 +64,14 @@ import java.util.zip.ZipFile;
 public final class DocumentsProviderInjector {
 
     /** Class carried by MP-Manager and copied into the patched APK. */
-    public static final String PROVIDER_CLASS = "mpmanager.dump.MPManagerDocumentsProvider";
-    private static final String PROVIDER_DESCRIPTOR = "Lmpmanager/dump/MPManagerDocumentsProvider;";
-    /** Every class of this package is copied, nested ones included. */
-    private static final String PROVIDER_PACKAGE_PREFIX = "Lmpmanager/dump/";
-    /** Per-package authority suffix, so two patched apps never collide. */
-    public static final String AUTHORITY_SUFFIX = ".mpmanager.dump";
+    public static final String PROVIDER_CLASS = "bin.mt.file.content.MTDataFilesProvider";
+    private static final String PROVIDER_DESCRIPTOR = "Lbin/mt/file/content/MTDataFilesProvider;";
+    /** Every class of this package is copied, outer class and wake-up included. */
+    private static final String PROVIDER_PACKAGE_PREFIX = "Lbin/mt/file/content/";
+    /** Invisible activity MT starts to boot the patched app's process. */
+    public static final String WAKE_UP_CLASS = "bin.mt.file.content.MTDataFilesWakeUpActivity";
+    /** Per-package authority suffix, same as the upstream library. */
+    public static final String AUTHORITY_SUFFIX = ".MTDataFilesProvider";
     public static final String MANAGE_DOCUMENTS = "android.permission.MANAGE_DOCUMENTS";
     private static final String ACTION_DOCUMENTS_PROVIDER = "android.content.action.DOCUMENTS_PROVIDER";
 
@@ -70,14 +83,83 @@ public final class DocumentsProviderInjector {
     private static final int ATTR_NAME = 0x01010003;
     private static final int ATTR_PERMISSION = 0x01010006;
     private static final int ATTR_EXPORTED = 0x01010010;
+    private static final int ATTR_TASK_AFFINITY = 0x01010012;
+    private static final int ATTR_EXCLUDE_FROM_RECENTS = 0x01010017;
     private static final int ATTR_AUTHORITIES = 0x01010018;
     private static final int ATTR_GRANT_URI_PERMISSIONS = 0x0101001b;
+    private static final int ATTR_NO_HISTORY = 0x0101022d;
 
     private DocumentsProviderInjector() {
     }
 
     public static String authorityFor(String packageName) {
         return packageName + AUTHORITY_SUFFIX;
+    }
+
+    /** Package name declared by the APK's binary manifest. */
+    public static String packageName(File apk) throws IOException {
+        return loadManifest(apk).getPackageName();
+    }
+
+    /**
+     * Patches a copy of {@code inputApk} with the provider dex and manifest
+     * declaration, returning the new APK next to the input (or {@code null}
+     * when the provider is already declared). Used by the standalone APK tool;
+     * the Il2Cpp dumper keeps its own in-place variant so it can bundle both
+     * changes into a single rebuild.
+     */
+    public static File injectInto(Context context, File inputApk, APKLogger logger) throws IOException {
+        if (inputApk == null || !inputApk.isFile()) {
+            throw new IOException("APK not found");
+        }
+        String pkg = packageName(inputApk);
+        if (pkg == null || pkg.isEmpty()) {
+            throw new IOException("APK has no readable AndroidManifest.xml");
+        }
+        String authority = authorityFor(pkg);
+        File workDir = new File(context.getCacheDir(), "provider_inject_" + System.nanoTime());
+        if (!workDir.mkdirs() && !workDir.isDirectory()) {
+            throw new IOException("Cannot create work directory");
+        }
+        try {
+            File manifest = patchManifest(inputApk, authority,
+                    new File(workDir, MANIFEST_ENTRY + ".patched"));
+            if (manifest == null) {
+                if (logger != null) {
+                    logger.logMessage(context.getString(R.string.logger_provider_present, authority));
+                }
+                return null;
+            }
+            File providerDex = buildProviderDex(context, workDir);
+            String dexName = nextDexName(inputApk);
+
+            Map<String, File> replacements = new LinkedHashMap<>();
+            replacements.put(MANIFEST_ENTRY, manifest);
+            Map<String, File> additions = new LinkedHashMap<>();
+            additions.put(dexName, providerDex);
+            Map<String, Integer> methods = new LinkedHashMap<>();
+            methods.put(dexName, 8);
+
+            File output = FileUtils.getUnusedFile(new File(inputApk.getParentFile(),
+                    FilenameUtils.getBaseName(inputApk.getName()) + "_provider.apk"));
+            ApkZipAlignUtil.rebuildApk(inputApk, output, replacements, methods, additions, null);
+            if (logger != null) {
+                logger.logMessage(context.getString(R.string.logger_provider_injected, authority, dexName));
+            }
+            return output;
+        } finally {
+            deleteRecursively(workDir);
+        }
+    }
+
+    private static void deleteRecursively(File file) {
+        if (file == null) return;
+        File[] children = file.listFiles();
+        if (children != null) {
+            for (File child : children) deleteRecursively(child);
+        }
+        //noinspection ResultOfMethodCallIgnored
+        file.delete();
     }
 
     /**
@@ -105,10 +187,8 @@ public final class DocumentsProviderInjector {
     }
 
     /**
-     * Writes a dex holding the provider — plus every other class of the
-     * {@code mpmanager/dump/} package, because a nested or helper class is a
-     * separate class file and the target app crashes while attaching the
-     * provider if one is left behind.
+     * Writes a dex holding the provider, the wake-up activity and anything
+     * else compiled into {@code bin/mt/file/content/}.
      */
     public static File buildProviderDex(Context context, File workDir) throws IOException {
         String self = context.getApplicationInfo().sourceDir;
@@ -181,9 +261,35 @@ public final class DocumentsProviderInjector {
         ResXmlElement action = filter.newElement("action");
         androidAttribute(action, "name", ATTR_NAME).setValueAsString(ACTION_DOCUMENTS_PROVIDER);
 
+        // MT starts this activity by name to bring the patched app's process
+        // up before reading its local storage; the provider can only touch
+        // the data directory from inside that process.
+        if (findActivity(application, WAKE_UP_CLASS) == null) {
+            ResXmlElement wakeUp = application.newElement("activity");
+            androidAttribute(wakeUp, "name", ATTR_NAME).setValueAsString(WAKE_UP_CLASS);
+            androidAttribute(wakeUp, "taskAffinity", ATTR_TASK_AFFINITY)
+                    .setValueAsString(authority.substring(0, authority.length()
+                            - AUTHORITY_SUFFIX.length()) + ".MTDataFilesWakeUp");
+            androidAttribute(wakeUp, "excludeFromRecents", ATTR_EXCLUDE_FROM_RECENTS)
+                    .setValueAsBoolean(true);
+            androidAttribute(wakeUp, "exported", ATTR_EXPORTED).setValueAsBoolean(true);
+            androidAttribute(wakeUp, "noHistory", ATTR_NO_HISTORY).setValueAsBoolean(true);
+        }
+
         manifest.refresh();
         manifest.writeBytes(out);
         return out;
+    }
+
+    /** Looks for an already declared {@code <activity>} by class name. */
+    private static ResXmlElement findActivity(ResXmlElement application, String className) {
+        for (Iterator<ResXmlElement> it = application.getElements(); it.hasNext(); ) {
+            ResXmlElement element = it.next();
+            if (!"activity".equals(element.getName())) continue;
+            ResXmlAttribute attribute = attribute(element, ATTR_NAME);
+            if (attribute != null && className.equals(attribute.getValueAsString())) return element;
+        }
+        return null;
     }
 
     /** Free dex slot for a new dex file, e.g. {@code classes3.dex}. */
