@@ -581,7 +581,8 @@
                 <!-- File Tabs Row -->
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="34dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
                     android:background="?attr/colorSurface"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
@@ -597,8 +598,8 @@
 
                     <ImageButton
                         android:id="@+id/lr_editor_add_file_btn"
-                        android:layout_width="34dp"
-                        android:layout_height="34dp"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:contentDescription="@string/wp_lc_new_file"
                         android:src="@drawable/add_24px"
@@ -618,7 +619,7 @@
                 <HorizontalScrollView
                     android:id="@+id/lr_symbol_scroll"
                     android:layout_width="match_parent"
-                    android:layout_height="34dp"
+                    android:layout_height="48dp"
                     android:background="?attr/colorSurfaceContainer"
                     android:scrollbars="none">
 
@@ -635,7 +636,8 @@
                 <!-- Status Footer -->
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="28dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
                     android:background="?attr/colorSurfaceContainerLow"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
@@ -644,12 +646,10 @@
 
                     <ImageButton
                         android:id="@+id/lr_editor_info_btn"
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:contentDescription="@string/info"
-                        android:padding="3dp"
-                        android:scaleType="centerInside"
                         android:src="@drawable/baseline_info_24"
                         app:tint="?attr/colorOnSurfaceVariant" />
 

@@ -602,6 +602,144 @@ public class WebPreviewDialogsInstrumentedTest {
         }
     }
 
+    @Test public void editorChromeRowsRealLayoutTargetsAndBehavior() throws Exception {
+        File projectRoot = new File(fixtureDirectory, "editor-chrome-project");
+        assertTrue("Writable editor chrome fixture created",
+                projectRoot.mkdirs() && projectRoot.canWrite());
+        Files.write(new File(projectRoot, "index.html").toPath(),
+                "<html>hello</html>".getBytes(StandardCharsets.UTF_8));
+        Files.write(new File(projectRoot, "about.html").toPath(),
+                "<html>about</html>".getBytes(StandardCharsets.UTF_8));
+        WebProject project = new WebProject("editor-chrome-fixture", "Editor chrome fixture",
+                WebProjectType.FOLDER, projectRoot.getAbsolutePath());
+        configureAppearance(BuiltInThemes.LIGHT_ID, false);
+        host = (StorageManagerActivity) instrumentation.startActivitySync(new Intent(context,
+                StorageManagerActivity.class).addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        await("Host did not become foreground", () -> !host.isDestroyed() && host.hasWindowFocus());
+        WorkspaceStateManager state = new WorkspaceStateManager();
+        AtomicBoolean newFileRequested = new AtomicBoolean();
+        List<String> selectedTabs = new ArrayList<>();
+        List<String> closedTabs = new ArrayList<>();
+        AtomicReference<View> rootReference = new AtomicReference<>();
+        AtomicReference<LiveCodeEditor> liveEditorReference = new AtomicReference<>();
+        AtomicReference<String> firstTabPathReference = new AtomicReference<>();
+        instrumentation.runOnMainSync(() -> {
+            state.resetForProject(project, projectRoot);
+            assertFalse("Folder fixture is writable", state.isReadOnlyProject());
+            state.openTab("index.html", "<html>hello</html>", true);
+            state.openTab("about.html", "<html>about</html>", false);
+            View root = LayoutInflater.from(host).inflate(
+                    R.layout.activity_web_live_reload, null, false);
+            host.setContentView(root);
+            root.findViewById(R.id.lr_editor_card).setVisibility(View.VISIBLE);
+            LiveCodeEditor liveEditor = new LiveCodeEditor(root, state);
+            liveEditor.setListener(new LiveCodeEditor.EditorEventsListener() {
+                @Override public void onTabSelected(String relPath) { selectedTabs.add(relPath); }
+                @Override public void onTabCloseRequested(String relPath) { closedTabs.add(relPath); }
+                @Override public void onNewFileRequested() { newFileRequested.set(true); }
+                @Override public void onContentEdited(String relPath, String newContent) { }
+                @Override public void onCursorMoved(String relPath, int line1Based, int column0Based) { }
+                @Override public void onSaveActiveRequested() { }
+                @Override public void onSaveAllRequested() { }
+                @Override public void onExpandToggleRequested() { }
+                @Override public void onExplorerToggleRequested() { }
+                @Override public void onSearchVisibilityChanged(boolean visible) { }
+            });
+            liveEditor.displayBuffer(state.getActiveBuffer());
+            rootReference.set(root);
+            liveEditorReference.set(liveEditor);
+        });
+        View root = rootReference.get();
+        LiveCodeEditor liveEditor = liveEditorReference.get();
+        RecyclerView tabs = root.findViewById(R.id.lr_editor_tabs);
+        await("Editor tabs and symbol bar did not render", () -> {
+            View symbolBar = root.findViewById(R.id.lr_symbol_bar);
+            View firstTab = tabs.getChildCount() > 0 ? tabs.getChildAt(0) : null;
+            return root.isAttachedToWindow()
+                    && tabs.getAdapter() != null && tabs.getAdapter().getItemCount() == 2
+                    && firstTab != null && firstTab.isShown() && firstTab.isLaidOut()
+                    && symbolBar instanceof ViewGroup
+                    && ((ViewGroup) symbolBar).getChildCount() >= 3;
+        });
+        instrumentation.runOnMainSync(() -> {
+            firstTabPathReference.set(state.getOpenTabs().get(0));
+            View addBtn = root.findViewById(R.id.lr_editor_add_file_btn);
+            assertNotNull("Add-file button present", addBtn);
+            View tabsRow = (View) addBtn.getParent();
+            assertNotNull("Tabs row present", tabsRow);
+            assertTrue("Tabs row at least 48dp high", tabsRow.getHeight() >= dp(48));
+            assertTrue("Add-file button at least 48dp wide", addBtn.getWidth() >= dp(48));
+            assertTrue("Add-file button at least 48dp high", addBtn.getHeight() >= dp(48));
+            assertTrue("Tabs rendered", tabs.getChildCount() > 0);
+            View firstTabItem = tabs.getChildAt(0);
+            View tabRoot = firstTabItem.findViewById(R.id.tab_root);
+            assertNotNull("Tab root present", tabRoot);
+            assertTrue("Tab root at least 48dp high", tabRoot.getHeight() >= dp(48));
+            View tabClose = firstTabItem.findViewById(R.id.tab_close);
+            assertNotNull("Tab close present", tabClose);
+            assertEquals("Tab close visible with two tabs", View.VISIBLE, tabClose.getVisibility());
+            assertTrue("Tab close at least 48dp wide", tabClose.getWidth() >= dp(48));
+            assertTrue("Tab close at least 48dp high", tabClose.getHeight() >= dp(48));
+        });
+        String firstTabPath = firstTabPathReference.get();
+        assertEquals("First tab is index.html", "index.html", firstTabPath);
+        instrumentation.runOnMainSync(() ->
+                assertTrue("Add-file button handled",
+                        root.findViewById(R.id.lr_editor_add_file_btn).performClick()));
+        assertTrue("Add-file click records a new-file request", newFileRequested.get());
+        instrumentation.runOnMainSync(() -> {
+            assertTrue("Tabs rendered for close click", tabs.getChildCount() > 0);
+            View tabClose = tabs.getChildAt(0).findViewById(R.id.tab_close);
+            assertNotNull("Tab close present for click", tabClose);
+            assertTrue("Tab close click handled", tabClose.performClick());
+        });
+        assertEquals("Close click records the first tab path", List.of(firstTabPath), closedTabs);
+        instrumentation.runOnMainSync(() -> {
+            assertTrue("Tabs rendered for select click", tabs.getChildCount() > 0);
+            View tabRoot = tabs.getChildAt(0).findViewById(R.id.tab_root);
+            assertNotNull("Tab root present for click", tabRoot);
+            assertTrue("Tab root click handled", tabRoot.performClick());
+        });
+        assertNotNull("Tab selection recorded", firstTabPath);
+        assertTrue("Tab click records the first tab selection",
+                selectedTabs.contains(firstTabPath));
+        AtomicInteger textLengthBeforeReference = new AtomicInteger(-1);
+        instrumentation.runOnMainSync(() -> {
+            View symbolScroll = root.findViewById(R.id.lr_symbol_scroll);
+            assertNotNull("Symbol scroll present", symbolScroll);
+            assertTrue("Symbol scroll at least 48dp high", symbolScroll.getHeight() >= dp(48));
+            View symbolBar = root.findViewById(R.id.lr_symbol_bar);
+            assertNotNull("Symbol bar present", symbolBar);
+            assertTrue("Symbol bar has chips", ((ViewGroup) symbolBar).getChildCount() >= 3);
+            View undoChip = ((ViewGroup) symbolBar).getChildAt(0);
+            assertNotNull("Undo chip present", undoChip);
+            assertTrue("Undo chip at least 48dp high", undoChip.getHeight() >= dp(48));
+            textLengthBeforeReference.set(
+                    liveEditor.getCodeEditor().getText().toString().length());
+            View chip = ((ViewGroup) symbolBar).getChildAt(2);
+            assertNotNull("First quick-symbol chip present", chip);
+            assertTrue("Quick-symbol chip handled", chip.performClick());
+        });
+        int textLengthBefore = textLengthBeforeReference.get();
+        assertTrue("Editor text captured before chip click", textLengthBefore >= 0);
+        await("Quick-symbol chip did not insert two spaces", () ->
+                liveEditor.getCodeEditor().getText().toString().length() == textLengthBefore + 2);
+        instrumentation.runOnMainSync(() -> {
+            View infoBtn = root.findViewById(R.id.lr_editor_info_btn);
+            assertNotNull("Info button present", infoBtn);
+            View footerRow = (View) infoBtn.getParent();
+            assertNotNull("Footer row present", footerRow);
+            assertTrue("Footer row at least 48dp high", footerRow.getHeight() >= dp(48));
+            assertTrue("Info button at least 48dp wide", infoBtn.getWidth() >= dp(48));
+            assertTrue("Info button at least 48dp high", infoBtn.getHeight() >= dp(48));
+            toastTexts.clear();
+            assertTrue("Info button handled", infoBtn.performClick());
+        });
+        checkToast(host.getString(R.string.wp_lc_workspace_help_msg));
+        finishHost();
+    }
+
     @Test public void studioDialogsPreserveBehaviorAcrossThemesAndFonts() throws Exception {
         hintPrefs = context.getSharedPreferences(EditorLongPressHints.PREFS_NAME, Context.MODE_PRIVATE);
         hintsBefore = new HashMap<>(hintPrefs.getAll());

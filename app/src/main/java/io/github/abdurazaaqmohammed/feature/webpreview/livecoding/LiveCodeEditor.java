@@ -710,7 +710,7 @@ public final class LiveCodeEditor {
         tv.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         tv.setPadding(padH, 0, padH, 0);
         tv.setGravity(android.view.Gravity.CENTER);
-        tv.setMinHeight((int) (34 * context.getResources().getDisplayMetrics().density));
+        tv.setMinHeight((int) (48 * context.getResources().getDisplayMetrics().density));
         tv.setBackgroundResource(R.drawable.rounded_corner_ripple);
         return tv;
     }
