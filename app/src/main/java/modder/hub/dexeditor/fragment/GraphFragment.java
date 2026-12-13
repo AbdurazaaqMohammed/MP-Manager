@@ -59,6 +59,7 @@ import java.nio.charset.StandardCharsets;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.util.io.CopyUtil;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import modder.hub.dexeditor.GraphDot.GraphImageExporter;
 import modder.hub.dexeditor.activity.DexEditorActivity;
@@ -146,22 +147,13 @@ public class GraphFragment extends Fragment {
 
             @Override
             public boolean onLongClick(View v) {
-                PopupMenu popupMenu = new PopupMenu(GraphFragment.this.requireContext(), v);
-                Menu menu = popupMenu.getMenu();
-                menu.add(1, 1, 1, title);
-                menu.add(2, 2, 2, className.replace('/', '.'));
-                menu.add(3, 3, 3, className);
-                menu.add(4, 4, 4, "L" + className + ";");
-                menu.add(5, 5, 5, "Locate");
-
-                popupMenu.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() {
-                    @Override
-                    public boolean onMenuItemClick(MenuItem menuItem) {
-                        return onMenuItemClick(menuItem);
-                    }
-                });
-
-                popupMenu.show();
+                PopupMenus.show(v, menu -> {
+                    menu.add(1, 1, 1, title);
+                    menu.add(2, 2, 2, className.replace('/', '.'));
+                    menu.add(3, 3, 3, className);
+                    menu.add(4, 4, 4, "L" + className + ";");
+                    menu.add(5, 5, 5, "Locate");
+                }, menuItem -> onMenuItemClick(menuItem));
                 return true;
             }
         });
