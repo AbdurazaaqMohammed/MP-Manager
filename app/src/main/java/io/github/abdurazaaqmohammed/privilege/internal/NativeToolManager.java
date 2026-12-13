@@ -14,6 +14,8 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
+import com.google.android.material.textfield.TextInputLayout;
+
 import androidx.appcompat.app.AlertDialog;
 import androidx.preference.PreferenceManager;
 
@@ -44,6 +46,10 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -203,18 +209,20 @@ public class NativeToolManager {
         long totalBytes = 0;
         for (int i : missing) totalBytes += 12L * 1024 * 1024;
         final long approx = totalBytes;
-        new MaterialAlertDialogBuilder(activity)
+        AlertDialog promptDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
                 .setTitle(activity.getString(R.string.native_required))
                 .setMessage(activity.getString(R.string.native_need_download, String.valueOf(approx / 1024 / 1024)))
                 .setNegativeButton(android.R.string.cancel, (d, w) -> cb.onError(activity.getString(R.string.op_cancelled)))
                 .setNeutralButton(activity.getString(R.string.set_url), (d, w) -> showUrlDialog(activity, cb))
-                .setPositiveButton(activity.getString(R.string.download), (d, w) -> downloadPacks(activity, zips, packs, version, missing, cb))
-                .show();
+                .setPositiveButton(activity.getString(R.string.download), (d, w) -> downloadPacks(activity, zips, packs, version, missing, cb)));
+        applyChrome(promptDialog);
     }
 
     private static void showUrlDialog(Activity activity, ReadyCallback cb) {
-        EditText input = new EditText(activity);
-        input.setHint(DEFAULT_BASE_URL);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        Context dialogContext = builder.getContext();
+        TextInputLayout field = MpFields.outlinedText(dialogContext, null, DEFAULT_BASE_URL, false);
+        EditText input = field.getEditText();
         try {
             String current = PreferenceManager.getDefaultSharedPreferences(activity)
                     .getString("native_tools_url", "");
@@ -222,35 +230,56 @@ public class NativeToolManager {
         } catch (Exception ignored) {
         }
         input.setSingleLine(false);
-        new MaterialAlertDialogBuilder(activity)
+        AppFont.applyTo(input);
+        int pad = (int) (20 * activity.getResources().getDisplayMetrics().density);
+        LinearLayout container = new LinearLayout(dialogContext);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(pad, pad / 2, pad, 0);
+        container.addView(field, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        AlertDialog urlDialog = DialogUtil.showHorizontal(builder
                 .setTitle(activity.getString(R.string.native_pack_server))
                 .setMessage(activity.getString(R.string.native_pack_msg))
-                .setView(input)
+                .setView(container)
                 .setNegativeButton(android.R.string.cancel, (d, w) -> cb.onError(activity.getString(R.string.op_cancelled)))
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                     setCustomBaseUrl(activity, input.getText() == null ? "" : input.getText().toString());
                     cb.onError(activity.getString(R.string.url_saved_reopen));
-                }).show();
+                }));
+        applyChrome(urlDialog);
+    }
+
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
 
     private static void downloadPacks(Activity activity, String[] zips, String[] packs, int version,
                                       List<Integer> missing, ReadyCallback cb) {
-        LinearLayout root = new LinearLayout(activity);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        Context dialogContext = builder.getContext();
+        LinearLayout root = new LinearLayout(dialogContext);
         root.setOrientation(LinearLayout.VERTICAL);
         int pad = (int) (16 * activity.getResources().getDisplayMetrics().density + 0.5f);
         root.setPadding(pad, pad, pad, pad);
-        TextView status = new TextView(activity);
+        TextView status = new TextView(dialogContext);
         status.setTextSize(14);
+        AppFont.applyTo(status);
         root.addView(status);
-        ProgressBar bar = new ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal);
+        ProgressBar bar = new ProgressBar(dialogContext, null, android.R.attr.progressBarStyleHorizontal);
         bar.setMax(1000);
         root.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
+        AlertDialog dialog = DialogUtil.showHorizontal(builder
                 .setTitle(activity.getString(R.string.native_downloading))
                 .setView(root)
-                .setNegativeButton(android.R.string.cancel, (d, w) -> cb.onError(activity.getString(R.string.op_cancelled)))
-                .create();
-        dialog.show();
+                .setNegativeButton(android.R.string.cancel, (d, w) -> cb.onError(activity.getString(R.string.op_cancelled))));
+        applyChrome(dialog);
         final boolean[] cancelled = {false};
         dialog.setOnDismissListener(d -> cancelled[0] = true);
         String base = baseUrl(activity);
