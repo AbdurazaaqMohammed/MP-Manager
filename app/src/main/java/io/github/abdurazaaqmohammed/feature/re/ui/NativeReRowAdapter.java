@@ -15,6 +15,7 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -99,6 +100,8 @@ public final class NativeReRowAdapter extends RecyclerView.Adapter<NativeReRowAd
     public Holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         LinearLayout root = new LinearLayout(context);
         root.setOrientation(LinearLayout.VERTICAL);
+        root.setMinimumHeight(dp(48));
+        root.setGravity(Gravity.CENTER_VERTICAL);
         root.setPadding(dp(14), dp(9), dp(14), dp(9));
         root.setLayoutParams(new RecyclerView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -134,6 +137,7 @@ public final class NativeReRowAdapter extends RecyclerView.Adapter<NativeReRowAd
         subtitle.setId(android.R.id.summary);
         subtitle.setTextColor(subtitleColor);
         subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        AppFont.applyTo(subtitle);
         subtitle.setPadding(0, dp(3), 0, 0);
         root.addView(subtitle);
 
@@ -145,6 +149,9 @@ public final class NativeReRowAdapter extends RecyclerView.Adapter<NativeReRowAd
         Row row = shown.get(position);
         holder.title.setText(row.title);
         holder.title.setTypeface(row.mono ? Typeface.MONOSPACE : Typeface.DEFAULT);
+        // Recycled holders switch mono per row, so the app font must follow
+        // the mono branch on every bind; mono (data) rows keep MONOSPACE.
+        if (!row.mono) AppFont.applyTo(holder.title);
         if (TextUtils.isEmpty(row.subtitle)) {
             holder.subtitle.setVisibility(View.GONE);
         } else {

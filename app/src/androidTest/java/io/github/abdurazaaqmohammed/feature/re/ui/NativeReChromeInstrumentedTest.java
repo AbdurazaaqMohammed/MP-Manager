@@ -18,6 +18,7 @@ import android.widget.TextView;
 import androidx.appcompat.widget.SearchView;
 import androidx.appcompat.widget.Toolbar;
 import androidx.preference.PreferenceManager;
+import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.filters.SdkSuppress;
 
 import com.google.android.material.textfield.TextInputLayout;
@@ -594,6 +595,59 @@ public class NativeReChromeInstrumentedTest {
                 () -> findSecondaryDialogOnce(activity) == null);
     }
 
+    /**
+     * NativeReRowAdapter rows (Wave F native slice 3): every row keeps a
+     * 48dp target even without a subtitle (the Report mono rows are the
+     * single-line defect case), non-mono titles and all subtitles carry
+     * the app font, mono titles keep MONOSPACE, and returning to Overview
+     * re-applies the app font on recycled holders.
+     */
+    @Test public void rowHeightsAndRowFontsAcrossMonoAndProseRows() throws Exception {
+        enableAppFont();
+        NativeReActivity activity = launchAndAwaitLoaded();
+        Typeface font = AppFont.typeface(activity);
+        assertNotNull("Copied app font loaded", font);
+
+        // Overview is the default tab (selectedTab=0).
+        awaitMain("Overview rows laid out",
+                () -> adapter(activity).getItemCount() > 0 && rowsLaidOut(activity));
+        INSTRUMENTATION.runOnMainSync(() -> {
+            assertVisibleRowHeights(activity, "Overview");
+            assertAppFont(firstRowTitle(activity), "first Overview row title", font);
+            TextView subtitle = firstVisibleSubtitle(activity);
+            assertNotNull("Subtitle-bearing Overview row present", subtitle);
+            assertAppFont(subtitle, "first visible Overview subtitle", font);
+        });
+
+        // Report (chip 9): mono single-line rows built with null subtitles.
+        clickTab(activity, 9);
+        awaitMain("Report rows laid out",
+                () -> adapter(activity).getItemCount() > 0 && rowsLaidOut(activity));
+        INSTRUMENTATION.runOnMainSync(() -> {
+            assertVisibleRowHeights(activity, "Report");
+            TextView reportTitle = firstRowTitle(activity);
+            assertNotNull("Report row title typeface", reportTitle.getTypeface());
+            assertNotEquals("Report row keeps monospace, not the app font",
+                    Typeface.create(font, Typeface.NORMAL),
+                    reportTitle.getTypeface());
+            assertEquals("Report row title style NORMAL (mono preserved)",
+                    Typeface.NORMAL, reportTitle.getTypeface().getStyle());
+        });
+
+        // Back to Overview: recycled holders must get the app font again.
+        clickTab(activity, 0);
+        awaitMain("Overview rows laid out after Report",
+                () -> adapter(activity).getItemCount() > 0 && rowsLaidOut(activity));
+        INSTRUMENTATION.runOnMainSync(() -> {
+            assertVisibleRowHeights(activity, "Overview after Report");
+            assertAppFont(firstRowTitle(activity),
+                    "first Overview row title after Report", font);
+            TextView subtitle = firstVisibleSubtitle(activity);
+            assertNotNull("Subtitle-bearing Overview row present after Report", subtitle);
+            assertAppFont(subtitle, "first visible Overview subtitle after Report", font);
+        });
+    }
+
     // -------------------------------------------------------- dialog fixtures
 
     /** Enables the copied bundled font exactly like the recreation test. */
@@ -820,6 +874,53 @@ public class NativeReChromeInstrumentedTest {
 
     private NativeReRowAdapter adapter(NativeReActivity activity) {
         return (NativeReRowAdapter) field(activity, "adapter");
+    }
+
+    private RecyclerView rowList(NativeReActivity activity) {
+        return (RecyclerView) field(activity, "list");
+    }
+
+    /** True once the list has attached children that have been laid out. */
+    private boolean rowsLaidOut(NativeReActivity activity) {
+        RecyclerView list = rowList(activity);
+        if (list == null || list.getChildCount() == 0) return false;
+        for (int i = 0; i < list.getChildCount(); i++) {
+            if (list.getChildAt(i).getHeight() <= 0) return false;
+        }
+        return true;
+    }
+
+    private void assertVisibleRowHeights(NativeReActivity activity, String role) {
+        RecyclerView list = rowList(activity);
+        assertNotNull(role + " row list present", list);
+        assertTrue(role + " has laid-out rows", list.getChildCount() > 0);
+        for (int i = 0; i < list.getChildCount(); i++) {
+            assertTrue(role + " row " + i + " keeps a 48dp height (actual "
+                            + list.getChildAt(i).getHeight() + "px < " + dp(48) + "px)",
+                    list.getChildAt(i).getHeight() >= dp(48));
+        }
+    }
+
+    private TextView firstRowTitle(NativeReActivity activity) {
+        RecyclerView list = rowList(activity);
+        assertNotNull("Row list present", list);
+        assertTrue("Row list has a first row", list.getChildCount() > 0);
+        TextView title = list.getChildAt(0).findViewById(android.R.id.text1);
+        assertNotNull("First row title present", title);
+        return title;
+    }
+
+    /** First visible row's subtitle (summary), or null when none is shown. */
+    private TextView firstVisibleSubtitle(NativeReActivity activity) {
+        RecyclerView list = rowList(activity);
+        if (list == null) return null;
+        for (int i = 0; i < list.getChildCount(); i++) {
+            TextView subtitle = list.getChildAt(i).findViewById(android.R.id.summary);
+            if (subtitle != null && subtitle.getVisibility() == View.VISIBLE) {
+                return subtitle;
+            }
+        }
+        return null;
     }
 
     /** Diagnostic snapshot for the search-restore await; safe on any failure. */
