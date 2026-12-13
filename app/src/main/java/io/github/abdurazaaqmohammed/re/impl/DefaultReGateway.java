@@ -13,7 +13,7 @@ import io.github.abdurazaaqmohammed.feature.apk.ArscEditorPlusActivity;
 import io.github.abdurazaaqmohammed.feature.apk.flutter.FlutterToolsDialog;
 import io.github.abdurazaaqmohammed.feature.arm64.Arm64DisassemblerActivity;
 import io.github.abdurazaaqmohammed.feature.dex.DexTools;
-import io.github.abdurazaaqmohammed.feature.files.FileOpener;
+import io.github.abdurazaaqmohammed.feature.apk.nativelib.ElfParser;
 import io.github.abdurazaaqmohammed.feature.re.ui.NativeReActivity;
 import io.github.abdurazaaqmohammed.feature.translation.ArscTranslationActivity;
 import io.github.abdurazaaqmohammed.re.api.DexToolsFacade;
@@ -133,7 +133,14 @@ public final class DefaultReGateway implements ReGateway {
 
     @Override
     public int elfMachine(File file) {
-        return FileOpener.elfMachineOf(file);
+        // Inline ELF parse (same logic FileOpener uses): the gateway must not
+        // reach back into the files feature for one helper.
+        try (java.io.RandomAccessFile raf = new java.io.RandomAccessFile(file, "r");
+             ElfParser elf = new ElfParser(raf)) {
+            return elf.machine;
+        } catch (Exception ignored) {
+            return -1;
+        }
     }
 
     @Override
