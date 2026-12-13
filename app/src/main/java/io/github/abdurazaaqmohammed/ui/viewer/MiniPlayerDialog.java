@@ -2,8 +2,9 @@ package io.github.abdurazaaqmohammed.ui.viewer;
 
 import android.app.Activity;
 import android.app.Dialog;
-import android.view.LayoutInflater;
+import android.content.Context;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.ImageButton;
 import android.widget.SeekBar;
 import android.widget.TextView;
@@ -11,7 +12,10 @@ import android.widget.TextView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.codehasan.colorpicker.extensions.Extensions;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 
 public class MiniPlayerDialog {
 
@@ -42,8 +46,8 @@ public class MiniPlayerDialog {
             if (dialog != null && dialog.isShowing()) updateUI(item);
         }
         @Override public void onError(String message) {
-            if (activity != null && !activity.isFinishing()) {
-                Extensions.showMessage(activity, message);
+            if (activity != null && !activity.isFinishing() && message != null) {
+                MpFeedback.show(activity, message, null);
             }
         }
         @Override public void onBufferUpdate(int percent) {}
@@ -62,8 +66,12 @@ public class MiniPlayerDialog {
         playerManager.incrementUIVisible();
         playerManager.registerCallback(callback);
 
-        LayoutInflater inflater = LayoutInflater.from(activity);
-        View view = inflater.inflate(R.layout.dialog_mini_player, null);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        Context dialogContext = builder.getContext();
+        View view = BaseDialog.inflate(dialogContext, R.layout.dialog_mini_player);
+        // Inflated through the dialog context, the body bypasses the
+        // activity inflater's app-font factory; apply it explicitly.
+        applyBodyChrome(view);
 
         titleView = view.findViewById(R.id.trackTitle);
         artistView = view.findViewById(R.id.trackArtist);
@@ -97,7 +105,7 @@ public class MiniPlayerDialog {
             @Override public void onStopTrackingTouch(SeekBar sb) {}
         });
 
-        dialog = new MaterialAlertDialogBuilder(activity)
+        dialog = DialogUtil.showHorizontal(builder
                 .setView(view)
                 .setOnDismissListener(d -> {
                     isShowing = false;
@@ -108,8 +116,7 @@ public class MiniPlayerDialog {
                     }
                     isMinimizing = false;
                     isExpanding = false;
-                })
-                .show();
+                }));
 
         MediaItem current = playerManager.getCurrentItem();
         if (current != null) {
@@ -132,6 +139,15 @@ public class MiniPlayerDialog {
     private static String formatTime(long ms) {
         long totalSec = ms / 1000;
         return String.format("%d:%02d", totalSec / 60, totalSec % 60);
+    }
+
+    private static void applyBodyChrome(View root) {
+        if (root instanceof TextView text) AppFont.applyTo(text);
+        if (root instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                applyBodyChrome(group.getChildAt(i));
+            }
+        }
     }
 
     private void updateUI(MediaItem item) {
