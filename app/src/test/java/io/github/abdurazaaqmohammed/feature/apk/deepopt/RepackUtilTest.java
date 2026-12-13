@@ -23,9 +23,28 @@ public class RepackUtilTest {
     }
 
     @Test
-    public void dottedLiteralRuleDoesNotMatchSeparatorVariants() {
-        assertFalse(RepackUtil.isJunk("transport_api.properties", rules("transport-api.properties")));
-        assertFalse(RepackUtil.isJunk("transportXapiYproperties", rules("transport-api.properties")));
+    public void dottedLiteralRuleDoesNotMatchDotWildcardVariants() {
+        assertFalse(RepackUtil.isJunk("transport-api_properties", rules("transport-api.properties")));
+        assertFalse(RepackUtil.isJunk("transport-apiXproperties", rules("transport-api.properties")));
+    }
+
+    @Test
+    public void slashAndDotLiteralRuleDoesNotBecomeRegex() {
+        Set<String> filenames = rules("foo/config.properties");
+        assertTrue(RepackUtil.isJunk("foo/config.properties", filenames));
+        assertTrue(RepackUtil.isJunk("nested/foo/config.properties", filenames));
+        assertFalse(RepackUtil.isJunk("foo/configXproperties", filenames));
+    }
+
+    @Test
+    public void literalSuffixRulesMatchAcrossAllRegexLineTerminators() {
+        String[] lineTerminators = {"\n", "\r", "\r\n", "\u0085", "\u2028", "\u2029"};
+        String[] suffixes = {"config.properties", "foo/config.properties", "google(1).txt", "sticker[1"};
+        for (String lineTerminator : lineTerminators) {
+            for (String suffix : suffixes) {
+                assertTrue(RepackUtil.isJunk("prefix" + lineTerminator + "/" + suffix, rules(suffix)));
+            }
+        }
     }
 
     @Test

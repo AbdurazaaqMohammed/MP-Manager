@@ -23,7 +23,6 @@ import com.reandroid.arsc.chunk.xml.ResXmlAttribute;
 import com.reandroid.arsc.chunk.xml.ResXmlDocument;
 import com.reandroid.arsc.chunk.xml.ResXmlElement;
 
-import java.util.regex.PatternSyntaxException;
 
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 

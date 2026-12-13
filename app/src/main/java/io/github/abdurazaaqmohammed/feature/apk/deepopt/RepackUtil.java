@@ -24,9 +24,6 @@ import java.util.zip.ZipFile;
  */
 public final class RepackUtil {
 
-    private static final Pattern JUNK_SAFE = Pattern.compile(
-            "^(?!res/|assets/|lib/|META-INF/services/|r/)(?!.*\\.dex$).*$");
-
     private RepackUtil() {
     }
 
@@ -40,11 +37,13 @@ public final class RepackUtil {
 
     private static Set<String> computeSkip(File inputApk, Set<String> filesToDelete) throws IOException {
         Set<String> skip = new HashSet<>();
+        List<Pattern> rules = compileRules(filesToDelete);
         try (ZipFile zip = new ZipFile(inputApk)) {
             Enumeration<? extends ZipEntry> entries = zip.entries();
             while (entries.hasMoreElements()) {
                 String name = entries.nextElement().getName();
-                if (isSignatureFile(name) || isJunk(name, filesToDelete)) {
+                if (isSignatureFile(name)
+                        || (!isProtectedPath(name) && matchesAnyRule(name, rules))) {
                     skip.add(name);
                 }
             }
@@ -72,9 +71,9 @@ public final class RepackUtil {
 
     /**
      * Rules are literal filename suffixes unless the user typed actual regex syntax
-     * (* + ? [ ] ( ) | ^ $ \\). Plain filenames containing only dots must not be treated
+     * (* + ? [ ] ( ) { } | ^ $ \\). Plain filenames containing only dots must not be treated
      * as patterns: as a regex, the dot is a wildcard and a rule like "x-a.properties"
-     * would also match "x_a.properties" and delete a file nobody asked for.
+     * would also match "x-aXproperties" and delete a file nobody asked for.
      */
     static List<Pattern> compileRules(Set<String> filesToDelete) {
         List<Pattern> rules = new ArrayList<>();
@@ -82,18 +81,12 @@ public final class RepackUtil {
         for (String fd : filesToDelete) {
             if (fd == null || fd.isEmpty()) continue;
             if (containsRegexSyntax(fd)) {
-                Pattern regex = null;
                 try {
-                    regex = Pattern.compile(fd);
+                    rules.add(Pattern.compile(fd));
                 } catch (PatternSyntaxException ignored) {
                 }
-                if (regex != null) {
-                    rules.add(regex);
-                    rules.add(Pattern.compile(".*" + Pattern.quote(fd) + "$"));
-                    continue;
-                }
             }
-            rules.add(Pattern.compile(".*" + Pattern.quote(fd) + "$"));
+            rules.add(Pattern.compile("(?s:.*)" + Pattern.quote(fd) + "$"));
         }
         return rules;
     }
@@ -101,7 +94,7 @@ public final class RepackUtil {
     private static boolean containsRegexSyntax(String fd) {
         for (int i = 0; i < fd.length(); i++) {
             char c = fd.charAt(i);
-            if (c != '.' && "\\/[](){}*+?|^$".indexOf(c) >= 0) return true;
+            if ("\\[](){}*+?|^$".indexOf(c) >= 0) return true;
         }
         return false;
     }
