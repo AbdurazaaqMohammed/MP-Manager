@@ -1,0 +1,299 @@
+package io.github.abdurazaaqmohammed.ui.viewer;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.os.SystemClock;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.inspector.WindowInspector;
+import android.widget.TextView;
+
+import androidx.preference.PreferenceManager;
+import androidx.test.filters.SdkSuppress;
+import androidx.test.platform.app.InstrumentationRegistry;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
+import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+
+/**
+ * ImageViewer dialog tail (Wave F): delete confirmation and image
+ * properties move to BaseDialog + DialogUtil.showHorizontal with shared
+ * app-font chrome and 48dp actions. The native-tools report dialog
+ * shares the construction (builder-context bounded scroll, intentional
+ * monospace report text) but its only trigger is an uncalled private
+ * probe method, so it is not device-driven here.
+ */
+@SdkSuppress(minSdkVersion = 29)
+public class ImageViewerDialogsInstrumentedTest {
+
+    private final android.app.Instrumentation instrumentation =
+            InstrumentationRegistry.getInstrumentation();
+    private Context context;
+    private SharedPreferences prefs;
+    private Map<String, ?> prefsBefore;
+    private File fixtureDir;
+    private File fixture;
+    private File fontFile;
+    private ImageViewerActivity host;
+
+    @Before public void setUp() throws Exception {
+        context = instrumentation.getTargetContext();
+        assertTrue("Requires isolated regression package",
+                context.getPackageName().endsWith(".editorregression"));
+        prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        prefsBefore = new HashMap<>(prefs.getAll());
+        fixtureDir = new File(context.getCacheDir(), "image-dialog-fixture");
+        assertTrue(fixtureDir.isDirectory() || fixtureDir.mkdirs());
+        fixture = new File(fixtureDir, "one.png");
+        writeFixture();
+        fontFile = new File(fixtureDir, "viewer-font.ttf");
+        try (InputStream input = context.getAssets().open("fonts/mono.ttf")) {
+            Files.copy(input, fontFile.toPath(),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        }
+        instrumentation.runOnMainSync(() -> assertTrue(prefs.edit()
+                .putString(AppFont.PREF_KEY, fontFile.getAbsolutePath()).commit()));
+        AppFont.invalidate();
+    }
+
+    @After public void tearDown() throws Exception {
+        closeHost();
+        if (prefsBefore != null) {
+            instrumentation.runOnMainSync(() -> {
+                restore(prefs, prefsBefore);
+                AppFont.invalidate();
+                ThemeRegistry.reload(context);
+            });
+        }
+        if (fixtureDir != null && fixtureDir.exists()) {
+            File[] files = fixtureDir.listFiles();
+            if (files != null) for (File file : files) file.delete();
+            fixtureDir.delete();
+        }
+    }
+
+    @Test public void propertiesDialogAcrossThemes() throws Exception {
+        for (String theme : new String[]{BuiltInThemes.LIGHT_ID, BuiltInThemes.DARK_ID,
+                BuiltInThemes.BLACK_ID}) {
+            openHost(theme);
+            View info = host.findViewById(R.id.btnInfo);
+            instrumentation.runOnMainSync(() -> assertTrue(info.performClick()));
+            View dialog = pollByTitle(host.getString(R.string.image_properties), 30_000);
+            assertNotNull("Properties dialog shown (" + theme + ")", dialog);
+            instrumentation.runOnMainSync(() -> {
+                assertEquals("Requested theme applied", theme,
+                        ThemeRegistry.appliedBaseId(host));
+                assertAppFont(dialog.findViewById(androidx.appcompat.R.id.alertTitle),
+                        "properties title");
+                TextView message = dialog.findViewById(android.R.id.message);
+                assertNotNull("Properties message", message);
+                assertTrue("Message names the fixture",
+                        message.getText().toString().contains("File: one.png"));
+                assertAppFont(message, "properties message");
+                TextView ok = dialog.findViewById(android.R.id.button1);
+                assertEquals(host.getString(android.R.string.ok), ok.getText().toString());
+                assertAppFont(ok, "properties OK");
+            });
+            assertButton48(dialog, android.R.id.button1);
+            clickButton(dialog, android.R.id.button1);
+            awaitDetached(dialog);
+            closeHost();
+        }
+    }
+
+    @Test public void deleteConfirmationCancelKeepsAndOkDeletes() throws Exception {
+        openHost(BuiltInThemes.LIGHT_ID);
+        View delete = host.findViewById(R.id.btnDelete);
+        instrumentation.runOnMainSync(() -> assertTrue(delete.performClick()));
+        View dialog = pollByTitle(host.getString(R.string.confirm), 30_000);
+        assertNotNull("Delete confirmation shown", dialog);
+        instrumentation.runOnMainSync(() -> {
+            assertAppFont(dialog.findViewById(androidx.appcompat.R.id.alertTitle),
+                    "delete title");
+            TextView message = dialog.findViewById(android.R.id.message);
+            assertNotNull("Delete message", message);
+            assertTrue("Message names the file to delete",
+                    message.getText().toString().contains("one.png"));
+            assertAppFont(message, "delete message");
+            TextView ok = dialog.findViewById(android.R.id.button1);
+            assertEquals("Delete action text", host.getString(R.string.delete),
+                    ok.getText().toString());
+            assertAppFont(ok, "delete OK");
+            TextView cancel = dialog.findViewById(android.R.id.button2);
+            assertEquals("Cancel action text", host.getString(android.R.string.cancel),
+                    cancel.getText().toString());
+            assertAppFont(cancel, "delete Cancel");
+        });
+        assertButton48(dialog, android.R.id.button1);
+        assertButton48(dialog, android.R.id.button2);
+
+        clickButton(dialog, android.R.id.button2);
+        awaitDetached(dialog);
+        assertTrue("Cancel keeps the fixture", fixture.exists());
+
+        instrumentation.runOnMainSync(() -> assertTrue(delete.performClick()));
+        View dialog2 = pollByTitle(host.getString(R.string.confirm), 30_000);
+        assertNotNull("Delete confirmation reshown", dialog2);
+        clickButton(dialog2, android.R.id.button1);
+        instrumentation.waitForIdleSync();
+        pollUntil(() -> !fixture.exists(), "Fixture deleted on OK");
+        closeHost();
+    }
+
+    private void writeFixture() throws Exception {
+        Bitmap bitmap = Bitmap.createBitmap(80, 100, Bitmap.Config.ARGB_8888);
+        bitmap.eraseColor(Color.RED);
+        try (FileOutputStream out = new FileOutputStream(fixture)) {
+            assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, out));
+        }
+        bitmap.recycle();
+    }
+
+    private void openHost(String theme) throws Exception {
+        instrumentation.runOnMainSync(() -> ThemeRegistry.setCurrentId(context, theme));
+        host = (ImageViewerActivity) instrumentation.startActivitySync(new Intent(context,
+                ImageViewerActivity.class)
+                .putExtra("image_path", fixture.getAbsolutePath())
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        instrumentation.waitForIdleSync();
+        pollUntil(() -> host.findViewById(R.id.btnInfo) != null
+                && host.findViewById(R.id.btnInfo).isShown(), "Viewer laid out");
+    }
+
+    private void closeHost() {
+        if (host != null && !host.isDestroyed()) {
+            instrumentation.runOnMainSync(() -> host.finish());
+            instrumentation.waitForIdleSync();
+        }
+        host = null;
+    }
+
+    private View pollByTitle(String title, long timeoutMs) throws InterruptedException {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (SystemClock.uptimeMillis() < deadline) {
+            for (View root : WindowInspector.getGlobalWindowViews()) {
+                if (ownerActivity(root) != host || !root.isShown() || !root.isLaidOut()
+                        || root == host.getWindow().peekDecorView()) continue;
+                TextView candidate = root.findViewById(androidx.appcompat.R.id.alertTitle);
+                if (candidate != null && title.contentEquals(candidate.getText())) return root;
+            }
+            Thread.sleep(200);
+        }
+        return null;
+    }
+
+    private void pollUntil(java.util.function.BooleanSupplier condition, String what)
+            throws Exception {
+        long deadline = SystemClock.uptimeMillis() + 30_000;
+        while (SystemClock.uptimeMillis() < deadline) {
+            boolean[] ok = {false};
+            instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
+            if (ok[0]) return;
+            Thread.sleep(200);
+        }
+        boolean[] ok = {false};
+        instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
+        assertTrue(what, ok[0]);
+    }
+
+    private void awaitDetached(View root) throws Exception {
+        long deadline = SystemClock.uptimeMillis() + 10_000;
+        boolean[] attached = {true};
+        while (SystemClock.uptimeMillis() < deadline) {
+            instrumentation.runOnMainSync(() -> attached[0] = root.isAttachedToWindow());
+            if (!attached[0]) return;
+            Thread.sleep(50);
+        }
+        assertFalse("Dialog dismissed", attached[0]);
+    }
+
+    private void clickButton(View dialog, int id) throws Exception {
+        instrumentation.runOnMainSync(() -> {
+            View button = dialog.findViewById(id);
+            assertNotNull("Button present: " + id, button);
+            assertTrue("Button click handled: " + id, button.performClick());
+        });
+        instrumentation.waitForIdleSync();
+    }
+
+    private void assertButton48(View dialog, int id) throws Exception {
+        pollUntil(() -> {
+            View button = dialog.findViewById(id);
+            return button != null && button.getHeight() >= dp(48) && isAppFont((TextView) button);
+        }, "Button keeps 48dp + app font: " + id);
+    }
+
+    private boolean isAppFont(TextView view) {
+        android.graphics.Typeface font = AppFont.typeface(view.getContext());
+        if (font == null || view == null) return false;
+        android.graphics.Typeface actual = view.getTypeface();
+        int style = actual == null ? android.graphics.Typeface.NORMAL : actual.getStyle();
+        return android.graphics.Typeface.create(font, style).equals(actual);
+    }
+
+    private void assertAppFont(TextView view, String role) {
+        assertNotNull("View present for " + role, view);
+        android.graphics.Typeface font = AppFont.typeface(view.getContext());
+        assertNotNull("Custom app font loaded for " + role, font);
+        android.graphics.Typeface actual = view.getTypeface();
+        int style = actual == null ? android.graphics.Typeface.NORMAL : actual.getStyle();
+        assertEquals("App font applied to " + role,
+                android.graphics.Typeface.create(font, style), actual);
+    }
+
+    private int dp(int value) {
+        return Math.round(value * host.getResources().getDisplayMetrics().density);
+    }
+
+    private static android.app.Activity ownerActivity(View root) {
+        Context owner = root.getContext();
+        while (owner instanceof android.content.ContextWrapper wrapper) {
+            if (owner instanceof android.app.Activity activity) return activity;
+            owner = wrapper.getBaseContext();
+        }
+        return owner instanceof android.app.Activity activity ? activity : null;
+    }
+
+    private static void restore(SharedPreferences preferences, Map<String, ?> snapshot) {
+        SharedPreferences.Editor edit = preferences.edit().clear();
+        for (Map.Entry<String, ?> entry : snapshot.entrySet()) {
+            Object value = entry.getValue();
+            if (value instanceof Boolean flag) edit.putBoolean(entry.getKey(), flag);
+            else if (value instanceof Integer number) edit.putInt(entry.getKey(), number);
+            else if (value instanceof Long number) edit.putLong(entry.getKey(), number);
+            else if (value instanceof Float number) edit.putFloat(entry.getKey(), number);
+            else if (value instanceof String text) edit.putString(entry.getKey(), text);
+            else if (value instanceof Set<?> set) {
+                java.util.Set<String> strings = new HashSet<>();
+                for (Object item : set) strings.add(String.valueOf(item));
+                edit.putStringSet(entry.getKey(), strings);
+            }
+        }
+        assertTrue("Preferences restored", edit.commit());
+    }
+}

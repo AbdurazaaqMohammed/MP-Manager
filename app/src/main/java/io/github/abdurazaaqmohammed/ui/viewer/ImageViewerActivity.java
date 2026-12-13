@@ -31,6 +31,7 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
@@ -172,7 +173,7 @@ public class ImageViewerActivity extends BaseActivity {
                 currName = currPath.substring(currPath.lastIndexOf(File.separatorChar) + 1);
                 sb.append(currName);
             }
-            new MaterialAlertDialogBuilder(this)
+            AlertDialog confirmDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                     .setTitle(R.string.confirm)
                     .setMessage(getString(R.string.confirm_delete_f, sb))
                     .setNegativeButton(android.R.string.cancel, null)
@@ -192,7 +193,8 @@ public class ImageViewerActivity extends BaseActivity {
                             }
                             pm.dismiss();
                         });
-                    }).show();
+                    }));
+            applyChrome(confirmDialog);
         });
 
         String startPath = getIntent().getStringExtra("image_path");
@@ -403,8 +405,23 @@ public class ImageViewerActivity extends BaseActivity {
             applyComicOptions();
         });
 
-        // AppCompat replaces custom-view LayoutParams during attachment. Bound
-        // measurement instead, respecting the space left by the title/actions.
+        NestedScrollView scroll = boundedScroll(context, body);
+
+        int backgroundInset = Extensions.dp2px(context, 24);
+        builder.setBackgroundInsetTop(backgroundInset)
+                .setBackgroundInsetBottom(backgroundInset);
+        AlertDialog dialog = DialogUtil.showHorizontal(builder.setTitle(R.string.comic_options)
+                .setView(scroll)
+                .setPositiveButton(android.R.string.ok, null));
+        applyChrome(dialog);
+    }
+
+    /**
+     * Bounded-scroll precedent (48dp minimum viewport, 55% cap): AppCompat
+     * replaces custom-view LayoutParams during attachment, so measurement
+     * is bounded instead, respecting the space left by title/actions.
+     */
+    private static NestedScrollView boundedScroll(Context context, View body) {
         NestedScrollView scroll = new NestedScrollView(context) {
             @Override
             protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
@@ -428,14 +445,7 @@ public class ImageViewerActivity extends BaseActivity {
         scroll.setFillViewport(false);
         scroll.addView(body, new NestedScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        int backgroundInset = Extensions.dp2px(context, 24);
-        builder.setBackgroundInsetTop(backgroundInset)
-                .setBackgroundInsetBottom(backgroundInset);
-        AlertDialog dialog = DialogUtil.showHorizontal(builder.setTitle(R.string.comic_options)
-                .setView(scroll)
-                .setPositiveButton(android.R.string.ok, null));
-        applyChrome(dialog);
+        return scroll;
     }
 
     // Match AlertDialogLayout's minimum-height lookup through a one-child panel.
@@ -680,11 +690,11 @@ public class ImageViewerActivity extends BaseActivity {
             }
         }
 
-        new MaterialAlertDialogBuilder(this)
+        AlertDialog propertiesDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.image_properties)
                 .setMessage(sb)
-                .setPositiveButton(android.R.string.ok, null)
-                .show();
+                .setPositiveButton(android.R.string.ok, null));
+        applyChrome(propertiesDialog);
     }
 
     private String formatFileSize(long bytes) {
@@ -955,20 +965,24 @@ public class ImageViewerActivity extends BaseActivity {
             pm.dismiss();
             String report = sb.toString();
             AppExecutors.runOnUiIfAlive(ImageViewerActivity.this, () -> {
-                TextView text = new TextView(this);
+                MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+                Context dialogContext = builder.getContext();
+                // Monospace stays intentional: this is probe report data.
+                TextView text = new TextView(dialogContext);
                 text.setTextSize(13);
                 text.setTypeface(Typeface.MONOSPACE);
                 text.setTextIsSelectable(true);
                 int pad = dp(12);
                 text.setPadding(pad, pad, pad, pad);
                 text.setText(report.trim());
-                ScrollView scroll = new ScrollView(this);
-                scroll.addView(text);
-                new MaterialAlertDialogBuilder(this)
+                int backgroundInset = Extensions.dp2px(dialogContext, 24);
+                builder.setBackgroundInsetTop(backgroundInset)
+                        .setBackgroundInsetBottom(backgroundInset);
+                AlertDialog reportDialog = DialogUtil.showHorizontal(builder
                         .setTitle(getString(R.string.native_required))
-                        .setView(scroll)
-                        .setPositiveButton(android.R.string.ok, null)
-                        .show();
+                        .setView(boundedScroll(dialogContext, text))
+                        .setPositiveButton(android.R.string.ok, null));
+                applyChrome(reportDialog);
             });
         });
     }
@@ -976,7 +990,9 @@ public class ImageViewerActivity extends BaseActivity {
 
 
     private void showError(String message) {
-        Extensions.showMessage(this, message);
+        // Anchored at the viewer bottom bar, matching the previous
+        // Extensions lookup by R.id.bottomBar.
+        MpFeedback.show(this, message, findViewById(R.id.bottomBar));
     }
 
     private int dp(int value) {
