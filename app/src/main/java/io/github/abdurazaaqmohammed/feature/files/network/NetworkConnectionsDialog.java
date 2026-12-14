@@ -34,7 +34,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.ftp.FtpProfile;
 import io.github.abdurazaaqmohammed.data.prefs.SidebarPins;
 import io.github.abdurazaaqmohammed.ui.UiFields;
-import io.github.codehasan.colorpicker.extensions.Extensions;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 
 /** A single connection editor. Switching protocol never loses the other tab's input. */
 final class NetworkConnectionsDialog implements AutoCloseable {
@@ -55,6 +55,15 @@ final class NetworkConnectionsDialog implements AutoCloseable {
     private final TextView discoveryStatus;
     private NetworkDiscovery discovery;
     private String protocol = "ftp";
+
+    private void feedback(CharSequence message) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    }
+
+    private void feedback(@androidx.annotation.StringRes int resId) {
+        feedback(activity.getString(resId));
+    }
 
     NetworkConnectionsDialog(MainActivity activity, NetworkController controller) {
         this.activity = activity;
@@ -187,7 +196,7 @@ final class NetworkConnectionsDialog implements AutoCloseable {
                 boolean pane1 = activity.lastPaneSelected == 1;
                 dialog.dismiss();
                 activity.getFtp().connect(profile, pane1);
-            } else Extensions.showMessage(activity, R.string.network_connection_saved);
+            } else feedback(R.string.network_connection_saved);
         } else {
             boolean keyAuth = protocol.equals("sftp") && form.keyAuth();
             if (protocol.equals("sftp")) {
@@ -261,7 +270,7 @@ final class NetworkConnectionsDialog implements AutoCloseable {
                 // effect by saving first: the connection would otherwise be refused.
                 if (pinReset) {
                     form.hostKey.requestFocus();
-                    Extensions.showMessage(activity, hostKey.isEmpty()
+                    feedback(hostKey.isEmpty()
                             ? R.string.network_sftp_key_cleared : R.string.network_sftp_key_save_first);
                     return;
                 }
@@ -273,7 +282,7 @@ final class NetworkConnectionsDialog implements AutoCloseable {
                 if (!isShowing()) return;
                 form.load(profile, true);
                 reloadSaved();
-                Extensions.showMessage(activity, pinDropped
+                feedback(pinDropped
                         ? R.string.network_sftp_key_cleared_saved : R.string.network_connection_saved);
             });
         }
@@ -590,8 +599,7 @@ final class NetworkConnectionsDialog implements AutoCloseable {
             keyName.setError(null);
             dirty = true;
             applyAuthMode();
-            Extensions.showMessage(activity,
-                    activity.getString(R.string.network_sftp_key_imported, result.name));
+            feedback(activity.getString(R.string.network_sftp_key_imported, result.name));
         }
 
         void refreshSaved() {
