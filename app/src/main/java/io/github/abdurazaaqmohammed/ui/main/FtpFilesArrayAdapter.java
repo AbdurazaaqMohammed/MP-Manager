@@ -25,7 +25,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import android.widget.ImageView;
 import android.widget.TextView;
 
-import io.github.codehasan.colorpicker.extensions.Extensions;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 
 import androidx.annotation.NonNull;
 
@@ -91,6 +91,15 @@ public class FtpFilesArrayAdapter extends RecyclerView.Adapter<FtpFilesArrayAdap
         this.dialogUtil = new DialogUtil(context);
         rowStyle = new FileRowStyle(context);
         icons = new FileIconLoader(context, false, true);
+    }
+
+    private void feedback(CharSequence message) {
+        if (context == null || context.isFinishing() || context.isDestroyed()) return;
+        MpFeedback.show(context, message, context.findViewById(R.id.bottomBar));
+    }
+
+    private void feedback(@androidx.annotation.StringRes int resId) {
+        feedback(context.getString(resId));
     }
 
     public void reloadDisplayPrefs() {
@@ -214,14 +223,14 @@ public class FtpFilesArrayAdapter extends RecyclerView.Adapter<FtpFilesArrayAdap
                             @Override
                             public void onSuccess(Void response) {
                                 AppExecutors.runOnUiIfAlive(context, () -> {
-                                    Extensions.showMessage(context, R.string.renamed_successfully);
+                                    feedback(R.string.renamed_successfully);
                                     context.reloadCurrentFolder();
                                 });
                             }
 
                             @Override
                             public void onFail(int code, String msg) {
-                                Extensions.showMessage(context, context.rss.getString(R.string.rename_failed, msg));
+                                feedback(context.rss.getString(R.string.rename_failed, msg));
                             }
                         });
                     }
@@ -238,14 +247,14 @@ public class FtpFilesArrayAdapter extends RecyclerView.Adapter<FtpFilesArrayAdap
                         @Override
                         public void onSuccess(Void response) {
                             AppExecutors.runOnUiIfAlive(context, () -> {
-                                Extensions.showMessage(context, R.string.deleted_successfully);
+                                feedback(R.string.deleted_successfully);
                                 context.reloadCurrentFolder();
                             });
                         }
 
                         @Override
                         public void onFail(int code, String msg) {
-                            Extensions.showMessage(context, context.rss.getString(R.string.delete_failed, msg));
+                            feedback(context.rss.getString(R.string.delete_failed, msg));
                         }
                     };
                     
@@ -332,7 +341,7 @@ public class FtpFilesArrayAdapter extends RecyclerView.Adapter<FtpFilesArrayAdap
         for (Object item : items) {
             if (item instanceof File localFile && !localFile.isDirectory()) {
 
-                Extensions.showMessage(context, context.getString(R.string.uploading, localFile.getName()));
+                feedback(context.getString(R.string.uploading, localFile.getName()));
                 String parent = values.length > 0 ? values[0].remoteParent() : "/";
                 ftpClient.uploadFile(localFile.getAbsolutePath(), parent + (parent.endsWith("/") ? "" : "/") + localFile.getName(), new OnEZFtpDataTransferCallback() {
                     @Override
