@@ -282,6 +282,8 @@
     
     <string name="media_player">Media player</string>
     <string name="apk_info">APK info</string>
+    <string name="apk_cannot_share_with_plugin">Cannot share this APK with the plugin</string>
+    <string name="apk_path_not_accessible">Path %1$s not accessible</string>
     <string name="pdf_viewer">PDF viewer</string>
     
     <string name="epub_previous">Previous</string>

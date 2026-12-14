@@ -227,6 +227,8 @@
     
     <string name="media_player">媒体播放器</string>
     <string name="apk_info">APK 信息</string>
+    <string name="apk_cannot_share_with_plugin">无法与插件共享此 APK</string>
+    <string name="apk_path_not_accessible">路径 %1$s 无法访问</string>
     <string name="not_an_apk">不是 APK 文件</string>
     <string name="cannot_open_item">无法使用所选功能打开此项目</string>
     
