@@ -40,12 +40,12 @@ import java.util.concurrent.Executors;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
-import io.github.codehasan.colorpicker.extensions.Extensions;
 
 /** Statement console for one database file. Reports changes back to the viewer. */
 public class SqliteQueryActivity extends BaseActivity {
@@ -83,7 +83,7 @@ public class SqliteQueryActivity extends BaseActivity {
 
         String path = getIntent().getStringExtra(EXTRA_DB_PATH);
         if (TextUtils.isEmpty(path) || !new File(path).isFile()) {
-            Extensions.showMessage(this, R.string.cannot_open_item);
+            feedback(R.string.cannot_open_item);
             finish();
             return;
         }
@@ -245,7 +245,7 @@ public class SqliteQueryActivity extends BaseActivity {
         if (sql.isEmpty()) return;
         SqliteEditor active = editor;
         if (active == null) {
-            Extensions.showMessage(this, R.string.sqlite_viewer);
+            feedback(R.string.sqlite_viewer);
             return;
         }
         setBusy(true);
@@ -357,7 +357,7 @@ public class SqliteQueryActivity extends BaseActivity {
     private void showHistory() {
         List<String> entries = readHistory();
         if (entries.isEmpty()) {
-            Extensions.showMessage(this, R.string.sqlite_history_empty);
+            feedback(R.string.sqlite_history_empty);
             return;
         }
         String[] labels = new String[entries.size()];
@@ -413,6 +413,15 @@ public class SqliteQueryActivity extends BaseActivity {
             setResult(Activity.RESULT_OK, new android.content.Intent().putExtra(EXTRA_CHANGED, true));
         }
         finish();
+    }
+
+    private void feedback(CharSequence message) {
+        if (isFinishing() || isDestroyed()) return;
+        MpFeedback.show(this, message, findViewById(R.id.bottomBar));
+    }
+
+    private void feedback(@androidx.annotation.StringRes int resId) {
+        feedback(getString(resId));
     }
 
     private void setBusy(boolean value) {
