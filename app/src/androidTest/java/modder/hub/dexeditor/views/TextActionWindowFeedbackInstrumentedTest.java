@@ -37,6 +37,10 @@ import io.github.abdurazaaqmohammed.ui.main.MainActivity;
  * a registered external plugin entry plus a >150 KiB editor selection;
  * legs assert the observable helper contracts — completion with the
  * host alive and no dialog, and the null-activity guard returning.
+ * The browser-fallback leg drives `openLinkInBrowser` over an
+ * unresolvable scheme through its migrated feedback site (activity
+ * unwrapped from the context; the Toast fallback remains for
+ * non-activity contexts).
  */
 @SdkSuppress(minSdkVersion = 29)
 public class TextActionWindowFeedbackInstrumentedTest {
@@ -98,6 +102,13 @@ public class TextActionWindowFeedbackInstrumentedTest {
         });
         Thread.sleep(400);
         assertTrue("Activity still alive", !host.isDestroyed());
+    }
+
+    @Test public void openLinkInBrowserFailureCompletes() throws Exception {
+        instrumentation.runOnMainSync(() ->
+                TextActionWindow.openLinkInBrowser(host, "probe-scheme://host/path"));
+        Thread.sleep(400);
+        assertTrue("Activity still alive after browser-failure feedback", !host.isDestroyed());
     }
 
     @Test public void feedbackHelperNullActivityReturns() throws Exception {

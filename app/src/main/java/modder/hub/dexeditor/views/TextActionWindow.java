@@ -665,6 +665,15 @@ public class TextActionWindow extends EditorTextActionWindow implements View.OnL
 		MpFeedback.show(activity, activity.getString(resId), null);
 	}
 
+	private static Activity asActivity(Context context) {
+		Context current = context;
+		while (current instanceof android.content.ContextWrapper wrapper) {
+			if (current instanceof Activity activity) return activity;
+			current = wrapper.getBaseContext();
+		}
+		return current instanceof Activity activity ? activity : null;
+	}
+
 	private boolean runPluginAction(String buttonId) {
 		EditorAction ext = null;
 		try {
@@ -1125,7 +1134,12 @@ public class TextActionWindow extends EditorTextActionWindow implements View.OnL
 			intent.setData(Uri.parse(normalizedUrl));
 			context.startActivity(intent);
 		} catch (Exception e) {
-			Toast.makeText(context, "No browser available", Toast.LENGTH_SHORT).show();
+			Activity activity = asActivity(context);
+			if (activity != null) {
+				feedback(activity, R.string.editor_no_browser_available);
+			} else {
+				Toast.makeText(context, R.string.editor_no_browser_available, Toast.LENGTH_SHORT).show();
+			}
 		}
 	}
 	

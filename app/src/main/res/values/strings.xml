@@ -3961,4 +3961,5 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="dex_settings_no_models_found">No Gemini models found</string>
     <string name="dex_settings_models_loaded">%1$d models loaded</string>
     <string name="setedit_key_empty">Key cannot be empty</string>
+    <string name="editor_no_browser_available">No browser available</string>
 </resources>
