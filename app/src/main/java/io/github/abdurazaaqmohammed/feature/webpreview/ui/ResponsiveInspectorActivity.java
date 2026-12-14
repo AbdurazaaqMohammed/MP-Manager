@@ -11,8 +11,6 @@ import android.view.ViewGroup;
 import android.webkit.WebView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
-import android.widget.Toast;
-
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
@@ -33,6 +31,7 @@ import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject;
 import io.github.abdurazaaqmohammed.feature.webpreview.tools.JavaScriptConsole;
 import io.github.abdurazaaqmohammed.feature.webpreview.tools.ResponsiveInspector;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
 
@@ -253,9 +252,17 @@ public class ResponsiveInspectorActivity extends BaseActivity {
                     stageContainer.post(this::fitAndApplyFrame);
                 });
             } catch (Exception e) {
-                runOnUiThread(() -> Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show());
+                runOnUiThread(() -> feedback(e.getMessage()));
             }
         }).start();
+    }
+
+    // This layout has no bottom bar, so feedback is unanchored. A null
+    // message (exception without one) shows nothing, matching the former
+    // blank-Toast outcome without a null-text Snackbar.
+    private void feedback(@Nullable CharSequence message) {
+        if (message == null || isFinishing() || isDestroyed()) return;
+        MpFeedback.show(this, message, null);
     }
 
     private void syncInputsFromInspector() {
