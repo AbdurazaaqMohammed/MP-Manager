@@ -28,8 +28,8 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
-import io.github.codehasan.colorpicker.extensions.Extensions;
 
 /** Password prompts and background worker for the Tools sheet crypto rows. */
 public final class FileEncryptionDialog {
@@ -37,10 +37,20 @@ public final class FileEncryptionDialog {
     private FileEncryptionDialog() {
     }
 
+    private static void feedback(MainActivity activity, CharSequence message) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    }
+
+    private static void feedback(MainActivity activity, @androidx.annotation.StringRes int resId) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        feedback(activity, activity.getString(resId));
+    }
+
     public static void showEncrypt(MainActivity activity, List<File> files, Runnable onFinished) {
         List<File> targets = regularFiles(files);
         if (targets.isEmpty()) {
-            Extensions.showMessage(activity, R.string.file_tools_no_files);
+            feedback(activity, R.string.file_tools_no_files);
             return;
         }
         MaterialAlertDialogBuilder builder = BaseDialog.builder(activity)
@@ -123,7 +133,7 @@ public final class FileEncryptionDialog {
     public static void showDecrypt(MainActivity activity, List<File> files, Runnable onFinished) {
         List<File> targets = regularFiles(files);
         if (targets.isEmpty()) {
-            Extensions.showMessage(activity, R.string.decrypt_none_selected);
+            feedback(activity, R.string.decrypt_none_selected);
             return;
         }
         MaterialAlertDialogBuilder builder = BaseDialog.builder(activity)
@@ -265,7 +275,7 @@ public final class FileEncryptionDialog {
             AppExecutors.runOnUiIfAlive(activity, () -> {
                 if (progress != null) progress.dismiss();
                 if (succeeded > 0) {
-                    Extensions.showMessage(activity, activity.getString(
+                    feedback(activity, activity.getString(
                             encrypt ? R.string.encrypt_done_count : R.string.decrypt_done_count,
                             succeeded));
                 }
@@ -275,7 +285,7 @@ public final class FileEncryptionDialog {
                             ? activity.getString(R.string.decrypt_wrong_password)
                             : activity.getString(encrypt ? R.string.encrypt_failed
                             : R.string.decrypt_failed, failure);
-                    Extensions.showMessage(activity, message);
+                    feedback(activity, message);
                 }
                 if (onFinished != null) onFinished.run();
             });
