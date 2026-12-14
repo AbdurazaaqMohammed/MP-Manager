@@ -24,7 +24,6 @@ import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
@@ -33,6 +32,7 @@ import androidx.core.widget.NestedScrollView;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.button.MaterialButtonToggleGroup;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputLayout;
 
@@ -290,7 +290,8 @@ public final class ThemeEditorDialog {
         final SettingsController.ExternalSettingLauncher launcher;
         final Runnable onApplied;
         final LocalThemes.Draft draft;
-        final ThemePreviewView preview;
+        ThemePreviewView preview;
+        Context dialogContext;
         AlertDialog dialog;
         EditText nameField;
         final java.util.List<ImageRow> imageRows = new java.util.ArrayList<>();
@@ -305,31 +306,30 @@ public final class ThemeEditorDialog {
             this.launcher = launcher;
             this.onApplied = onApplied;
             this.draft = draft;
-            this.preview = new ThemePreviewView(activity, draft);
         }
 
         void show() {
-            int pad = dp(activity, 16);
-            int padSmall = dp(activity, 8);
-            ScrollView scroll = new ScrollView(activity);
-            scroll.setFillViewport(true);
-            LinearLayout root = new LinearLayout(activity);
+            MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+            dialogContext = builder.getContext();
+            preview = new ThemePreviewView(dialogContext, draft);
+            int pad = dp(dialogContext, 16);
+            int padSmall = dp(dialogContext, 8);
+            LinearLayout root = new LinearLayout(dialogContext);
             root.setOrientation(LinearLayout.VERTICAL);
-            root.setPadding(dp(activity, 4), dp(activity, 4), dp(activity, 4), dp(activity, 4));
-            scroll.addView(root, new ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT));
+            root.setPadding(dp(dialogContext, 4), dp(dialogContext, 4),
+                    dp(dialogContext, 4), dp(dialogContext, 4));
+            View scroll = boundedScroll(dialogContext, root);
 
             // Live preview (editable before Apply: follows every edit).
             preview.setContentDescription(
                     activity.getString(R.string.theme_editor_preview_description));
             root.addView(preview, marginParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, dp(activity, 240), 0, 0, 0, padSmall));
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(dialogContext, 240), 0, 0, 0, padSmall));
 
             // Name.
-            nameField = new EditText(activity);
-            nameField.setSingleLine(true);
-            nameField.setHint(R.string.theme_editor_name_hint);
+            TextInputLayout nameLayout = MpFields.outlinedText(dialogContext,
+                    activity.getString(R.string.theme_editor_name_hint), null, false);
+            nameField = nameLayout.getEditText();
             nameField.setText(draft.name);
             nameField.setContentDescription(
                     activity.getString(R.string.theme_editor_name_hint));
@@ -340,14 +340,14 @@ public final class ThemeEditorDialog {
                     draft.name = String.valueOf(s);
                 }
             });
-            root.addView(nameField, marginParams(
+            root.addView(nameLayout, marginParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 0, 0, 0, padSmall));
 
             // Light / dark toggle.
-            MaterialButtonToggleGroup toggle = new MaterialButtonToggleGroup(activity);
-            MaterialButton light = outlinedButton(activity, R.string.theme_editor_light);
-            MaterialButton dark = outlinedButton(activity, R.string.theme_editor_dark);
+            MaterialButtonToggleGroup toggle = new MaterialButtonToggleGroup(dialogContext);
+            MaterialButton light = outlinedButton(dialogContext, R.string.theme_editor_light);
+            MaterialButton dark = outlinedButton(dialogContext, R.string.theme_editor_dark);
             light.setId(View.generateViewId());
             dark.setId(View.generateViewId());
             toggle.addView(light);
@@ -366,12 +366,12 @@ public final class ThemeEditorDialog {
 
             // Colors: horizontally scrollable chip strip.
             addSectionHeader(root, R.string.theme_editor_section_colors);
-            HorizontalScrollViewHost colorScroller = new HorizontalScrollViewHost(activity);
+            HorizontalScrollViewHost colorScroller = new HorizontalScrollViewHost(dialogContext);
             colorScroller.setHorizontalScrollBarEnabled(false);
-            LinearLayout colorRow = new LinearLayout(activity);
+            LinearLayout colorRow = new LinearLayout(dialogContext);
             colorRow.setOrientation(LinearLayout.HORIZONTAL);
             for (String token : CHIP_TOKENS) {
-                colorRow.addView(colorChip(activity, token));
+                colorRow.addView(colorChip(dialogContext, token));
             }
             colorScroller.addView(colorRow, new ViewGroup.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -379,21 +379,22 @@ public final class ThemeEditorDialog {
             root.addView(colorScroller, marginParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 0, 0, 0, padSmall));
-            TextView colorMore = new TextView(activity);
+            TextView colorMore = new TextView(dialogContext);
             colorMore.setText(R.string.theme_editor_colors_hint);
             colorMore.setTextSize(12);
-            colorMore.setPadding(dp(activity, 4), 0, 0, 0);
+            AppFont.applyTo(colorMore);
+            colorMore.setPadding(dp(dialogContext, 4), 0, 0, 0);
             root.addView(colorMore);
 
             // Editor syntax: one chip per category, stored in editorSyntax.
             addSectionHeader(root, R.string.theme_editor_section_syntax);
             HorizontalScrollViewHost syntaxScroller =
-                    new HorizontalScrollViewHost(activity);
+                    new HorizontalScrollViewHost(dialogContext);
             syntaxScroller.setHorizontalScrollBarEnabled(false);
-            LinearLayout syntaxRow = new LinearLayout(activity);
+            LinearLayout syntaxRow = new LinearLayout(dialogContext);
             syntaxRow.setOrientation(LinearLayout.HORIZONTAL);
             for (String token : SYNTAX_TOKENS) {
-                syntaxRow.addView(syntaxChip(activity, token));
+                syntaxRow.addView(syntaxChip(dialogContext, token));
             }
             syntaxScroller.addView(syntaxRow, new ViewGroup.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -401,10 +402,11 @@ public final class ThemeEditorDialog {
             root.addView(syntaxScroller, marginParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 0, 0, 0, padSmall));
-            TextView syntaxHint = new TextView(activity);
+            TextView syntaxHint = new TextView(dialogContext);
             syntaxHint.setText(R.string.theme_editor_syntax_hint);
             syntaxHint.setTextSize(12);
-            syntaxHint.setPadding(dp(activity, 4), 0, 0, 0);
+            AppFont.applyTo(syntaxHint);
+            syntaxHint.setPadding(dp(dialogContext, 4), 0, 0, 0);
             root.addView(syntaxHint);
 
             // Images.
@@ -414,7 +416,7 @@ public final class ThemeEditorDialog {
                     LocalThemes.ImageSlot.WALLPAPER);
             root.addView(fileTypeIconsRow(), marginParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT, 0, dp(activity, 8), 0, 0));
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 0, dp(dialogContext, 8), 0, 0));
             root.addView(wallpaperScopeRow(), marginParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 0, padSmall, 0, 0));
@@ -425,14 +427,14 @@ public final class ThemeEditorDialog {
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 0, 0, 0, 0));
 
-            TextView note = new TextView(activity);
+            TextView note = new TextView(dialogContext);
             note.setText(R.string.theme_editor_apply_note);
             note.setTextSize(12);
-            note.setPadding(dp(activity, 4), dp(activity, 8), 0, 0);
+            AppFont.applyTo(note);
+            note.setPadding(dp(dialogContext, 4), dp(dialogContext, 8), 0, 0);
             root.addView(note);
 
-            MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(activity)
-                    .setTitle(R.string.theme_editor_title)
+            builder.setTitle(R.string.theme_editor_title)
                     .setView(scroll)
                     .setPositiveButton(R.string.theme_editor_save, null)
                     .setNegativeButton(android.R.string.cancel, (d, w) ->
@@ -441,6 +443,7 @@ public final class ThemeEditorDialog {
             dialog = builder.create();
             dialog.setOnCancelListener(d -> LocalThemes.discard(draft));
             dialog.show();
+            applyChrome(dialog);
             DialogUtil.keepButtonsHorizontal(dialog);
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v ->
                     save(false));
@@ -487,30 +490,33 @@ public final class ThemeEditorDialog {
         // ----- color chips -----
 
         /** One labeled chip: rounded swatch + short human-readable caption. */
-        private View colorChip(AppCompatActivity activity, String token) {
-            LinearLayout chip = new LinearLayout(activity);
+        private View colorChip(Context context, String token) {
+            LinearLayout chip = new LinearLayout(context);
             chip.setOrientation(LinearLayout.VERTICAL);
             chip.setGravity(Gravity.CENTER_HORIZONTAL);
+            chip.setMinimumHeight(dp(context, 48));
             LinearLayout.LayoutParams chipParams = new LinearLayout.LayoutParams(
-                    dp(activity, 52), ViewGroup.LayoutParams.WRAP_CONTENT);
-            chipParams.rightMargin = dp(activity, 6);
+                    dp(context, 52), ViewGroup.LayoutParams.WRAP_CONTENT);
+            chipParams.rightMargin = dp(context, 6);
 
-            View swatch = new View(activity);
+            View swatch = new View(context);
             GradientDrawable bg = new GradientDrawable();
             bg.setShape(GradientDrawable.RECTANGLE);
-            bg.setCornerRadius(dp(activity, 10));
+            bg.setCornerRadius(dp(context, 10));
             Integer value = draft.colors.get(token);
             bg.setColor(value == null ? 0xFF757575 : value);
-            bg.setStroke(dp(activity, 1), 0x66808080);
+            bg.setStroke(dp(context, 1), MaterialColors.getColor(context,
+                    com.google.android.material.R.attr.colorOutline, 0x66808080));
             swatch.setBackground(bg);
             chip.addView(swatch, new LinearLayout.LayoutParams(
-                    dp(activity, 44), dp(activity, 44)));
+                    dp(context, 44), dp(context, 44)));
 
-            TextView caption = new TextView(activity);
+            TextView caption = new TextView(context);
             caption.setTextSize(10);
             caption.setGravity(Gravity.CENTER_HORIZONTAL);
             caption.setMaxLines(1);
-            caption.setText(colorLabel(activity, token));
+            AppFont.applyTo(caption);
+            caption.setText(colorLabel(context, token));
             chip.addView(caption, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -527,31 +533,34 @@ public final class ThemeEditorDialog {
         }
 
         /** One labeled chip for an editor syntax category. */
-        private View syntaxChip(AppCompatActivity activity, String token) {
-            LinearLayout chip = new LinearLayout(activity);
+        private View syntaxChip(Context context, String token) {
+            LinearLayout chip = new LinearLayout(context);
             chip.setOrientation(LinearLayout.VERTICAL);
             chip.setGravity(Gravity.CENTER_HORIZONTAL);
+            chip.setMinimumHeight(dp(context, 48));
             LinearLayout.LayoutParams chipParams = new LinearLayout.LayoutParams(
-                    dp(activity, 52), ViewGroup.LayoutParams.WRAP_CONTENT);
-            chipParams.rightMargin = dp(activity, 6);
+                    dp(context, 52), ViewGroup.LayoutParams.WRAP_CONTENT);
+            chipParams.rightMargin = dp(context, 6);
             chip.setLayoutParams(chipParams);
 
-            View swatch = new View(activity);
+            View swatch = new View(context);
             GradientDrawable bg = new GradientDrawable();
             bg.setShape(GradientDrawable.RECTANGLE);
-            bg.setCornerRadius(dp(activity, 10));
+            bg.setCornerRadius(dp(context, 10));
             Integer value = draft.editorSyntax.get(token);
             bg.setColor(value == null ? 0xFF757575 : value);
-            bg.setStroke(dp(activity, 1), 0x66808080);
+            bg.setStroke(dp(context, 1), MaterialColors.getColor(context,
+                    com.google.android.material.R.attr.colorOutline, 0x66808080));
             swatch.setBackground(bg);
             chip.addView(swatch, new LinearLayout.LayoutParams(
-                    dp(activity, 44), dp(activity, 44)));
+                    dp(context, 44), dp(context, 44)));
 
-            TextView caption = new TextView(activity);
+            TextView caption = new TextView(context);
             caption.setTextSize(10);
             caption.setGravity(Gravity.CENTER_HORIZONTAL);
             caption.setMaxLines(1);
-            caption.setText(syntaxLabel(activity, token));
+            AppFont.applyTo(caption);
+            caption.setText(syntaxLabel(context, token));
             chip.addView(caption, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -579,11 +588,13 @@ public final class ThemeEditorDialog {
             TextView caption = chipCaptions.get(key);
             if (swatch == null) return;
             Integer value = store.get(token);
+            Context ctx = dialogContext != null ? dialogContext : activity;
             GradientDrawable bg = new GradientDrawable();
             bg.setShape(GradientDrawable.RECTANGLE);
-            bg.setCornerRadius(dp(activity, 10));
+            bg.setCornerRadius(dp(ctx, 10));
             bg.setColor(value == null ? 0xFF757575 : value);
-            bg.setStroke(dp(activity, 1), 0x66808080);
+            bg.setStroke(dp(ctx, 1), MaterialColors.getColor(ctx,
+                    com.google.android.material.R.attr.colorOutline, 0x66808080));
             swatch.setBackground(bg);
             swatch.setContentDescription(value == null
                     ? activity.getString(R.string.theme_editor_default) : hex(value));
@@ -699,11 +710,11 @@ public final class ThemeEditorDialog {
          *  type icons live in their own subdialog to keep this one light). */
         private void addImageRow(LinearLayout root, int labelRes,
                                  LocalThemes.ImageSlot slot) {
-            ImageRow row = new ImageRow(activity, labelRes, slot);
+            ImageRow row = new ImageRow(labelRes, slot);
             imageRows.add(row);
             root.addView(row.view, marginParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT, 0, dp(activity, 8), 0, 0));
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 0, dp(dialogContext, 8), 0, 0));
             row.sync();
         }
 
@@ -713,18 +724,18 @@ public final class ThemeEditorDialog {
             final LocalThemes.ImageSlot slot;
             final int labelRes;
 
-            ImageRow(AppCompatActivity activity, int labelRes,
-                     LocalThemes.ImageSlot slot) {
+            ImageRow(int labelRes, LocalThemes.ImageSlot slot) {
                 this.slot = slot;
                 this.labelRes = labelRes;
-                this.view = new LinearLayout(activity);
+                this.view = new LinearLayout(dialogContext);
                 this.view.setOrientation(LinearLayout.HORIZONTAL);
                 this.view.setGravity(Gravity.CENTER_VERTICAL);
-                this.label = new TextView(activity);
+                this.label = new TextView(dialogContext);
                 this.label.setTextSize(16);
+                AppFont.applyTo(label);
                 this.view.addView(label, new LinearLayout.LayoutParams(
                         0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-                MaterialButton pick = outlinedButton(activity,
+                MaterialButton pick = outlinedButton(dialogContext,
                         slot == LocalThemes.ImageSlot.WALLPAPER
                                 ? R.string.theme_editor_wallpaper_pick
                                 : R.string.theme_editor_icon_pick);
@@ -734,7 +745,7 @@ public final class ThemeEditorDialog {
                     updateFileTypeSummary();
                 }));
                 this.view.addView(pick);
-                MaterialButton clear = outlinedButton(activity,
+                MaterialButton clear = outlinedButton(dialogContext,
                         R.string.theme_editor_clear);
                 clear.setOnClickListener(v -> {
                     LocalThemes.clearImage(draft, slot);
@@ -762,21 +773,23 @@ public final class ThemeEditorDialog {
 
         /** One row + summary: opens the per-file-type icon subdialog. */
         private View fileTypeIconsRow() {
-            LinearLayout row = new LinearLayout(activity);
+            LinearLayout row = new LinearLayout(dialogContext);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            LinearLayout text = new LinearLayout(activity);
+            LinearLayout text = new LinearLayout(dialogContext);
             text.setOrientation(LinearLayout.VERTICAL);
-            TextView label = new TextView(activity);
+            TextView label = new TextView(dialogContext);
             label.setText(R.string.theme_editor_file_type_icons);
             label.setTextSize(16);
+            AppFont.applyTo(label);
             text.addView(label);
-            fileTypeSummary = new TextView(activity);
+            fileTypeSummary = new TextView(dialogContext);
             fileTypeSummary.setTextSize(12);
+            AppFont.applyTo(fileTypeSummary);
             text.addView(fileTypeSummary);
             row.addView(text, new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            MaterialButton choose = outlinedButton(activity, R.string.theme_editor_choose);
+            MaterialButton choose = outlinedButton(dialogContext, R.string.theme_editor_choose);
             choose.setOnClickListener(v -> showFileTypeIconsDialog());
             row.addView(choose);
             updateFileTypeSummary();
@@ -1128,15 +1141,16 @@ public final class ThemeEditorDialog {
 
         /** Wallpaper scope: files | all | none. */
         private View wallpaperScopeRow() {
-            LinearLayout row = new LinearLayout(activity);
+            LinearLayout row = new LinearLayout(dialogContext);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            TextView label = new TextView(activity);
+            TextView label = new TextView(dialogContext);
             label.setText(R.string.theme_editor_wallpaper_scope);
             label.setTextSize(16);
+            AppFont.applyTo(label);
             row.addView(label, new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            MaterialButton choose = outlinedButton(activity, R.string.theme_editor_choose);
+            MaterialButton choose = outlinedButton(dialogContext, R.string.theme_editor_choose);
             choose.setOnClickListener(v -> {
                 CharSequence[] options = new CharSequence[]{
                         activity.getString(R.string.theme_editor_scope_files),
@@ -1163,15 +1177,16 @@ public final class ThemeEditorDialog {
 
         /** Bundled launcher icon choice via the shared LauncherIcons API. */
         private View launcherRow() {
-            LinearLayout row = new LinearLayout(activity);
+            LinearLayout row = new LinearLayout(dialogContext);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            TextView label = new TextView(activity);
+            TextView label = new TextView(dialogContext);
             label.setText(R.string.theme_editor_launcher);
             label.setTextSize(16);
+            AppFont.applyTo(label);
             row.addView(label, new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            MaterialButton choose = outlinedButton(activity, R.string.theme_editor_choose);
+            MaterialButton choose = outlinedButton(dialogContext, R.string.theme_editor_choose);
             choose.setOnClickListener(v -> showLauncherChooser());
             row.addView(choose);
             return row;
@@ -1744,10 +1759,12 @@ public final class ThemeEditorDialog {
         }
     }
 
-    private static MaterialButton outlinedButton(AppCompatActivity activity, int textRes) {
-        MaterialButton button = new MaterialButton(activity, null,
+    private static MaterialButton outlinedButton(Context context, int textRes) {
+        MaterialButton button = new MaterialButton(context, null,
                 com.google.android.material.R.attr.materialButtonOutlinedStyle);
         button.setText(textRes);
+        button.setMinimumHeight(dp(context, 48));
+        AppFont.applyTo(button);
         return button;
     }
 
@@ -1763,6 +1780,7 @@ public final class ThemeEditorDialog {
         header.setText(textRes);
         header.setTextSize(14);
         header.setTypeface(null, Typeface.BOLD);
+        AppFont.applyTo(header);
         int pad = dp(root.getContext(), 12);
         header.setPadding(pad, pad, pad, dp(root.getContext(), 4));
         root.addView(header, new LinearLayout.LayoutParams(
