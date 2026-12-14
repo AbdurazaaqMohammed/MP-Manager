@@ -3,9 +3,10 @@ package io.github.abdurazaaqmohammed.feature.system;
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
-import android.widget.Toast;
+import androidx.annotation.StringRes;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.plugins.api.PluginRegistry;
 import io.github.abdurazaaqmohammed.plugins.api.ToolPlugin;
 import io.github.abdurazaaqmohammed.plugins.packs.PackCatalog;
@@ -19,8 +20,7 @@ public final class ToolShortcutActivity extends Activity {
         super.onCreate(state);
         String id = getIntent().getStringExtra(ToolShortcuts.EXTRA_TOOL_ID);
         if (ToolRegistry.findById(this, id) != null && !ToolRegistry.isAvailable(this, id)) {
-            Toast.makeText(this, R.string.tool_requires_root,
-                    Toast.LENGTH_LONG).show();
+            feedback(R.string.tool_requires_root);
             finish();
             return;
         }
@@ -53,5 +53,12 @@ public final class ToolShortcutActivity extends Activity {
         } finally {
             finish();
         }
+    }
+
+    // This trampoline has no content view or bottom bar, so feedback is
+    // unanchored (Toast presentation, which survives the immediate finish).
+    private void feedback(@StringRes int messageRes) {
+        if (isFinishing() || isDestroyed()) return;
+        MpFeedback.show(this, getString(messageRes), null);
     }
 }
