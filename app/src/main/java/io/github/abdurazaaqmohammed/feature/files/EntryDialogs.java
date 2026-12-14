@@ -9,6 +9,7 @@ import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.privilege.api.ShellProgress;
 import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.DeadManWarningDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
@@ -112,6 +113,20 @@ public class EntryDialogs {
         this.state = state;
     }
 
+    // Static so both instance and static entry points share the routing;
+    // the two details-overload sites and the recycle-bin undo action below
+    // deliberately stay on Extensions (MpFeedback has no details/action
+    // variants, and those dialogs stay open or need the action visible).
+    private static void feedback(android.app.Activity activity, CharSequence message) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    }
+
+    private static void feedback(android.app.Activity activity,
+                                 @androidx.annotation.StringRes int resId) {
+        feedback(activity, activity.getString(resId));
+    }
+
     public CharSequence getFilesToDisplay(boolean multi, int position) {
         Object[] values = state.values();
         if (multi) {
@@ -196,7 +211,7 @@ public class EntryDialogs {
                 .setPositiveButton(android.R.string.ok, (dialog3, which) -> {
                     String s = renameInput.getText().toString();
                     if (s.isEmpty()) {
-                        Extensions.showMessage(context, context.rss.getString(R.string.failed_to_renamex, fileName));
+                        feedback(context, context.rss.getString(R.string.failed_to_renamex, fileName));
                         return;
                     }
                     if (isInZip) {
@@ -227,7 +242,7 @@ public class EntryDialogs {
                     } else {
                         File ogFolder = file.getParentFile();
                         if (ogFolder == null) {
-                            Extensions.showMessage(context, context.rss.getString(R.string.failed_to_renamex, fileName));
+                            feedback(context, context.rss.getString(R.string.failed_to_renamex, fileName));
                             return;
                         }
                         File dest = new File(ogFolder, s);
@@ -446,7 +461,7 @@ public class EntryDialogs {
                                             })));
                         } else if (toBin) {
                             context.handler.post(() ->
-                                    Extensions.showMessage(context, R.string.moved_to_recycle_bin));
+                                    feedback(context, R.string.moved_to_recycle_bin));
                         }
                     } catch (Exception e) {
                         pm.dismiss();
@@ -759,7 +774,7 @@ public class EntryDialogs {
                         }
                     } catch (Exception e) {
                         String detail = e.getMessage() != null ? e.getMessage() : e.toString();
-                        context.handler.post(() -> Extensions.showMessage(context, detail));
+                        context.handler.post(() -> feedback(context, detail));
                         continue;
                     }
                 }
@@ -878,7 +893,7 @@ public class EntryDialogs {
         context.handler.post(() -> ad.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String name = input.getText() == null ? "" : input.getText().toString().trim();
             if (!isValidRestoreName(name)) {
-                Extensions.showMessage(context, context.rss.getString(R.string.restore_invalid_name));
+                feedback(context, context.rss.getString(R.string.restore_invalid_name));
                 return;
             }
             ad.dismiss();
@@ -1104,7 +1119,7 @@ public class EntryDialogs {
         // Single-file methods cannot represent a multi-selection; stop here
         // with a clear message instead of dying deep inside the archiver.
         if (isSingleFileFormat(format) && multi && state.selectedPositions().size() > 1) {
-            Extensions.showMessage(context, context.rss.getString(R.string.compress_single_file_only, format));
+            feedback(context, context.rss.getString(R.string.compress_single_file_only, format));
             return;
         }
         // Compression honours the pause and cancel buttons.
