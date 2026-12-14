@@ -54,12 +54,12 @@ import io.github.abdurazaaqmohammed.feature.database.h2.H2Editor.Table;
 import io.github.abdurazaaqmohammed.feature.sqlite.SqliteSave;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
-import io.github.codehasan.colorpicker.extensions.Extensions;
 
 /** Table browser and row editor for H2 database files. */
 public class H2ViewerActivity extends BaseActivity {
@@ -124,7 +124,7 @@ public class H2ViewerActivity extends BaseActivity {
         originalPath = getIntent().getStringExtra(EXTRA_ORIGINAL_PATH);
         if (TextUtils.isEmpty(originalPath)) originalPath = dbPath;
         if (TextUtils.isEmpty(dbPath)) {
-            Extensions.showMessage(this, R.string.cannot_open_item);
+            feedback(R.string.cannot_open_item);
             finish();
             return;
         }
@@ -607,7 +607,7 @@ public class H2ViewerActivity extends BaseActivity {
     private void showRowForm(int rowIndex, @Nullable String[] existing) {
         if (table == null || busy) return;
         if (!table.editable) {
-            Extensions.showMessage(this, R.string.database_table_read_only);
+            feedback(R.string.database_table_read_only);
             return;
         }
         boolean insert = existing == null;
@@ -791,7 +791,7 @@ public class H2ViewerActivity extends BaseActivity {
         H2Editor active = editor;
         if (active == null) return;
         if (sql.trim().isEmpty()) {
-            Extensions.showMessage(this, R.string.database_enter_sql);
+            feedback(R.string.database_enter_sql);
             return;
         }
         setBusy(true);
@@ -910,7 +910,7 @@ public class H2ViewerActivity extends BaseActivity {
 
     private void saveDatabase(boolean finishAfter) {
         if (editor == null) {
-            Extensions.showMessage(this, getString(R.string.sqlite_save_failed,
+            feedback(getString(R.string.sqlite_save_failed,
                     getString(R.string.database_h2_title)));
             return;
         }
@@ -1103,6 +1103,15 @@ public class H2ViewerActivity extends BaseActivity {
     private static String safe(String name) {
         String out = name.replaceAll("[^a-zA-Z0-9._-]", "_");
         return out.isEmpty() ? "database" : out;
+    }
+
+    private void feedback(CharSequence message) {
+        if (isFinishing() || isDestroyed()) return;
+        MpFeedback.show(this, message, findViewById(R.id.bottomBar));
+    }
+
+    private void feedback(@androidx.annotation.StringRes int resId) {
+        feedback(getString(resId));
     }
 
     private int color(int attr, int fallback) {
