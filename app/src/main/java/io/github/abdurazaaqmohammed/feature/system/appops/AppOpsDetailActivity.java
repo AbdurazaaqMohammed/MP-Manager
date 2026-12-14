@@ -1,7 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.system.appops;
 
 
-import io.github.codehasan.colorpicker.extensions.Extensions;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
@@ -20,13 +19,11 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.Nullable;
 import androidx.core.widget.NestedScrollView;
 
 import com.google.android.material.appbar.MaterialToolbar;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.textfield.TextInputEditText;
@@ -39,6 +36,10 @@ import java.util.concurrent.Executors;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 
 public class AppOpsDetailActivity extends BaseActivity {
 
@@ -109,7 +110,7 @@ public class AppOpsDetailActivity extends BaseActivity {
         ImageView btnRefresh = findViewById(R.id.detail_btn_refresh);
         if (btnRefresh != null) {
             btnRefresh.setOnClickListener(v -> {
-                Extensions.showMessage(this, R.string.app_ops_refreshing);
+                feedback(getString(R.string.app_ops_refreshing));
                 loadData();
             });
         }
@@ -193,7 +194,7 @@ public class AppOpsDetailActivity extends BaseActivity {
                 boolean ok = AppOpsEngine.setIgnoreBatteryOptimization(this, packageName, isChecked);
                 mainHandler.post(() -> {
                     if (ok) {
-                        Extensions.showMessage(this, getString(isChecked ? R.string.app_ops_toast_battery_whitelisted : R.string.app_ops_toast_battery_optimized));
+                        feedback(getString(isChecked ? R.string.app_ops_toast_battery_whitelisted : R.string.app_ops_toast_battery_optimized));
                     } else {
                         revertSwitch(btn, isChecked);
                     }
@@ -208,7 +209,7 @@ public class AppOpsDetailActivity extends BaseActivity {
                 boolean ok = AppOpsEngine.setNetworkBlocked(this, data.uid, isChecked);
                 mainHandler.post(() -> {
                     if (ok) {
-                        Extensions.showMessage(this, getString(isChecked ? R.string.app_ops_toast_net_blocked : R.string.app_ops_toast_net_unblocked));
+                        feedback(getString(isChecked ? R.string.app_ops_toast_net_blocked : R.string.app_ops_toast_net_unblocked));
                     } else {
                         revertSwitch(btn, isChecked);
                     }
@@ -220,7 +221,7 @@ public class AppOpsDetailActivity extends BaseActivity {
             CommandOutcome ok = runChecked(() -> AppOpsEngine.forceStopApp(this, packageName));
             mainHandler.post(() -> {
                 if (ok.success) {
-                    Extensions.showMessage(this, R.string.app_ops_toast_force_stopped);
+                    feedback(getString(R.string.app_ops_toast_force_stopped));
                 } else {
                     toastFailure(ok);
                 }
@@ -236,7 +237,7 @@ public class AppOpsDetailActivity extends BaseActivity {
                 if (ok.success) AppOpsCache.invalidateAppList();
                 mainHandler.post(() -> {
                     if (ok.success) {
-                        Extensions.showMessage(this, getString(suspend ? R.string.app_ops_toast_suspended : R.string.app_ops_toast_unsuspended));
+                        feedback(getString(suspend ? R.string.app_ops_toast_suspended : R.string.app_ops_toast_unsuspended));
                         loadData();
                     } else {
                         toastFailure(ok);
@@ -248,18 +249,21 @@ public class AppOpsDetailActivity extends BaseActivity {
         btnDisable.setOnClickListener(v -> {
             boolean enable = data != null && !data.isEnabled;
             if (!enable) {
-                new MaterialAlertDialogBuilder(this)
+                androidx.appcompat.app.AlertDialog disableDialog =
+                        DialogUtil.showHorizontal(BaseDialog.builder(this)
                         .setTitle(R.string.app_ops_action_disable)
                         .setMessage(getString(R.string.app_ops_disable_confirm, packageName))
                         .setPositiveButton(android.R.string.ok, (d, w) -> runEnableDisable(false))
-                        .setNegativeButton(android.R.string.cancel, null)
-                        .show();
+                        .setNegativeButton(android.R.string.cancel, null));
+                applyChrome(disableDialog);
                 return;
             }
             runEnableDisable(true);
         });
 
-        btnClearData.setOnClickListener(v -> new MaterialAlertDialogBuilder(this)
+        btnClearData.setOnClickListener(v -> {
+            androidx.appcompat.app.AlertDialog clearDialog =
+                    DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.app_ops_action_clear_data)
                 .setMessage(getString(R.string.app_ops_clear_data_confirm, packageName))
                 .setPositiveButton(android.R.string.ok, (d, w) -> executor.execute(() -> {
@@ -267,17 +271,20 @@ public class AppOpsDetailActivity extends BaseActivity {
                     if (ok.success) AppOpsCache.invalidateAppList();
                     mainHandler.post(() -> {
                         if (ok.success) {
-                            Extensions.showMessage(this, R.string.app_ops_toast_data_cleared);
+                            feedback(getString(R.string.app_ops_toast_data_cleared));
                             loadData();
                         } else {
                             toastFailure(ok);
                         }
                     });
                 }))
-                .setNegativeButton(android.R.string.cancel, null)
-                .show());
+                .setNegativeButton(android.R.string.cancel, null));
+            applyChrome(clearDialog);
+        });
 
-        btnUninstall.setOnClickListener(v -> new MaterialAlertDialogBuilder(this)
+        btnUninstall.setOnClickListener(v -> {
+            androidx.appcompat.app.AlertDialog uninstallDialog =
+                    DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.app_ops_action_uninstall)
                 .setMessage(getString(R.string.app_ops_uninstall_confirm, packageName))
                 .setPositiveButton(android.R.string.ok, (d, w) -> executor.execute(() -> {
@@ -285,15 +292,16 @@ public class AppOpsDetailActivity extends BaseActivity {
                     if (ok.success) AppOpsCache.invalidateAppList();
                     mainHandler.post(() -> {
                         if (ok.success) {
-                            Toast.makeText(this, R.string.app_ops_toast_uninstalled, Toast.LENGTH_SHORT).show();
+                            feedback(getString(R.string.app_ops_toast_uninstalled));
                             finish();
                         } else {
                             toastFailure(ok);
                         }
                     });
                 }))
-                .setNegativeButton(android.R.string.cancel, null)
-                .show());
+                .setNegativeButton(android.R.string.cancel, null));
+            applyChrome(uninstallDialog);
+        });
     }
 
     private void runEnableDisable(boolean enable) {
@@ -302,7 +310,7 @@ public class AppOpsDetailActivity extends BaseActivity {
             if (ok.success) AppOpsCache.invalidateAppList();
             mainHandler.post(() -> {
                 if (ok.success) {
-                    Extensions.showMessage(this, getString(enable ? R.string.app_ops_toast_enabled : R.string.app_ops_toast_disabled));
+                    feedback(getString(enable ? R.string.app_ops_toast_enabled : R.string.app_ops_toast_disabled));
                     loadData();
                 } else {
                     toastFailure(ok);
@@ -336,9 +344,25 @@ public class AppOpsDetailActivity extends BaseActivity {
         }
     }
 
+    private void feedback(CharSequence message) {
+        if (isFinishing() || isDestroyed()) return;
+        MpFeedback.show(this, message, null);
+    }
+
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyChrome(androidx.appcompat.app.AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL));
+    }
+
     private void toastFailure(CommandOutcome outcome) {
         String detail = TextUtils.isEmpty(outcome.error) ? getString(R.string.app_ops_unknown) : outcome.error;
-        Extensions.showMessage(this, getString(R.string.app_ops_action_failed, detail));
+        feedback(getString(R.string.app_ops_action_failed, detail));
     }
 
     /** Puts a switch back where it was after its action failed. */
@@ -534,7 +558,8 @@ public class AppOpsDetailActivity extends BaseActivity {
         }
 
         final int[] selected = {checked};
-        new MaterialAlertDialogBuilder(this)
+        androidx.appcompat.app.AlertDialog kernelDialog = DialogUtil.showHorizontal(
+                BaseDialog.builder(this)
                 .setTitle(getString(R.string.app_ops_kernel_op_title, p.label))
                 .setSingleChoiceItems(modes, checked, (dialog, which) -> selected[0] = which)
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> {
@@ -546,7 +571,7 @@ public class AppOpsDetailActivity extends BaseActivity {
                                 AppOpsEngine.setAppOpMode(this, packageName, p.opName, newMode, true));
                         mainHandler.post(() -> {
                             if (ok.success) {
-                                Extensions.showMessage(this, getString(R.string.app_ops_toast_mode_set, p.label, newMode));
+                                feedback(getString(R.string.app_ops_toast_mode_set, p.label, newMode));
                                 loadData();
                             } else {
                                 toastFailure(ok);
@@ -554,8 +579,8 @@ public class AppOpsDetailActivity extends BaseActivity {
                         });
                     });
                 })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null));
+        applyChrome(kernelDialog);
     }
 
     private View createAppOpRow(AppOpsDetailData.AppOpEntry op) {
@@ -640,7 +665,8 @@ public class AppOpsDetailActivity extends BaseActivity {
         }
 
         final int[] selected = {checked};
-        new MaterialAlertDialogBuilder(this)
+        androidx.appcompat.app.AlertDialog modeDialog = DialogUtil.showHorizontal(
+                BaseDialog.builder(this)
                 .setTitle(op.label)
                 .setSingleChoiceItems(modes, checked, (dialog, which) -> selected[0] = which)
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> {
@@ -657,8 +683,8 @@ public class AppOpsDetailActivity extends BaseActivity {
                         });
                     });
                 })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null));
+        applyChrome(modeDialog);
     }
 
     private void showStandbyBucketPicker() {
@@ -676,7 +702,8 @@ public class AppOpsDetailActivity extends BaseActivity {
         }
 
         final int[] selected = {checked};
-        new MaterialAlertDialogBuilder(this)
+        androidx.appcompat.app.AlertDialog standbyDialog = DialogUtil.showHorizontal(
+                BaseDialog.builder(this)
                 .setTitle(R.string.app_ops_standby_bucket)
                 .setSingleChoiceItems(buckets, checked, (dialog, which) -> selected[0] = which)
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> {
@@ -693,8 +720,8 @@ public class AppOpsDetailActivity extends BaseActivity {
                         });
                     });
                 })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null));
+        applyChrome(standbyDialog);
     }
 
     private void populateInfoSection() {
