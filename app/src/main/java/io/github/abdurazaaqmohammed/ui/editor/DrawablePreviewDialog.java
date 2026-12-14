@@ -16,14 +16,15 @@ import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
-import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.FileProvider;
+import androidx.core.graphics.ColorUtils;
+import androidx.core.widget.NestedScrollView;
 
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.File;
@@ -33,6 +34,10 @@ import java.util.List;
 import java.util.Locale;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.viewer.ApkDrawableRenderer;
 import io.github.abdurazaaqmohammed.ui.viewer.ZoomableImageView;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -76,6 +81,58 @@ public final class DrawablePreviewDialog {
         show(activity, null, xmlFile.getAbsolutePath(), null);
     }
 
+    // AppCompat replaces custom-view LayoutParams during attachment.
+    // Bound measurement instead (55% cap, 48dp minimum viewport,
+    // button-panel aware), as in DeadManWarningDialog.
+    private static NestedScrollView boundedScroll(Context context) {
+        NestedScrollView scroll = new NestedScrollView(context) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                int cap55 = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
+                int maxHeight = cap55;
+                if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
+                    int available = MeasureSpec.getSize(heightMeasureSpec);
+                    View buttons = getRootView().findViewById(androidx.appcompat.R.id.buttonPanel);
+                    if (buttons != null && buttons.getVisibility() != View.GONE) {
+                        available -= Math.max(0, buttons.getMeasuredHeight() - minimumHeight(buttons));
+                    }
+                    maxHeight = Math.min(maxHeight, Math.max(0, available));
+                }
+                int minViewport = Math.min(dp(getContext(), 48),
+                        Math.max(1, cap55));
+                maxHeight = Math.max(maxHeight, minViewport);
+                super.onMeasure(widthMeasureSpec,
+                        MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
+            }
+        };
+        scroll.setFillViewport(false);
+        return scroll;
+    }
+
+    // Match AlertDialogLayout's minimum-height lookup through a one-child panel.
+    private static int minimumHeight(View view) {
+        if (view.getMinimumHeight() > 0) return view.getMinimumHeight();
+        if (view instanceof android.view.ViewGroup group && group.getChildCount() == 1) {
+            return minimumHeight(group.getChildAt(0));
+        }
+        return 0;
+    }
+
+    private static int dp(Context context, int value) {
+        return (int) (value * context.getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    // Inflated dialog title/buttons bypass the activity inflater's app-font
+    // factory, so apply it explicitly. No-op without a custom font.
+    private static void applyChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
+    }
+
     private static final class StateChip {
         final String label;
         final int[] state;
@@ -94,6 +151,7 @@ public final class DrawablePreviewDialog {
         final String entryPath;
         final Runnable viewSource;
         final String fileName;
+        Context dialogContext;
 
         LinearLayout stateRow;
         FrameLayout frame;
@@ -127,7 +185,9 @@ public final class DrawablePreviewDialog {
         }
 
         void start() {
-            View root = LayoutInflater.from(activity)
+            MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+            dialogContext = builder.getContext();
+            View root = LayoutInflater.from(dialogContext)
                     .inflate(R.layout.dialog_drawable_preview, null);
             stateRow = root.findViewById(R.id.drawableStateRow);
             frame = root.findViewById(R.id.drawablePreviewFrame);
@@ -141,8 +201,18 @@ public final class DrawablePreviewDialog {
             levelRow = root.findViewById(R.id.drawableLevelRow);
             levelSeek = root.findViewById(R.id.drawableLevelSeek);
 
-            frame.setBackground(ApkDrawableRenderer.checkerboardTile(activity));
-            defaultChipTextColor = new TextView(activity).getCurrentTextColor();
+            AppFont.applyTo(error);
+            AppFont.applyTo(info);
+            AppFont.applyTo(backgroundBtn);
+            AppFont.applyTo(xmlBtn);
+            AppFont.applyTo(shareBtn);
+            if (levelRow.getChildCount() > 0
+                    && levelRow.getChildAt(0) instanceof TextView levelLabel) {
+                AppFont.applyTo(levelLabel);
+            }
+
+            frame.setBackground(ApkDrawableRenderer.checkerboardTile(dialogContext));
+            defaultChipTextColor = new TextView(dialogContext).getCurrentTextColor();
             buildStateChips();
 
             backgroundBtn.setOnClickListener(v -> cycleBackground());
@@ -166,12 +236,19 @@ public final class DrawablePreviewDialog {
                 }
             });
 
-            dialog = new MaterialAlertDialogBuilder(activity)
+            NestedScrollView scroll = boundedScroll(dialogContext);
+            scroll.addView(root, new NestedScrollView.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+
+            dialog = builder
                     .setTitle(activity.getString(R.string.drawable_preview) + ": " + fileName)
-                    .setView(root)
+                    .setView(scroll)
                     .setNegativeButton(android.R.string.cancel, null)
                     .create();
+            dialog.setOnShowListener(d -> DialogUtil.keepButtonsHorizontal(dialog));
             dialog.show();
+            applyChrome(dialog);
             info.setText(fileName);
             load();
         }
@@ -198,11 +275,15 @@ public final class DrawablePreviewDialog {
             for (int i = 0; i < chips.size(); i++) {
                 final int index = i;
                 StateChip chip = chips.get(i);
-                TextView tv = new TextView(activity);
+                TextView tv = new TextView(dialogContext);
                 tv.setText(chip.label);
                 tv.setTextSize(12);
                 tv.setPadding(padH, padV, padH, padV);
+                tv.setMinimumHeight(dp(dialogContext, 48));
+                tv.setGravity(android.view.Gravity.CENTER_VERTICAL);
                 tv.setSingleLine(true);
+                tv.setClickable(true);
+                AppFont.applyTo(tv);
                 tv.setOnClickListener(v -> selectChip(index));
                 chip.view = tv;
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -227,15 +308,20 @@ public final class DrawablePreviewDialog {
                 GradientDrawable bg = new GradientDrawable();
                 float density = activity.getResources().getDisplayMetrics().density;
                 bg.setCornerRadius(16 * density);
+                Context ctx = tv.getContext();
                 if (i == selectedChip) {
-                    bg.setColor(0x334488FF);
-                    bg.setStroke((int) density, 0xFF4488FF);
-                    tv.setTextColor(0xFF64B5F6);
+                    int primary = MaterialColors.getColor(ctx,
+                            com.google.android.material.R.attr.colorPrimary, 0xFF4488FF);
+                    bg.setColor(ColorUtils.setAlphaComponent(primary, 0x33));
+                    bg.setStroke((int) density, primary);
+                    tv.setTextColor(primary);
                 } else {
                     bg.setColor(Color.TRANSPARENT);
-                    bg.setStroke((int) density, 0x66888888);
+                    bg.setStroke((int) density, MaterialColors.getColor(ctx,
+                            com.google.android.material.R.attr.colorOutline, 0x66888888));
                     tv.setTextColor(defaultChipTextColor);
                 }
+                tv.setSelected(i == selectedChip);
                 tv.setBackground(bg);
             }
         }
@@ -257,7 +343,7 @@ public final class DrawablePreviewDialog {
                     label = R.string.drawable_bg_theme;
                     break;
                 default:
-                    frame.setBackground(ApkDrawableRenderer.checkerboardTile(activity));
+                    frame.setBackground(ApkDrawableRenderer.checkerboardTile(dialogContext));
                     label = R.string.drawable_bg_checkerboard;
                     break;
             }
@@ -348,18 +434,24 @@ public final class DrawablePreviewDialog {
             ApkDrawableRenderer.Result r = result;
             String xml = r != null ? r.xml : fallbackXml;
             if (xml == null || xml.isEmpty()) {
-                Toast.makeText(activity, R.string.cannot_open_item, Toast.LENGTH_SHORT).show();
+                MpFeedback.show(activity, activity.getString(R.string.cannot_open_item), null);
                 return;
             }
-            ScrollView scroll = new ScrollView(activity);
-            TextView tv = new TextView(activity);
+            MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+            Context ctx = builder.getContext();
+            NestedScrollView scroll = boundedScroll(ctx);
+            // XML source is data text: keep its typeface as-is (like the
+            // HtmlViewer view-source precedent) rather than the app font.
+            TextView tv = new TextView(ctx);
             tv.setText(xml);
             tv.setTextIsSelectable(true);
             tv.setTextSize(12);
-            int pad = (int) (16 * activity.getResources().getDisplayMetrics().density);
+            int pad = dp(ctx, 16);
             tv.setPadding(pad, pad, pad, pad);
-            scroll.addView(tv);
-            new MaterialAlertDialogBuilder(activity)
+            scroll.addView(tv, new NestedScrollView.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+            AlertDialog xmlDialog = DialogUtil.showHorizontal(builder
                     .setTitle(activity.getString(R.string.drawable_preview_xml_title, fileName))
                     .setView(scroll)
                     .setPositiveButton(android.R.string.ok, null)
@@ -367,8 +459,9 @@ public final class DrawablePreviewDialog {
                         ClipboardManager cm = (ClipboardManager) activity
                                 .getSystemService(Context.CLIPBOARD_SERVICE);
                         if (cm != null) cm.setPrimaryClip(ClipData.newPlainText(fileName, xml));
-                    })
-                    .show();
+                        MpFeedback.show(activity, activity.getString(R.string.copied), null);
+                    }));
+            applyChrome(xmlDialog);
         }
 
         private void sharePng() {
@@ -401,9 +494,8 @@ public final class DrawablePreviewDialog {
                     });
                 } catch (Throwable t) {
                     post(() -> {
-                        if (alive()) Toast.makeText(activity,
-                                R.string.drawable_preview_share_failed,
-                                Toast.LENGTH_SHORT).show();
+                        if (alive()) MpFeedback.show(activity,
+                                activity.getString(R.string.drawable_preview_share_failed), null);
                     });
                 }
             });

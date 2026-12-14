@@ -220,6 +220,9 @@ public class ZoomableImageView extends ImageView {
         scaleDetector.onTouchEvent(event);
         int action = event.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN) {
+            // Keep a scrolling parent (e.g. a bounded dialog body) from
+            // stealing pan/zoom drags once this view owns the gesture.
+            if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
             lastPoint.set(event.getX(), event.getY());
         } else if (action == MotionEvent.ACTION_MOVE) {
             if (!scaleDetector.isInProgress() && event.getPointerCount() == 1) {

@@ -74,6 +74,7 @@
             style="@style/Widget.MPManager.Button.Outlined"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:minHeight="48dp"
             android:text="@string/drawable_preview_background" />
 
         <com.google.android.material.button.MaterialButton
@@ -81,6 +82,7 @@
             style="@style/Widget.MPManager.Button.Outlined"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:minHeight="48dp"
             android:text="@string/drawable_preview_xml_source" />
 
         <com.google.android.material.button.MaterialButton
@@ -88,6 +90,7 @@
             style="@style/Widget.MPManager.Button.Tonal"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:minHeight="48dp"
             android:text="@string/drawable_preview_share_png" />
     </io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar>
 
