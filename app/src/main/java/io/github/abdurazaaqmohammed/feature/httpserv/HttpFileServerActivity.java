@@ -15,10 +15,9 @@ import android.os.Environment;
 import android.os.PersistableBundle;
 import android.widget.EditText;
 import android.widget.TextView;
-import android.widget.Toast;
-
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.StringRes;
 import androidx.core.content.ContextCompat;
 
 import com.google.android.material.appbar.MaterialToolbar;
@@ -35,6 +34,7 @@ import java.util.Locale;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
 
 /** Configuration panel for the HTTP file server, read-only until explicitly enabled. */
@@ -73,13 +73,12 @@ public final class HttpFileServerActivity extends BaseActivity {
         localNetworkPermission = registerForActivityResult(
                 new ActivityResultContracts.RequestPermission(), granted -> {
                     if (granted) requestStartPermissions();
-                    else Toast.makeText(this, R.string.network_permission_denied, Toast.LENGTH_LONG).show();
+                    else feedback(R.string.network_permission_denied);
                 });
         notificationPermission = registerForActivityResult(
                 new ActivityResultContracts.RequestPermission(), granted -> {
                     if (!granted) {
-                        Toast.makeText(this, R.string.http_server_notification_permission,
-                                Toast.LENGTH_LONG).show();
+                        feedback(R.string.http_server_notification_permission);
                     }
                     // The stop action is useful, but notification access must not
                     // prevent the explicitly requested server from starting.
@@ -120,12 +119,12 @@ public final class HttpFileServerActivity extends BaseActivity {
         pinNew.setOnClickListener(v -> {
             pinInput.setText(randomPin());
             pinInput.setError(null);
-            Toast.makeText(this, R.string.http_server_pin_regenerated, Toast.LENGTH_SHORT).show();
+            feedback(R.string.http_server_pin_regenerated);
         });
         toggle.setOnClickListener(v -> {
             if (HttpFileServerService.isActive()) {
                 stopService(new Intent(this, HttpFileServerService.class));
-                Toast.makeText(this, R.string.http_server_stopped_toast, Toast.LENGTH_SHORT).show();
+                feedback(R.string.http_server_stopped_toast);
             } else {
                 requestStartPermissions();
             }
@@ -288,12 +287,22 @@ public final class HttpFileServerActivity extends BaseActivity {
         return "127.0.0.1";
     }
 
+    // This form layout has no bottom bar, so feedback is unanchored.
+    private void feedback(CharSequence message) {
+        if (isFinishing() || isDestroyed()) return;
+        MpFeedback.show(this, message, null);
+    }
+
+    private void feedback(@StringRes int messageRes) {
+        feedback(getString(messageRes));
+    }
+
     @SuppressWarnings("deprecation")
     private void copy(String text) {
         ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
         if (clipboard != null) {
             clipboard.setText(text);
-            Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show();
+            feedback(R.string.copied);
         }
     }
 
@@ -308,7 +317,7 @@ public final class HttpFileServerActivity extends BaseActivity {
             clip.getDescription().setExtras(sensitive);
         }
         clipboard.setPrimaryClip(clip);
-        Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show();
+        feedback(R.string.copied);
     }
 
     @Override protected void onResume() {
