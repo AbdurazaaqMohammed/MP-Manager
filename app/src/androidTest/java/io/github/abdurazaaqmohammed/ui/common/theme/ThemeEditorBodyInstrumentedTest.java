@@ -15,6 +15,7 @@ import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ListView;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -43,7 +44,9 @@ import java.util.Set;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.files.SettingsController;
 import io.github.abdurazaaqmohammed.plugins.themes.LocalThemes;
+import io.github.abdurazaaqmohammed.plugins.themes.ThemePackContracts;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.main.LauncherIcons;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 
 /**
@@ -236,6 +239,139 @@ public class ThemeEditorBodyInstrumentedTest {
         pollUntil(() -> LocalThemes.list(context).stream()
                         .noneMatch(theme -> "DiscardProbe2".equals(theme.name)),
                 "Cancelled draft was not persisted");
+    }
+
+    @Test public void subdialogsChromeAndDraftContracts() throws Exception {
+        LocalThemes.Draft draft = LocalThemes.newDraft("SubProbe", false);
+        View dialog = showEditor(draft);
+        List<MaterialButton> chooseButtons = findButtons(dialog,
+                context.getString(R.string.theme_editor_choose));
+        assertTrue("Three Choose rows rendered (icons/scope/launcher)",
+                chooseButtons.size() >= 3);
+
+        // File-type icons subdialog: bounded body, header toggle + rows chrome.
+        instrumentation.runOnMainSync(() -> assertTrue("Icons Choose click handled",
+                chooseButtons.get(0).performClick()));
+        View icons = pollByTitle(
+                context.getString(R.string.theme_editor_file_type_icons), 30_000);
+        assertNotNull("File-type icons dialog shown", icons);
+        instrumentation.runOnMainSync(() -> {
+            assertAppFont(icons.findViewById(androidx.appcompat.R.id.alertTitle),
+                    "icons dialog title");
+            assertAppFont(icons.findViewById(android.R.id.button1), "icons Done button");
+        });
+        pollUntil(() -> {
+            Button done = icons.findViewById(android.R.id.button1);
+            return done != null && done.isLaidOut() && done.getHeight() >= dp48();
+        }, "Icons Done button at least 48dp");
+        MaterialButton variantLight = findButton(icons,
+                context.getString(R.string.theme_editor_icon_variant_light));
+        assertNotNull("Variant toggle rendered", variantLight);
+        assertAppFontOnMain(variantLight, "variant toggle");
+        pollUntil(() -> variantLight.isLaidOut() && variantLight.getHeight() >= dp48(),
+                "Variant toggle at least 48dp");
+        TextView hint = findTextExact(icons,
+                context.getString(R.string.theme_editor_icon_variants_hint));
+        assertNotNull("Variant hint rendered", hint);
+        assertAppFontOnMain(hint, "variant hint");
+        pollUntil(() -> findTextExact(icons, context.getString(R.string.folder)) != null,
+                "First icon kind row rendered");
+        TextView folderLabel = findTextExact(icons, context.getString(R.string.folder));
+        assertAppFontOnMain(folderLabel, "icon row label");
+        pollUntil(() -> {
+            View row = folderLabel;
+            for (int i = 0; i < 2 && row.getParent() instanceof View; i++) {
+                row = (View) row.getParent();
+            }
+            return row.isLaidOut() && row.getHeight() >= dp48();
+        }, "Icon rows at least 48dp");
+        ListView iconsList = all(icons, ListView.class).stream().findFirst().orElse(null);
+        assertNotNull("Icons list present", iconsList);
+        pollUntil(() -> iconsList.getHeight() > 0 && iconsList.isLaidOut(),
+                "Icons list laid out");
+        int cap55 = Math.round(context.getResources().getDisplayMetrics().heightPixels * 0.55f);
+        instrumentation.runOnMainSync(() ->
+                assertTrue("Icons list respects the 55% cap (height="
+                                + iconsList.getHeight() + ", cap=" + cap55 + ")",
+                        iconsList.getHeight() <= cap55 + 2));
+        instrumentation.runOnMainSync(() -> {
+            ViewGroup group = (ViewGroup) variantLight.getParent();
+            assertTrue("Variant toggle hosted by its toggle group",
+                    group instanceof com.google.android.material.button.MaterialButtonToggleGroup);
+            ((com.google.android.material.button.MaterialButtonToggleGroup) group)
+                    .check(variantLight.getId());
+        });
+        pollUntil(() -> variantLight.isChecked(), "Light variant selected");
+        clickButton(icons, android.R.id.button1);
+        awaitDetached(icons);
+        pollUntil(() -> dialog.isAttachedToWindow(), "Editor survives icons Done");
+
+        // Wallpaper-scope single-choice: choosing writes the draft + dismisses.
+        List<MaterialButton> chooseAgain = findButtons(dialog,
+                context.getString(R.string.theme_editor_choose));
+        instrumentation.runOnMainSync(() -> assertTrue("Scope Choose click handled",
+                chooseAgain.get(1).performClick()));
+        View scope = pollByTitle(
+                context.getString(R.string.theme_editor_wallpaper_scope), 30_000);
+        assertNotNull("Wallpaper scope dialog shown", scope);
+        pollUntil(() -> findTextExact(scope,
+                        context.getString(R.string.theme_editor_scope_all)) != null,
+                "Scope options rendered");
+        instrumentation.runOnMainSync(() -> {
+            assertAppFont(scope.findViewById(androidx.appcompat.R.id.alertTitle), "scope title");
+            assertAppFont(scope.findViewById(android.R.id.button2), "scope cancel");
+        });
+        clickListItem(scope, 1);
+        pollUntil(() -> ThemePackContracts.WALLPAPER_SCOPE_ALL.equals(draft.wallpaperScope),
+                "Scope choice lands on the draft");
+        awaitDetached(scope);
+
+        // Launcher chooser: seeded choice, None + OK clears the draft id.
+        String firstChoiceId = LauncherIcons.choices()[0].id;
+        instrumentation.runOnMainSync(() -> draft.launcherId = firstChoiceId);
+        List<MaterialButton> chooseThird = findButtons(dialog,
+                context.getString(R.string.theme_editor_choose));
+        instrumentation.runOnMainSync(() -> assertTrue("Launcher Choose click handled",
+                chooseThird.get(2).performClick()));
+        View launcher = pollByTitle(context.getString(R.string.theme_editor_launcher), 30_000);
+        assertNotNull("Launcher chooser shown", launcher);
+        pollUntil(() -> findTextExact(launcher,
+                        context.getString(R.string.theme_editor_launcher_none)) != null,
+                "Launcher options rendered");
+        instrumentation.runOnMainSync(() -> {
+            assertAppFont(launcher.findViewById(androidx.appcompat.R.id.alertTitle),
+                    "launcher title");
+            assertAppFont(launcher.findViewById(android.R.id.button1), "launcher OK");
+            assertAppFont(launcher.findViewById(android.R.id.button2), "launcher cancel");
+        });
+        clickListItem(launcher, 0);
+        clickButton(launcher, android.R.id.button1);
+        pollUntil(() -> draft.launcherId == null, "None choice clears the draft launcher id");
+        awaitDetached(launcher);
+
+        clickButton(dialog, android.R.id.button2);
+        awaitDetached(dialog);
+    }
+
+    private void clickListItem(View dialog, int index) throws Exception {
+        instrumentation.runOnMainSync(() -> {
+            ListView list = all(dialog, ListView.class).stream().findFirst().orElse(null);
+            assertNotNull("Dialog list present", list);
+            assertTrue("List has item " + index, list.getChildCount() > index);
+            View child = list.getChildAt(index);
+            assertTrue("List item click handled", list.performItemClick(child, index, index));
+        });
+        instrumentation.waitForIdleSync();
+    }
+
+    private List<MaterialButton> findButtons(View root, String text) {
+        List<MaterialButton> found = new ArrayList<>();
+        for (MaterialButton button : all(root, MaterialButton.class)) {
+            if (button.getText() != null && text.contentEquals(button.getText())) {
+                found.add(button);
+            }
+        }
+        return found;
     }
 
     private View showEditor(LocalThemes.Draft draft) throws Exception {
