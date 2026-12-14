@@ -18,9 +18,8 @@ import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
-
 import androidx.annotation.NonNull;
+import androidx.annotation.StringRes;
 import androidx.appcompat.app.AlertDialog;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -46,6 +45,7 @@ import io.github.abdurazaaqmohammed.feature.webpreview.engine.WebViewEngine;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProjectType;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
@@ -204,6 +204,16 @@ public final class ProjectFileExplorer {
         return new ArrayList<>(projectFiles);
     }
 
+    // The LiveReload layout has no bottom bar, so feedback is unanchored.
+    private void feedback(CharSequence message) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, message, null);
+    }
+
+    private void feedback(@StringRes int messageRes) {
+        feedback(activity.getString(messageRes));
+    }
+
     private static void showDialog(MaterialAlertDialogBuilder builder) {
         AlertDialog dialog = DialogUtil.showHorizontal(builder);
         AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
@@ -215,7 +225,7 @@ public final class ProjectFileExplorer {
 
     public void promptNewFileDialog() {
         if (stateManager.isReadOnlyProject()) {
-            Toast.makeText(activity, R.string.wp_lc_readonly_notice, Toast.LENGTH_SHORT).show();
+            feedback(R.string.wp_lc_readonly_notice);
             return;
         }
         MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
@@ -237,7 +247,7 @@ public final class ProjectFileExplorer {
                     String raw = input.getText().toString().trim();
                     String clean = HtmlEntryPointResolver.normalizeRelativePath(raw);
                     if (clean.isEmpty() || clean.contains("..") || clean.endsWith("/")) {
-                        Toast.makeText(activity, R.string.wp_lc_new_file_error, Toast.LENGTH_SHORT).show();
+                        feedback(R.string.wp_lc_new_file_error);
                         return;
                     }
                     if (listener != null) {
@@ -368,7 +378,7 @@ public final class ProjectFileExplorer {
                     ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
                     if (cm != null) {
                         cm.setPrimaryClip(ClipData.newPlainText("path", relPath));
-                        Toast.makeText(activity, relPath, Toast.LENGTH_SHORT).show();
+                        feedback(relPath);
                     }
                 })
                 .setNegativeButton(android.R.string.ok, null));
