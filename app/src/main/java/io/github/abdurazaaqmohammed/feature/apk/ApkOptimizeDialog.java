@@ -52,7 +52,7 @@ import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
-import io.github.codehasan.colorpicker.extensions.Extensions;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 
 /**
  * Unified Optimize APK dialog shared by single-APK actions and multi-APK batch selection.
@@ -62,6 +62,17 @@ public final class ApkOptimizeDialog {
     private static final int MAX_PASSES_LIMIT = 5;
 
     private ApkOptimizeDialog() {
+    }
+
+    private static void feedback(android.app.Activity activity, CharSequence message) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    }
+
+    private static void feedback(android.app.Activity activity,
+                                 @androidx.annotation.StringRes int resId) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        feedback(activity, activity.getString(resId));
     }
 
     public static void show(MainActivity context, DialogUtil dialogUtil, UIHelper uiHelper, List<File> apks) {
@@ -501,13 +512,13 @@ public final class ApkOptimizeDialog {
                 if (finalFailed == 1 && targets.size() == 1 && finalLastError != null) {
                     new ErrorUtil(host).showError(finalLastError);
                 } else if (finalFailed > 0) {
-                    Extensions.showMessage(host, uiContext.rss.getString(R.string.opt_done)
+                    feedback(host, uiContext.rss.getString(R.string.opt_done)
                             + " (" + finalFailed + " failed)");
                     logger.logMessage("Failures:\n" + finalFailures);
                 } else if (finalFellBack > 0) {
-                    Extensions.showMessage(host, uiContext.rss.getString(R.string.deep_optimize_fallback_notice));
+                    feedback(host, uiContext.rss.getString(R.string.deep_optimize_fallback_notice));
                 } else if (targets.size() > 1 || deepOpt) {
-                    Extensions.showMessage(host, uiContext.rss.getString(R.string.opt_done));
+                    feedback(host, uiContext.rss.getString(R.string.opt_done));
                 }
                 if (host instanceof MainActivity main) main.refreshAllPanes();
             });
