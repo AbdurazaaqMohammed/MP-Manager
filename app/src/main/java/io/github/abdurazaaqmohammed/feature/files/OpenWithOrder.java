@@ -32,8 +32,8 @@ import java.util.Set;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.MarqueeTextHelper;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.ProgressiveEdgeScroller;
-import io.github.codehasan.colorpicker.extensions.Extensions;
 
 /**
  * Registry, persisted display order, and hidden state for the built-in
@@ -169,6 +169,16 @@ public final class OpenWithOrder {
                 .putStringSet(KEY_HIDDEN, new HashSet<>(hidden)).apply();
     }
 
+    private static void feedback(Activity activity, CharSequence message) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    }
+
+    private static void feedback(Activity activity, @androidx.annotation.StringRes int resId) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        feedback(activity, activity.getString(resId));
+    }
+
     private static void resetDefaults(Context context) {
         context.getSharedPreferences(PREF_FILE, Context.MODE_PRIVATE).edit()
                 .remove(KEY_ORDER).remove(KEY_HIDDEN).apply();
@@ -236,7 +246,7 @@ public final class OpenWithOrder {
                     items.clear();
                     items.addAll(ALL_OPTIONS);
                     adapter.notifyDataSetChanged();
-                    Extensions.showMessage(context, R.string.menu_order_reset);
+                    feedback(context, R.string.menu_order_reset);
                 })
                 .create();
         dialog.setOnDismissListener(d -> {
