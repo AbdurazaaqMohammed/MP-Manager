@@ -9,8 +9,8 @@ import java.util.List;
 
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
-import io.github.codehasan.colorpicker.extensions.Extensions;
 
 /**
  * Same-pane copy/move: long-pressing Copy or Move in the file menu parks the
@@ -35,6 +35,15 @@ public class SamePanePasteController {
 
     public SamePanePasteController(MainActivity activity) {
         this.activity = activity;
+    }
+
+    private void feedback(CharSequence message) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    }
+
+    private void feedback(@androidx.annotation.StringRes int resId) {
+        feedback(activity.getString(resId));
     }
 
     /**
@@ -109,13 +118,13 @@ public class SamePanePasteController {
         }
         File dest = pane1 ? activity.pane1Folder : activity.pane2Folder;
         if (dest == null || !(dest.isDirectory())) {
-            Extensions.showMessage(activity, R.string.same_pane_target_gone);
+            feedback(R.string.same_pane_target_gone);
             return;
         }
         if (move) {
             for (Object item : items) {
                 if (item instanceof File f && f.isDirectory() && isInside(dest, f)) {
-                    Extensions.showMessage(activity, R.string.same_pane_invalid_target);
+                    feedback(R.string.same_pane_invalid_target);
                     return;
                 }
             }
