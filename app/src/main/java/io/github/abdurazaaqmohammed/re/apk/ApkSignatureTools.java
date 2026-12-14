@@ -21,8 +21,8 @@ import io.github.abdurazaaqmohammed.ui.main.UIHelper;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 import io.github.abdurazaaqmohammed.utils.CertUtil;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
-import io.github.codehasan.colorpicker.extensions.Extensions;
 
 import java.io.File;
 import java.security.cert.X509Certificate;
@@ -48,6 +48,15 @@ public class ApkSignatureTools {
         this.pane1 = pane1;
     }
 
+    private void feedback(CharSequence message) {
+        if (context == null || context.isFinishing() || context.isDestroyed()) return;
+        MpFeedback.show(context, message, context.findViewById(R.id.bottomBar));
+    }
+
+    private void feedback(@androidx.annotation.StringRes int resId) {
+        feedback(context.getString(resId));
+    }
+
 
     public void showCertificateDialog(File apkFile) {
         SignatureInfoDialog.show(context, dialogUtil, apkFile);
@@ -71,7 +80,7 @@ public class ApkSignatureTools {
                     }
                     pm.dismiss();
                     context.handler.post(() -> {
-                        Extensions.showMessage(context, context.rss.getString(R.string.signed, apks.size() + " APKs"));
+                        feedback(context.rss.getString(R.string.signed, apks.size() + " APKs"));
                         context.refreshAllPanes();
                     });
                 } catch (Exception e) {
@@ -98,7 +107,7 @@ public class ApkSignatureTools {
             boolean done = ok && !stillSigned;
             pm.dismiss();
             context.handler.post(() -> {
-                Extensions.showMessage(context, context.rss.getString(done ? R.string.signature_removed : R.string.failed_to_remove_signature));
+                feedback(context.rss.getString(done ? R.string.signature_removed : R.string.failed_to_remove_signature));
                 if (done) context.refreshAllPanes();
             });
         });
@@ -133,7 +142,7 @@ public class ApkSignatureTools {
                                     pm2.dismiss();
                                     context.handler.post(() -> {
                                         if (changed && hadSig) {
-                                            Extensions.showMessage(context, context.rss.getString(R.string.sig_aligned_resign_required));
+                                            feedback(context.rss.getString(R.string.sig_aligned_resign_required));
                                             SignatureKeyDialog.show(context, apk, false);
                                         } else {
                                             showSignatureHealthDialog(apk);
