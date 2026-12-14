@@ -10,8 +10,7 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import android.widget.Toast;
-
+import androidx.annotation.StringRes;
 import androidx.appcompat.app.AlertDialog;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -30,6 +29,7 @@ import io.github.abdurazaaqmohammed.feature.webpreview.model.ProjectStructureRep
 import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProjectType;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
@@ -39,6 +39,17 @@ import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 public final class WebPreviewUiHelper {
 
     private WebPreviewUiHelper() {}
+
+    // Anchored at the host bottom bar when the host has one (MainActivity);
+    // hosts without one fall through to MpFeedback's unanchored path.
+    private static void feedback(Activity activity, CharSequence message) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    }
+
+    private static void feedback(Activity activity, @StringRes int messageRes) {
+        feedback(activity, activity.getString(messageRes));
+    }
 
     private static void showDialog(MaterialAlertDialogBuilder builder) {
         AlertDialog dialog = DialogUtil.showHorizontal(builder);
@@ -76,7 +87,7 @@ public final class WebPreviewUiHelper {
     public static void showProjectSwitcher(Activity activity, Consumer<WebProject> onSelected) {
         List<WebProject> projects = WebPreviewManager.library(activity).getAllProjects();
         if (projects.isEmpty()) {
-            Toast.makeText(activity, R.string.wp_no_project_selected, Toast.LENGTH_SHORT).show();
+            feedback(activity, R.string.wp_no_project_selected);
             return;
         }
         String[] labels = new String[projects.size()];
@@ -98,7 +109,7 @@ public final class WebPreviewUiHelper {
             recent = WebPreviewManager.library(activity).getAllProjects();
         }
         if (recent.isEmpty()) {
-            Toast.makeText(activity, R.string.wp_lc_no_recent_projects, Toast.LENGTH_SHORT).show();
+            feedback(activity, R.string.wp_lc_no_recent_projects);
             return;
         }
         final List<WebProject> projects = recent;
@@ -140,7 +151,7 @@ public final class WebPreviewUiHelper {
     public static void showEntryPointChooser(Activity activity, List<String> entries,
                                              String currentEntry, Consumer<String> onSelected) {
         if (entries == null || entries.isEmpty()) {
-            Toast.makeText(activity, R.string.wp_unsupported_project_error, Toast.LENGTH_SHORT).show();
+            feedback(activity, R.string.wp_unsupported_project_error);
             return;
         }
         String[] items = entries.toArray(new String[0]);
@@ -181,7 +192,7 @@ public final class WebPreviewUiHelper {
                     String next = input.getText().toString().trim();
                     if (!next.isEmpty()) {
                         WebPreviewManager.library(activity).rename(project.id, next);
-                        Toast.makeText(activity, R.string.wp_renamed_toast, Toast.LENGTH_SHORT).show();
+                        feedback(activity, R.string.wp_renamed_toast);
                         if (onRenamed != null) onRenamed.run();
                     }
                 })
@@ -254,7 +265,7 @@ public final class WebPreviewUiHelper {
                     try {
                         activity.startActivity(new Intent(Intent.ACTION_VIEW, uri));
                     } catch (Exception ignored) {
-                        Toast.makeText(activity, R.string.no_apps_found, Toast.LENGTH_SHORT).show();
+                        feedback(activity, R.string.no_apps_found);
                     }
                 })
                 .setNegativeButton(android.R.string.cancel, null));
