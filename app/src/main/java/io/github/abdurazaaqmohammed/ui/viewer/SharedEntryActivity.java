@@ -57,7 +57,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
-import io.github.codehasan.colorpicker.extensions.Extensions;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 
 /**
  * Single share/view entry point replacing the old Locate / Save / Image-edit /
@@ -689,6 +689,11 @@ public class SharedEntryActivity extends BaseActivity {
 
     // ------------------------------------------------------------ actions
 
+    private void feedback(CharSequence message) {
+        if (isFinishing() || isDestroyed()) return;
+        MpFeedback.show(this, message, findViewById(R.id.bottomBar));
+    }
+
     private void openLocate() {
         ItemState item = current();
         if (item == null || item.resolved == null
@@ -701,7 +706,7 @@ public class SharedEntryActivity extends BaseActivity {
             startActivity(open);
             finish();
         } catch (Exception e) {
-            Extensions.showMessage(this, getString(R.string.locate_failed));
+            feedback(getString(R.string.locate_failed));
         }
     }
 
@@ -742,7 +747,7 @@ public class SharedEntryActivity extends BaseActivity {
                 finish();
             }
         } catch (Exception e) {
-            Extensions.showMessage(this, e.getMessage() != null ? e.getMessage() : e.toString());
+            feedback(e.getMessage() != null ? e.getMessage() : e.toString());
         }
     }
 
@@ -773,7 +778,7 @@ public class SharedEntryActivity extends BaseActivity {
             }
             finish();
         } catch (Exception e) {
-            Extensions.showMessage(this, e.getMessage() != null ? e.getMessage() : e.toString());
+            feedback(e.getMessage() != null ? e.getMessage() : e.toString());
         }
     }
 
@@ -833,7 +838,7 @@ public class SharedEntryActivity extends BaseActivity {
             startActivity(open);
             return true;
         } catch (Exception e) {
-            Extensions.showMessage(this, e.getMessage() != null ? e.getMessage() : e.toString());
+            feedback(e.getMessage() != null ? e.getMessage() : e.toString());
             return false;
         }
     }
@@ -874,7 +879,7 @@ public class SharedEntryActivity extends BaseActivity {
             startActivity(open);
             return true;
         } catch (Exception e) {
-            Extensions.showMessage(this, e.getMessage() != null ? e.getMessage() : e.toString());
+            feedback(e.getMessage() != null ? e.getMessage() : e.toString());
             return false;
         }
     }
@@ -921,7 +926,7 @@ public class SharedEntryActivity extends BaseActivity {
             startActivity(open);
             return true;
         } catch (Exception e) {
-            Extensions.showMessage(this, e.getMessage() != null ? e.getMessage() : e.toString());
+            feedback(e.getMessage() != null ? e.getMessage() : e.toString());
             return false;
         }
     }
@@ -1125,19 +1130,19 @@ public class SharedEntryActivity extends BaseActivity {
                 WebPreviewActionHandler.openWithWebPreview(
                         this, dir, WebPreviewManager.ToolTarget.PROJECT_PREVIEW, null);
             } else {
-                Extensions.showMessage(this, getString(R.string.shared_entry_web_preview_permission_error));
+                feedback(getString(R.string.shared_entry_web_preview_permission_error));
             }
             return;
         }
 
         if (kind == SharedWebPreviewHelper.CandidateKind.ZIP_ARCHIVE && item.webPreviewCorrupt) {
-            Extensions.showMessage(this, getString(R.string.wp_corrupt_archive));
+            feedback(getString(R.string.wp_corrupt_archive));
             return;
         }
 
         if (kind != SharedWebPreviewHelper.CandidateKind.HTML_FILE
                 && kind != SharedWebPreviewHelper.CandidateKind.ZIP_ARCHIVE) {
-            Extensions.showMessage(this, getString(R.string.wp_unsupported_project_error));
+            feedback(getString(R.string.wp_unsupported_project_error));
             return;
         }
 
@@ -1252,7 +1257,7 @@ public class SharedEntryActivity extends BaseActivity {
                 if (result != null && result.isFile()) {
                     consumer.accept(result);
                 } else {
-                    Extensions.showMessage(this, getString(R.string.shared_entry_stage_failed));
+                    feedback(getString(R.string.shared_entry_stage_failed));
                 }
             });
         });
@@ -1276,7 +1281,7 @@ public class SharedEntryActivity extends BaseActivity {
             });
             picker.show();
         } catch (Exception e) {
-            Extensions.showMessage(this, e.getMessage() != null ? e.getMessage() : e.toString());
+            feedback(e.getMessage() != null ? e.getMessage() : e.toString());
         }
     }
 
@@ -1322,8 +1327,7 @@ public class SharedEntryActivity extends BaseActivity {
             int doneCount = done;
             int totalCount = Math.max(total, 1);
             AppExecutors.runOnUiIfAlive(SharedEntryActivity.this, () -> {
-                Extensions.showMessage(this,
-                        getString(R.string.saved_i_of_i_to_x, doneCount, totalCount, dir.getName()));
+                feedback(getString(R.string.saved_i_of_i_to_x, doneCount, totalCount, dir.getName()));
                 finish();
             });
         });
