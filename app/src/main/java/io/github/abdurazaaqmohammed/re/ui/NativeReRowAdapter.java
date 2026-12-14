@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.re.ui;
 
+import android.app.Activity;
 import android.content.Context;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -15,6 +16,7 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 
 import java.util.ArrayList;
@@ -182,8 +184,30 @@ public final class NativeReRowAdapter extends RecyclerView.Adapter<NativeReRowAd
                 context.getSystemService(Context.CLIPBOARD_SERVICE);
         if (cm != null) {
             cm.setPrimaryClip(android.content.ClipData.newPlainText("MP Manager", text));
-            android.widget.Toast.makeText(context, R.string.copied, android.widget.Toast.LENGTH_SHORT).show();
+            feedback(R.string.copied);
         }
+    }
+
+    // Hosts pass their activity as the adapter context; route through
+    // MpFeedback anchored at its bottom bar when present, keeping the
+    // Toast fallback for non-activity contexts.
+    private void feedback(@androidx.annotation.StringRes int messageRes) {
+        Activity activity = asActivity(context);
+        if (activity != null && !activity.isFinishing() && !activity.isDestroyed()) {
+            MpFeedback.show(activity, activity.getString(messageRes),
+                    activity.findViewById(R.id.bottomBar));
+        } else {
+            android.widget.Toast.makeText(context, messageRes, android.widget.Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private static Activity asActivity(Context context) {
+        Context current = context;
+        while (current instanceof android.content.ContextWrapper wrapper) {
+            if (current instanceof Activity activity) return activity;
+            current = wrapper.getBaseContext();
+        }
+        return current instanceof Activity activity ? activity : null;
     }
 
     @Override
