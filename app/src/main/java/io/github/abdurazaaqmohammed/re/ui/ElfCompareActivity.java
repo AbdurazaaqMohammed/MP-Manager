@@ -16,8 +16,6 @@ import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
-import android.widget.Toast;
-
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.Toolbar;
@@ -42,6 +40,7 @@ import io.github.abdurazaaqmohammed.re.disasm.NativeAnalyzer;
 import io.github.abdurazaaqmohammed.re.elf.ElfAnalysis;
 import io.github.abdurazaaqmohammed.re.elf.FileFacts;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -569,8 +568,10 @@ public class ElfCompareActivity extends BaseActivity {
         }
     }
 
+    // This programmatic layout has no bottom bar, so feedback is unanchored.
     private void toast(String text) {
-        Toast.makeText(this, text, Toast.LENGTH_SHORT).show();
+        if (isFinishing() || isDestroyed()) return;
+        MpFeedback.show(this, text, null);
     }
 
     private int dp(int value) {
