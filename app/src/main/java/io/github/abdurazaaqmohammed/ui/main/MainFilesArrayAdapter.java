@@ -1653,11 +1653,17 @@ final View.OnClickListener originalClickListener;
                     return;
                 }
                 case FileMenuOrder.BATCH_INSTALL: {
+                    List<File> apksToInstall = new ArrayList<>();
                     if (multi) {
-                        for (int bp : selectedPositions) InstallUtil.installApkWithDialog(context, (File) values[bp]);
+                        for (int bp : selectedPositions) {
+                            if (bp >= 0 && bp < values.length && values[bp] instanceof File apkFile) {
+                                apksToInstall.add(apkFile);
+                            }
+                        }
                     } else if (file != null) {
-                        InstallUtil.installApkWithDialog(context, file);
+                        apksToInstall.add(file);
                     }
+                    InstallUtil.installBatchApksWithDialog(context, apksToInstall);
                     return;
                 }
                 case FileMenuOrder.BATCH_CROP: {

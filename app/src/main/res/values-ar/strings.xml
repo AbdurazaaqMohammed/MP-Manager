@@ -289,6 +289,13 @@
     <string name="batch_sign">توقيع جماعي لـ APK</string>
     <string name="batch_optimize">تحسين جماعي لـ APK</string>
     <string name="batch_install">تثبيت ملفات APK</string>
+    <string name="batch_install_confirm_msg">هل تريد تثبيت %1$d ملف(ات) APK المحددة بالتتابع؟</string>
+    <string name="batch_install_progress">جاري تثبيت %1$d/%2$d: %3$s…</string>
+    <string name="batch_install_summary_title">ملخص التثبيت الجماعي</string>
+    <string name="batch_install_summary_counts">ناجح: %1$d • فشل: %2$d • ملغى: %3$d</string>
+    <string name="batch_install_section_installed">تم التثبيت:</string>
+    <string name="batch_install_section_failed">فشل:</string>
+    <string name="batch_install_section_cancelled">ملغى:</string>
     <string name="unknown_sdk">\?</string>
     <string name="no_signature_found">لم يتم العثور على توقيع</string>
     <string name="cert">شهادة %1$d</string>

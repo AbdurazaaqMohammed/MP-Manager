@@ -399,6 +399,13 @@
     <string name="batch_sign">Batch sign APKs</string>
     <string name="batch_optimize">Optimize APKs</string>
     <string name="batch_install">Install APKs</string>
+    <string name="batch_install_confirm_msg">Install %1$d selected APK(s) sequentially?</string>
+    <string name="batch_install_progress">Installing %1$d/%2$d: %3$s…</string>
+    <string name="batch_install_summary_title">Batch Install Summary</string>
+    <string name="batch_install_summary_counts">Installed: %1$d • Failed: %2$d • Cancelled: %3$d</string>
+    <string name="batch_install_section_installed">Installed:</string>
+    <string name="batch_install_section_failed">Failed:</string>
+    <string name="batch_install_section_cancelled">Cancelled:</string>
     <string name="unknown_sdk">\?</string>
     <string name="no_signature_found">No signature found</string>
     <string name="cert">Certificate %1$d</string>
