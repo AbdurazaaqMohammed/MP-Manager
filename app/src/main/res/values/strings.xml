@@ -1264,6 +1264,7 @@ Layout Inspector
     <string name="logcat_save">Save</string>
     <string name="logcat_saved_to">Saved to %s</string>
     <string name="logcat_save_failed">Failed: %s</string>
+    <string name="shell_log_save_failed">Failed to save: %1$s</string>
     <string name="logcat_empty">No log lines</string>
     <string name="logcat_copy">Copy</string>
     <string name="logcat_copied">Copied</string>

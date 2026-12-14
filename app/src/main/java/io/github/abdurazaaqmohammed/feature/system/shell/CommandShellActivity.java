@@ -1,7 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.system.shell;
 
 
-import io.github.codehasan.colorpicker.extensions.Extensions;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 
 import android.content.ClipData;
@@ -575,10 +574,10 @@ public class CommandShellActivity extends BaseActivity {
     private void toggleBookmark(String cmd) {
         if (bookmarkSet.contains(cmd)) {
             bookmarkSet.remove(cmd);
-            Extensions.showMessage(this, getString(R.string.bookmark_removed_message, cmd));
+            feedback( getString(R.string.bookmark_removed_message, cmd));
         } else {
             bookmarkSet.add(cmd);
-            Extensions.showMessage(this, getString(R.string.bookmark_added_message, cmd));
+            feedback( getString(R.string.bookmark_added_message, cmd));
         }
         saveBookmarks();
         updateCommandBoxState(commandEdit.getText() != null ? commandEdit.getText().toString() : "");
@@ -611,7 +610,7 @@ public class CommandShellActivity extends BaseActivity {
         ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
         if (cm != null) {
             cm.setPrimaryClip(ClipData.newPlainText("Shell Output", sb.toString()));
-            Extensions.showMessage(this, R.string.copied);
+            feedback( R.string.copied);
         }
     }
 
@@ -1264,10 +1263,19 @@ public class CommandShellActivity extends BaseActivity {
                     fos.write((line + "\n").getBytes());
                 }
             }
-            Extensions.showMessage(this, "Saved to " + logFile.getAbsolutePath());
+            feedback(getString(R.string.logcat_saved_to, logFile.getAbsolutePath()));
         } catch (Exception e) {
-            Extensions.showMessage(this, "Failed to save: " + e.getMessage());
+            feedback(getString(R.string.shell_log_save_failed, e.getMessage()));
         }
+    }
+
+    private void feedback(CharSequence message) {
+        if (isFinishing() || isDestroyed()) return;
+        MpFeedback.show(this, message, findViewById(R.id.bottomBar));
+    }
+
+    private void feedback(@androidx.annotation.StringRes int resId) {
+        feedback(getString(resId));
     }
 
     private void showModeDialog() {
@@ -1553,7 +1561,7 @@ public class CommandShellActivity extends BaseActivity {
                     })
                     .show();
         } else {
-            Extensions.showMessage(this, file.getName());
+            feedback( file.getName());
         }
     }
 
@@ -2054,8 +2062,7 @@ public class CommandShellActivity extends BaseActivity {
                     boolean readable = new File(TerminalKeyMapper.LOCAL_TMP_DIR).canRead();
                     AppExecutors.runOnUiIfAlive(this, () -> {
                         if (!privileged && !readable) {
-                            MpFeedback.show(this,
-                                    getString(R.string.shell_tmp_requires_privilege), null);
+                            feedback(R.string.shell_tmp_requires_privilege);
                             return;
                         }
                         currentDirectoryPath = TerminalKeyMapper.LOCAL_TMP_DIR;
@@ -2264,7 +2271,7 @@ public class CommandShellActivity extends BaseActivity {
         try {
             getPackageManager().getPackageInfo(TerminalKeyMapper.TERMUX_PACKAGE, 0);
         } catch (Exception e) {
-            MpFeedback.show(this, getString(R.string.shell_termux_not_installed), null);
+            feedback(R.string.shell_termux_not_installed);
             return;
         }
         String cmd = getEnteredCommand();
@@ -2279,7 +2286,7 @@ public class CommandShellActivity extends BaseActivity {
             ActivityCompat.requestPermissions(this,
                     new String[]{"com.termux.permission.RUN_COMMAND"},
                     REQUEST_CODE_TERMUX_PERMISSION);
-            MpFeedback.show(this, getString(R.string.shell_termux_permission_requested), null);
+            feedback(R.string.shell_termux_permission_requested);
             return;
         }
         dispatchTermuxCommand(cmd);
@@ -2301,10 +2308,9 @@ public class CommandShellActivity extends BaseActivity {
         intent.putExtra("com.termux.RUN_COMMAND_BACKGROUND", false);
         try {
             ContextCompat.startForegroundService(this, intent);
-            MpFeedback.show(this, getString(R.string.shell_termux_dispatched), null);
+            feedback(R.string.shell_termux_dispatched);
         } catch (Exception ex) {
-            MpFeedback.show(this,
-                    getString(R.string.shell_termux_error, ex.getMessage()), null);
+            feedback(getString(R.string.shell_termux_error, ex.getMessage()));
         }
     }
 

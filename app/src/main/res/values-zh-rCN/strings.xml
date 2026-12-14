@@ -2133,6 +2133,7 @@ Layout Inspector
     <string name="logcat_save">保存</string>
     <string name="logcat_saved_to">已保存到 %s</string>
     <string name="logcat_save_failed">失败：%s</string>
+    <string name="shell_log_save_failed">保存失败：%1$s</string>
     <string name="logcat_empty">没有日志行</string>
     <string name="logcat_copy">复制</string>
     <string name="logcat_copied">已复制</string>
