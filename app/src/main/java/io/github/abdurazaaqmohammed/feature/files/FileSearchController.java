@@ -53,6 +53,7 @@ import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputLayout;
 
 import io.github.abdurazaaqmohammed.ui.main.FileIconSpec;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
@@ -174,6 +175,15 @@ public class FileSearchController {
         this.activity = activity;
     }
 
+    private void feedback(CharSequence message) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    }
+
+    private void feedback(@androidx.annotation.StringRes int resId) {
+        feedback(activity.getString(resId));
+    }
+
     public void showSearchDialog() {
         View dialogView = LayoutInflater.from(activity).inflate(R.layout.dialog_search_files, null);
         AutoCompleteTextView searchQuery = dialogView.findViewById(R.id.searchQuery);
@@ -210,7 +220,7 @@ public class FileSearchController {
             List<SearchHistoryHelper.Item> hist =
                     SearchHistoryHelper.load(activity, SearchHistoryHelper.KEY_MAIN);
             if (hist.isEmpty()) {
-                Extensions.showMessage(activity, R.string.no_files_found);
+                feedback(R.string.no_files_found);
                 return;
             }
             SearchHistoryDropdown.show(activity, searchQuery, hist,
@@ -248,7 +258,7 @@ public class FileSearchController {
             positiveButton.setOnClickListener(v -> {
                 CharSequence q = searchQuery.getText();
                 if (TextUtils.isEmpty(q)) {
-                    Extensions.showMessage(activity, R.string.search_query_needed);
+                    feedback(R.string.search_query_needed);
                     return;
                 }
                 String query = q.toString();
@@ -283,7 +293,7 @@ public class FileSearchController {
 
         RecyclerView.Adapter a = activity.getCurrentPane().getAdapter();
         if (!(a instanceof MainFilesArrayAdapter adapter)) {
-            Extensions.showMessage(activity, R.string.search_ftp_unsupported);
+            feedback(R.string.search_ftp_unsupported);
             return;
         }
         if (adapter.isInZip) {
@@ -292,7 +302,7 @@ public class FileSearchController {
                 zipFile = ((ZipEntryInfo) adapter.values[0]).getZipFile();
             }
             if (zipFile == null) {
-                Extensions.showMessage(activity, R.string.search_zip_unsupported);
+                feedback(R.string.search_zip_unsupported);
                 return;
             }
             executeZipSearch(zipFile, adapter.currentZipPath, query, subfolders, mCase, regex, textInside, minSize, maxSize, isPane1);
@@ -302,7 +312,7 @@ public class FileSearchController {
             try {
                 Pattern.compile(query, mCase ? 0 : Pattern.CASE_INSENSITIVE);
             } catch (Exception e) {
-                Extensions.showMessage(activity, R.string.invalid_regex);
+                feedback(R.string.invalid_regex);
                 return;
             }
         }
@@ -459,7 +469,7 @@ public class FileSearchController {
                 }
 
                 if (results.isEmpty()) {
-                    Extensions.showMessage(activity, R.string.no_files_found);
+                    feedback(R.string.no_files_found);
                 } else {
                     lastSearchResults = results;
                     lastSearchStartDir = startDir;
@@ -870,7 +880,7 @@ public class FileSearchController {
                     matched.add(f);
                 }
                 if (matched.isEmpty()) {
-                    Extensions.showMessage(activity, R.string.refine_no_matches);
+                    feedback(R.string.refine_no_matches);
                     return;
                 }
                 applyRefinement(matched, null, filteredResults, refinedBase,
@@ -898,7 +908,7 @@ public class FileSearchController {
                     if (FileSearch.nameOrPathMatches(f, q, matchCase, regex)) matched.add(f);
                 }
                 if (matched.isEmpty()) {
-                    Extensions.showMessage(activity, R.string.refine_no_matches);
+                    feedback(R.string.refine_no_matches);
                     return;
                 }
                 applyRefinement(matched, null, filteredResults, refinedBase,
@@ -944,7 +954,7 @@ public class FileSearchController {
                 activity.handler.post(() -> {
                     if (control.isCancelled()) return;
                     if (matched.isEmpty()) {
-                        Extensions.showMessage(activity, R.string.refine_no_matches);
+                        feedback(R.string.refine_no_matches);
                         return;
                     }
                     applyRefinement(new ArrayList<>(matched.keySet()), matched,
@@ -1015,7 +1025,7 @@ public class FileSearchController {
             try {
                 Pattern.compile(query, mCase ? 0 : Pattern.CASE_INSENSITIVE);
             } catch (Exception e) {
-                Extensions.showMessage(activity, R.string.invalid_regex);
+                feedback(R.string.invalid_regex);
                 return;
             }
         }
@@ -1140,7 +1150,7 @@ public class FileSearchController {
                 }
 
                 if (results.isEmpty()) {
-                    Extensions.showMessage(activity, R.string.no_files_found);
+                    feedback(R.string.no_files_found);
                 } else {
                     lastZipResults = results;
                     lastZipFile = zipFile;
@@ -1387,7 +1397,7 @@ public class FileSearchController {
             targetFile = isPane1 ? activity.pane1Folder : activity.pane2Folder;
         }
         if (targetFile == null) {
-            Extensions.showMessage(activity, R.string.find_needs_folder);
+            feedback(R.string.find_needs_folder);
             return;
         }
         File startDir = targetFile;
@@ -1425,7 +1435,7 @@ public class FileSearchController {
                 .setPositiveButton(android.R.string.search_go, (d, w) -> {
                     String q = queryInput.getText() == null ? "" : queryInput.getText().toString();
                     if (q.isEmpty()) {
-                        Extensions.showMessage(activity, R.string.search_query_needed);
+                        feedback(R.string.search_query_needed);
                         return;
                     }
                     runFindInFiles(startDir, q, cbSubfolders.isChecked(), cbCase.isChecked(), cbRegex.isChecked());
@@ -1440,7 +1450,7 @@ public class FileSearchController {
             try {
                 Pattern.compile(query, matchCase ? 0 : Pattern.CASE_INSENSITIVE);
             } catch (Exception e) {
-                Extensions.showMessage(activity, R.string.invalid_regex);
+                feedback(R.string.invalid_regex);
                 return;
             }
         }
@@ -1456,7 +1466,7 @@ public class FileSearchController {
             pm.dismiss();
             activity.handler.post(() -> {
                 if (hits.isEmpty()) {
-                    Extensions.showMessage(activity, R.string.no_files_found);
+                    feedback(R.string.no_files_found);
                     return;
                 }
                 showContentHitsDialog(hits, query, regex, matchCase);
@@ -1573,7 +1583,7 @@ public class FileSearchController {
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                     String q = queryInput.getText() == null ? "" : queryInput.getText().toString().trim();
                     if (q.isEmpty()) {
-                        Extensions.showMessage(activity, R.string.search_query_needed);
+                        feedback(R.string.search_query_needed);
                         return;
                     }
                     XmlSearchOptions options = new XmlSearchOptions(
@@ -1598,7 +1608,7 @@ public class FileSearchController {
             try {
                 Pattern.compile(query, options.matchCase ? 0 : Pattern.CASE_INSENSITIVE);
             } catch (Exception e) {
-                Extensions.showMessage(activity, R.string.invalid_regex);
+                feedback(R.string.invalid_regex);
                 return;
             }
         }
@@ -1649,11 +1659,11 @@ public class FileSearchController {
             }
             activity.handler.post(() -> {
                 if (control.isCancelled()) {
-                    Extensions.showMessage(activity, R.string.xml_search_cancelled);
+                    feedback(R.string.xml_search_cancelled);
                     return;
                 }
                 if (hits.isEmpty()) {
-                    Extensions.showMessage(activity, R.string.no_files_found);
+                    feedback(R.string.no_files_found);
                     return;
                 }
                 lastXmlHits = hits;
