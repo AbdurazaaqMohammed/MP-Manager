@@ -7,7 +7,7 @@ import com.zerostudio.idea.widget.editor.symbolinput.v2.manager.SymbolDrawerMana
 import com.zerostudio.idea.widget.editor.symbolinput.v2.settings.SymbolDrawerSettingsScreen
 import io.github.abdurazaaqmohammed.MPManager.R
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity
-import io.github.codehasan.colorpicker.extensions.Extensions
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback
 
 /** A normal app Activity owns the V2 management surfaces and document pickers. */
 class SymbolDrawerActivity : BaseActivity() {
@@ -68,9 +68,15 @@ class SymbolDrawerActivity : BaseActivity() {
                     managerScreen?.promptImportGroupNameAndAdd(json)
                 }
             }.onFailure { err ->
-                Extensions.showMessage(this, "Import failed: ${err.message}")
+                feedback("Import failed: ${err.message}")
             }
         }
+    }
+
+    // This programmatic layout has no bottom bar, so feedback is unanchored.
+    private fun feedback(message: CharSequence) {
+        if (isFinishing || isDestroyed) return
+        MpFeedback.show(this, message, null)
     }
 
     companion object {
