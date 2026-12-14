@@ -1405,6 +1405,7 @@ Layout Inspector
     <string name="failed_to_renamex">重命名 %1$s 失败</string>
     <string name="checksums_for_multiple_zip_entries_not_supported">不支持多个 zip 条目的校验和</string>
     <string name="no_images_selected">未选择图像</string>
+    <string name="batch_cannot_read_images">无法读取图像</string>
     <string name="no_jpeg_files_selected">未选择 JPEG 文件</string>
     <string name="command_helper_not_supported_for_zip_entries">命令助手不支持 zip 条目</string>
     <string name="bad_regex">无效正则表达式</string>

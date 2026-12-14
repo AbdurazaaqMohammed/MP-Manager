@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.media;
 
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 
@@ -59,6 +60,15 @@ public class BatchImageTools {
         this.finish = finish;
     }
 
+    private void feedback(CharSequence message) {
+        if (context == null || context.isFinishing() || context.isDestroyed()) return;
+        MpFeedback.show(context, message, context.findViewById(R.id.bottomBar));
+    }
+
+    private void feedback(@androidx.annotation.StringRes int resId) {
+        feedback(context.getString(resId));
+    }
+
     public static boolean isJpegPath(String name) {
         String lower = name.toLowerCase(Locale.ENGLISH);
         return lower.endsWith(".jpg") || lower.endsWith(".jpeg");
@@ -71,7 +81,7 @@ public class BatchImageTools {
     public void batchCrop() {
         List<File> images = selection.selectedImages();
         if (images.isEmpty()) {
-            Extensions.showMessage(context, R.string.no_images_selected);
+            feedback( R.string.no_images_selected);
             return;
         }
         showBatchCropDialog(images);
@@ -80,7 +90,7 @@ public class BatchImageTools {
     public void batchExif() {
         List<File> images = selection.selectedJpegs();
         if (images.isEmpty()) {
-            Extensions.showMessage(context, R.string.no_jpeg_files_selected);
+            feedback( R.string.no_jpeg_files_selected);
             return;
         }
         showBatchExifDialog(images);
@@ -89,7 +99,7 @@ public class BatchImageTools {
     public void batchStrip() {
         List<File> images = selection.selectedJpegs();
         if (images.isEmpty()) {
-            Extensions.showMessage(context, R.string.no_jpeg_files_selected);
+            feedback( R.string.no_jpeg_files_selected);
             return;
         }
         confirmBatchStrip(images);
@@ -124,7 +134,7 @@ public class BatchImageTools {
             if (dims[1] > 0) minH = Math.min(minH, dims[1]);
         }
         if (minW == Integer.MAX_VALUE) {
-            Extensions.showMessage(context, "Cannot read images");
+            feedback(R.string.batch_cannot_read_images);
             return;
         }
         LinearLayout root = new LinearLayout(context);
@@ -155,7 +165,7 @@ public class BatchImageTools {
                         reqH = Integer.parseInt(hInput.getText().toString().trim());
                         if (reqW <= 0 || reqH <= 0) throw new NumberFormatException();
                     } catch (NumberFormatException e) {
-                        Extensions.showMessage(context, R.string.enter_width_and_height);
+                        feedback( R.string.enter_width_and_height);
                         return;
                     }
                     ArrayList<File> targets = new ArrayList<>(images);
@@ -179,7 +189,7 @@ public class BatchImageTools {
                                             }
 
                                             public void onError(String message) {
-                                                Extensions.showMessage(context, message);
+                                                feedback( message);
                                             }
                                         })).create());
                     } else {

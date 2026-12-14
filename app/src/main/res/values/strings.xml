@@ -2104,6 +2104,7 @@ Strings are sent to the external service you configured.</string>
     <string name="failed_to_renamex">Failed to rename %1$s</string>
     <string name="checksums_for_multiple_zip_entries_not_supported">Checksums for multiple zip entries not supported</string>
     <string name="no_images_selected">No images selected</string>
+    <string name="batch_cannot_read_images">Cannot read images</string>
     <string name="no_jpeg_files_selected">No JPEG files selected</string>
     <string name="command_helper_not_supported_for_zip_entries">Command Helper not supported for zip entries</string>
     <string name="bad_regex">Bad regex</string>
