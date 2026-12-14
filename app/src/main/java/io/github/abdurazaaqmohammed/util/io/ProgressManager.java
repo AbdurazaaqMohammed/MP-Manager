@@ -170,6 +170,7 @@ public class ProgressManager {
     private volatile boolean keepAliveInBackground;
     private volatile boolean activityPaused;
     private volatile boolean dismissed;
+    private final AtomicBoolean activated = new AtomicBoolean();
     private final AtomicBoolean dismissRequested = new AtomicBoolean();
 
     // ---- owned by the ticker (main thread only) ----------------------------
@@ -333,7 +334,7 @@ public class ProgressManager {
         Runnable action = () -> {
             if (resumed.isFinishing() || resumed.isDestroyed()) return;
             for (ProgressManager pm : liveInstances) {
-                if (pm.dismissed) continue;
+                if (pm.dismissed || !pm.activated.get()) continue;
                 Activity host = pm.activity;
                 if (host == resumed) {
                     pm.activityPaused = false;
@@ -437,12 +438,20 @@ public class ProgressManager {
         this.activity = activity;
         this.handler = new Handler(Looper.getMainLooper());
         this.indeterminate = indeterminate;
-        liveInstances.add(this);
-        try {
-            activity.getApplication().registerActivityLifecycleCallbacks(destroyWatcher);
-        } catch (RuntimeException ignored) {
-        }
         initChannel();
+    }
+
+    /** Registers this operation as live only once UI/work actually starts. */
+    private void activate() {
+        if (dismissed || !activated.compareAndSet(false, true)) return;
+        liveInstances.add(this);
+        Activity host = activity;
+        if (host != null) {
+            try {
+                host.getApplication().registerActivityLifecycleCallbacks(destroyWatcher);
+            } catch (RuntimeException ignored) {
+            }
+        }
     }
 
     // =======================================================================
@@ -539,6 +548,8 @@ public class ProgressManager {
     // =======================================================================
 
     public ProgressManager show() {
+        if (dismissed) return this;
+        activate();
         markStarted();
         handler.post(() -> {
             if (dismissed || hidden) return;
@@ -774,7 +785,7 @@ public class ProgressManager {
             // checkpoint: release it so the operation can finish and unwind.
             if (control.isPaused()) notificationWorker.execute(control::resume);
             stopTicker();
-            if (host != null) {
+            if (activated.get() && host != null) {
                 try {
                     host.getApplication().unregisterActivityLifecycleCallbacks(destroyWatcher);
                 } catch (RuntimeException ignored) {
@@ -812,6 +823,8 @@ public class ProgressManager {
     }
 
     public void hide() {
+        if (dismissed) return;
+        activate();
         handler.post(() -> {
             if (dismissed) return;
             if (!nmAvailable()) {

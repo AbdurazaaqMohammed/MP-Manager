@@ -314,10 +314,6 @@ public class EntryDialogs {
     public void showDeleteDialog(int position, File file, ZipEntryInfo entry, boolean multi) {
         Object[] values = state.values();
         boolean isInZip = state.isInZip();
-        ProgressManager pm = new ProgressManager(context, false);
-        pm.showCount(true);
-        pm.setControllable(true);
-        pm.setOperation(R.string.op_deleting);
         MaterialAlertDialogBuilder deleteDialog = dialogUtil.getDialogBuilder();
         CharSequence filesToDisplay = getFilesToDisplay(multi, position);
         SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
@@ -375,6 +371,10 @@ public class EntryDialogs {
             SignWrapper[] wrapper = new SignWrapper[1];
             final boolean targetInsideBin = isTargetInsideBin;
             Runnable doDelete = () -> {
+                ProgressManager pm = new ProgressManager(context, false);
+                pm.showCount(true);
+                pm.setControllable(true);
+                pm.setOperation(R.string.op_deleting);
                 pm.show();
                 AppExecutors.io().execute(() -> {
                     try {
@@ -508,7 +508,7 @@ public class EntryDialogs {
                 }
             };
             checkAndRun.run();
-        }).setNegativeButton(android.R.string.cancel, (dialog1, which1) -> pm.dismiss());
+        }).setNegativeButton(android.R.string.cancel, null);
         AlertDialog shownDelete = deleteDialog.create();
         dialogUtil.styleAlertDialog(shownDelete);
         appendDeleteSize(shownDelete, customMsgView, isInZip, multi, file, values);
@@ -1067,9 +1067,6 @@ public class EntryDialogs {
         compressLevelInput.setOnItemClickListener((parent2, view1, position2, id1) -> settings.edit().putString("compressLevel", compressionLevels.get(position2)).apply());
         compressDialog.setView(compressView);
         compressDialog.setNegativeButton(context.rss.getString(android.R.string.cancel), null);
-        ProgressManager pm = new ProgressManager(context, false);
-        pm.showCount(true);
-        pm.setOperation(R.string.op_compressing);
         compressDialog.setPositiveButton(context.rss.getString(R.string.compress), (dialog4, which) -> {
             String name = ((TextInputEditText) compressView.findViewById(R.id.filename_compress_edittext)).getText().toString().trim();
             if (name.isEmpty()) name = multi ? parentFileName : FilenameUtils.removeExtension(fileName);
@@ -1084,15 +1081,14 @@ public class EntryDialogs {
                 outputExistsDialog
                         .setTitle(context.rss.getString(R.string.output_exists_title))
                         .setMessage(context.rss.getString(R.string.output_exists_msg, existing.getName()))
-                        .setPositiveButton(context.rss.getString(R.string.create_new_file), (d, w) -> runCompress(FileUtils.getUnusedFile(existing), existingFormat, file, fileName, multi, compressView, pm))
-                        .setNeutralButton(context.rss.getString(R.string.add_to_existing), (d, w) -> runCompress(existing, existingFormat, file, fileName, multi, compressView, pm))
+                        .setPositiveButton(context.rss.getString(R.string.create_new_file), (d, w) -> runCompress(FileUtils.getUnusedFile(existing), existingFormat, file, fileName, multi, compressView))
+                        .setNeutralButton(context.rss.getString(R.string.add_to_existing), (d, w) -> runCompress(existing, existingFormat, file, fileName, multi, compressView))
                         .setNegativeButton(context.rss.getString(android.R.string.cancel), null);
                 DialogUtil.showHorizontal(outputExistsDialog);
                 return;
             }
-            runCompress(outputZip, format, file, fileName, multi, compressView, pm);
+            runCompress(outputZip, format, file, fileName, multi, compressView);
         });
-        pm.setText(context.rss.getString(R.string.compressing));
         context.handler.post(() -> DialogUtil.showHorizontal(compressDialog));
     }
 
@@ -1103,7 +1099,7 @@ public class EntryDialogs {
         return f.equals(".gz") || f.equals(".bz2") || f.equals(".xz") || f.equals(".zst");
     }
 
-    private void runCompress(File outputZip, String format, File file, String fileName, boolean multi, View compressView, ProgressManager pm) {
+    private void runCompress(File outputZip, String format, File file, String fileName, boolean multi, View compressView) {
         Object[] values = state.values();
         // Single-file methods cannot represent a multi-selection; stop here
         // with a clear message instead of dying deep inside the archiver.
@@ -1112,6 +1108,10 @@ public class EntryDialogs {
             return;
         }
         // Compression honours the pause and cancel buttons.
+        ProgressManager pm = new ProgressManager(context, false);
+        pm.showCount(true);
+        pm.setOperation(R.string.op_compressing);
+        pm.setText(context.rss.getString(R.string.compressing));
         pm.setControllable(true);
         pm.show();
         SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
