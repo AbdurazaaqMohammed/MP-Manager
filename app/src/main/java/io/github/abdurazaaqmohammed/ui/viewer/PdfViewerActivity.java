@@ -572,6 +572,15 @@ public class PdfViewerActivity extends BaseActivity {
         super.onBackPressed();
     }
 
+    private void feedback(CharSequence message) {
+        if (isFinishing() || isDestroyed()) return;
+        MpFeedback.show(this, message, findViewById(R.id.bottomBar));
+    }
+
+    private void feedback(@androidx.annotation.StringRes int resId) {
+        feedback(getString(resId));
+    }
+
     private void sharePdfFile() {
         if (pdfFile == null) return;
         try {
@@ -583,7 +592,7 @@ public class PdfViewerActivity extends BaseActivity {
             intent.setClipData(ClipData.newRawUri(uri.toString(), uri));
             startActivity(Intent.createChooser(intent, getString(R.string.share)));
         } catch (Exception e) {
-            io.github.codehasan.colorpicker.extensions.Extensions.showMessage(this, R.string.cannot_open_item);
+            feedback(R.string.cannot_open_item);
         }
     }
 
@@ -597,7 +606,7 @@ public class PdfViewerActivity extends BaseActivity {
             intent.setClipData(ClipData.newRawUri(uri.toString(), uri));
             startActivity(Intent.createChooser(intent, getString(R.string.open_with)));
         } catch (Exception e) {
-            io.github.codehasan.colorpicker.extensions.Extensions.showMessage(this, R.string.cannot_open_item);
+            feedback(R.string.cannot_open_item);
         }
     }
 
