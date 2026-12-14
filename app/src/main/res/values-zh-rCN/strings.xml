@@ -350,6 +350,7 @@
     <string name="setedit_added_to_favorites">已添加到收藏 ❤️</string>
     <string name="setedit_removed_from_favorites">已从收藏中移除</string>
     <string name="setedit_system_props_cannot_delete">无法删除系统属性</string>
+    <string name="editor_selection_too_large">选区过大，无法发送到插件</string>
     <string name="delete_failed">删除失败：%1$s</string>
     <string name="uploading">正在上传 %1$s</string>
     <string name="renaming">正在重命名…</string>

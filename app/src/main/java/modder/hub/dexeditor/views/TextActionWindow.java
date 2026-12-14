@@ -79,7 +79,7 @@ import io.github.abdurazaaqmohammed.plugins.ipc.ExternalActions;
 import io.github.abdurazaaqmohammed.plugins.ipc.PluginContracts;
 import io.github.abdurazaaqmohammed.plugins.ipc.PluginThemeRequests;
 import io.github.abdurazaaqmohammed.plugins.ipc.PluginTrust;
-import io.github.codehasan.colorpicker.extensions.Extensions;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import modder.hub.dexeditor.activity.*;
 
 /*
@@ -660,6 +660,11 @@ public class TextActionWindow extends EditorTextActionWindow implements View.OnL
 		this.externalRunner = runner;
 	}
 
+	private static void feedback(Activity activity, @androidx.annotation.StringRes int resId) {
+		if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+		MpFeedback.show(activity, activity.getString(resId), null);
+	}
+
 	private boolean runPluginAction(String buttonId) {
 		EditorAction ext = null;
 		try {
@@ -698,8 +703,7 @@ public class TextActionWindow extends EditorTextActionWindow implements View.OnL
 			if (selected != null && selected.getBytes(StandardCharsets.UTF_8).length
 					> PluginContracts.MAX_FULL_TEXT_BYTES) {
 				try {
-					Extensions.showMessage(activity,
-							"Selection too large to send to the plugin");
+					feedback(activity, R.string.editor_selection_too_large);
 				} catch (Exception ignored) {
 				}
 				return true;
