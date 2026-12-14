@@ -14,10 +14,9 @@ import android.view.ViewGroup;
 import android.webkit.WebView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
-import android.widget.Toast;
-
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -44,6 +43,7 @@ import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject;
 import io.github.abdurazaaqmohammed.feature.webpreview.tools.JavaScriptConsole;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
@@ -245,9 +245,21 @@ public class JavaScriptConsoleActivity extends BaseActivity {
                     engine.loadEntry(project.safeEntryPath());
                 });
             } catch (Exception e) {
-                runOnUiThread(() -> Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show());
+                runOnUiThread(() -> feedback(e.getMessage()));
             }
         }).start();
+    }
+
+    // This layout has no bottom bar, so feedback is unanchored. A null
+    // message (exception without one) shows nothing, matching the former
+    // blank-Toast outcome without a null-text Snackbar.
+    private void feedback(@Nullable CharSequence message) {
+        if (message == null || isFinishing() || isDestroyed()) return;
+        MpFeedback.show(this, message, null);
+    }
+
+    private void feedback(@StringRes int messageRes) {
+        feedback(getString(messageRes));
     }
 
     private void refreshLogs() {
@@ -280,7 +292,7 @@ public class JavaScriptConsoleActivity extends BaseActivity {
                     ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
                     if (cm != null) {
                         cm.setPrimaryClip(ClipData.newPlainText("console_log", text));
-                        Toast.makeText(this, R.string.wp_jc_copied, Toast.LENGTH_SHORT).show();
+                        feedback(R.string.wp_jc_copied);
                     }
                 })
                 .setNegativeButton(android.R.string.ok, null));
