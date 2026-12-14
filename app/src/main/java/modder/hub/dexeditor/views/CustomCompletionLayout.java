@@ -52,6 +52,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 import io.github.rosemoe.sora.widget.component.EditorAutoCompletion;
@@ -68,7 +69,29 @@ public class CustomCompletionLayout implements CompletionLayout {
 	private EditorAutoCompletion editorAutoCompletion;
 	
 	private boolean enabledAnimation = false;
-	
+
+	// The inflate context is the hosting editor activity; route through
+	// MpFeedback anchored at its bottom bar when present, keeping the
+	// Toast fallback for non-activity contexts.
+	private static void feedback(Context context, CharSequence message) {
+		android.app.Activity activity = asActivity(context);
+		if (activity != null && !activity.isFinishing() && !activity.isDestroyed()) {
+			MpFeedback.show(activity, message, activity.findViewById(
+					io.github.abdurazaaqmohammed.MPManager.R.id.bottomBar));
+		} else {
+			Toast.makeText(context, message, Toast.LENGTH_SHORT).show();
+		}
+	}
+
+	private static android.app.Activity asActivity(Context context) {
+		Context current = context;
+		while (current instanceof android.content.ContextWrapper wrapper) {
+			if (current instanceof android.app.Activity activity) return activity;
+			current = wrapper.getBaseContext();
+		}
+		return current instanceof android.app.Activity activity ? activity : null;
+	}
+
 	@Override
 	public void setEditorCompletion(@NonNull EditorAutoCompletion completion) {
 		editorAutoCompletion = completion;
@@ -136,7 +159,7 @@ public class CustomCompletionLayout implements CompletionLayout {
                 editorAutoCompletion.select(position);
             } catch (Exception e) {
                 e.printStackTrace(System.err);
-                Toast.makeText(context, e.toString(), Toast.LENGTH_SHORT).show();
+                feedback(context, e.toString());
             }
         });
 		
