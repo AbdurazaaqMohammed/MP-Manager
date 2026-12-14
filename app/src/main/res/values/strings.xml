@@ -665,6 +665,9 @@
     <string name="replacement_errors">Replacement Errors</string>
     <string name="fix_first">Fix First</string>
     <string name="search_exceed">The number of search results exceeds the limit, the search has been stopped</string>
+    <string name="dex_search_value_format_error">Value format error</string>
+    <string name="dex_search_pattern_slow">This pattern may take a very long time on large files</string>
+    <string name="dex_search_find_empty">Find text cannot be empty</string>
     
     <!-- ApkToolsHandler strings -->
     <string name="select_activity">Select Activity</string>

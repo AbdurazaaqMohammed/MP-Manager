@@ -62,8 +62,8 @@ import modder.hub.dexeditor.fragment.SearchFragment;
  * multiline field), tree-options popup via PopupMenus. The replace-error
  * and large-search warning dialogs share the construction but need a
  * failing replace / oversized search trigger; in-dialog validation
- * feedback keeps the activity-anchored Extensions route (MpFeedback has
- * no dialog-window anchor).
+ * feedback routes through SearchFragment's MpFeedback helpers on the
+ * activity-anchored route (see SearchFragmentFeedbackInstrumentedTest).
  */
 @SdkSuppress(minSdkVersion = 29)
 public class SearchFragmentDialogInstrumentedTest {

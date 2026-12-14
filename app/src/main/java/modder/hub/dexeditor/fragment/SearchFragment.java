@@ -112,7 +112,6 @@ import io.github.abdurazaaqmohammed.util.io.CopyUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryDropdown;
 import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
-import io.github.codehasan.colorpicker.extensions.Extensions;
 import modder.hub.dexeditor.activity.DexEditorActivity;
 import modder.hub.dexeditor.adapter.TreeAdapter;
 import modder.hub.dexeditor.model.TreeNode;
@@ -151,6 +150,18 @@ public class SearchFragment extends Fragment {
 
     private String lastSearchQuery = "", lastSearchPath = "/", lastReplaceWith = "", lastSearchType = "Smali";
     private boolean lastSearchSubfolders = true, lastMatchCase = false, lastIsRegex = false, lastExactlyMatch = false, lastIsHex = false, lastUseExcludeList = false;
+
+    private void feedback(CharSequence message) {
+        Activity activity = getActivity();
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, message, null);
+    }
+
+    private void feedback(@androidx.annotation.StringRes int resId) {
+        Activity activity = getActivity();
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        feedback(activity.getString(resId));
+    }
 
     @Nullable
     @Override
@@ -591,8 +602,7 @@ public class SearchFragment extends Fragment {
                     if (isHex) { if (q.startsWith("0x")) q = q.substring(2); Long.parseLong(q, 16); }
                     else { if (q.startsWith("0x")) throw new NumberFormatException(); Long.parseLong(q); }
                 } catch (Exception e) {
-                    Activity _context = requireActivity();
-                    Extensions.showMessage(_context, "Value format error");
+                    feedback(R.string.dex_search_value_format_error);
                     return; }
             }
             lastMatchCase = cbMatchCase.isChecked(); lastIsRegex = cbRegex.isChecked(); lastIsHex = isHex;
@@ -605,10 +615,10 @@ public class SearchFragment extends Fragment {
             if (lastIsRegex && !type.equals("Integer")) {
                 String regexError = RegexGuard.validate(query, lastMatchCase);
                 if (regexError != null) {
-                    Extensions.showMessage(requireActivity(), regexError);
+                    feedback(regexError);
                     return; }
                 if (RegexGuard.mayBacktrackCatastrophically(query))
-                    Extensions.showMessage(requireActivity(), "This pattern may take a very long time on large files"); }
+                    feedback(R.string.dex_search_pattern_slow); }
             lastSearchQuery = query; lastSearchType = type;
             prefs.edit().putBoolean("is_regex", lastIsRegex)
                     .putBoolean("match_case", lastMatchCase)
@@ -700,17 +710,17 @@ public class SearchFragment extends Fragment {
         replaceDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String find = etFind.getText().toString(), replace = etReplaceWith.getText().toString(), type = replaceTypes[selectedPos[0]];
             if (find.isEmpty()) {
-                Extensions.showMessage(requireActivity(), "Find text cannot be empty");
+                feedback(R.string.dex_search_find_empty);
                 return;
             }
             boolean regexMode = cbRegex.isChecked(), matchCaseMode = cbMatchCase.isChecked();
             if (regexMode) {
                 String regexError = RegexGuard.validate(find, matchCaseMode);
                 if (regexError != null) {
-                    Extensions.showMessage(requireActivity(), regexError);
+                    feedback(regexError);
                     return; }
                 if (RegexGuard.mayBacktrackCatastrophically(find))
-                    Extensions.showMessage(requireActivity(), "This pattern may take a very long time on large files");
+                    feedback(R.string.dex_search_pattern_slow);
             }
             lastSearchQuery = find; lastReplaceWith = replace; lastMatchCase = matchCaseMode; lastIsRegex = regexMode; lastExactlyMatch = cbExactlyMatch.isChecked();
             replacePrefs.edit()

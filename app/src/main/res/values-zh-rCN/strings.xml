@@ -469,6 +469,9 @@
     <string name="replacement_errors">替换错误</string>
     <string name="fix_first">先修复</string>
     <string name="search_exceed">搜索结果数量超过限制，搜索已停止</string>
+    <string name="dex_search_value_format_error">值格式错误</string>
+    <string name="dex_search_pattern_slow">此模式在大文件上可能需要很长时间</string>
+    <string name="dex_search_find_empty">查找文本不能为空</string>
     
     <!-- ApkToolsHandler strings -->
     <string name="select_activity">选择 Activity</string>
