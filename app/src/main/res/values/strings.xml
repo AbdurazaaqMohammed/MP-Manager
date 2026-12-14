@@ -1221,7 +1221,14 @@ Layout Inspector
     <string name="logcat_shortcut_unsupported">Launcher does not allow shortcuts</string>
     <string name="logcat_tab_logs">Logs</string>
     <string name="logcat_tab_crashes">Crashes</string>
+    <string name="logcat_tab_crashes_count">Crashes (%1$d)</string>
     <string name="logcat_crashes_empty">No crashes detected</string>
+    <string name="logcat_crashes_clear_confirm">Clear all detected crashes?</string>
+    <string name="logcat_crash_types">Crash types</string>
+    <string name="logcat_collect_java">Collect Java crashes</string>
+    <string name="logcat_collect_jni">Collect JNI crashes</string>
+    <string name="logcat_collect_anr">Collect ANR crashes</string>
+    <string name="logcat_recording_saved">Recording saved to %s</string>
     <string name="logcat_crash_detail">Crash details</string>
     <string name="logcat_crash_copy">Copy crash</string>
     <string name="logcat_crash_save">Save crash</string>
