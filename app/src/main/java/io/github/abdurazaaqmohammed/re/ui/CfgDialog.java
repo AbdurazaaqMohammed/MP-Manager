@@ -24,6 +24,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.re.cfg.CfgGraph;
@@ -174,8 +175,30 @@ public final class CfgDialog {
         ClipboardManager cm = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
         if (cm != null) {
             cm.setPrimaryClip(ClipData.newPlainText("MP Manager", text));
-            Toast.makeText(context, R.string.copied, Toast.LENGTH_SHORT).show();
+            feedback(context, R.string.copied);
         }
+    }
+
+    // Copy callers pass the hosting activity; route through MpFeedback
+    // anchored at its bottom bar when present, keeping the Toast
+    // fallback for non-activity contexts.
+    private static void feedback(Context context, @androidx.annotation.StringRes int messageRes) {
+        Activity activity = asActivity(context);
+        if (activity != null && !activity.isFinishing() && !activity.isDestroyed()) {
+            MpFeedback.show(activity, activity.getString(messageRes),
+                    activity.findViewById(R.id.bottomBar));
+        } else {
+            Toast.makeText(context, messageRes, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private static Activity asActivity(Context context) {
+        Context current = context;
+        while (current instanceof android.content.ContextWrapper wrapper) {
+            if (current instanceof Activity activity) return activity;
+            current = wrapper.getBaseContext();
+        }
+        return current instanceof Activity activity ? activity : null;
     }
 
     // Match AlertDialogLayout's minimum-height lookup through a one-child panel.
