@@ -46,7 +46,7 @@ import android.widget.TextView;
 
 import io.github.abdurazaaqmohammed.privilege.internal.ShizukuFile;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
-import io.github.codehasan.colorpicker.extensions.Extensions;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputLayout;
@@ -101,6 +101,15 @@ public class FilePropertiesDialog {
         this.context = context;
         this.dialogUtil = dialogUtil;
         this.checksumDialogs = checksumDialogs;
+    }
+
+    private void feedback(CharSequence message) {
+        if (context == null || context.isFinishing() || context.isDestroyed()) return;
+        MpFeedback.show(context, message, context.findViewById(R.id.bottomBar));
+    }
+
+    private void feedback(@androidx.annotation.StringRes int resId) {
+        feedback(context.getString(resId));
     }
 
     public void show(boolean multi, Object[] values, Set<Integer> selectedPositions,
@@ -378,7 +387,7 @@ public class FilePropertiesDialog {
                 if (canEditPerms[0]) {
                     showPermissionsDialog(file, permViewHolder[0]);
                 } else {
-                    Extensions.showMessage(context, R.string.storage_root_needed);
+                    feedback(R.string.storage_root_needed);
                 }
             };
 
@@ -392,7 +401,7 @@ public class FilePropertiesDialog {
                 if (canEditPerms[0]) {
                     showOwnerDialog(file, ownerViewHolder[0]);
                 } else {
-                    Extensions.showMessage(context, R.string.storage_root_needed);
+                    feedback(R.string.storage_root_needed);
                 }
             };
             TextView ownerView = addPropertyRow(propRows, context.getString(R.string.owner), "…",
@@ -573,7 +582,7 @@ public class FilePropertiesDialog {
                                                 PrivilegeManager.Root.invalidateListCache(context);
                                                 context.handler.post(() -> {
                                                     if (ownerView != null) ownerView.setText(selectedOwner);
-                                                    Extensions.showMessage(context, R.string.owner_updated);
+                                                    feedback(R.string.owner_updated);
                                                 });
                                             } catch (Exception e) {
                                                 context.handler.post(() -> new ErrorUtil(context).showError(e));
@@ -622,7 +631,7 @@ public class FilePropertiesDialog {
                                     final String newDisplay = updatedSymbolic + " (" + permsStr + ")";
                                     context.handler.post(() -> {
                                         if (permView != null) permView.setText(newDisplay);
-                                        Extensions.showMessage(context, R.string.permissions_updated);
+                                        feedback(R.string.permissions_updated);
                                     });
                                 } catch (Exception e) {
                                     context.handler.post(() -> new ErrorUtil(context).showError(e));
@@ -716,7 +725,7 @@ public class FilePropertiesDialog {
                     if (parsed > 0) {
                         applyMtime(files, modifiedView, parsed);
                     } else {
-                        Extensions.showMessage(context, context.getString(R.string.mtime_failed));
+                        feedback(context.getString(R.string.mtime_failed));
                     }
                 })
                 .create();
@@ -794,9 +803,9 @@ public class FilePropertiesDialog {
                     String msg = finalFailed > 0
                             ? context.getString(R.string.mtime_updated) + " (" + finalSuccess + "/" + (finalSuccess + finalFailed) + ")"
                             : context.getString(R.string.mtime_updated);
-                    Extensions.showMessage(context, msg);
+                    feedback(msg);
                 } else {
-                    Extensions.showMessage(context, context.getString(R.string.mtime_failed));
+                    feedback(context.getString(R.string.mtime_failed));
                 }
             });
         });
@@ -871,7 +880,7 @@ public class FilePropertiesDialog {
                     if (parsed > 0) {
                         applyExifDateTaken(files, dateTakenView, parsed);
                     } else {
-                        Extensions.showMessage(context, context.getString(R.string.mtime_failed));
+                        feedback(context.getString(R.string.mtime_failed));
                     }
                 })
                 .create();
@@ -937,9 +946,9 @@ public class FilePropertiesDialog {
                     String msg = finalFailed > 0
                             ? context.getString(R.string.mtime_updated) + " (" + finalCount + "/" + (finalCount + finalFailed) + ")"
                             : context.getString(R.string.mtime_updated);
-                    Extensions.showMessage(context, msg);
+                    feedback(msg);
                 } else {
-                    Extensions.showMessage(context, context.getString(R.string.mtime_failed));
+                    feedback(context.getString(R.string.mtime_failed));
                 }
             });
         });
@@ -1143,7 +1152,7 @@ public class FilePropertiesDialog {
                     if (s.isEmpty() || s.equals(fileName)) return;
                     File ogFolder = file.getParentFile();
                     if (ogFolder == null) {
-                        Extensions.showMessage(context, context.rss.getString(R.string.failed_to_renamex, fileName));
+                        feedback(context.rss.getString(R.string.failed_to_renamex, fileName));
                         return;
                     }
                     File dest = new File(ogFolder, s);
@@ -1174,7 +1183,7 @@ public class FilePropertiesDialog {
                         context.flashPaneItem(pane1, s);
                         finish.run();
                     } else {
-                        Extensions.showMessage(context, context.rss.getString(R.string.failed_to_renamex, fileName));
+                        feedback(context.rss.getString(R.string.failed_to_renamex, fileName));
                     }
                 })
                 .create();
@@ -1264,9 +1273,9 @@ public class FilePropertiesDialog {
                                 if (symTargetView != null) symTargetView.setText(newTarget);
                                 boolean pane1 = context.lastPaneSelected == 1;
                                 context.refreshPaneAfterChange(pane1, file.getName());
-                                Extensions.showMessage(context, "Symlink updated");
+                                feedback(context.getString(R.string.symlink_updated));
                             } else {
-                                Extensions.showMessage(context, "Failed to update symlink");
+                                feedback(context.getString(R.string.symlink_update_failed));
                             }
                         });
                     });
@@ -1334,7 +1343,7 @@ public class FilePropertiesDialog {
         if (targetFolder == null) return;
         File defaultDir = resolveSymlinkDestDir(context, targetFolder, fromPane1);
         if (defaultDir == null) {
-            Extensions.showMessage(context, R.string.symlink_create_failed);
+            feedback(R.string.symlink_create_failed);
             return;
         }
         boolean useOther = !sameDirectory(defaultDir, targetFolder.getParentFile());
@@ -1390,7 +1399,7 @@ public class FilePropertiesDialog {
                             || (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                             && Files.isSymbolicLink(linkFile.toPath()));
                     if (exists) {
-                        context.handler.post(() -> Extensions.showMessage(context, R.string.symlink_exists));
+                        context.handler.post(() -> feedback(R.string.symlink_exists));
                         return;
                     }
                     boolean created = writeSymbolicLink(context, linkFile, rawTarget, false);
@@ -1404,9 +1413,9 @@ public class FilePropertiesDialog {
                             if (sameDirectory(destParent, context.pane2Folder)) {
                                 context.refreshPaneAfterChange(false, linkFile.getName());
                             }
-                            Extensions.showMessage(context, R.string.symlink_created);
+                            feedback(R.string.symlink_created);
                         } else {
-                            Extensions.showMessage(context, R.string.symlink_create_failed);
+                            feedback(R.string.symlink_create_failed);
                         }
                     });
                 });
@@ -1483,9 +1492,9 @@ public class FilePropertiesDialog {
                 context.highlightAndFocusItem(isPane1, itemName);
                 context.handler.postDelayed(() -> context.highlightAndFocusItem(isPane1, itemName), 350);
             }
-            Extensions.showMessage(context, context.rss.getString(R.string.loaded_X, fullPath));
+            feedback(context.rss.getString(R.string.loaded_X, fullPath));
         } else {
-            Extensions.showMessage(context, context.rss.getString(R.string.cannot_open_item));
+            feedback(context.rss.getString(R.string.cannot_open_item));
         }
     }
 

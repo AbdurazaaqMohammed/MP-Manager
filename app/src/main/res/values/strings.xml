@@ -3487,6 +3487,8 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="symlink_path_hint">Symlink path</string>
     <string name="symlink_target_hint">Target path</string>
     <string name="symlink_created">Symlink created</string>
+    <string name="symlink_updated">Symlink updated</string>
+    <string name="symlink_update_failed">Failed to update symlink</string>
     <string name="symlink_create_failed">Failed to create symlink</string>
     <string name="symlink_exists">Destination already exists</string>
     <string name="copy_config">Copy config</string>

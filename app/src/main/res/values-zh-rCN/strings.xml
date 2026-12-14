@@ -3342,6 +3342,8 @@ Layout Inspector
     <string name="symlink_path_hint">符号链接路径</string>
     <string name="symlink_target_hint">目标路径</string>
     <string name="symlink_created">符号链接已创建</string>
+    <string name="symlink_updated">符号链接已更新</string>
+    <string name="symlink_update_failed">更新符号链接失败</string>
     <string name="symlink_create_failed">创建符号链接失败</string>
     <string name="symlink_exists">目标已存在</string>
     <string name="copy_config">复制配置</string>
