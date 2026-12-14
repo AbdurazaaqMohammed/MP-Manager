@@ -6,6 +6,7 @@ import io.github.abdurazaaqmohammed.feature.apk.ApkIconHelper;
 import io.github.abdurazaaqmohammed.feature.files.BatchRenameNaturalSorter;
 import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
@@ -71,6 +72,16 @@ import java.util.regex.Pattern;
 
 public class RenameUtil {
 
+    private static void feedback(android.app.Activity activity, CharSequence message) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    }
+
+    private static void feedback(android.app.Activity activity,
+                                 @androidx.annotation.StringRes int resId) {
+        feedback(activity, activity.getString(resId));
+    }
+
     private static class RenamePlan {
         final Object item;
         final String originalName;
@@ -97,7 +108,7 @@ public class RenameUtil {
             } else if (i != 0) items.add(values[i]); // position 0 is ".."
         }
         if (items.isEmpty()) {
-            Extensions.showMessage(context, "No files selected");
+            feedback(context, R.string.rename_no_files_selected);
             return;
         }
 
@@ -225,7 +236,7 @@ public class RenameUtil {
     private static void showRenamePreview(MainActivity context, List<Object> items, String pattern, String find, String replace, boolean regex, boolean caseSensitive, boolean pane1, String currentZipPath, boolean sign) {
         String validationError = validateFind(find, regex);
         if (validationError != null) {
-            Extensions.showMessage(context, validationError);
+            feedback(context, validationError);
             return;
         }
         List<RenamePlan> plans = buildRenamePlan(items, pattern, find, replace, regex, caseSensitive);
@@ -256,14 +267,14 @@ public class RenameUtil {
         resolveConflicts(plans);
         for (RenamePlan p : plans) {
             if (p.error != null) {
-                Extensions.showMessage(context, R.string.invalid_names);
+                feedback(context, R.string.invalid_names);
                 return;
             }
         }
         boolean any = false;
         for (RenamePlan p : plans) if (!p.noop) any = true;
         if (!any) {
-            Extensions.showMessage(context, R.string.no_files_need_renaming);
+            feedback(context, R.string.no_files_need_renaming);
             return;
         }
         if (plans.get(0).item instanceof ZipEntryInfo) executeRenameZip(context, plans, currentZipPath, pane1, sign);
@@ -321,7 +332,7 @@ public class RenameUtil {
     private static void executeRenameFiles(MainActivity context, List<RenamePlan> plans, boolean pane1) {
         File parent = ((File) plans.get(0).item).getParentFile();
         if (parent == null) {
-            Extensions.showMessage(context, "Failed to rename");
+            feedback(context, R.string.rename_failed_generic);
             return;
         }
         ProgressManager pm = new ProgressManager(context, true).show();
@@ -389,13 +400,13 @@ public class RenameUtil {
     public static void renameZipEntry(MainActivity context, ZipEntryInfo entry, String newName,
                                       String currentZipPath, boolean pane1, Runnable onDone) {
         if (entry == null || entry.getZipFile() == null || entry.getFullPath() == null) {
-            Extensions.showMessage(context, R.string.invalid_names);
+            feedback(context, R.string.invalid_names);
             return;
         }
         RenamePlan plan = new RenamePlan(entry, entry.getName(), newName);
         resolveConflicts(Collections.singletonList(plan));
         if (plan.error != null) {
-            Extensions.showMessage(context, R.string.invalid_names);
+            feedback(context, R.string.invalid_names);
             return;
         }
         executeRenameZip(context, Collections.singletonList(plan), currentZipPath, pane1, onDone);
@@ -488,7 +499,7 @@ public class RenameUtil {
                         context.refreshPanesViewingArchive(zipFile);
                         context.highlightAndFocusItems(pane1, newNames);
                         if (pending > 0) {
-                            Extensions.showMessage(context,
+                            feedback(context,
                                     context.getString(R.string.archive_staged_notice, pending));
                         }
                         if (onDone != null) onDone.run();

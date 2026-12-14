@@ -506,6 +506,8 @@
     <string name="rename_preview">Rename preview</string>
     <string name="invalid_names">Some names are invalid, please fix them</string>
     <string name="no_files_need_renaming">No files need renaming</string>
+    <string name="rename_no_files_selected">No files selected</string>
+    <string name="rename_failed_generic">Failed to rename</string>
     <string name="x_unchanged">%1$s (unchanged)</string>
     <string name="newName">→ %1$s</string>
     <string name="set_uid">Set UID</string>

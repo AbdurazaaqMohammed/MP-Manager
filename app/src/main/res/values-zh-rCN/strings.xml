@@ -352,6 +352,8 @@
     <string name="rename_preview">重命名预览</string>
     <string name="invalid_names">部分名称无效，请修正</string>
     <string name="no_files_need_renaming">没有需要重命名的文件</string>
+    <string name="rename_no_files_selected">未选择文件</string>
+    <string name="rename_failed_generic">重命名失败</string>
     <string name="x_unchanged">%1$s（未更改）</string>
     <string name="newName">→ %1$s</string>
     <string name="set_uid">设置 UID</string>
