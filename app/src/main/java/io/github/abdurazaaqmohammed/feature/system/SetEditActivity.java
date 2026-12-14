@@ -1,7 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.system;
 
 
-import io.github.codehasan.colorpicker.extensions.Extensions;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -63,6 +62,7 @@ import java.util.regex.Pattern;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
@@ -224,10 +224,8 @@ public class SetEditActivity extends BaseActivity {
         } else {
             adapter.notifyDataSetChanged();
         }
-        String msg = added
-                ? (isAr() ? "تمت الإضافة للمفضلة ❤️" : "Added to favorites ❤️")
-                : (isAr() ? "تمت الإزالة من المفضلة" : "Removed from favorites");
-        Extensions.showMessage(this, msg);
+        feedback(added ? R.string.setedit_added_to_favorites
+                : R.string.setedit_removed_from_favorites);
     }
 
     private void initViews() {
@@ -777,14 +775,14 @@ public class SetEditActivity extends BaseActivity {
                 updateCounts();
                 progressBar.setVisibility(View.GONE);
                 applyFilter();
-                Extensions.showMessage(this, R.string.saved);
+                feedback(R.string.saved);
             });
         });
     }
 
     private void deleteSetting(SettingEntry entry) {
         if (entry.type == SettingType.PROP) {
-            Extensions.showMessage(this, isAr() ? "لا يمكن حذف خصائص النظام" : "System properties cannot be deleted");
+            feedback(R.string.setedit_system_props_cannot_delete);
             return;
         }
         progressBar.setVisibility(View.VISIBLE);
@@ -798,7 +796,7 @@ public class SetEditActivity extends BaseActivity {
                 updateCounts();
                 progressBar.setVisibility(View.GONE);
                 applyFilter();
-                Extensions.showMessage(this, isAr() ? "تم الحذف بنجاح" : "Deleted successfully");
+                feedback(R.string.deleted_successfully);
             });
         });
     }
@@ -806,6 +804,15 @@ public class SetEditActivity extends BaseActivity {
     private String escape(String s) {
         if (s == null) return "''";
         return "'" + s.replace("'", "'\\''") + "'";
+    }
+
+    private void feedback(CharSequence message) {
+        if (isFinishing() || isDestroyed()) return;
+        MpFeedback.show(this, message, findViewById(R.id.bottomBar));
+    }
+
+    private void feedback(@androidx.annotation.StringRes int resId) {
+        feedback(getString(resId));
     }
 
     private void copyToClipboard(String text) {

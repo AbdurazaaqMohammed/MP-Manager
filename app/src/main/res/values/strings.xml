@@ -501,6 +501,9 @@
     <string name="rename_failed">Rename failed: %1$s</string>
     <string name="renamed_successfully">Renamed successfully</string>
     <string name="deleted_successfully">Deleted successfully</string>
+    <string name="setedit_added_to_favorites">Added to favorites ❤️</string>
+    <string name="setedit_removed_from_favorites">Removed from favorites</string>
+    <string name="setedit_system_props_cannot_delete">System properties cannot be deleted</string>
     <string name="delete_failed">Delete failed: %1$s</string>
     <string name="uploading">Uploading %1$s</string>
     <string name="renaming">Renaming…</string>

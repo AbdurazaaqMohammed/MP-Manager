@@ -332,6 +332,9 @@
     <string name="rename_failed">فشلت إعادة التسمية: %1$s</string>
     <string name="renamed_successfully">تمت إعادة التسمية بنجاح</string>
     <string name="deleted_successfully">تم الحذف بنجاح</string>
+    <string name="setedit_added_to_favorites">تمت الإضافة للمفضلة ❤️</string>
+    <string name="setedit_removed_from_favorites">تمت الإزالة من المفضلة</string>
+    <string name="setedit_system_props_cannot_delete">لا يمكن حذف خصائص النظام</string>
     <string name="delete_failed">فشل الحذف: %1$s</string>
     <string name="uploading">جارٍ رفع %1$s</string>
     <string name="renaming">جارٍ إعادة التسمية…</string>
