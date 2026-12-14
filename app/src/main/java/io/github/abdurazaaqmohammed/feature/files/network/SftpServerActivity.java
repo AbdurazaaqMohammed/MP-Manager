@@ -11,10 +11,9 @@ import android.os.Bundle;
 import android.text.ClipboardManager;
 import android.widget.EditText;
 import android.widget.TextView;
-import android.widget.Toast;
-
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.StringRes;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 
@@ -28,6 +27,7 @@ import java.util.Collections;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
@@ -63,10 +63,10 @@ public final class SftpServerActivity extends BaseActivity {
         setContentView(R.layout.activity_sftp_server);
         localNetworkPermission = registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
             if (granted) requestStartPermissions();
-            else Toast.makeText(this, R.string.network_permission_denied, Toast.LENGTH_LONG).show();
+            else feedback(R.string.network_permission_denied);
         });
         notificationPermission = registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
-            if (!granted) Toast.makeText(this, R.string.sftp_server_notification_permission, Toast.LENGTH_LONG).show();
+            if (!granted) feedback(R.string.sftp_server_notification_permission);
             // Notification access is useful for the stop action, but must not prevent the
             // explicitly requested file server from starting.
             startServerFromForm();
@@ -96,7 +96,7 @@ public final class SftpServerActivity extends BaseActivity {
         toggle.setOnClickListener(v -> {
             if (SftpServerService.isActive()) {
                 stopService(new Intent(this, SftpServerService.class));
-                Toast.makeText(this, R.string.sftp_server_stopped_toast, Toast.LENGTH_SHORT).show();
+                feedback(R.string.sftp_server_stopped_toast);
             } else {
                 requestStartPermissions();
             }
@@ -250,12 +250,22 @@ public final class SftpServerActivity extends BaseActivity {
         return "127.0.0.1";
     }
 
+    // This form layout has no bottom bar, so feedback is unanchored.
+    private void feedback(CharSequence message) {
+        if (isFinishing() || isDestroyed()) return;
+        MpFeedback.show(this, message, null);
+    }
+
+    private void feedback(@StringRes int messageRes) {
+        feedback(getString(messageRes));
+    }
+
     @SuppressWarnings("deprecation")
     private void copy(String text) {
         ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
         if (clipboard != null) {
             clipboard.setText(text);
-            Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show();
+            feedback(R.string.copied);
         }
     }
 
