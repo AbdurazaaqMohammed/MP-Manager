@@ -33,8 +33,8 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
-import io.github.codehasan.colorpicker.extensions.Extensions;
 
 /**
  * MT's Quick transfer: send the selected files to another phone on the same
@@ -53,6 +53,16 @@ public final class QuickTransferDialog {
     private final TextView status;
     private AlertDialog dialog;
     private LanTransferNsd.Registration discovery;
+
+    private static void feedback(MainActivity activity, CharSequence message) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    }
+
+    private static void feedback(MainActivity activity, @androidx.annotation.StringRes int resId) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        feedback(activity, activity.getString(resId));
+    }
 
     private QuickTransferDialog(MainActivity activity, List<File> files) {
         this.activity = activity;
@@ -140,7 +150,7 @@ public final class QuickTransferDialog {
             }
         }
         if (sendable.isEmpty()) {
-            Extensions.showMessage(activity, R.string.quick_transfer_no_files);
+            feedback(activity, R.string.quick_transfer_no_files);
             return;
         }
         new QuickTransferDialog(activity, sendable).open();
@@ -375,10 +385,10 @@ public final class QuickTransferDialog {
             AppExecutors.runOnUiIfAlive(activity, () -> {
                 progress.dismiss();
                 if (error != null) {
-                    Extensions.showMessage(activity,
+                    feedback(activity,
                             activity.getString(R.string.quick_transfer_send_failed, error));
                 } else {
-                    Extensions.showMessage(activity, activity.getString(
+                    feedback(activity, activity.getString(
                             R.string.quick_transfer_sent, peerName));
                 }
             });
