@@ -57,7 +57,7 @@ import io.github.abdurazaaqmohammed.util.hash.HashUtil;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
 
-import io.github.codehasan.colorpicker.extensions.Extensions;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 public class ChecksumDialogs {
@@ -71,6 +71,15 @@ public class ChecksumDialogs {
     public ChecksumDialogs(Activity context, DialogUtil dialogUtil) {
         this.context = context;
         this.dialogUtil = dialogUtil;
+    }
+
+    private void feedback(CharSequence message) {
+        if (context == null || context.isFinishing() || context.isDestroyed()) return;
+        MpFeedback.show(context, message, context.findViewById(R.id.bottomBar));
+    }
+
+    private void feedback(@androidx.annotation.StringRes int resId) {
+        feedback(context.getString(resId));
     }
 
     public TextView addChecksumRow(LinearLayout container, String label) {
@@ -400,7 +409,7 @@ public class ChecksumDialogs {
             }
         }
         if (!sameDir) {
-            Extensions.showMessage(context, context.getString(R.string.checksum_same_folder_required));
+            feedback(R.string.checksum_same_folder_required);
             return;
         }
         File target = new File(dir, dir.getName() + (sfv ? ".sfv" : ".md5"));
@@ -409,7 +418,7 @@ public class ChecksumDialogs {
         if (hashed.isEmpty()) return;
         for (File file : hashed) {
             if (!HashUtil.canGenerateEntry(file.getName(), sfv)) {
-                Extensions.showMessage(context, context.getString(
+                feedback(context.getString(
                         R.string.checksum_unsupported_filename, file.getName()));
                 return;
             }
@@ -436,7 +445,7 @@ public class ChecksumDialogs {
                 writeManifestFile(target, text);
                 MAIN.post(() -> {
                     pm.dismiss();
-                    Extensions.showMessage(context, context.getString(R.string.checksum_generated, target.getName()));
+                    feedback(context.getString(R.string.checksum_generated, target.getName()));
                     // The manifest lands in the currently browsed folder: refresh
                     // so it shows up without a manual reload.
                     if (context instanceof ReHost h) h.refreshPane(true);
