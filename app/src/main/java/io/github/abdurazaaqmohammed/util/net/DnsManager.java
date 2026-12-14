@@ -28,7 +28,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 import io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs;
-import io.github.codehasan.colorpicker.extensions.Extensions;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 
 public class DnsManager {
     public static final String APPLY_ACTION = "io.github.abdurazaaqmohammed.MPManager.APPLY_DNS_PROFILE";
@@ -279,15 +279,25 @@ public class DnsManager {
         }
     }
 
+    private static void feedback(Activity activity, CharSequence message) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    }
+
+    private static void feedback(Activity activity, @androidx.annotation.StringRes int resId) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        feedback(activity, activity.getString(resId));
+    }
+
     public static void pinShortcut(Activity activity, DnsProfile profile) {
         if (Build.VERSION.SDK_INT < 26 || profile == null) {
-            Extensions.showMessage(activity, activity.getString(R.string.dns_shortcut_o));
+            feedback(activity, R.string.dns_shortcut_o);
             return;
         }
         try {
             ShortcutManager sm = (ShortcutManager) activity.getSystemService(Context.SHORTCUT_SERVICE);
             if (sm == null || !sm.isRequestPinShortcutSupported()) {
-                Extensions.showMessage(activity, activity.getString(R.string.dns_pinned_unsupported));
+                feedback(activity, R.string.dns_pinned_unsupported);
                 return;
             }
             Intent intent = new Intent(APPLY_ACTION);
@@ -301,7 +311,7 @@ public class DnsManager {
                     .build();
             sm.requestPinShortcut(info, null);
         } catch (Exception e) {
-            Extensions.showMessage(activity, activity.getString(R.string.dns_shortcut_failed));
+            feedback(activity, R.string.dns_shortcut_failed);
         }
     }
 
