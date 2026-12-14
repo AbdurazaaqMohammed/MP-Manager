@@ -23,6 +23,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 
 import com.google.android.material.appbar.MaterialToolbar;
@@ -43,7 +44,7 @@ import io.github.abdurazaaqmohammed.ui.editor.EditorSettingsActivity;
 import io.github.abdurazaaqmohammed.ui.editor.UnifiedEditorFragment;
 import io.github.abdurazaaqmohammed.util.io.CopyUtil;
 import io.github.abdurazaaqmohammed.utils.LegacyUtils;
-import io.github.codehasan.colorpicker.extensions.Extensions;
+
 import io.github.rosemoe.sora.event.ContentChangeEvent;
 import io.github.rosemoe.sora.event.ScrollEvent;
 import io.github.rosemoe.sora.event.SelectionChangeEvent;
@@ -74,6 +75,15 @@ public class ArscTextActivity extends BaseActivity {
         if (intent == null) return;
         String key = intent.getStringExtra("arscTextSession");
         if (key != null) sessions.remove(key);
+    }
+
+    private void feedback(CharSequence message) {
+        if (isFinishing() || isDestroyed()) return;
+        MpFeedback.show(this, message, findViewById(R.id.bottomBar));
+    }
+
+    private void feedback(@androidx.annotation.StringRes int resId) {
+        feedback(getString(resId));
     }
 
     private ArscData data;
@@ -346,7 +356,7 @@ public class ArscTextActivity extends BaseActivity {
         final SpecTypePair spec = typeInfo;
         final String highlight = currentHighlight;
         final int token = ++loadToken;
-        Extensions.showMessage(this, R.string.loading);
+        feedback( R.string.loading);
         AppExecutors.io().execute(() -> {
             String text = spec != null ? ArscData.typeInfoText(spec)
                     : ArscData.typeBlockText(tb, ArscData.TEXT_ENTRY_CAP);
@@ -385,7 +395,7 @@ public class ArscTextActivity extends BaseActivity {
                         }
                     }
                 }
-                Extensions.showMessage(this, entryCount + " entries");
+                feedback(getString(R.string.arsc_text_entries, entryCount));
                 EditorLongPressHints.showIfNeeded(ArscTextActivity.this, "arsc_text", R.string.arsc_editor,
                         EditorLongPressHints.minimizeHint(),
                         EditorLongPressHints.translateHint());
@@ -409,7 +419,7 @@ public class ArscTextActivity extends BaseActivity {
         final String content = text;
         final int version = editVersion;
         applyingText = true;
-        Extensions.showMessage(this, "Applying…");
+        feedback(R.string.arsc_applying);
         AppExecutors.io().execute(() -> {
             try {
                 ArscData.TextApplyResult r = spec != null ? data.applyTypeInfoText(spec, content)
@@ -433,7 +443,7 @@ public class ArscTextActivity extends BaseActivity {
                         }
                         msg.append(")");
                     }
-                    Extensions.showMessage(this, msg.toString());
+                    feedback( msg.toString());
                     if (r.invalid == 0 && editVersion == version && onDone != null) onDone.run();
                 });
             } catch (Exception e) {
@@ -521,7 +531,7 @@ public class ArscTextActivity extends BaseActivity {
                 try {
                     String hex = re.getHexId();
                     CopyUtil.copyToClipboard(ArscTextActivity.this, hex);
-                    Extensions.showMessage(ArscTextActivity.this, "Copied " + hex);
+                    feedback(getString(R.string.copied_to_clipboard, hex));
                 } catch (Exception ignored) {
                 }
             }
@@ -660,7 +670,7 @@ public class ArscTextActivity extends BaseActivity {
         idRow.setOnClickListener(v -> {
             try {
                 CopyUtil.copyToClipboard(this, hexId);
-                Extensions.showMessage(this, "Copied " + hexId);
+                feedback(getString(R.string.copied_to_clipboard, hexId));
             } catch (Exception ignored) {
             }
             dismissIdPopup();

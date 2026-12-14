@@ -7,6 +7,7 @@
     <string name="signing">正在签名 %1$s</string>
     <string name="saving">正在保存…</string>
     <string name="arsc_applying">正在应用…</string>
+    <string name="arsc_text_entries">%1$d 条</string>
     <string name="arsc_updated_invalid">已更新 %1$d，无效 %2$d</string>
     <string name="arsc_loading_resources">正在加载 resources.arsc…</string>
     <string name="arsc_backup_created">备份：%1$s</string>
