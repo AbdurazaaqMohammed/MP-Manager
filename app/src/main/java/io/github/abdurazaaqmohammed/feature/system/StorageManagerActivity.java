@@ -71,6 +71,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
@@ -82,7 +83,6 @@ import io.github.abdurazaaqmohammed.util.text.FileSize;
 import io.github.abdurazaaqmohammed.util.io.StorageUtil;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
-import io.github.codehasan.colorpicker.extensions.Extensions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 public class StorageManagerActivity extends BaseActivity {
@@ -316,7 +316,7 @@ public class StorageManagerActivity extends BaseActivity {
     }
 
     private void runRootRoundTrip(TextView body) {
-        Extensions.showMessage(this, getString(R.string.storage_testing_rw));
+        feedback(getString(R.string.storage_testing_rw));
         AppExecutors.io().execute(() -> {
             StringBuilder out = new StringBuilder();
             File local = null;
@@ -372,7 +372,7 @@ public class StorageManagerActivity extends BaseActivity {
             String extra = out.toString();
             handler.post(() -> {
                 body.setText(body.getText().toString() + "\n" + extra.trim());
-                Extensions.showMessage(StorageManagerActivity.this, getString(R.string.storage_roundtrip_done));
+                feedback(getString(R.string.storage_roundtrip_done));
             });
         });
     }
@@ -383,7 +383,7 @@ public class StorageManagerActivity extends BaseActivity {
             if (!selectedOnly || r.checked) targets.add(new CacheCleaner.QueueItem(r.packageName, r.label));
         }
         if (targets.isEmpty()) {
-            Extensions.showMessage(this, getString(R.string.storage_nothing_selected));
+            feedback(getString(R.string.storage_nothing_selected));
             return;
         }
         if (!CacheCleaner.isServiceEnabled(this)) {
@@ -396,7 +396,7 @@ public class StorageManagerActivity extends BaseActivity {
                             AppExecutors.io().execute(() -> {
                                 boolean ok = PrivilegeManager.Permissions.enableAccessibilityForViaElevated(StorageManagerActivity.this, CacheCleanerService.class.getName());
                                 handler.post(() -> {
-                                    Extensions.showMessage(StorageManagerActivity.this, ok ? getString(R.string.storage_service_enabled_again) : getString(R.string.storage_autoenable_failed));
+                                    feedback(ok ? getString(R.string.storage_service_enabled_again) : getString(R.string.storage_autoenable_failed));
                                     if (!ok) CacheCleaner.openAccessibilitySettings(StorageManagerActivity.this);
                                 });
                             });
@@ -464,7 +464,7 @@ public class StorageManagerActivity extends BaseActivity {
                     progress.dismiss();
                 } catch (Exception ignored) {
                 }
-                Extensions.showMessage(StorageManagerActivity.this, getString(R.string.storage_cleared_x, cleared, total));
+                feedback(getString(R.string.storage_cleared_x, cleared, total));
                 List<String> remaining = new ArrayList<>();
                 AppExecutors.io().execute(() -> {
                     for (CacheCleaner.QueueItem it : targets) {
@@ -483,7 +483,7 @@ public class StorageManagerActivity extends BaseActivity {
                 progress.dismiss();
             } catch (Exception ignored) {
             }
-            Extensions.showMessage(this, getString(R.string.storage_enable_service_first));
+            feedback(getString(R.string.storage_enable_service_first));
         }
     }
 
@@ -505,7 +505,7 @@ public class StorageManagerActivity extends BaseActivity {
             if (!ok) {
                 String err = r.error() == null ? "" : r.error().trim();
                 if (err.isEmpty() && r.output() != null) err = r.output().trim();
-                Extensions.showMessage(StorageManagerActivity.this, err.isEmpty() ? getString(R.string.storage_cleared_x, 0, 1) : err);
+                feedback(err.isEmpty() ? getString(R.string.storage_cleared_x, 0, 1) : err);
             }
         } catch (Exception ignored) {
         }
@@ -959,7 +959,7 @@ public class StorageManagerActivity extends BaseActivity {
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             startActivity(Intent.createChooser(intent, getString(R.string.open_with)));
         } catch (Exception e) {
-            Extensions.showMessage(this, getString(R.string.storage_cannot_open));
+            feedback(getString(R.string.storage_cannot_open));
         }
     }
 
@@ -1010,7 +1010,7 @@ public class StorageManagerActivity extends BaseActivity {
                             if (!row.file.exists()) removeFromLargeLists(row.file.getAbsolutePath());
                         }
                         refreshVolumes();
-                        Extensions.showMessage(StorageManagerActivity.this, getString(R.string.storage_deleted_x, done, targets.size()));
+                        feedback(getString(R.string.storage_deleted_x, done, targets.size()));
                     });
                 }))
                 .setNegativeButton(android.R.string.cancel, null));
@@ -1024,7 +1024,7 @@ public class StorageManagerActivity extends BaseActivity {
                 .setPositiveButton(getString(R.string.delete), (d, w) -> AppExecutors.io().execute(() -> {
                     final boolean done = deleteOneFile(file);
                     handler.post(() -> {
-                        Extensions.showMessage(StorageManagerActivity.this, done ? getString(R.string.storage_deleted) : getString(R.string.storage_delete_failed));
+                        feedback(done ? getString(R.string.storage_deleted) : getString(R.string.storage_delete_failed));
                         if (done) {
                             removeFromLargeLists(file.getAbsolutePath());
                             refreshVolumes();
@@ -1033,6 +1033,11 @@ public class StorageManagerActivity extends BaseActivity {
                 }))
                 .setNegativeButton(android.R.string.cancel, null));
         applyDialogChrome(dialog);
+    }
+
+    private void feedback(CharSequence message) {
+        if (isFinishing() || isDestroyed()) return;
+        MpFeedback.show(this, message, null);
     }
 
     private void applyDialogChrome(AlertDialog dialog) {
@@ -1217,7 +1222,7 @@ public class StorageManagerActivity extends BaseActivity {
             if (!selectedOnly || r.checked) targets.add(r.packageName);
         }
         if (targets.isEmpty()) {
-            Extensions.showMessage(this, getString(R.string.storage_nothing_sel));
+            feedback(getString(R.string.storage_nothing_sel));
             return;
         }
         if (!PrivilegeManager.Permissions.isRootShellReady(this)) {
@@ -1289,7 +1294,7 @@ public class StorageManagerActivity extends BaseActivity {
                     List<String> failedPkgs = new ArrayList<>(failures);
                     String errText = firstError;
                     handler.post(() -> {
-                        Extensions.showMessage(StorageManagerActivity.this, getString(R.string.storage_cleared_x, done, total));
+                        feedback(getString(R.string.storage_cleared_x, done, total));
                         if (!failedPkgs.isEmpty()) {
                             StringBuilder names = new StringBuilder();
                             int shown = Math.min(failedPkgs.size(), 5);
@@ -1316,7 +1321,7 @@ public class StorageManagerActivity extends BaseActivity {
             Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + pkg));
             startActivity(intent);
         } catch (Exception e) {
-            Extensions.showMessage(this, getString(R.string.storage_cannot_open));
+            feedback(getString(R.string.storage_cannot_open));
         }
     }
 
