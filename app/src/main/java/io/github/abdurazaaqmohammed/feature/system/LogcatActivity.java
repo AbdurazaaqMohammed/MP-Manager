@@ -64,6 +64,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -71,7 +72,6 @@ import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
-import io.github.codehasan.colorpicker.extensions.Extensions;
 import modder.hub.dexeditor.views.FastScrollerRecyclerView;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -134,6 +134,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
     private MaterialButton recordBtn;
     private MaterialButton tabLogs;
     private MaterialButton tabCrashes;
+    private View controlsBar;
     private int selectedTab = 0; // 0 = logs, 1 = crashes
     private boolean paused;
     private boolean autoScroll = true;
@@ -325,6 +326,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         LinearLayout controls = new LinearLayout(this);
+        controlsBar = controls;
         controls.setOrientation(LinearLayout.HORIZONTAL);
         controls.setGravity(Gravity.CENTER_VERTICAL);
         controls.setPadding(dp(12), dp(8), dp(12), dp(8));
@@ -639,9 +641,9 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         handler.post(() -> {
             updateRecordButton();
             if (failed) {
-                Extensions.showMessage(this, getString(R.string.logcat_recording_failed));
+                feedback( getString(R.string.logcat_recording_failed));
             } else if (file != null) {
-                Extensions.showMessage(this,
+                feedback(
                         getString(R.string.logcat_recording_saved, file.getAbsolutePath()));
             }
         });
@@ -725,7 +727,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         } else {
             LogcatService.startRecording(this);
             if (!LogcatService.isRecording()) {
-                Extensions.showMessage(this, getString(R.string.logcat_recording_failed));
+                feedback( getString(R.string.logcat_recording_failed));
             }
         }
         updateRecordButton();
@@ -740,7 +742,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
 
     private void clearActiveTab() {
         if (selectedTab == 1) {
-            new AlertDialog.Builder(this)
+            AlertDialog clearDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                     .setTitle(R.string.logcat_clear)
                     .setMessage(R.string.logcat_crashes_clear_confirm)
                     .setPositiveButton(android.R.string.ok, (d, w) -> {
@@ -750,8 +752,8 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
                         updateCrashBadge();
                         refreshEmpty();
                     })
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show();
+                    .setNegativeButton(android.R.string.cancel, null));
+            applyChrome(clearDialog);
         } else {
             clearLogs();
         }
@@ -781,7 +783,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
                 case 4: setFilterText(line.pid); break;
                 case 5:
                     copyText(formatLine(line));
-                    Extensions.showMessage(this, getString(R.string.logcat_copied));
+                    feedback( getString(R.string.logcat_copied));
                     break;
             }
             return true;
@@ -799,11 +801,11 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
                 case 1: setFilterText(crash.packageName); break;
                 case 2:
                     copyText(crashFormat(crash));
-                    Extensions.showMessage(this, getString(R.string.logcat_copied));
+                    feedback( getString(R.string.logcat_copied));
                     break;
                 case 3: saveCrash(crash); break;
                 case 4:
-                    new AlertDialog.Builder(this)
+                    AlertDialog deleteDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                             .setTitle(R.string.logcat_crash_delete)
                             .setMessage(getString(R.string.logcat_crash_delete_confirm, crash.packageName))
                             .setPositiveButton(android.R.string.ok, (d, w) -> {
@@ -813,8 +815,8 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
                                 updateCrashBadge();
                                 refreshEmpty();
                             })
-                            .setNegativeButton(android.R.string.cancel, null)
-                            .show();
+                            .setNegativeButton(android.R.string.cancel, null));
+                    applyChrome(deleteDialog);
                     break;
             }
             return true;
@@ -869,10 +871,10 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
                         w.newLine();
                     }
                 }
-                handler.post(() -> Extensions.showMessage(this,
+                handler.post(() -> feedback(
                         getString(R.string.logcat_saved_to, out.getAbsolutePath())));
             } catch (Exception e) {
-                handler.post(() -> Extensions.showMessage(this,
+                handler.post(() -> feedback(
                         getString(R.string.logcat_save_failed, e.getMessage())));
             }
         });
@@ -891,10 +893,10 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
                         new FileOutputStream(out), StandardCharsets.UTF_8))) {
                     w.write(crashFormat(crash));
                 }
-                handler.post(() -> Extensions.showMessage(this,
+                handler.post(() -> feedback(
                         getString(R.string.logcat_saved_to, out.getAbsolutePath())));
             } catch (Exception e) {
-                handler.post(() -> Extensions.showMessage(this,
+                handler.post(() -> feedback(
                         getString(R.string.logcat_save_failed, e.getMessage())));
             }
         });
@@ -942,14 +944,15 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
     }
 
     private void showCrashDetail(AppCrash crash) {
-        Context dialogContext = this;
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        Context dialogContext = builder.getContext();
         LinearLayout box = new LinearLayout(dialogContext);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(16), dp(12), dp(16), dp(12));
 
         TextView info = new TextView(dialogContext);
         info.setTextSize(13);
-        info.setTextColor(MaterialColors.getColor(this,
+        info.setTextColor(MaterialColors.getColor(dialogContext,
                 com.google.android.material.R.attr.colorOnSurface, Color.BLACK));
         AppFont.applyTo(info);
         info.setText(crash.packageName + "  ·  " + crash.crashType.readableName + "  ·  "
@@ -958,7 +961,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
 
         TextView divider = new TextView(dialogContext);
         divider.setTextSize(10);
-        divider.setTextColor(MaterialColors.getColor(this,
+        divider.setTextColor(MaterialColors.getColor(dialogContext,
                 com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY));
         AppFont.applyTo(divider);
         divider.setText("------------------------------");
@@ -969,7 +972,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         TextView content = new TextView(dialogContext);
         content.setTypeface(Typeface.MONOSPACE, Typeface.NORMAL);
         content.setTextSize(12);
-        content.setTextColor(MaterialColors.getColor(this,
+        content.setTextColor(MaterialColors.getColor(dialogContext,
                 com.google.android.material.R.attr.colorOnSurface, Color.BLACK));
         AppFont.applyTo(content);
         content.setText(crashText);
@@ -979,27 +982,27 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         box.addView(scroll, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        new MaterialAlertDialogBuilder(dialogContext)
+        AlertDialog detailDialog = DialogUtil.showHorizontal(builder
                 .setTitle(R.string.logcat_crash_detail)
                 .setView(box)
                 .setPositiveButton(R.string.logcat_crash_copy, (d, w) -> {
                     copyText(crashText);
-                    Extensions.showMessage(this, getString(R.string.logcat_copied));
+                    feedback(getString(R.string.logcat_copied));
                 })
                 .setNegativeButton(R.string.logcat_crash_save, (d, w) -> saveCrash(crash))
-                .setNeutralButton(android.R.string.cancel, null)
-                .show();
+                .setNeutralButton(android.R.string.cancel, null));
+        applyChrome(detailDialog);
     }
 
     private void createHomeShortcut() {
         if (Build.VERSION.SDK_INT < 26) {
-            Extensions.showMessage(this, getString(R.string.logcat_shortcut_old_android));
+            feedback( getString(R.string.logcat_shortcut_old_android));
             return;
         }
         try {
             ShortcutManager sm = getSystemService(ShortcutManager.class);
             if (sm == null || !sm.isRequestPinShortcutSupported()) {
-                Extensions.showMessage(this, getString(R.string.logcat_shortcut_unsupported));
+                feedback( getString(R.string.logcat_shortcut_unsupported));
                 return;
             }
             Intent intent = new Intent(this, LogcatActivity.class);
@@ -1012,7 +1015,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
                             .build();
             sm.requestPinShortcut(info, null);
         } catch (Exception e) {
-            Extensions.showMessage(this, getString(R.string.logcat_save_failed, e.getMessage()));
+            feedback( getString(R.string.logcat_save_failed, e.getMessage()));
         }
     }
 
@@ -1046,9 +1049,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
                 .setView(box)
                 .setPositiveButton(android.R.string.ok, null)
                 .setNegativeButton(android.R.string.cancel, null));
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        applyChrome(dialog);
     }
 
     private void showSettingsDialog() {
@@ -1075,9 +1076,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
                         .putBoolean(LogcatService.PREF_AUTO_START, autoStart.isChecked())
                         .apply())
                 .setNegativeButton(android.R.string.cancel, null));
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        applyChrome(dialog);
     }
 
     @Override
@@ -1102,6 +1101,21 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
 
     private int dp(int v) {
         return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+
+    private void feedback(CharSequence message) {
+        MpFeedback.show(this, message, controlsBar);
+    }
+
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
 
     private final class LogcatAdapter extends RecyclerView.Adapter<LogcatAdapter.Holder> {

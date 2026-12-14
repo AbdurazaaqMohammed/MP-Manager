@@ -671,9 +671,9 @@ public class LogcatPageInstrumentedTest {
             throws Exception {
         Class<?> stateClass = Class.forName(LogcatActivity.class.getName() + "$ParkedLogcatState");
         Constructor<?> constructor = stateClass.getDeclaredConstructor(
-                boolean.class, boolean.class, String.class, int.class);
+                boolean.class, boolean.class, String.class, int.class, int.class);
         constructor.setAccessible(true);
-        Object state = constructor.newInstance(paused, autoScroll, query, levelPos);
+        Object state = constructor.newInstance(paused, autoScroll, query, levelPos, 0);
         String token = "logcat-page-test-" + UUID.randomUUID();
         Field pending = MinimizedEditors.class.getDeclaredField("PENDING_RESTORE");
         pending.setAccessible(true);
