@@ -12,7 +12,7 @@ import android.widget.ArrayAdapter;
 import io.github.abdurazaaqmohammed.data.prefs.SidebarPins;
 import android.widget.ImageButton;
 import android.widget.TextView;
-import android.widget.Toast;
+import androidx.annotation.StringRes;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -28,6 +28,7 @@ import com.google.android.material.textfield.TextInputEditText;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
@@ -137,6 +138,16 @@ public class ProfileHelper {
         return 0;
     }
 
+    // Anchored at the MainActivity bottom bar.
+    private void feedback(CharSequence message) {
+        if (context.isFinishing() || context.isDestroyed()) return;
+        MpFeedback.show(context, message, context.findViewById(R.id.bottomBar));
+    }
+
+    private void feedback(@StringRes int messageRes) {
+        feedback(context.getString(messageRes));
+    }
+
     private void showProfileManagementDialog(boolean isServer) {
         MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
         Context dialogContext = builder.getContext();
@@ -168,7 +179,7 @@ public class ProfileHelper {
                                 ? R.string.unpin_from_sidebar : R.string.pin_to_sidebar)), item -> {
                     if (pinnedNow) SidebarPins.remove(context, pin);
                     else SidebarPins.add(context, pin);
-                    Toast.makeText(context, item.getTitle(), Toast.LENGTH_SHORT).show();
+                    feedback(item.getTitle());
                     MainActivity main =
                             MainActivity.current();
                     if (main != null && !main.isFinishing()) main.refreshSidebar(main.getSidebarSectionOrder());
