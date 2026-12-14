@@ -5,7 +5,7 @@ import android.content.Context;
 import android.os.Build;
 import android.system.Os;
 import android.util.Log;
-import android.widget.Toast;
+import androidx.annotation.StringRes;
 
 import androidx.appcompat.app.AlertDialog;
 
@@ -31,6 +31,7 @@ import java.util.zip.ZipInputStream;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.re.decompile.GhidraDecompiler;
@@ -559,6 +560,17 @@ public final class NativeReLibraries {
      * activity guards re-analysis etc. with its own once-per-instance flag),
      * so a decline never re-prompts mid-session.</p>
      */
+    // Anchored at the host bottom bar when the host has one; hosts
+    // without one fall through to MpFeedback's unanchored path.
+    private static void feedback(Activity activity, CharSequence message) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    }
+
+    private static void feedback(Activity activity, @StringRes int messageRes) {
+        feedback(activity, activity.getString(messageRes));
+    }
+
     public static void ensureAtEntry(Activity activity, Runnable proceed) {
         if (proceed == null) return;
         if (activity == null || activity.isFinishing() || activity.isDestroyed()
@@ -664,8 +676,7 @@ public final class NativeReLibraries {
             AppExecutors.runOnUiIfAlive(activity, () -> {
                 progress.dismiss();
                 if (downloadFailed && !wasCancelled) {
-                    Toast.makeText(activity, R.string.re_native_download_failed,
-                            Toast.LENGTH_LONG).show();
+                    feedback(activity, R.string.re_native_download_failed);
                 }
                 proceedOnce.run();
             });
