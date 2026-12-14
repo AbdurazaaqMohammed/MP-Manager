@@ -7,6 +7,7 @@ import io.github.abdurazaaqmohammed.feature.apk.ApkPermissionAnalyzer;
 import io.github.abdurazaaqmohammed.feature.apk.MergeUtil;
 import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
 import io.github.abdurazaaqmohammed.ui.UiFields;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
@@ -93,6 +94,15 @@ public class ApkManifestEditor {
         this.dialogUtil = dialogUtil;
         this.uiHelper = uiHelper;
         rss = context.rss;
+    }
+
+    private void feedback(CharSequence message) {
+        if (context == null || context.isFinishing() || context.isDestroyed()) return;
+        MpFeedback.show(context, message, context.findViewById(R.id.bottomBar));
+    }
+
+    private void feedback(@androidx.annotation.StringRes int resId) {
+        feedback(context.getString(resId));
     }
 
     private static class ManifestData {
@@ -383,7 +393,7 @@ public class ApkManifestEditor {
             final List<XMLEntry> finalEntries = loadedEntries;
             pm.dismiss();
             if (finalEntries == null) {
-                context.handler.post(() -> Extensions.showMessage(context, R.string.could_not_decode_am));
+                context.handler.post(() -> feedback( R.string.could_not_decode_am));
                 return;
             }
             context.handler.post(() -> showQuickEditDialog(apkFile, finalEntries, data));
@@ -554,7 +564,7 @@ public class ApkManifestEditor {
                     String pkgNameSelected = TextUtils.isEmpty(pkgNameInputText) ? "" : pkgNameInputText.toString().trim();
                     boolean pkgNameChanged = !pkgNameSelected.isEmpty() && (!finalPkgName.equals(pkgNameSelected));
                     if (pkgNameChanged && !pkgNameSelected.matches("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")) {
-                        Extensions.showMessage(context, rss.getString(R.string.invalid_pkg_name));
+                        feedback( rss.getString(R.string.invalid_pkg_name));
                         return;
                     }
                     CharSequence appNameInputText = appNameInput.getText();
@@ -752,7 +762,7 @@ public class ApkManifestEditor {
 
                     if (targets.isEmpty()) {
                         pm.dismiss();
-                        context.handler.post(() -> Extensions.showMessage(context, R.string.icon_not_found));
+                        context.handler.post(() -> feedback( R.string.icon_not_found));
                         return;
                     }
 
@@ -771,9 +781,9 @@ public class ApkManifestEditor {
                         String msg = failure;
                         context.handler.post(() -> {
                             if (msg != null) {
-                                Extensions.showMessage(context, msg);
+                                feedback( msg);
                             } else {
-                                Extensions.showMessage(context, R.string.icon_changed);
+                                feedback( R.string.icon_changed);
                                 try {
                                     context.refreshAllPanes();
                                 } catch (Exception ignored) {
@@ -1165,7 +1175,7 @@ public class ApkManifestEditor {
                 List<ResEntry> resEntries = data != null ? data.res : null;
                 if (entries == null) entries = decodeManifest(apkFile);
                 if (entries == null) {
-                    context.handler.post(() -> Extensions.showMessage(context, R.string.could_not_decode_am));
+                    context.handler.post(() -> feedback( R.string.could_not_decode_am));
                     return;
                 }
                 List<XMLEntry> finalEntries = entries;
@@ -1602,7 +1612,7 @@ public class ApkManifestEditor {
                     pm2.dismiss();
                     int done = changed;
                     context.handler.post(() -> {
-                        Extensions.showMessage(context, rss.getString(doneMsgRes, done));
+                        feedback( rss.getString(doneMsgRes, done));
                         try { context.refreshAllPanes(); }
                         catch (Exception ignored) {
                             context.loadFolderInPane(apkFile.getParentFile(), true);
@@ -1835,7 +1845,7 @@ public class ApkManifestEditor {
                                         pm2.dismiss();
                                         int done = changed;
                                         context.handler.post(() -> {
-                                            Extensions.showMessage(context, rss.getString(R.string.me_toggles_applied, done));
+                                            feedback( rss.getString(R.string.me_toggles_applied, done));
                                             try { context.refreshAllPanes(); }
                                             catch (Exception ignored) {
                                                 context.loadFolderInPane(apkFile.getParentFile(), true);
