@@ -11,6 +11,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ShortcutInfo;
 import android.content.pm.ShortcutManager;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.Icon;
@@ -21,6 +22,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.text.Editable;
 import android.text.InputType;
+import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.Menu;
@@ -202,7 +204,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
 
         banner = new TextView(this);
         banner.setTextSize(12);
-        banner.setPadding(dp(16), dp(4), dp(16), dp(4));
+        banner.setPadding(dp(12), dp(4), dp(12), dp(4));
         banner.setTextColor(MaterialColors.getColor(this,
                 com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY));
         AppFont.applyTo(banner);
@@ -213,18 +215,24 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         // Tabs: Logs | Crashes - same feature ("Logcat"), two views.
         LinearLayout tabRow = new LinearLayout(this);
         tabRow.setOrientation(LinearLayout.HORIZONTAL);
-        tabRow.setPadding(dp(12), dp(6), dp(12), dp(6));
+        tabRow.setGravity(Gravity.CENTER_VERTICAL);
+        tabRow.setPadding(dp(12), dp(8), dp(12), dp(8));
         tabLogs = tabButton(getString(R.string.logcat_tab_logs), true, v -> selectTab(0));
         tabCrashes = tabButton(getString(R.string.logcat_tab_crashes), false, v -> selectTab(1));
-        tabRow.addView(tabLogs, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        tabRow.addView(tabCrashes, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        tabRow.addView(tabLogs, rowWeight(false));
+        tabRow.addView(tabCrashes, rowWeight(true));
         root.addView(tabRow, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         LinearLayout filterRow = new LinearLayout(this);
         filterRow.setOrientation(LinearLayout.HORIZONTAL);
         filterRow.setGravity(Gravity.CENTER_VERTICAL);
-        filterRow.setPadding(dp(12), 0, dp(12), 0);
+        filterRow.setPadding(dp(12), 0, dp(12), dp(4));
+        // Floor at the Logs-tab row height (the level select measures
+        // ~61dp tall, plus this row's 4dp bottom padding) so hiding it on
+        // the Crashes tab does not shift the list below. Floor only: both
+        // fields can still grow past it at large font scales.
+        filterRow.setMinimumHeight(dp(66));
         TextInputLayout box = UiFields.box(this, getString(R.string.logcat_search_hint));
         searchBox = UiFields.field(box, InputType.TYPE_CLASS_TEXT);
         searchBox.setHint(R.string.logcat_search_hint);
@@ -318,17 +326,18 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
 
         LinearLayout controls = new LinearLayout(this);
         controls.setOrientation(LinearLayout.HORIZONTAL);
-        controls.setPadding(dp(8), dp(4), dp(8), dp(8));
+        controls.setGravity(Gravity.CENTER_VERTICAL);
+        controls.setPadding(dp(12), dp(8), dp(12), dp(8));
         pauseBtn = controlButton(getString(R.string.logcat_pause), v -> togglePause());
-        controls.addView(pauseBtn, rowWeight());
+        controls.addView(pauseBtn, rowWeight(false));
         crashTypesBtn = controlButton(getString(R.string.logcat_crash_types),
                 v -> showCrashTypeSettingsDialog());
         crashTypesBtn.setVisibility(View.GONE); // Crashes tab only (see selectTab)
-        controls.addView(crashTypesBtn, rowWeight());
+        controls.addView(crashTypesBtn, rowWeight(false));
         recordBtn = controlButton(getString(R.string.logcat_record), v -> toggleRecording());
-        controls.addView(recordBtn, rowWeight());
-        controls.addView(controlButton(getString(R.string.logcat_clear), v -> clearActiveTab()), rowWeight());
-        controls.addView(controlButton(getString(R.string.logcat_save), v -> saveLogs()), rowWeight());
+        controls.addView(recordBtn, rowWeight(true));
+        controls.addView(controlButton(getString(R.string.logcat_clear), v -> clearActiveTab()), rowWeight(true));
+        controls.addView(controlButton(getString(R.string.logcat_save), v -> saveLogs()), rowWeight(true));
         root.addView(controls, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         setContentView(root);
@@ -436,8 +445,8 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
     private void selectTab(int tab) {
         selectedTab = tab;
         boolean logs = tab == 0;
-        tabLogs.setSelected(logs);
-        tabCrashes.setSelected(!logs);
+        applyTabStyle(tabLogs, logs);
+        applyTabStyle(tabCrashes, !logs);
         // Both tabs always tappable; the selected state carries the styling.
         tabLogs.setEnabled(true);
         tabCrashes.setEnabled(true);
@@ -514,24 +523,71 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         emptyCrashesView.setVisibility(!logs && visibleCrashes.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
-    private LinearLayout.LayoutParams rowWeight() {
-        return new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+    /**
+     * Equal-share button in a page row. Non-first buttons carry the row's
+     * consistent 8dp gap (the same gap the filter row uses before the level
+     * select); the swapped Pause/Crash-types pair both omit it as they share
+     * the first slot. Vertical centering keeps row-mates aligned even if a
+     * label's natural height grows.
+     */
+    private LinearLayout.LayoutParams rowWeight(boolean startMargin) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        lp.gravity = Gravity.CENTER_VERTICAL;
+        if (startMargin) lp.setMarginStart(dp(8));
+        return lp;
     }
 
     private MaterialButton tabButton(String text, boolean selected, View.OnClickListener onClick) {
-        MaterialButton btn = UiButtons.create(this, text, selected
-                ? UiButtons.Variant.TONAL : UiButtons.Variant.OUTLINED);
+        MaterialButton btn = UiButtons.create(this, text, UiButtons.Variant.OUTLINED);
         AppFont.applyTo(btn);
-        btn.setSelected(selected);
+        // Tabs are half-width, so labels stay on one line at a uniform 48dp
+        // height instead of wrapping taller than their row-mate.
+        btn.setMaxLines(1);
+        btn.setEllipsize(TextUtils.TruncateAt.END);
+        applyTabStyle(btn, selected);
         btn.setEnabled(true);
         btn.setOnClickListener(onClick);
         return btn;
     }
 
+    /**
+     * Selected tab is a filled pill; unselected is outlined. Both tabs start
+     * from the same outlined variant and swap theme-token tints here, so the
+     * fill follows {@link #selectTab(int)} instead of staying on whichever
+     * tab was created selected.
+     */
+    private void applyTabStyle(MaterialButton btn, boolean selected) {
+        btn.setSelected(selected);
+        if (selected) {
+            btn.setBackgroundTintList(ColorStateList.valueOf(MaterialColors.getColor(btn,
+                    com.google.android.material.R.attr.colorSecondaryContainer, 0xFFD6E3F0)));
+            btn.setStrokeWidth(0);
+            btn.setTextColor(MaterialColors.getColor(btn,
+                    com.google.android.material.R.attr.colorOnSecondaryContainer, Color.BLACK));
+        } else {
+            btn.setBackgroundTintList(ColorStateList.valueOf(Color.TRANSPARENT));
+            btn.setStrokeWidth(dp(1));
+            btn.setStrokeColor(ColorStateList.valueOf(MaterialColors.getColor(btn,
+                    com.google.android.material.R.attr.colorOutline, Color.GRAY)));
+            btn.setTextColor(MaterialColors.getColor(btn,
+                    com.google.android.material.R.attr.colorPrimary, Color.BLUE));
+        }
+    }
+
     private MaterialButton controlButton(String text, View.OnClickListener onClick) {
-        MaterialButton btn = io.github.abdurazaaqmohammed.ui.common.util.UiButtons.create(
-                this, text, io.github.abdurazaaqmohammed.ui.common.util.UiButtons.Variant.OUTLINED);
+        MaterialButton btn = UiButtons.create(this, text, UiButtons.Variant.OUTLINED);
         AppFont.applyTo(btn);
+        // Bottom-row slots are quarter-width, so the longest labels
+        // ("Crash types", "Stop recording") wrap to two lines. A shared
+        // 56dp minimum height (above the 48dp target) gives every control
+        // button that two-line height, keeping the row's pills level
+        // instead of just the wrapping one dropping below its siblings.
+        // Tighter horizontal padding frees text room within the slot
+        // without changing the buttons' vertical padding.
+        btn.setMinHeight(dp(56));
+        btn.setMinimumHeight(dp(56));
+        btn.setPaddingRelative(dp(8), btn.getPaddingTop(), dp(8), btn.getPaddingBottom());
         btn.setOnClickListener(onClick);
         return btn;
     }
