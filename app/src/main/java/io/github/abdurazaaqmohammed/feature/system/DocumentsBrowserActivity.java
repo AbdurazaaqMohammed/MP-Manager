@@ -35,13 +35,15 @@ import java.util.Set;
 import android.content.Context;
 
 import io.github.abdurazaaqmohammed.ui.UiFields;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.data.prefs.SidebarPins;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
-import io.github.codehasan.colorpicker.extensions.Extensions;
 
 /**
  * The "Documents providers" screen: it collects Storage Access Framework
@@ -191,7 +193,7 @@ public class DocumentsBrowserActivity extends BaseActivity {
         try {
             startActivityForResult(intent, REQ_PICK_TREE);
         } catch (Exception e) {
-            Extensions.showMessage(this, getString(R.string.docs_no_picker));
+            MpFeedback.show(this, getString(R.string.docs_no_picker), null);
         }
     }
 
@@ -239,13 +241,16 @@ public class DocumentsBrowserActivity extends BaseActivity {
     }
 
     private void showEditPinLabelDialog(Uri uri, String currentTitle) {
-        android.widget.EditText input = new android.widget.EditText(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        Context dialogContext = builder.getContext();
+        android.widget.EditText input = new android.widget.EditText(dialogContext);
         input.setSingleLine(true);
+        AppFont.applyTo(input);
         input.setText(currentTitle);
         input.setSelection(currentTitle == null ? 0 : currentTitle.length());
-        DialogUtil.showHorizontal(new MaterialAlertDialogBuilder(this)
+        androidx.appcompat.app.AlertDialog dialog = DialogUtil.showHorizontal(builder
                 .setTitle(R.string.edit)
-                .setView(UiFields.wrap(this, input, null, 16))
+                .setView(UiFields.wrap(dialogContext, input, null, 16))
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                     String next = input.getText() == null ? "" : input.getText().toString().trim();
                     SidebarPins.setCustomLabel(this, SidebarPins.SAF_PREFIX + uri, next);
@@ -258,6 +263,7 @@ public class DocumentsBrowserActivity extends BaseActivity {
                     loadLocations();
                 })
                 .setNegativeButton(android.R.string.cancel, null));
+        applyChrome(dialog);
     }
 
     /** Hands the location to the file manager: it browses it in a pane. */
@@ -268,6 +274,17 @@ public class DocumentsBrowserActivity extends BaseActivity {
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         startActivity(intent);
         finish();
+    }
+
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyChrome(androidx.appcompat.app.AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL));
     }
 
     private static final class Row {
@@ -318,7 +335,8 @@ public class DocumentsBrowserActivity extends BaseActivity {
             holder.itemView.setOnLongClickListener(v -> {
                 String pin = SidebarPins.SAF_PREFIX + row.treeUri;
                 boolean pinnedNow = SidebarPins.isPinned(DocumentsBrowserActivity.this, pin);
-                new MaterialAlertDialogBuilder(DocumentsBrowserActivity.this)
+                androidx.appcompat.app.AlertDialog actions = DialogUtil.showHorizontal(
+                        BaseDialog.builder(DocumentsBrowserActivity.this)
                         .setTitle(row.title)
                         .setItems(new String[]{
                                 getString(pinnedNow ? R.string.unpin_from_sidebar : R.string.pin_to_sidebar),
@@ -335,8 +353,8 @@ public class DocumentsBrowserActivity extends BaseActivity {
                                         forgetTree(row.treeUri);
                                     }
                                 })
-                        .setNegativeButton(android.R.string.cancel, null)
-                        .show();
+                        .setNegativeButton(android.R.string.cancel, null));
+                applyChrome(actions);
                 return true;
             });
         }
