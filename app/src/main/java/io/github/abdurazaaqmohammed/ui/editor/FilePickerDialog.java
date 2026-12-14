@@ -37,10 +37,13 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.graphics.ColorUtils;
+import androidx.core.widget.NestedScrollView;
 import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
@@ -60,7 +63,10 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.codehasan.colorpicker.extensions.Extensions;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import modder.hub.dexeditor.views.FastScrollerRecyclerView;
 
 public class FilePickerDialog {
@@ -140,14 +146,19 @@ public class FilePickerDialog {
     public void show() {
         settings = PreferenceManager.getDefaultSharedPreferences(context);
         iconLoader = new PickerIconLoader(context);
-        View view = LayoutInflater.from(context).inflate(R.layout.dialog_file_picker, null);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
+        Context dialogContext = builder.getContext();
+        View view = LayoutInflater.from(dialogContext).inflate(R.layout.dialog_file_picker, null);
         pathView = view.findViewById(R.id.file_picker_path);
         fileNameLayout = view.findViewById(R.id.file_picker_filename_layout);
         fileNameInput = view.findViewById(R.id.file_picker_filename);
         ImageButton sortButton = view.findViewById(R.id.file_picker_sort);
         EditText searchView = view.findViewById(R.id.file_picker_search);
+        AppFont.applyTo(pathView);
+        AppFont.applyTo(searchView);
         if (props.allowFileNameInput && fileNameLayout != null && fileNameInput != null) {
             fileNameLayout.setVisibility(View.VISIBLE);
+            AppFont.applyTo(fileNameInput);
             if (!TextUtils.isEmpty(props.fileNameHint)) fileNameLayout.setHint(props.fileNameHint);
             if (!TextUtils.isEmpty(props.defaultFileName)) {
                 fileNameInput.setText(props.defaultFileName);
@@ -172,7 +183,7 @@ public class FilePickerDialog {
             }
         });
         FastScrollerRecyclerView recyclerView = view.findViewById(R.id.file_picker_list);
-        recyclerView.setLayoutManager(new LinearLayoutManager(context));
+        recyclerView.setLayoutManager(new LinearLayoutManager(dialogContext));
         recyclerView.setAdapter(adapter = new PickerAdapter());
 
         currentDir = resolveStartDir();
@@ -183,22 +194,26 @@ public class FilePickerDialog {
             if (refreshButton != null) refreshButton.setOnClickListener(v -> refresh());
         } catch (Exception ignored) { }
         pathView.setOnClickListener(v -> {
-            View textInputLayout = LayoutInflater.from(context).inflate(R.layout.material_edittext, null);
+            MaterialAlertDialogBuilder pathBuilder = BaseDialog.builder(context);
+            View textInputLayout = LayoutInflater.from(pathBuilder.getContext())
+                    .inflate(R.layout.material_edittext, null);
             EditText input = textInputLayout.findViewById(R.id.m_et_edittext);
+            AppFont.applyTo(input);
             input.setText(((TextView) v).getText());
-            AlertDialog ad = new MaterialAlertDialogBuilder(context)
+            AlertDialog ad = DialogUtil.showHorizontal(pathBuilder
                     .setTitle(R.string.path)
                     .setView(textInputLayout)
                     .setNegativeButton(android.R.string.cancel, null)
                     .setNeutralButton(android.R.string.paste, null) // Note: Need to set it after otherwise the dialog auto close
-                    .setPositiveButton(android.R.string.ok, null).show();
+                    .setPositiveButton(android.R.string.ok, null));
+            applyChrome(ad);
             ad.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(v1 -> {
                 File inputPath = new File(input.getText().toString());
                 if (isAccessibleDirectory(inputPath)) {
                     loadDirectory(inputPath);
                     ad.dismiss();
                 } else {
-                    Extensions.showMessage(ad, "Failed to navigate to " + inputPath);
+                    feedback("Failed to navigate to " + inputPath);
                 }
             });
             ad.getButton(DialogInterface.BUTTON_NEUTRAL).setOnClickListener(v2 -> {
@@ -208,13 +223,12 @@ public class FilePickerDialog {
                     input.getText().delete(selectionStart, selectionEnd);
                 }
                 CharSequence text = ((ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE)).getText();
-                if (TextUtils.isEmpty(text)) Extensions.showMessage(ad, context.getString(R.string.nothing_found_to_paste));
+                if (TextUtils.isEmpty(text)) feedback(R.string.nothing_found_to_paste);
                 else input.getText().insert(selectionStart, text);
             });
         });
 
-        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(context)
-                .setTitle(title != null ? title : context.getString(R.string.select))
+        builder.setTitle(title != null ? title : context.getString(R.string.select))
                 .setView(view)
                 .setNegativeButton(android.R.string.cancel, null);
         if (props.allowFileNameInput) {
@@ -233,6 +247,7 @@ public class FilePickerDialog {
         // Refresh when the dialog window regains focus (files may have changed while open).
         try {
             dialog.setOnShowListener(d -> {
+                DialogUtil.keepButtonsHorizontal(dialog);
                 if (props.allowFileNameInput) {
                     Button saveBtn = dialog.getButton(DialogInterface.BUTTON_POSITIVE);
                     if (saveBtn != null) {
@@ -247,6 +262,7 @@ public class FilePickerDialog {
         } catch (Exception ignored) { }
         sortButton.setOnLongClickListener(v -> { refresh(); return true; });
         dialog.show();
+        applyChrome(dialog);
     }
 
     private void vFocusHelper(View decor) {
@@ -422,24 +438,30 @@ public class FilePickerDialog {
                 context.getString(R.string.sort_date),
                 "Type"
         };
-        RadioGroup group = new RadioGroup(context);
-        group.setPadding(32, 16, 32, 16);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
+        Context dialogContext = builder.getContext();
+        RadioGroup group = new RadioGroup(dialogContext);
+        group.setPadding(dp(dialogContext, 16), dp(dialogContext, 8),
+                dp(dialogContext, 16), dp(dialogContext, 8));
         for (int i = 0; i < options.length; i++) {
-            RadioButton rb = new RadioButton(context);
+            RadioButton rb = new RadioButton(dialogContext);
             rb.setText(options[i]);
             rb.setId(i);
+            rb.setMinimumHeight(dp(dialogContext, 48));
+            AppFont.applyTo(rb);
             if (i == sortBy) rb.setChecked(true);
             group.addView(rb);
         }
-        SortDirectionToggle directionToggle = new SortDirectionToggle(context);
+        SortDirectionToggle directionToggle = new SortDirectionToggle(dialogContext);
         directionToggle.setDescending(reverse);
-        LinearLayout content = new LinearLayout(context);
+        applyAppFontToTexts(directionToggle);
+        LinearLayout content = new LinearLayout(dialogContext);
         content.setOrientation(LinearLayout.VERTICAL);
         content.addView(group);
         content.addView(directionToggle);
-        new MaterialAlertDialogBuilder(context)
+        AlertDialog sortDialog = DialogUtil.showHorizontal(builder
                 .setTitle(R.string.sort_by)
-                .setView(content)
+                .setView(boundedScroll(dialogContext, content))
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                     settings.edit()
                             .putInt(PREF_SORT, group.getCheckedRadioButtonId())
@@ -447,8 +469,8 @@ public class FilePickerDialog {
                             .apply();
                     reloadCurrent();
                 })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null));
+        applyChrome(sortDialog);
     }
 
     private void reloadCurrent() {
@@ -513,15 +535,92 @@ public class FilePickerDialog {
         dialog.dismiss();
     }
 
+    // The picker is not always hosted by an Activity (e.g. a stored context);
+    // MpFeedback needs one, so non-Activity hosts keep the plain Toast shape.
+    private void feedback(@androidx.annotation.StringRes int resId) {
+        feedback(context.getString(resId));
+    }
+
+    private void feedback(CharSequence message) {
+        if (context instanceof Activity activity) {
+            MpFeedback.show(activity, message, null);
+        } else {
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show();
+        }
+    }
+
     private void returnSelection() {
         if (selectedPaths.isEmpty()) {
-            if(context instanceof Activity a) Extensions.showMessage(a, R.string.select_none);
-            else Toast.makeText(context, R.string.select_none, Toast.LENGTH_SHORT).show();
+            feedback(R.string.select_none);
             return;
         }
         delivered = true;
         if (listener != null) listener.onFileSelected(selectedPaths.toArray(new String[0]));
         dialog.dismiss();
+    }
+
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
+    }
+
+    private static void applyAppFontToTexts(View root) {
+        if (root instanceof TextView text) AppFont.applyTo(text);
+        if (root instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                applyAppFontToTexts(group.getChildAt(i));
+            }
+        }
+    }
+
+    private static int dp(Context context, int value) {
+        return (int) (value * context.getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    /**
+     * Bounded-scroll precedent (48dp minimum viewport, 55% cap): AppCompat
+     * replaces custom-view LayoutParams during attachment, so measurement
+     * is bounded instead, respecting the space left by the title/actions.
+     */
+    private static NestedScrollView boundedScroll(Context context, View body) {
+        NestedScrollView scroll = new NestedScrollView(context) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                int cap55 = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
+                int maxHeight = cap55;
+                if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
+                    int available = MeasureSpec.getSize(heightMeasureSpec);
+                    View buttons = getRootView().findViewById(androidx.appcompat.R.id.buttonPanel);
+                    if (buttons != null && buttons.getVisibility() != View.GONE) {
+                        available -= Math.max(0, buttons.getMeasuredHeight() - minimumHeight(buttons));
+                    }
+                    maxHeight = Math.min(cap55, Math.max(0, available));
+                }
+                int minViewport = Math.min(dp(getContext(), 48), Math.max(1, cap55));
+                maxHeight = Math.max(maxHeight, minViewport);
+                super.onMeasure(widthMeasureSpec,
+                        MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
+            }
+        };
+        scroll.setFillViewport(false);
+        scroll.addView(body, new NestedScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return scroll;
+    }
+
+    // Match AlertDialogLayout's minimum-height lookup through a one-child panel.
+    private static int minimumHeight(View view) {
+        if (view.getMinimumHeight() > 0) return view.getMinimumHeight();
+        if (view instanceof ViewGroup group && group.getChildCount() == 1) {
+            return minimumHeight(group.getChildAt(0));
+        }
+        return 0;
     }
 
     private class PickerAdapter extends RecyclerView.Adapter<PickerAdapter.ViewHolder> {
@@ -534,7 +633,11 @@ public class FilePickerDialog {
         @NonNull
         @Override
         public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-            return new ViewHolder(LayoutInflater.from(context).inflate(R.layout.dialog_file_picker_item, parent, false));
+            ViewHolder holder = new ViewHolder(LayoutInflater.from(parent.getContext())
+                    .inflate(R.layout.dialog_file_picker_item, parent, false));
+            AppFont.applyTo(holder.fileNameView);
+            AppFont.applyTo(holder.fileDateView);
+            return holder;
         }
 
         @Override
@@ -554,12 +657,18 @@ public class FilePickerDialog {
             iconLoader.setupFileView(f, holder.fileIconView, holder.fileDateView);
             holder.fileNameView.setText(f.getName());
             boolean selected = selectedPaths.contains(f.getAbsolutePath());
-            holder.itemView.setBackgroundColor(selected ? 0x223399FF : Color.TRANSPARENT);
+            Context itemContext = holder.itemView.getContext();
+            int primary = MaterialColors.getColor(itemContext,
+                    com.google.android.material.R.attr.colorPrimary, 0xFF3399FF);
+            holder.itemView.setBackgroundColor(selected
+                    ? ColorUtils.setAlphaComponent(primary, 0x22) : Color.TRANSPARENT);
             if (holder.selectIndicatorView != null) {
                 if (props.selection_mode == MULTI_MODE) {
                     holder.selectIndicatorView.setVisibility(View.VISIBLE);
                     holder.selectIndicatorView.setImageResource(selected ? R.drawable.baseline_check_circle_24 : R.drawable.ic_circle_outline_24);
-                    holder.selectIndicatorView.setColorFilter(selected ? 0xFF3399FF : 0xFF888888);
+                    holder.selectIndicatorView.setColorFilter(selected ? primary
+                            : MaterialColors.getColor(itemContext,
+                                    com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF888888));
                     holder.selectIndicatorView.setOnClickListener(v -> toggleSelection(f));
                 } else {
                     holder.selectIndicatorView.setVisibility(View.GONE);

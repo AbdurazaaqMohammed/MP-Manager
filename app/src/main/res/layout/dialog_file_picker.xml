@@ -27,16 +27,16 @@
 
         <ImageButton
             android:id="@+id/file_picker_refresh"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:src="@drawable/baseline_refresh_24"
             android:contentDescription="@string/reload_file"
             android:background="?attr/selectableItemBackgroundBorderless"/>
 
         <ImageButton
             android:id="@+id/file_picker_sort"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:src="@drawable/baseline_sort_24"
             android:contentDescription="@string/sort"
             android:background="?attr/selectableItemBackgroundBorderless"/>

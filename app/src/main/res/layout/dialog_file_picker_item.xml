@@ -3,6 +3,7 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:minHeight="48dp"
     android:paddingStart="8dp"
     android:paddingEnd="8dp"
     android:paddingTop="6dp"
@@ -59,9 +60,9 @@
 
     <ImageView
         android:id="@+id/selectIndicator"
-        android:layout_width="36dp"
-        android:layout_height="36dp"
-        android:padding="6dp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:padding="12dp"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:src="@drawable/ic_circle_outline_24"
         android:contentDescription="@string/select" />
