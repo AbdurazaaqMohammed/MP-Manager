@@ -315,6 +315,10 @@
     <string name="unsparse_btn">📂 Unsparse</string>
     <string name="unsparsing_progress">Unsparsing %1$s…</string>
     <string name="unsparsed_success">Unsparsed successfully: %1$s</string>
+    <string name="unsparse_failed">Unsparse failed: %1$s</string>
+    <string name="fileopener_error">Error: %1$s</string>
+    <string name="split_install_unsupported">Installing split APKs is not supported on this version of Android :(</string>
+    <string name="split_install_hint">You could try merging the APK then installing it</string>
     
     <string name="reported_mime">Reported MIME</string>
     <string name="real_mime">Real MIME</string>

@@ -2731,6 +2731,10 @@ Layout Inspector
     <string name="unsparse_btn">📂 解包</string>
     <string name="unsparsing_progress">正在解包 %1$s…</string>
     <string name="unsparsed_success">解包成功：%1$s</string>
+    <string name="unsparse_failed">解包失败：%1$s</string>
+    <string name="fileopener_error">错误：%1$s</string>
+    <string name="split_install_unsupported">此 Android 版本不支持安装拆分 APK :(</string>
+    <string name="split_install_hint">您可以合并 APK 后再安装</string>
 
     <string name="dex_to_java">DEX 转 Java（JADX）</string>
     <string name="decompile_to_java_jadx">反编译为 Java（JADX）</string>
