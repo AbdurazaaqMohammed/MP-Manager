@@ -42,6 +42,7 @@ import io.github.abdurazaaqmohammed.re.translation.ArscTranslationEngine.AddConf
 import io.github.abdurazaaqmohammed.re.translation.ArscTranslationEngine.ConfigEntry;
 import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
@@ -103,7 +104,7 @@ public class ArscTranslationActivity extends BaseActivity {
         zipEntryPath = launch.getStringExtra("zipEntryPath");
         sourceFilePath = launch.getStringExtra("sourceFilePath");
         if (arscPath == null || arscPath.isEmpty()) {
-            Extensions.showMessage(this, getString(R.string.file_no_longer_available));
+            feedback(getString(R.string.file_no_longer_available));
             finish();
             return;
         }
@@ -212,6 +213,16 @@ public class ArscTranslationActivity extends BaseActivity {
         }
     }
 
+    // Activity-level feedback only: the in-dialog validation sites below
+    // deliberately stay on Extensions.showMessage(dialog, ...) so the notice
+    // remains visible while the modal dialog stays open (TranslationMode
+    // precedent). This programmatic layout has no bottom bar, so MpFeedback
+    // falls back to Toast presentation.
+    private void feedback(CharSequence message) {
+        if (isFinishing() || isDestroyed()) return;
+        MpFeedback.show(this, message, findViewById(R.id.bottomBar));
+    }
+
     private void loadArsc() {
         ProgressManager pm = new ProgressManager(this, true).show();
         AppExecutors.io().execute(() -> {
@@ -230,7 +241,7 @@ public class ArscTranslationActivity extends BaseActivity {
                     adapter.notifyDataSetChanged();
                     updateToolbarSubtitle();
                     if (entries.isEmpty()) {
-                        Extensions.showMessage(this, getString(R.string.arsc_translation_no_strings));
+                        feedback(getString(R.string.arsc_translation_no_strings));
                     } else {
                         EditorLongPressHints.showMinimizeOnlyHint(
                                 ArscTranslationActivity.this, "arsc_translation", R.string.translation_mode);
@@ -320,7 +331,7 @@ public class ArscTranslationActivity extends BaseActivity {
 
     private void showGenerateDictionaryDialog() {
         if (data == null || configs.isEmpty()) {
-            Extensions.showMessage(this, getString(R.string.arsc_translation_no_strings));
+            feedback(getString(R.string.arsc_translation_no_strings));
             return;
         }
         String[] labels = new String[configs.size()];
@@ -420,7 +431,7 @@ public class ArscTranslationActivity extends BaseActivity {
             String format) {
         File dir = DictionaryUiHelper.dictionaryDir(this);
         if (dir == null) {
-            Extensions.showMessage(this, getString(R.string.translation_dict_dir_failed));
+            feedback(getString(R.string.translation_dict_dir_failed));
             return;
         }
         List<String> qualifiers = new ArrayList<>(selected.size());
@@ -440,12 +451,12 @@ public class ArscTranslationActivity extends BaseActivity {
                         format);
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     pm.dismiss();
-                    Extensions.showMessage(this, getString(R.string.translation_dictionary_saved, out.getName()));
+                    feedback(getString(R.string.translation_dictionary_saved, out.getName()));
                 });
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     pm.dismiss();
-                    Extensions.showMessage(this, String.valueOf(e.getMessage()));
+                    feedback(String.valueOf(e.getMessage()));
                 });
             }
         });
@@ -518,7 +529,7 @@ public class ArscTranslationActivity extends BaseActivity {
                     savedThisSession = true;
                     refreshConfigList();
                     updateToolbarSubtitle();
-                    Extensions.showMessage(this, getString(R.string.saved));
+                    feedback(getString(R.string.saved));
                     if (onDone != null) onDone.run();
                 });
             } catch (Exception e) {
