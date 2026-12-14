@@ -30,7 +30,7 @@ import io.github.abdurazaaqmohammed.feature.files.BottomBarButtonCatalog.BarScop
 import io.github.abdurazaaqmohammed.feature.files.BottomBarFileActionExecutor;
 import io.github.abdurazaaqmohammed.feature.files.BottomBarShortcutExecutor;
 import io.github.abdurazaaqmohammed.feature.files.MultiSelectController;
-import io.github.codehasan.colorpicker.extensions.Extensions;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 
 /**
  * Lays out the active bottom bar independently for normal mode and selection mode,
@@ -54,6 +54,15 @@ public final class BottomBarViewBinder {
 
     public BottomBarViewBinder(MainActivity activity) {
         this.activity = activity;
+    }
+
+    private void feedback(CharSequence message) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    }
+
+    private void feedback(@androidx.annotation.StringRes int resId) {
+        feedback(activity.getString(resId));
     }
 
     public void bind() {
@@ -242,12 +251,12 @@ public final class BottomBarViewBinder {
             case FILE -> BottomBarFileActionExecutor.execute(activity, item.id());
             case RIGHT -> {
                 if (!activity.getRightMenu().executeAction(item.id())) {
-                    Extensions.showMessage(activity, R.string.shortcut_action_unavailable);
+                    feedback(R.string.shortcut_action_unavailable);
                 }
             }
             case LEFT -> {
                 if (!activity.getSidebar().executeShortcut(item.id())) {
-                    Extensions.showMessage(activity, R.string.shortcut_action_unavailable);
+                    feedback(R.string.shortcut_action_unavailable);
                 }
             }
             default -> {}
