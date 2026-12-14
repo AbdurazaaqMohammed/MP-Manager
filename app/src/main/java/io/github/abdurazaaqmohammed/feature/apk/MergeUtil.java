@@ -13,7 +13,7 @@ import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.util.misc.RunUtil;
 
 
-import io.github.codehasan.colorpicker.extensions.Extensions;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 
 import com.google.android.material.textfield.TextInputLayout;
 import com.reandroid.apk.APKLogger;
@@ -71,6 +71,16 @@ import java.util.zip.Deflater;
 
 public class MergeUtil {
     public static final String APK_COMPRESS_LEVEL_KEY = "apk_compress_level";
+
+    private static void feedback(MainActivity activity, CharSequence message) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    }
+
+    private static void feedback(MainActivity activity, @androidx.annotation.StringRes int resId) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        feedback(activity, activity.getString(resId));
+    }
 
     public static CompressionLevel getPreferredCompressionLevel(Context context) {
         try {
@@ -195,7 +205,7 @@ public class MergeUtil {
                 return;
             }
             if (splits.isEmpty()) {
-                context.handler.post(() -> Extensions.showMessage(context, context.getString(R.string.antisplit_no_splits)));
+                context.handler.post(() -> feedback(context, R.string.antisplit_no_splits));
                 return;
             }
             String baseName = findBaseSplit(splits);
@@ -489,7 +499,7 @@ public class MergeUtil {
                                         sw.signApk(outputFile);
                                         signPm.dismiss();
                                         context.handler.post(() -> {
-                                            Extensions.showMessage(context, context.getString(R.string.logger_saved_to, outputFile.getName()));
+                                            feedback(context, context.getString(R.string.logger_saved_to, outputFile.getName()));
                                             context.reloadCurrentFolder();
                                         });
                                     } catch (Exception e) {
@@ -500,7 +510,7 @@ public class MergeUtil {
                             }));
                         } else {
                             context.handler.post(() -> {
-                                Extensions.showMessage(context, context.getString(R.string.logger_saved_to, outputFile.getName()));
+                                feedback(context, context.getString(R.string.logger_saved_to, outputFile.getName()));
                                 context.reloadCurrentFolder();
                             });
                         }
@@ -511,7 +521,7 @@ public class MergeUtil {
                 pm.dismiss();
                 System.gc();
                 context.handler.post(() -> {
-                    Extensions.showMessage(context, R.string.out_of_memory_operation);
+                    feedback(context, R.string.out_of_memory_operation);
                     new ErrorUtil(context).showError(new OutOfMemoryError(context.getString(R.string.out_of_memory_operation) + "\n\n" + oom.getMessage()));
                 });
                 return false;
