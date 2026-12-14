@@ -33,7 +33,7 @@ import io.github.abdurazaaqmohammed.privilege.backend.DhizukuBackend;
 import io.github.abdurazaaqmohammed.privilege.backend.RootBackend;
 import io.github.abdurazaaqmohammed.privilege.backend.ShizukuBackend;
 import io.github.abdurazaaqmohammed.privilege.internal.Registry;
-import io.github.codehasan.colorpicker.extensions.Extensions;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 
 import androidx.core.app.NotificationManagerCompat;
 
@@ -148,9 +148,14 @@ public class App extends Application {
         showToast(context, msg);
     }
 
+    private static void feedback(Activity activity, CharSequence message) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    }
+
     public static void showToast(Context context, String message) {
         try {
-            Extensions.showMessage((Activity) context, message);
+            feedback((Activity) context, message);
         } catch (Exception ignored) {
             Toast.makeText(context, message, Toast.LENGTH_SHORT).show();
         }
