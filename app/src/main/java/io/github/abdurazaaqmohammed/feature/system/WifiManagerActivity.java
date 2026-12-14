@@ -39,7 +39,6 @@ import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
-import android.widget.PopupMenu;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.ScrollView;
@@ -74,6 +73,7 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
 import io.github.abdurazaaqmohammed.util.net.DnsManager;
@@ -609,11 +609,11 @@ public class WifiManagerActivity extends BaseActivity {
     }
 
     private void showCopyMenu(WifiPasswordUtil.WifiEntry e, View anchor) {
-        PopupMenu menu = new PopupMenu(this, anchor);
-        menu.getMenu().add(0, 0, 0, getString(R.string.wifi_name_plus_password));
-        menu.getMenu().add(0, 1, 0, getString(R.string.wifi_password_only));
-        menu.getMenu().add(0, 2, 0, getString(R.string.wifi_name_only));
-        menu.setOnMenuItemClickListener(item -> {
+        PopupMenus.show(anchor, menu -> {
+            menu.add(0, 0, 0, getString(R.string.wifi_name_plus_password));
+            menu.add(0, 1, 0, getString(R.string.wifi_password_only));
+            menu.add(0, 2, 0, getString(R.string.wifi_name_only));
+        }, item -> {
             int id = item.getItemId();
             if (id == 0) {
                 copyPlain("wifi", e.ssid + " : " + passOrOpen(e));
@@ -624,16 +624,15 @@ public class WifiManagerActivity extends BaseActivity {
             }
             return true;
         });
-        menu.show();
     }
 
     private void showShareMenu(WifiPasswordUtil.WifiEntry e, View anchor) {
-        PopupMenu menu = new PopupMenu(this, anchor);
-        menu.getMenu().add(0, 0, 0, getString(R.string.wifi_qr_code));
-        menu.getMenu().add(0, 1, 0, getString(R.string.wifi_name_plus_password));
-        menu.getMenu().add(0, 2, 0, getString(R.string.wifi_password_only));
-        menu.getMenu().add(0, 3, 0, getString(R.string.wifi_name_only));
-        menu.setOnMenuItemClickListener(item -> {
+        PopupMenus.show(anchor, menu -> {
+            menu.add(0, 0, 0, getString(R.string.wifi_qr_code));
+            menu.add(0, 1, 0, getString(R.string.wifi_name_plus_password));
+            menu.add(0, 2, 0, getString(R.string.wifi_password_only));
+            menu.add(0, 3, 0, getString(R.string.wifi_name_only));
+        }, item -> {
             int id = item.getItemId();
             if (id == 0) showWifiQr(e);
             else if (id == 1) shareWifiText(e.ssid + " : " + passOrOpen(e));
@@ -641,7 +640,6 @@ public class WifiManagerActivity extends BaseActivity {
             else shareWifiText(e.ssid);
             return true;
         });
-        menu.show();
     }
 
     private void shareWifiText(String text) {

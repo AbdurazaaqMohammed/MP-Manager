@@ -16,13 +16,17 @@ import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
+import android.widget.BaseAdapter;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ListView;
 import android.widget.TextView;
 
 import androidx.core.widget.NestedScrollView;
 import androidx.preference.PreferenceManager;
 import androidx.test.filters.SdkSuppress;
+
+import com.google.android.material.button.MaterialButton;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import org.junit.After;
@@ -247,6 +251,103 @@ public class WifiManagerDialogsInstrumentedTest {
                     && clip.getItemAt(0).getText() != null
                     && "probe-value".contentEquals(clip.getItemAt(0).getText().toString());
         }, "Plain copy lands on the clipboard");
+    }
+
+    @Test public void copyAndShareMenusViaPopupMenus() throws Exception {
+        // Wait for the unrooted load to settle, then seed one visible entry.
+        pollUntil(() -> findTextExact(host.getWindow().getDecorView(),
+                        context.getString(R.string.wifi_root_needed_passwords)) != null,
+                "Password load settled");
+        instrumentation.runOnMainSync(() -> {
+            List<WifiPasswordUtil.WifiEntry> visible = fieldValue("passVisible");
+            visible.add(new WifiPasswordUtil.WifiEntry("ProbeNet", "secret123", "WPA2"));
+            BaseAdapter adapter = fieldValue("passAdapter");
+            assertNotNull("Password adapter present", adapter);
+            adapter.notifyDataSetChanged();
+        });
+        pollUntil(() -> {
+            ListView list = fieldValue("passList");
+            return list != null && list.getChildCount() > 0 && list.getChildAt(0).isLaidOut();
+        }, "Seeded password row laid out");
+        View row = fieldValue("passList");
+        row = ((ListView) row).getChildAt(0);
+
+        // Copy menu (PopupMenus): password-only lands on the clipboard.
+        MaterialButton copyButton = findButtonExact(row, context.getString(android.R.string.copy));
+        assertNotNull("Copy button present", copyButton);
+        instrumentation.runOnMainSync(() -> assertTrue("Copy button click handled",
+                copyButton.performClick()));
+        View copyPopup = pollPopup(context.getString(R.string.wifi_password_only));
+        clickListItem(copyPopup, 1);
+        pollUntil(() -> {
+            ClipboardManager cm = (ClipboardManager) context
+                    .getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm == null || !cm.hasPrimaryClip()) return false;
+            ClipData clip = cm.getPrimaryClip();
+            return clip != null && clip.getItemCount() > 0
+                    && clip.getItemAt(0).getText() != null
+                    && "secret123".contentEquals(clip.getItemAt(0).getText().toString());
+        }, "Password-only copy lands on the clipboard");
+
+        // Share menu (PopupMenus): QR entry opens the migrated QR dialog.
+        MaterialButton shareButton = findButtonExact(row, context.getString(R.string.share));
+        assertNotNull("Share button present", shareButton);
+        instrumentation.runOnMainSync(() -> assertTrue("Share button click handled",
+                shareButton.performClick()));
+        View sharePopup = pollPopup(context.getString(R.string.wifi_qr_code));
+        clickListItem(sharePopup, 0);
+        View qr = pollByTitle(context.getString(R.string.wifi_share_wifi), 30_000);
+        assertNotNull("QR dialog opened from the share menu", qr);
+        clickButton(qr, android.R.id.button2);
+        awaitDetached(qr);
+    }
+
+    private View pollPopup(String itemText) throws Exception {
+        AtomicReference<View> found = new AtomicReference<>();
+        pollUntil(() -> {
+            for (View root : WindowInspector.getGlobalWindowViews()) {
+                if (ownerActivity(root) != host || !root.isShown() || !root.isLaidOut()
+                        || root == host.getWindow().peekDecorView()) continue;
+                if (findTextExact(root, itemText) != null) {
+                    found.set(root);
+                    return true;
+                }
+            }
+            return false;
+        }, "Popup menu shown with item: " + itemText);
+        return found.get();
+    }
+
+    private void clickListItem(View dialog, int index) throws Exception {
+        instrumentation.runOnMainSync(() -> {
+            ListView list = all(dialog, ListView.class).stream().findFirst().orElse(null);
+            assertNotNull("Popup list present", list);
+            assertTrue("Popup has item " + index, list.getChildCount() > index);
+            assertTrue("Popup item click handled",
+                    list.performItemClick(list.getChildAt(index), index, index));
+        });
+        instrumentation.waitForIdleSync();
+    }
+
+    private MaterialButton findButtonExact(View root, String text) {
+        for (MaterialButton button : all(root, MaterialButton.class)) {
+            if (button.getText() != null && text.contentEquals(button.getText())) {
+                return button;
+            }
+        }
+        return null;
+    }
+
+    @SuppressWarnings("unchecked")
+    private <T> T fieldValue(String name) {
+        try {
+            java.lang.reflect.Field field =
+                    WifiManagerActivity.class.getDeclaredField(name);
+            field.setAccessible(true);
+            return (T) field.get(host);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
     }
 
     private void invokeHost(String name, Class<?>[] types, Object... args) throws Exception {
