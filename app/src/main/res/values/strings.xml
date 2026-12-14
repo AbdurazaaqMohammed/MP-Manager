@@ -2581,6 +2581,8 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="split_naming_standard">Standard (.001, .002…)</string>
     <string name="split_naming_part">Part format (.part1, .part2…)</string>
     <string name="split_result_preview">Will create %1$d parts (~%2$s each)</string>
+    <string name="split_compressing_folder">Compressing %1$s…</string>
+    <string name="split_folder_empty">Folder is empty or too small to split</string>
     <string name="split_in_progress">Splitting %1$s…</string>
     <string name="split_success">Split completed: %1$d parts created</string>
     <string name="merge_in_progress">Merging parts…</string>

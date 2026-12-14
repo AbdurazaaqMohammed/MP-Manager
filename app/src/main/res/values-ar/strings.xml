@@ -2060,6 +2060,8 @@
     <!-- أدوات تقسيم ودمج الأرشيفات والملفات -->
     <string name="split_file">تقسيم</string>
     <string name="merge_split_files">دمج الأجزاء</string>
+    <string name="split_compressing_folder">جاري ضغط %1$s…</string>
+    <string name="split_folder_empty">المجلد فارغ أو صغير جداً على التقسيم</string>
     <string name="split_dialog_title">تقسيم الملف</string>
     <string name="split_by_size">حسب حجم كل جزء</string>
     <string name="split_by_count">حسب عدد الأجزاء</string>

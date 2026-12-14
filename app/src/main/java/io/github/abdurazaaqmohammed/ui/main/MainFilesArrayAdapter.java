@@ -1156,6 +1156,32 @@ final View.OnClickListener originalClickListener;
             if (canRestore) {
                 visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.RESTORE, FileMenuOrder.labelFor(context, FileMenuOrder.RESTORE, direction)));
             }
+            if (!multi && file != null
+                    && FilePropertiesDialog.canCreateSymlinkForTarget(context, file, pane1, false, false)) {
+                visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.SYMLINK,
+                        FileMenuOrder.labelFor(context, FileMenuOrder.SYMLINK, direction)));
+            }
+            if (!multi && file != null && isPlainLocal(file)
+                    && ((file.isFile() && file.length() > 0) || file.isDirectory())) {
+                visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.SPLIT,
+                        FileMenuOrder.labelFor(context, FileMenuOrder.SPLIT, direction)));
+            }
+            if (multi && selectedPositions.size() >= 2) {
+                List<File> mergeCandidates = new ArrayList<>(selectedPositions.size());
+                boolean allLocalRegular = true;
+                for (int bp : selectedPositions) {
+                    if (bp < 0 || bp >= values.length || !(values[bp] instanceof File candidate)
+                            || !candidate.isFile() || !isPlainLocal(candidate)) {
+                        allLocalRegular = false;
+                        break;
+                    }
+                    mergeCandidates.add(candidate);
+                }
+                if (allLocalRegular && SplitArchiveUtil.areMergeableParts(mergeCandidates)) {
+                    visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.MERGE_SPLIT,
+                            FileMenuOrder.labelFor(context, FileMenuOrder.MERGE_SPLIT, direction)));
+                }
+            }
         }
 
         if (multi && !isInZip) {
@@ -1633,21 +1659,21 @@ final View.OnClickListener originalClickListener;
                     fileOps.extractArchive(file);
                     return;
                 case FileMenuOrder.SPLIT:
-                    if (isInZip || multi) return;
+                    if (isInZip || multi || file == null || !isPlainLocal(file)) return;
                     SplitDialog.showSplit(context, file);
                     return;
                 case FileMenuOrder.MERGE_SPLIT:
-                    if (isInZip) return;
-                    if (multi) {
-                        List<File> partsToMerge = new ArrayList<>();
+                    if (isInZip || !multi || selectedPositions.size() < 2) return;
+                    {
+                        List<File> partsToMerge = new ArrayList<>(selectedPositions.size());
                         for (int pos : selectedPositions) {
-                            if (pos >= 0 && pos < values.length && values[pos] instanceof File f) {
-                                if (f.isFile()) partsToMerge.add(f);
+                            if (pos >= 0 && pos < values.length && values[pos] instanceof File f && f.isFile()) {
+                                partsToMerge.add(f);
                             }
                         }
-                        SplitDialog.showMerge(context, partsToMerge);
-                    } else {
-                        SplitDialog.showMerge(context, file);
+                        if (partsToMerge.size() >= 2) {
+                            SplitDialog.showMerge(context, partsToMerge);
+                        }
                     }
                     return;
                 case FileMenuOrder.WEB_PREVIEW_OPEN:
@@ -1891,13 +1917,10 @@ final View.OnClickListener originalClickListener;
                 break;
             }
         }
-        boolean oneRegular = one != null && one.isFile() && one.length() > 0 && isPlainLocal(one);
-        // Merge streams the parts with plain file I/O, so the parts have to be
-        // real local files just like Split/Encrypt require.
-        boolean mergeable = allRegular && ((one != null && !one.isDirectory()
-                && (SplitArchiveUtil.isSplitArchive(one)
-                    || SplitArchiveUtil.detectMergedExtension(one) != null))
-                || (files.size() >= 2 && SplitArchiveUtil.areMergeableParts(files)));
+        boolean splittable = one != null && isPlainLocal(one)
+                && ((one.isFile() && one.length() > 0) || one.isDirectory());
+        // Merge streams two or more same-type split archive parts from the same series.
+        boolean mergeable = allRegular && files.size() >= 2 && SplitArchiveUtil.areMergeableParts(files);
         boolean allEncrypted = allRegular;
         if (allEncrypted) {
             for (File candidate : files) {
@@ -1920,7 +1943,7 @@ final View.OnClickListener originalClickListener;
 
         List<FileToolsDialog.Tool> tools = new ArrayList<>();
         tools.add(FileToolsDialog.Tool.item(FileToolsDialog.SPLIT,
-                context.getString(R.string.split_file), R.drawable.call_split_24px, oneRegular));
+                context.getString(R.string.split_file), R.drawable.call_split_24px, splittable));
         tools.add(FileToolsDialog.Tool.item(FileToolsDialog.MERGE,
                 context.getString(R.string.merge_split_files), R.drawable.baseline_compress_24, mergeable));
         tools.add(FileToolsDialog.Tool.item(FileToolsDialog.ENCRYPT,
@@ -1959,8 +1982,7 @@ final View.OnClickListener originalClickListener;
                 if (files.size() == 1) SplitDialog.showSplit(context, files.get(0));
                 break;
             case FileToolsDialog.MERGE:
-                if (files.size() == 1) SplitDialog.showMerge(context, files.get(0));
-                else SplitDialog.showMerge(context, files);
+                if (files.size() >= 2) SplitDialog.showMerge(context, files);
                 break;
             case FileToolsDialog.ENCRYPT:
                 FileEncryptionDialog.showEncrypt(context, files, this::reloadAfterToolChange);
