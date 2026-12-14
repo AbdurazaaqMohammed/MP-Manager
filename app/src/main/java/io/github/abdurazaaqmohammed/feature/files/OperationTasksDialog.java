@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.feature.files;
 
 import android.app.Activity;
+import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
@@ -10,11 +11,12 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.widget.NestedScrollView;
 
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.Collections;
@@ -25,6 +27,9 @@ import java.util.Map;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 
 /** Lists live progress operations and lets the user reopen their progress dialog. */
@@ -37,27 +42,54 @@ public final class OperationTasksDialog {
     public static void show(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
 
-        LinearLayout taskList = new LinearLayout(activity);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        Context dialogContext = builder.getContext();
+
+        LinearLayout taskList = new LinearLayout(dialogContext);
         taskList.setOrientation(LinearLayout.VERTICAL);
 
-        TextView emptyView = new TextView(activity);
+        TextView emptyView = new TextView(dialogContext);
         emptyView.setGravity(Gravity.CENTER);
-        emptyView.setPadding(dp(activity, 24), dp(activity, 36), dp(activity, 24), dp(activity, 36));
+        emptyView.setPadding(dp(dialogContext, 24), dp(dialogContext, 36),
+                dp(dialogContext, 24), dp(dialogContext, 36));
+        AppFont.applyTo(emptyView);
         emptyView.setText(R.string.tasks_empty);
 
-        ScrollView scroll = new ScrollView(activity);
-        scroll.setFillViewport(true);
-        scroll.addView(taskList, new ScrollView.LayoutParams(
+        // AppCompat replaces custom-view LayoutParams during attachment.
+        // Bound measurement instead (55% cap, 48dp minimum viewport,
+        // button-panel aware), as in DeadManWarningDialog.
+        NestedScrollView scroll = new NestedScrollView(dialogContext) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                int cap55 = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
+                int maxHeight = cap55;
+                if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
+                    int available = MeasureSpec.getSize(heightMeasureSpec);
+                    View buttons = getRootView().findViewById(androidx.appcompat.R.id.buttonPanel);
+                    if (buttons != null && buttons.getVisibility() != View.GONE) {
+                        available -= Math.max(0, buttons.getMeasuredHeight() - minimumHeight(buttons));
+                    }
+                    maxHeight = Math.min(maxHeight, Math.max(0, available));
+                }
+                int minViewport = Math.min(dp(getContext(), 48),
+                        Math.max(1, cap55));
+                maxHeight = Math.max(maxHeight, minViewport);
+                super.onMeasure(widthMeasureSpec,
+                        MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
+            }
+        };
+        scroll.setFillViewport(false);
+        scroll.addView(taskList, new NestedScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        LinearLayout content = new LinearLayout(activity);
+        LinearLayout content = new LinearLayout(dialogContext);
         content.setOrientation(LinearLayout.VERTICAL);
         content.addView(emptyView, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         content.addView(scroll, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
+        AlertDialog dialog = builder
                 .setTitle(R.string.tasks)
                 .setView(content)
                 .setNegativeButton(android.R.string.ok, null)
@@ -76,7 +108,7 @@ public final class OperationTasksDialog {
                     current.add(operation);
                     TaskRow row = rows.get(operation);
                     if (row == null) {
-                        row = new TaskRow(activity, v -> {
+                        row = new TaskRow(dialogContext, v -> {
                             dialog.dismiss();
                             handler.postDelayed(() -> {
                                 if (!activity.isFinishing() && !activity.isDestroyed()) operation.restore();
@@ -105,12 +137,36 @@ public final class OperationTasksDialog {
             }
         };
         dialog.setOnDismissListener(d -> handler.removeCallbacks(refresh));
-        dialog.setOnShowListener(d -> refresh.run());
+        dialog.setOnShowListener(d -> {
+            DialogUtil.keepButtonsHorizontal(dialog);
+            refresh.run();
+        });
         dialog.show();
+        applyChrome(dialog);
     }
 
-    private static int dp(Activity activity, int value) {
-        return (int) (value * activity.getResources().getDisplayMetrics().density + 0.5f);
+    // Inflated dialog title/buttons bypass the activity inflater's app-font
+    // factory, so apply it explicitly. No-op without a custom font.
+    private static void applyChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
+    }
+
+    // Match AlertDialogLayout's minimum-height lookup through a one-child panel.
+    private static int minimumHeight(View view) {
+        if (view.getMinimumHeight() > 0) return view.getMinimumHeight();
+        if (view instanceof ViewGroup group && group.getChildCount() == 1) {
+            return minimumHeight(group.getChildAt(0));
+        }
+        return 0;
+    }
+
+    private static int dp(Context context, int value) {
+        return (int) (value * context.getResources().getDisplayMetrics().density + 0.5f);
     }
 
     private static final class TaskRow {
@@ -122,55 +178,62 @@ public final class OperationTasksDialog {
         final TextView progressText;
         final ProgressBar progressBar;
 
-        TaskRow(Activity activity, View.OnClickListener onClick) {
-            view = new LinearLayout(activity);
+        TaskRow(Context context, View.OnClickListener onClick) {
+            view = new LinearLayout(context);
             view.setOrientation(LinearLayout.VERTICAL);
             view.setGravity(Gravity.CENTER_VERTICAL);
-            view.setPadding(dp(activity, 20), dp(activity, 12), dp(activity, 20), dp(activity, 12));
+            view.setMinimumHeight(dp(context, 48));
+            view.setPadding(dp(context, 20), dp(context, 12), dp(context, 20), dp(context, 12));
             TypedValue selectable = new TypedValue();
-            activity.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, selectable, true);
+            context.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, selectable, true);
             view.setBackgroundResource(selectable.resourceId);
             view.setClickable(true);
             view.setOnClickListener(onClick);
 
-            operationLabel = new TextView(activity);
+            operationLabel = new TextView(context);
             operationLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
             operationLabel.setAlpha(0.7f);
+            AppFont.applyTo(operationLabel);
             view.addView(operationLabel, lineParams());
 
-            title = new TextView(activity);
+            title = new TextView(context);
             title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
             title.setMaxLines(2);
+            AppFont.applyTo(title);
             view.addView(title, lineParams());
 
-            fileName = new TextView(activity);
+            fileName = new TextView(context);
             fileName.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
             fileName.setAlpha(0.75f);
             fileName.setMaxLines(1);
+            AppFont.applyTo(fileName);
             view.addView(fileName, lineParams());
 
-            status = new TextView(activity);
+            status = new TextView(context);
             status.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            AppFont.applyTo(status);
             view.addView(status, lineParams());
 
-            progressBar = new ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal);
+            progressBar = new ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal);
             progressBar.setMax(100);
             LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, dp(activity, 4));
-            barParams.topMargin = dp(activity, 6);
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(context, 4));
+            barParams.topMargin = dp(context, 6);
             view.addView(progressBar, barParams);
 
-            progressText = new TextView(activity);
+            progressText = new TextView(context);
             progressText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
             progressText.setAlpha(0.75f);
+            AppFont.applyTo(progressText);
             LinearLayout.LayoutParams textParams = lineParams();
-            textParams.topMargin = dp(activity, 3);
+            textParams.topMargin = dp(context, 3);
             view.addView(progressText, textParams);
 
-            View divider = new View(activity);
-            divider.setBackgroundColor(0x1F000000);
+            View divider = new View(context);
+            divider.setBackgroundColor(MaterialColors.getColor(context,
+                    com.google.android.material.R.attr.colorOutlineVariant, 0x1F000000));
             view.addView(divider, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, dp(activity, 1)));
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(context, 1)));
         }
 
         void bind(ProgressManager.TaskSnapshot task) {
