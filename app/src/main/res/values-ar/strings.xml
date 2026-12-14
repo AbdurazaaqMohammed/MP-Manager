@@ -414,6 +414,13 @@
     <string name="unsaved_changes_found">تم العثور على تغييرات غير محفوظة</string>
     <string name="move">نقل</string>
     <string name="zip_differences">اختلافات ZIP</string>
+    <string name="zip_diff_summary">مُعدّل: %1$d • مُضاف: %2$d • محذوف: %3$d</string>
+    <string name="zip_diff_chip_all">الكل (%1$d)</string>
+    <string name="zip_diff_chip_modified">مُعدّل (%1$d)</string>
+    <string name="zip_diff_chip_added">مُضاف (%1$d)</string>
+    <string name="zip_diff_chip_removed">محذوف (%1$d)</string>
+    <string name="zip_entry_only_in_one">هذا الملف موجود في أرشيف واحد فقط</string>
+    <string name="zip_extract_inner_error">خطأ أثناء استخراج الملف الداخلي: %1$s</string>
     <string name="class_mod">تم تعديل الفئة (Class) \'%1$s\'. هل تريد حفظ الكود؟</string>
     <string name="jump_to_line">الانتقال إلى السطر</string>
     <string name="enter_line_to_jump_to">أدخل السطر للانتقال إليه</string>

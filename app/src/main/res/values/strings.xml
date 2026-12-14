@@ -549,6 +549,13 @@
     <string name="move_conflict_title">Move conflict</string>
     <string name="move_conflict_title_all">Move conflicts</string>
     <string name="zip_differences">ZIP Differences</string>
+    <string name="zip_diff_summary">Modified: %1$d • Added: %2$d • Removed: %3$d</string>
+    <string name="zip_diff_chip_all">All (%1$d)</string>
+    <string name="zip_diff_chip_modified">Modified (%1$d)</string>
+    <string name="zip_diff_chip_added">Added (%1$d)</string>
+    <string name="zip_diff_chip_removed">Removed (%1$d)</string>
+    <string name="zip_entry_only_in_one">This entry exists in one archive only</string>
+    <string name="zip_extract_inner_error">Error extracting nested entry: %1$s</string>
     <string name="class_mod">Class \'%1$s\' has been modified. Save the code ?</string>
     <string name="jump_to_line">Jump to line</string>
     <string name="enter_line_to_jump_to">Enter line to jump to</string>

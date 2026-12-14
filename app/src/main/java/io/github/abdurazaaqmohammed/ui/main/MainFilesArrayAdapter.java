@@ -46,6 +46,7 @@ import io.github.abdurazaaqmohammed.util.archive.ArchiveUtil;
 import io.github.abdurazaaqmohammed.util.archive.SplitArchiveUtil;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.PathGuards;
+import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.SafFile;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -1481,12 +1482,42 @@ final View.OnClickListener originalClickListener;
                     });
                     return;
                 }
-                case FileMenuOrder.CMP_ZIP:
-                    new CompareZipDialog(context,
-                            s.finalCompareFile1 instanceof File ? (File) s.finalCompareFile1 : ((ZipEntryInfo) s.finalCompareFile1).getZipFile(),
-                            s.finalCompareFile2 instanceof File ? (File) s.finalCompareFile2 : ((ZipEntryInfo) s.finalCompareFile2).getZipFile()
-                    ).show();
+                case FileMenuOrder.CMP_ZIP: {
+                    Object zipObj1 = s.finalCompareFile1;
+                    Object zipObj2 = s.finalCompareFile2;
+                    String label1 = zipObj1 instanceof File f1
+                            ? f1.getName()
+                            : ((ZipEntryInfo) zipObj1).getZipFile().getName() + "/" + ((ZipEntryInfo) zipObj1).getName();
+                    String label2 = zipObj2 instanceof File f2
+                            ? f2.getName()
+                            : ((ZipEntryInfo) zipObj2).getZipFile().getName() + "/" + ((ZipEntryInfo) zipObj2).getName();
+                    if (zipObj1 instanceof File f1 && zipObj2 instanceof File f2) {
+                        new CompareZipDialog(context, f1, f2, label1, label2).show();
+                        return;
+                    }
+                    ProgressManager zipStageProgress = new ProgressManager(context, true).show();
+                    zipStageProgress.setText(context.getString(R.string.loading));
+                    AppExecutors.io().execute(() -> {
+                        try {
+                            File f1 = resolveCompareFile(zipObj1);
+                            File f2 = resolveCompareFile(zipObj2);
+                            AppExecutors.runOnUiIfAlive(context, () -> {
+                                zipStageProgress.dismiss();
+                                if (f1 != null && f2 != null) {
+                                    new CompareZipDialog(context, f1, f2, label1, label2).show();
+                                }
+                            });
+                        } catch (Exception e) {
+                            AppExecutors.runOnUiIfAlive(context, () -> {
+                                zipStageProgress.dismiss();
+                                if (!io.github.abdurazaaqmohammed.util.io.TransferCancelledException.isCancellation(e)) {
+                                    new ErrorUtil(context).showError(e);
+                                }
+                            });
+                        }
+                    });
                     return;
+                }
                 case FileMenuOrder.CMP_ARSC: {
                     Object arscObj1 = s.finalCompareFile1;
                     Object arscObj2 = s.finalCompareFile2;
