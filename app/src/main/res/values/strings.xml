@@ -672,6 +672,8 @@
     <string name="dex_search_value_format_error">Value format error</string>
     <string name="dex_search_pattern_slow">This pattern may take a very long time on large files</string>
     <string name="dex_search_find_empty">Find text cannot be empty</string>
+    <string name="command_helper_name_empty">Name cannot be empty</string>
+    <string name="command_helper_template_empty">Command template cannot be empty</string>
     
     <!-- ApkToolsHandler strings -->
     <string name="select_activity">Select Activity</string>

@@ -335,6 +335,8 @@
     <string name="setedit_added_to_favorites">تمت الإضافة للمفضلة ❤️</string>
     <string name="setedit_removed_from_favorites">تمت الإزالة من المفضلة</string>
     <string name="setedit_system_props_cannot_delete">لا يمكن حذف خصائص النظام</string>
+    <string name="command_helper_name_empty">لا يمكن أن يكون الاسم فارغًا</string>
+    <string name="command_helper_template_empty">لا يمكن أن يكون قالب الأمر فارغًا</string>
     <string name="editor_selection_too_large">التحديد كبير جدًا لإرساله إلى الإضافة</string>
     <string name="delete_failed">فشل الحذف: %1$s</string>
     <string name="uploading">جارٍ رفع %1$s</string>

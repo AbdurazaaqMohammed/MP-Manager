@@ -476,6 +476,8 @@
     <string name="dex_search_value_format_error">值格式错误</string>
     <string name="dex_search_pattern_slow">此模式在大文件上可能需要很长时间</string>
     <string name="dex_search_find_empty">查找文本不能为空</string>
+    <string name="command_helper_name_empty">名称不能为空</string>
+    <string name="command_helper_template_empty">命令模板不能为空</string>
     
     <!-- ApkToolsHandler strings -->
     <string name="select_activity">选择 Activity</string>

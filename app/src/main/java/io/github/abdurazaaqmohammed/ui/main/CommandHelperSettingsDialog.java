@@ -38,11 +38,11 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.text.ProfileManager;
 import io.github.abdurazaaqmohammed.feature.text.ProfileManager.Profile;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
-import io.github.codehasan.colorpicker.extensions.Extensions;
 
 public class CommandHelperSettingsDialog extends DialogFragment {
     private ProfileManager profileManager;
@@ -50,6 +50,18 @@ public class CommandHelperSettingsDialog extends DialogFragment {
     private ArrayAdapter<String> listAdapter;
     private ListView profileListView;
     public Runnable onProfilesChanged;
+
+    private void feedback(CharSequence message) {
+        android.app.Activity activity = getActivity();
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    }
+
+    private void feedback(@androidx.annotation.StringRes int resId) {
+        android.app.Activity activity = getActivity();
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        feedback(activity.getString(resId));
+    }
 
     @Override
     public void onDismiss(@NonNull DialogInterface dialog) {
@@ -222,11 +234,11 @@ public class CommandHelperSettingsDialog extends DialogFragment {
             String name = nameInput.getText().toString().trim();
             String command = commandInput.getText().toString().trim();
             if (TextUtils.isEmpty(name)) {
-                Extensions.showMessage(getActivity(), "Name cannot be empty");
+                feedback(R.string.command_helper_name_empty);
                 return;
             }
             if (TextUtils.isEmpty(command)) {
-                Extensions.showMessage(getActivity(), "Command template cannot be empty");
+                feedback(R.string.command_helper_template_empty);
                 return;
             }
             if (index < 0) profileManager.addProfile(new Profile(name, command));
@@ -275,7 +287,7 @@ public class CommandHelperSettingsDialog extends DialogFragment {
                 ClipboardManager clipboard = (ClipboardManager)
                         dialogContext.getSystemService(Context.CLIPBOARD_SERVICE);
                 clipboard.setPrimaryClip(ClipData.newPlainText("placeholder", token));
-                Extensions.showMessage(getActivity(), getString(R.string.copied_to_clipboard, token));
+                feedback(getString(R.string.copied_to_clipboard, token));
             });
             row.addView(copyButton);
 
