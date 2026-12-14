@@ -52,12 +52,12 @@ import io.github.abdurazaaqmohammed.ui.main.FileIconLoader;
 import io.github.abdurazaaqmohammed.ui.main.FileIconSpec;
 import io.github.abdurazaaqmohammed.ui.main.ColorWheelView;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
-import io.github.codehasan.colorpicker.extensions.Extensions;
 import com.google.android.material.textfield.TextInputLayout;
 
 /** Configures, previews and publishes file/folder bookmark shortcuts without decoding on the UI thread. */
@@ -84,6 +84,15 @@ public final class BookmarkShortcutDialog {
         spec = FileIconSpec.forPath(this.file.getPath(), directory, activity.theme);
         foreground = spec.foreground();
         background = spec.background();
+    }
+
+    private void feedback(CharSequence message) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    }
+
+    private void feedback(@androidx.annotation.StringRes int resId) {
+        feedback(activity.getString(resId));
     }
 
     public void show() {
@@ -176,7 +185,7 @@ public final class BookmarkShortcutDialog {
             if (title.isEmpty()) { nameBox.setError(activity.getString(R.string.shortcut_name_required)); return; }
             boolean pin = modes.getCheckedRadioButtonId() == launcher.getId();
             if (pin && !ShortcutManagerCompat.isRequestPinShortcutSupported(activity)) {
-                Extensions.showMessage(activity, R.string.plugin_shortcut_unsupported);
+                feedback(R.string.plugin_shortcut_unsupported);
                 return;
             }
             try {
@@ -185,14 +194,14 @@ public final class BookmarkShortcutDialog {
                 boolean created = BookmarkShortcuts.create(activity,
                         BookmarkShortcuts.info(activity, file, directory, title, bitmap), pin);
                 if (!created) {
-                    Extensions.showMessage(activity, pin ? R.string.plugin_shortcut_unsupported : R.string.shortcut_limit_reached);
+                    feedback(pin ? R.string.plugin_shortcut_unsupported : R.string.shortcut_limit_reached);
                     return;
                 }
                 Haptics.perform(v, Haptics.Event.ACTION);
-                Extensions.showMessage(activity, pin ? R.string.plugin_shortcut_done : R.string.shortcut_app_icon_added);
+                feedback(pin ? R.string.plugin_shortcut_done : R.string.shortcut_app_icon_added);
                 dialog.dismiss();
             } catch (RuntimeException failure) {
-                Extensions.showMessage(activity, activity.getString(R.string.dns_shortcut_failed));
+                feedback(R.string.dns_shortcut_failed);
             }
         });
         updatePreview();
@@ -335,7 +344,7 @@ public final class BookmarkShortcutDialog {
             Bitmap result = loaded;
             handler.post(() -> {
                 if (generation != imageGeneration || !dialog.isShowing()) return;
-                if (result == null) { if (reportFailure) Extensions.showMessage(activity, R.string.shortcut_image_failed); return; }
+                if (result == null) { if (reportFailure) feedback(R.string.shortcut_image_failed); return; }
                 image = result;
                 tintImage = foregroundEdited;
                 if (!backgroundEdited) {
