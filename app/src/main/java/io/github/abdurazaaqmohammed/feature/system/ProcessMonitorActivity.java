@@ -20,7 +20,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -33,7 +32,6 @@ import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.color.MaterialColors;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
 import com.google.android.material.textfield.TextInputEditText;
@@ -51,6 +49,10 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 
@@ -477,12 +479,13 @@ public class ProcessMonitorActivity extends BaseActivity {
 
     private void confirmForceStop(@NonNull ProcessMetricsReader.ProcessEntry entry) {
         if (getPackageName().equals(entry.packageName)) {
-            Toast.makeText(this, R.string.process_cannot_stop_self, Toast.LENGTH_SHORT).show();
+            feedback(getString(R.string.process_cannot_stop_self));
             return;
         }
         boolean hasPrivilege = cachedBackend != PrivilegeManager.Backend.NONE;
         if (!hasPrivilege) {
-            new MaterialAlertDialogBuilder(this)
+            androidx.appcompat.app.AlertDialog unprivilegedDialog =
+                    DialogUtil.showHorizontal(BaseDialog.builder(this)
                     .setTitle(entry.displayName)
                     .setMessage(R.string.process_force_stop_unprivileged_msg)
                     .setNegativeButton(android.R.string.cancel, null)
@@ -492,19 +495,35 @@ public class ProcessMonitorActivity extends BaseActivity {
                         try {
                             startActivity(intent);
                         } catch (ActivityNotFoundException | SecurityException ignored) {
-                            Toast.makeText(this, R.string.process_app_info_unavailable,
-                                    Toast.LENGTH_SHORT).show();
+                            feedback(getString(R.string.process_app_info_unavailable));
                         }
-                    })
-                    .show();
+                    }));
+            applyChrome(unprivilegedDialog);
             return;
         }
-        new MaterialAlertDialogBuilder(this)
+        androidx.appcompat.app.AlertDialog confirmDialog =
+                DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(getString(R.string.process_force_stop_title, entry.displayName))
                 .setMessage(getString(R.string.process_force_stop_confirm, entry.packageName, entry.pid))
                 .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.process_force_stop_btn, (d, w) -> executeForceStop(entry))
-                .show();
+                .setPositiveButton(R.string.process_force_stop_btn, (d, w) -> executeForceStop(entry)));
+        applyChrome(confirmDialog);
+    }
+
+    private void feedback(CharSequence message) {
+        if (isFinishing() || isDestroyed()) return;
+        MpFeedback.show(this, message, null);
+    }
+
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyChrome(androidx.appcompat.app.AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL));
     }
 
     private void executeForceStop(@NonNull ProcessMetricsReader.ProcessEntry entry) {
@@ -526,10 +545,8 @@ public class ProcessMonitorActivity extends BaseActivity {
             }
             boolean stopped = ok;
             AppExecutors.runOnUiIfAlive(this, () -> {
-                Toast.makeText(this,
-                        stopped ? getString(R.string.process_stopped_ok, entry.displayName)
-                                : getString(R.string.process_stopped_fail, entry.displayName),
-                        Toast.LENGTH_SHORT).show();
+                feedback(stopped ? getString(R.string.process_stopped_ok, entry.displayName)
+                        : getString(R.string.process_stopped_fail, entry.displayName));
                 refreshProcesses();
             });
         });
