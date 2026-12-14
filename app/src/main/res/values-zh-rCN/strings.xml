@@ -199,6 +199,8 @@
     <string name="ftp_server_started">FTP 服务器已在端口 %1$d 启动</string>
     <string name="failed_to_start_ftp_server">FTP 服务器启动失败：%1$s</string>
     <string name="ftp_server_stopped">FTP 服务器已停止</string>
+    <string name="ftp_notifications_hint">请允许通知以显示 FTP 服务器运行状态</string>
+    <string name="ftp_download_coming_soon">FTP 文件下载即将推出</string>
     <string name="connected_to_ftp">已连接到 FTP</string>
     <string name="ftp_connect_failed">FTP 连接失败：%1$s</string>
     <string name="ftp_security">安全</string>

@@ -249,6 +249,8 @@
     <string name="ftp_server_started">FTP Server started on port %1$d</string>
     <string name="failed_to_start_ftp_server">Failed to start FTP server: %1$s</string>
     <string name="ftp_server_stopped">FTP Server stopped</string>
+    <string name="ftp_notifications_hint">Please allow notifications to show FTP server running</string>
+    <string name="ftp_download_coming_soon">FTP File Download coming soon</string>
     <string name="connected_to_ftp">Connected to FTP</string>
     <string name="ftp_connect_failed">FTP Connect Failed: %1$s</string>
     <string name="ftp_security">Security</string>
