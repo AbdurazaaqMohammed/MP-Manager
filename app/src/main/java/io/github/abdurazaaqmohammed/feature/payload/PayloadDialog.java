@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Locale;
 
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
@@ -54,6 +55,16 @@ public final class PayloadDialog {
     private PayloadDialog() {
     }
 
+    private static void feedback(android.app.Activity activity, CharSequence message) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    }
+
+    private static void feedback(android.app.Activity activity,
+                                 @androidx.annotation.StringRes int resId) {
+        feedback(activity, activity.getString(resId));
+    }
+
     public static void showForPayload(MainActivity context, File payloadFile, boolean pane1) {
         if (payloadFile == null || !payloadFile.isFile()) return;
 
@@ -70,7 +81,7 @@ public final class PayloadDialog {
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(context, () -> {
                     pm.dismiss();
-                    Extensions.showMessage(context, "Failed to parse payload: " + e.getMessage());
+                    feedback(context, context.getString(R.string.payload_parse_failed, e.getMessage()));
                 });
             }
         });
@@ -277,7 +288,7 @@ public final class PayloadDialog {
                         ClipboardManager cm = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
                         if (cm != null) {
                             cm.setPrimaryClip(ClipData.newPlainText("SHA-256", hash));
-                            Extensions.showMessage(context, R.string.flutter_copied);
+                            feedback(context, R.string.flutter_copied);
                         }
                     }
                 })
@@ -298,7 +309,7 @@ public final class PayloadDialog {
                 File extracted = PayloadExtractor.extractPartition(payloadFile, info, entry, outputDir, pm);
                 AppExecutors.runOnUiIfAlive(context, () -> {
                     pm.dismiss();
-                    Extensions.showMessage(context, context.getString(R.string.payload_extract_success, extracted.getName()));
+                    feedback(context, context.getString(R.string.payload_extract_success, extracted.getName()));
                     context.reloadCurrentFolder();
                     if (openInBootInspector && extracted.exists()) {
                         BootInspectManager.openBootImage(context, extracted, pane1);
@@ -307,7 +318,7 @@ public final class PayloadDialog {
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(context, () -> {
                     pm.dismiss();
-                    Extensions.showMessage(context, "Extraction failed: " + e.getMessage());
+                    feedback(context, context.getString(R.string.payload_extract_failed, e.getMessage()));
                 });
             }
         });
@@ -339,13 +350,13 @@ public final class PayloadDialog {
                 }
                 AppExecutors.runOnUiIfAlive(context, () -> {
                     pm.dismiss();
-                    Extensions.showMessage(context, context.getString(R.string.payload_extract_all_success, total));
+                    feedback(context, context.getString(R.string.payload_extract_all_success, total));
                     context.reloadCurrentFolder();
                 });
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(context, () -> {
                     pm.dismiss();
-                    Extensions.showMessage(context, "Extraction error: " + e.getMessage());
+                    feedback(context, context.getString(R.string.payload_extract_error, e.getMessage()));
                 });
             }
         });

@@ -2723,6 +2723,9 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="payload_extract_success">Partition extracted: %1$s</string>
     <string name="payload_extract_all_success">Extracted %1$d partitions</string>
     <string name="payload_copy_hash">Copy SHA-256 Hash</string>
+    <string name="payload_parse_failed">Failed to parse payload: %1$s</string>
+    <string name="payload_extract_failed">Extraction failed: %1$s</string>
+    <string name="payload_extract_error">Extraction error: %1$s</string>
 
     <!-- Safety warnings for sensitive tools -->
     <string name="safety_warning_title">⚠️ Safety Warning</string>

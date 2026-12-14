@@ -2662,6 +2662,9 @@ Layout Inspector
     <string name="payload_extract_partition">提取分区（.img）</string>
     <string name="payload_extract_success">分区已提取：%1$s</string>
     <string name="payload_extracting">正在提取 %1$s…</string>
+    <string name="payload_parse_failed">解析载荷失败：%1$s</string>
+    <string name="payload_extract_failed">提取失败：%1$s</string>
+    <string name="payload_extract_error">提取出错：%1$s</string>
     <string name="payload_open_boot_inspector">提取并在 Boot Inspector 中打开</string>
     <string name="payload_partitions_count">找到 %1$d 个分区（%2$s 未压缩）</string>
     <string name="payload_search_hint">搜索分区（boot、vendor、system…）…</string>
