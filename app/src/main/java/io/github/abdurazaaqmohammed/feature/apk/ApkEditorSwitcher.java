@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
@@ -51,7 +52,6 @@ import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
-import io.github.codehasan.colorpicker.extensions.Extensions;
 import modder.hub.dexeditor.activity.DexEditorActivity;
 
 /**
@@ -335,7 +335,7 @@ public final class ApkEditorSwitcher {
             return;
         }
 
-        Extensions.showMessage(dexActivity, R.string.loading);
+        feedback(dexActivity, dexActivity.getString(R.string.loading));
         AppExecutors.io().execute(() -> {
             boolean posted = false;
             try {
@@ -463,7 +463,7 @@ public final class ApkEditorSwitcher {
             return;
         }
 
-        Extensions.showMessage(arscActivity, R.string.loading);
+        feedback(arscActivity, arscActivity.getString(R.string.loading));
         AppExecutors.io().execute(() -> {
             ArrayList<String> leasedPaths = new ArrayList<>();
             boolean posted = false;
@@ -518,6 +518,11 @@ public final class ApkEditorSwitcher {
         });
     }
 
+    private static void feedback(Activity activity, CharSequence message) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    }
+
     private static void performCompanionLaunch(BaseActivity currentActivity, Intent targetIntent,
                                                String scopeKey,
                                                MinimizedEditors.CompanionRestore restoreTicket,
@@ -531,7 +536,7 @@ public final class ApkEditorSwitcher {
             currentActivity.onCompanionSwitchRollback();
             MinimizedEditors.rollbackCompanionRestore(restoreTicket);
             if (extraRollback != null) extraRollback.run();
-            Extensions.showMessage(currentActivity, String.valueOf(e.getMessage()));
+            feedback(currentActivity, String.valueOf(e.getMessage()));
         }
     }
 
