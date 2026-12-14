@@ -2,7 +2,7 @@ package io.github.abdurazaaqmohammed.feature.system;
 
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import androidx.appcompat.app.AlertDialog;
 
 import java.io.File;
 import java.security.MessageDigest;
@@ -18,7 +18,10 @@ import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
-import io.github.codehasan.colorpicker.extensions.Extensions;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
@@ -92,7 +95,7 @@ public final class SystemImageMountManager {
         if (imageFile == null || !AppExecutors.isActivityAlive(context)) return;
         SystemImageEngine.ImageIdentity id = SystemImageEngine.identifyImage(imageFile);
         if (id == null || !id.isFilesystem) {
-            Extensions.showMessage(context, R.string.mount_invalid_filesystem);
+            feedback(context, context.getString(R.string.mount_invalid_filesystem));
             return;
         }
 
@@ -177,7 +180,7 @@ public final class SystemImageMountManager {
 
         String msg = context.getString(R.string.image_options_message, desc, details);
 
-        new MaterialAlertDialogBuilder(context)
+        AlertDialog options = DialogUtil.showHorizontal(BaseDialog.builder(context)
                 .setTitle(R.string.image_explorer_title)
                 .setMessage(msg)
                 .setPositiveButton(R.string.image_browse_files, (dialog, which) -> {
@@ -186,8 +189,24 @@ public final class SystemImageMountManager {
                 .setNeutralButton(R.string.open_with, (dialog, which) -> {
                     if (opener != null) opener.openWithDefaultOrDialog(file, fileName);
                 })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null));
+        applyChrome(options);
+    }
+
+    private static void feedback(MainActivity activity, CharSequence message) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    }
+
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
 
     /**
