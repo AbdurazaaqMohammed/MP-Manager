@@ -3789,4 +3789,8 @@ Layout Inspector
     <string name="privacy_mode_aggressive_desc">通常会清除所有遥测，但也可能导致应用无法运行。如果应用无法启动，请尝试标准模式</string>
     <string name="privacy_nothing_selected">请至少选择一个要清理的威胁项。</string>
     <string name="privacy_no_mutations">没有需要修补的活动隐私目标；未创建文件。</string>
+    <string name="privacy_signing_failed_kept">签名失败（%1$s）。未签名的清理后 APK 保存在：%2$s</string>
+    <string name="privacy_unsigned_kept_at">未签名的输出保存在：%1$s</string>
+    <string name="privacy_sanitize_cancelled_kept">清理已取消。未签名的输出保存在：%1$s</string>
+    <string name="privacy_sanitize_cancelled">清理已取消。</string>
 </resources>

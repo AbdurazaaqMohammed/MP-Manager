@@ -3837,6 +3837,10 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="privacy_mode_aggressive_desc">Generally will kill all telemetry, but might also kill your app. If you try this and your app doesn\'t launch, try standard mode</string>
     <string name="privacy_nothing_selected">Select at least one threat to sanitize.</string>
     <string name="privacy_no_mutations">No active privacy targets needed patching; no file was created.</string>
+    <string name="privacy_signing_failed_kept">Signing failed (%1$s). Sanitized APK kept unsigned at: %2$s</string>
+    <string name="privacy_unsigned_kept_at">Unsigned output kept at: %1$s</string>
+    <string name="privacy_sanitize_cancelled_kept">Sanitization cancelled. Unsigned output kept at: %1$s</string>
+    <string name="privacy_sanitize_cancelled">Sanitization cancelled.</string>
 
     <!-- MT-style file menu and file tools -->
     <string name="long_press_menu_hint">Long press menus marked with • to activate additional features</string>

@@ -41,6 +41,7 @@ import java.util.Locale;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
@@ -60,6 +61,16 @@ public final class PrivacyAuditDialog {
 
     private PrivacyAuditDialog() {}
 
+    private static void feedback(android.app.Activity activity, CharSequence message) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    }
+
+    private static void feedback(android.app.Activity activity,
+                                 @androidx.annotation.StringRes int resId) {
+        feedback(activity, activity.getString(resId));
+    }
+
     public static void showForApk(MainActivity context, File apkFile, String fileName) {
         if (apkFile == null || !apkFile.isFile()) return;
 
@@ -72,7 +83,7 @@ public final class PrivacyAuditDialog {
                 pm.dismiss();
                 AppExecutors.runOnUiIfAlive(context, () -> {
                     if (report.threats.isEmpty()) {
-                        Extensions.showMessage(context, context.getString(R.string.privacy_no_threats));
+                        feedback(context, context.getString(R.string.privacy_no_threats));
                         return;
                     }
                     displayDialog(context, apkFile, report);
@@ -324,7 +335,7 @@ public final class PrivacyAuditDialog {
                     if (dialog.getButton(AlertDialog.BUTTON_POSITIVE) != null) {
                         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
                             if (!hasAnySelected(report.threats)) {
-                                Extensions.showMessage(context, context.getString(R.string.privacy_nothing_selected));
+                                feedback(context, context.getString(R.string.privacy_nothing_selected));
                                 return;
                             }
                             settings.edit().putString("privacy_mode", selectedMode[0].name()).apply();
@@ -534,8 +545,9 @@ public final class PrivacyAuditDialog {
                     if (signFailed) {
                         final String detail = signFailureDetail;
                         AppExecutors.runOnUiIfAlive(context, () -> {
-                            Extensions.showMessage(context, "Signing failed (" + detail
-                                    + "). Sanitized APK kept unsigned at: " + outFile.getAbsolutePath());
+                            feedback(context, context.getString(
+                                    R.string.privacy_signing_failed_kept, detail,
+                                    outFile.getAbsolutePath()));
                             context.refreshAllPanes();
                         });
                         return;
@@ -544,16 +556,17 @@ public final class PrivacyAuditDialog {
                         //noinspection ResultOfMethodCallIgnored
                         if (outFile.exists()) outFile.delete();
                         AppExecutors.runOnUiIfAlive(context, () ->
-                                Extensions.showMessage(context, context.getString(R.string.privacy_no_mutations)));
+                                feedback(context, context.getString(R.string.privacy_no_mutations)));
                         return;
                     }
                     final int totalMutations = stats.totalMutations();
                     AppExecutors.runOnUiIfAlive(context, () -> {
                         String message = context.getString(R.string.privacy_done, totalMutations);
                         if (!doSign) {
-                            message += " Unsigned output kept at: " + outFile.getAbsolutePath();
+                            message += " " + context.getString(
+                                    R.string.privacy_unsigned_kept_at, outFile.getAbsolutePath());
                         }
-                        Extensions.showMessage(context, message);
+                        feedback(context, message);
                         context.refreshAllPanes();
                     });
                 } catch (Throwable t) {
@@ -563,9 +576,9 @@ public final class PrivacyAuditDialog {
                         // do not sign, do not delete, and do not claim success.
                         final String keptPath = outFile.isFile() ? outFile.getAbsolutePath() : null;
                         AppExecutors.runOnUiIfAlive(context, () -> {
-                            Extensions.showMessage(context, keptPath != null
-                                    ? "Sanitization cancelled. Unsigned output kept at: " + keptPath
-                                    : "Sanitization cancelled.");
+                            feedback(context, keptPath != null
+                                    ? context.getString(R.string.privacy_sanitize_cancelled_kept, keptPath)
+                                    : context.getString(R.string.privacy_sanitize_cancelled));
                             if (keptPath != null) context.refreshAllPanes();
                         });
                     } else {
