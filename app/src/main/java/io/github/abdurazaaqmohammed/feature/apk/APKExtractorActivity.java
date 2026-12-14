@@ -71,7 +71,7 @@ import android.widget.CheckBox;
 import android.widget.CompoundButton;
 import android.widget.EditText;
 
-import io.github.codehasan.colorpicker.extensions.Extensions;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.DividerItemDecoration;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -921,7 +921,7 @@ public class APKExtractorActivity extends BaseActivity {
                     case 100: // Launch
                         Intent launchIntent = getPackageManager().getLaunchIntentForPackage(packageName);
                         if (launchIntent == null)
-                            Extensions.showMessage(this, getString(R.string.cannot_launch_app));
+                            feedback(getString(R.string.cannot_launch_app));
                         else startActivity(launchIntent);
                         break;
                     case 111: // Open in Play Store
@@ -989,7 +989,7 @@ public class APKExtractorActivity extends BaseActivity {
                         PackageManager pm = getPackageManager();
                         try {
                             ActivityInfo[] activities = pm.getPackageInfo(ai.packageName, PackageManager.GET_ACTIVITIES).activities;
-                            if(activities == null) Extensions.showMessage(this, getString(R.string.no_launch_activities));
+                            if(activities == null) feedback(getString(R.string.no_launch_activities));
 
                             else {
                                 String[] labels = new String[activities.length];
@@ -1113,18 +1113,23 @@ public class APKExtractorActivity extends BaseActivity {
         }
     }
 
+    private void feedback(CharSequence message) {
+        if (isFinishing() || isDestroyed()) return;
+        MpFeedback.show(this, message, findViewById(R.id.bottomBar));
+    }
+
     private void executeRootAction(String actionName, RootRunnable action, String packageName) {
         if (!PrivilegeManager.Root.isRootMode(this) || !PrivilegeManager.Root.isRootAvailable(this)) {
-            Extensions.showMessage(this, getString(R.string.root_not_available));
+            feedback(getString(R.string.root_not_available));
             return;
         }
         AppExecutors.io().execute(() -> {
             try {
                 action.run();
-                //runOnUiThread(() -> Extensions.showMessage(this, actionName + " done"));
+                //runOnUiThread(() -> feedback(actionName + " done"));
             } catch (Exception e) {
                 new ErrorUtil(this).showError(e);
-                //runOnUiThread(() -> Extensions.showMessage(this, actionName + " failed: " + e.getMessage()));
+                //runOnUiThread(() -> feedback(actionName + " failed: " + e.getMessage()));
             }
         });
     }
@@ -1247,8 +1252,8 @@ public class APKExtractorActivity extends BaseActivity {
             bpm.dismiss();
             int total = targets.size();
             AppExecutors.runOnUiIfAlive(this, () -> {
-                if (failed.isEmpty()) Extensions.showMessage(this, getString(R.string.batch_done_x, total));
-                else Extensions.showMessage(this, getString(R.string.batch_failed_x, failed.size(), TextUtils.join(", ", failed)));
+                if (failed.isEmpty()) feedback(getString(R.string.batch_done_x, total));
+                else feedback(getString(R.string.batch_failed_x, failed.size(), TextUtils.join(", ", failed)));
                 refreshApps();
             });
         });
@@ -1384,14 +1389,13 @@ public class APKExtractorActivity extends BaseActivity {
                                 if (batchSingle) {
                                     File single = singleOutput.get();
                                     showFinishedDialog(single != null ? single.getPath() : batchPath, null).run();
-                                } else Extensions.showMessage(this,
-                                        getString(R.string.batch_done_x, total));
+                                } else feedback(getString(R.string.batch_done_x, total));
                             } else {
                                 if (failed > 0) new ErrorUtil(this).showError(firstError.get());
                                 // Report cancellations honestly alongside any
                                 // failure dialog: an all-cancelled batch must not
                                 // claim "Done: <total>".
-                                if (cancelledCount > 0) Extensions.showMessage(this,
+                                if (cancelledCount > 0) feedback(
                                         getString(R.string.batch_done_failed_cancelled,
                                                 succeeded.get(), failed, cancelledCount));
                             }
@@ -1439,7 +1443,7 @@ public class APKExtractorActivity extends BaseActivity {
                         }, () -> {
                             // Abandoned auth: outputs stay unsigned; say so
                             // instead of silently reporting plain success.
-                            Extensions.showMessage(this, getString(R.string.log_inject_unsigned));
+                            feedback(getString(R.string.log_inject_unsigned));
                             report.run();
                         });
                     });
