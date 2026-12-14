@@ -99,7 +99,7 @@ import io.github.abdurazaaqmohammed.feature.files.FileToolsDialog;
 import io.github.abdurazaaqmohammed.feature.files.network.RemoteFile;
 import io.github.abdurazaaqmohammed.feature.ftp.FTPFileWrapper;
 import io.github.abdurazaaqmohammed.feature.lan.QuickTransferDialog;
-import io.github.codehasan.colorpicker.extensions.Extensions;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 
 public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAdapter.ViewHolder> {
 
@@ -569,7 +569,7 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
                 doneText -> {
                     clearSelection();
                     context.loadFolderInPane(pane1 ? context.pane1Folder : context.pane2Folder, pane1);
-                    Extensions.showMessage(context, doneText);
+                    feedback( doneText);
                 });
         fileOpener = new FileOpener(context, dialogUtil, pane1, apkTools, checksumDialogs, fileOps);
         entryDialogs = new EntryDialogs(context, dialogUtil, pane1, fileOps,
@@ -600,6 +600,15 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
                         MainFilesArrayAdapter.this.clearSelection();
                     }
                 });
+    }
+
+    private void feedback(CharSequence message) {
+        if (context == null || context.isFinishing() || context.isDestroyed()) return;
+        MpFeedback.show(context, message, context.findViewById(R.id.bottomBar));
+    }
+
+    private void feedback(@androidx.annotation.StringRes int resId) {
+        feedback(context.getString(resId));
     }
 
     /** Reloads cached row metrics, date format, and permission display after Settings changes. */
@@ -764,7 +773,10 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
                                         && result.getResultCode() == Activity.RESULT_OK
                                         ? "Done" : "Cancelled";
                             }
-                            Extensions.showMessage(context, boundedPluginMessage(msg));
+                            if (!context.isFinishing() && !context.isDestroyed()) {
+                                MpFeedback.show(context, boundedPluginMessage(msg),
+                                        context.findViewById(R.id.bottomBar));
+                            }
                         } catch (Exception ignored) {
                         } finally {
                             cleanup.run();
@@ -1602,7 +1614,7 @@ final View.OnClickListener originalClickListener;
                 case FileMenuOrder.CHECK:
                     if (isInZip) {
                         if (multi) {
-                            Extensions.showMessage(context, R.string.checksums_for_multiple_zip_entries_not_supported);
+                            feedback( R.string.checksums_for_multiple_zip_entries_not_supported);
                         } else {
                             ZipEntryInfo zipEntry = (ZipEntryInfo) item;
                             if (!zipEntry.isDirectory()) {
@@ -1624,7 +1636,7 @@ final View.OnClickListener originalClickListener;
                         checksumFiles.add(file);
                     }
                     if (checksumFiles.isEmpty()) {
-                        Extensions.showMessage(context, R.string.no_files_found);
+                        feedback( R.string.no_files_found);
                         return;
                     }
                     checksumDialogs.showChecksumsDialog(checksumFiles);
@@ -1680,7 +1692,7 @@ final View.OnClickListener originalClickListener;
                 }
                 case FileMenuOrder.CMD:
                     if (isInZip) {
-                        Extensions.showMessage(context, R.string.command_helper_not_supported_for_zip_entries);
+                        feedback( R.string.command_helper_not_supported_for_zip_entries);
                         return;
                     }
                     ArrayList<String> cmdFilePaths = new ArrayList<>();
@@ -1759,7 +1771,7 @@ final View.OnClickListener originalClickListener;
                             break;
                         case FileMenuOrder.MOVE:
                             if (context.arePanesInSameFolder()) {
-                                Extensions.showMessage(context,
+                                feedback(
                                         context.getString(R.string.move) + ": "
                                                 + context.getString(R.string.same_pane_move_hint));
                                 break;
@@ -2037,10 +2049,10 @@ final View.OnClickListener originalClickListener;
                         AppExecutors.runOnUiIfAlive(context, () -> {
                             clearSelection();
                             reloadAfterToolChange();
-                            Extensions.showMessage(context, R.string.swap_names_done);
+                            feedback( R.string.swap_names_done);
                         });
                     } catch (Exception e) {
-                        AppExecutors.runOnUiIfAlive(context, () -> Extensions.showMessage(context,
+                        AppExecutors.runOnUiIfAlive(context, () -> feedback(
                                 context.getString(R.string.swap_names_failed,
                                         e.getMessage() == null ? e.toString() : e.getMessage())));
                     }
@@ -2066,11 +2078,11 @@ final View.OnClickListener originalClickListener;
                         File written = FileToolsActions.exportFileList(folder, entries);
                         AppExecutors.runOnUiIfAlive(context, () -> {
                             reloadAfterToolChange();
-                            Extensions.showMessage(context,
+                            feedback(
                                     context.getString(R.string.export_list_done, written.getName()));
                         });
                     } catch (Exception e) {
-                        AppExecutors.runOnUiIfAlive(context, () -> Extensions.showMessage(context,
+                        AppExecutors.runOnUiIfAlive(context, () -> feedback(
                                 context.getString(R.string.export_list_failed,
                                         e.getMessage() == null ? e.toString() : e.getMessage())));
                     }
@@ -2146,7 +2158,7 @@ final View.OnClickListener originalClickListener;
         if (isInZip && (FileMenuOrder.COMPRESS.equals(actionId)
                 || FileMenuOrder.BOOKMARK.equals(actionId))) {
             AppExecutors.runOnUiIfAlive(context,
-                    () -> Extensions.showMessage(context, R.string.shortcut_action_unavailable));
+                    () -> feedback( R.string.shortcut_action_unavailable));
             return true;
         }
         int menuPosition = -1;
@@ -2190,7 +2202,7 @@ final View.OnClickListener originalClickListener;
                         return;
                     }
                     if (!isVisibleFileMenuAction(state, actionId)) {
-                        Extensions.showMessage(context, R.string.shortcut_action_unavailable);
+                        feedback( R.string.shortcut_action_unavailable);
                         return;
                     }
                     dispatchRowMenuAction(state, actionId);
