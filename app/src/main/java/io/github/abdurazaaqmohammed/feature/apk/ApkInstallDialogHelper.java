@@ -46,8 +46,6 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-import io.github.codehasan.colorpicker.extensions.Extensions;
-
 import androidx.annotation.RequiresApi;
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -368,7 +366,7 @@ public class ApkInstallDialogHelper {
                     if (intent.getBooleanExtra(EXTRA_INSTALL_SUCCESS, false)) {
                         showInstallCompleteDialog(appName, firstApk);
                     } else {
-                        Extensions.showMessage(activity, activity.getString(R.string.installation_failed));
+                        feedback(activity.getString(R.string.installation_failed));
                     }
                 }
             };
@@ -473,7 +471,7 @@ public class ApkInstallDialogHelper {
             message = baseMsg;
         }
 
-        MaterialAlertDialogBuilder b = new MaterialAlertDialogBuilder(activity)
+        MaterialAlertDialogBuilder b = BaseDialog.builder(activity)
             .setTitle(R.string.installation_complete)
             .setMessage(message)
             .setPositiveButton(R.string.launch, (d, w) -> {
@@ -482,13 +480,14 @@ public class ApkInstallDialogHelper {
                     if (launchIntent != null) {
                         activity.startActivity(launchIntent);
                     } else {
-                        Extensions.showMessage(activity, activity.getString(R.string.install_cannot_launch));
+                        feedback(activity.getString(R.string.install_cannot_launch));
                     }
                 }
             })
             .setNegativeButton(android.R.string.ok, null);
         AppExecutors.runOnUiIfAlive(activity, () -> {
-            androidx.appcompat.app.AlertDialog dialog = b.show();
+            androidx.appcompat.app.AlertDialog dialog = DialogUtil.showHorizontal(b);
+            applyChrome(dialog);
             if (hasWarning) {
                 TextView msgView = dialog.findViewById(android.R.id.message);
                 if (msgView != null) {
@@ -498,7 +497,7 @@ public class ApkInstallDialogHelper {
                         ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
                         if (cm != null) {
                             cm.setPrimaryClip(ClipData.newPlainText("install_warning", warning));
-                            Extensions.showMessage(activity, R.string.copied);
+                            feedback(activity.getString(R.string.copied));
                             return true;
                         }
                         return false;
@@ -534,6 +533,21 @@ public class ApkInstallDialogHelper {
 
     private int dp(int dp) {
         return (int) (dp * activity.getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    private void feedback(CharSequence message) {
+        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    }
+
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyChrome(androidx.appcompat.app.AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL));
     }
 
     /** Bounded-scroll precedent: builder-context body capped at 55% of screen height. */
