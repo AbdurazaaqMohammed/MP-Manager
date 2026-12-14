@@ -69,11 +69,21 @@ import io.github.abdurazaaqmohammed.plugins.packs.PackManager;
 import io.github.abdurazaaqmohammed.plugins.packs.PackPrompts;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /** Capture/setup UI stays in the small host APK; all OCR inference lives in the optional pack. */
 public final class ScreenOcrActivity extends BaseActivity {
+
+    private void feedback(CharSequence message) {
+        if (isFinishing() || isDestroyed()) return;
+        MpFeedback.show(this, message, findViewById(R.id.bottomBar));
+    }
+
+    private void feedback(@androidx.annotation.StringRes int resId) {
+        feedback(getString(resId));
+    }
     public static final String EXTRA_CAPTURE = "ocr_capture_ready";
     private final ExecutorService imageWorker = Executors.newSingleThreadExecutor(r -> new Thread(r, "ocr-image-import"));
     private LinearLayout content;
@@ -106,7 +116,7 @@ public final class ScreenOcrActivity extends BaseActivity {
             new ActivityResultContracts.StartActivityForResult(), result -> {
                 projectionRequested = false;
                 if (result.getResultCode() != RESULT_OK || result.getData() == null) {
-                    io.github.codehasan.colorpicker.extensions.Extensions.showMessage(this, R.string.ocr_capture_cancelled);
+                    feedback(R.string.ocr_capture_cancelled);
                     return;
                 }
                 try {
@@ -117,7 +127,7 @@ public final class ScreenOcrActivity extends BaseActivity {
                     // Let the user choose any app; recognition waits for their bubble tap.
                     startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME));
                 } catch (Exception error) {
-                    io.github.codehasan.colorpicker.extensions.Extensions.showMessage(this, getString(R.string.ocr_capture_start_failed, error.getMessage()));
+                    feedback(getString(R.string.ocr_capture_start_failed, error.getMessage()));
                 }
             });
 
@@ -340,8 +350,7 @@ public final class ScreenOcrActivity extends BaseActivity {
             } catch (Exception | OutOfMemoryError error) {
                 io.github.abdurazaaqmohammed.util.misc.AppExecutors.runOnUiIfAlive(this, () -> {
                     loadingImage = false;
-                    io.github.codehasan.colorpicker.extensions.Extensions.showMessage(this,
-                            getString(R.string.ocr_image_error, error.getMessage()));
+                    feedback(getString(R.string.ocr_image_error, error.getMessage()));
                 });
             }
         });
@@ -503,7 +512,7 @@ public final class ScreenOcrActivity extends BaseActivity {
             clip.getDescription().setExtras(sensitive);
         }
         ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(clip);
-        if (Build.VERSION.SDK_INT < 33) io.github.codehasan.colorpicker.extensions.Extensions.showMessage(this, R.string.copied);
+        if (Build.VERSION.SDK_INT < 33) feedback(R.string.copied);
     }
 
     private void shareText() {
@@ -542,7 +551,7 @@ public final class ScreenOcrActivity extends BaseActivity {
         chip.setOnClickListener(v -> {
             try { startActivity(intent); }
             catch (ActivityNotFoundException ignored) {
-                io.github.codehasan.colorpicker.extensions.Extensions.showMessage(this, R.string.ocr_no_action_app);
+                feedback(R.string.ocr_no_action_app);
             }
         });
         smartActions.addView(chip);
