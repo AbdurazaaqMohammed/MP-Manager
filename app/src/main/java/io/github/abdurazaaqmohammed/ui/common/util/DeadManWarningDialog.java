@@ -19,17 +19,18 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.CountDownTimer;
 import android.os.Looper;
 import android.util.TypedValue;
+import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.widget.NestedScrollView;
 
 import com.google.android.material.color.MaterialColors;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.Collections;
 import java.util.List;
@@ -39,6 +40,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.system.DeadManProtectedRulesDialog;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.privilege.api.DeadManProtectionManager;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -189,7 +192,7 @@ public final class DeadManWarningDialog {
         }
         if (needsStagingConfirm) {
             SafetyConfirmation.start(activity, onProceed, null, confirmation -> {
-                AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
+                AlertDialog dialog = BaseDialog.builder(activity)
                     .setTitle(activity.getString(R.string.editor_write_system))
                     .setMessage(activity.getString(R.string.editor_write_system_msg, targetPath))
                     .setPositiveButton(android.R.string.ok, (d, w) -> confirmation.proceed())
@@ -197,6 +200,8 @@ public final class DeadManWarningDialog {
                     .create();
                 confirmation.bindDialog(dialog, () -> { });
                 dialog.show();
+                DialogUtil.keepButtonsHorizontal(dialog);
+                applyChrome(dialog);
             });
             return true;
         }
@@ -247,30 +252,33 @@ public final class DeadManWarningDialog {
                 : DeadManProtectionManager.inspectEnvironmentCached();
         boolean dfrootBanner = report.dfrootCritical || env.dfrootAtRisk;
 
-        int pad = dp(activity, 18);
-        LinearLayout container = new LinearLayout(activity);
+        var builder = BaseDialog.builder(activity);
+        Context dialogContext = builder.getContext();
+        int pad = dp(dialogContext, 18);
+        LinearLayout container = new LinearLayout(dialogContext);
         container.setOrientation(LinearLayout.VERTICAL);
-        container.setPadding(pad, dp(activity, 10), pad, dp(activity, 6));
+        container.setPadding(pad, dp(dialogContext, 10), pad, dp(dialogContext, 6));
 
         int errorBg = MaterialColors.getColor(
-                activity, com.google.android.material.R.attr.colorErrorContainer, Color.parseColor("#541D1D"));
+                dialogContext, com.google.android.material.R.attr.colorErrorContainer, Color.parseColor("#541D1D"));
         int errorFg = MaterialColors.getColor(
-                activity, com.google.android.material.R.attr.colorOnErrorContainer, Color.WHITE);
+                dialogContext, com.google.android.material.R.attr.colorOnErrorContainer, Color.WHITE);
         int surfaceBg = MaterialColors.getColor(
-                activity, com.google.android.material.R.attr.colorSurfaceVariant, Color.parseColor("#2A2D32"));
+                dialogContext, com.google.android.material.R.attr.colorSurfaceVariant, Color.parseColor("#2A2D32"));
         int onSurface = MaterialColors.getColor(
-                activity, com.google.android.material.R.attr.colorOnSurface, Color.WHITE);
+                dialogContext, com.google.android.material.R.attr.colorOnSurface, Color.WHITE);
         int onSurfaceVar = MaterialColors.getColor(
-                activity, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.LTGRAY);
+                dialogContext, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.LTGRAY);
 
         if (dfrootBanner) {
-            TextView banner = new TextView(activity);
-            banner.setPadding(dp(activity, 12), dp(activity, 10), dp(activity, 12), dp(activity, 10));
+            TextView banner = new TextView(dialogContext);
+            banner.setPadding(dp(dialogContext, 12), dp(dialogContext, 10), dp(dialogContext, 12), dp(dialogContext, 10));
             banner.setTextSize(12.5f);
             banner.setTypeface(Typeface.DEFAULT_BOLD);
+            AppFont.applyTo(banner);
             banner.setTextColor(errorFg);
             GradientDrawable bg = new GradientDrawable();
-            bg.setCornerRadius(dp(activity, 10));
+            bg.setCornerRadius(dp(dialogContext, 10));
             bg.setColor(errorBg);
             banner.setBackground(bg);
             banner.setText(env.dfrootAtRisk
@@ -279,21 +287,22 @@ public final class DeadManWarningDialog {
             container.addView(banner);
         }
 
-        TextView reasonsTv = new TextView(activity);
-        reasonsTv.setPadding(0, dp(activity, 10), 0, dp(activity, 8));
+        TextView reasonsTv = new TextView(dialogContext);
+        reasonsTv.setPadding(0, dp(dialogContext, 10), 0, dp(dialogContext, 8));
         reasonsTv.setTextSize(13.5f);
         reasonsTv.setTextColor(onSurface);
+        AppFont.applyTo(reasonsTv);
         reasonsTv.setText(report.summary);
         container.addView(reasonsTv);
 
         if (!report.targets.isEmpty()) {
-            TextView targetBox = new TextView(activity);
-            targetBox.setPadding(dp(activity, 10), dp(activity, 8), dp(activity, 10), dp(activity, 8));
+            TextView targetBox = new TextView(dialogContext);
+            targetBox.setPadding(dp(dialogContext, 10), dp(dialogContext, 8), dp(dialogContext, 10), dp(dialogContext, 8));
             targetBox.setTextSize(12f);
             targetBox.setTypeface(Typeface.MONOSPACE);
             targetBox.setTextColor(onSurfaceVar);
             GradientDrawable tBg = new GradientDrawable();
-            tBg.setCornerRadius(dp(activity, 8));
+            tBg.setCornerRadius(dp(dialogContext, 8));
             tBg.setColor(surfaceBg);
             targetBox.setBackground(tBg);
             StringBuilder ts = new StringBuilder();
@@ -309,19 +318,47 @@ public final class DeadManWarningDialog {
             container.addView(targetBox);
         }
 
-        TextView hintTv = new TextView(activity);
-        hintTv.setPadding(0, dp(activity, 10), 0, 2);
+        TextView hintTv = new TextView(dialogContext);
+        hintTv.setPadding(0, dp(dialogContext, 10), 0, 2);
         hintTv.setTextSize(12f);
         hintTv.setTextColor(onSurfaceVar);
+        AppFont.applyTo(hintTv);
         hintTv.setText(activity.getString(R.string.dead_man_countdown_hint, report.countdownSeconds));
         container.addView(hintTv);
 
-        ScrollView scroll = new ScrollView(activity);
-        scroll.addView(container);
+        // AppCompat replaces custom-view LayoutParams during attachment.
+        // Bound measurement instead (55% cap, 48dp minimum viewport,
+        // button-panel aware), as in HardeningDialog.
+        NestedScrollView scroll = new NestedScrollView(dialogContext) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                int cap55 = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
+                int maxHeight = cap55;
+                if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
+                    int available = MeasureSpec.getSize(heightMeasureSpec);
+                    View buttons = getRootView().findViewById(androidx.appcompat.R.id.buttonPanel);
+                    if (buttons != null && buttons.getVisibility() != View.GONE) {
+                        available -= Math.max(0, buttons.getMeasuredHeight() - minimumHeight(buttons));
+                    }
+                    maxHeight = Math.min(maxHeight, Math.max(0, available));
+                }
+                int minViewport = Math.min(dp(getContext(), 48),
+                        Math.max(1, cap55));
+                maxHeight = Math.max(maxHeight, minViewport);
+                super.onMeasure(widthMeasureSpec,
+                        MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
+            }
+        };
+        scroll.setFillViewport(false);
+        scroll.addView(container, new NestedScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         final CountDownTimer[] timerHolder = new CountDownTimer[1];
 
-        AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
+        int backgroundInset = dp(dialogContext, 24);
+        builder.setBackgroundInsetTop(backgroundInset)
+                .setBackgroundInsetBottom(backgroundInset);
+        AlertDialog dialog = builder
                 .setIcon(android.R.drawable.ic_dialog_alert)
                 .setTitle(report.dfrootCritical ? R.string.dead_man_title_critical : R.string.dead_man_title)
                 .setView(scroll)
@@ -357,7 +394,7 @@ public final class DeadManWarningDialog {
             pos.setEnabled(false);
             pos.setAlpha(0.55f);
             int errorText = MaterialColors.getColor(
-                    activity, com.google.android.material.R.attr.colorError, Color.parseColor("#FF5252"));
+                    dialogContext, com.google.android.material.R.attr.colorError, Color.parseColor("#FF5252"));
             pos.setTextColor(errorText);
 
             long millis = Math.max(1, report.countdownSeconds) * 1000L;
@@ -387,6 +424,29 @@ public final class DeadManWarningDialog {
         }));
 
         dialog.show();
+        applyChrome(dialog);
+    }
+
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    // The countdown positive button keeps this typeface across its tick
+    // label updates (setText does not reset it).
+    private static void applyChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
+    }
+
+    // Match AlertDialogLayout's minimum-height lookup through a one-child panel.
+    private static int minimumHeight(View view) {
+        if (view.getMinimumHeight() > 0) return view.getMinimumHeight();
+        if (view instanceof ViewGroup group && group.getChildCount() == 1) {
+            return minimumHeight(group.getChildAt(0));
+        }
+        return 0;
     }
 
     private static int dp(@NonNull Context context, int value) {
