@@ -49,6 +49,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -121,7 +122,7 @@ public class HtmlViewerActivity extends BaseActivity {
         configureWebView();
 
         if (file == null || !file.isFile()) {
-            Extensions.showMessage(this, R.string.cannot_open_item);
+            feedback(R.string.cannot_open_item);
             finish();
             return;
         }
@@ -220,8 +221,7 @@ public class HtmlViewerActivity extends BaseActivity {
             public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                 if (request != null && !request.isForMainFrame()) return;
                 String desc = Build.VERSION.SDK_INT >= 24 ? String.valueOf(error.getDescription()) : "";
-                Extensions.showMessage(HtmlViewerActivity.this,
-                        getString(R.string.cannot_open_item) + (desc.isEmpty() ? "" : ": " + desc));
+                feedback(getString(R.string.cannot_open_item) + (desc.isEmpty() ? "" : ": " + desc));
             }
         });
 
@@ -371,6 +371,15 @@ public class HtmlViewerActivity extends BaseActivity {
         }
     }
 
+    private void feedback(CharSequence message) {
+        if (isFinishing() || isDestroyed()) return;
+        MpFeedback.show(this, message, findViewById(R.id.bottomBar));
+    }
+
+    private void feedback(@androidx.annotation.StringRes int resId) {
+        feedback(getString(resId));
+    }
+
     private void openInExternalApp(Uri uri) {
         try {
             startActivity(Intent.createChooser(new Intent(Intent.ACTION_VIEW)
@@ -378,7 +387,7 @@ public class HtmlViewerActivity extends BaseActivity {
                             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
                     getString(R.string.open_with)));
         } catch (Exception e) {
-            Extensions.showMessage(this, R.string.no_apps_found);
+            feedback(R.string.no_apps_found);
         }
     }
 
