@@ -7,9 +7,11 @@ import android.content.pm.ShortcutManager;
 import android.graphics.drawable.Icon;
 import android.os.Build;
 
+import androidx.annotation.StringRes;
+
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.plugins.packs.PackDescriptor;
-import io.github.codehasan.colorpicker.extensions.Extensions;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 
 public final class ToolShortcuts {
     public static final String EXTRA_TOOL_ID = "tool_id";
@@ -26,12 +28,12 @@ public final class ToolShortcuts {
 
     private static void pin(Activity activity, String id, String title, String subtitle, int icon) {
         if (Build.VERSION.SDK_INT < 26) {
-            Extensions.showMessage(activity, R.string.plugin_shortcut_old_android);
+            feedback(activity, R.string.plugin_shortcut_old_android);
             return;
         }
         ShortcutManager manager = activity.getSystemService(ShortcutManager.class);
         if (manager == null || !manager.isRequestPinShortcutSupported()) {
-            Extensions.showMessage(activity, R.string.plugin_shortcut_unsupported);
+            feedback(activity, R.string.plugin_shortcut_unsupported);
             return;
         }
         try {
@@ -41,10 +43,16 @@ public final class ToolShortcuts {
                     .setShortLabel(title).setLongLabel(title + " — " + subtitle)
                     .setIcon(Icon.createWithResource(activity, icon)).setIntent(intent).build();
             boolean requested = manager.requestPinShortcut(shortcut, null);
-            Extensions.showMessage(activity, requested ? R.string.plugin_shortcut_done
+            feedback(activity, requested ? R.string.plugin_shortcut_done
                     : R.string.plugin_shortcut_unsupported);
         } catch (Exception error) {
-            Extensions.showMessage(activity, R.string.plugin_shortcut_unsupported);
+            feedback(activity, R.string.plugin_shortcut_unsupported);
         }
+    }
+
+    private static void feedback(Activity activity, @StringRes int resId) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, activity.getString(resId),
+                activity.findViewById(R.id.bottomBar));
     }
 }
