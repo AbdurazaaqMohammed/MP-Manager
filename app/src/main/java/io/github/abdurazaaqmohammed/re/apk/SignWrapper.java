@@ -15,7 +15,7 @@ import android.widget.LinearLayout;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.UiFields;
-import io.github.codehasan.colorpicker.extensions.Extensions;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
@@ -117,6 +117,16 @@ public class SignWrapper {
         this(pathToSignatureFile, password, true, true, true, false);
     }
 
+    private static void feedback(AppCompatActivity activity, CharSequence message) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    }
+
+    private static void feedback(AppCompatActivity activity, @androidx.annotation.StringRes int resId) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        feedback(activity, activity.getString(resId));
+    }
+
     public static void requireAuth(AppCompatActivity activity, SignKeyCallback callback) {
         requireAuth(activity, callback, () -> {});
     }
@@ -127,7 +137,7 @@ public class SignWrapper {
         try {
             keyPath = prefs.getString("keyPath", FileUtils.getDebugKeystore(activity).getPath());
         } catch (IOException e) {
-            Extensions.showMessage(activity, activity.getString(R.string.sig_default_key_failed, String.valueOf(e.getMessage())));
+            feedback(activity, activity.getString(R.string.sig_default_key_failed, String.valueOf(e.getMessage())));
             onAbandoned.run();
             return;
         }
@@ -180,12 +190,12 @@ public class SignWrapper {
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                     String password = pwInput.getText() != null ? pwInput.getText().toString() : "";
                     if (TextUtils.isEmpty(password)) {
-                        Extensions.showMessage(activity, R.string.no_password_entered);
+                        feedback(activity, R.string.no_password_entered);
                         onAbandoned.run();
                         return;
                     }
                     if (!verifyKeystorePassword(keyFile, password)) {
-                        Extensions.showMessage(activity, R.string.invalid_password);
+                        feedback(activity, R.string.invalid_password);
                         onAbandoned.run();
                         return;
                     }
@@ -209,7 +219,7 @@ public class SignWrapper {
             @Override
             public void onAuthenticationError(int errorCode, @NonNull CharSequence errString) {
                 super.onAuthenticationError(errorCode, errString);
-                Extensions.showMessage(activity, activity.getString(R.string.sig_auth_error, errString));
+                feedback(activity, activity.getString(R.string.sig_auth_error, errString));
                 onAbandoned.run();
             }
 
@@ -222,7 +232,7 @@ public class SignWrapper {
             @Override
             public void onAuthenticationFailed() {
                 super.onAuthenticationFailed();
-                Extensions.showMessage(activity, activity.getString(R.string.sig_auth_failed));
+                feedback(activity, activity.getString(R.string.sig_auth_failed));
             }
         });
         BiometricPrompt.PromptInfo.Builder auth = new BiometricPrompt.PromptInfo.Builder()
