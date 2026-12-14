@@ -111,7 +111,7 @@ import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
 import io.github.abdurazaaqmohammed.domain.files.FileSorting;
 import io.github.abdurazaaqmohammed.re.apk.ArscCompareEngine;
 import io.github.abdurazaaqmohammed.re.dex.DexCompareEngine;
-import io.github.codehasan.colorpicker.extensions.Extensions;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
@@ -120,6 +120,15 @@ import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
  * side or unified diff of its smali.
  */
 public class CompareDexActivity extends BaseActivity {
+
+    private void feedback(CharSequence message) {
+        if (isFinishing() || isDestroyed()) return;
+        MpFeedback.show(this, message, findViewById(R.id.bottomBar));
+    }
+
+    private void feedback(@androidx.annotation.StringRes int resId) {
+        feedback(getString(resId));
+    }
 
     public static final String EXTRA_FILES1 = "files1";
     public static final String EXTRA_FILES2 = "files2";
@@ -737,7 +746,7 @@ public class CompareDexActivity extends BaseActivity {
         List<SearchHistoryHelper.Item> history =
                 SearchHistoryHelper.load(this, SearchHistoryHelper.KEY_COMPARE_DEX);
         if (history.isEmpty()) {
-            Extensions.showMessage(this, R.string.history);
+            feedback(R.string.history);
             return;
         }
         SearchHistoryDropdown.show(this, anchor, history, new SearchHistoryDropdown.Listener() {
@@ -760,7 +769,7 @@ public class CompareDexActivity extends BaseActivity {
     private void stepSearch(int direction) {
         String query = searchInput.getText() == null ? "" : searchInput.getText().toString().trim();
         if (TextUtils.isEmpty(query) || diffLines.isEmpty()) {
-            Extensions.showMessage(this, R.string.no_matches_found);
+            feedback(R.string.no_matches_found);
             return;
         }
         if (!query.equals(activeSearchQuery)) {
@@ -782,7 +791,7 @@ public class CompareDexActivity extends BaseActivity {
             }
         }
         if (found < 0) {
-            Extensions.showMessage(this, R.string.no_matches_found);
+            feedback(R.string.no_matches_found);
             return;
         }
         lastSearchIndex = found;
@@ -850,7 +859,7 @@ public class CompareDexActivity extends BaseActivity {
         List<String> paths1 = getIntent().getStringArrayListExtra(EXTRA_FILES1);
         List<String> paths2 = getIntent().getStringArrayListExtra(EXTRA_FILES2);
         if (paths1 == null || paths1.isEmpty() || paths2 == null || paths2.isEmpty()) {
-            Extensions.showMessage(this, isArscMode() ? R.string.arsc_no_files_selected : R.string.dex_no_classes_selected);
+            feedback(isArscMode() ? R.string.arsc_no_files_selected : R.string.dex_no_classes_selected);
             finish();
             return;
         }
@@ -1862,7 +1871,7 @@ public class CompareDexActivity extends BaseActivity {
         if (cm != null) {
             cm.setPrimaryClip(ClipData.newPlainText("dex_compare", text));
         }
-        Extensions.showMessage(this, notice);
+        feedback(notice);
     }
 
     @NonNull
@@ -2589,7 +2598,7 @@ public class CompareDexActivity extends BaseActivity {
 
     private void exportMtcr() {
         if (allClasses.isEmpty()) {
-            Extensions.showMessage(this, R.string.nothing_to_export);
+            feedback(R.string.nothing_to_export);
             return;
         }
         String timestamp = new SimpleDateFormat("yyyyMMddHHmmss", Locale.US).format(new Date());
@@ -2612,7 +2621,7 @@ public class CompareDexActivity extends BaseActivity {
                                 () -> progress.setText(exportingLabel + " (" + doneCount + "/" + total + ")")));
                 AppExecutors.runOnUiIfAlive(CompareDexActivity.this, () -> {
                     progress.dismiss();
-                    Extensions.showMessage(CompareDexActivity.this, getString(R.string.exported_to_X, outFile.getAbsolutePath()));
+                    feedback(getString(R.string.exported_to_X, outFile.getAbsolutePath()));
                 });
             } catch (Exception e) {
                 CompareDexExportSupport.deleteQuietly(outFile);
@@ -2630,7 +2639,7 @@ public class CompareDexActivity extends BaseActivity {
      */
     private void exportMtcrWithPicker() {
         if (allClasses.isEmpty()) {
-            Extensions.showMessage(this, R.string.nothing_to_export);
+            feedback(R.string.nothing_to_export);
             return;
         }
         String timestamp = new SimpleDateFormat("yyyyMMddHHmmss", Locale.US).format(new Date());
@@ -2713,7 +2722,7 @@ public class CompareDexActivity extends BaseActivity {
                 CompareDexExportSupport.moveExportFile(state.cacheFile, target);
                 AppExecutors.runOnUiIfAlive(CompareDexActivity.this, () -> {
                     state.dismissWaiting();
-                    Extensions.showMessage(CompareDexActivity.this, R.string.comparison_file_saved);
+                    feedback(R.string.comparison_file_saved);
                 });
             } catch (Exception e) {
                 CompareDexExportSupport.deleteQuietly(state.cacheFile);
