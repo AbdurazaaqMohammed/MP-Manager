@@ -22,6 +22,7 @@ import java.util.regex.PatternSyntaxException;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
@@ -46,6 +47,16 @@ public final class BatchTextReplaceDialog {
     private BatchTextReplaceDialog() {
     }
 
+    private static void feedback(android.app.Activity activity, CharSequence message) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    }
+
+    private static void feedback(android.app.Activity activity,
+                                 @androidx.annotation.StringRes int resId) {
+        feedback(activity, activity.getString(resId));
+    }
+
     public static void show(MainActivity activity) {
         boolean isPane1 = activity.lastPaneSelected == 1;
         RecyclerView.Adapter<?> adapter = activity.getCurrentPane().getAdapter();
@@ -58,7 +69,7 @@ public final class BatchTextReplaceDialog {
         File folder = archive != null ? null
                 : (isPane1 ? activity.pane1Folder : activity.pane2Folder);
         if (archive == null && folder == null) {
-            Extensions.showMessage(activity, R.string.batch_replace_no_target);
+            feedback(activity, R.string.batch_replace_no_target);
             return;
         }
 
@@ -182,7 +193,7 @@ public final class BatchTextReplaceDialog {
                 final BatchTextReplaceEngine.Outcome counted = outcome;
                 AppExecutors.runOnUiIfAlive(activity, () -> {
                     if (counted.cancelled() || control.isCancelled()) {
-                        Extensions.showMessage(activity, R.string.batch_replace_cancelled);
+                        feedback(activity, R.string.batch_replace_cancelled);
                         return;
                     }
                     if (counted.failed()) {
@@ -190,11 +201,11 @@ public final class BatchTextReplaceDialog {
                         return;
                     }
                     if (counted.occurrences() == 0) {
-                        Extensions.showMessage(activity, R.string.batch_replace_no_matches);
+                        feedback(activity, R.string.batch_replace_no_matches);
                         return;
                     }
                     if (counted.filesChanged() == 0) {
-                        Extensions.showMessage(activity, R.string.batch_replace_no_change);
+                        feedback(activity, R.string.batch_replace_no_change);
                         return;
                     }
                     AlertDialog confirmation = DialogUtil.showHorizontal(
@@ -310,20 +321,20 @@ public final class BatchTextReplaceDialog {
             final ArchiveStagingSession finalStaged = stagingSession;
             AppExecutors.runOnUiIfAlive(activity, () -> {
                 if (applied.cancelled() || control.isCancelled()) {
-                    Extensions.showMessage(activity, R.string.batch_replace_cancelled);
+                    feedback(activity, R.string.batch_replace_cancelled);
                     return;
                 }
                 if (applied.failed()) {
                     showFailed(activity, applied);
                     return;
                 }
-                Extensions.showMessage(activity, activity.getString(R.string.batch_replace_done,
+                feedback(activity, activity.getString(R.string.batch_replace_done,
                         applied.occurrences(), applied.filesChanged()));
                 try {
                     if (deferStage && archive != null) {
                         activity.refreshPanesViewingArchive(archive);
                         if (finalStaged != null && !finalStaged.isEmpty()) {
-                            Extensions.showMessage(activity, activity.getString(
+                            feedback(activity, activity.getString(
                                     R.string.archive_staged_notice, finalStaged.pendingCount()));
                         }
                     } else {
@@ -337,7 +348,7 @@ public final class BatchTextReplaceDialog {
 
     private static void showFailed(MainActivity activity, BatchTextReplaceEngine.Outcome outcome) {
         String detail = outcome.error();
-        Extensions.showMessage(activity, detail != null && !detail.isEmpty()
+        feedback(activity, detail != null && !detail.isEmpty()
                 ? activity.getString(R.string.batch_replace_failed, detail)
                 : activity.getString(R.string.batch_replace_failed_generic));
     }
