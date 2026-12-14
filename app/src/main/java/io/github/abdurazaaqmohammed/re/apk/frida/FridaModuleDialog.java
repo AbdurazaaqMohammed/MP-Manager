@@ -35,7 +35,7 @@ import java.util.Iterator;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.codehasan.colorpicker.extensions.Extensions;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 
 /**
  * Configuration surface for the Frida Hook Engine's 21 hook modules: a
@@ -48,6 +48,16 @@ import io.github.codehasan.colorpicker.extensions.Extensions;
 public final class FridaModuleDialog {
 
     private FridaModuleDialog() {
+    }
+
+    private static void feedback(Activity activity, CharSequence message) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    }
+
+    private static void feedback(Activity activity, @androidx.annotation.StringRes int resId) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        feedback(activity, activity.getString(resId));
     }
 
     private static AlertDialog showDialog(MaterialAlertDialogBuilder builder) {
@@ -553,13 +563,13 @@ public final class FridaModuleDialog {
                         } else if (parsed instanceof JSONArray) {
                             config.putArray(module.valuesKey, (JSONArray) parsed);
                         } else {
-                            Extensions.showMessage(findActivity(context), R.string.frida_cfg_invalid_json);
+                            feedback(findActivity(context), R.string.frida_cfg_invalid_json);
                             return;
                         }
                         config.save(context);
                         if (onChanged != null) onChanged.run();
                     } catch (Exception e) {
-                        Extensions.showMessage(findActivity(context), context.getString(
+                        feedback(findActivity(context), context.getString(
                                 R.string.frida_cfg_invalid_json) + "\n" + e.getMessage());
                     }
                 }));
