@@ -581,6 +581,19 @@ public final class SplitArchiveUtil {
 
         if (!hasConcretePart) return false;
 
+        // A numbered split of an APK-like container (app.apk.001/.002) looks
+        // like an archive sequence but merges back into an APK, which the
+        // split-archive flows must never produce (mirrors the .apk exclusion
+        // in isSplitArchiveName, where the literal name does not end in .apk).
+        if (firstSig.family() == SplitFamily.NUMBERED_SPLIT
+                && ApkIconHelper.isApkLikeExt("." + firstSig.typeKey())) {
+            return false;
+        }
+
+        // Merging a gapped or first-part-missing sequence would silently
+        // produce a corrupt archive (and callers may then delete the parts).
+        if (!hasContiguousPartNumbers(firstSig.family(), partNumbers)) return false;
+
         if (firstSig.family() == SplitFamily.CHUNK_SPLIT
                 || firstSig.family() == SplitFamily.SUFFIX_SPLIT) {
             if (!ARCHIVE_LIKE_EXTENSIONS.contains(firstSig.typeKey())) {
@@ -591,6 +604,42 @@ public final class SplitArchiveUtil {
             }
         }
 
+        return true;
+    }
+
+    /**
+     * Contiguity rule for {@link #areMergeableParts}: the part numbers must
+     * start at the family's first volume and advance by exactly 1 with no
+     * gaps (duplicates are already rejected by the caller). Family minima
+     * follow the conventions {@link #findFirstPart} already special-cases:
+     * 1 generally (part1, .001, .z01, chunk/suffix 01); 0-start sequences
+     * for numbered/alphanumeric splits whose tools emit .000/.win000 first;
+     * OLD_RAR may start at its .rar sentinel (-1 here, part number 0 in
+     * {@link #extractPartNumber}) or at .r00 (0); SPLIT_ZIP's .zip volume is
+     * the Integer.MAX_VALUE sentinel and must follow .z01....
+     */
+    private static boolean hasContiguousPartNumbers(SplitFamily family, Set<Integer> partNumbers) {
+        List<Integer> sorted = new ArrayList<>(partNumbers);
+        Collections.sort(sorted);
+        if (family == SplitFamily.SPLIT_ZIP) {
+            sorted.remove(Integer.valueOf(Integer.MAX_VALUE));
+            if (sorted.isEmpty()) return false;
+            for (int i = 0; i < sorted.size(); i++) {
+                if (sorted.get(i) != i + 1) return false;
+            }
+            return true;
+        }
+        int first = sorted.get(0);
+        boolean startOk;
+        switch (family) {
+            case OLD_RAR -> startOk = first == -1 || first == 0;
+            case NUMBERED_SPLIT, ALPHANUM_SPLIT -> startOk = first == 0 || first == 1;
+            default -> startOk = first == 1;
+        }
+        if (!startOk) return false;
+        for (int i = 1; i < sorted.size(); i++) {
+            if (sorted.get(i) != sorted.get(i - 1) + 1) return false;
+        }
         return true;
     }
 
@@ -872,6 +921,13 @@ public final class SplitArchiveUtil {
                 }
             }
             os.flush();
+        } catch (Exception e) {
+            // Mirror zipDirectory: never leave a partial merge behind that
+            // looks like a complete archive (cancel included).
+            if (outputFile.exists()) outputFile.delete();
+            if (e instanceof IOException io) throw io;
+            if (e instanceof RuntimeException re) throw re;
+            throw new IOException(e);
         }
     }
 
@@ -970,11 +1026,20 @@ public final class SplitArchiveUtil {
     private static void writeDirectoryToZip(File node, String entryPath, ZipOutputStream zos,
                                             byte[] buf, FileUtils.TransferListener listener) throws IOException {
         if (listener != null) listener.checkpoint();
-        if (Files.isSymbolicLink(node.toPath())) return;
+        // Folder split may delete the original tree afterwards, so anything
+        // that cannot be represented in the zip must abort the whole
+        // operation (zipDirectory deletes the partial output on failure)
+        // instead of being silently skipped.
+        if (Files.isSymbolicLink(node.toPath())) {
+            throw new IOException("Symbolic links cannot be included in a split folder: " + node.getPath());
+        }
         if (node.isDirectory()) {
             String dirEntry = entryPath.endsWith("/") ? entryPath : entryPath + "/";
             File[] children = node.listFiles();
-            if (children == null || children.length == 0) {
+            if (children == null) {
+                throw new IOException("Cannot read folder: " + node.getPath());
+            }
+            if (children.length == 0) {
                 zos.putNextEntry(new ZipEntry(dirEntry));
                 zos.closeEntry();
                 return;
@@ -984,7 +1049,9 @@ public final class SplitArchiveUtil {
             }
             return;
         }
-        if (!node.isFile()) return;
+        if (!node.isFile()) {
+            throw new IOException("Non-regular file cannot be included in a split folder: " + node.getPath());
+        }
         if (listener != null) listener.onFile(node, null);
         ZipEntry ze = new ZipEntry(entryPath);
         long mtime = node.lastModified();

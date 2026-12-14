@@ -13,6 +13,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.io.CopyUtil;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
@@ -134,9 +135,7 @@ public class ApkInstallDialogHelper {
         listView.setText(listText.toString());
         listView.setTextSize(13f);
         AppFont.applyTo(listView);
-        ScrollView scroll = new ScrollView(dlgCtx);
-        scroll.addView(listView);
-        root.addView(scroll);
+        root.addView(boundedScroll(dlgCtx, listView));
 
         DialogUtil.showHorizontal(builder
                 .setTitle(R.string.batch_install)
@@ -537,6 +536,27 @@ public class ApkInstallDialogHelper {
         return (int) (dp * activity.getResources().getDisplayMetrics().density + 0.5f);
     }
 
+    /** Bounded-scroll precedent: builder-context body capped at 55% of screen height. */
+    private ScrollView boundedScroll(Context ctx, View body) {
+        final int maxScrollHeight =
+                (int) (ctx.getResources().getDisplayMetrics().heightPixels * 0.55f);
+        ScrollView scroll = new ScrollView(ctx) {
+            @Override
+            protected void onMeasure(int widthSpec, int heightSpec) {
+                if (MeasureSpec.getMode(heightSpec) == MeasureSpec.EXACTLY) {
+                    super.onMeasure(widthSpec, heightSpec);
+                    return;
+                }
+                int maxH = MeasureSpec.getMode(heightSpec) == MeasureSpec.UNSPECIFIED
+                        ? maxScrollHeight
+                        : Math.min(MeasureSpec.getSize(heightSpec), maxScrollHeight);
+                super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(maxH, MeasureSpec.AT_MOST));
+            }
+        };
+        scroll.addView(body);
+        return scroll;
+    }
+
     /**
      * Runs batch APK installs strictly one after another, showing a single
      * progress indicator and a consolidated summary at the end.
@@ -551,6 +571,9 @@ public class ApkInstallDialogHelper {
         private final Map<File, String> resolvedLabels = new ConcurrentHashMap<>();
         private ProgressManager pm;
         private BroadcastReceiver activeReceiver;
+        /** PackageInstaller session currently being written/committed, so Cancel can abandon it. */
+        private final AtomicInteger activeSessionId = new AtomicInteger(-1);
+        private volatile PackageInstaller activeInstaller;
         private Application lifecycleApp;
         private Application.ActivityLifecycleCallbacks lifecycleCallbacks;
 
@@ -571,6 +594,9 @@ public class ApkInstallDialogHelper {
                 @Override
                 public void onCancel() {
                     stopRequested.set(true);
+                    // Abandon any in-flight standard install so it does not
+                    // finish in the background and get reported as success.
+                    abandonActiveSession();
                 }
             });
             processIndex(0);
@@ -704,7 +730,11 @@ public class ApkInstallDialogHelper {
                     boolean ok = intent.getBooleanExtra(EXTRA_INSTALL_SUCCESS, false);
                     int status = intent.getIntExtra(EXTRA_INSTALL_STATUS, -1);
                     String msg = intent.getStringExtra(EXTRA_INSTALL_MESSAGE);
-                    if (ok) {
+                    boolean cancelRequested = stopRequested.get()
+                            || (pm != null && pm.control().isCancelled());
+                    if (cancelRequested) {
+                        cancelledList.add(label);
+                    } else if (ok) {
                         succeeded.add(label);
                     } else if (status == PackageInstaller.STATUS_FAILURE_ABORTED) {
                         cancelledList.add(label);
@@ -742,6 +772,10 @@ public class ApkInstallDialogHelper {
                     final int createdSessionId = pi.createSession(params);
                     expectedSessionId.set(createdSessionId);
                     sessionId = createdSessionId;
+                    activeInstaller = pi;
+                    activeSessionId.set(createdSessionId);
+                    // Honour Pause/Cancel requested before the copy starts.
+                    pm.control().checkpoint();
 
                     try (PackageInstaller.Session session = pi.openSession(createdSessionId);
                          OutputStream out = session.openWrite("apk", 0, apk.length());
@@ -749,10 +783,16 @@ public class ApkInstallDialogHelper {
                         byte[] buf = new byte[65536];
                         int n;
                         while ((n = in.read(buf)) != -1) {
+                            // Park here while paused; unwind (and abandon the
+                            // session in the catch below) when cancelled.
+                            pm.control().checkpoint();
                             out.write(buf, 0, n);
                         }
                         session.fsync(out);
                     }
+
+                    // Do not commit a session the user paused/cancelled in the meantime.
+                    pm.control().checkpoint();
 
                     Intent callbackIntent = new Intent(activity, APKInstallService.class);
                     PendingIntent pendingIntent = PendingIntent.getService(
@@ -762,23 +802,53 @@ public class ApkInstallDialogHelper {
                         commitSession.commit(pendingIntent.getIntentSender());
                     }
                     sessionId = -1;
+                    clearActiveSession(createdSessionId);
                 } catch (Exception e) {
                     if (pi != null && sessionId >= 0) {
                         try (PackageInstaller.Session abandoned = pi.openSession(sessionId)) {
                             abandoned.abandon();
                         } catch (Exception ignored) {}
                     }
+                    clearActiveSession(sessionId);
                     AppExecutors.runOnUiIfAlive(activity, () -> {
                         if (!itemCompleted.compareAndSet(false, true)) return;
                         unregisterActiveReceiver();
-                        String reason = e.getMessage() != null && !e.getMessage().isEmpty()
-                                ? e.getMessage() : activity.getString(R.string.installation_failed);
-                        failed.add(label + ": " + reason);
+                        if (stopRequested.get() || pm.control().isCancelled()
+                                || TransferCancelledException.isCancellation(e)) {
+                            cancelledList.add(label);
+                        } else {
+                            String reason = e.getMessage() != null && !e.getMessage().isEmpty()
+                                    ? e.getMessage() : activity.getString(R.string.installation_failed);
+                            failed.add(label + ": " + reason);
+                        }
                         pm.setProgress(index + 1, queue.size());
                         processIndex(index + 1);
                     });
                 }
             });
+        }
+
+        /** Abandons the tracked standard-install session, if one is in flight. */
+        private void abandonActiveSession() {
+            int sid = activeSessionId.getAndSet(-1);
+            if (sid < 0) return;
+            try {
+                PackageInstaller pi = activeInstaller;
+                if (pi == null) {
+                    pi = activity.getPackageManager().getPackageInstaller();
+                }
+                try (PackageInstaller.Session abandoned = pi.openSession(sid)) {
+                    abandoned.abandon();
+                }
+            } catch (Exception ignored) {
+            }
+            activeInstaller = null;
+        }
+
+        private void clearActiveSession(int sessionId) {
+            if (sessionId >= 0 && activeSessionId.compareAndSet(sessionId, -1)) {
+                activeInstaller = null;
+            }
         }
 
         private void unregisterActiveReceiver() {
@@ -796,6 +866,7 @@ public class ApkInstallDialogHelper {
             if (!finished.compareAndSet(false, true)) return;
             unregisterDestroyCleanup();
             unregisterActiveReceiver();
+            AppExecutors.io().execute(this::abandonActiveSession);
             dismissProgress(pm);
             finishCancelledFrom(index);
         }
@@ -825,8 +896,7 @@ public class ApkInstallDialogHelper {
             int pad = dp(16);
             tv.setPadding(pad, pad, pad, pad);
             AppFont.applyTo(tv);
-            ScrollView scroll = new ScrollView(dlgCtx);
-            scroll.addView(tv);
+            ScrollView scroll = boundedScroll(dlgCtx, tv);
 
             DialogUtil.showHorizontal(builder
                     .setTitle(R.string.batch_install_summary_title)

@@ -18,6 +18,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.core.graphics.ColorUtils;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -109,6 +110,8 @@ public class CompareZipDialog {
     private final File zip2;
     private final String label1;
     private final String label2;
+    /** Pair temps this dialog extracted for nested viewers; deleted when this dialog dismisses. */
+    private final List<File> ownedExtractedTemps = Collections.synchronizedList(new ArrayList<>());
 
     public CompareZipDialog(Activity context, File zip1, File zip2) {
         this(context, zip1, zip2, null, null);
@@ -184,6 +187,12 @@ public class CompareZipDialog {
             AppExecutors.runOnUiIfAlive(context, () -> {
                 pm.dismiss();
                 if (fError != null) {
+                    // This instance failed to consume its inputs; if they are
+                    // cmp_zip_tmp extracts there is no dialog to clean them up.
+                    AppExecutors.io().execute(() -> {
+                        deleteOwnedTemp(zip1);
+                        deleteOwnedTemp(zip2);
+                    });
                     new ErrorUtil(context).showError(
                             context.getString(R.string.error_reading_zip_files) + fError.getMessage());
                     return;
@@ -326,10 +335,19 @@ public class CompareZipDialog {
         }
         refreshFilter.run();
 
-        DialogUtil.showHorizontal(builder
+        AlertDialog dialog = DialogUtil.showHorizontal(builder
                 .setTitle(R.string.zip_differences)
                 .setView(root)
                 .setPositiveButton(android.R.string.ok, null));
+        // Ownership cleanup: this dialog outlives the nested viewers it
+        // launched (they stack on top of it), so deleting the extracted
+        // pairs here is safe. Inputs are only deleted when they are this
+        // app's own cmp_zip_tmp extracts, never user files.
+        dialog.setOnDismissListener(d -> AppExecutors.io().execute(() -> {
+            deleteOwnedExtractedTemps();
+            deleteOwnedTemp(zip1);
+            deleteOwnedTemp(zip2);
+        }));
     }
 
     private static Chip makeFilterChip(Context ctx, String text, boolean checked) {
@@ -338,6 +356,10 @@ public class CompareZipDialog {
         chip.setText(text);
         chip.setCheckable(true);
         chip.setChecked(checked);
+        // >=48dp touch target; no other chip styling changes.
+        int min48 = Extensions.dp2px(ctx, 48);
+        chip.setMinimumHeight(min48);
+        chip.setChipMinHeight(min48);
         AppFont.applyTo(chip);
         return chip;
     }
@@ -422,6 +444,8 @@ public class CompareZipDialog {
         AppExecutors.io().execute(() -> {
             try {
                 File[] pair = extractPairToTemp(innerFileName);
+                ownedExtractedTemps.add(pair[0]);
+                ownedExtractedTemps.add(pair[1]);
                 boolean binary = sniffAndOpen && (looksBinary(pair[0]) || looksBinary(pair[1]));
                 if (sniffAndOpen && !binary) {
                     // Text compare reads directly from the archive, so remove the sniff temp files.
@@ -471,6 +495,30 @@ public class CompareZipDialog {
             deleteQuietly(tmp2);
             throw e;
         }
+    }
+
+    /** True only for files under this app's cmp_zip_tmp cache directory. */
+    private boolean isCmpZipTemp(File f) {
+        if (f == null || context == null) return false;
+        try {
+            String root = new File(context.getCacheDir(), "cmp_zip_tmp").getCanonicalPath();
+            return f.getCanonicalPath().startsWith(root + File.separator);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private void deleteOwnedTemp(File f) {
+        if (isCmpZipTemp(f)) deleteQuietly(f);
+    }
+
+    private void deleteOwnedExtractedTemps() {
+        List<File> owned;
+        synchronized (ownedExtractedTemps) {
+            owned = new ArrayList<>(ownedExtractedTemps);
+            ownedExtractedTemps.clear();
+        }
+        for (File f : owned) deleteOwnedTemp(f);
     }
 
     private static void deleteTempPair(File[] pair) {

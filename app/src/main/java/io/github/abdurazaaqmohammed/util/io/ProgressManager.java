@@ -452,6 +452,20 @@ public class ProgressManager {
             } catch (RuntimeException ignored) {
             }
         }
+        // dismiss() may have raced the registration above: its cleanup
+        // runnable can already have passed the activated check, so it would
+        // never unregister this watcher or remove this instance. Self-clean
+        // instead of leaking both until the host is destroyed.
+        if (dismissed || dismissRequested.get()) {
+            liveInstances.remove(this);
+            activeInstances.remove(this);
+            if (host != null) {
+                try {
+                    host.getApplication().unregisterActivityLifecycleCallbacks(destroyWatcher);
+                } catch (RuntimeException ignored) {
+                }
+            }
+        }
     }
 
     // =======================================================================

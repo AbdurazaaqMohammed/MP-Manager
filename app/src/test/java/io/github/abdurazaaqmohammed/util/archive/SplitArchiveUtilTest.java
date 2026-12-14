@@ -10,6 +10,7 @@ import org.junit.Test;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -17,9 +18,13 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Random;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
+
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 
 /** Unit tests for strict multi-part merge validation and folder zip-then-split flow. */
 public class SplitArchiveUtilTest {
@@ -94,6 +99,88 @@ public class SplitArchiveUtilTest {
     }
 
     @Test
+    public void gapsMissingFirstPartAndDuplicatesAreRejected() throws Exception {
+        // Gaps would merge into a corrupt archive.
+        assertFalse(SplitArchiveUtil.areMergeableParts(Arrays.asList(
+                touch("gap.part1.zip"), touch("gap.part3.zip"))));
+        assertFalse(SplitArchiveUtil.areMergeableParts(Arrays.asList(
+                touch("gapzip.zip.001"), touch("gapzip.zip.003"))));
+        assertFalse(SplitArchiveUtil.areMergeableParts(Arrays.asList(
+                touch("gapz.z01"), touch("gapz.z03"), touch("gapz.zip"))));
+        // Missing first part (minimum above the family start).
+        assertFalse(SplitArchiveUtil.areMergeableParts(Arrays.asList(
+                touch("late.part2.zip"), touch("late.part3.zip"))));
+        assertFalse(SplitArchiveUtil.areMergeableParts(Arrays.asList(
+                touch("latezip.zip.002"), touch("latezip.zip.003"))));
+        assertFalse(SplitArchiveUtil.areMergeableParts(Arrays.asList(
+                touch("latez.z02"), touch("latez.zip"))));
+        assertFalse(SplitArchiveUtil.areMergeableParts(Arrays.asList(
+                touch("later.r01"), touch("later.r02"))));
+        // Duplicate part number under a different zero-padding.
+        assertFalse(SplitArchiveUtil.areMergeableParts(Arrays.asList(
+                touch("dup.part1.zip"), touch("dup.part01.zip"))));
+        // Contiguous sequences from the family start stay accepted,
+        // including the old-format sentinels and 0-start alphanumeric splits.
+        assertTrue(SplitArchiveUtil.areMergeableParts(Arrays.asList(
+                touch("ok.part1.zip"), touch("ok.part2.zip"), touch("ok.part3.zip"))));
+        assertTrue(SplitArchiveUtil.areMergeableParts(Arrays.asList(
+                touch("okz.z01"), touch("okz.z02"), touch("okz.zip"))));
+        assertTrue(SplitArchiveUtil.areMergeableParts(Arrays.asList(
+                touch("okr.rar"), touch("okr.r00"), touch("okr.r01"))));
+        assertTrue(SplitArchiveUtil.areMergeableParts(Arrays.asList(
+                touch("okr0.r00"), touch("okr0.r01"))));
+        assertTrue(SplitArchiveUtil.areMergeableParts(Arrays.asList(
+                touch("okw.win000"), touch("okw.win001"))));
+    }
+
+    @Test
+    public void mergePartsDeletesPartialOutputOnCancel() throws Exception {
+        File p1 = touch("cancel.zip.001");
+        File p2 = touch("cancel.zip.002");
+        File out = tmpDir.resolve("cancelled_merge.zip").toFile();
+        FileUtils.TransferListener cancelling = new FileUtils.TransferListener() {
+            @Override public void onFile(File source, File destination) {}
+            @Override public void onBytes(long count) {}
+            @Override public void checkpoint() { throw new TransferCancelledException(); }
+        };
+        boolean thrown = false;
+        try {
+            SplitArchiveUtil.mergeParts(
+                    SplitArchiveUtil.sortParts(Arrays.asList(p1, p2)), out, cancelling);
+        } catch (TransferCancelledException expected) {
+            thrown = true;
+        }
+        assertTrue(thrown);
+        assertFalse(out.exists());
+    }
+
+    @Test
+    public void zipDirectoryRefusesSymlinksAndDeletesOutput() throws Exception {
+        File folder = newSubDir("withlink");
+        File real = new File(folder, "real.txt");
+        try (FileOutputStream fos = new FileOutputStream(real)) {
+            fos.write("real".getBytes(StandardCharsets.UTF_8));
+        }
+        File link = new File(folder, "link.txt");
+        try {
+            Files.createSymbolicLink(link.toPath(), real.toPath());
+        } catch (Exception e) {
+            // No symlink privilege on this host: nothing to verify here.
+            org.junit.Assume.assumeNoException(e);
+            return;
+        }
+        File outZip = tmpDir.resolve("withlink.zip").toFile();
+        boolean thrown = false;
+        try {
+            SplitArchiveUtil.zipDirectory(folder, outZip, null);
+        } catch (IOException expected) {
+            thrown = true;
+        }
+        assertTrue(thrown);
+        assertFalse(outZip.exists());
+    }
+
+    @Test
     public void zipDirectoryThenSplitAndMergeRoundTrips() throws Exception {
         File folder = newSubDir("myfolder");
         File sub = new File(folder, "sub");
@@ -101,8 +188,10 @@ public class SplitArchiveUtilTest {
         File emptyDir = new File(folder, "empty");
         assertTrue(emptyDir.mkdirs());
         File sample = new File(sub, "hello.txt");
-        byte[] payload = new byte[4096];
-        Arrays.fill(payload, (byte) 'A');
+        // Incompressible payload: a repeated byte deflates to a few hundred
+        // bytes, which can never satisfy the >1024B zip / 1536B split sizes.
+        byte[] payload = new byte[16 * 1024];
+        new Random(42L).nextBytes(payload);
         try (FileOutputStream fos = new FileOutputStream(sample)) {
             fos.write(payload);
         }

@@ -2391,7 +2391,11 @@ final View.OnClickListener originalClickListener;
     private File resolveCompareFile(Object o) throws Exception {
         if (o instanceof File f) return f;
         if (o instanceof ZipEntryInfo z) {
-            File tmp = File.createTempFile("cmp_entry_", "_" + z.getName(), context.getCacheDir());
+            // Same sanitization as resolveAxmlCompareFile: entry paths contain
+            // '/' separators that createTempFile would reject.
+            String ext = extensionOf(z.getName());
+            String suffix = ext.matches("[a-z0-9]{1,8}") ? "." + ext : ".tmp";
+            File tmp = File.createTempFile("cmp_entry_", suffix, context.getCacheDir());
             io.github.abdurazaaqmohammed.ui.common.ArchivePasswordPrompt.extractEntry(
                     context, z.getZipFile(), z.getFullPath(), tmp);
             return tmp;

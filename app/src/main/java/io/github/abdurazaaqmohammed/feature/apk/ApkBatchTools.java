@@ -117,14 +117,14 @@ public class ApkBatchTools {
 
         MaterialButton cmpZipBtn = UiButtons.create(
                 dlgCtx, R.string.compare_zip, R.drawable.baseline_swap_horiz_24, UiButtons.Variant.TONAL);
-        UiButtons.configureCompactPill(cmpZipBtn);
+        configure48dpPill(cmpZipBtn);
         cmpZipBtn.setOnClickListener(v -> new CompareZipDialog(context, f1, f2, f1.getName(), f2.getName()).show());
         quickActions.addView(cmpZipBtn);
 
         if (result.hasDex1 && result.hasDex2) {
             MaterialButton cmpDexBtn = UiButtons.create(
                     dlgCtx, R.string.compare_dex, R.drawable.baseline_swap_horiz_24, UiButtons.Variant.TONAL);
-            UiButtons.configureCompactPill(cmpDexBtn);
+            configure48dpPill(cmpDexBtn);
             cmpDexBtn.setOnClickListener(v -> new CompareDexOptionsDialog(
                     context, Collections.singletonList(f1), Collections.singletonList(f2)).show());
             quickActions.addView(cmpDexBtn);
@@ -133,7 +133,7 @@ public class ApkBatchTools {
         if (result.hasArsc1 && result.hasArsc2) {
             MaterialButton cmpArscBtn = UiButtons.create(
                     dlgCtx, R.string.compare_arsc, R.drawable.baseline_swap_horiz_24, UiButtons.Variant.TONAL);
-            UiButtons.configureCompactPill(cmpArscBtn);
+            configure48dpPill(cmpArscBtn);
             cmpArscBtn.setOnClickListener(v -> new CompareArscDialog(
                     context, f1.getAbsolutePath(), f2.getAbsolutePath(), f1.getName(), f2.getName()).show());
             quickActions.addView(cmpArscBtn);
@@ -153,6 +153,13 @@ public class ApkBatchTools {
 
     public void batchOptimizeApks(List<File> apks) {
         ApkOptimizeDialog.show(context, dialogUtil, uiHelper, apks);
+    }
+
+    /** Compact pill styling, then raise the 38dp compact height to a 48dp touch target. */
+    private void configure48dpPill(MaterialButton button) {
+        UiButtons.configureCompactPill(button);
+        button.setMinHeight(dp(48));
+        button.setMinimumHeight(dp(48));
     }
 
     private int dp(int dp) {

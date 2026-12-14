@@ -105,14 +105,15 @@ public class ApkCompareUtil {
             if (entries1 != null) {
                 for (String name : entries1.keySet()) {
                     String lower = name.toLowerCase(Locale.ROOT);
-                    if (lower.endsWith(".dex")) hasDex1 = true;
+                    // Root entries only: a .dex in a subdirectory is not a dex of this APK.
+                    if (lower.endsWith(".dex") && lower.indexOf('/') < 0) hasDex1 = true;
                     if ("resources.arsc".equals(lower)) hasArsc1 = true;
                 }
             }
             if (entries2 != null) {
                 for (String name : entries2.keySet()) {
                     String lower = name.toLowerCase(Locale.ROOT);
-                    if (lower.endsWith(".dex")) hasDex2 = true;
+                    if (lower.endsWith(".dex") && lower.indexOf('/') < 0) hasDex2 = true;
                     if ("resources.arsc".equals(lower)) hasArsc2 = true;
                 }
             }
