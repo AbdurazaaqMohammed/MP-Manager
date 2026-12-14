@@ -739,6 +739,7 @@ Layout Inspector
     <string name="no_children">No children</string>
     <string name="tap_view_to_inspect">Tap any view to inspect</string>
     <string name="inspect_stopped">Inspect mode stopped</string>
+    <string name="inspect_unavailable">Layout inspector unavailable. Enable the accessibility service, then try again.</string>
     <string name="view_package">Package</string>
     <string name="copied_to_clipboard">Copied %1$s</string>
     <string name="notification_channel_name">Activity Info</string>

@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- F6 triage (§8.113): this popup is a translucent TYPE_APPLICATION_OVERLAY
-     floating over arbitrary third-party screens (WindowManagerUtil). The
-     #FFFFFF text fill is intentional and theme-independent: OutlinedTextView
-     draws a black outline + shadow in code so white text stays legible over
-     light or dark content without an opaque box. A colorOnSurface token
-     would turn dark-on-black in light themes and break the overlay. -->
+<!-- This popup is a TYPE_APPLICATION_OVERLAY floating over arbitrary
+     third-party screens (WindowManagerUtil). It carries an opaque panel
+     background (bg_overlay_panel) so the plain white, non-bold labels stay
+     legible over light or dark content behind the overlay. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical">
+    android:background="@drawable/bg_overlay_panel"
+    android:orientation="vertical"
+    android:padding="4dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -16,7 +16,7 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <io.github.ratul.topactivity.ui.OutlinedTextView
+        <TextView
             android:id="@+id/app_name"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -26,8 +26,7 @@
             android:padding="8dp"
             android:text="@android:string/unknownName"
             android:textColor="#FFFFFF"
-            android:textSize="14sp"
-            android:textStyle="bold" />
+            android:textSize="14sp" />
 
         <ImageView
             android:id="@+id/historyBtn"
@@ -65,7 +64,7 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal">
 
-        <io.github.ratul.topactivity.ui.OutlinedTextView
+        <TextView
             android:layout_width="84dp"
             android:layout_height="match_parent"
             android:layout_marginTop="1dp"
@@ -74,10 +73,9 @@
             android:padding="8dp"
             android:text="@string/package_label"
             android:textColor="#FFFFFF"
-            android:textSize="14sp"
-            android:textStyle="bold" />
+            android:textSize="14sp" />
 
-        <io.github.ratul.topactivity.ui.OutlinedTextView
+        <TextView
             android:id="@+id/package_name"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
@@ -85,8 +83,7 @@
             android:padding="8dp"
             android:singleLine="false"
             android:textColor="#FFFFFF"
-            android:textSize="13sp"
-            android:textStyle="bold" />
+            android:textSize="13sp" />
     </LinearLayout>
 
     <LinearLayout
@@ -94,7 +91,7 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal">
 
-        <io.github.ratul.topactivity.ui.OutlinedTextView
+        <TextView
             android:layout_width="84dp"
             android:layout_height="match_parent"
             android:layout_marginTop="1dp"
@@ -103,10 +100,9 @@
             android:padding="8dp"
             android:text="@string/class_label"
             android:textColor="#FFFFFF"
-            android:textSize="14sp"
-            android:textStyle="bold" />
+            android:textSize="14sp" />
 
-        <io.github.ratul.topactivity.ui.OutlinedTextView
+        <TextView
             android:id="@+id/class_name"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
@@ -114,7 +110,6 @@
             android:padding="8dp"
             android:singleLine="false"
             android:textColor="#FFFFFF"
-            android:textSize="13sp"
-            android:textStyle="bold" />
+            android:textSize="13sp" />
     </LinearLayout>
 </LinearLayout>

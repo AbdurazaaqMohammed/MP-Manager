@@ -84,6 +84,9 @@ public class AccessibilityMonitoringService extends AccessibilityService {
     }
 
     public FoundView findViewAt(int x, int y) {
+        // The search below communicates through a static field; never let a
+        // stale result from an earlier (possibly failed) search leak in.
+        finalPath = null;
         AccessibilityNodeInfo root = getRootInActiveWindow();
         if (root == null) return null;
         int[] pathHolder = new int[1];

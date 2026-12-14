@@ -80,7 +80,16 @@ public class InspectOverlayManager {
         );
         layoutParams.gravity = Gravity.CENTER;
 
-        windowManager.addView(overlay, layoutParams);
+        try {
+            windowManager.addView(overlay, layoutParams);
+        } catch (RuntimeException e) {
+            // Missing/denied overlay permission (BadTokenException /
+            // SecurityException): surface it instead of crashing or
+            // leaving the user staring at a screen where nothing happens.
+            isInspecting = false;
+            App.showToast(context, context.getString(io.github.abdurazaaqmohammed.MPManager.R.string.inspect_unavailable));
+            return;
+        }
         overlayView = overlay;
         isInspecting = true;
 
@@ -89,7 +98,10 @@ public class InspectOverlayManager {
 
     public void inspectViewAt(int x, int y) {
         AccessibilityMonitoringService accessibilityService = AccessibilityMonitoringService.getInstance();
-        if (accessibilityService == null) return;
+        if (accessibilityService == null) {
+            App.showToast(context, context.getString(io.github.abdurazaaqmohammed.MPManager.R.string.inspect_unavailable));
+            return;
+        }
 
         ViewInspectorDialog existing = infoDialog;
         if (existing != null) {
@@ -105,12 +117,14 @@ public class InspectOverlayManager {
         AccessibilityMonitoringService accessibilityService = AccessibilityMonitoringService.getInstance();
         if (accessibilityService == null) {
             if (existing != null) existing.showWindow();
+            else App.showToast(context, context.getString(io.github.abdurazaaqmohammed.MPManager.R.string.inspect_unavailable));
             return;
         }
 
         AccessibilityMonitoringService.FoundView found = accessibilityService.findViewAt(x, y);
         if (found == null) {
             if (existing != null) existing.showWindow();
+            else App.showToast(context, context.getString(io.github.abdurazaaqmohammed.MPManager.R.string.inspect_unavailable));
             return;
         }
 
@@ -159,7 +173,11 @@ public class InspectOverlayManager {
         isInspecting = false;
         if (overlayView != null) {
             overlayView.stopDrawingViewBoxes();
-            windowManager.removeView(overlayView);
+            try {
+                windowManager.removeView(overlayView);
+            } catch (IllegalArgumentException ignored) {
+                // View was never attached (failed addView) or already removed.
+            }
             overlayView = null;
         }
         if (onHideListener != null) {
@@ -172,8 +190,13 @@ public class InspectOverlayManager {
     }
 
     private void showInspectorDialog(AccessibilityMonitoringService.FoundView found) {
-        new Handler(Looper.getMainLooper()).post(() ->
-                new ViewInspectorDialog(App.getInstance(), found, this).show());
+        new Handler(Looper.getMainLooper()).post(() -> {
+            try {
+                new ViewInspectorDialog(App.getInstance(), found, this).show();
+            } catch (RuntimeException e) {
+                App.showToast(context, context.getString(io.github.abdurazaaqmohammed.MPManager.R.string.inspect_unavailable));
+            }
+        });
     }
 
     public boolean isInspecting() {
@@ -225,7 +248,7 @@ public class InspectOverlayManager {
 
             textPaint.setColor(Color.WHITE);
             textPaint.setTextSize(12f);
-            textPaint.setFakeBoldText(true);
+            textPaint.setFakeBoldText(false);
 
             textBgPaint.setColor(Color.argb(180, 0, 0, 0));
 
