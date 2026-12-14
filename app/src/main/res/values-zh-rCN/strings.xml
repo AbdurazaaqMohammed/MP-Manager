@@ -3814,4 +3814,5 @@ Layout Inspector
     <string name="dex_settings_fetching_models">正在获取模型</string>
     <string name="dex_settings_no_models_found">未找到 Gemini 模型</string>
     <string name="dex_settings_models_loaded">已加载 %1$d 个模型</string>
+    <string name="setedit_key_empty">密钥不能为空</string>
 </resources>

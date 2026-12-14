@@ -3126,5 +3126,6 @@
     <string name="dex_settings_fetching_models">جارٍ جلب النماذج</string>
     <string name="dex_settings_no_models_found">لم يتم العثور على نماذج Gemini</string>
     <string name="dex_settings_models_loaded">تم تحميل %1$d نموذجاً</string>
+    <string name="setedit_key_empty">المفتاح لا يمكن أن يكون فارغاً</string>
 
 </resources>

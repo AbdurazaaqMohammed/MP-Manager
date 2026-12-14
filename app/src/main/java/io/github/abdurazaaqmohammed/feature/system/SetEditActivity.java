@@ -23,7 +23,6 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -597,14 +596,14 @@ public class SetEditActivity extends BaseActivity {
         AppFont.applyTo(btnCopyKey);
         btnCopyKey.setOnClickListener(v -> {
             copyToClipboard(entry.key);
-            Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show();
+            feedback(R.string.copied);
         });
         MaterialButton btnCopyVal = UiButtons.create(dialogContext,
                 "📋 " + (isAr() ? "نسخ القيمة" : "Copy Value"), UiButtons.Variant.TONAL);
         AppFont.applyTo(btnCopyVal);
         btnCopyVal.setOnClickListener(v -> {
             copyToClipboard(entry.value);
-            Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show();
+            feedback(R.string.copied);
         });
 
         actions.addView(btnCopyKey);
@@ -702,7 +701,7 @@ public class SetEditActivity extends BaseActivity {
             String key = etKey.getText().toString().trim();
             String val = etVal.getText().toString();
             if (key.isEmpty()) {
-                Toast.makeText(this, isAr() ? "المفتاح لا يمكن أن يكون فارغاً" : "Key cannot be empty", Toast.LENGTH_SHORT).show();
+                feedback(R.string.setedit_key_empty);
                 return;
             }
             int pos = selectedType[0];
