@@ -12,10 +12,9 @@ import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
-import android.widget.Toast;
-
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.appcompat.widget.TooltipCompat;
 import androidx.core.view.GravityCompat;
 import androidx.core.widget.ImageViewCompat;
@@ -41,6 +40,7 @@ import io.github.abdurazaaqmohammed.feature.webpreview.tools.ErudaDevToolsContro
 import io.github.abdurazaaqmohammed.feature.webpreview.tools.JavaScriptConsole;
 import io.github.abdurazaaqmohammed.feature.webpreview.ui.icons.AnimatedBadgeViewHelper;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
 
@@ -295,14 +295,26 @@ public class ProjectPreviewActivity extends BaseActivity {
                     }
                 });
             } catch (Exception e) {
-                runOnUiThread(() -> Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show());
+                runOnUiThread(() -> feedback(e.getMessage()));
             }
         }).start();
     }
 
+    // This layout has no bottom bar, so feedback is unanchored. A null
+    // message (exception without one) shows nothing, matching the former
+    // blank-Toast outcome without a null-text Snackbar.
+    private void feedback(@Nullable CharSequence message) {
+        if (message == null || isFinishing() || isDestroyed()) return;
+        MpFeedback.show(this, message, null);
+    }
+
+    private void feedback(@StringRes int messageRes) {
+        feedback(getString(messageRes));
+    }
+
     private void toggleEruda() {
         if (currentProject == null) {
-            Toast.makeText(this, R.string.wp_no_project_selected, Toast.LENGTH_SHORT).show();
+            feedback(R.string.wp_no_project_selected);
             return;
         }
         if (erudaController != null) {
@@ -422,8 +434,8 @@ public class ProjectPreviewActivity extends BaseActivity {
                     engine.loadEntry(rel);
                     drawer.closeDrawer(GravityCompat.START);
                 } else {
-                    Toast.makeText(ProjectPreviewActivity.this,
-                            rel + " (" + WebViewEngine.guessMimeType(rel) + ")", Toast.LENGTH_SHORT).show();
+                    ProjectPreviewActivity.this.feedback(
+                            rel + " (" + WebViewEngine.guessMimeType(rel) + ")");
                 }
             });
         }
