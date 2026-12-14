@@ -5,17 +5,14 @@ import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.net.Uri;
 import android.os.Bundle;
-import android.os.Environment;
 import android.provider.Settings;
 import android.text.Editable;
 import android.text.TextWatcher;
-import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
-import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -39,7 +36,6 @@ import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
-import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -63,14 +59,12 @@ import io.github.abdurazaaqmohammed.plugins.ipc.HookOrder;
 import io.github.abdurazaaqmohammed.plugins.packs.PackCatalog;
 import io.github.abdurazaaqmohammed.plugins.packs.PackDescriptor;
 import io.github.abdurazaaqmohammed.plugins.packs.PackManager;
-import io.github.abdurazaaqmohammed.plugins.packs.PackPrompts;
 import io.github.abdurazaaqmohammed.plugins.res.PackRes;
 import io.github.abdurazaaqmohammed.plugins.api.PluginRegistry;
 import io.github.abdurazaaqmohammed.plugins.api.ToolPlugin;
 import io.github.abdurazaaqmohammed.plugins.ext.ExtensionRegistry;
 import io.github.abdurazaaqmohammed.plugins.ext.ExtensionIcons;
 import io.github.abdurazaaqmohammed.plugins.ext.SidebarAction;
-import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.PackageMetaCache;
@@ -83,7 +77,6 @@ public class ToolsHubActivity extends BaseActivity {
     private List<PackDescriptor> catalog = new ArrayList<>();
     private MaterialToolbar toolbar;
     private String currentQuery = "";
-    private final Set<String> expandedPacks = new HashSet<>();
     private final List<PluginHost.ExternalPlugin> installedExternal = new ArrayList<>();
     private TextView emptyState;
     private int spanCount;
@@ -104,13 +97,8 @@ public class ToolsHubActivity extends BaseActivity {
         toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
         toolbar.setNavigationOnClickListener(v -> finish());
         toolbar.getMenu().add(0, 1, 0, R.string.tools_hub_theme).setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
-        toolbar.getMenu().add(0, 2, 1, R.string.tools_hub_refresh_packs).setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
         toolbar.getMenu().add(0, 3, 2, R.string.plugin_info).setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
         toolbar.setOnMenuItemClickListener(item -> {
-            if (item.getItemId() == 2) {
-                refreshCatalog();
-                return true;
-            }
             if (item.getItemId() == 3) {
                 AlertDialog infoDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                         .setTitle(R.string.plugin_info)
@@ -138,10 +126,6 @@ public class ToolsHubActivity extends BaseActivity {
         });
         grid.setLayoutManager(layout);
         allTools = ToolRegistry.visibleTools(this);
-        if (savedInstanceState != null) {
-            ArrayList<String> expanded = savedInstanceState.getStringArrayList("expanded_packs");
-            if (expanded != null) expandedPacks.addAll(expanded);
-        }
         catalog = sCachedCatalog != null ? new ArrayList<>(sCachedCatalog) : new ArrayList<>();
         if (sCachedExternalPlugins != null && sCachedExternalEpoch == PackageMetaCache.packageEpoch()) {
             installedExternal.clear();
@@ -176,12 +160,6 @@ public class ToolsHubActivity extends BaseActivity {
     }
 
     @Override
-    protected void onSaveInstanceState(@NonNull Bundle state) {
-        state.putStringArrayList("expanded_packs", new ArrayList<>(expandedPacks));
-        super.onSaveInstanceState(state);
-    }
-
-    @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode != 11 || resultCode != RESULT_OK || data == null) return;
@@ -192,21 +170,7 @@ public class ToolsHubActivity extends BaseActivity {
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
     }
 
-    private void refreshCatalog() {
-        MpFeedback.show(this, getString(R.string.tools_hub_refreshing), null);
-        PackCatalog.refreshAsync(this, fresh -> AppExecutors.runOnUiIfAlive(ToolsHubActivity.this, () -> {
-            if (isFinishing() || isDestroyed()) return;
-            if (fresh != null && !fresh.isEmpty()) {
-                catalog = PackCatalog.load(this);
-                MpFeedback.show(this, getString(R.string.tools_hub_updated), null);
-            } else {
-                MpFeedback.show(this, getString(R.string.tools_hub_refresh_failed), null);
-            }
-            rebuildPacks();
-        }));
-    }
-
-    /** Ready-to-use tools first; optional downloads and plugin management below. */
+    /** Ready-to-use tools first; plugin management below. */
     private List<Object> displayRows() {
         List<Object> tools = new ArrayList<>();
         for (ToolRegistry.ToolItem tool : allTools) {
@@ -231,19 +195,6 @@ public class ToolsHubActivity extends BaseActivity {
             if (matches(extension.id(), extension.title())) tools.add(extension);
         }
         List<Object> rows = buildRows(tools);
-        List<PackDescriptor> filteredPacks = new ArrayList<>();
-        for (PackDescriptor pack : catalog) {
-            boolean matching = matches(pack.id, pack.title, pack.description,
-                    ToolRegistry.localizeCategory(this, pack.category));
-            for (PackDescriptor.ToolMeta tool : pack.tools) {
-                matching |= matches(tool.id, packToolTitle(tool), packToolSubtitle(tool));
-            }
-            if (matching) filteredPacks.add(pack);
-        }
-        if (!filteredPacks.isEmpty()) {
-            rows.add(new Header(getString(R.string.tools_hub_tool_packs), filteredPacks.size()));
-            rows.addAll(filteredPacks);
-        }
         List<PluginHost.ExternalPlugin> external = externalPlugins();
         if (!external.isEmpty()) {
             rows.add(new Header(getString(R.string.tools_hub_advanced_plugins), external.size()));
@@ -428,18 +379,15 @@ public class ToolsHubActivity extends BaseActivity {
     }
 
     private void updateToolsSummary() {
-        int installedPacks = 0;
         int installedTools = 0;
         for (PackDescriptor pack : catalog) {
             if (PackManager.isInstalled(this, pack.id)) {
-                installedPacks++;
                 for (PackDescriptor.ToolMeta tool : pack.tools) {
                     if (ToolRegistry.findById(this, tool.id) == null) installedTools++;
                 }
             }
         }
-        toolbar.setSubtitle(getString(R.string.tools_hub_summary_compact, allTools.size() + installedTools,
-                installedPacks));
+        toolbar.setSubtitle(getString(R.string.tools_hub_summary, allTools.size() + installedTools));
     }
 
     private static List<PluginHost.ExternalPlugin> loadExternalPlugins(android.content.Context context) {
@@ -470,164 +418,6 @@ public class ToolsHubActivity extends BaseActivity {
             if (installed.packageName.equals(plugin.packageName)) return;
         }
         list.add(plugin);
-    }
-
-    private void bindPackCard(View card, PackDescriptor pack) {
-        boolean installed = PackManager.isInstalled(this, pack.id);
-        TextView title = card.findViewById(R.id.pack_title);
-        title.setText(pack.title);
-        boolean update = installed && pack.version > PackManager.installedVersion(this, pack.id);
-        TextView metadata = card.findViewById(R.id.pack_metadata);
-        metadata.setText(getString(R.string.tools_hub_pack_metadata, pack.tools.size(), pack.versionName,
-                getString(update ? R.string.tools_hub_pack_update_available : installed
-                        ? R.string.tools_hub_pack_installed : R.string.tools_hub_pack_available)));
-        boolean expanded = expandedPacks.contains(pack.id);
-        ImageButton expand = card.findViewById(R.id.pack_expand);
-        expand.setImageResource(expanded
-                ? R.drawable.arrow_drop_up_24px : R.drawable.arrow_drop_down_24px);
-        expand.setContentDescription(getString(expanded ? R.string.sidebar_collapse : R.string.plugin_expand));
-        View.OnClickListener toggle = v -> {
-            if (expandedPacks.contains(pack.id)) expandedPacks.remove(pack.id);
-            else expandedPacks.add(pack.id);
-            bindPackCard(card, pack);
-        };
-        expand.setOnClickListener(toggle);
-        card.setOnClickListener(toggle);
-        TextView desc = card.findViewById(R.id.pack_description);
-        desc.setText(pack.description);
-        desc.setMaxLines(expanded ? Integer.MAX_VALUE : 2);
-        MaterialButton action = card.findViewById(R.id.pack_action);
-        action.setText(getString(installed
-                ? (pack.version > PackManager.installedVersion(this, pack.id) ? R.string.tools_hub_update : R.string.tools_hub_open)
-                : R.string.tools_hub_get));
-        action.setEnabled(pack.supportsDevice() && !PackPrompts.isDownloading(pack.id));
-        if (!pack.supportsDevice()) metadata.setText(getString(R.string.tools_hub_min_sdk, pack.minSdk()));
-
-        LinearLayout toolsBox = card.findViewById(R.id.pack_tools);
-        toolsBox.removeAllViews();
-        toolsBox.setVisibility(expanded ? View.VISIBLE : View.GONE);
-        float density = getResources().getDisplayMetrics().density;
-        if (expanded) for (PackDescriptor.ToolMeta tool : pack.tools) {
-            toolsBox.addView(packToolRow(pack, tool, installed, density));
-        }
-
-        MaterialButton remove = card.findViewById(R.id.pack_remove);
-        if (installed && expanded) {
-            remove.setVisibility(View.VISIBLE);
-            remove.setOnClickListener(v -> {
-                AlertDialog removeDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
-                        .setTitle(pack.title)
-                        .setMessage(getString(R.string.tools_hub_remove_msg, pack.tools.size()))
-                        .setNegativeButton(android.R.string.cancel, null)
-                        .setPositiveButton(R.string.tools_hub_remove, (d, w) -> {
-                            PackManager.uninstallPack(this, pack.id);
-                            rebuildPacks();
-                        }));
-                applyChrome(removeDialog);
-            });
-        } else {
-            remove.setVisibility(View.GONE);
-            remove.setOnClickListener(null);
-        }
-
-        action.setOnClickListener(v -> {
-            if (PackManager.isInstalled(this, pack.id)
-                    && pack.version <= PackManager.installedVersion(this, pack.id)) {
-                if (pack.tools.size() == 1) openPackTool(pack, pack.tools.get(0));
-                else {
-                    expandedPacks.add(pack.id);
-                    bindPackCard(card, pack);
-                }
-                return;
-            }
-            PackPrompts.downloadPack(this, pack, this::rebuildPacks, action);
-            action.setEnabled(!PackPrompts.isDownloading(pack.id));
-        });
-        card.setOnLongClickListener(v -> {
-            PopupMenus.show(card, menu -> menu.add(R.string.tools_hub_install_apk), item -> {
-                pickApkForPack(pack);
-                return true;
-            });
-            return true;
-        });
-    }
-
-    private View packToolRow(PackDescriptor pack, PackDescriptor.ToolMeta tool,
-                             boolean installed, float density) {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        int pv = (int) (6 * density);
-        row.setPadding(0, pv, 0, pv);
-        LinearLayout texts = new LinearLayout(this);
-        texts.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams textsParams = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        texts.setLayoutParams(textsParams);
-        TextView title = new TextView(this);
-        title.setText(packToolTitle(tool));
-        title.setTextSize(14);
-        texts.addView(title);
-        TextView sub = new TextView(this);
-        sub.setText(packToolSubtitle(tool));
-        sub.setTextSize(12);
-        sub.setAlpha(0.6f);
-        texts.addView(sub);
-        row.addView(texts);
-        MaterialButton open = UiButtons.create(this,
-                installed ? R.string.tools_hub_open : R.string.tools_hub_get,
-                UiButtons.Variant.OUTLINED);
-        UiButtons.configureCompactPill(open);
-        open.setEnabled(pack.supportsDevice() && !PackPrompts.isDownloading(pack.id));
-        open.setOnClickListener(v -> {
-            if (installed) openPackTool(pack, tool);
-            else PackPrompts.downloadPack(this, pack, this::rebuildPacks);
-        });
-        row.addView(open);
-        MaterialButton shortcut = UiButtons.createIcon(
-                this, R.drawable.add_24px, getString(R.string.plugin_create_shortcut));
-        String cs = getString(R.string.plugin_create_shortcut);
-        shortcut.setOnLongClickListener(v -> {
-            MpFeedback.show(this, cs, null);
-            return false;
-        });
-        LinearLayout.LayoutParams shortcutParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        shortcutParams.setMarginStart((int) (4 * density));
-        shortcut.setLayoutParams(shortcutParams);
-        shortcut.setOnClickListener(v -> ToolShortcuts.pin(this, tool));
-        row.addView(shortcut);
-        return row;
-    }
-
-    private void pickApkForPack(PackDescriptor pack) {
-        FilePickerDialog.Properties props = new FilePickerDialog.Properties();
-        props.selection_mode = FilePickerDialog.SINGLE_MODE;
-        props.selection_type = FilePickerDialog.FILE_SELECT;
-        props.root = Environment.getExternalStorageDirectory();
-        props.preferenceKey = "tools_hub_pick_apk";
-        FilePickerDialog picker = new FilePickerDialog(this, props);
-        picker.setTitle(getString(R.string.tools_hub_pick_apk, pack.id));
-        picker.setDialogSelectionListener(files -> {
-            if (files == null || files.length == 0 || files[0] == null) return;
-            File picked = new File(files[0]);
-            if (!picked.getName().toLowerCase().endsWith(".apk")) {
-                MpFeedback.show(this, getString(R.string.tools_hub_not_apk), null);
-                return;
-            }
-            AppExecutors.io().execute(() -> {
-                String error = PackManager.installFromFile(this, pack, picked);
-                AppExecutors.runOnUiIfAlive(ToolsHubActivity.this, () -> {
-                    if (error == null) {
-                        MpFeedback.show(this, getString(R.string.tools_hub_installed_toast, pack.title), null);
-                        rebuildPacks();
-                    } else {
-                        MpFeedback.show(this, error, null);
-                    }
-                });
-            });
-        });
-        picker.show();
     }
 
     private void openPackTool(PackDescriptor pack, PackDescriptor.ToolMeta tool) {
@@ -800,7 +590,6 @@ public class ToolsHubActivity extends BaseActivity {
         }
         public int getItemViewType(int position) {
             Object row = rows.get(position);
-            if (row instanceof PackDescriptor) return 2;
             if (row instanceof Header) return 0;
             if (row instanceof PluginHost.ExternalPlugin) return 4;
             return 1;
@@ -808,9 +597,6 @@ public class ToolsHubActivity extends BaseActivity {
         @NonNull
         public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
             LayoutInflater inflater = LayoutInflater.from(parent.getContext());
-            if (viewType == 2) {
-                return new PackHolder(inflater.inflate(R.layout.item_pack, parent, false));
-            }
             if (viewType == 0) {
                 return new HeaderHolder(inflater.inflate(R.layout.item_tool_header, parent, false));
             }
@@ -822,9 +608,7 @@ public class ToolsHubActivity extends BaseActivity {
         }
         public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
             Object row = rows.get(position);
-            if (holder instanceof PackHolder) {
-                bindPackCard(holder.itemView, (PackDescriptor) row);
-            } else if (holder instanceof HeaderHolder) {
+            if (holder instanceof HeaderHolder) {
                 Header header = (Header) row;
                 ((HeaderHolder) holder).label.setText(header.title + "  ·  " + header.count);
             } else if (holder instanceof ToolViewHolder h
@@ -924,11 +708,6 @@ public class ToolsHubActivity extends BaseActivity {
         }
         public int getItemCount() {
             return rows.size();
-        }
-    }
-    private static class PackHolder extends RecyclerView.ViewHolder {
-        PackHolder(@NonNull View itemView) {
-            super(itemView);
         }
     }
     private static class HeaderHolder extends RecyclerView.ViewHolder {
