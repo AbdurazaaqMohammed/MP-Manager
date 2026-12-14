@@ -17,6 +17,7 @@ import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 import modder.hub.dexeditor.utils.SavedDictionaryHelper;
@@ -32,6 +33,16 @@ public final class DictionaryUiHelper {
     }
 
     private DictionaryUiHelper() {
+    }
+
+    private static void feedback(Activity activity, CharSequence message) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    }
+
+    private static void feedback(Activity activity, @androidx.annotation.StringRes int resId) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        feedback(activity, activity.getString(resId));
     }
 
     /** Returns the shared dictionaries directory, creating it if needed, or {@code null} on failure. */
@@ -55,12 +66,12 @@ public final class DictionaryUiHelper {
             @Nullable OnDictionarySelected onApply) {
         File dir = dictionaryDir(activity);
         if (dir == null) {
-            Extensions.showMessage(activity, activity.getString(R.string.translation_dict_dir_failed));
+            feedback(activity, R.string.translation_dict_dir_failed);
             return;
         }
         List<File> dictionaries = SavedDictionaryHelper.listAllDictionariesPrioritized(dir, preferredPrefix);
         if (dictionaries.isEmpty()) {
-            Extensions.showMessage(activity, activity.getString(R.string.translation_no_dictionaries_saved));
+            feedback(activity, R.string.translation_no_dictionaries_saved);
             return;
         }
         CharSequence[] names = new CharSequence[dictionaries.size()];
@@ -99,7 +110,7 @@ public final class DictionaryUiHelper {
                                 dialog.dismiss();
                                 showDictionaryManager(activity, preferredPrefix, false, onApply);
                             } else {
-                                Extensions.showMessage(activity,
+                                feedback(activity,
                                         activity.getString(R.string.delete_failed, target.getName()));
                             }
                         })
@@ -148,6 +159,8 @@ public final class DictionaryUiHelper {
                 if (checked[i] && dictionaries.get(i).delete()) deleted++;
             }
             if (deleted == 0) {
+                // Dialog-window feedback stays on Extensions: MpFeedback
+                // has no dialog anchor and this dialog stays open.
                 Extensions.showMessage(dlg, activity.getString(R.string.translation_select_at_least_one));
                 return;
             }
