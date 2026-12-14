@@ -31,7 +31,6 @@ import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -51,6 +50,7 @@ import com.google.android.material.slider.Slider;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
@@ -138,14 +138,14 @@ public class PdfViewerActivity extends BaseActivity {
         String name = getIntent().getStringExtra(EXTRA_FILE_NAME);
 
         if (path == null) {
-            Toast.makeText(this, R.string.cannot_open_item, Toast.LENGTH_SHORT).show();
+            MpFeedback.show(this, getString(R.string.cannot_open_item), null);
             finish();
             return;
         }
 
         pdfFile = new File(path);
         if (!pdfFile.exists() || !pdfFile.canRead() || pdfFile.length() < 4) {
-            Toast.makeText(this, R.string.cannot_open_item, Toast.LENGTH_SHORT).show();
+            MpFeedback.show(this, getString(R.string.cannot_open_item), null);
             finish();
             return;
         }
@@ -157,12 +157,12 @@ public class PdfViewerActivity extends BaseActivity {
         try (FileInputStream fis = new FileInputStream(pdfFile)) {
             byte[] header = new byte[4];
             if (fis.read(header) != 4 || header[0] != '%' || header[1] != 'P' || header[2] != 'D' || header[3] != 'F') {
-                Toast.makeText(this, R.string.cannot_open_item, Toast.LENGTH_SHORT).show();
+                MpFeedback.show(this, getString(R.string.cannot_open_item), null);
                 finish();
                 return;
             }
         } catch (Exception e) {
-            Toast.makeText(this, R.string.cannot_open_item, Toast.LENGTH_SHORT).show();
+            MpFeedback.show(this, getString(R.string.cannot_open_item), null);
             finish();
             return;
         }
@@ -173,13 +173,13 @@ public class PdfViewerActivity extends BaseActivity {
             pageCount = renderer.getPageCount();
             if (pageCount <= 0) {
                 cleanupRenderer();
-                Toast.makeText(this, R.string.cannot_open_item, Toast.LENGTH_SHORT).show();
+                MpFeedback.show(this, getString(R.string.cannot_open_item), null);
                 finish();
                 return;
             }
         } catch (Exception e) {
             cleanupRenderer();
-            Toast.makeText(this, R.string.cannot_open_item, Toast.LENGTH_SHORT).show();
+            MpFeedback.show(this, getString(R.string.cannot_open_item), null);
             finish();
             return;
         }
