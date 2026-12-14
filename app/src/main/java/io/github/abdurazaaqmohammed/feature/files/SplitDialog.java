@@ -32,6 +32,7 @@ import java.util.Locale;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -76,6 +77,13 @@ public final class SplitDialog {
     private SplitDialog() {
     }
 
+    // Feedback anchored at the host's bottom bar when it has one (the
+    // MainActivity entry points do); other hosts fall back inside MpFeedback.
+    private static void feedback(Activity activity, CharSequence message) {
+        if (activity == null) return;
+        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    }
+
     interface SplitConfirmedListener {
         void onConfirmed(long partSizeBytes, String namingStyle, boolean deleteOriginal);
     }
@@ -93,7 +101,7 @@ public final class SplitDialog {
         if (!target.isFile()) return;
         long totalLength = target.length();
         if (totalLength <= 1024) {
-            Extensions.showMessage(context, "File is too small to split");
+            feedback(context, context.getString(R.string.split_too_small));
             return;
         }
 
@@ -109,14 +117,14 @@ public final class SplitDialog {
                     }
                     AppExecutors.runOnUiIfAlive(context, () -> {
                         pm.dismiss();
-                        Extensions.showMessage(context, context.getString(R.string.split_success, result.size()));
+                        feedback(context, context.getString(R.string.split_success, result.size()));
                         context.reloadCurrentFolder();
                     });
                 } catch (Exception e) {
                     AppExecutors.runOnUiIfAlive(context, () -> {
                         pm.dismiss();
                         if (!TransferCancelledException.isCancellation(e)) {
-                            Extensions.showMessage(context, "Split failed: " + e.getMessage());
+                            feedback(context, context.getString(R.string.split_failed, e.getMessage()));
                         }
                     });
                 }
@@ -141,7 +149,7 @@ public final class SplitDialog {
                     FileUtils.deleteTree(tempDir, null);
                     AppExecutors.runOnUiIfAlive(context, () -> {
                         pm.dismiss();
-                        Extensions.showMessage(context, R.string.split_folder_empty);
+                        feedback(context, context.getString(R.string.split_folder_empty));
                     });
                     return;
                 }
@@ -166,14 +174,14 @@ public final class SplitDialog {
                                 }
                                 AppExecutors.runOnUiIfAlive(context, () -> {
                                     splitPm.dismiss();
-                                    Extensions.showMessage(context, context.getString(R.string.split_success, result.size()));
+                                    feedback(context, context.getString(R.string.split_success, result.size()));
                                     context.reloadCurrentFolder();
                                 });
                             } catch (Exception e) {
                                 AppExecutors.runOnUiIfAlive(context, () -> {
                                     splitPm.dismiss();
                                     if (!TransferCancelledException.isCancellation(e)) {
-                                        Extensions.showMessage(context, "Split failed: " + e.getMessage());
+                                        feedback(context, context.getString(R.string.split_failed, e.getMessage()));
                                     }
                                 });
                             } finally {
@@ -199,7 +207,7 @@ public final class SplitDialog {
                 AppExecutors.runOnUiIfAlive(context, () -> {
                     pm.dismiss();
                     if (!TransferCancelledException.isCancellation(e)) {
-                        Extensions.showMessage(context, "Split failed: " + e.getMessage());
+                        feedback(context, context.getString(R.string.split_failed, e.getMessage()));
                     }
                 });
             }
@@ -453,14 +461,14 @@ public final class SplitDialog {
                     }
                     AppExecutors.runOnUiIfAlive(context, () -> {
                         pm.dismiss();
-                        Extensions.showMessage(context, context.getString(R.string.merge_success, outFile.getName()));
+                        feedback(context, context.getString(R.string.merge_success, outFile.getName()));
                         context.reloadCurrentFolder();
                     });
                 } catch (Exception e) {
                     AppExecutors.runOnUiIfAlive(context, () -> {
                         pm.dismiss();
                         if (!TransferCancelledException.isCancellation(e)) {
-                            Extensions.showMessage(context, "Merge failed: " + e.getMessage());
+                            feedback(context, context.getString(R.string.merge_failed, e.getMessage()));
                         }
                     });
                 }
@@ -534,7 +542,7 @@ public final class SplitDialog {
                         }
                     }
                     if (toMerge.isEmpty()) {
-                        Extensions.showMessage(activity, "No parts selected");
+                        feedback(activity, activity.getString(R.string.split_no_parts_selected));
                         return;
                     }
 

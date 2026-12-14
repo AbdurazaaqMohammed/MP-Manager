@@ -2620,8 +2620,12 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="split_folder_empty">Folder is empty or too small to split</string>
     <string name="split_in_progress">Splitting %1$s…</string>
     <string name="split_success">Split completed: %1$d parts created</string>
+    <string name="split_too_small">File is too small to split</string>
+    <string name="split_failed">Split failed: %1$s</string>
+    <string name="split_no_parts_selected">No parts selected</string>
     <string name="merge_in_progress">Merging parts…</string>
     <string name="merge_success">Merged successfully: %1$s</string>
+    <string name="merge_failed">Merge failed: %1$s</string>
     <string name="delete_original_after_split">Delete original file after splitting</string>
     <string name="delete_parts_after_merge">Delete split parts after merging</string>
     <string name="split_missing_parts">No other split parts found for this file in this folder.</string>

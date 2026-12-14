@@ -2310,8 +2310,12 @@ Layout Inspector
     <string name="split_result_preview">将创建 %1$d 个分卷（每个约 %2$s）</string>
     <string name="split_in_progress">正在拆分 %1$s…</string>
     <string name="split_success">拆分完成：已创建 %1$d 个分卷</string>
+    <string name="split_too_small">文件太小，无法拆分</string>
+    <string name="split_failed">拆分失败：%1$s</string>
+    <string name="split_no_parts_selected">未选择任何部分</string>
     <string name="merge_in_progress">正在合并分卷…</string>
     <string name="merge_success">合并成功：%1$s</string>
+    <string name="merge_failed">合并失败：%1$s</string>
     <string name="delete_original_after_split">拆分后删除原始文件</string>
     <string name="split_missing_parts">部分分卷缺失</string>
     <string name="flutter_tools">Flutter 工具</string>
