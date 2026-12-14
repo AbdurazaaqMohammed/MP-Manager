@@ -2325,7 +2325,7 @@ public class SettingsController {
                 if (finalOutcome == null) return;
                 switch (finalOutcome.status) {
                     case SUCCESS:
-                        Extensions.showMessage(activity, R.string.cloud_backup_now_success);
+                        MpFeedback.show(activity, activity.getString(R.string.cloud_backup_now_success), null);
                         break;
                     case NO_PRIVILEGE:
                         showCloudBackupSettingsPrompt(R.string.cloud_backup_now_no_privilege);
@@ -2334,10 +2334,10 @@ public class SettingsController {
                         showCloudBackupSettingsPrompt(R.string.cloud_backup_now_disabled);
                         break;
                     case TRANSPORT_REJECTED:
-                        Extensions.showMessage(activity, R.string.cloud_backup_now_rejected);
+                        MpFeedback.show(activity, activity.getString(R.string.cloud_backup_now_rejected), null);
                         break;
                     case QUOTA_EXCEEDED:
-                        Extensions.showMessage(activity, R.string.cloud_backup_now_quota);
+                        MpFeedback.show(activity, activity.getString(R.string.cloud_backup_now_quota), null);
                         break;
                     case TRANSPORT_ERROR:
                     case NOT_ALLOWED:
@@ -2346,8 +2346,8 @@ public class SettingsController {
                         String detail = finalOutcome.detail.isEmpty()
                                 ? finalOutcome.status.name()
                                 : finalOutcome.detail;
-                        Extensions.showMessage(activity,
-                                activity.getString(R.string.cloud_backup_now_failed, detail));
+                        MpFeedback.show(activity,
+                                activity.getString(R.string.cloud_backup_now_failed, detail), null);
                         break;
                 }
             });
