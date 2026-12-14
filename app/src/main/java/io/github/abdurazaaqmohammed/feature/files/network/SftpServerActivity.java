@@ -15,11 +15,11 @@ import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.net.Inet4Address;
 import java.net.InetAddress;
@@ -28,6 +28,9 @@ import java.util.Collections;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 
 /** Configuration panel for the user-started SFTP server. */
 public final class SftpServerActivity extends BaseActivity {
@@ -156,17 +159,28 @@ public final class SftpServerActivity extends BaseActivity {
         }
 
         if (SftpServerService.needsSharedRootConfirmation(this, config.root)) {
-            new MaterialAlertDialogBuilder(this)
+            applyChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
                     .setTitle(R.string.sftp_server_share_all_title)
                     .setMessage(R.string.sftp_server_share_all_message)
                     .setNegativeButton(android.R.string.cancel, null)
                     .setPositiveButton(R.string.sftp_server_continue, (dialog, which) -> {
                         SftpServerService.markSharedRootConfirmed(this, config.root);
                         startServer(config);
-                    }).show();
+                    })));
             return;
         }
         startServer(config);
+    }
+
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
 
     private void startServer(SftpServerConfig config) {

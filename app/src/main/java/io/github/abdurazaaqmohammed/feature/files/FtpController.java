@@ -27,7 +27,6 @@ import android.widget.TextView;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import io.github.abdurazaaqmohammed.feature.files.network.SftpServerConfig;
@@ -44,6 +43,9 @@ import com.lilincpp.github.libezftp.IEZFtpServer;
 import com.lilincpp.github.libezftp.callback.OnEZFtpCallBack;
 import com.lilincpp.github.libezftp.EZFtpServer.Builder;
 
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.ftp.FTPFileWrapper;
@@ -301,17 +303,28 @@ public class FtpController {
             return;
         }
         if (SftpServerService.needsSharedRootConfirmation(activity, config.root)) {
-            new MaterialAlertDialogBuilder(activity)
+            applyChrome(DialogUtil.showHorizontal(BaseDialog.builder(activity)
                     .setTitle(R.string.sftp_server_share_all_title)
                     .setMessage(R.string.sftp_server_share_all_message)
                     .setNegativeButton(android.R.string.cancel, null)
                     .setPositiveButton(R.string.sftp_server_continue, (dialog, which) -> {
                         SftpServerService.markSharedRootConfirmed(activity, config.root);
                         startSftp(config, toggleButton);
-                    }).show();
+                    })));
             return;
         }
         startSftp(config, toggleButton);
+    }
+
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
 
     private void startSftp(SftpServerConfig config, TextView toggleButton) {
