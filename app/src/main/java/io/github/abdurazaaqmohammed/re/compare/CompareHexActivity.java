@@ -49,8 +49,8 @@ import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.util.misc.HexPageCache;
-import io.github.codehasan.colorpicker.extensions.Extensions;
 
 /**
  * Side-by-side hex comparator. Reads two files, aligns them at byte level and
@@ -368,6 +368,15 @@ public class CompareHexActivity extends BaseActivity {
 
     // ------------------------------------------------------------------ navigation
 
+    private void feedback(CharSequence message) {
+        if (isFinishing() || isDestroyed()) return;
+        MpFeedback.show(this, message, findViewById(R.id.bottomBar));
+    }
+
+    private void feedback(@androidx.annotation.StringRes int resId) {
+        feedback(getString(resId));
+    }
+
     private void setDifferencesOnly(boolean only) {
         if (result == null) return;
         if (!only) {
@@ -382,7 +391,7 @@ public class CompareHexActivity extends BaseActivity {
             if (run.type != HexDiffEngine.TYPE_EQUAL) count += rowsFor(run);
         }
         if (count > MAX_FILTER_ROWS) {
-            Extensions.showMessage(this, R.string.hex_diff_too_many_rows);
+            feedback(R.string.hex_diff_too_many_rows);
             return;
         }
         int[] rows = new int[(int) count];
@@ -514,7 +523,7 @@ public class CompareHexActivity extends BaseActivity {
                     long row = left >= 0 ? rowForOffset(true, left) : -1;
                     if (row < 0 && right >= 0) row = rowForOffset(false, right);
                     if (row < 0) {
-                        Extensions.showMessage(this, R.string.hex_diff_offset_invalid);
+                        feedback(R.string.hex_diff_offset_invalid);
                         return;
                     }
                     scrollToRow(row);
