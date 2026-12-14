@@ -35,8 +35,8 @@ import java.util.List;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.main.UIHelper;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
-import io.github.codehasan.colorpicker.extensions.Extensions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
@@ -48,6 +48,16 @@ import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 public final class FridaGadgetDialog {
 
     private FridaGadgetDialog() {
+    }
+
+    private static void feedback(MainActivity activity, CharSequence message) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    }
+
+    private static void feedback(MainActivity activity, @androidx.annotation.StringRes int resId) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        feedback(activity, activity.getString(resId));
     }
 
     public static void showForApk(MainActivity context, File apkFile, String fileName) {
@@ -68,8 +78,7 @@ public final class FridaGadgetDialog {
             AppExecutors.runOnUiIfAlive(context, () -> {
                 pm.dismiss();
                 if (fAbis.isEmpty()) {
-                    Extensions.showMessage(context, context.getString(
-                            R.string.frida_no_abi));
+                    feedback(context, R.string.frida_no_abi);
                     return;
                 }
                 displayDialog(context, apkFile, fAbis, fTargets);
@@ -172,11 +181,11 @@ public final class FridaGadgetDialog {
                         if (cb.isChecked()) chosen.add(cb.getText().toString());
                     }
                     if (chosen.isEmpty()) {
-                        Extensions.showMessage(context, context.getString(R.string.frida_abis_required));
+                        feedback(context, R.string.frida_abis_required);
                         return;
                     }
                     if (target[0] == null) {
-                        Extensions.showMessage(context, context.getString(R.string.frida_pick_target));
+                        feedback(context, R.string.frida_pick_target);
                         return;
                     }
                     config.save(context);
@@ -228,7 +237,7 @@ public final class FridaGadgetDialog {
                     }
                     pm.dismiss();
                     AppExecutors.runOnUiIfAlive(context, () -> {
-                        Extensions.showMessage(context, context.getString(
+                        feedback(context, context.getString(
                                 R.string.frida_done, out.getName()));
                         context.refreshAllPanes();
                     });
