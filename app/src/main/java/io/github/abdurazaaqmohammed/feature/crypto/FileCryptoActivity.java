@@ -45,6 +45,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
@@ -1001,7 +1002,9 @@ public class FileCryptoActivity extends BaseActivity {
         toast(getString(R.string.crypto_report_copied));
     }
 
+    // This programmatic layout has no bottom bar, so feedback is unanchored.
     private void toast(String text) {
-        android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_LONG).show();
+        if (isFinishing() || isDestroyed()) return;
+        MpFeedback.show(this, text, null);
     }
 }
