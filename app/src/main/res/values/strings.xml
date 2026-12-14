@@ -2694,6 +2694,12 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="flutter_dart_version">Dart snapshot hash: %1$s</string>
     <string name="flutter_ssl_unpin">Bypass SSL Pinning (Universal)</string>
     <string name="flutter_ssl_unpin_success">SSL Pinning bypassed for %1$s</string>
+    <string name="flutter_no_patchable_lib">No libflutter.so could be patched (already patched or unknown version)</string>
+    <string name="flutter_patch_failed">Patch failed: %1$s</string>
+    <string name="flutter_extraction_error">Extraction error: %1$s</string>
+    <string name="flutter_exported_to">Exported to %1$s</string>
+    <string name="flutter_assets_extracted_to">Assets extracted to %1$s</string>
+    <string name="flutter_extract_failed">Extract failed: %1$s</string>
     <string name="flutter_extract_strings">Extract Dart Strings &amp; Endpoints</string>
     <string name="flutter_extract_assets">Extract Flutter Assets</string>
     <string name="flutter_snapshot_info">Dart Snapshot Info</string>

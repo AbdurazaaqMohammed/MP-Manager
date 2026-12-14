@@ -49,7 +49,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import android.app.Activity;
-import io.github.codehasan.colorpicker.extensions.Extensions;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 
 import net.lingala.zip4j.model.FileHeader;
 
@@ -66,6 +66,15 @@ public final class FlutterToolsDialog {
         AlertDialog dialog = DialogUtil.showHorizontal(builder);
         applyDialogChrome(dialog);
         return dialog;
+    }
+
+    private static void feedback(Activity activity, CharSequence message) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    }
+
+    private static void feedback(Activity activity, @androidx.annotation.StringRes int resId) {
+        feedback(activity, activity.getString(resId));
     }
 
     private static void applyDialogChrome(AlertDialog dialog) {
@@ -258,19 +267,19 @@ public final class FlutterToolsDialog {
                         }
                         AppExecutors.runOnUiIfAlive(context, () -> {
                             pm.dismiss();
-                            Extensions.showMessage(context, context.getString(R.string.flutter_ssl_unpin_success, outApk.getName()));
+                            feedback(context, context.getString(R.string.flutter_ssl_unpin_success, outApk.getName()));
                             refreshHostPane(context);
                         });
                     } else {
                         AppExecutors.runOnUiIfAlive(context, () -> {
                             pm.dismiss();
-                            Extensions.showMessage(context, "No libflutter.so could be patched (already patched or unknown version)");
+                            feedback(context, context.getString(R.string.flutter_no_patchable_lib));
                         });
                     }
                 } catch (Exception e) {
                     AppExecutors.runOnUiIfAlive(context, () -> {
                         pm.dismiss();
-                        Extensions.showMessage(context, "Patch failed: " + e.getMessage());
+                        feedback(context, context.getString(R.string.flutter_patch_failed, e.getMessage()));
                     });
                 }
             });
@@ -281,12 +290,12 @@ public final class FlutterToolsDialog {
         try {
             FlutterSslPatcher.PatchResult res = FlutterSslPatcher.patchLibrary(libFile);
             if (res.success()) {
-                Extensions.showMessage(context, context.getString(R.string.flutter_ssl_unpin_success, libFile.getName()) + "\n" + res.message());
+                feedback(context, context.getString(R.string.flutter_ssl_unpin_success, libFile.getName()) + "\n" + res.message());
             } else {
-                Extensions.showMessage(context, "Patch failed: " + res.message());
+                feedback(context, context.getString(R.string.flutter_patch_failed, res.message()));
             }
         } catch (Exception e) {
-            Extensions.showMessage(context, "Error: " + e.getMessage());
+            feedback(context, context.getString(R.string.fileopener_error, e.getMessage()));
         }
     }
 
@@ -307,7 +316,7 @@ public final class FlutterToolsDialog {
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(context, () -> {
                     pm.dismiss();
-                    Extensions.showMessage(context, "Extraction error: " + e.getMessage());
+                    feedback(context, context.getString(R.string.flutter_extraction_error, e.getMessage()));
                 });
             }
         });
@@ -394,7 +403,7 @@ public final class FlutterToolsDialog {
                     ClipboardManager cm = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
                     if (cm != null) {
                         cm.setPrimaryClip(ClipData.newPlainText("Dart string", item.text()));
-                        Extensions.showMessage(context, R.string.flutter_copied);
+                        feedback(context, R.string.flutter_copied);
                     }
                 });
             }
@@ -435,10 +444,10 @@ public final class FlutterToolsDialog {
                     File out = new File(targetFile.getParentFile(), targetFile.getName() + "_strings.txt");
                     try {
                         DartStringsExtractor.exportToFile(filtered, out);
-                        Extensions.showMessage(context, "Exported to " + out.getName());
+                        feedback(context, context.getString(R.string.flutter_exported_to, out.getName()));
                         refreshHostPane(context);
                     } catch (Exception e) {
-                        Extensions.showMessage(context, "Export failed: " + e.getMessage());
+                        feedback(context, context.getString(R.string.arm64_export_failed, e.getMessage()));
                     }
                 })
                 .setPositiveButton(android.R.string.ok, null));
@@ -470,13 +479,13 @@ public final class FlutterToolsDialog {
                 }
                 AppExecutors.runOnUiIfAlive(context, () -> {
                     pm.dismiss();
-                    Extensions.showMessage(context, "Assets extracted to " + outDir.getName());
+                    feedback(context, context.getString(R.string.flutter_assets_extracted_to, outDir.getName()));
                     refreshHostPane(context);
                 });
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(context, () -> {
                     pm.dismiss();
-                    Extensions.showMessage(context, "Extract failed: " + e.getMessage());
+                    feedback(context, context.getString(R.string.flutter_extract_failed, e.getMessage()));
                 });
             }
         });

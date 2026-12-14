@@ -2333,6 +2333,12 @@ Layout Inspector
     <string name="flutter_dart_version">Dart 快照哈希：%1$s</string>
     <string name="flutter_ssl_unpin">绕过 SSL 固定（通用）</string>
     <string name="flutter_ssl_unpin_success">已为 %1$s 绕过 SSL 固定</string>
+    <string name="flutter_no_patchable_lib">未找到可修补的 libflutter.so（已修补或版本未知）</string>
+    <string name="flutter_patch_failed">修补失败：%1$s</string>
+    <string name="flutter_extraction_error">提取错误：%1$s</string>
+    <string name="flutter_exported_to">已导出到 %1$s</string>
+    <string name="flutter_assets_extracted_to">资源已提取到 %1$s</string>
+    <string name="flutter_extract_failed">提取失败：%1$s</string>
     <string name="flutter_extract_strings">提取 Dart 字符串与端点</string>
     <string name="flutter_extract_assets">提取 Flutter 资源</string>
     <string name="flutter_snapshot_info">Dart 快照信息</string>
