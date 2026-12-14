@@ -1755,8 +1755,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                                             : dirtyPanes.pane2Archive();
                                     int pending = ArchiveStagingStore.pendingCount(noticeZip);
                                     if (noticeZip != null && pending > 0) {
-                                        Extensions.showMessage(this, getString(
-                                                R.string.archive_restored_session, pending, noticeZip.getName()));
+                                        MpFeedback.show(this, getString(
+                                                R.string.archive_restored_session, pending, noticeZip.getName()),
+                                                findViewById(R.id.bottomBar));
                                     }
                                 }
                             } catch (Exception ignored) {
@@ -2981,7 +2982,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                         listDialog.dismiss();
                         ArchiveStagingStore.discard(zipFile);
                         refreshPanesViewingArchive(zipFile);
-                        Extensions.showMessage(this, R.string.archive_changes_discarded);
+                        MpFeedback.show(this, getString(R.string.archive_changes_discarded), findViewById(R.id.bottomBar));
                     })
                     .setNegativeButton(android.R.string.cancel, null)
                     .create();
@@ -3265,7 +3266,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 .setNeutralButton(R.string.archive_exit_ignore, (d, w) -> {
                     ArchiveStagingStore.discard(dirtyZip);
                     updateArchiveSaveButtons();
-                    Extensions.showMessage(this, R.string.archive_changes_discarded);
+                    MpFeedback.show(this, getString(R.string.archive_changes_discarded), findViewById(R.id.bottomBar));
                     proceed.run();
                 })
                 .setNegativeButton(R.string.archive_exit_stay, null)
