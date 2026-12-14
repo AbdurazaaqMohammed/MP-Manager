@@ -74,6 +74,15 @@ public class RightMenuController {
         this.sortFilter = sortFilter;
     }
 
+    private void feedback(CharSequence message) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    }
+
+    private void feedback(@androidx.annotation.StringRes int resId) {
+        feedback(activity.getString(resId));
+    }
+
     private boolean ensureListSetup() {
         if (adapter != null && rightMenuList != null) return true;
         rightMenuList = activity.findViewById(R.id.rightMenuList);
@@ -368,7 +377,7 @@ public class RightMenuController {
                 File currentFolder = activity.lastPaneSelected == 1 ? activity.pane1Folder : activity.pane2Folder;
                 if (currentFolder != null) {
                     DirSizeCache.invalidatePrefix(currentFolder);
-                    Extensions.showMessage(activity, activity.getString(R.string.folder_sizes_cache_reset));
+                    feedback( activity.getString(R.string.folder_sizes_cache_reset));
                     activity.reloadCurrentFolder();
                 }
                 return true;
@@ -384,7 +393,7 @@ public class RightMenuController {
                 .setPositiveButton(R.string.reset, (d, w) -> {
                     RightMenuOrder.resetAll(activity);
                     build();
-                    MpFeedback.show(activity, activity.getString(R.string.menu_order_reset), null);
+                    feedback(R.string.menu_order_reset);
                 }));
     }
 
@@ -495,21 +504,21 @@ public class RightMenuController {
                 if (fileSearch.hasSearchResults()) {
                     fileSearch.showLastSearchResultsDialog();
                 } else {
-                    Extensions.showMessage(activity, R.string.shortcut_action_unavailable);
+                    feedback( R.string.shortcut_action_unavailable);
                 }
                 return true;
             case RightMenuOrder.CLEAR_SEARCH:
                 if (inSearchMode) {
                     activity.clearSearchResults(activity.lastPaneSelected == 1);
                 } else {
-                    Extensions.showMessage(activity, R.string.shortcut_action_unavailable);
+                    feedback( R.string.shortcut_action_unavailable);
                 }
                 return true;
             case RightMenuOrder.MINIMIZED_PROCESSES:
                 if (!MinimizedEditors.isEmpty()) {
                     MinimizedEditors.showListDialog(activity);
                 } else {
-                    Extensions.showMessage(activity, R.string.shortcut_action_unavailable);
+                    feedback( R.string.shortcut_action_unavailable);
                 }
                 return true;
             case RightMenuOrder.TASKS:
@@ -561,7 +570,7 @@ public class RightMenuController {
                 File toBookmark = isPane1 ? activity.pane1Folder : activity.pane2Folder;
                 if (toBookmark != null) {
                     activity.addBookmark(toBookmark);
-                    Extensions.showMessage(activity, activity.rss.getString(R.string.added_to_bookmarks, toBookmark.getName()));
+                    feedback( activity.rss.getString(R.string.added_to_bookmarks, toBookmark.getName()));
                 }
                 return true;
             }
@@ -572,7 +581,7 @@ public class RightMenuController {
                     PreferenceManager.getDefaultSharedPreferences(activity).edit()
                             .putString(isPane1 ? "home1" : "home2", homeFolder.getPath())
                             .apply();
-                    Extensions.showMessage(activity, activity.rss.getString(R.string.set_as_home));
+                    feedback( activity.rss.getString(R.string.set_as_home));
                 }
                 return true;
             }
@@ -606,7 +615,7 @@ public class RightMenuController {
     private void toggleHiddenPref(SharedPreferences prefs, String key, int labelRes) {
         boolean next = !prefs.getBoolean(key, false);
         setHiddenPref(prefs, key, next);
-        Extensions.showMessage(activity, activity.getString(
+        feedback( activity.getString(
                 next ? R.string.shortcut_toggle_on : R.string.shortcut_toggle_off,
                 activity.getString(labelRes)));
         build();
