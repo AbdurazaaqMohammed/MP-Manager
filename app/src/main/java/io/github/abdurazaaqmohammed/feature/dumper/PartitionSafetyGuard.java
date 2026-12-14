@@ -19,19 +19,20 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.CountDownTimer;
 import android.util.TypedValue;
+import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.widget.NestedScrollView;
 import androidx.preference.PreferenceManager;
 
 import com.google.android.material.color.MaterialColors;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -43,6 +44,8 @@ import java.util.regex.Pattern;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.privilege.api.SafetyPathResolver;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.SafetyConfirmation;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -316,51 +319,55 @@ public final class PartitionSafetyGuard {
                                             @NonNull String proceedLabel,
                                             @NonNull SafetyConfirmation confirmation) {
 
-        int pad = dp(activity, 18);
-        LinearLayout root = new LinearLayout(activity);
+        var builder = BaseDialog.builder(activity);
+        Context dialogContext = builder.getContext();
+        int pad = dp(dialogContext, 18);
+        LinearLayout root = new LinearLayout(dialogContext);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(pad, dp(activity, 10), pad, dp(activity, 6));
+        root.setPadding(pad, dp(dialogContext, 10), pad, dp(dialogContext, 6));
 
         int errBg = MaterialColors.getColor(
-                activity, com.google.android.material.R.attr.colorErrorContainer, Color.parseColor("#541D1D"));
+                dialogContext, com.google.android.material.R.attr.colorErrorContainer, Color.parseColor("#541D1D"));
         int errFg = MaterialColors.getColor(
-                activity, com.google.android.material.R.attr.colorOnErrorContainer, Color.WHITE);
+                dialogContext, com.google.android.material.R.attr.colorOnErrorContainer, Color.WHITE);
         int surfBg = MaterialColors.getColor(
-                activity, com.google.android.material.R.attr.colorSurfaceVariant, Color.parseColor("#2A2D32"));
+                dialogContext, com.google.android.material.R.attr.colorSurfaceVariant, Color.parseColor("#2A2D32"));
         int onSurf = MaterialColors.getColor(
-                activity, com.google.android.material.R.attr.colorOnSurface, Color.WHITE);
+                dialogContext, com.google.android.material.R.attr.colorOnSurface, Color.WHITE);
         int onSurfVar = MaterialColors.getColor(
-                activity, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.LTGRAY);
+                dialogContext, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.LTGRAY);
 
         if (risk.criticalPartition) {
-            TextView banner = new TextView(activity);
-            banner.setPadding(dp(activity, 12), dp(activity, 10), dp(activity, 12), dp(activity, 10));
+            TextView banner = new TextView(dialogContext);
+            banner.setPadding(dp(dialogContext, 12), dp(dialogContext, 10), dp(dialogContext, 12), dp(dialogContext, 10));
             banner.setTextSize(12.5f);
             banner.setTypeface(Typeface.DEFAULT_BOLD);
+            AppFont.applyTo(banner);
             banner.setTextColor(errFg);
             GradientDrawable bg = new GradientDrawable();
-            bg.setCornerRadius(dp(activity, 10));
+            bg.setCornerRadius(dp(dialogContext, 10));
             bg.setColor(errBg);
             banner.setBackground(bg);
             banner.setText(R.string.partition_guard_critical_banner);
             root.addView(banner);
         }
 
-        TextView msg = new TextView(activity);
-        msg.setPadding(0, dp(activity, 10), 0, dp(activity, 8));
+        TextView msg = new TextView(dialogContext);
+        msg.setPadding(0, dp(dialogContext, 10), 0, dp(dialogContext, 8));
         msg.setTextSize(13.5f);
         msg.setTextColor(onSurf);
+        AppFont.applyTo(msg);
         msg.setText(risk.summary);
         root.addView(msg);
 
         if (!risk.targets.isEmpty()) {
-            TextView box = new TextView(activity);
-            box.setPadding(dp(activity, 10), dp(activity, 8), dp(activity, 10), dp(activity, 8));
+            TextView box = new TextView(dialogContext);
+            box.setPadding(dp(dialogContext, 10), dp(dialogContext, 8), dp(dialogContext, 10), dp(dialogContext, 8));
             box.setTextSize(12f);
             box.setTypeface(Typeface.MONOSPACE);
             box.setTextColor(onSurfVar);
             GradientDrawable tBg = new GradientDrawable();
-            tBg.setCornerRadius(dp(activity, 8));
+            tBg.setCornerRadius(dp(dialogContext, 8));
             tBg.setColor(surfBg);
             box.setBackground(tBg);
             StringBuilder ts = new StringBuilder();
@@ -373,18 +380,46 @@ public final class PartitionSafetyGuard {
             root.addView(box);
         }
 
-        TextView hint = new TextView(activity);
-        hint.setPadding(0, dp(activity, 10), 0, 2);
+        TextView hint = new TextView(dialogContext);
+        hint.setPadding(0, dp(dialogContext, 10), 0, 2);
         hint.setTextSize(12f);
         hint.setTextColor(onSurfVar);
+        AppFont.applyTo(hint);
         hint.setText(activity.getString(R.string.partition_guard_countdown_hint, COUNTDOWN_SECONDS));
         root.addView(hint);
 
-        ScrollView scroll = new ScrollView(activity);
-        scroll.addView(root);
+        // AppCompat replaces custom-view LayoutParams during attachment.
+        // Bound measurement instead (55% cap, 48dp minimum viewport,
+        // button-panel aware), as in HardeningDialog.
+        NestedScrollView scroll = new NestedScrollView(dialogContext) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                int cap55 = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
+                int maxHeight = cap55;
+                if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
+                    int available = MeasureSpec.getSize(heightMeasureSpec);
+                    View buttons = getRootView().findViewById(androidx.appcompat.R.id.buttonPanel);
+                    if (buttons != null && buttons.getVisibility() != View.GONE) {
+                        available -= Math.max(0, buttons.getMeasuredHeight() - minimumHeight(buttons));
+                    }
+                    maxHeight = Math.min(maxHeight, Math.max(0, available));
+                }
+                int minViewport = Math.min(dp(getContext(), 48),
+                        Math.max(1, cap55));
+                maxHeight = Math.max(maxHeight, minViewport);
+                super.onMeasure(widthMeasureSpec,
+                        MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
+            }
+        };
+        scroll.setFillViewport(false);
+        scroll.addView(root, new NestedScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         final CountDownTimer[] timerHolder = new CountDownTimer[1];
-        AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
+        int backgroundInset = dp(dialogContext, 24);
+        builder.setBackgroundInsetTop(backgroundInset)
+                .setBackgroundInsetBottom(backgroundInset);
+        AlertDialog dialog = builder
                 .setIcon(android.R.drawable.ic_dialog_alert)
                 .setTitle(R.string.partition_guard_title)
                 .setView(scroll)
@@ -415,7 +450,7 @@ public final class PartitionSafetyGuard {
             pos.setEnabled(false);
             pos.setAlpha(0.55f);
             pos.setTextColor(MaterialColors.getColor(
-                    activity, com.google.android.material.R.attr.colorError, Color.parseColor("#FF5252")));
+                    dialogContext, com.google.android.material.R.attr.colorError, Color.parseColor("#FF5252")));
             CountDownTimer timer = new CountDownTimer(COUNTDOWN_SECONDS * 1000L, 1000L) {
                 @Override
                 public void onTick(long millisUntilFinished) {
@@ -439,6 +474,29 @@ public final class PartitionSafetyGuard {
             DialogUtil.keepButtonsHorizontal(dialog);
         }));
         dialog.show();
+        applyChrome(dialog);
+    }
+
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    // The countdown positive button keeps this typeface across its tick
+    // label updates (setText does not reset it).
+    private static void applyChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
+    }
+
+    // Match AlertDialogLayout's minimum-height lookup through a one-child panel.
+    private static int minimumHeight(View view) {
+        if (view.getMinimumHeight() > 0) return view.getMinimumHeight();
+        if (view instanceof ViewGroup group && group.getChildCount() == 1) {
+            return minimumHeight(group.getChildAt(0));
+        }
+        return 0;
     }
 
     private static int dp(@NonNull Context context, int value) {

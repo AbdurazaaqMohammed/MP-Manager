@@ -64,6 +64,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
 import io.github.abdurazaaqmohammed.ui.main.FtpFilesArrayAdapter;
@@ -143,7 +144,6 @@ import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
-import android.widget.PopupMenu;
 import android.widget.RadioGroup;
 import android.widget.TextView;
 
@@ -4380,21 +4380,17 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 shown.add(entry);
             }
             if (shown.isEmpty()) return;
-            PopupMenu popup = new PopupMenu(this, anchor);
-            Menu menu = popup.getMenu();
-            for (int i = 0; i < shown.size(); i++) {
-                ExternalActions.Entry entry = shown.get(i);
-                String label = entry.title == null || entry.title.isEmpty()
-                        ? entry.id : entry.title;
-                final int index = i;
-                MenuItem item = menu.add(0, i, i, label);
-                item.setOnMenuItemClickListener(
-                        menuItem -> {
-                            dispatchHookEntry(shown.get(index));
-                            return true;
-                        });
-            }
-            popup.show();
+            PopupMenus.show(anchor, menu -> {
+                for (int i = 0; i < shown.size(); i++) {
+                    ExternalActions.Entry entry = shown.get(i);
+                    String label = entry.title == null || entry.title.isEmpty()
+                            ? entry.id : entry.title;
+                    menu.add(0, i, i, label);
+                }
+            }, item -> {
+                dispatchHookEntry(shown.get(item.getItemId()));
+                return true;
+            });
         } catch (Exception ignored) {
         }
     }
@@ -5914,22 +5910,19 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     }
 
     public void showHiddenFilesMenu(View anchor) {
-        PopupMenu popup = new PopupMenu(this, anchor);
-        Menu menu = popup.getMenu();
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
-        MenuItem sysItem = menu.add(0, 1, 0, getString(R.string.menu_show_system_hidden));
-        sysItem.setCheckable(true).setChecked(prefs.getBoolean("show_system_hidden", false));
-        MenuItem manItem = menu.add(0, 2, 0, getString(R.string.menu_show_manual_hidden));
-        manItem.setCheckable(true).setChecked(prefs.getBoolean("show_manually_hidden", false));
-
         RecyclerView.Adapter a = getCurrentPane().getAdapter();
-        if (a instanceof MainFilesArrayAdapter adapter) {
-            MenuItem hideSel = menu.add(0, 3, 0, getString(R.string.menu_hide_selected));
-            hideSel.setEnabled(adapter.isMultiSelectMode());
-            menu.add(0, 4, 0, getString(R.string.edit_hidden_files)).setIcon(R.drawable.baseline_drive_file_rename_outline_24);
-        }
-
-        popup.setOnMenuItemClickListener(item -> {
+        PopupMenus.show(anchor, menu -> {
+            MenuItem sysItem = menu.add(0, 1, 0, getString(R.string.menu_show_system_hidden));
+            sysItem.setCheckable(true).setChecked(prefs.getBoolean("show_system_hidden", false));
+            MenuItem manItem = menu.add(0, 2, 0, getString(R.string.menu_show_manual_hidden));
+            manItem.setCheckable(true).setChecked(prefs.getBoolean("show_manually_hidden", false));
+            if (a instanceof MainFilesArrayAdapter adapter) {
+                MenuItem hideSel = menu.add(0, 3, 0, getString(R.string.menu_hide_selected));
+                hideSel.setEnabled(adapter.isMultiSelectMode());
+                menu.add(0, 4, 0, getString(R.string.edit_hidden_files)).setIcon(R.drawable.baseline_drive_file_rename_outline_24);
+            }
+        }, item -> {
             switch (item.getItemId()) {
                 case 1: {
                     boolean isChecked = !item.isChecked();
@@ -5966,7 +5959,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             }
             return true;
         });
-        popup.show();
     }
 
     public void sortFiles(File[] files, String folderPath) {

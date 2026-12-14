@@ -35,6 +35,19 @@ public class AccessibilityMonitoringService extends AccessibilityService {
 
     private static AccessibilityMonitoringService instance;
 
+    /**
+     * Monotonic counter bumped on every window state/content change. The
+     * layout-inspector overlay polls this (a plain field read) and only
+     * re-walks the accessibility tree when it actually changed, instead of
+     * re-traversing the whole tree (one Binder call per node property) on
+     * every poll tick.
+     */
+    private volatile long contentVersion;
+
+    public long getContentVersion() {
+        return contentVersion;
+    }
+
     private final LruCache<String, Boolean> activityCache = new LruCache<>(500);
 
     public static AccessibilityMonitoringService getInstance() {
@@ -43,9 +56,14 @@ public class AccessibilityMonitoringService extends AccessibilityService {
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
+        int eventType = event.getEventType();
+        if (eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+                || eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) {
+            contentVersion++;
+        }
         if (!DataRepository.getInstance().getAppState().isRunning()) return;
 
-        if (event.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+        if (eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             handleWindowStateChange(event);
         }
     }
@@ -84,6 +102,9 @@ public class AccessibilityMonitoringService extends AccessibilityService {
     }
 
     public FoundView findViewAt(int x, int y) {
+        // The search below communicates through a static field; never let a
+        // stale result from an earlier (possibly failed) search leak in.
+        finalPath = null;
         AccessibilityNodeInfo root = getRootInActiveWindow();
         if (root == null) return null;
         int[] pathHolder = new int[1];

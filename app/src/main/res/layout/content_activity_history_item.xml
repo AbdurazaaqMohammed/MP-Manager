@@ -17,7 +17,7 @@
             android:layout_marginEnd="4dp"
              />
 
-        <io.github.ratul.topactivity.ui.OutlinedTextView
+        <TextView
             android:id="@+id/item_package_name"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -27,8 +27,7 @@
             android:paddingTop="2dp"
             android:paddingBottom="2dp"
             android:textColor="#FFFFFF"
-            android:textSize="13sp"
-            android:textStyle="bold" />
+            android:textSize="13sp" />
 
         <ImageView
             android:id="@+id/copy_pkg"
@@ -52,7 +51,7 @@
             android:layout_marginEnd="4dp"
              />
 
-        <io.github.ratul.topactivity.ui.OutlinedTextView
+        <TextView
             android:id="@+id/item_class_name"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -63,8 +62,7 @@
             android:paddingTop="2dp"
             android:paddingBottom="2dp"
             android:textColor="#F5F5F5"
-            android:textSize="13sp"
-            android:textStyle="bold" />
+            android:textSize="13sp" />
 
         <ImageView
             android:id="@+id/copy_cls"

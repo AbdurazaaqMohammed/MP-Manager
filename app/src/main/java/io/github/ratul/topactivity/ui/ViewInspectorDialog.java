@@ -45,7 +45,6 @@ import io.github.ratul.topactivity.services.AccessibilityMonitoringService;
 import io.github.ratul.topactivity.services.ViewInfo;
 import io.github.ratul.topactivity.services.ViewNodeSnapshot;
 
-import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -71,7 +70,15 @@ public class ViewInspectorDialog extends Dialog {
         this.overlayManager = overlayManager;
         this.clipboardManager = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
         applyFoundView(found);
-        overlayManager.setInfoDialog(this);
+        if (overlayManager != null) overlayManager.setInfoDialog(this);
+    }
+
+    /** Short id name from a "package:type/name" resource id; safe for any input. */
+    private static String shortResourceId(String resourceId) {
+        if (resourceId == null || resourceId.isEmpty() || "No ID".equals(resourceId)) return "";
+        int slash = resourceId.lastIndexOf('/');
+        return slash >= 0 && slash + 1 < resourceId.length()
+                ? resourceId.substring(slash + 1) : resourceId;
     }
 
     private void applyFoundView(AccessibilityMonitoringService.FoundView found) {
@@ -82,7 +89,7 @@ public class ViewInspectorDialog extends Dialog {
 
     public void updateFoundView(AccessibilityMonitoringService.FoundView found) {
         applyFoundView(found);
-        overlayManager.setHighlight(viewInfo.getBounds());
+        if (overlayManager != null) overlayManager.setHighlight(viewInfo.getBounds());
         rebuildContent();
     }
 
@@ -116,20 +123,25 @@ public class ViewInspectorDialog extends Dialog {
             window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
             window.getDecorView().setBackgroundColor(Color.TRANSPARENT);
         }
-        super.show();
+        // Content first: showing an empty window and only then building the
+        // view hierarchy left a blank floating window (or a crash from the
+        // content builder) whenever building the content threw.
         setContentView(createContentView(getContext()));
+        super.show();
     }
 
     @Override
     public void onBackPressed() {
-        overlayManager.clearHighlight();
+        if (overlayManager != null) overlayManager.clearHighlight();
         super.dismiss();
     }
 
     public void exitInspect() {
-        overlayManager.clearHighlight();
-        overlayManager.hide();
-        overlayManager.setInfoDialog(null);
+        if (overlayManager != null) {
+            overlayManager.clearHighlight();
+            overlayManager.hide();
+            overlayManager.setInfoDialog(null);
+        }
         super.dismiss();
     }
 
@@ -149,14 +161,14 @@ public class ViewInspectorDialog extends Dialog {
 
     @Override
     public void dismiss() {
-        overlayManager.setInfoDialog(null);
+        if (overlayManager != null) overlayManager.setInfoDialog(null);
         super.dismiss();
     }
 
     private View createContentView(Context context) {
         LinearLayout root = new LinearLayout(context);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.argb(225, 20, 20, 20));
+        root.setBackgroundColor(Color.argb(208, 20, 20, 20));
         root.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
@@ -270,7 +282,8 @@ public class ViewInspectorDialog extends Dialog {
             String name = child.className != null ? child.className : "Unknown";
             int dot = name.lastIndexOf('.');
             if (dot >= 0) name = name.substring(dot + 1);
-            String id = child.resourceId != null && !"No ID".equals(child.resourceId) ? "  (R.id." + child.resourceId.split(File.separator)[1] + ")" : "";
+            String shortId = shortResourceId(child.resourceId);
+            String id = shortId.isEmpty() ? "" : "  (R.id." + shortId + ")";
             childRow.setText(context.getString(R.string.child_el_tx, name, id));
             childRow.setTextSize(13f);
             childRow.setTextColor(ContextCompat.getColor(context, R.color.md_theme_primary));
@@ -395,7 +408,7 @@ public class ViewInspectorDialog extends Dialog {
             info.add(new InfoItem(context.getString(R.string.view_id_int), resourceIdName, true));
             info.add(new InfoItem(context.getString(R.string.view_id_hex), resourceIdName, true));
         } else {
-            String viewIdResourceName = resourceIdName.split(File.separator)[1];
+            String viewIdResourceName = shortResourceId(resourceIdName);
             info.add(new InfoItem(context.getString(R.string.view_id), "R.id." + viewIdResourceName, true));
             if (!TextUtils.isEmpty(pkgName)) {
                 try {

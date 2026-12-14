@@ -116,15 +116,16 @@ public class PopupManager {
         });
 
         inspectBtn.setOnClickListener(v -> {
-            if (AccessibilityMonitoringService.getInstance() == null
-                    && !PrivilegeManager.Permissions.hasAccessibility(context)) {
-                //hide();
-                PermissionUtil.requestAccessibilityPermission((AppCompatActivity) context);
-                //      return;
-            } else if (inspectOverlayManager.isShowing()) {
+            if (inspectOverlayManager.isShowing()) {
                 inspectOverlayManager.hide();
                 inspectBtn.setImageResource(R.drawable.ic_overlay_inspect);
                 App.showToast(context, context.getString(R.string.inspect_stopped));
+            } else if (AccessibilityMonitoringService.getInstance() == null) {
+                // The inspector reads views through the accessibility service;
+                // without a live instance the overlay would show nothing.
+                // Ask for the service first instead of silently doing nothing
+                // (the service can be dead while its setting still looks on).
+                PermissionUtil.requestAccessibilityPermission((AppCompatActivity) context);
             } else {
                 baseView.post(inspectOverlayManager::show);
                 inspectBtn.setImageResource(R.drawable.ic_overlay_inspect_active);

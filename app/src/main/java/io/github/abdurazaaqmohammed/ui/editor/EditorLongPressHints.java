@@ -27,7 +27,6 @@ import androidx.lifecycle.ViewModelStoreOwner;
 
 import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.color.MaterialColors;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -36,6 +35,9 @@ import java.util.List;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.misc.EditorTasks;
 
 /**
@@ -144,69 +146,75 @@ public final class EditorLongPressHints {
                                       @NonNull String key,
                                       @StringRes int editorTitleRes,
                                       @NonNull List<HintItem> items) {
-        int padH = dp(activity, 20);
-        int padV = dp(activity, 10);
+        var builder = BaseDialog.builder(activity);
+        Context dialogContext = builder.getContext();
+        int padH = dp(dialogContext, 20);
+        int padV = dp(dialogContext, 10);
         int onSurface = MaterialColors.getColor(
-                activity, com.google.android.material.R.attr.colorOnSurface, Color.BLACK);
+                dialogContext, com.google.android.material.R.attr.colorOnSurface, Color.BLACK);
         int onSurfaceVariant = MaterialColors.getColor(
-                activity, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.DKGRAY);
+                dialogContext, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.DKGRAY);
         int dividerColor = MaterialColors.getColor(
-                activity, com.google.android.material.R.attr.colorOutlineVariant, Color.LTGRAY);
+                dialogContext, com.google.android.material.R.attr.colorOutlineVariant, Color.LTGRAY);
 
-        LinearLayout container = new LinearLayout(activity);
+        LinearLayout container = new LinearLayout(dialogContext);
         container.setOrientation(LinearLayout.VERTICAL);
-        container.setPadding(padH, dp(activity, 8), padH, dp(activity, 4));
+        container.setPadding(padH, dp(dialogContext, 8), padH, dp(dialogContext, 4));
 
-        TextView subtitle = new TextView(activity);
+        TextView subtitle = new TextView(dialogContext);
         subtitle.setText(activity.getString(R.string.long_press_hints_subtitle,
                 activity.getString(editorTitleRes)));
         subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         subtitle.setTextColor(onSurfaceVariant);
+        AppFont.applyTo(subtitle);
         subtitle.setPadding(0, 0, 0, padV);
         container.addView(subtitle);
 
         for (int i = 0; i < items.size(); i++) {
             HintItem item = items.get(i);
-            LinearLayout row = new LinearLayout(activity);
+            LinearLayout row = new LinearLayout(dialogContext);
             row.setOrientation(LinearLayout.VERTICAL);
-            row.setPadding(0, dp(activity, 6), 0, dp(activity, 6));
+            row.setPadding(0, dp(dialogContext, 6), 0, dp(dialogContext, 6));
 
-            TextView target = new TextView(activity);
+            TextView target = new TextView(dialogContext);
             target.setText("\u2022 " + activity.getString(item.targetRes));
             target.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
             target.setTypeface(null, Typeface.BOLD);
             target.setTextColor(onSurface);
+            AppFont.applyTo(target);
             row.addView(target);
 
-            TextView action = new TextView(activity);
+            TextView action = new TextView(dialogContext);
             action.setText(activity.getString(item.actionRes));
             action.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
             action.setTextColor(onSurfaceVariant);
-            action.setPadding(dp(activity, 12), dp(activity, 2), 0, 0);
+            AppFont.applyTo(action);
+            action.setPadding(dp(dialogContext, 12), dp(dialogContext, 2), 0, 0);
             row.addView(action);
 
             container.addView(row);
         }
 
-        View divider = new View(activity);
+        View divider = new View(dialogContext);
         LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(activity, 1));
-        divLp.topMargin = dp(activity, 8);
-        divLp.bottomMargin = dp(activity, 4);
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(dialogContext, 1));
+        divLp.topMargin = dp(dialogContext, 8);
+        divLp.bottomMargin = dp(dialogContext, 4);
         divider.setLayoutParams(divLp);
         divider.setBackgroundColor(dividerColor);
         container.addView(divider);
 
-        MaterialCheckBox checkBox = new MaterialCheckBox(activity);
+        MaterialCheckBox checkBox = new MaterialCheckBox(dialogContext);
         checkBox.setText(R.string.install_dont_show_again);
         checkBox.setTextColor(onSurface);
+        AppFont.applyTo(checkBox);
         container.addView(checkBox);
 
-        ScrollView scroll = new ScrollView(activity);
+        ScrollView scroll = new ScrollView(dialogContext);
         scroll.addView(container);
 
         final boolean[] persisted = {false};
-        AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
+        AlertDialog dialog = builder
                 .setTitle(R.string.long_press_hints_title)
                 .setView(scroll)
                 .setPositiveButton(android.R.string.ok, (d, w) ->
@@ -233,6 +241,10 @@ public final class EditorLongPressHints {
         }
         try {
             dialog.show();
+            DialogUtil.keepButtonsHorizontal(dialog);
+            TextView title = dialog.findViewById(androidx.appcompat.R.id.alertTitle);
+            if (title != null) AppFont.applyTo(title);
+            AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
         } catch (WindowManager.BadTokenException ignored) {
         }
     }

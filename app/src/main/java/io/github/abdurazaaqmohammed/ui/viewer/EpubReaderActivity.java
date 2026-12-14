@@ -11,7 +11,6 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.Toolbar;
@@ -23,6 +22,7 @@ import java.util.concurrent.Executor;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.epub.EpubBook;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -125,7 +125,7 @@ public class EpubReaderActivity extends BaseActivity {
         configureWebView();
 
         if (epubFile == null || !epubFile.isFile()) {
-            Toast.makeText(this, R.string.cannot_open_item, Toast.LENGTH_SHORT).show();
+            MpFeedback.show(this, getString(R.string.cannot_open_item), null);
             finish();
             return;
         }
@@ -173,7 +173,7 @@ public class EpubReaderActivity extends BaseActivity {
                 AppExecutors.mainHandler().post(() -> {
                     if (!isCurrentOpen(generation)) return;
                     progressBar.setVisibility(View.GONE);
-                    Toast.makeText(this, R.string.epub_open_failed, Toast.LENGTH_LONG).show();
+                    MpFeedback.show(this, getString(R.string.epub_open_failed), null);
                 });
                 return;
             }
@@ -227,7 +227,7 @@ public class EpubReaderActivity extends BaseActivity {
             } catch (Exception e) {
                 AppExecutors.mainHandler().post(() -> {
                     if (isCurrentChapter(session, generation)) {
-                        Toast.makeText(this, R.string.cannot_open_item, Toast.LENGTH_SHORT).show();
+                        MpFeedback.show(this, getString(R.string.cannot_open_item), null);
                     }
                 });
                 return;
