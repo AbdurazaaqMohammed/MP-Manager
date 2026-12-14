@@ -50,7 +50,9 @@ import androidx.appcompat.app.AlertDialog;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
-import io.github.codehasan.colorpicker.extensions.Extensions;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 
 // Author - @developer-krushna
 public class AlertCircularProgress {
@@ -73,10 +75,13 @@ public class AlertCircularProgress {
         this.activity = (Activity) context;
         this.uiHandler = new Handler(Looper.getMainLooper());
 
-        View view = View.inflate(context, R.layout.circular_progress, null);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        View view = BaseDialog.inflate(builder.getContext(), R.layout.circular_progress);
         progressMessage = view.findViewById(R.id.progress_message);
         progressTitle = view.findViewById(R.id.progress_title);
-        alertDialog = new MaterialAlertDialogBuilder(activity)
+        AppFont.applyTo(progressMessage);
+        AppFont.applyTo(progressTitle);
+        alertDialog = builder
                 .setCancelable(false)
                 .setView(view)
                 .create();
@@ -94,7 +99,7 @@ public class AlertCircularProgress {
                     dismiss();
                 } else {
                     lastBackPressTime = currentTime;
-                    Extensions.showMessage(activity, activity.getString(R.string.press_again_msg));
+                    MpFeedback.show(activity, activity.getString(R.string.press_again_msg), null);
                 }
                 return true;
             }
@@ -173,6 +178,13 @@ public class AlertCircularProgress {
         public void run() {
             if (!dialog.activity.isFinishing() && !dialog.activity.isDestroyed()) {
                 dialog.alertDialog.show();
+                // Title/message are custom-view texts already app-fonted at
+                // construction; buttons (if any) get the shared chrome.
+                AppFont.applyTo(dialog.alertDialog.findViewById(
+                        androidx.appcompat.R.id.alertTitle));
+                AppFont.applyTo(dialog.alertDialog.getButton(AlertDialog.BUTTON_POSITIVE));
+                AppFont.applyTo(dialog.alertDialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+                AppFont.applyTo(dialog.alertDialog.getButton(AlertDialog.BUTTON_NEUTRAL));
             }
         }
     }

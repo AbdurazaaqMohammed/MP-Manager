@@ -71,8 +71,11 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputLayout;
 
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -299,7 +302,7 @@ public class SearchFragment extends Fragment {
         }
 
         if (!modifiedTabs.isEmpty()) {
-            new MaterialAlertDialogBuilder(requireContext())
+            AlertDialog warningDialog = DialogUtil.showHorizontal(BaseDialog.builder(requireContext())
                     .setTitle(R.string.info)
                     .setMessage(R.string.save_code)
                     .setPositiveButton(R.string.save_and_continue, (dialog, which) -> {
@@ -311,11 +314,22 @@ public class SearchFragment extends Fragment {
                             onProceed.run();
                         }
                     })
-                    .setNeutralButton(android.R.string.cancel, null)
-                    .show();
+                    .setNeutralButton(android.R.string.cancel, null));
+            applyChrome(warningDialog);
         } else {
             onProceed.run();
         }
+    }
+
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
 
     private void updateUIState() {
@@ -352,13 +366,12 @@ public class SearchFragment extends Fragment {
     }
 
     private void showTreeOptionsMenu(View v) {
-        PopupMenu popup = new PopupMenu(requireContext(), v);
-        popup.getMenu().add(0, 1, 0, "Collapse all");
-        popup.getMenu().add(0, 2, 0, "Expand all");
-        popup.getMenu().add(0, 3, 0, "Only expand packages");
-        popup.getMenu().add(0, 4, 0, "Copy class names");
-
-        popup.setOnMenuItemClickListener(item -> {
+        PopupMenus.show(v, menu -> {
+            menu.add(0, 1, 0, "Collapse all");
+            menu.add(0, 2, 0, "Expand all");
+            menu.add(0, 3, 0, "Only expand packages");
+            menu.add(0, 4, 0, "Copy class names");
+        }, item -> {
             switch (item.getItemId()) {
                 case 1:
                     TreeHelper.collapseAll(searchResults);
@@ -378,7 +391,6 @@ public class SearchFragment extends Fragment {
             }
             return false;
         });
-        popup.show();
     }
 
     private void copyClassNames() {
@@ -426,29 +438,32 @@ public class SearchFragment extends Fragment {
         SharedPreferences prefs = requireContext().getSharedPreferences("search_prefs", Context.MODE_PRIVATE);
         String savedExcludes = prefs.getString("exclude_list", "");
 
-        LinearLayout layout = new LinearLayout(requireContext());
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(requireContext());
+        Context dialogContext = builder.getContext();
+        LinearLayout layout = new LinearLayout(dialogContext);
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setPadding(50, 20, 50, 20);
 
-        EditText etExcludes = new EditText(requireContext());
+        TextInputLayout etExcludesField = MpFields.outlinedText(dialogContext, null,
+                "com/gms/\nandroidx/", true);
+        EditText etExcludes = etExcludesField.getEditText();
         etExcludes.setText(savedExcludes);
-        etExcludes.setHint("com/gms/\nandroidx/");
-        etExcludes.setMinLines(3);
-        etExcludes.setGravity(Gravity.TOP);
-        TextView tvExplanation = new TextView(requireContext());
+        AppFont.applyTo(etExcludes);
+        TextView tvExplanation = new TextView(dialogContext);
         tvExplanation.setText(R.string.search_ex_paths);
         tvExplanation.setTextSize(14);
         tvExplanation.setPadding(0, 20, 0, 0);
+        AppFont.applyTo(tvExplanation);
 
-        layout.addView(UiFields.wrap(requireContext(), etExcludes, null, 0));
+        layout.addView(etExcludesField);
         layout.addView(tvExplanation);
 
-        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(requireContext());
         builder.setTitle(R.string.exclude_list);
         builder.setView(layout);
         builder.setPositiveButton(android.R.string.ok, (dialog, which) -> prefs.edit().putString("exclude_list", etExcludes.getText().toString()).apply());
         builder.setNegativeButton(android.R.string.cancel, null);
-        builder.show();
+        AlertDialog excludeDialog = DialogUtil.showHorizontal(builder);
+        applyChrome(excludeDialog);
     }
 
     /**
@@ -1748,7 +1763,7 @@ public class SearchFragment extends Fragment {
                 }
             }
 
-            MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(activity)
+            MaterialAlertDialogBuilder builder = BaseDialog.builder(activity)
                     .setTitle(R.string.replacement_errors)
                     .setMessage(sb.toString())
                     .setNegativeButton(android.R.string.cancel, null);
@@ -1762,7 +1777,7 @@ public class SearchFragment extends Fragment {
                     }
                 });
             }
-            builder.show();
+            applyChrome(DialogUtil.showHorizontal(builder));
         }
     }
 
@@ -2349,7 +2364,7 @@ public class SearchFragment extends Fragment {
                 mainHandler.post(() -> {
                     if (progressDialog != null && progressDialog.isShowing())
                         progressDialog.dismiss();
-                    Extensions.showMessage(activity, R.string.search_exceed);
+                    MpFeedback.show(activity, activity.getString(R.string.search_exceed), null);
                 });
             }
         }
@@ -2966,7 +2981,7 @@ public class SearchFragment extends Fragment {
         private void showWarningDialog() {
             SearchFragment fragment = fragmentRef.get();
             if (fragment == null) return;
-            new MaterialAlertDialogBuilder(fragment.requireContext())
+            AlertDialog largeSearchDialog = DialogUtil.showHorizontal(BaseDialog.builder(fragment.requireContext())
                     .setTitle(R.string.warning)
                     .setMessage(R.string.kres)
                     .setPositiveButton(R.string.cont, (dialog, which) -> {
@@ -2983,8 +2998,8 @@ public class SearchFragment extends Fragment {
                             SearchTask.this.notifyAll();
                         }
                     })
-                    .setCancelable(false)
-                    .show();
+                    .setCancelable(false));
+            SearchFragment.applyChrome(largeSearchDialog);
         }
 
         private void onPostExecute(final List<TreeNode> tree) {

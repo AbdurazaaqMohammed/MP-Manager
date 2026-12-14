@@ -78,6 +78,7 @@ import io.github.abdurazaaqmohammed.re.translation.TranslationPlaceholderChecker
 import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -278,9 +279,9 @@ public class TranslationModeActivity extends BaseActivity {
                     spec.active = spec.status != 0
                             || (spec.query != null && !spec.query.isEmpty());
                     adapter.applyFilter(spec);
-                    Extensions.showMessage(this, spec.status == 2
+                    MpFeedback.show(this, spec.status == 2
                             ? getString(R.string.translation_showing_untranslated)
-                            : getString(R.string.translation_showing_all));
+                            : getString(R.string.translation_showing_all), null);
                 });
 
         if (parked != null && parked.loaded) {
@@ -464,7 +465,7 @@ public class TranslationModeActivity extends BaseActivity {
             case TranslationBottomBarShortcuts.ACTION_TOGGLE_NOISE_FILTER -> toggleNoiseFilter();
             case TranslationBottomBarShortcuts.ACTION_CUSTOMIZE -> showBottomBarLongPressDialog();
             case TranslationBottomBarShortcuts.ACTION_EXIT -> confirmExit();
-            default -> Extensions.showMessage(this, getString(defaultDescRes));
+            default -> MpFeedback.show(this, getString(defaultDescRes), null);
         }
     }
 
@@ -1309,7 +1310,7 @@ public class TranslationModeActivity extends BaseActivity {
                             .putString(PREF_AT_MODEL, String.valueOf(modelInput.getText()).trim())
                             .putString(PREF_AT_DICTIONARY, chosenDict)
                             .apply();
-                    Extensions.showMessage(this, getString(R.string.translation_service_saved));
+                    MpFeedback.show(this, getString(R.string.translation_service_saved), null);
                     if (onConfigured != null) onConfigured.run();
                 })
                 .setNegativeButton(android.R.string.cancel, null)
@@ -1676,12 +1677,14 @@ public class TranslationModeActivity extends BaseActivity {
                         if (failedClasses.size() > 20) {
                             errSb.append("\n... and ").append(failedClasses.size() - 20).append(" more.");
                         }
-                        new MaterialAlertDialogBuilder(TranslationModeActivity.this)
-                                .setTitle(R.string.replacement_errors)
-                                .setMessage(errSb.toString())
-                                .setCancelable(false)
-                                .setPositiveButton(android.R.string.ok, (d, w) -> returnResultAndFinish())
-                                .show();
+                        AlertDialog errorDialog = DialogUtil.showHorizontal(
+                                BaseDialog.builder(TranslationModeActivity.this)
+                                        .setTitle(R.string.replacement_errors)
+                                        .setMessage(errSb.toString())
+                                        .setCancelable(false)
+                                        .setPositiveButton(android.R.string.ok,
+                                                (d, w) -> returnResultAndFinish()));
+                        applyChrome(errorDialog);
                     } else {
                         returnResultAndFinish();
                     }
@@ -2269,13 +2272,14 @@ public class TranslationModeActivity extends BaseActivity {
         TranslationPlaceholderChecker.CheckReport report =
                 TranslationPlaceholderChecker.checkAll(originals, collectTranslatedMap());
         if (report.isEmpty()) return;
-        DialogUtil.showHorizontal(new MaterialAlertDialogBuilder(this)
+        AlertDialog prompt = DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.translation_check)
                 .setMessage(getString(R.string.translation_check_prompt_message, report.issues.size()))
                 .setNeutralButton(R.string.translation_never_show, (d, w) ->
                         prefs.edit().putBoolean(PREF_SKIP_FORMAT_CHECK_PROMPT, true).apply())
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, (d, w) -> showCheckDialog()));
+        applyChrome(prompt);
     }
 
     private void showCheckDialog() {
@@ -2535,17 +2539,21 @@ public class TranslationModeActivity extends BaseActivity {
         applyChrome(confirm);
     }
 
+    // Page feedback routes through MpFeedback (no bottom bar in this
+    // layout: Toast without a keyboard, Snackbar above it). In-dialog
+    // feedback above keeps the dialog-context Extensions overload, which
+    // anchors its Snackbar inside the dialog window.
     private void toast(String message) {
-        Extensions.showMessage(this, message);
+        MpFeedback.show(this, message, null);
     }
 
     private void toast(int res) {
-        Extensions.showMessage(this, res);
+        MpFeedback.show(this, getString(res), null);
     }
 
     @SuppressWarnings("SameParameterValue")
     private void showError(String message) {
-        Extensions.showMessage(this, message == null ? "Error" : message);
+        MpFeedback.show(this, message == null ? "Error" : message, null);
     }
 
     private int themeColor(int attr, int fallback) {

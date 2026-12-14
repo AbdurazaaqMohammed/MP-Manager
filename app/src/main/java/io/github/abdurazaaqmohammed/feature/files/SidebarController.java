@@ -17,7 +17,6 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
-import android.widget.PopupMenu;
 
 import androidx.preference.PreferenceManager;
 import androidx.core.view.GravityCompat;
@@ -60,6 +59,7 @@ import io.github.abdurazaaqmohammed.feature.system.SidebarToolSelection;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 import io.github.abdurazaaqmohammed.ui.common.util.MarqueeTextHelper;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
@@ -76,7 +76,6 @@ import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.text.AppGson;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.RecycleBin;
-import io.github.codehasan.colorpicker.extensions.Extensions;
 
 import io.github.abdurazaaqmohammed.ui.main.FileIconSpec;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
@@ -167,10 +166,10 @@ public class SidebarController {
 
             @Override
             public void onEntryStorageLongPressed(SidebarAdapter.SidebarEntry entry, View view) {
-                PopupMenu menu = new PopupMenu(activity, view);
-                menu.getMenu().add(0, R.string.manage_storage, 0, R.string.manage_storage);
-                menu.getMenu().add(0, R.string.open_location, 1, R.string.open_location);
-                menu.setOnMenuItemClickListener(item -> {
+                PopupMenus.show(view, menu -> {
+                    menu.add(0, R.string.manage_storage, 0, R.string.manage_storage);
+                    menu.add(0, R.string.open_location, 1, R.string.open_location);
+                }, item -> {
                     if (item.getItemId() == R.string.manage_storage) {
                         activity.runFromDrawer(GravityCompat.START, () ->
                                 activity.startActivity(new Intent(activity, StorageManagerActivity.class)));
@@ -180,7 +179,6 @@ public class SidebarController {
                     }
                     return true;
                 });
-                menu.show();
             }
 
             @Override
@@ -194,13 +192,11 @@ public class SidebarController {
                 } else if (!sidebarOrganizeMode && entry.type() == SidebarAdapter.EntryType.TOOL) {
                     ToolRegistry.ToolItem tool = ToolRegistry.findById(activity, entry.id());
                     if (tool != null) {
-                        PopupMenu menu = new PopupMenu(activity, view);
-                        menu.getMenu().add(R.string.plugin_create_shortcut);
-                        menu.setOnMenuItemClickListener(item -> {
-                            ToolShortcuts.pin(activity, tool);
-                            return true;
-                        });
-                        menu.show();
+                        PopupMenus.show(view, menu -> menu.add(R.string.plugin_create_shortcut),
+                                item -> {
+                                    ToolShortcuts.pin(activity, tool);
+                                    return true;
+                                });
                     }
                 }
             }
@@ -983,7 +979,7 @@ public class SidebarController {
                 payload, io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.LEFT_PIN_PREFIX);
         if (pinId != null) {
             if (!openPinnedEntry(pinId)) {
-                Extensions.showMessage(activity, R.string.shortcut_action_unavailable);
+                MpFeedback.show(activity, activity.getString(R.string.shortcut_action_unavailable), null);
             }
             return true;
         }
@@ -991,7 +987,7 @@ public class SidebarController {
                 payload, io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.LEFT_TOOL_PREFIX);
         if (toolId != null) {
             if (!openSidebarToolChecked(toolId)) {
-                Extensions.showMessage(activity, R.string.shortcut_action_unavailable);
+                MpFeedback.show(activity, activity.getString(R.string.shortcut_action_unavailable), null);
             }
             return true;
         }
@@ -1007,35 +1003,34 @@ public class SidebarController {
         boolean pinnedNow = pins.contains(id);
         boolean isSaf = id.startsWith(SidebarPins.SAF_PREFIX);
 
-        PopupMenu menu = new PopupMenu(activity, view);
-        PopupMenus.forceShowIcons(menu);
+        PopupMenus.show(view, menu -> {
         int order = 0;
         if (isSaf) {
-            menu.getMenu().add(0, 2, order++, R.string.edit).setIcon(R.drawable.edit_24px);
+            menu.add(0, 2, order++, R.string.edit).setIcon(R.drawable.edit_24px);
             if (pins.size() > 1) {
-                menu.getMenu().add(0, 3, order++, R.string.move).setIcon(R.drawable.drag_handle_24px);
+                menu.add(0, 3, order++, R.string.move).setIcon(R.drawable.drag_handle_24px);
             }
             if (pins.indexOf(id) > 0) {
-                menu.getMenu().add(0, 4, order++, R.string.move_to_top).setIcon(R.drawable.ic_arrow_up_mt);
+                menu.add(0, 4, order++, R.string.move_to_top).setIcon(R.drawable.ic_arrow_up_mt);
             }
-            menu.getMenu().add(0, 5, order++, R.string.plugin_create_shortcut).setIcon(R.drawable.baseline_open_in_new_24);
+            menu.add(0, 5, order++, R.string.plugin_create_shortcut).setIcon(R.drawable.baseline_open_in_new_24);
             if (pinnedNow) {
-                menu.getMenu().add(0, 1, order++, R.string.unpin_from_sidebar).setIcon(R.drawable.keep_24px);
+                menu.add(0, 1, order++, R.string.unpin_from_sidebar).setIcon(R.drawable.keep_24px);
             }
-            menu.getMenu().add(0, 6, order, R.string.sidebar_documents).setIcon(R.drawable.folder_24px);
+            menu.add(0, 6, order, R.string.sidebar_documents).setIcon(R.drawable.folder_24px);
         } else {
-            menu.getMenu().add(0, 2, order++, R.string.edit).setIcon(R.drawable.edit_24px);
+            menu.add(0, 2, order++, R.string.edit).setIcon(R.drawable.edit_24px);
             if (pins.size() > 1) {
-                menu.getMenu().add(0, 3, order++, R.string.move).setIcon(R.drawable.drag_handle_24px);
+                menu.add(0, 3, order++, R.string.move).setIcon(R.drawable.drag_handle_24px);
             }
             if (pins.indexOf(id) > 0) {
-                menu.getMenu().add(0, 4, order++, R.string.move_to_top).setIcon(R.drawable.ic_arrow_up_mt);
+                menu.add(0, 4, order++, R.string.move_to_top).setIcon(R.drawable.ic_arrow_up_mt);
             }
             if (pinnedNow) {
-                menu.getMenu().add(0, 1, order, R.string.unpin_from_sidebar).setIcon(R.drawable.keep_24px);
+                menu.add(0, 1, order, R.string.unpin_from_sidebar).setIcon(R.drawable.keep_24px);
             }
         }
-        menu.setOnMenuItemClickListener(item -> {
+        }, item -> {
             Haptics.perform(view, Haptics.Event.ACTION);
             int itemId = item.getItemId();
             if (itemId == 1) {
@@ -1078,7 +1073,6 @@ public class SidebarController {
             }
             return false;
         });
-        menu.show();
     }
 
     private void showEditPinLabelDialog(String pinId, String currentLabel) {
@@ -1383,7 +1377,12 @@ public class SidebarController {
         MaterialAlertDialogBuilder builder = activity.dialogUtil.getDialogBuilder();
         Context dialogContext = builder.getContext();
 
-        int pad = (int) (12 * dialogContext.getResources().getDisplayMetrics().density);
+        float density = dialogContext.getResources().getDisplayMetrics().density;
+        int pad = (int) (12 * density);
+        int rowPadH = (int) (8 * density);
+        int rowPadV = (int) (8 * density);
+        int cbGap = (int) (4 * density);
+        int textGap = (int) (8 * density);
 
         LinearLayout root = new LinearLayout(dialogContext);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -1392,12 +1391,14 @@ public class SidebarController {
         LinearLayout header = new LinearLayout(dialogContext);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(pad, (int) (8 * dialogContext.getResources().getDisplayMetrics().density), pad, (int) (8 * dialogContext.getResources().getDisplayMetrics().density));
+        header.setPadding(pad, rowPadV, pad, rowPadV);
 
         TextView titleText = new TextView(dialogContext);
         titleText.setTextSize(18);
         titleText.setTypeface(null, Typeface.BOLD);
         AppFont.applyTo(titleText);
+        titleText.setMaxLines(2);
+        titleText.setEllipsize(TextUtils.TruncateAt.END);
         titleText.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
         titleText.setText(activity.getString(R.string.recycle_bin) + " (" + allEntries.size() + ")");
         header.addView(titleText);
@@ -1406,10 +1407,9 @@ public class SidebarController {
                 dialogContext, R.drawable.baseline_search_24, activity.getString(R.string.filter));
         header.addView(filterBtn);
 
-        MaterialButton cancelSelectionBtn = UiButtons.createIcon(
-                dialogContext, R.drawable.ic_close, activity.getString(android.R.string.cancel));
-        cancelSelectionBtn.setVisibility(View.GONE);
-        header.addView(cancelSelectionBtn);
+        MaterialButton selectionToggleBtn = UiButtons.createIcon(
+                dialogContext, R.drawable.baseline_select_all_24, activity.getString(R.string.menu_select_all));
+        header.addView(selectionToggleBtn);
 
         MaterialButton sortBtn = UiButtons.createIcon(
                 dialogContext, R.drawable.baseline_sort_24, activity.getString(R.string.sort_by));
@@ -1484,7 +1484,11 @@ public class SidebarController {
                 UiButtons.applyErrorStyle(actionLeftBtn, true);
                 actionRightBtn.setText(activity.getString(R.string.close));
                 actionRightBtn.setTextColor(defaultRightText);
-                cancelSelectionBtn.setVisibility(View.GONE);
+                selectionToggleBtn.setIconResource(R.drawable.baseline_select_all_24);
+                selectionToggleBtn.setContentDescription(activity.getString(R.string.menu_select_all));
+                boolean hasVisible = !filteredEntries.isEmpty();
+                selectionToggleBtn.setEnabled(hasVisible);
+                selectionToggleBtn.setAlpha(hasVisible ? 1.0f : 0.4f);
             } else {
                 titleText.setText(activity.getString(R.string.selected_count, selectedEntries.size()));
                 actionLeftBtn.setText(activity.getString(R.string.restore_all));
@@ -1494,13 +1498,35 @@ public class SidebarController {
                 actionLeftBtn.setStrokeColor(defaultLeftStroke);
                 actionRightBtn.setText(activity.getString(R.string.delete_all));
                 UiButtons.applyErrorStyle(actionRightBtn, false);
-                cancelSelectionBtn.setVisibility(View.VISIBLE);
+                selectionToggleBtn.setIconResource(R.drawable.ic_close);
+                selectionToggleBtn.setContentDescription(activity.getString(R.string.select_none));
+                selectionToggleBtn.setEnabled(true);
+                selectionToggleBtn.setAlpha(1.0f);
             }
         };
 
-        cancelSelectionBtn.setOnClickListener(v -> {
-            selectedEntries.clear();
+        selectionToggleBtn.setOnClickListener(v -> {
+            if (!selectedEntries.isEmpty()) {
+                selectedEntries.clear();
+                sortAndRefresh.run();
+            } else if (!filteredEntries.isEmpty()) {
+                selectedEntries.addAll(filteredEntries);
+                sortAndRefresh.run();
+            }
+        });
+
+        selectionToggleBtn.setOnLongClickListener(v -> {
+            if (filteredEntries.isEmpty()) {
+                return true;
+            }
+            Haptics.perform(v, Haptics.Event.LONG_PRESS);
+            for (RecycleBin.Entry entry : filteredEntries) {
+                if (!selectedEntries.remove(entry)) {
+                    selectedEntries.add(entry);
+                }
+            }
             sortAndRefresh.run();
+            return true;
         });
 
         sortBtn.setOnClickListener(v -> PopupMenus.show(sortBtn, menu -> {
@@ -1525,10 +1551,10 @@ public class SidebarController {
                 allEntries.addAll(RecycleBin.entries(activity));
                 filterList(searchInput.getText().toString(), allEntries, filteredEntries, adapterHolder[0], dialog, titleText);
                 sortAndRefresh.run();
-                Extensions.showMessage(activity, R.string.restored);
+                MpFeedback.show(activity, activity.getString(R.string.restored), null);
             } else {
                 // Empty bin
-                DialogUtil.showHorizontal(BaseDialog.builder(activity)
+                AlertDialog emptyBinDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
                         .setTitle(R.string.empty_recycle_bin)
                         .setMessage(R.string.empty_recycle_bin_confirm)
                         .setPositiveButton(R.string.delete, (d, w) -> {
@@ -1540,18 +1566,19 @@ public class SidebarController {
                                 filterList(searchInput.getText().toString(), allEntries, filteredEntries, adapterHolder[0], dialog, titleText);
                                 sortAndRefresh.run();
                                 if (allEntries.isEmpty()) {
-                                    Extensions.showMessage(activity, R.string.recycle_bin_emptied);
+                                    MpFeedback.show(activity, activity.getString(R.string.recycle_bin_emptied), null);
                                 }
                             });
                         })
                         .setNegativeButton(android.R.string.cancel, null));
+                applyChrome(emptyBinDialog);
             }
         });
 
         actionRightBtn.setOnClickListener(v -> {
             if (!selectedEntries.isEmpty()) {
                 // Delete selected
-                DialogUtil.showHorizontal(BaseDialog.builder(activity)
+                AlertDialog deleteSelectionDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
                         .setTitle(R.string.delete_forever)
                         .setMessage(activity.getString(R.string.confirm_delete_f, selectedEntries.size() + " items"))
                         .setPositiveButton(R.string.delete, (d, w) -> {
@@ -1562,10 +1589,11 @@ public class SidebarController {
                                 allEntries.addAll(RecycleBin.entries(activity));
                                 filterList(searchInput.getText().toString(), allEntries, filteredEntries, adapterHolder[0], dialog, titleText);
                                 sortAndRefresh.run();
-                                Extensions.showMessage(activity, R.string.item_deleted);
+                                MpFeedback.show(activity, activity.getString(R.string.item_deleted), null);
                             });
                         })
                         .setNegativeButton(android.R.string.cancel, null));
+                applyChrome(deleteSelectionDialog);
             } else {
                 dialog.dismiss();
             }
@@ -1576,9 +1604,11 @@ public class SidebarController {
             @Override
             public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
                 LinearLayout row = new LinearLayout(dialogContext);
+                row.setLayoutParams(new RecyclerView.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                 row.setOrientation(LinearLayout.HORIZONTAL);
                 row.setGravity(Gravity.CENTER_VERTICAL);
-                row.setPadding(pad, (int) (8 * dialogContext.getResources().getDisplayMetrics().density), pad, (int) (8 * dialogContext.getResources().getDisplayMetrics().density));
+                row.setPaddingRelative(rowPadH, rowPadV, rowPadH, rowPadV);
 
                 MaterialCheckBox cb = MpFields.checkBox(dialogContext, null, false, null);
                 // The row owns selection; the checkbox only reflects that state.
@@ -1586,31 +1616,44 @@ public class SidebarController {
                 cb.setFocusable(false);
                 cb.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
                 cb.setVisibility(View.GONE);
+                cb.setMinWidth(0);
+                cb.setMinimumWidth(0);
+                cb.setMinHeight(0);
+                cb.setMinimumHeight(0);
+                cb.setPadding(0, 0, 0, 0);
+                LinearLayout.LayoutParams cbLp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                cbLp.setMarginEnd(cbGap);
+                cb.setLayoutParams(cbLp);
                 row.addView(cb);
 
                 ImageView icon = new ImageView(dialogContext);
-                LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(
-                        (int) (32 * dialogContext.getResources().getDisplayMetrics().density),
-                        (int) (32 * dialogContext.getResources().getDisplayMetrics().density));
+                int iconSize = (int) (32 * density);
+                LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(iconSize, iconSize);
                 icon.setLayoutParams(iconLp);
                 row.addView(icon);
 
                 LinearLayout textCol = new LinearLayout(dialogContext);
                 textCol.setOrientation(LinearLayout.VERTICAL);
                 LinearLayout.LayoutParams textLp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                textLp.setMarginStart(pad);
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f);
+                textLp.setMarginStart(textGap);
                 textCol.setLayoutParams(textLp);
 
                 TextView title = new TextView(dialogContext);
+                title.setLayoutParams(new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                 title.setTextSize(14);
                 title.setTypeface(null, Typeface.BOLD);
                 AppFont.applyTo(title);
-                title.setSingleLine(true);
+                title.setSingleLine(false);
+                title.setMaxLines(2);
                 title.setEllipsize(TextUtils.TruncateAt.END);
                 textCol.addView(title);
 
                 TextView sub = new TextView(dialogContext);
+                sub.setLayoutParams(new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                 sub.setTextSize(11);
                 AppFont.applyTo(sub);
                 sub.setSingleLine(true);
@@ -1658,6 +1701,7 @@ public class SidebarController {
                 if (!selectedEntries.isEmpty()) {
                     cb.setVisibility(View.VISIBLE);
                     cb.setChecked(selectedEntries.contains(entry));
+                    cb.jumpDrawablesToCurrentState();
                 } else {
                     cb.setVisibility(View.GONE);
                 }
@@ -1729,6 +1773,17 @@ public class SidebarController {
         }
     }
 
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
+    }
+
     private void showRecycleBinItemActions(RecycleBin.Entry entry, AlertDialog parentRecycleBinDialog, Runnable onUpdated) {
         String modStr = recycleDateFormat.format(new Date(entry.lastModified));
         String delStr = recycleDateFormat.format(new Date(entry.deletedAt));
@@ -1744,13 +1799,13 @@ public class SidebarController {
         details.append(activity.getString(R.string.show_last_updated)).append(": ").append(modStr).append("\n");
         details.append(activity.getString(R.string.sort_by_deletion_time)).append(": ").append(delStr);
 
-        new MaterialAlertDialogBuilder(activity)
+        AlertDialog itemDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
                 .setTitle(entry.displayName())
                 .setMessage(details.toString())
                 .setNeutralButton(R.string.delete, (d, w) -> {
                     d.dismiss();
                     deleteBinEntriesAsync(Collections.singletonList(entry), () -> {
-                        Extensions.showMessage(activity, R.string.item_deleted);
+                        MpFeedback.show(activity, activity.getString(R.string.item_deleted), null);
                         if (onUpdated != null) onUpdated.run();
                     });
                 })
@@ -1767,8 +1822,8 @@ public class SidebarController {
                         });
                     }
                 })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null));
+        applyChrome(itemDialog);
     }
 
     private void deleteBinEntriesAsync(List<RecycleBin.Entry> toDel, Runnable onUiDone) {
@@ -1853,10 +1908,10 @@ public class SidebarController {
                     String newName = input.getText().toString().trim();
                     if (!newName.isEmpty() && !newName.equals(entry.displayName())) {
                         if (RecycleBin.renameEntry(activity, entry, newName)) {
-                            Extensions.showMessage(activity, R.string.renamed);
+                            MpFeedback.show(activity, activity.getString(R.string.renamed), null);
                             if (onUpdated != null) onUpdated.run();
                         } else {
-                            Extensions.showMessage(activity, R.string.failed);
+                            MpFeedback.show(activity, activity.getString(R.string.failed), null);
                         }
                     }
                 })
@@ -1954,7 +2009,7 @@ public class SidebarController {
         UiButtons.applyErrorStyle(purgeBtn, false);
         purgeBtn.setOnClickListener(v -> {
             int purged = RecycleBin.purgeExpired(activity);
-            Extensions.showMessage(activity, activity.getString(R.string.recycle_bin_purged_x, purged));
+            MpFeedback.show(activity, activity.getString(R.string.recycle_bin_purged_x, purged), null);
         });
         LinearLayout.LayoutParams purgeLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);

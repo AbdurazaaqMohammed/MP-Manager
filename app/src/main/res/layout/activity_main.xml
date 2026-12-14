@@ -185,6 +185,43 @@
                             android:src="@drawable/gavel_24px"
                             android:visibility="gone"
                             app:elevation="8dp" />
+
+                        <FrameLayout
+                            android:id="@+id/saveArchiveContainerPane1"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="bottom|end"
+                            android:layout_marginEnd="14dp"
+                            android:layout_marginBottom="14dp"
+                            android:clipChildren="false"
+                            android:clipToPadding="false"
+                            android:visibility="gone">
+
+                            <com.google.android.material.floatingactionbutton.FloatingActionButton
+                                android:id="@+id/saveArchivePane1"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_margin="4dp"
+                                android:contentDescription="@string/save_archive_changes"
+                                android:src="@drawable/save_24px"
+                                app:elevation="6dp"
+                                app:fabSize="mini" />
+
+                            <TextView
+                                android:id="@+id/saveArchiveBadgePane1"
+                                android:layout_width="wrap_content"
+                                android:layout_height="18dp"
+                                android:layout_gravity="top|end"
+                                android:background="@drawable/bg_archive_save_badge"
+                                android:elevation="8dp"
+                                android:gravity="center"
+                                android:minWidth="18dp"
+                                android:paddingStart="4dp"
+                                android:paddingEnd="4dp"
+                                android:textColor="?attr/colorOnError"
+                                android:textSize="10sp"
+                                android:textStyle="bold" />
+                        </FrameLayout>
                     </FrameLayout>
                 </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
@@ -250,6 +287,43 @@
                             android:src="@drawable/gavel_24px"
                             android:visibility="gone"
                             app:elevation="8dp" />
+
+                        <FrameLayout
+                            android:id="@+id/saveArchiveContainerPane2"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="bottom|end"
+                            android:layout_marginEnd="14dp"
+                            android:layout_marginBottom="14dp"
+                            android:clipChildren="false"
+                            android:clipToPadding="false"
+                            android:visibility="gone">
+
+                            <com.google.android.material.floatingactionbutton.FloatingActionButton
+                                android:id="@+id/saveArchivePane2"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_margin="4dp"
+                                android:contentDescription="@string/save_archive_changes"
+                                android:src="@drawable/save_24px"
+                                app:elevation="6dp"
+                                app:fabSize="mini" />
+
+                            <TextView
+                                android:id="@+id/saveArchiveBadgePane2"
+                                android:layout_width="wrap_content"
+                                android:layout_height="18dp"
+                                android:layout_gravity="top|end"
+                                android:background="@drawable/bg_archive_save_badge"
+                                android:elevation="8dp"
+                                android:gravity="center"
+                                android:minWidth="18dp"
+                                android:paddingStart="4dp"
+                                android:paddingEnd="4dp"
+                                android:textColor="?attr/colorOnError"
+                                android:textSize="10sp"
+                                android:textStyle="bold" />
+                        </FrameLayout>
                     </FrameLayout>
                 </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
             </LinearLayout>

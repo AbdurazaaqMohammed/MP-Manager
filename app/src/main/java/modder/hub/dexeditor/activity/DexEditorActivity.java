@@ -2858,19 +2858,15 @@ public class DexEditorActivity extends BaseActivity {
                     boolean hasModified = !activity.modifiedNodes.isEmpty();
 
                     if (hasRecently) {
-                        concatAdapter.addAdapter(new HeaderAdapter("Recently", view -> {
-                            PopupMenu popup = new PopupMenu(requireContext(), view);
-                            popup.getMenu().add("Clear all");
-                            popup.setOnMenuItemClickListener(item -> {
+                        concatAdapter.addAdapter(new HeaderAdapter("Recently", view ->
+                            PopupMenus.show(view, menu -> menu.add("Clear all"), item -> {
                                 if ("Clear all".contentEquals(Objects.requireNonNull(item.getTitle()))) {
                                     activity.historyNodes.clear();
                                     activity.refreshExplorerPage(1);
                                     return true;
                                 }
                                 return false;
-                            });
-                            popup.show();
-                        }));
+                            })));
                         concatAdapter.addAdapter(new TreeAdapter(getContext(), activity.historyNodes, new TreeAdapter.OnNodeClickListener() {
                             @Override
                             public void onNodeClick(TreeNode node) {

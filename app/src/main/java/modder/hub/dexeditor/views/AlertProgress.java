@@ -48,7 +48,9 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.codehasan.colorpicker.extensions.Extensions;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /* 
@@ -69,11 +71,13 @@ public class AlertProgress {
 
     public AlertProgress(Activity activity) {
         this.activity = activity;
-        process = new MaterialAlertDialogBuilder(activity);
-        View view = View.inflate(activity, R.layout.progress_dlg, null);
+        process = BaseDialog.builder(activity);
+        View view = BaseDialog.inflate(process.getContext(), R.layout.progress_dlg);
         textview_mesage = view.findViewById(R.id.message);
         progress = view.findViewById(R.id.progress);
         textview_title = view.findViewById(R.id.title);
+        AppFont.applyTo(textview_mesage);
+        AppFont.applyTo(textview_title);
 
         process.setCancelable(false);
         process.setView(view);
@@ -94,7 +98,7 @@ public class AlertProgress {
                 } else {
                     lastBackPressTime = currentTime;
                     String _s = activity.getString(R.string.press_again_msg);
-                    Extensions.showMessage(activity, _s);
+                    MpFeedback.show(activity, _s, null);
                 }
                 return true;
             }
@@ -167,7 +171,19 @@ public class AlertProgress {
     }
 
     public void show() {
-        AppExecutors.runOnUiIfAlive(activity, () -> alert.show());
+        AppExecutors.runOnUiIfAlive(activity, () -> {
+            alert.show();
+            applyChrome(alert);
+        });
+    }
+
+    private static void applyChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
 
     public void dismiss() {

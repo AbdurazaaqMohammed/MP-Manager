@@ -20,10 +20,12 @@ import android.os.Looper;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
+import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
@@ -46,6 +48,7 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
@@ -90,6 +93,7 @@ public class CommandShellActivity extends BaseActivity {
     private static final String PREF_NAME = "command_shell_prefs";
     private static final String KEY_BOOKMARKS = "bookmarks";
     private static final String KEY_HISTORY = "history";
+    private static final String KEY_WORD_WRAP = "word_wrap";
     private static final int REQUEST_CODE_PICK_FILE = 2026;
     private static final int REQUEST_CODE_TERMUX_PERMISSION = 2027;
 
@@ -145,6 +149,7 @@ public class CommandShellActivity extends BaseActivity {
     private boolean ctrlSticky;
     private boolean altSticky;
     private boolean suppressingTextWatch;
+    private boolean wordWrap = false;
     private int modInsertStart = -1;
     private char modInsertChar;
     private float terminalFontSp = TerminalKeyMapper.DEFAULT_FONT_SP;
@@ -227,6 +232,7 @@ public class CommandShellActivity extends BaseActivity {
         setContentView(R.layout.activity_command_shell);
 
         prefs = getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+        wordWrap = prefs.getBoolean(KEY_WORD_WRAP, false);
         loadBookmarksAndHistory();
 
         initViews();
@@ -338,6 +344,13 @@ public class CommandShellActivity extends BaseActivity {
         outputVerticalScroll = findViewById(R.id.output_vertical_scroll);
         outputHorizontalScroll = findViewById(R.id.output_horizontal_scroll);
         terminalOutputTv = findViewById(R.id.terminal_output_tv);
+        outputHorizontalScroll.addOnLayoutChangeListener((v, left, top, right, bottom,
+                                                        oldLeft, oldTop, oldRight, oldBottom) -> {
+            if (wordWrap && (right - left) != (oldRight - oldLeft)) {
+                outputHorizontalScroll.post(this::applyWordWrap);
+            }
+        });
+        applyWordWrap();
 
         topBtn = findViewById(R.id.top);
         bottomBtn = findViewById(R.id.bottom);
@@ -840,7 +853,18 @@ public class CommandShellActivity extends BaseActivity {
         if (suBinary == null || suBinary.trim().isEmpty()) {
             suBinary = "su";
         }
-        ProcessBuilder pb = new ProcessBuilder(suBinary, "-c", "export MP_SHELL_INTERACTIVE=1; " + cmd);
+        String payload = "export MP_SHELL_INTERACTIVE=1; " + cmd;
+        String quotedPayload = ShellQuote.quoteForSh(payload);
+        // Enter PID 1's global mount namespace when nsenter is available so root commands
+        // can access /data/user/0/* and /storage/emulated/0/Android/data/* outside Android 11+
+        // app data isolation, falling back cleanly on older/restricted environments.
+        String wrapped =
+                "if command -v nsenter >/dev/null 2>&1 && nsenter --mount=/proc/1/ns/mnt -- /system/bin/true 2>/dev/null; then "
+                        + "exec nsenter --mount=/proc/1/ns/mnt -- /system/bin/sh -c " + quotedPayload + "; "
+                        + "elif command -v nsenter >/dev/null 2>&1 && nsenter -t 1 -m -- /system/bin/true 2>/dev/null; then "
+                        + "exec nsenter -t 1 -m -- /system/bin/sh -c " + quotedPayload + "; "
+                        + "else exec /system/bin/sh -c " + quotedPayload + "; fi";
+        ProcessBuilder pb = new ProcessBuilder(suBinary, "-c", wrapped);
         return runStreamingProcess(pb.start(), "Process");
     }
 
@@ -1264,14 +1288,75 @@ public class CommandShellActivity extends BaseActivity {
                     (dhizukuGranted ? "Dhizuku"
                             : (PrivilegeManager.Root.isShizukuMode(this) ? "Shizuku (rish)" : "Standard (sh)"));
         }
-        new MaterialAlertDialogBuilder(this)
+        String statusMessage = getString(R.string.shell_mode_status, currentMode) + "\n\n" +
+                "Root Available: " + PrivilegeManager.Root.peekRootAvailable(this) + "\n" +
+                "Dhizuku Granted: " + PrivilegeManager.Dhizuku.peekGranted() + "\n" +
+                "Shizuku Available: " + PrivilegeManager.Shizuku.peekRunningCached();
+
+        int padH = dp(24);
+        int padTop = dp(16);
+        int padBottom = dp(4);
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(padH, padTop, padH, padBottom);
+
+        TextView statusTv = new TextView(this);
+        statusTv.setText(statusMessage);
+        statusTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        container.addView(statusTv);
+
+        MaterialSwitch wrapSwitch = new MaterialSwitch(this);
+        wrapSwitch.setText(R.string.word_wrap);
+        wrapSwitch.setChecked(wordWrap);
+        LinearLayout.LayoutParams switchLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        switchLp.topMargin = dp(12);
+        wrapSwitch.setLayoutParams(switchLp);
+        wrapSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            wordWrap = isChecked;
+            prefs.edit().putBoolean(KEY_WORD_WRAP, wordWrap).apply();
+            applyWordWrap();
+        });
+        container.addView(wrapSwitch);
+
+        DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.command_shell)
-                .setMessage(getString(R.string.shell_mode_status, currentMode) + "\n\n" +
-                        "Root Available: " + PrivilegeManager.Root.peekRootAvailable(this) + "\n" +
-                        "Dhizuku Granted: " + PrivilegeManager.Dhizuku.peekGranted() + "\n" +
-                        "Shizuku Available: " + PrivilegeManager.Shizuku.peekRunningCached())
-                .setPositiveButton(android.R.string.ok, null)
-                .show();
+                .setView(container)
+                .setPositiveButton(android.R.string.ok, null));
+    }
+
+    private int dp(int value) {
+        return Math.round(TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, value, getResources().getDisplayMetrics()));
+    }
+
+    private void applyWordWrap() {
+        if (terminalOutputTv == null || outputHorizontalScroll == null) return;
+        ViewGroup.LayoutParams lp = terminalOutputTv.getLayoutParams();
+        if (wordWrap) {
+            int viewportWidth = outputHorizontalScroll.getWidth()
+                    - outputHorizontalScroll.getPaddingLeft()
+                    - outputHorizontalScroll.getPaddingRight();
+            if (viewportWidth > 0) {
+                if (lp.width != viewportWidth) {
+                    lp.width = viewportWidth;
+                    terminalOutputTv.setLayoutParams(lp);
+                }
+                terminalOutputTv.setMaxWidth(viewportWidth);
+            }
+            terminalOutputTv.setHorizontallyScrolling(false);
+            outputHorizontalScroll.setHorizontalScrollBarEnabled(false);
+            outputHorizontalScroll.scrollTo(0, 0);
+        } else {
+            if (lp.width != ViewGroup.LayoutParams.WRAP_CONTENT) {
+                lp.width = ViewGroup.LayoutParams.WRAP_CONTENT;
+                terminalOutputTv.setLayoutParams(lp);
+            }
+            terminalOutputTv.setMaxWidth(Integer.MAX_VALUE);
+            terminalOutputTv.setHorizontallyScrolling(false);
+            outputHorizontalScroll.setHorizontalScrollBarEnabled(true);
+        }
+        terminalOutputTv.requestLayout();
     }
 
     private void showBookmarksDialog() {

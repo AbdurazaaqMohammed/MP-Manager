@@ -45,6 +45,10 @@ import android.content.Context;
 import android.view.WindowManager;
 import android.widget.TextView;
 
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+
 /*
 Author @developer-krushna
 */
@@ -56,14 +60,15 @@ public class Notify_MT {
 	
 	public static void Notify(Context context, String title_mt, String message_mt, String cancel_mt) {
 		try {
-			final MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(context);
+			final MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
 			builder.setTitle(title_mt);
 			builder.setMessage(message_mt);
 			builder.setPositiveButton(cancel_mt, (dia, which) -> {
                 // nothing
             });
-			
-			final AlertDialog alert = builder.show();
+
+			final AlertDialog alert = DialogUtil.showHorizontal(builder);
+			applyChrome(alert);
 			final TextView message = alert.findViewById(R.id.message);
 			if (message != null) {
 				message.setTextIsSelectable(true);
@@ -72,14 +77,25 @@ public class Notify_MT {
 			e.printStackTrace();
 		}
 	}
-	
-	
+
+
 	public static void Dlg_Style(MaterialAlertDialogBuilder dialog){
 		try{
-			dialog.show();
+			applyChrome(DialogUtil.showHorizontal(dialog));
 		} catch (WindowManager.BadTokenException ignored){
-			
+
 		}
-		
+
+	}
+
+	// Inflated dialog title/message/buttons bypass the activity inflater's
+	// app-font factory, so apply it explicitly. No-op without a custom font.
+	private static void applyChrome(AlertDialog dialog) {
+		if (dialog == null) return;
+		AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+		AppFont.applyTo(dialog.findViewById(android.R.id.message));
+		AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+		AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+		AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
 	}
 }

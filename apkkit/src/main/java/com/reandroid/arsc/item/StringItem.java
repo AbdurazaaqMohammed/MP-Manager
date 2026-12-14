@@ -279,13 +279,11 @@ public class StringItem extends StringBlock implements JSONConvert<JSONObject>, 
         } else {
             offLen = decodeUtf16StringByteLength(encodedBytes);
         }
-        CharsetDecoder charsetDecoder;
-        if (isUtf8) {
-            charsetDecoder = UTF8_DECODER;
-        } else {
-            charsetDecoder = UTF16LE_DECODER;
-        }
+        CharsetDecoder charsetDecoder = isUtf8
+                ? UTF8_DECODER_LOCAL.get()
+                : UTF16LE_DECODER_LOCAL.get();
         try {
+            charsetDecoder.reset();
             ByteBuffer buffer = ByteBuffer.wrap(encodedBytes, offLen[0], offLen[1]);
             return charsetDecoder.decode(buffer).toString();
         } catch (CharacterCodingException ex) {
@@ -297,8 +295,10 @@ public class StringItem extends StringBlock implements JSONConvert<JSONObject>, 
     }
     private String tryThreeByteDecoder(byte[] bytes, int offset, int length) {
         try {
+            CharsetDecoder decoder = DECODER_3B_LOCAL.get();
+            decoder.reset();
             ByteBuffer byteBuffer = ByteBuffer.wrap(bytes, offset, length);
-            CharBuffer charBuffer = DECODER_3B.decode(byteBuffer);
+            CharBuffer charBuffer = decoder.decode(byteBuffer);
             return charBuffer.toString();
         } catch (CharacterCodingException e) {
             return new String(bytes, offset, length, StandardCharsets.UTF_8);
@@ -594,8 +594,12 @@ public class StringItem extends StringBlock implements JSONConvert<JSONObject>, 
         return result;
     }
 
-    private static final CharsetDecoder UTF16LE_DECODER = StandardCharsets.UTF_16LE.newDecoder();
-    private static final CharsetDecoder DECODER_3B = ThreeByteCharsetDecoder.INSTANCE;
+    private static final ThreadLocal<CharsetDecoder> UTF8_DECODER_LOCAL =
+            ThreadLocal.withInitial(StandardCharsets.UTF_8::newDecoder);
+    private static final ThreadLocal<CharsetDecoder> UTF16LE_DECODER_LOCAL =
+            ThreadLocal.withInitial(StandardCharsets.UTF_16LE::newDecoder);
+    private static final ThreadLocal<CharsetDecoder> DECODER_3B_LOCAL =
+            ThreadLocal.withInitial(ThreeByteCharsetDecoder::new);
 
     public static final String NAME_string = ObjectsUtil.of("string");
     public static final String NAME_style = ObjectsUtil.of("style");

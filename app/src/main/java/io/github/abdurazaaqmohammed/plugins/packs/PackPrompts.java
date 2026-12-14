@@ -18,13 +18,18 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.appcompat.app.AlertDialog;
+
 import com.google.android.material.button.MaterialButton;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.File;
 import java.util.List;
 import java.util.Set;
 
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import java.util.HashSet;
 import java.lang.ref.WeakReference;
@@ -73,12 +78,14 @@ public final class PackPrompts {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         TextView title = new TextView(activity);
+        AppFont.applyTo(title);
         title.setTextSize(18);
         PackDescriptor.ToolMeta meta = pack.tool(toolId);
         title.setText(meta != null ? meta.title : pack.title);
         root.addView(title);
 
         TextView desc = new TextView(activity);
+        AppFont.applyTo(desc);
         desc.setText("Part of the downloadable \"" + pack.title + "\" pack (v" + pack.versionName + ")."
                 + (pack.hasChecksum() ? " Checksum verified on install."
                 : PackSignatures.isDebuggable(activity)
@@ -101,17 +108,28 @@ public final class PackPrompts {
             action.setEnabled(false);
             Runnable doDownload = () -> startDownload(activity, pack, onInstalled, action);
             if (!pack.hasChecksum()) {
-                new MaterialAlertDialogBuilder(activity)
+                AlertDialog confirmDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
                         .setTitle(pack.title)
                         .setMessage("No checksum is published for this pack build. Release builds refuse to install it, so only proceed on a debug build. Continue?")
                         .setNegativeButton(R.string.cancel, (d, w) -> action.setEnabled(true))
-                        .setPositiveButton("Download", (d, w) -> doDownload.run())
-                        .show();
+                        .setPositiveButton("Download", (d, w) -> doDownload.run()));
+                applyChrome(confirmDialog);
             } else {
                 doDownload.run();
             }
         });
         return root;
+    }
+
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
 
     /** Download + install without a prompt view (e.g. from the ToolsHub store). */
@@ -125,19 +143,18 @@ public final class PackPrompts {
 
     private static void startDownload(Activity activity, PackDescriptor pack, Runnable onInstalled, View action) {
         if (!pack.supportsDevice()) {
-            Toast.makeText(activity, activity.getString(
-                    io.github.abdurazaaqmohammed.MPManager.R.string.tools_hub_min_sdk, pack.minSdk()), Toast.LENGTH_LONG).show();
+            MpFeedback.show(activity, activity.getString(
+                    io.github.abdurazaaqmohammed.MPManager.R.string.tools_hub_min_sdk, pack.minSdk()), null);
             return;
         }
         if (!pack.hasChecksum()) {
-            Toast.makeText(activity, "Pack has no published checksum; refresh the catalog or install a local test APK.",
-                    Toast.LENGTH_LONG).show();
+            MpFeedback.show(activity, "Pack has no published checksum; refresh the catalog or install a local test APK.", null);
             if (action != null) action.setEnabled(true);
             return;
         }
         synchronized (PackPrompts.class) {
             if (!DOWNLOADING.add(pack.id)) {
-                Toast.makeText(activity, "This pack is already downloading", Toast.LENGTH_SHORT).show();
+                MpFeedback.show(activity, "This pack is already downloading", null);
                 return;
             }
         }
@@ -147,11 +164,11 @@ public final class PackPrompts {
         long downloadId = PackManager.enqueueDownload(activity, pack);
         if (downloadId < 0) {
             synchronized (PackPrompts.class) { DOWNLOADING.remove(pack.id); }
-            Toast.makeText(activity, "Download URL is missing", Toast.LENGTH_SHORT).show();
+            MpFeedback.show(activity, "Download URL is missing", null);
             if (action != null) action.setEnabled(true);
             return;
         }
-        Toast.makeText(activity, "Downloading " + pack.title + "\u2026", Toast.LENGTH_SHORT).show();
+        MpFeedback.show(activity, "Downloading " + pack.title + "\u2026", null);
         BroadcastReceiver receiver = new BroadcastReceiver() {
             @Override
             public void onReceive(Context context, Intent intent) {

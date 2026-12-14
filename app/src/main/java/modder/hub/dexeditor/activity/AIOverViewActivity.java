@@ -44,7 +44,6 @@ import android.os.Bundle;
 import android.text.InputType;
 import android.text.TextUtils;
 import android.widget.EditText;
-import android.widget.FrameLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
@@ -68,9 +67,12 @@ import java.util.concurrent.TimeUnit;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
-import io.github.abdurazaaqmohammed.ui.UiFields;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.editor.EditorSettingsActivity;
-import io.github.codehasan.colorpicker.extensions.Extensions;
 import io.noties.markwon.Markwon;
 import modder.hub.dexeditor.fragment.SettingsFragment;
 import modder.hub.dexeditor.views.AlertCircularProgress;
@@ -156,7 +158,7 @@ public class AIOverViewActivity extends BaseActivity {
     }
 
     private void showAiDisclaimerDialog() {
-        new MaterialAlertDialogBuilder(this)
+        AlertDialog disclaimerDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.ai_usage_disclaimer)
                 .setMessage(R.string.ai_warning)
                 .setCancelable(false)
@@ -164,28 +166,28 @@ public class AIOverViewActivity extends BaseActivity {
                 .setPositiveButton(R.string.agree, (dialog, which) -> {
                     getSharedPreferences("editor_prefs", MODE_PRIVATE).edit().putBoolean("ai_disclaimer_accepted", true).apply();
                     runAiRequest();
-                })
-                .show();
+                }));
+        applyChrome(disclaimerDialog);
     }
 
     private void showPromptEditorDialog() {
-        final EditText input = new EditText(this);
-        input.setHint("Enter your custom prompt");
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        android.content.Context dialogContext = builder.getContext();
+        TextInputLayout boxed = MpFields.outlinedText(dialogContext, null,
+                "Enter your custom prompt", true);
+        final EditText input = boxed.getEditText();
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        AppFont.applyTo(input);
 
-        FrameLayout container = new FrameLayout(this);
+        android.widget.LinearLayout container = new android.widget.LinearLayout(dialogContext);
+        container.setOrientation(android.widget.LinearLayout.VERTICAL);
         int padding = (int) (20 * getResources().getDisplayMetrics().density);
-        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT);
-        params.leftMargin = padding;
-        params.topMargin = padding;
-        params.rightMargin = padding;
-        params.bottomMargin = padding;
-        TextInputLayout boxed =
-                UiFields.wrap(this, input, null, 0);
-        boxed.setLayoutParams(params);
-        container.addView(boxed);
+        container.setPadding(padding, padding, padding, padding);
+        container.addView(boxed, new android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT));
 
-        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+        AlertDialog dialog = DialogUtil.showHorizontal(builder
                 .setTitle("Edit Prompt")
                 .setView(container)
                 .setPositiveButton(android.R.string.ok, (dialogInterface, i) -> {
@@ -197,10 +199,19 @@ public class AIOverViewActivity extends BaseActivity {
                     }
                     startAnalysis(customPrompt);
                 })
-                .setNegativeButton(android.R.string.cancel, (dialogInterface, i) -> finish())
-                .create();
+                .setNegativeButton(android.R.string.cancel, (dialogInterface, i) -> finish()));
+        applyChrome(dialog);
+    }
 
-        dialog.show();
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
 
     @SuppressLint("SetTextI18n")
@@ -293,7 +304,7 @@ public class AIOverViewActivity extends BaseActivity {
             super.onBackPressed();
         } else {
             lastBackPressTime = currentTime;
-            Extensions.showMessage(this, "Press back again to exit");
+            MpFeedback.show(this, "Press back again to exit", null);
         }
     }
 

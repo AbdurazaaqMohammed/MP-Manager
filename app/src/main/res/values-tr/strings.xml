@@ -524,7 +524,6 @@
     <string name="decompile_options">Kaynak Koda Dönüştürme Seçenekleri</string>
     <string name="decompile">Kaynak Koda Dönüştür</string>
     <string name="decompiled_to">Kaynak koda dönüştürüldü: %1$s</string>
-    <string name="arsc_differences">ARSC Farkları</string>
     <string name="navigation">Gezinme</string>
     <string name="show_strings">Dizeleri Göster</string>
     <string name="show_methods">Yöntemleri Göster</string>

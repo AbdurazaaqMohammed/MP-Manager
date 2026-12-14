@@ -64,6 +64,8 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
 import io.github.abdurazaaqmohammed.ui.main.FtpFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.ui.main.HistoryAdapter;
 import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
@@ -76,6 +78,8 @@ import io.github.abdurazaaqmohammed.ui.viewer.MiniPlayerDialog;
 import io.github.abdurazaaqmohammed.ui.viewer.MusicService;
 import io.github.abdurazaaqmohammed.ui.viewer.PlayerManager;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
+import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingSession;
+import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingStore;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveUtil;
 import io.github.abdurazaaqmohammed.util.archive.ZipCompat;
 import io.github.abdurazaaqmohammed.util.io.CopyUtil;
@@ -103,9 +107,11 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.ServiceConnection;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Rect;
+import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.media.projection.MediaProjectionManager;
 import android.net.Uri;
@@ -122,6 +128,7 @@ import android.sun.security.provider.JavaKeyStoreProvider;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.GestureDetector;
+import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.Menu;
@@ -160,7 +167,9 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.checkbox.MaterialCheckBox;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.radiobutton.MaterialRadioButton;
 import com.google.android.material.snackbar.Snackbar;
@@ -309,6 +318,21 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     /** Per-pane compile FABs, resolved once in setupNavigationButtons(). */
     private View buildPane1Button;
     private View buildPane2Button;
+    /** Per-pane compact deferred archive Save FABs + count badges. */
+    private View saveArchiveContainerPane1;
+    private View saveArchiveContainerPane2;
+    private View saveArchivePane1Button;
+    private View saveArchivePane2Button;
+    private TextView saveArchiveBadgePane1;
+    private TextView saveArchiveBadgePane2;
+    private boolean bypassArchiveExitGuard = false;
+    private boolean initialPane1Loaded = false;
+    private boolean initialPane2Loaded = false;
+
+    private void markInitialPaneLoaded(boolean pane1) {
+        if (pane1) initialPane1Loaded = true;
+        else initialPane2Loaded = true;
+    }
     /** Folder counts can finish after a newer pane or archive has been selected. */
     private final java.util.concurrent.atomic.AtomicLong folderHeaderGeneration =
             new java.util.concurrent.atomic.AtomicLong();
@@ -532,11 +556,13 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         } catch (Exception ignored) {}
         
         editor.apply();
+        persistDirtyPaneState();
     }
 
     @Override
     protected void onStop() {
         super.onStop();
+        persistDirtyPaneState();
         if (sidebar != null) sidebar.setDrawerVisible(false);
         if (rightMenu != null) rightMenu.setDrawerVisible(false);
         if (bookmarksUI != null) bookmarksUI.setDrawerVisible(false);
@@ -637,7 +663,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == 0) {
-            if (doesNotHaveStoragePerm(this)) Extensions.showMessage(this, R.string.storage_perm_needed);
+            if (doesNotHaveStoragePerm(this)) MpFeedback.show(this, getString(R.string.storage_perm_needed), findViewById(R.id.bottomBar));
             else recreate();
         }
     }
@@ -653,7 +679,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             return;
         }
         if (resultCode == 0) if (doesNotHaveStoragePerm(this)) {
-            Extensions.showMessage(this, R.string.storage_perm_needed);
+            MpFeedback.show(this, getString(R.string.storage_perm_needed), findViewById(R.id.bottomBar));
         } else {
             // Editor was closed without returning a modified file (back press /
             // discard in ARSC, text or dex editors). Refresh the listing in place;
@@ -1149,7 +1175,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(serviceIntent);
             else startService(serviceIntent);
         } else {
-            Extensions.showMessage(this, rss.getString(R.string.screen_capture_permission_needed_for_color_picker));
+            MpFeedback.show(this, rss.getString(R.string.screen_capture_permission_needed_for_color_picker), findViewById(R.id.bottomBar));
         }});
 
     private void setupSystemBars() {
@@ -1411,7 +1437,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             currentFolderView.setOnClickListener(v -> {
                 File shown = lastPaneSelected == 1 ? pane1Folder : pane2Folder;
                 if (shown instanceof RemoteFile || shown instanceof FTPFileWrapper) {
-                    Extensions.showMessage(this, R.string.network_browse_hint);
+                    MpFeedback.show(this, getString(R.string.network_browse_hint), findViewById(R.id.bottomBar));
                     return;
                 }
                 View textInputLayout = LayoutInflater.from(this).inflate(R.layout.material_edittext, null);
@@ -1465,13 +1491,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                             }
                             if (canOpen) {
                                 boolean isPane1 = lastPaneSelected == 1;
-                                if (isPane1)
-                                    pane1Folder = inputPath;
-                                else
-                                    pane2Folder = inputPath;
                                 loadFolderInPane(inputPath, isPane1);
                             } else {
-                                Extensions.showMessage(MainActivity.this, getString(R.string.navigate_create_failed, inputPath));
+                                MpFeedback.show(MainActivity.this, getString(R.string.navigate_create_failed, inputPath), findViewById(R.id.bottomBar));
                             }
                         }).create();
                 dialogRef[0] = ad;
@@ -1487,7 +1509,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                         }
                         ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
                         CharSequence text = cm == null ? null : cm.getText();
-                        if (TextUtils.isEmpty(text)) Extensions.showMessage(this, rss.getString(R.string.nothing_found_to_paste));
+                        if (TextUtils.isEmpty(text)) MpFeedback.show(this, rss.getString(R.string.nothing_found_to_paste), findViewById(R.id.bottomBar));
                         else input.getText().insert(selectionStart, text);
                     });
                 }
@@ -1496,7 +1518,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             bindBottomLongPress(addButton, BottomBarShortcuts.ButtonId.ADD);
             if (addButton != null) addButton.setOnClickListener(v -> {
                 if (getCurrentPane().getAdapter() instanceof FtpFilesArrayAdapter) {
-                    Extensions.showMessage(this, R.string.network_ftp_create_unsupported);
+                    MpFeedback.show(this, getString(R.string.network_ftp_create_unsupported), findViewById(R.id.bottomBar));
                     return;
                 }
                 if (multiSelect.isActive()) {
@@ -1570,7 +1592,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                         ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
                         CharSequence text = cm == null ? null : cm.getText();
                         if (TextUtils.isEmpty(text)) {
-                            Extensions.showMessage(MainActivity.this, rss.getString(R.string.nothing_found_to_paste)); return;
+                            MpFeedback.show(MainActivity.this, rss.getString(R.string.nothing_found_to_paste), findViewById(R.id.bottomBar)); return;
                         }
                         int selectionStart = input.getSelectionStart();
                         int selectionEnd = input.getSelectionEnd();
@@ -1588,46 +1610,35 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             bindBottomLongPress(syncPaneButton, BottomBarShortcuts.ButtonId.SYNC);
             if (syncPaneButton != null) syncPaneButton.setOnClickListener(v -> {
                 RecyclerView.Adapter a = getCurrentPane().getAdapter();
+                final boolean destPane1 = lastPaneSelected != 1;
                 if (a instanceof RemoteFilesArrayAdapter remote) {
-                    loadFolderInPane(remote.folder, lastPaneSelected != 1, true);
+                    loadFolderInPane(remote.folder, destPane1, true);
                     return;
                 }
-                if(a instanceof MainFilesArrayAdapter mainFilesArrayAdapter) {
-                    if (lastPaneSelected == 1) {
-                        int[] saved = capturePaneScroll(true);
-                        boolean wasZip = mainFilesArrayAdapter.isInZip;
-                        File srcZip = pane1Folder;
-                        File target = wasZip && srcZip != null ? srcZip.getParentFile() : srcZip;
-                        String archiveName = wasZip && srcZip != null ? srcZip.getName() : null;
-                        if (wasZip && srcZip != null && isStagedArchive(srcZip)) {
-                            File outer = outermostArchive(srcZip);
-                            if (outer != null && outer.getParentFile() != null) {
-                                target = outer.getParentFile();
-                                archiveName = outer.getName();
-                            }
+                if (a instanceof MainFilesArrayAdapter mainFilesArrayAdapter) {
+                    boolean srcPane1 = lastPaneSelected == 1;
+                    int[] saved = capturePaneScroll(srcPane1);
+                    boolean wasZip = mainFilesArrayAdapter.isInZip;
+                    File srcZip = srcPane1 ? pane1Folder : pane2Folder;
+                    File target = wasZip && srcZip != null ? srcZip.getParentFile() : srcZip;
+                    String archiveName = wasZip && srcZip != null ? srcZip.getName() : null;
+                    if (wasZip && srcZip != null && isStagedArchive(srcZip)) {
+                        File outer = outermostArchive(srcZip);
+                        if (outer != null && outer.getParentFile() != null) {
+                            target = outer.getParentFile();
+                            archiveName = outer.getName();
                         }
-                        if (target == null) target = srcZip;
-                        loadFolderInPane(pane2Folder = target, false);
-                        restorePaneScroll(false, saved);
-                        if (archiveName != null) flashPaneItem(false, archiveName);
-                    } else {
-                        int[] saved = capturePaneScroll(false);
-                        boolean wasZip = mainFilesArrayAdapter.isInZip;
-                        File srcZip = pane2Folder;
-                        File target = wasZip && srcZip != null ? srcZip.getParentFile() : srcZip;
-                        String archiveName = wasZip && srcZip != null ? srcZip.getName() : null;
-                        if (wasZip && srcZip != null && isStagedArchive(srcZip)) {
-                            File outer = outermostArchive(srcZip);
-                            if (outer != null && outer.getParentFile() != null) {
-                                target = outer.getParentFile();
-                                archiveName = outer.getName();
-                            }
-                        }
-                        if (target == null) target = srcZip;
-                        loadFolderInPane(pane1Folder = target, true);
-                        restorePaneScroll(true, saved);
-                        if (archiveName != null) flashPaneItem(true, archiveName);
                     }
+                    if (target == null) target = srcZip;
+                    final File finalTarget = target;
+                    final String finalArchiveName = archiveName;
+                    final File destZip = finalTarget != null && ArchiveUtil.isSupportedArchive(finalTarget.getName()) && !finalTarget.isDirectory()
+                            ? finalTarget : null;
+                    guardPaneArchiveExit(destPane1, destZip, () -> {
+                        loadFolderInPaneUnchecked(finalTarget, destPane1, true);
+                        restorePaneScroll(destPane1, saved);
+                        if (finalArchiveName != null) flashPaneItem(destPane1, finalArchiveName);
+                    });
                 }
             });
 
@@ -1668,13 +1679,30 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 } catch (Exception ignored) {
                 }
                 refreshPluginToolbarButton();
+                boolean deferredEnabled = UiPrefs.deferredArchiveSave(this);
+                if (deferredEnabled) {
+                    ArchiveStagingStore.init(getCacheDir());
+                    List<ArchiveStagingSession> restoredSessions = ArchiveStagingStore.restoreFromDisk(getCacheDir());
+                    for (ArchiveStagingSession s : restoredSessions) {
+                        if (s.outerArchivePath() != null && s.outerEntryPath() != null) {
+                            noteArchiveParent(s.archiveFile(), new File(s.outerArchivePath()), s.outerEntryPath());
+                        }
+                    }
+                }
                 boolean restored = false;
                 if (TextUtils.isEmpty(locate) && startupState != null
                         && (startupState.containsKey("pane1_path") || startupState.containsKey("pane2_path"))) {
                     restored = restorePanesFromSavedState(startupState);
+                    if (restored && deferredEnabled) updateArchiveSaveButtons();
                 }
                 if (!restored) {
                     boolean locateMode = !TextUtils.isEmpty(locate);
+                    ArchiveStagingStore.OpenPanesState dirtyPanes = deferredEnabled
+                            ? ArchiveStagingStore.readOpenPanes(getCacheDir()) : null;
+                    boolean restoreDirtyP1 = !locateMode && dirtyPanes != null && dirtyPanes.pane1Archive() != null
+                            && ArchiveStagingStore.hasPendingChanges(dirtyPanes.pane1Archive());
+                    boolean restoreDirtyP2 = dirtyPanes != null && dirtyPanes.pane2Archive() != null
+                            && ArchiveStagingStore.hasPendingChanges(dirtyPanes.pane2Archive());
                     // Real listing off the main thread. Startup-folder
                     // resolution can hit the elevated backend (shell), so it
                     // runs on the worker too, then binds back on the main thread.
@@ -1682,11 +1710,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                         File target1 = null;
                         File target2 = null;
                         try {
-                            if (!locateMode) target1 = resolveStartupFolder(true, startHome1);
+                            if (!locateMode && !restoreDirtyP1) target1 = resolveStartupFolder(true, startHome1);
                         } catch (Exception ignored) {
                         }
                         try {
-                            target2 = resolveStartupFolder(false, startHome2);
+                            if (!restoreDirtyP2) target2 = resolveStartupFolder(false, startHome2);
                         } catch (Exception ignored) {
                         }
                         if (target1 == null) target1 = startHome1;
@@ -1696,12 +1724,41 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                         handler.post(() -> {
                             if (isFinishing() || isDestroyed()) return;
                             try {
-                                if (!locateMode) loadFolderInPaneAsync(f1, true, true);
+                                if (restoreDirtyP1) {
+                                    loadZipFolderInPaneUnchecked(
+                                            dirtyPanes.pane1Archive(),
+                                            dirtyPanes.pane1ZipPath() == null ? "" : dirtyPanes.pane1ZipPath(),
+                                            true,
+                                            true,
+                                            this::updateArchiveSaveButtons);
+                                } else if (!locateMode) {
+                                    loadFolderInPaneAsyncUnchecked(f1, true, true, null);
+                                }
                                 // Locate mode: onResume loads the located folder
                                 // into pane 1. This block runs after onResume,
                                 // so loading home here would clobber the
                                 // located folder — leave pane 1 alone.
-                                loadFolderInPaneAsync(f2, false, true);
+                                if (restoreDirtyP2) {
+                                    loadZipFolderInPaneUnchecked(
+                                            dirtyPanes.pane2Archive(),
+                                            dirtyPanes.pane2ZipPath() == null ? "" : dirtyPanes.pane2ZipPath(),
+                                            false,
+                                            true,
+                                            this::updateArchiveSaveButtons);
+                                } else {
+                                    loadFolderInPaneAsyncUnchecked(f2, false, true, null);
+                                }
+                                if (restoreDirtyP1 || restoreDirtyP2) {
+                                    setCurrentPane(dirtyPanes.activePane());
+                                    File noticeZip = restoreDirtyP1 && (dirtyPanes.activePane() == 1 || !restoreDirtyP2)
+                                            ? dirtyPanes.pane1Archive()
+                                            : dirtyPanes.pane2Archive();
+                                    int pending = ArchiveStagingStore.pendingCount(noticeZip);
+                                    if (noticeZip != null && pending > 0) {
+                                        Extensions.showMessage(this, getString(
+                                                R.string.archive_restored_session, pending, noticeZip.getName()));
+                                    }
+                                }
                             } catch (Exception ignored) {
                             }
                         });
@@ -1748,8 +1805,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     try {
                         int purged = RecycleBin.purgeExpired(MainActivity.this);
                         if (purged > 0) AppExecutors.runOnUiIfAlive(MainActivity.this, () ->
-                                Extensions.showMessage(MainActivity.this,
-                                        rss.getString(R.string.recycle_bin_purged_x, purged)));
+                                MpFeedback.show(MainActivity.this,
+                                        rss.getString(R.string.recycle_bin_purged_x, purged),
+                                        findViewById(R.id.bottomBar)));
                     } catch (Exception ignored) {
                     }
                 });
@@ -1807,8 +1865,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     loadFolderInPane(f1, true, false);
                     ok = true;
                 } else loadFolderInPane(resolveStartupFolder(true, homeDir1), true, false);
+            } else {
+                initialPane1Loaded = true;
             }
         } catch (Exception ignored) {
+            initialPane1Loaded = true;
         }
         try {
             String p2 = saved.getString("pane2_path", null);
@@ -1824,12 +1885,19 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     loadFolderInPane(f2, false, false);
                     ok = true;
                 } else loadFolderInPane(resolveStartupFolder(false, homeDir2), false, false);
+            } else {
+                initialPane2Loaded = true;
             }
         } catch (Exception ignored) {
+            initialPane2Loaded = true;
         }
         try {
             setCurrentPane(lastPaneSelected);
         } catch (Exception ignored) {
+        }
+        if (!ok) {
+            initialPane1Loaded = false;
+            initialPane2Loaded = false;
         }
         return ok;
     }
@@ -1849,6 +1917,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         buildPane2Button = findViewById(R.id.buildPane2);
         if (buildPane1Button != null) buildPane1Button.setOnClickListener(v -> onBuildButtonClicked(true));
         if (buildPane2Button != null) buildPane2Button.setOnClickListener(v -> onBuildButtonClicked(false));
+        ensureArchiveSaveButtonViews();
         updateNavigationButtons();
     }
 
@@ -2141,12 +2210,20 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     }
 
     private void handleBackToExit() {
+        if (ArchiveStagingStore.hasAnyDirtySession()) {
+            guardAppExit(() -> {
+                isBackPressedToExit = false;
+                handler.removeCallbacks(resetExitPrompt);
+                finishAffinity();
+            });
+            return;
+        }
         if (isBackPressedToExit) {
             handler.removeCallbacks(resetExitPrompt);
             finishAffinity();
         } else {
             isBackPressedToExit = true;
-            Extensions.showMessage(this, rss.getString(R.string.press_back_again_to_exit));
+            MpFeedback.show(this, rss.getString(R.string.press_back_again_to_exit), findViewById(R.id.bottomBar));
             handler.postDelayed(resetExitPrompt, 2000);
         }
     }
@@ -2229,10 +2306,25 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         return lastPaneSelected;
     }
 
+    @Override
+    public void guardPaneExit(boolean pane1, File destArchiveOrNull, Runnable proceed) {
+        guardPaneArchiveExit(pane1, destArchiveOrNull, proceed);
+    }
+
     public void loadFolderInPane(File folder, boolean pane1, boolean addToHistory) {
+        File destZip = (folder != null
+                && !(folder instanceof RemoteFile)
+                && !(folder instanceof FTPFileWrapper)
+                && !SafFs.isSaf(folder)
+                && ArchiveUtil.isSupportedArchive(folder.getName())
+                && !folder.isDirectory()) ? folder : null;
+        guardPaneArchiveExit(pane1, destZip, () -> loadFolderInPaneUnchecked(folder, pane1, addToHistory));
+    }
+
+    private void loadFolderInPaneUnchecked(File folder, boolean pane1, boolean addToHistory) {
         invalidatePaneLoad(pane1);
         if (folder instanceof RemoteFile remote) {
-            loadRemoteFolder(remote, pane1, addToHistory);
+            loadRemoteFolderUnchecked(remote, pane1, addToHistory);
             return;
         }
         if (folder instanceof FTPFileWrapper) {
@@ -2242,18 +2334,18 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         // A provider-backed location (a granted SAF tree): same pane, same
         // breadcrumb, different listing source.
         if (SafFs.isSaf(folder)) {
-            loadSafFolderInPane(SafFs.wrap(folder), pane1, addToHistory);
+            loadSafFolderInPaneUnchecked(SafFs.wrap(folder), pane1, addToHistory);
             return;
         }
         if (ArchiveUtil.isSupportedArchive(folder.getName()) && !folder.isDirectory()) {
-            loadZipFolderInPane(folder, "", pane1, addToHistory);
+            loadZipFolderInPaneUnchecked(folder, "", pane1, addToHistory, null);
             return;
         }
         String folderPath = folder.getAbsolutePath();
         if ("/".equals(folderPath) || PathGuards.isRootOnlyPath(folderPath)
                 || !folder.canRead() || PrivilegeManager.Shizuku.isAndroidDataPath(folder)
                 || !isDirectLocalPath(folder, folderPath)) {
-            loadFolderInPaneAsync(folder, pane1, addToHistory);
+            loadFolderInPaneAsyncUnchecked(folder, pane1, addToHistory, null);
             return;
         }
         saveCurrentPaneScroll(pane1);
@@ -2308,7 +2400,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         try {
             uri = Uri.parse(treeUri);
         } catch (Exception e) {
-            Extensions.showMessage(this, rss.getString(R.string.docs_error));
+            MpFeedback.show(this, rss.getString(R.string.docs_error), findViewById(R.id.bottomBar));
             return;
         }
         listingExecutor.execute(() -> {
@@ -2317,7 +2409,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 try {
                     if (isFinishing() || isDestroyed()) return;
                     if (root == null) {
-                        Extensions.showMessage(this, rss.getString(R.string.docs_error));
+                        MpFeedback.show(this, rss.getString(R.string.docs_error), findViewById(R.id.bottomBar));
                         return;
                     }
                     loadFolderInPane(root, true, true);
@@ -2334,6 +2426,10 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
      * cannot overwrite a newer screen.
      */
     public void loadSafFolderInPane(File folder, boolean pane1, boolean addToHistory) {
+        guardPaneArchiveExit(pane1, null, () -> loadSafFolderInPaneUnchecked(folder, pane1, addToHistory));
+    }
+
+    private void loadSafFolderInPaneUnchecked(File folder, boolean pane1, boolean addToHistory) {
         SafFs.init(this);
         if (!(folder instanceof SafFile)) return;
         final SafFile dir = (SafFile) folder;
@@ -2387,11 +2483,16 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         updatePaneEmptyState(pane1, files.length == 0);
         UiPrefs.playFolderTransition(pane);
         if ((pane1 ? lastPaneSelected == 1 : lastPaneSelected == 2)) setMultiSelectModeUI(false);
+        markInitialPaneLoaded(pane1);
         updateNavigationButtons();
     }
 
     /** Network listing is generation-guarded just like SAF: a late response cannot replace a newer pane. */
     private void loadRemoteFolder(RemoteFile folder, boolean pane1, boolean addToHistory) {
+        guardPaneArchiveExit(pane1, null, () -> loadRemoteFolderUnchecked(folder, pane1, addToHistory));
+    }
+
+    private void loadRemoteFolderUnchecked(RemoteFile folder, boolean pane1, boolean addToHistory) {
         final long gen = pane1 ? paneLoadGen1 : paneLoadGen2;
         saveCurrentPaneScroll(pane1);
         final int[] saved = getSavedScrollForLocation(pane1, "file:" + folder.getAbsolutePath());
@@ -2426,6 +2527,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                         setMultiSelectModeUI(false);
                         setCurrentPane(lastPaneSelected);
                     }
+                    markInitialPaneLoaded(pane1);
                     updateNavigationButtons();
                     if (saved != null) restorePaneScroll(pane1, saved);
                 });
@@ -2461,6 +2563,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         updatePaneEmptyState(pane1, files.length == 0);
         UiPrefs.playFolderTransition(pane);
         if (pane1 == (lastPaneSelected == 1)) { setMultiSelectModeUI(false); setCurrentFolder(folder, files); }
+        markInitialPaneLoaded(pane1);
         updateNavigationButtons();
     }
 
@@ -2580,9 +2683,10 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 AppExecutors.runOnUiIfAlive(MainActivity.this, () -> {
                     try {
                         if (isNetworkPaneLoadCurrent(pane1, generation)) {
-                            Extensions.showMessage(this, shizukuOnlyRootPath
+                            MpFeedback.show(this, shizukuOnlyRootPath
                                     ? getString(R.string.shizuku_root_data_unavailable)
-                                    : getString(R.string.open_folder_failed, folder.getName()));
+                                    : getString(R.string.open_folder_failed, folder.getName()),
+                                    findViewById(R.id.bottomBar));
                         }
                     } catch (Exception ignored) {
                     }
@@ -2653,6 +2757,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         
         UiPrefs.playFolderTransition(pane);
         if ((pane1 ? lastPaneSelected == 1 : lastPaneSelected == 2)) setMultiSelectModeUI(false);
+        markInitialPaneLoaded(pane1);
         updateNavigationButtons();
     }
 
@@ -2693,6 +2798,511 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     private void updateBuildButtons() {
         updateBuildButton(true);
         updateBuildButton(false);
+        updateArchiveSaveButtons();
+    }
+
+    private void ensureArchiveSaveButtonViews() {
+        if (saveArchiveContainerPane1 == null) {
+            saveArchiveContainerPane1 = findViewById(R.id.saveArchiveContainerPane1);
+            saveArchivePane1Button = findViewById(R.id.saveArchivePane1);
+            saveArchiveBadgePane1 = findViewById(R.id.saveArchiveBadgePane1);
+            if (saveArchivePane1Button != null) {
+                saveArchivePane1Button.setOnClickListener(v -> onSaveArchiveButtonClicked(true));
+                saveArchivePane1Button.setOnLongClickListener(v -> {
+                    onSaveArchiveButtonLongClicked(true);
+                    return true;
+                });
+            }
+        }
+        if (saveArchiveContainerPane2 == null) {
+            saveArchiveContainerPane2 = findViewById(R.id.saveArchiveContainerPane2);
+            saveArchivePane2Button = findViewById(R.id.saveArchivePane2);
+            saveArchiveBadgePane2 = findViewById(R.id.saveArchiveBadgePane2);
+            if (saveArchivePane2Button != null) {
+                saveArchivePane2Button.setOnClickListener(v -> onSaveArchiveButtonClicked(false));
+                saveArchivePane2Button.setOnLongClickListener(v -> {
+                    onSaveArchiveButtonLongClicked(false);
+                    return true;
+                });
+            }
+        }
+    }
+
+    public void updateArchiveSaveButtons() {
+        ensureArchiveSaveButtonViews();
+        updateArchiveSaveButton(true);
+        updateArchiveSaveButton(false);
+        persistDirtyPaneState();
+    }
+
+    private void updateArchiveSaveButton(boolean pane1) {
+        View container = pane1 ? saveArchiveContainerPane1 : saveArchiveContainerPane2;
+        TextView badge = pane1 ? saveArchiveBadgePane1 : saveArchiveBadgePane2;
+        if (container == null) return;
+        if (!UiPrefs.deferredArchiveSave(this) && !ArchiveStagingStore.hasAnyDirtySession()) {
+            container.setVisibility(View.GONE);
+            return;
+        }
+        MainFilesArrayAdapter adapter = paneFilesAdapter(pane1);
+        File zipFile = pane1 ? pane1Folder : pane2Folder;
+        boolean inZip = adapter != null && adapter.isInZip;
+        int count = (inZip && !samePanePaste.isActiveForPane(pane1))
+                ? ArchiveStagingStore.pendingCount(zipFile) : 0;
+        if (count <= 0) {
+            container.setVisibility(View.GONE);
+            return;
+        }
+        container.setVisibility(View.VISIBLE);
+        if (badge != null) {
+            badge.setText(count > 99 ? "99+" : String.valueOf(count));
+        }
+    }
+
+    private void onSaveArchiveButtonClicked(boolean pane1) {
+        setSelectedPane(pane1 ? 1 : 2);
+        MainFilesArrayAdapter adapter = paneFilesAdapter(pane1);
+        File zipFile = pane1 ? pane1Folder : pane2Folder;
+        if (adapter == null || !adapter.isInZip || !ArchiveStagingStore.hasPendingChanges(zipFile)) {
+            updateArchiveSaveButtons();
+            return;
+        }
+        apkResults.commitStagedArchive(zipFile, pane1, null);
+    }
+
+    private void onSaveArchiveButtonLongClicked(boolean pane1) {
+        setSelectedPane(pane1 ? 1 : 2);
+        MainFilesArrayAdapter adapter = paneFilesAdapter(pane1);
+        File zipFile = pane1 ? pane1Folder : pane2Folder;
+        if (adapter == null || !adapter.isInZip) return;
+        ArchiveStagingSession session = ArchiveStagingStore.getSession(zipFile);
+        if (session == null || session.isEmpty()) {
+            updateArchiveSaveButtons();
+            return;
+        }
+        showPendingArchiveChangesDialog(session, pane1);
+    }
+
+    private void showPendingArchiveChangesDialog(ArchiveStagingSession session, boolean pane1) {
+        List<ArchiveStagingSession.StagedOp> ops = new ArrayList<>(session.opsSnapshot());
+        if (ops.isEmpty()) {
+            updateArchiveSaveButtons();
+            return;
+        }
+        File zipFile = session.archiveFile();
+        MaterialAlertDialogBuilder builder = dialogUtil.getDialogBuilder();
+        Context dialogContext = builder.getContext();
+        float density = dialogContext.getResources().getDisplayMetrics().density;
+        int pad16 = (int) (16 * density);
+        int pad12 = (int) (12 * density);
+        int pad8 = (int) (8 * density);
+        TypedValue rippleAttr = new TypedValue();
+        dialogContext.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, rippleAttr, true);
+
+        LinearLayout root = new LinearLayout(dialogContext);
+        root.setOrientation(LinearLayout.VERTICAL);
+
+        LinearLayout header = new LinearLayout(dialogContext);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPaddingRelative(pad16, pad12, pad8, pad8);
+
+        LinearLayout headerTextCol = new LinearLayout(dialogContext);
+        headerTextCol.setOrientation(LinearLayout.VERTICAL);
+        headerTextCol.setLayoutParams(new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
+
+        TextView titleText = new TextView(dialogContext);
+        titleText.setTextSize(18);
+        titleText.setTypeface(null, Typeface.BOLD);
+        AppFont.applyTo(titleText);
+        titleText.setMaxLines(2);
+        titleText.setEllipsize(TextUtils.TruncateAt.END);
+        titleText.setText(getString(R.string.archive_pending_changes_title, ops.size()));
+        headerTextCol.addView(titleText);
+
+        TextView archiveSub = new TextView(dialogContext);
+        archiveSub.setTextSize(12);
+        AppFont.applyTo(archiveSub);
+        archiveSub.setSingleLine(true);
+        archiveSub.setEllipsize(TextUtils.TruncateAt.END);
+        archiveSub.setTextColor(MaterialColors.getColor(
+                archiveSub, com.google.android.material.R.attr.colorOnSurfaceVariant, archiveSub.getCurrentTextColor()));
+        archiveSub.setText(zipFile.getName());
+        headerTextCol.addView(archiveSub);
+
+        header.addView(headerTextCol);
+
+        MaterialButton closeBtn = UiButtons.createIcon(
+                dialogContext, R.drawable.close_24px, getString(R.string.close));
+        header.addView(closeBtn);
+        root.addView(header);
+
+        int maxListHeight = (int) (dialogContext.getResources().getDisplayMetrics().heightPixels * 0.55f);
+        RecyclerView list = new RecyclerView(dialogContext) {
+            @Override
+            protected void onMeasure(int widthSpec, int heightSpec) {
+                int cappedSpec = MeasureSpec.makeMeasureSpec(maxListHeight, MeasureSpec.AT_MOST);
+                super.onMeasure(widthSpec, cappedSpec);
+            }
+        };
+        list.setLayoutManager(new LinearLayoutManager(dialogContext));
+        list.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(list);
+
+        ResponsiveButtonBar bottomBar = UiButtons.createResponsiveBar(dialogContext, false);
+
+        MaterialButton discardBtn = UiButtons.create(
+                dialogContext, R.string.archive_discard_all, R.drawable.baseline_delete_24, UiButtons.Variant.OUTLINED);
+        UiButtons.configureCompactPill(discardBtn);
+        UiButtons.applyErrorStyle(discardBtn, true);
+        bottomBar.addView(discardBtn);
+
+        MaterialButton saveBtn = UiButtons.create(
+                dialogContext, R.string.archive_save_now, R.drawable.save_24px, UiButtons.Variant.PRIMARY);
+        UiButtons.configureCompactPill(saveBtn);
+        bottomBar.addView(saveBtn);
+
+        root.addView(bottomBar, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        AlertDialog listDialog = builder.setView(root).create();
+
+        closeBtn.setOnClickListener(v -> listDialog.dismiss());
+        saveBtn.setOnClickListener(v -> {
+            listDialog.dismiss();
+            apkResults.commitStagedArchive(zipFile, pane1, null);
+        });
+        discardBtn.setOnClickListener(v -> {
+            AlertDialog confirmDiscard = dialogUtil.getDialogBuilder()
+                    .setTitle(R.string.archive_discard_all)
+                    .setMessage(getString(R.string.archive_discard_all_confirm, zipFile.getName(), ops.size()))
+                    .setPositiveButton(R.string.archive_discard_all, (d2, w2) -> {
+                        listDialog.dismiss();
+                        ArchiveStagingStore.discard(zipFile);
+                        refreshPanesViewingArchive(zipFile);
+                        Extensions.showMessage(this, R.string.archive_changes_discarded);
+                    })
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .create();
+            dialogUtil.styleAlertDialog(confirmDiscard);
+        });
+
+        final RecyclerView.Adapter<?>[] adapterRef = new RecyclerView.Adapter<?>[1];
+        DateFormat timeFmt = DateFormat.getTimeInstance(DateFormat.SHORT);
+        int opIconSize = (int) (24 * density);
+        int undoIconSize = (int) (20 * density);
+
+        RecyclerView.Adapter<?> adapter = new RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+            @NonNull
+            @Override
+            public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+                LinearLayout row = new LinearLayout(dialogContext);
+                row.setLayoutParams(new RecyclerView.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setPaddingRelative(pad12, pad8, pad8, pad8);
+                if (rippleAttr.resourceId != 0) {
+                    row.setBackgroundResource(rippleAttr.resourceId);
+                }
+
+                ImageView opIcon = new ImageView(dialogContext);
+                opIcon.setLayoutParams(new LinearLayout.LayoutParams(opIconSize, opIconSize));
+                row.addView(opIcon);
+
+                LinearLayout textCol = new LinearLayout(dialogContext);
+                textCol.setOrientation(LinearLayout.VERTICAL);
+                LinearLayout.LayoutParams textLp = new LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f);
+                textLp.setMarginStart(pad12);
+                textLp.setMarginEnd(pad8);
+                textCol.setLayoutParams(textLp);
+
+                TextView title = new TextView(dialogContext);
+                title.setLayoutParams(new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                title.setTextSize(14);
+                title.setTypeface(null, Typeface.BOLD);
+                AppFont.applyTo(title);
+                title.setSingleLine(false);
+                title.setMaxLines(3);
+                title.setEllipsize(TextUtils.TruncateAt.END);
+                textCol.addView(title);
+
+                TextView sub = new TextView(dialogContext);
+                sub.setLayoutParams(new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                sub.setTextSize(11);
+                AppFont.applyTo(sub);
+                sub.setSingleLine(true);
+                sub.setEllipsize(TextUtils.TruncateAt.END);
+                textCol.addView(sub);
+
+                row.addView(textCol);
+
+                ImageView undoIcon = new ImageView(dialogContext);
+                undoIcon.setLayoutParams(new LinearLayout.LayoutParams(undoIconSize, undoIconSize));
+                undoIcon.setImageResource(R.drawable.undo_24px);
+                undoIcon.setImageTintList(ColorStateList.valueOf(MaterialColors.getColor(
+                        undoIcon, com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF888888)));
+                undoIcon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                row.addView(undoIcon);
+
+                return new RecyclerView.ViewHolder(row) {};
+            }
+
+            @Override
+            public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
+                ArchiveStagingSession.StagedOp op = ops.get(position);
+                LinearLayout row = (LinearLayout) holder.itemView;
+                ImageView opIcon = (ImageView) row.getChildAt(0);
+                LinearLayout textCol = (LinearLayout) row.getChildAt(1);
+                TextView title = (TextView) textCol.getChildAt(0);
+                TextView sub = (TextView) textCol.getChildAt(1);
+
+                String label = formatStagedOpLabel(op);
+                title.setText(label);
+
+                String subText = timeFmt.format(new Date(op.timestampMs()));
+                if (op.type() == ArchiveStagingSession.OpType.UPSERT_FILE && op.size() >= 0) {
+                    subText = subText + " \u00B7 "
+                            + android.text.format.Formatter.formatShortFileSize(dialogContext, op.size());
+                }
+                sub.setText(subText);
+
+                int iconRes;
+                boolean isDelete = op.type() == ArchiveStagingSession.OpType.DELETE;
+                if (isDelete) {
+                    iconRes = R.drawable.baseline_delete_24;
+                } else if (op.type() == ArchiveStagingSession.OpType.RENAME) {
+                    iconRes = R.drawable.baseline_drive_file_rename_outline_24;
+                } else if (op.type() == ArchiveStagingSession.OpType.MKDIR) {
+                    iconRes = R.drawable.folder_24px;
+                } else {
+                    iconRes = op.existedInBase() ? R.drawable.edit_24px : R.drawable.add_24px;
+                }
+                opIcon.setImageResource(iconRes);
+                int primaryColor = MaterialColors.getColor(
+                        opIcon, com.google.android.material.R.attr.colorPrimary, title.getCurrentTextColor());
+                int errorColor = MaterialColors.getColor(
+                        opIcon, com.google.android.material.R.attr.colorError, 0xFFD32F2F);
+                int variantColor = MaterialColors.getColor(
+                        sub, com.google.android.material.R.attr.colorOnSurfaceVariant, sub.getCurrentTextColor());
+                opIcon.setImageTintList(ColorStateList.valueOf(isDelete ? errorColor : primaryColor));
+                sub.setTextColor(isDelete ? errorColor : variantColor);
+
+                row.setOnClickListener(v -> {
+                    AlertDialog confirmUndo = dialogUtil.getDialogBuilder()
+                            .setTitle(R.string.archive_undo_change)
+                            .setMessage(label)
+                            .setPositiveButton(R.string.archive_undo_change, (d2, w2) -> {
+                                try {
+                                    session.removeOpById(op.id());
+                                    if (session.isEmpty()) {
+                                        ArchiveStagingStore.discard(zipFile);
+                                    }
+                                } catch (Exception ignored) {
+                                }
+                                refreshPanesViewingArchive(zipFile);
+                                ops.clear();
+                                ops.addAll(session.opsSnapshot());
+                                if (ops.isEmpty()) {
+                                    listDialog.dismiss();
+                                } else {
+                                    titleText.setText(getString(R.string.archive_pending_changes_title, ops.size()));
+                                    if (adapterRef[0] != null) adapterRef[0].notifyDataSetChanged();
+                                }
+                            })
+                            .setNegativeButton(android.R.string.cancel, null)
+                            .create();
+                    dialogUtil.styleAlertDialog(confirmUndo);
+                });
+            }
+
+            @Override
+            public int getItemCount() {
+                return ops.size();
+            }
+        };
+        adapterRef[0] = adapter;
+        list.setAdapter(adapter);
+        dialogUtil.styleAlertDialog(listDialog);
+    }
+
+    private String formatStagedOpLabel(ArchiveStagingSession.StagedOp op) {
+        String p = op.path() == null ? "" : op.path();
+        return switch (op.type()) {
+            case UPSERT_FILE -> getString(op.existedInBase() ? R.string.archive_op_modify : R.string.archive_op_add, p);
+            case MKDIR -> getString(R.string.archive_op_mkdir, p);
+            case DELETE -> getString(R.string.archive_op_delete, p);
+            case RENAME -> getString(R.string.archive_op_rename, p, op.targetPath() == null ? "" : op.targetPath());
+        };
+    }
+
+    /**
+     * Reloads whichever pane(s) are currently browsing {@code zipFile} (preserving subdir & scroll),
+     * bypassing the unsaved-exit guard, and refreshes both Save FABs.
+     */
+    public void refreshPanesViewingArchive(@Nullable File zipFile) {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            handler.post(() -> refreshPanesViewingArchive(zipFile));
+            return;
+        }
+        if (zipFile != null) {
+            runBypassingExitGuard(() -> {
+                for (int i = 0; i < 2; i++) {
+                    boolean p1 = (i == 0);
+                    MainFilesArrayAdapter adapter = paneFilesAdapter(p1);
+                    File cur = p1 ? pane1Folder : pane2Folder;
+                    if (adapter != null && adapter.isInZip && sameCanonicalFile(cur, zipFile)) {
+                        String inner = adapter.currentZipPath == null ? "" : adapter.currentZipPath;
+                        loadZipFolderInPaneUnchecked(zipFile, inner, p1, false, null);
+                    }
+                }
+            });
+        }
+        updateArchiveSaveButtons();
+    }
+
+    private void runBypassingExitGuard(Runnable action) {
+        boolean prev = bypassArchiveExitGuard;
+        bypassArchiveExitGuard = true;
+        try {
+            action.run();
+        } finally {
+            bypassArchiveExitGuard = prev;
+        }
+    }
+
+    private static boolean sameCanonicalFile(@Nullable File a, @Nullable File b) {
+        if (a == null || b == null) return false;
+        try {
+            return a.getCanonicalPath().equals(b.getCanonicalPath());
+        } catch (Exception ignored) {
+            return a.getAbsolutePath().equals(b.getAbsolutePath());
+        }
+    }
+
+    private boolean isNestedDescendantOf(@Nullable File candidate, @Nullable File ancestor) {
+        File cur = candidate;
+        for (int i = 0; i < 6 && cur != null; i++) {
+            ArchiveParent p = archiveParentOf(cur.getAbsolutePath());
+            if (p == null || p.outerZip() == null) return false;
+            if (sameCanonicalFile(p.outerZip(), ancestor)) return true;
+            cur = p.outerZip();
+        }
+        return false;
+    }
+
+    @Nullable
+    private File dirtyArchiveIfLeaving(boolean pane1, @Nullable File destArchiveOrNull) {
+        MainFilesArrayAdapter adapter = paneFilesAdapter(pane1);
+        if (adapter == null || !adapter.isInZip) return null;
+        File currentZip = pane1 ? pane1Folder : pane2Folder;
+        MainFilesArrayAdapter otherAdapter = paneFilesAdapter(!pane1);
+        File otherZip = !pane1 ? pane1Folder : pane2Folder;
+        boolean otherInZip = otherAdapter != null && otherAdapter.isInZip;
+
+        if (ArchiveStagingStore.hasPendingChanges(currentZip)) {
+            if (destArchiveOrNull != null
+                    && (sameCanonicalFile(currentZip, destArchiveOrNull)
+                    || isNestedDescendantOf(destArchiveOrNull, currentZip))) {
+                return null;
+            }
+            if (otherInZip && sameCanonicalFile(otherZip, currentZip)) {
+                return null;
+            }
+            return currentZip;
+        }
+
+        File cur = currentZip;
+        for (int i = 0; i < 6 && cur != null; i++) {
+            ArchiveParent p = archiveParentOf(cur.getAbsolutePath());
+            if (p == null || p.outerZip() == null) break;
+            File outer = p.outerZip();
+            if (ArchiveStagingStore.hasPendingChanges(outer)) {
+                if (destArchiveOrNull != null
+                        && (sameCanonicalFile(outer, destArchiveOrNull)
+                        || isNestedDescendantOf(destArchiveOrNull, outer))) {
+                    return null;
+                }
+                if (otherInZip && (sameCanonicalFile(otherZip, outer) || isNestedDescendantOf(otherZip, outer))) {
+                    return null;
+                }
+                return outer;
+            }
+            cur = outer;
+        }
+        return null;
+    }
+
+    public void guardPaneArchiveExit(boolean pane1, @Nullable File destArchiveOrNull, Runnable proceed) {
+        if (bypassArchiveExitGuard) {
+            proceed.run();
+            return;
+        }
+        File dirtyZip = dirtyArchiveIfLeaving(pane1, destArchiveOrNull);
+        if (dirtyZip == null) {
+            proceed.run();
+            return;
+        }
+        showUnsavedArchiveDialog(dirtyZip, pane1, () -> guardPaneArchiveExit(pane1, destArchiveOrNull, proceed));
+    }
+
+    private void showUnsavedArchiveDialog(File dirtyZip, boolean pane1, Runnable proceed) {
+        int count = ArchiveStagingStore.pendingCount(dirtyZip);
+        if (count <= 0) {
+            updateArchiveSaveButtons();
+            proceed.run();
+            return;
+        }
+        AlertDialog dialog = dialogUtil.getDialogBuilder()
+                .setTitle(R.string.archive_unsaved_title)
+                .setMessage(getString(R.string.archive_unsaved_message, dirtyZip.getName(), count))
+                .setPositiveButton(R.string.archive_exit_save, (d, w) ->
+                        apkResults.commitStagedArchive(dirtyZip, pane1, proceed))
+                .setNeutralButton(R.string.archive_exit_ignore, (d, w) -> {
+                    ArchiveStagingStore.discard(dirtyZip);
+                    updateArchiveSaveButtons();
+                    Extensions.showMessage(this, R.string.archive_changes_discarded);
+                    proceed.run();
+                })
+                .setNegativeButton(R.string.archive_exit_stay, null)
+                .create();
+        dialog.setCancelable(true);
+        dialogUtil.styleAlertDialog(dialog);
+    }
+
+    private void guardAppExit(Runnable proceedExit) {
+        List<File> dirtyArchives = ArchiveStagingStore.allDirtyArchives();
+        if (dirtyArchives.isEmpty()) {
+            proceedExit.run();
+            return;
+        }
+        File dirtyZip = dirtyArchives.get(0);
+        boolean pane1 = sameCanonicalFile(pane1Folder, dirtyZip)
+                || (!sameCanonicalFile(pane2Folder, dirtyZip) && lastPaneSelected == 1);
+        showUnsavedArchiveDialog(dirtyZip, pane1, () -> guardAppExit(proceedExit));
+    }
+
+    private void persistDirtyPaneState() {
+        if (!initialPane1Loaded || !initialPane2Loaded) return;
+        if (!UiPrefs.deferredArchiveSave(this) && !ArchiveStagingStore.hasAnyDirtySession()) return;
+        try {
+            MainFilesArrayAdapter a1 = paneFilesAdapter(true);
+            File p1Zip = (a1 != null && a1.isInZip && ArchiveStagingStore.hasPendingChanges(pane1Folder))
+                    ? pane1Folder : null;
+            String p1Sub = p1Zip != null ? (a1.currentZipPath == null ? "" : a1.currentZipPath) : null;
+
+            MainFilesArrayAdapter a2 = paneFilesAdapter(false);
+            File p2Zip = (a2 != null && a2.isInZip && ArchiveStagingStore.hasPendingChanges(pane2Folder))
+                    ? pane2Folder : null;
+            String p2Sub = p2Zip != null ? (a2.currentZipPath == null ? "" : a2.currentZipPath) : null;
+
+            ArchiveStagingStore.persistOpenPanes(getCacheDir(), p1Zip, p1Sub, p2Zip, p2Sub, lastPaneSelected);
+        } catch (Exception ignored) {
+        }
     }
 
     private void updateBuildButton(boolean pane1) {
@@ -3024,6 +3634,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
      *                  adapter is bound (e.g. scroll restore). Null to skip.
      */
     public void loadZipFolderInPane(File zipFile, String path, boolean pane1, boolean addToHistory, Runnable afterBind) {
+        guardPaneArchiveExit(pane1, zipFile,
+                () -> loadZipFolderInPaneUnchecked(zipFile, path, pane1, addToHistory, afterBind));
+    }
+
+    private void loadZipFolderInPaneUnchecked(File zipFile, String path, boolean pane1, boolean addToHistory, Runnable afterBind) {
         invalidatePaneLoad(pane1);
         final long gen = pane1 ? paneLoadGen1 : paneLoadGen2;
         saveCurrentPaneScroll(pane1);
@@ -3061,7 +3676,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     loadFinished[0] = true;
                     handler.removeCallbacks(showProgressRunnable);
                     if (zipPm[0] != null) zipPm[0].dismiss();
-                    Extensions.showMessage(this, getString(R.string.cannot_open_item) + " (" + zipFile.getName() + ")");
+                    MpFeedback.show(this, getString(R.string.cannot_open_item) + " (" + zipFile.getName() + ")", findViewById(R.id.bottomBar));
                     ensurePaneNotBlank(pane1);
                 });
                 return;
@@ -3085,7 +3700,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     loadFinished[0] = true;
                     handler.removeCallbacks(showProgressRunnable);
                     if (zipPm[0] != null) zipPm[0].dismiss();
-                    Extensions.showMessage(this, R.string.out_of_memory_operation);
+                    MpFeedback.show(this, getString(R.string.out_of_memory_operation), findViewById(R.id.bottomBar));
                     ensurePaneNotBlank(pane1);
                 });
                 return;
@@ -3225,7 +3840,12 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             // with 100k+ entries tripled their footprint here.
             Map<String, long[]> dirStats = new HashMap<>();
             Map<String, ZipEntryInfo> dirEntries = new HashMap<>();
-            for (ArchiveBrowseUtil.RawEntry re : ArchiveBrowseUtil.listEntries(zipFile, password)) {
+            List<ArchiveBrowseUtil.RawEntry> rawEntries = ArchiveBrowseUtil.listEntries(zipFile, password);
+            ArchiveStagingSession stagedSession = ArchiveStagingStore.getSession(zipFile);
+            if (stagedSession != null && !stagedSession.isEmpty()) {
+                rawEntries = ArchiveStagingStore.applyOverlay(stagedSession, rawEntries);
+            }
+            for (ArchiveBrowseUtil.RawEntry re : rawEntries) {
                 String entryPath = re.path();
                 if (!entryPath.startsWith(prefix) || entryPath.equals(prefix)) continue;
                 boolean isDir = re.isDirectory();
@@ -3301,6 +3921,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             UiPrefs.playFolderTransition(pane);
             // Fresh listing = no selection in this pane; sync the bottom bar if it's current.
             if (isCurrentPane) setMultiSelectModeUI(false);
+            markInitialPaneLoaded(pane1);
             updateNavigationButtons();
         }
         maybeShowArchivePasswordNotice(read, zipFile, pane1);
@@ -3351,7 +3972,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 boolean unlocked = ArchivePasswordPrompt.promptAndCache(MainActivity.this, zipFile);
                 if (unlocked) {
                     AppExecutors.runOnUiIfAlive(MainActivity.this, () ->
-                            Extensions.showMessage(MainActivity.this, R.string.password_saved_for_session));
+                            MpFeedback.show(MainActivity.this, getString(R.string.password_saved_for_session), findViewById(R.id.bottomBar)));
                 }
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(MainActivity.this, () -> {
@@ -3407,9 +4028,20 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
      *                  adapter is bound (e.g. scroll restore). Null to skip.
      */
     public void loadFolderInPaneAsync(File folder, boolean pane1, boolean addToHistory, Runnable afterBind) {
+        File destZip = (folder != null
+                && !(folder instanceof RemoteFile)
+                && !(folder instanceof FTPFileWrapper)
+                && !SafFs.isSaf(folder)
+                && ArchiveUtil.isSupportedArchive(folder.getName())
+                && !folder.isDirectory()) ? folder : null;
+        guardPaneArchiveExit(pane1, destZip,
+                () -> loadFolderInPaneAsyncUnchecked(folder, pane1, addToHistory, afterBind));
+    }
+
+    private void loadFolderInPaneAsyncUnchecked(File folder, boolean pane1, boolean addToHistory, Runnable afterBind) {
         if (folder instanceof RemoteFile || folder instanceof FTPFileWrapper || SafFs.isSaf(folder)
                 || (ArchiveUtil.isSupportedArchive(folder.getName()) && !folder.isDirectory())) {
-            loadFolderInPane(folder, pane1, addToHistory);
+            loadFolderInPaneUnchecked(folder, pane1, addToHistory);
             if (afterBind != null) {
                 try {
                     afterBind.run();
@@ -3595,12 +4227,23 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         session.onBinderReceived(() -> AppExecutors.runOnUiIfAlive(MainActivity.this, () -> {
             if (session.isGranted()) loadFolderInPane(folder, pane1, false);
         }));
-        new MaterialAlertDialogBuilder(this)
+        AlertDialog shizukuDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle("Shizuku")
                 .setMessage(message)
                 .setPositiveButton(positiveLabel, (d, w) -> onPositive.run())
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null));
+        applyChrome(shizukuDialog);
+    }
+
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
 
     private void bindBottomLongPress(View view, BottomBarShortcuts.ButtonId buttonId) {
@@ -3623,7 +4266,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     boolean showMsgOnLongPress(View v) {
         Haptics.perform(v, Haptics.Event.LONG_PRESS);
         CharSequence contentDescription = v.getContentDescription();
-        if(!TextUtils.isEmpty(contentDescription)) Extensions.showMessage(this, contentDescription);
+        if(!TextUtils.isEmpty(contentDescription)) MpFeedback.show(this, contentDescription, findViewById(R.id.bottomBar));
         return false;
     }
 
@@ -4066,7 +4709,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         File baseDir = pane1Folder;
         File targetDir = pane2Folder;
         if (baseDir == null || targetDir == null) {
-            Extensions.showMessage(this, getString(R.string.compare_folders_err));
+            MpFeedback.show(this, getString(R.string.compare_folders_err), findViewById(R.id.bottomBar));
             return;
         }
 
@@ -4092,7 +4735,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     pm.dismiss();
                     setDiffColorsPane2(colorMap);
                     String summary = getString(R.string.compare_folders_result, res.countAdded, res.countModified, res.countIdentical);
-                    Extensions.showMessage(MainActivity.this, summary);
+                    MpFeedback.show(MainActivity.this, summary, findViewById(R.id.bottomBar));
                 });
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(this, () -> {
@@ -4252,6 +4895,14 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     public void leaveArchive(File zipFile, boolean pane1, @Nullable String blinkName) {
         if (zipFile == null) return;
         ArchiveParent parent = archiveParentOf(zipFile.getAbsolutePath());
+        File destArchive = (parent != null && parent.outerZip() != null && parent.outerZip().exists())
+                ? parent.outerZip() : null;
+        guardPaneArchiveExit(pane1, destArchive, () -> leaveArchiveUnchecked(zipFile, pane1, blinkName));
+    }
+
+    private void leaveArchiveUnchecked(File zipFile, boolean pane1, @Nullable String blinkName) {
+        if (zipFile == null) return;
+        ArchiveParent parent = archiveParentOf(zipFile.getAbsolutePath());
         if (parent != null && parent.outerZip() != null && parent.outerZip().exists()) {
             String parentDir = parent.parentDir();
             String entryName = parent.entryName();
@@ -4259,14 +4910,14 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     ? (!entryName.isEmpty() ? entryName : blinkName)
                     : null;
             boolean synced = navigation.syncBackToArchive(pane1, zipFile, parent.outerZip(), parentDir);
-            loadZipFolderInPane(parent.outerZip(), parentDir, pane1, !synced,
+            loadZipFolderInPaneUnchecked(parent.outerZip(), parentDir, pane1, !synced,
                     highlight != null ? () -> focusAndBlinkItem(pane1, highlight) : null);
             return;
         }
         if (isStagedArchive(zipFile) && navigateBack(pane1)) return;
         File outer = zipFile.getParentFile();
         if (outer != null) {
-            loadFolderInPane(outer, pane1);
+            loadFolderInPaneUnchecked(outer, pane1, true);
             if (blinkName != null && !blinkName.isEmpty()) focusAndBlinkItem(pane1, blinkName);
         }
     }
@@ -4438,8 +5089,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 return;
             }
             boolean isPane1 = lastPaneSelected == 1;
-            if (isPane1) pane1Folder = target;
-            else pane2Folder = target;
             if (dialogRef[0] != null) dialogRef[0].dismiss();
             loadFolderInPane(target, isPane1);
         });
@@ -4613,6 +5262,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             applyBottomButtonEnabled(R.id.syncPaneButton,
                     cur instanceof MainFilesArrayAdapter || cur instanceof RemoteFilesArrayAdapter,
                     BottomBarShortcuts.ButtonId.SYNC);
+            updateArchiveSaveButtons();
         } catch (Exception ignored) {
         }
         try {
@@ -4669,9 +5319,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                         highlightAndFocusItem(true, itemName);
                         handler.postDelayed(() -> highlightAndFocusItem(true, itemName), 350);
                     }
-                    Extensions.showMessage(this, rss.getString(R.string.loaded_X, SafFile.displayPathOf(SafFs.wrap(target))));
+                    MpFeedback.show(this, rss.getString(R.string.loaded_X, SafFile.displayPathOf(SafFs.wrap(target))), findViewById(R.id.bottomBar));
                 } else {
-                    Extensions.showMessage(this, rss.getString(R.string.cannot_open_item));
+                    MpFeedback.show(this, rss.getString(R.string.cannot_open_item), findViewById(R.id.bottomBar));
                     ensurePaneNotBlank(true);
                 }
             }
@@ -4754,7 +5404,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         File archive = new File(openArchive);
         if (isDirectlyReadableFile(archive)) {
             loadZipFolderInPane(archive, "", true, false,
-                    () -> Extensions.showMessage(this, rss.getString(R.string.loaded_X, archive.getName())));
+                    () -> MpFeedback.show(this, rss.getString(R.string.loaded_X, archive.getName()), findViewById(R.id.bottomBar)));
             return;
         }
         if (PrivilegeManager.Files.fileOpsOn(this)) {
@@ -4771,16 +5421,16 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     if (isFinishing() || isDestroyed()) return;
                     if (ready != null && isDirectlyReadableFile(ready)) {
                         loadZipFolderInPane(ready, "", true, false,
-                                () -> Extensions.showMessage(this, rss.getString(R.string.loaded_X, archive.getName())));
+                                () -> MpFeedback.show(this, rss.getString(R.string.loaded_X, archive.getName()), findViewById(R.id.bottomBar)));
                     } else {
-                        Extensions.showMessage(this, rss.getString(R.string.cannot_open_item));
+                        MpFeedback.show(this, rss.getString(R.string.cannot_open_item), findViewById(R.id.bottomBar));
                         ensurePaneNotBlank(true);
                     }
                 });
             });
             return;
         }
-        Extensions.showMessage(this, rss.getString(R.string.cannot_open_item));
+        MpFeedback.show(this, rss.getString(R.string.cannot_open_item), findViewById(R.id.bottomBar));
         ensurePaneNotBlank(true);
     }
 
@@ -4800,7 +5450,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                         ? SafFs.statWrap(path) : new File(path);
                 if (!SafFs.isSaf(target)
                         && !PrivilegeManager.Files.exists(this, target.getAbsolutePath())) {
-                    handler.post(() -> Extensions.showMessage(this, R.string.cannot_open_item));
+                    handler.post(() -> MpFeedback.show(this, getString(R.string.cannot_open_item), findViewById(R.id.bottomBar)));
                     return;
                 }
                 if (!(target instanceof SafFile) && directory) {
@@ -4818,7 +5468,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     loadFolderInPaneAsync(resolved, true, true);
                 } else {
                     File parent = resolved.getParentFile();
-                    if (parent == null) { Extensions.showMessage(this, R.string.cannot_open_item); return; }
+                    if (parent == null) { MpFeedback.show(this, getString(R.string.cannot_open_item), findViewById(R.id.bottomBar)); return; }
                     loadFolderInPaneAsync(parent, true, true, () -> {
                         highlightAndFocusItem(true, resolved.getName());
                         var adapter = paneFilesAdapter(true);
@@ -4853,7 +5503,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             File[] kids = cache.listFiles();
             if (kids != null) {
                 for (File k : kids) {
-                    if (k.getName().equals("root_staging")) continue;
+                    if (k.getName().equals("root_staging")
+                            || (k.getName().equals(ArchiveStagingStore.STAGING_DIR_NAME)
+                                    && (UiPrefs.deferredArchiveSave(this) || ArchiveStagingStore.hasAnyDirtySession()))) {
+                        continue;
+                    }
                     FileUtil.deleteDirectory(k);
                 }
             }
@@ -4889,6 +5543,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
      * worker thread, root/Shizuku shell, socket or plugin component survives.
      */
     public void exitApp() {
+        if (isFinishing()) return;
+        guardAppExit(this::performExitApp);
+    }
+
+    private void performExitApp() {
         if (isFinishing()) return;
         // Cancel transfers and file operations first: this unwinds Java workers
         // and signals elevated shells before the process goes away.
@@ -5002,11 +5661,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             handler.post(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 if (entries.isEmpty()) {
-                    dialogUtil.styleAlertDialog(dialogUtil.getDialogBuilder()
+                    AlertDialog emptyDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                             .setTitle(R.string.recycle_bin)
                             .setMessage(R.string.recycle_bin_empty)
-                            .setPositiveButton(android.R.string.ok, null)
-                            .create());
+                            .setPositiveButton(android.R.string.ok, null));
+                    applyChrome(emptyDialog);
                     return;
                 }
                 CharSequence[] labels = new CharSequence[entries.size()];
@@ -5018,29 +5677,32 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                             + (e.originPath == null || e.originPath.isEmpty()
                             ? "" : "\n" + rss.getString(R.string.deleted_from_x, e.originPath));
                 }
-                dialogUtil.styleAlertDialog(dialogUtil.getDialogBuilder()
+                AlertDialog binDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                         .setTitle(getString(R.string.recycle_bin) + " (" + entries.size() + ")")
                         .setItems(labels, (dialog, which) ->
                                 showRecycleBinItemDialog(entries.get(which)))
-                        .setNeutralButton(R.string.empty_recycle_bin, (dialog, which) ->
-                                new MaterialAlertDialogBuilder(MainActivity.this)
-                                        .setTitle(R.string.empty_recycle_bin)
-                                        .setMessage(R.string.empty_recycle_bin_confirm)
-                                        .setPositiveButton(R.string.delete, (d, w) -> {
-                                            RecycleBin.emptyBin(MainActivity.this);
-                                            Extensions.showMessage(MainActivity.this, R.string.recycle_bin_emptied);
-                                        })
-                                        .setNegativeButton(android.R.string.cancel, null)
-                                        .show())
-                        .setNegativeButton(android.R.string.cancel, null)
-                        .create());
+                        .setNeutralButton(R.string.empty_recycle_bin, (dialog, which) -> {
+                            AlertDialog emptyConfirm = DialogUtil.showHorizontal(BaseDialog.builder(MainActivity.this)
+                                    .setTitle(R.string.empty_recycle_bin)
+                                    .setMessage(R.string.empty_recycle_bin_confirm)
+                                    .setPositiveButton(R.string.delete, (d, w) -> {
+                                        RecycleBin.emptyBin(MainActivity.this);
+                                        MpFeedback.show(MainActivity.this,
+                                                getString(R.string.recycle_bin_emptied),
+                                                findViewById(R.id.bottomBar));
+                                    })
+                                    .setNegativeButton(android.R.string.cancel, null));
+                            applyChrome(emptyConfirm);
+                        })
+                        .setNegativeButton(android.R.string.cancel, null));
+                applyChrome(binDialog);
             });
         });
     }
 
     private void showRecycleBinItemDialog(RecycleBin.Entry entry) {
         String[] actions = {rss.getString(R.string.restore), rss.getString(R.string.delete_forever)};
-        dialogUtil.styleAlertDialog(dialogUtil.getDialogBuilder()
+        AlertDialog itemDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(entry.displayName())
                 .setItems(actions, (dialog, which) -> {
                     if (which == 0) {
@@ -5049,14 +5711,18 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                             AppExecutors.runOnUiIfAlive(MainActivity.this, () -> {
                                 if (res != null && res.restoredFile != null) {
                                     File restored = res.restoredFile;
-                                    Extensions.showMessage(MainActivity.this, rss.getString(R.string.restore_to_x, restored.getAbsolutePath()));
+                                    MpFeedback.show(MainActivity.this,
+                                            rss.getString(R.string.restore_to_x, restored.getAbsolutePath()),
+                                            findViewById(R.id.bottomBar));
                                     File parent = restored.getParentFile();
                                     if (parent != null
                                             && (parent.equals(pane1Folder) || parent.equals(pane2Folder))) {
                                         refreshPaneAfterChange(parent.equals(pane1Folder), restored.getName());
                                     }
                                 } else {
-                                    Extensions.showMessage(MainActivity.this, R.string.restore_failed);
+                                    MpFeedback.show(MainActivity.this,
+                                            getString(R.string.restore_failed),
+                                            findViewById(R.id.bottomBar));
                                 }
                             });
                         });
@@ -5064,12 +5730,14 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                         AppExecutors.io().execute(() -> {
                             boolean ok = RecycleBin.deleteEntry(MainActivity.this, entry);
                             if (!ok) AppExecutors.runOnUiIfAlive(MainActivity.this, () ->
-                                    Extensions.showMessage(MainActivity.this, R.string.delete_forever_failed));
+                                    MpFeedback.show(MainActivity.this,
+                                            getString(R.string.delete_forever_failed),
+                                            findViewById(R.id.bottomBar)));
                         });
                     }
                 })
-                .setNegativeButton(android.R.string.cancel, null)
-                .create());
+                .setNegativeButton(android.R.string.cancel, null));
+        applyChrome(itemDialog);
     }
 
     public void showFindInFilesDialog() {
@@ -5328,7 +5996,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     }
 
     private void loadFtpFolderInPane(FTPFileWrapper folder, boolean pane1) {
-        invalidatePaneLoad(pane1);
-        ftp.loadFtpFolderInPane(folder, pane1);
+        guardPaneArchiveExit(pane1, null, () -> {
+            invalidatePaneLoad(pane1);
+            ftp.loadFtpFolderInPane(folder, pane1);
+        });
     }
 }

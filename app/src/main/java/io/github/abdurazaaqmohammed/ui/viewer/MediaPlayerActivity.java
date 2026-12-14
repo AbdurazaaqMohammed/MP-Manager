@@ -24,6 +24,7 @@ import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 import android.view.VelocityTracker;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.ViewConfiguration;
 import android.view.WindowManager;
 import android.widget.ArrayAdapter;
@@ -39,6 +40,10 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.preference.PreferenceManager;
@@ -561,7 +566,7 @@ public class MediaPlayerActivity extends BaseActivity implements
         aspectMode = (aspectMode + 1) % 4;
         prefs.edit().putInt("video_aspect_mode", aspectMode).apply();
         fitVideo();
-        io.github.codehasan.colorpicker.extensions.Extensions.showMessage(this, getString(R.string.aspect_mode, aspectName()));
+        MpFeedback.show(this, getString(R.string.aspect_mode, aspectName()), null);
         showControlsTemporarily();
     }
 
@@ -899,7 +904,7 @@ public class MediaPlayerActivity extends BaseActivity implements
         indices.add(-2);
         labels.add(getString(R.string.subtitle_settings));
         indices.add(-3);
-        new MaterialAlertDialogBuilder(this)
+        AlertDialog subtitlesDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.subtitles)
                 .setItems(labels.toArray(new String[0]), (d, which) -> {
                     int idx = indices.get(which);
@@ -913,7 +918,8 @@ public class MediaPlayerActivity extends BaseActivity implements
                         playerManager.setSubtitlesEnabled(true);
                         playerManager.selectSubtitleTrack(idx);
                     }
-                }).show();
+                }));
+        applyChrome(subtitlesDialog);
     }
 
     private void showSubtitleSettings() {
@@ -926,10 +932,10 @@ public class MediaPlayerActivity extends BaseActivity implements
         final List<String> labels = new ArrayList<>();
         final List<Integer> actions = new ArrayList<>();
         rebuildSubtitleSettings(labels, actions, delayLabel, sizeLabel, colorLabel, bgLabel);
-        final AlertDialog dlg = new MaterialAlertDialogBuilder(this)
+        final AlertDialog dlg = DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.subtitle_settings)
-                .setItems(labels.toArray(new String[0]), null).create();
-        dlg.show();
+                .setItems(labels.toArray(new String[0]), null));
+        applyChrome(dlg);
         dlg.getListView().setOnItemClickListener((parent, view, position, id) -> {
             onSubtitleSettingClicked(actions.get(position), dlg,
                     delayLabel, sizeLabel, colorLabel, bgLabel, labels, actions);
@@ -1012,8 +1018,9 @@ public class MediaPlayerActivity extends BaseActivity implements
         rebuildSubtitleSettings(labels, actions, delayLabel, sizeLabel, colorLabel, bgLabel);
         delayLabel[0] = getString(R.string.subtitle_delay_value,
                 playerManager.getSubtitleDelayMs());
-        dlg.getListView().setAdapter(new ArrayAdapter<>(this,
+        dlg.getListView().setAdapter(new ArrayAdapter<>(dlg.getContext(),
                 android.R.layout.select_dialog_item, labels.toArray(new String[0])));
+        applyListChrome(dlg.getListView());
     }
 
     private String colorName(int color) {
@@ -1033,7 +1040,7 @@ public class MediaPlayerActivity extends BaseActivity implements
         String[] items = {getString(R.string.subtitle_delay_minus),
                 getString(R.string.subtitle_delay_plus),
                 getString(R.string.subtitle_delay_reset)};
-        new MaterialAlertDialogBuilder(this)
+        AlertDialog delayDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(getString(R.string.subtitle_delay) + ": "
                         + getString(R.string.subtitle_delay_value,
                                 playerManager.getSubtitleDelayMs()))
@@ -1043,7 +1050,8 @@ public class MediaPlayerActivity extends BaseActivity implements
                     else if (which == 1) playerManager.setSubtitleDelayMs(cur + 100);
                     else playerManager.setSubtitleDelayMs(0);
                     onChanged.run();
-                }).show();
+                }));
+        applyChrome(delayDialog);
     }
 
     private void pickExternalSubtitle(MediaItem item) {
@@ -1062,16 +1070,38 @@ public class MediaPlayerActivity extends BaseActivity implements
             picker.setDialogSelectionListener(files -> {
                 if (files == null || files.length == 0 || files[0] == null) return;
                 if (playerManager.setExternalSubtitle(files[0])) {
-                    io.github.codehasan.colorpicker.extensions.Extensions.showMessage(this, getString(R.string.subtitle_loaded,
-                            new File(files[0]).getName()));
+                    MpFeedback.show(this, getString(R.string.subtitle_loaded,
+                            new File(files[0]).getName()), null);
                     showControlsTemporarily();
                 } else {
-                    io.github.codehasan.colorpicker.extensions.Extensions.showMessage(this, R.string.subtitle_unsupported);
+                    MpFeedback.show(this, getString(R.string.subtitle_unsupported), null);
                 }
             });
             picker.show();
         } catch (Exception e) {
-            io.github.codehasan.colorpicker.extensions.Extensions.showMessage(this, R.string.subtitle_unsupported);
+            MpFeedback.show(this, getString(R.string.subtitle_unsupported), null);
+        }
+    }
+
+    // Inflated dialog title/message/buttons/list rows bypass the activity
+    // inflater's app-font factory, so apply it explicitly. No-op without
+    // a custom font.
+    private static void applyChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
+        if (dialog.getListView() != null) applyListChrome(dialog.getListView());
+    }
+
+    private static void applyListChrome(View root) {
+        if (root instanceof TextView text) AppFont.applyTo(text);
+        if (root instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                applyListChrome(group.getChildAt(i));
+            }
         }
     }
 
@@ -1084,7 +1114,7 @@ public class MediaPlayerActivity extends BaseActivity implements
                 getString(R.string.subtitles_X, subState),
                 getString(playerManager.isUsingSoftwareDecoder() ? R.string.codec_use_device : R.string.codec_use_software),
                 getString(R.string.close_player)};
-        new MaterialAlertDialogBuilder(this)
+        AlertDialog settingsDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.player_settings)
                 .setItems(items, (d, which) -> {
                     switch (which) {
@@ -1095,14 +1125,16 @@ public class MediaPlayerActivity extends BaseActivity implements
                         case 1:
                             int[] durations = {5000, 10000, 15000, 30000};
                             String[] labels = {"5s", "10s", "15s", "30s"};
-                            new MaterialAlertDialogBuilder(this)
-                                    .setTitle(R.string.skip_duration)
-                                    .setSingleChoiceItems(labels, -1, (d2, w) -> {
-                                        if (w >= 0 && w < durations.length) {
-                                            playerManager.setSkipDuration(durations[w]);
-                                            d2.dismiss();
-                                        }
-                                    }).show();
+                            AlertDialog skipDialog = DialogUtil.showHorizontal(
+                                    BaseDialog.builder(this)
+                                            .setTitle(R.string.skip_duration)
+                                            .setSingleChoiceItems(labels, -1, (d2, w) -> {
+                                                if (w >= 0 && w < durations.length) {
+                                                    playerManager.setSkipDuration(durations[w]);
+                                                    d2.dismiss();
+                                                }
+                                            }));
+                            applyChrome(skipDialog);
                             break;
                         case 2: showSubtitlesDialog(); break;
                         case 3:
@@ -1111,7 +1143,8 @@ public class MediaPlayerActivity extends BaseActivity implements
                             break;
                         case 4: finish(); break;
                     }
-                }).show();
+                }));
+        applyChrome(settingsDialog);
     }
 
     private void offerSoftwareDecoder() {
@@ -1130,15 +1163,15 @@ public class MediaPlayerActivity extends BaseActivity implements
         if (codecBusy || playerManager.getCurrentItem() == null) return;
         final MediaItem offered = playerManager.getCurrentItem();
         final boolean available = CodecPackManager.isInstalled(this) || CodecPackManager.isLoaded();
-        new MaterialAlertDialogBuilder(this)
+        AlertDialog codecDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.codec_title)
                 .setMessage(available ? R.string.codec_installed_message : R.string.codec_download_message)
                 .setNeutralButton(R.string.codec_license, (dialog, which) -> showCodecLicense())
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(available ? R.string.codec_use_software : R.string.download, (dialog, which) -> {
                     if (playerManager.getCurrentItem() == offered) loadSoftwareDecoder(!available);
-                })
-                .show();
+                }));
+        applyChrome(codecDialog);
     }
 
     private void showCodecLicense() {
@@ -1151,15 +1184,18 @@ public class MediaPlayerActivity extends BaseActivity implements
                     + "https://code.videolan.org/videolan/libvlcjni\n"
                     + "https://code.videolan.org/videolan/vlc\n\n"
                     + output.toString("UTF-8");
-            AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+            AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                     .setTitle(R.string.codec_license).setMessage(notice)
-                    .setPositiveButton(android.R.string.ok, null).show();
+                    .setPositiveButton(android.R.string.ok, null));
+            applyChrome(dialog);
             TextView message = dialog.findViewById(android.R.id.message);
             if (message != null) {
                 android.text.util.Linkify.addLinks(message, android.text.util.Linkify.WEB_URLS);
                 message.setMovementMethod(android.text.method.LinkMovementMethod.getInstance());
             }
-        } catch (java.io.IOException e) { Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show(); }
+        } catch (java.io.IOException e) {
+            if (e.getMessage() != null) MpFeedback.show(this, e.getMessage(), null);
+        }
     }
 
     private void loadSoftwareDecoder(boolean allowDownload) {
@@ -1168,7 +1204,7 @@ public class MediaPlayerActivity extends BaseActivity implements
         if (requested == null) return;
         codecBusy = true;
         final int generation = ++codecGeneration;
-        codecProgressDialog = new MaterialAlertDialogBuilder(this)
+        codecProgressDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.codec_use_software)
                 .setMessage(allowDownload ? R.string.codec_downloading : R.string.codec_loading)
                 .setNegativeButton(android.R.string.cancel, (dialog, which) -> {
@@ -1176,7 +1212,8 @@ public class MediaPlayerActivity extends BaseActivity implements
                     if (codecTask != null) codecTask.cancel(true);
                     codecBusy = false;
                     codecProgressDialog = null;
-                }).setCancelable(false).show();
+                }).setCancelable(false));
+        applyChrome(codecProgressDialog);
         android.content.Context app = getApplicationContext();
         java.util.concurrent.atomic.AtomicInteger lastPercent = new java.util.concurrent.atomic.AtomicInteger(-1);
         codecTask = AppExecutors.io().submit(() -> {
@@ -1211,12 +1248,12 @@ public class MediaPlayerActivity extends BaseActivity implements
                         } else pendingSoftwareItem = requested;
                     }
                 } else {
-                    new MaterialAlertDialogBuilder(this)
+                    AlertDialog failedDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                             .setTitle(R.string.codec_failed)
                             .setMessage(error)
                             .setNegativeButton(android.R.string.cancel, null)
-                            .setPositiveButton(R.string.codec_download_again, (d, w) -> loadSoftwareDecoder(true))
-                            .show();
+                            .setPositiveButton(R.string.codec_download_again, (d, w) -> loadSoftwareDecoder(true)));
+                    applyChrome(failedDialog);
                 }
             });
         });

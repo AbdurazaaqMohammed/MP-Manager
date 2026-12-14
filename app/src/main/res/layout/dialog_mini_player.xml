@@ -44,32 +44,32 @@
 
         <ImageButton
             android:id="@+id/btnPlayPause"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:background="?attr/selectableItemBackground"
             android:src="@drawable/ic_start"
             android:contentDescription="@string/play_pause" />
 
         <ImageButton
             android:id="@+id/btnNext"
-            android:layout_width="38dp"
-            android:layout_height="38dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:background="?attr/selectableItemBackground"
             android:src="@drawable/skip_next_24px"
             android:contentDescription="@string/next" />
 
         <ImageButton
             android:id="@+id/btnExpand"
-            android:layout_width="38dp"
-            android:layout_height="38dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:background="?attr/selectableItemBackground"
             android:src="@drawable/fullscreen_24px"
             android:contentDescription="@string/full_player" />
 
         <ImageButton
             android:id="@+id/btnMinimize"
-            android:layout_width="38dp"
-            android:layout_height="38dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:background="?attr/selectableItemBackground"
             android:src="@drawable/ic_arrow_down_mt"
             android:contentDescription="@string/minimize" />

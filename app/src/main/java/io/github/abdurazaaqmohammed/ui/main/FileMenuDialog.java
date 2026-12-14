@@ -1,7 +1,9 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
+import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
@@ -11,6 +13,10 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 
 import java.util.List;
 import java.util.Set;
@@ -57,7 +63,12 @@ public final class FileMenuDialog {
         AppExecutors.runOnUiIfAlive(activity, () -> {
             if (activity.isFinishing() || activity.isDestroyed()) return;
             boolean grid = FileMenuOrder.isTwoColumn(activity);
-            View view = LayoutInflater.from(activity).inflate(R.layout.dialog_file_menu, null);
+            MaterialAlertDialogBuilder builder = grid ? BaseDialog.builder(activity) : null;
+            Context dialogContext = grid ? builder.getContext() : activity;
+            View view = grid
+                    ? BaseDialog.inflate(dialogContext, R.layout.dialog_file_menu)
+                    : LayoutInflater.from(activity).inflate(R.layout.dialog_file_menu, null);
+            applyBodyChrome(view);
             ((TextView) view.findViewById(R.id.fileMenuTitle)).setText(title);
             RecyclerView list = view.findViewById(R.id.fileMenuList);
             View hint = view.findViewById(R.id.fileMenuLongPressHint);
@@ -96,9 +107,13 @@ public final class FileMenuDialog {
             }
             list.setAdapter(adapter);
             if (grid) {
-                AlertDialog dialog = new MaterialAlertDialogBuilder(activity).setView(view).create();
+                int backgroundInset = Math.round(24 * activity.getResources()
+                        .getDisplayMetrics().density);
+                builder.setBackgroundInsetTop(backgroundInset)
+                        .setBackgroundInsetBottom(backgroundInset);
+                AlertDialog dialog = DialogUtil.showHorizontal(builder.setView(view));
                 dismiss[0] = dialog::dismiss;
-                dialog.show();
+                applyChrome(dialog);
             } else {
                 BottomSheetDialog sheet = new BottomSheetDialog(activity);
                 sheet.setContentView(view);
@@ -106,5 +121,26 @@ public final class FileMenuDialog {
                 sheet.show();
             }
         });
+    }
+
+    // Static header/note texts inflated through the dialog context bypass
+    // the activity inflater's app-font factory; rows keep it via the
+    // adapter's activity inflater. No-op without a custom font.
+    private static void applyBodyChrome(View root) {
+        if (root instanceof TextView text) AppFont.applyTo(text);
+        if (root instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                applyBodyChrome(group.getChildAt(i));
+            }
+        }
+    }
+
+    private static void applyChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
 }

@@ -173,6 +173,42 @@ public class MultiRenameDialogThemeInstrumentedTest {
         cancelForm();
     }
 
+    @Test public void naturalSortTogglePreviewAndExecution() throws Exception {
+        File[] sources = createOrderFiles("natural_sort",
+                "file10.txt", "file2.txt", "file1.txt", "file20.txt");
+        openHost(BuiltInThemes.LIGHT_ID);
+        showForm(sources);
+        setPattern("{0}{S}");
+        // Natural order is on by default: file1 < file2 < file10 < file20.
+        int[] natural = {2, 1, 0, 3};
+        assertOrder(sources, natural);
+        // Unchecking restores the pre-sort selection order.
+        toggleNaturalSort();
+        assertOrder(sources, new int[]{0, 1, 2, 3});
+        // Re-checking re-sorts and captures that as the restore point.
+        toggleNaturalSort();
+        assertOrder(sources, natural);
+
+        showPreview();
+        assertNumberedPreview(sources, natural);
+        cancelPreview();
+        assertSourcesUnchanged(sources);
+        confirmRename();
+        awaitNumberedRename(sources, natural);
+        cancelForm();
+    }
+
+    private void toggleNaturalSort() throws Exception {
+        instrumentation.runOnMainSync(() -> {
+            View naturalSort = formRoot.findViewById(R.id.natural_sort_checkbox);
+            assertNotNull("Natural sort checkbox present", naturalSort);
+            android.widget.CompoundButton check =
+                    (android.widget.CompoundButton) naturalSort;
+            check.setChecked(!check.isChecked());
+        });
+        settle();
+    }
+
     @Test public void accessibleMovesAndKeyboardMenuRespectBoundariesAndCancelPreservesBytes() throws Exception {
         File[] sources = createOrderFiles("accessible_order", "a.txt", "b.txt", "c.txt", "d.txt");
         openHost(BuiltInThemes.LIGHT_ID);

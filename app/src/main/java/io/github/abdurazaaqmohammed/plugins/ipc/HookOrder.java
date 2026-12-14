@@ -4,8 +4,13 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
 
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import androidx.appcompat.app.AlertDialog;
+
 import com.google.gson.Gson;
+
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -85,7 +90,7 @@ public final class HookOrder {
                             : io.github.abdurazaaqmohammed.MPManager.R.string.plugin_action_slot,
                     entry.title, entry.hookId);
         }
-        new MaterialAlertDialogBuilder(activity)
+        AlertDialog managerDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
                 .setTitle(io.github.abdurazaaqmohammed.MPManager.R.string.plugin_hook_actions)
                 .setItems(labels, (dialog, which) -> {
                     ExternalActions.Entry entry = entries.get(which);
@@ -99,13 +104,36 @@ public final class HookOrder {
                         actions.add(activity.getString(io.github.abdurazaaqmohammed.MPManager.R.string.plugin_move_up));
                         actions.add(activity.getString(io.github.abdurazaaqmohammed.MPManager.R.string.plugin_move_down));
                     }
-                    new MaterialAlertDialogBuilder(activity).setTitle(entry.title)
+                    AlertDialog entryDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity).setTitle(entry.title)
                             .setItems(actions.toArray(new String[0]), (d, action) -> {
                                 if (action == 0) setHidden(activity, entry.hookId, entry.id, !hidden);
                                 else move(activity, entry.hookId, entry.id, action == 1 ? -1 : 1);
                                 showManager(activity, packageName);
-                            }).setNegativeButton(android.R.string.cancel, null).show();
-                }).setNegativeButton(android.R.string.cancel, null).show();
+                            }).setNegativeButton(android.R.string.cancel, null));
+                    applyChrome(entryDialog);
+                }).setNegativeButton(android.R.string.cancel, null));
+        applyChrome(managerDialog);
+    }
+
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
+        if (dialog.getListView() != null) applyListChrome(dialog.getListView());
+    }
+
+    private static void applyListChrome(android.view.View root) {
+        if (root instanceof android.widget.TextView text) AppFont.applyTo(text);
+        if (root instanceof android.view.ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                applyListChrome(group.getChildAt(i));
+            }
+        }
     }
 
     public static void removePackage(Context context, String packageName) {

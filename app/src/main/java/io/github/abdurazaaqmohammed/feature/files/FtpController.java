@@ -472,8 +472,9 @@ public class FtpController {
     public void fetchFtpDirAndLoad(String path, boolean pane1) {
         File folder = pane1 ? activity.pane1Folder : activity.pane2Folder;
         FTPFileWrapper ftp = folder instanceof FTPFileWrapper ? (FTPFileWrapper) folder : null;
-        fetchFtpDirAndLoad(ftp != null && ftp.client != null ? ftp.client : ftpClient,
-                path, ftp != null ? ftp.connectionAddress() : "ftp://", pane1, false);
+        activity.guardPaneArchiveExit(pane1, null, () ->
+                fetchFtpDirAndLoad(ftp != null && ftp.client != null ? ftp.client : ftpClient,
+                        path, ftp != null ? ftp.connectionAddress() : "ftp://", pane1, false));
     }
 
     private void fetchFtpDirAndLoad(IEZFtpClient client, String path, String address, boolean pane1, boolean history) {
@@ -520,7 +521,9 @@ public class FtpController {
         if (folder.getName().equals("..")) {
             ftpParent(pane1);
         } else if (folder.isDirectory()) {
-            fetchFtpDirAndLoad(folder.client != null ? folder.client : ftpClient, folder.remotePath(), folder.connectionAddress(), pane1, history);
+            activity.guardPaneArchiveExit(pane1, null, () ->
+                    fetchFtpDirAndLoad(folder.client != null ? folder.client : ftpClient,
+                            folder.remotePath(), folder.connectionAddress(), pane1, history));
         } else {
             Extensions.showMessage(activity, "FTP File Download coming soon");
         }

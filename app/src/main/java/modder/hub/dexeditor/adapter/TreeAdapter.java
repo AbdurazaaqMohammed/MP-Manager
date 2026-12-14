@@ -52,6 +52,8 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.PopupMenu;
+
+import androidx.appcompat.app.AlertDialog;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -74,6 +76,9 @@ import java.util.Objects;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 import io.github.abdurazaaqmohammed.ui.main.FileIconSpec;
@@ -715,13 +720,13 @@ public class TreeAdapter extends RecyclerView.Adapter<TreeAdapter.ViewHolder> {
 
     private void showSearchPopupMenu(View view, TreeNode node) {
         boolean isDeleted = isNodeDeleted(node);
-        PopupMenu popup = new PopupMenu(context, view);
-        popup.getMenu().add("Copy");
-        if (!isDeleted) {
-            popup.getMenu().add("Locate");
-        }
-        popup.getMenu().add("Remove from search result");
-        popup.setOnMenuItemClickListener(item -> {
+        PopupMenus.show(view, menu -> {
+            menu.add("Copy");
+            if (!isDeleted) {
+                menu.add("Locate");
+            }
+            menu.add("Remove from search result");
+        }, item -> {
             switch (Objects.requireNonNull(item.getTitle()).toString()) {
                 case "Copy":
                    showCopySubMenu(view, node);
@@ -735,23 +740,19 @@ public class TreeAdapter extends RecyclerView.Adapter<TreeAdapter.ViewHolder> {
             }
             return true;
         });
-        popup.show();
     }
 
     private void showSnippetPopupMenu(View view, TreeNode node) {
         if (!(context instanceof DexEditorActivity activity)) return;
-        PopupMenu popup = new PopupMenu(context, view);
-        android.view.Menu menu = popup.getMenu();
-
         String encMethod = node.getEnclosingMethod();
-        if (encMethod != null && !encMethod.isEmpty()) {
-            menu.add(0, 1, 0, context.getString(R.string.trace_to_method) + " (" + encMethod + ")");
-            menu.add(0, 2, 1, context.getString(R.string.trace_method_callers));
-            menu.add(0, 3, 2, context.getString(R.string.decompile_method_java));
-        }
-        menu.add(0, 4, 3, context.getString(android.R.string.copy));
-
-        popup.setOnMenuItemClickListener(item -> {
+        PopupMenus.show(view, menu -> {
+            if (encMethod != null && !encMethod.isEmpty()) {
+                menu.add(0, 1, 0, context.getString(R.string.trace_to_method) + " (" + encMethod + ")");
+                menu.add(0, 2, 1, context.getString(R.string.trace_method_callers));
+                menu.add(0, 3, 2, context.getString(R.string.decompile_method_java));
+            }
+            menu.add(0, 4, 3, context.getString(android.R.string.copy));
+        }, item -> {
             switch (item.getItemId()) {
                 case 1:
                     int targetLine = node.getMethodLineNumber() >= 0 ? node.getMethodLineNumber() : node.getLineNumber();
@@ -773,11 +774,10 @@ public class TreeAdapter extends RecyclerView.Adapter<TreeAdapter.ViewHolder> {
             }
             return true;
         });
-        popup.show();
     }
 
     private void showDeletedPrompt(TreeNode node, int position) {
-        new MaterialAlertDialogBuilder(context)
+        AlertDialog deletedDialog = DialogUtil.showHorizontal(BaseDialog.builder(context)
                 .setTitle(R.string.class_deleted)
                 .setMessage(context.getString(R.string.class_del, context.getString(isHistory ? R.string.history : R.string.search_results)))
                 .setPositiveButton(context.getString(R.string.remove), (dialog, which) -> {
@@ -786,8 +786,8 @@ public class TreeAdapter extends RecyclerView.Adapter<TreeAdapter.ViewHolder> {
                     notifyItemRemoved(position);
                     if (listener != null) listener.onNodeDeleted(node);
                 })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null));
+        applyChrome(deletedDialog);
     }
 
     /**
@@ -909,13 +909,12 @@ public class TreeAdapter extends RecyclerView.Adapter<TreeAdapter.ViewHolder> {
     @SuppressLint("NotifyDataSetChanged")
     private void showModifiedPopupMenu(View view, TreeNode node) {
         boolean isDeleted = isNodeDeleted(node);
-        PopupMenu popup = new PopupMenu(context, view);
-        popup.getMenu().add(0, 0, 0, "Copy");
-        if (!isDeleted) {
-            popup.getMenu().add(0, 1, 0, "Locate");
-        }
-
-        popup.setOnMenuItemClickListener(item -> {
+        PopupMenus.show(view, menu -> {
+            menu.add(0, 0, 0, "Copy");
+            if (!isDeleted) {
+                menu.add(0, 1, 0, "Locate");
+            }
+        }, item -> {
             int id = item.getItemId();
             if (id == 0) {
                 showCopySubMenu(view, node);
@@ -924,20 +923,18 @@ public class TreeAdapter extends RecyclerView.Adapter<TreeAdapter.ViewHolder> {
             }
             return true;
         });
-        popup.show();
     }
 
     @SuppressLint("NotifyDataSetChanged")
     private void showHistoryPopupMenu(View view, TreeNode node, int position) {
         boolean isDeleted = isNodeDeleted(node);
-        PopupMenu popup = new PopupMenu(context, view);
-        popup.getMenu().add(0, 0, 0, "Copy").setActionView(null);
-        if (!isDeleted) {
-            popup.getMenu().add(0, 1, 0, "Locate");
-        }
-        popup.getMenu().add(0, 2, 0, "Delete");
-
-        popup.setOnMenuItemClickListener(item -> {
+        PopupMenus.show(view, menu -> {
+            menu.add(0, 0, 0, "Copy").setActionView(null);
+            if (!isDeleted) {
+                menu.add(0, 1, 0, "Locate");
+            }
+            menu.add(0, 2, 0, "Delete");
+        }, item -> {
             int id = item.getItemId();
             if (id == 0) {
                 showCopySubMenu(view, node);
@@ -951,24 +948,21 @@ public class TreeAdapter extends RecyclerView.Adapter<TreeAdapter.ViewHolder> {
             }
             return true;
         });
-        popup.show();
     }
 
     private void showCopySubMenu(View view, TreeNode node) {
         String full = node.getFullName(); // com/hello/MainActivity
         String name = node.getName(); // MainActivity
-        PopupMenu sub = new PopupMenu(context, view);
-        sub.getMenu().add(name);
-        sub.getMenu().add(full.replace("/", "."));
-        sub.getMenu().add(full);
-        sub.getMenu().add("L" + full + ";");
-
-        sub.setOnMenuItemClickListener(item -> {
+        PopupMenus.show(view, menu -> {
+            menu.add(name);
+            menu.add(full.replace("/", "."));
+            menu.add(full);
+            menu.add("L" + full + ";");
+        }, item -> {
             String text = Objects.requireNonNull(item.getTitle()).toString();
             CopyUtil.copyToClipboard((Activity) context, text);
             return true;
         });
-        sub.show();
     }
 
     private static final int MENU_SEARCH = 1;
@@ -1024,7 +1018,7 @@ public class TreeAdapter extends RecyclerView.Adapter<TreeAdapter.ViewHolder> {
     }
 
     private void showDeleteDialog(TreeNode node, int position) {
-        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(context);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
         builder.setTitle(R.string.delete);
 
 
@@ -1036,7 +1030,18 @@ public class TreeAdapter extends RecyclerView.Adapter<TreeAdapter.ViewHolder> {
             }
         });
         builder.setNegativeButton(android.R.string.cancel, null);
-        builder.show();
+        applyChrome(DialogUtil.showHorizontal(builder));
+    }
+
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
 
     private void removeItem(TreeNode node, int position) {

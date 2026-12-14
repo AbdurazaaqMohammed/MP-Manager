@@ -31,6 +31,7 @@ import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.MarqueeTextHelper;
 import io.github.abdurazaaqmohammed.ui.common.util.ProgressiveEdgeScroller;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 
@@ -239,6 +240,7 @@ public final class OpenWithOrder {
                 })
                 .create();
         dialog.setOnDismissListener(d -> {
+            adapter.setMarqueeActive(false);
             saveOrder(context, items);
             saveHiddenIds(context, hidden);
             if (onDismiss != null) onDismiss.run();
@@ -257,6 +259,8 @@ public final class OpenWithOrder {
         private final List<Option> items;
         private final Set<String> hidden;
         private ItemTouchHelper touchHelper;
+        private boolean marqueeActive = true;
+        private final Set<Holder> attachedHolders = new HashSet<>();
 
         OrderAdapter(Activity context, List<Option> items, Set<String> hidden) {
             this.context = context;
@@ -266,6 +270,14 @@ public final class OpenWithOrder {
 
         void setTouchHelper(ItemTouchHelper touchHelper) {
             this.touchHelper = touchHelper;
+        }
+
+        void setMarqueeActive(boolean active) {
+            if (marqueeActive == active) return;
+            marqueeActive = active;
+            for (Holder h : attachedHolders) {
+                MarqueeTextHelper.setActive(h.text, active);
+            }
         }
 
         @NonNull
@@ -278,7 +290,7 @@ public final class OpenWithOrder {
         @Override
         public void onBindViewHolder(@NonNull Holder holder, int position) {
             Option opt = items.get(position);
-            holder.text.setText(context.getString(opt.labelRes));
+            MarqueeTextHelper.setTextPreservingMarquee(holder.text, context.getString(opt.labelRes), marqueeActive);
             boolean isHidden = hidden.contains(opt.id);
 
             holder.icon.setImageResource(isHidden ? R.drawable.visibility_off_24px : opt.iconRes);
@@ -310,6 +322,24 @@ public final class OpenWithOrder {
         }
 
         @Override
+        public void onViewAttachedToWindow(@NonNull Holder holder) {
+            attachedHolders.add(holder);
+            MarqueeTextHelper.setActive(holder.text, marqueeActive);
+        }
+
+        @Override
+        public void onViewDetachedFromWindow(@NonNull Holder holder) {
+            attachedHolders.remove(holder);
+            MarqueeTextHelper.setActive(holder.text, false);
+        }
+
+        @Override
+        public void onViewRecycled(@NonNull Holder holder) {
+            attachedHolders.remove(holder);
+            MarqueeTextHelper.setActive(holder.text, false);
+        }
+
+        @Override
         public int getItemCount() {
             return items.size();
         }
@@ -326,6 +356,7 @@ public final class OpenWithOrder {
                 text = itemView.findViewById(R.id.optionText);
                 hideButton = itemView.findViewById(R.id.optionHideButton);
                 dragHandle = itemView.findViewById(R.id.optionDragHandle);
+                MarqueeTextHelper.configure(text);
             }
         }
     }

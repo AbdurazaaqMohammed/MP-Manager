@@ -20,7 +20,6 @@ import androidx.core.widget.ImageViewCompat;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.color.MaterialColors;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.File;
 import java.io.InputStream;
@@ -40,6 +39,10 @@ import io.github.abdurazaaqmohammed.feature.webpreview.tools.ErudaDevToolsContro
 import io.github.abdurazaaqmohammed.feature.webpreview.ui.LiveReloadActivity;
 import io.github.abdurazaaqmohammed.feature.webpreview.ui.WebPreviewUiHelper;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import androidx.appcompat.app.AlertDialog;
+
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.util.io.SafFile;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
@@ -180,7 +183,7 @@ public final class LiveCodingWorkspace {
         }
         if (stateManager.hasUnsavedChanges() && !stateManager.isReadOnlyProject()) {
             int dirtyCount = stateManager.getUnsavedCount();
-            DialogUtil.showHorizontal(new MaterialAlertDialogBuilder(activity)
+            AlertDialog unsavedDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
                     .setTitle(R.string.wp_lc_unsaved_dialog_title)
                     .setMessage(activity.getString(R.string.wp_lc_unsaved_dialog_msg, dirtyCount))
                     .setPositiveButton(R.string.wp_lc_save_all, (d, w) -> {
@@ -189,6 +192,7 @@ public final class LiveCodingWorkspace {
                     })
                     .setNegativeButton(R.string.wp_lc_discard, (d, w) -> activity.finish())
                     .setNeutralButton(android.R.string.cancel, null));
+            applyChrome(unsavedDialog);
             return true;
         }
         return false;
@@ -350,7 +354,7 @@ public final class LiveCodingWorkspace {
             public void onTabCloseRequested(String relPath) {
                 WorkspaceStateManager.FileBufferState buf = stateManager.getBuffer(relPath);
                 if (buf != null && buf.dirty && !stateManager.isReadOnlyProject()) {
-                    DialogUtil.showHorizontal(new MaterialAlertDialogBuilder(activity)
+                    AlertDialog tabDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
                             .setTitle(R.string.wp_lc_unsaved_dialog_title)
                             .setMessage(activity.getString(R.string.wp_lc_close_tab_unsaved, buf.displayName))
                             .setPositiveButton(R.string.wp_lc_save_file, (d, w) -> {
@@ -362,6 +366,7 @@ public final class LiveCodingWorkspace {
                                 closeTabNow(relPath);
                             })
                             .setNeutralButton(android.R.string.cancel, null));
+                    applyChrome(tabDialog);
                 } else {
                     closeTabNow(relPath);
                 }
@@ -755,7 +760,7 @@ public final class LiveCodingWorkspace {
 
     private void runWithUnsavedGuard(Runnable proceedAction) {
         if (stateManager.hasUnsavedChanges() && !stateManager.isReadOnlyProject()) {
-            DialogUtil.showHorizontal(new MaterialAlertDialogBuilder(activity)
+            AlertDialog guardDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
                     .setTitle(R.string.wp_lc_unsaved_dialog_title)
                     .setMessage(activity.getString(R.string.wp_lc_unsaved_dialog_msg, stateManager.getUnsavedCount()))
                     .setPositiveButton(R.string.wp_lc_save_all, (d, w) -> {
@@ -764,6 +769,7 @@ public final class LiveCodingWorkspace {
                     })
                     .setNegativeButton(R.string.wp_lc_discard, (d, w) -> proceedAction.run())
                     .setNeutralButton(android.R.string.cancel, null));
+            applyChrome(guardDialog);
         } else {
             proceedAction.run();
         }
@@ -796,22 +802,33 @@ public final class LiveCodingWorkspace {
                 } else {
                     String info = project.displayName + "\n"
                             + (project.originalPath != null ? project.originalPath : project.safeEntryPath());
-                    new MaterialAlertDialogBuilder(activity)
+                    AlertDialog infoDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
                             .setTitle(R.string.wp_lc_project_info)
                             .setMessage(info)
-                            .setPositiveButton(android.R.string.ok, null)
-                            .show();
+                            .setPositiveButton(android.R.string.ok, null));
+                    applyChrome(infoDialog);
                 }
             });
         }).start();
     }
 
     private void showWorkspaceHelp() {
-        new MaterialAlertDialogBuilder(activity)
+        AlertDialog helpDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
                 .setTitle(R.string.wp_lc_workspace_help)
                 .setMessage(R.string.wp_lc_workspace_help_msg)
-                .setPositiveButton(android.R.string.ok, null)
-                .show();
+                .setPositiveButton(android.R.string.ok, null));
+        applyChrome(helpDialog);
+    }
+
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
 
     private void syncToggleVisuals() {
