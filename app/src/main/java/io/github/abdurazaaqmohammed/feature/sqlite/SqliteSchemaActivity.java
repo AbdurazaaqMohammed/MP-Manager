@@ -38,11 +38,11 @@ import io.github.abdurazaaqmohammed.feature.sqlite.SqliteEditor.IndexInfo;
 import io.github.abdurazaaqmohammed.feature.sqlite.SqliteEditor.SchemaObject;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
-import io.github.codehasan.colorpicker.extensions.Extensions;
 
 /**
  * Full-screen schema browser.
@@ -99,7 +99,7 @@ public class SqliteSchemaActivity extends BaseActivity {
         if (TextUtils.isEmpty(name)) name = dbPath == null ? "" : new File(dbPath).getName();
 
         if (TextUtils.isEmpty(dbPath)) {
-            Extensions.showMessage(this, R.string.cannot_open_item);
+            feedback(R.string.cannot_open_item);
             finish();
             return;
         }
@@ -224,7 +224,7 @@ public class SqliteSchemaActivity extends BaseActivity {
             final SqliteEditor opened = active;
             AppExecutors.runOnUiIfAlive(this, () -> {
                 if (error != null) {
-                    Extensions.showMessage(this, getString(R.string.sqlite_query_error, error));
+                    feedback(getString(R.string.sqlite_query_error, error));
                     finish();
                     return;
                 }
@@ -493,7 +493,16 @@ public class SqliteSchemaActivity extends BaseActivity {
     private void copySql(String sql) {
         ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
         if (clipboard != null) clipboard.setPrimaryClip(ClipData.newPlainText("SQL", sql));
-        Extensions.showMessage(this, R.string.copied);
+        feedback(R.string.copied);
+    }
+
+    private void feedback(CharSequence message) {
+        if (isFinishing() || isDestroyed()) return;
+        MpFeedback.show(this, message, findViewById(R.id.bottomBar));
+    }
+
+    private void feedback(@androidx.annotation.StringRes int resId) {
+        feedback(getString(resId));
     }
 
     // --------------------------------------------------------------- helpers
