@@ -31,6 +31,7 @@ import io.github.abdurazaaqmohammed.data.DexWorkspaceStore;
 import io.github.abdurazaaqmohammed.feature.apk.ApkEditorSwitcher;
 import io.github.abdurazaaqmohammed.re.apk.ArscTextActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.util.misc.EditorTasks;
 
@@ -433,6 +434,27 @@ public final class MinimizedEditors {
         return getItems().isEmpty();
     }
 
+    // Restore callers pass an Activity; route through MpFeedback anchored
+    // at its bottom bar when present, keeping the Toast fallback for
+    // non-activity contexts.
+    private static void feedback(Context context, CharSequence message) {
+        Activity activity = asActivity(context);
+        if (activity != null && !activity.isFinishing() && !activity.isDestroyed()) {
+            MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+        } else {
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private static Activity asActivity(Context context) {
+        Context current = context;
+        while (current instanceof android.content.ContextWrapper wrapper) {
+            if (current instanceof Activity activity) return activity;
+            current = wrapper.getBaseContext();
+        }
+        return current instanceof Activity activity ? activity : null;
+    }
+
     /** Brings the parked editor back to the front, keeping or restoring progress. */
     public static void restore(Context context, Item item) {
         if (context == null || item == null) return;
@@ -481,7 +503,7 @@ public final class MinimizedEditors {
             }
         } catch (Exception error) {
             PENDING_RESTORE.remove(item.token);
-            Toast.makeText(context, error.toString(), Toast.LENGTH_LONG).show();
+            feedback(context, error.toString());
         }
     }
 
