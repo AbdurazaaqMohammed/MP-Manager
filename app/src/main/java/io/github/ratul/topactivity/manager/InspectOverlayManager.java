@@ -207,11 +207,17 @@ public class InspectOverlayManager {
         final Rect bounds;
         final String className;
         final String resourceId;
+        /** Short label (class name without package/nesting), computed once at collect time. */
+        final String label;
+        /** Measured label width, computed once at collect time (not per frame). */
+        final float labelWidth;
 
-        ViewBox(Rect bounds, String className, String resourceId) {
+        ViewBox(Rect bounds, String className, String resourceId, String label, float labelWidth) {
             this.bounds = bounds;
             this.className = className;
             this.resourceId = resourceId;
+            this.label = label;
+            this.labelWidth = labelWidth;
         }
     }
 
@@ -226,7 +232,13 @@ public class InspectOverlayManager {
         private List<ViewBox> viewBoxes = new ArrayList<>();
         private boolean isDrawing = false;
         private final Runnable drawRunnable = this::drawViewBoxes;
-        private int lastViewCount = 0;
+        // Cache keys for the last collected boxes: a snapshot identity for
+        // the inspected-tree mode, or (service instance, contentVersion)
+        // for the live mode. Polling then only re-walks the accessibility
+        // tree when the window actually changed.
+        private ViewNodeSnapshot lastCollectedSnapshot;
+        private AccessibilityMonitoringService lastCollectedService;
+        private long lastCollectedVersion = -1;
         private int insetTop = 0;
         private int insetBottom = 0;
         private final InspectOverlayManager manager;
@@ -271,7 +283,7 @@ public class InspectOverlayManager {
 
         void setInspectedSnapshot(ViewNodeSnapshot snapshot) {
             this.inspectedSnapshot = snapshot;
-            this.lastViewCount = -1;
+            this.lastCollectedSnapshot = null;
         }
 
         void setHighlight(Rect bounds) {
@@ -300,18 +312,43 @@ public class InspectOverlayManager {
             isDrawing = false;
             removeCallbacks(drawRunnable);
             viewBoxes = new ArrayList<>();
+            lastCollectedSnapshot = null;
+            lastCollectedService = null;
+            lastCollectedVersion = -1;
             invalidate();
         }
 
+        /**
+         * Polls for tree changes. Walking the accessibility tree costs a
+         * Binder call per node property, so when nothing changed this is
+         * now just an identity/version comparison: the inspected snapshot
+         * is static by definition, and the live tree is only re-walked when
+         * the service's contentVersion moved (window/content changed) or
+         * the service instance changed.
+         */
         private void drawViewBoxes() {
             if (!isDrawing) return;
 
             List<ViewBox> newBoxes;
             if (inspectedSnapshot != null) {
+                if (inspectedSnapshot == lastCollectedSnapshot) {
+                    postDelayed(drawRunnable, 500);
+                    return;
+                }
                 newBoxes = collectViewBoxes(inspectedSnapshot);
+                lastCollectedSnapshot = inspectedSnapshot;
+                lastCollectedService = null;
+                lastCollectedVersion = -1;
             } else {
                 AccessibilityMonitoringService accessibilityService = AccessibilityMonitoringService.getInstance();
                 if (accessibilityService == null) {
+                    lastCollectedService = null;
+                    postDelayed(drawRunnable, 500);
+                    return;
+                }
+                long version = accessibilityService.getContentVersion();
+                if (accessibilityService == lastCollectedService
+                        && version == lastCollectedVersion) {
                     postDelayed(drawRunnable, 500);
                     return;
                 }
@@ -320,17 +357,29 @@ public class InspectOverlayManager {
                     postDelayed(drawRunnable, 500);
                     return;
                 }
+                // collectViewBoxes recycles every child it visits; only the
+                // root (owned by the caller) remains to recycle here. The
+                // old code additionally re-fetched and re-recycled the
+                // whole subtree via recycleSubtree for no benefit.
                 newBoxes = collectViewBoxes(root);
-                AccessibilityMonitoringService.recycleSubtree(root);
+                root.recycle();
+                lastCollectedService = accessibilityService;
+                lastCollectedVersion = version;
+                lastCollectedSnapshot = null;
             }
 
-            if (!newBoxes.isEmpty() && newBoxes.size() != lastViewCount) {
-                viewBoxes = newBoxes;
-                lastViewCount = newBoxes.size();
-                invalidate();
-            }
-
+            viewBoxes = newBoxes;
+            invalidate();
             postDelayed(drawRunnable, 500);
+        }
+
+        private ViewBox newViewBox(Rect bounds, String className, String resourceId) {
+            String label = className == null ? "Unknown" : className;
+            int lastDot = label.lastIndexOf('.');
+            if (lastDot >= 0) label = label.substring(lastDot + 1);
+            int lastDollar = label.lastIndexOf('$');
+            if (lastDollar >= 0) label = label.substring(lastDollar + 1);
+            return new ViewBox(bounds, className, resourceId, label, textPaint.measureText(label));
         }
 
         private List<ViewBox> collectViewBoxes(ViewNodeSnapshot node) {
@@ -345,11 +394,7 @@ public class InspectOverlayManager {
             }
 
             if (adjustedBounds.width() > 0 && adjustedBounds.height() > 0) {
-                boxes.add(new ViewBox(
-                        adjustedBounds,
-                        node.className,
-                        node.resourceId
-                ));
+                boxes.add(newViewBox(adjustedBounds, node.className, node.resourceId));
             }
 
             for (ViewNodeSnapshot child : node.children) {
@@ -371,11 +416,10 @@ public class InspectOverlayManager {
             }
 
             if (adjustedBounds.width() > 0 && adjustedBounds.height() > 0) {
-                boxes.add(new ViewBox(
+                boxes.add(newViewBox(
                         adjustedBounds,
                         node.getClassName() != null ? node.getClassName().toString() : "Unknown",
-                        node.getViewIdResourceName()
-                ));
+                        node.getViewIdResourceName()));
             }
 
             for (int i = 0; i < node.getChildCount(); i++) {
@@ -429,27 +473,16 @@ public class InspectOverlayManager {
                 canvas.drawRect(b.left, b.top, b.right, b.bottom, fillPaint);
                 canvas.drawRect(b.left, b.top, b.right, b.bottom, paint);
 
-                String text = box.className;
-                int lastDot = text.lastIndexOf('.');
-                if (lastDot >= 0) {
-                    text = text.substring(lastDot + 1);
-                }
-                int lastDollar = text.lastIndexOf('$');
-                if (lastDollar >= 0) {
-                    text = text.substring(lastDollar + 1);
-                }
-
-                float textWidth = textPaint.measureText(text);
                 float textX = b.left + 4f;
                 float textY = b.top - 4f;
 
                 canvas.drawRect(
                         textX - 2f, textY - textPaint.getTextSize() - 2f,
-                        textX + textWidth + 4f, textY + 2f,
+                        textX + box.labelWidth + 4f, textY + 2f,
                         textBgPaint
                 );
 
-                canvas.drawText(text, textX, textY, textPaint);
+                canvas.drawText(box.label, textX, textY, textPaint);
 
                 if (isSelected) {
                     canvas.drawRect(b.left, b.top, b.right, b.bottom, highlightPaint);

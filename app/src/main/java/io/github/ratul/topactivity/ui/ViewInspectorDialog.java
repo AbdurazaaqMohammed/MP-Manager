@@ -168,7 +168,7 @@ public class ViewInspectorDialog extends Dialog {
     private View createContentView(Context context) {
         LinearLayout root = new LinearLayout(context);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.argb(225, 20, 20, 20));
+        root.setBackgroundColor(Color.argb(208, 20, 20, 20));
         root.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
