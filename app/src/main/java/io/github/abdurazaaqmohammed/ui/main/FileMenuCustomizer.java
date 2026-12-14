@@ -28,11 +28,21 @@ import java.util.List;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.codehasan.colorpicker.extensions.Extensions;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 
 public final class FileMenuCustomizer {
 
     private FileMenuCustomizer() {
+    }
+
+    private static void feedback(Activity activity, CharSequence message) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    }
+
+    private static void feedback(Activity activity, @androidx.annotation.StringRes int resId) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        feedback(activity, activity.getString(resId));
     }
 
     public static void show(Activity context) {
@@ -126,7 +136,7 @@ public final class FileMenuCustomizer {
                         items.add(new FileMenuOrder.MenuItem(id, FileMenuOrder.labelFor(context, id, "->")));
                     }
                     adapter.notifyDataSetChanged();
-                    Extensions.showMessage(context, R.string.menu_order_reset);
+                    feedback(context, R.string.menu_order_reset);
                 })
                 .create();
         dialog.setOnDismissListener(d -> {
