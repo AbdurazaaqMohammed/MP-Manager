@@ -35,8 +35,8 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.codehasan.colorpicker.extensions.Extensions;
 import io.noties.markwon.Markwon;
 
 public class UpdateUtil {
@@ -60,6 +60,17 @@ public class UpdateUtil {
         String changelog;
     }
 
+    private static void feedback(android.app.Activity activity, CharSequence message) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    }
+
+    private static void feedback(android.app.Activity activity,
+                                 @androidx.annotation.StringRes int resId) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        feedback(activity, activity.getString(resId));
+    }
+
     public static void checkForUpdates(boolean toast, AppCompatActivity context) {
         Resources rss = context.getResources();
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
@@ -75,7 +86,7 @@ public class UpdateUtil {
                 }
                 AppRelease release = latestAppRelease(json);
                 if (release == null) {
-                    if (toast) Extensions.showMessage(context, R.string.no_update_found);
+                    if (toast) feedback(context, R.string.no_update_found);
                     return;
                 }
                 char[] curr = TextUtils.isEmpty(currentVer) ? new char[] { '1', '0', '9' }
@@ -95,7 +106,7 @@ public class UpdateUtil {
                     }
                 }
                 if (!newVer) {
-                    if (toast) Extensions.showMessage(context, R.string.no_update_found);
+                    if (toast) feedback(context, R.string.no_update_found);
                     return;
                 }
                 if (!toast && !TextUtils.isEmpty(lastVerChecked) && lastVerChecked.equals(release.version)) {
@@ -137,12 +148,12 @@ public class UpdateUtil {
                     alertDialog.show();
                     DialogUtil.keepButtonsHorizontal(alertDialog);
                     alertDialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnLongClickListener(v -> {
-                        Extensions.showMessage(context, link);
+                        feedback(context, link);
                         return false;
                     });
                 });
             } catch (Exception e) {
-                if (toast) Extensions.showMessage(context, R.string.failed_to_check_for_update);
+                if (toast) feedback(context, R.string.failed_to_check_for_update);
             }
         });
     }
