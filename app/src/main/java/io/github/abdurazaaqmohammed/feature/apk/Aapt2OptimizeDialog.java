@@ -11,7 +11,6 @@ import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.ListView;
-import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.preference.PreferenceManager;
@@ -28,13 +27,16 @@ import java.util.List;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.main.UIHelper;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
-import io.github.codehasan.colorpicker.extensions.Extensions;
 
 /**
  * AAPT2 optimize dialog: scans the APK once, offers profiles and multi-select
@@ -68,7 +70,9 @@ final class Aapt2OptimizeDialog {
 
     private static void showDialog(MainActivity activity, UIHelper uiHelper, File input,
                                    Aapt2ApkSpecs.Specs specs) {
-        View view = LayoutInflater.from(activity).inflate(R.layout.dialog_aapt2_optimize, null);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        View view = LayoutInflater.from(builder.getContext())
+                .inflate(R.layout.dialog_aapt2_optimize, null);
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
         Aapt2ProfileManager profiles = new Aapt2ProfileManager(activity);
         CheckBox sign = view.findViewById(R.id.aapt2_autosign);
@@ -78,13 +82,15 @@ final class Aapt2OptimizeDialog {
         view.findViewById(R.id.aapt2_sign_settings).setOnClickListener(uiHelper.showSignSettingsDialog());
         setupFields(activity, view, profiles, specs);
 
-        AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
+        AlertDialog dialog = builder
                 .setTitle(R.string.aapt2_optimize)
                 .setView(view)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.opt, null)
                 .create();
-        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+        dialog.setOnShowListener(ignored -> {
+            DialogUtil.keepButtonsHorizontal(dialog);
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE)
                 .setOnClickListener(v -> {
                     final Aapt2Optimizer.Options options;
                     try {
@@ -92,7 +98,7 @@ final class Aapt2OptimizeDialog {
                                 selected(view, R.id.aapt2_configurations), selected(view, R.id.aapt2_abis),
                                 text(view, R.id.aapt2_min_sdk), text(view, R.id.aapt2_target_sdk));
                     } catch (IllegalArgumentException e) {
-                        Extensions.showMessage(activity, e.getMessage());
+                        feedback(activity, e.getMessage());
                         return;
                     }
                     Aapt2Profile current = currentProfile(view);
@@ -102,7 +108,7 @@ final class Aapt2OptimizeDialog {
                     missing.addAll(specs.missing(Aapt2ApkSpecs.split(options.configurations), specs.languages));
                     missing.addAll(specs.missing(options.abis, specs.abis));
                     if (!missing.isEmpty()) {
-                        new MaterialAlertDialogBuilder(activity)
+                        AlertDialog mismatch = DialogUtil.showHorizontal(BaseDialog.builder(activity)
                                 .setTitle(R.string.aapt2_profile_mismatch_title)
                                 .setMessage(activity.getString(R.string.aapt2_profile_mismatch,
                                         TextUtils.join(", ", dedupe(missing))))
@@ -110,13 +116,16 @@ final class Aapt2OptimizeDialog {
                                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                                     dialog.dismiss();
                                     ensureBinaryThenStart(activity, input, options, sign.isChecked());
-                                }).show();
+                                }));
+                        applyChrome(mismatch);
                         return;
                     }
                     dialog.dismiss();
                     ensureBinaryThenStart(activity, input, options, sign.isChecked());
-                }));
+                });
+        });
         dialog.show();
+        applyChrome(dialog);
     }
 
     private static void setupFields(MainActivity activity, View view,
@@ -124,17 +133,17 @@ final class Aapt2OptimizeDialog {
         view.setTag(R.id.aapt2_specs_tag, specs);
         setupMultiSelect(activity, view, R.id.aapt2_densities, R.id.aapt2_densities_layout,
                 R.string.aapt2_densities,
-                new Aapt2MultiSelectAdapter(activity, new ArrayList<>(specs.densities)));
+                new Aapt2MultiSelectAdapter(view.getContext(), new ArrayList<>(specs.densities)));
         setupMultiSelect(activity, view, R.id.aapt2_configurations, R.id.aapt2_configurations_layout,
                 R.string.aapt2_configurations,
-                new Aapt2MultiSelectAdapter(activity, new ArrayList<>(specs.languages)));
+                new Aapt2MultiSelectAdapter(view.getContext(), new ArrayList<>(specs.languages)));
         setupMultiSelect(activity, view, R.id.aapt2_abis, R.id.aapt2_abis_layout,
                 R.string.aapt2_abis,
-                new Aapt2MultiSelectAdapter(activity, new ArrayList<>(specs.abis)));
+                new Aapt2MultiSelectAdapter(view.getContext(), new ArrayList<>(specs.abis)));
 
         List<Aapt2Profile> list = profiles.getProfiles();
         MaterialAutoCompleteTextView profileField = view.findViewById(R.id.aapt2_profile);
-        ArrayAdapter<String> profileAdapter = new ArrayAdapter<>(activity,
+        ArrayAdapter<String> profileAdapter = new ArrayAdapter<>(view.getContext(),
                 R.layout.dropdownitem, profileNames(list));
         profileField.setAdapter(profileAdapter);
         profileField.setKeyListener(null);
@@ -200,15 +209,17 @@ final class Aapt2OptimizeDialog {
                                     Aapt2MultiSelectAdapter adapter, int titleId) {
         List<String> values = adapter.getItems();
         if (values.isEmpty()) return;
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        android.content.Context dialogContext = builder.getContext();
         // A custom ListView keeps the dialog open on every row tap, unlike the
         // built-in item lists that dismiss themselves and reset the scroll.
-        Aapt2MultiSelectAdapter chooser = new Aapt2MultiSelectAdapter(activity, values);
+        Aapt2MultiSelectAdapter chooser = new Aapt2MultiSelectAdapter(dialogContext, values);
         chooser.setSelected(adapter.getSelected());
-        ListView list = new ListView(activity);
+        ListView list = new ListView(dialogContext);
         list.setAdapter(chooser);
         list.setDivider(null);
         View content = UiButtons.wrapWithMultiChoiceHeader(
-                activity,
+                dialogContext,
                 list,
                 chooser.getSelected().size(),
                 values.size(),
@@ -228,18 +239,22 @@ final class Aapt2OptimizeDialog {
             header.updateCount(chooser.getSelected().size(), values.size());
             updateSelectAllLabel(header.actionButton, chooser);
         });
-        AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
+        AlertDialog dialog = builder
                 .setTitle(titleId)
                 .setView(content)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, null)
                 .create();
-        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            adapter.setSelected(chooser.getSelected());
-            field.setText(adapter.getValue());
-            dialog.dismiss();
-        }));
+        dialog.setOnShowListener(ignored -> {
+            DialogUtil.keepButtonsHorizontal(dialog);
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+                adapter.setSelected(chooser.getSelected());
+                field.setText(adapter.getValue());
+                dialog.dismiss();
+            });
+        });
         dialog.show();
+        applyChrome(dialog);
     }
 
     private static boolean allSelected(Aapt2MultiSelectAdapter adapter) {
@@ -367,7 +382,7 @@ final class Aapt2OptimizeDialog {
                                            Aapt2ApkSpecs.Specs specs) {
         List<Aapt2Profile> profiles = manager.getProfiles();
         CharSequence[] names = profileNames(profiles).toArray(new String[0]);
-        new MaterialAlertDialogBuilder(activity)
+        AlertDialog managerDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
                 .setTitle(R.string.aapt2_profile_manage)
                 .setItems(names, (dialog, which) -> {
                     dialog.dismiss();
@@ -384,21 +399,23 @@ final class Aapt2OptimizeDialog {
                 })
                 .setNeutralButton(R.string.aapt2_profile_add, (d, w) ->
                         showEditProfile(activity, manager, view, profileAdapter, -1, specs))
-                .setPositiveButton(android.R.string.ok, null)
-                .show();
+                .setPositiveButton(android.R.string.ok, null));
+        applyChrome(managerDialog);
     }
 
     private static void showEditProfile(MainActivity activity, Aapt2ProfileManager manager,
                                         View view, ArrayAdapter<String> profileAdapter,
                                         int index, Aapt2ApkSpecs.Specs specs) {
         Aapt2Profile existing = index >= 0 ? manager.getProfile(index) : null;
-        View edit = LayoutInflater.from(activity).inflate(R.layout.dialog_aapt2_profile_edit, null);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        View edit = LayoutInflater.from(builder.getContext())
+                .inflate(R.layout.dialog_aapt2_profile_edit, null);
         EditText name = edit.findViewById(R.id.aapt2_profile_name);
+        AppFont.applyTo(name);
         name.setText(existing != null ? existing.getName()
                 : activity.getString(R.string.aapt2_profile_last_used));
 
-        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(activity)
-                .setTitle(index >= 0 ? R.string.aapt2_profile_edit : R.string.aapt2_profile_add)
+        builder.setTitle(index >= 0 ? R.string.aapt2_profile_edit : R.string.aapt2_profile_add)
                 .setView(edit)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
@@ -415,20 +432,24 @@ final class Aapt2OptimizeDialog {
                         selected = index;
                     }
                     refreshProfiles(activity, manager, view, profileAdapter, selected, specs);
-                    Toast.makeText(activity, R.string.aapt2_profile_saved, Toast.LENGTH_SHORT).show();
+                    feedback(activity, activity.getString(R.string.aapt2_profile_saved));
                 });
         if (existing != null && !existing.isDeviceDefault()) {
-            builder.setNeutralButton(R.string.aapt2_profile_delete, (d, w) ->
-                    new MaterialAlertDialogBuilder(activity)
-                            .setMessage(activity.getString(R.string.aapt2_profile_delete_confirm,
-                                    existing.getName()))
-                            .setNegativeButton(android.R.string.cancel, null)
-                            .setPositiveButton(android.R.string.ok, (dd, ww) -> {
-                                manager.delete(index);
-                                refreshProfiles(activity, manager, view, profileAdapter, 0, specs);
-                            }).show());
+            builder.setNeutralButton(R.string.aapt2_profile_delete, (d, w) -> {
+                AlertDialog deleteDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+                        .setMessage(activity.getString(R.string.aapt2_profile_delete_confirm,
+                                existing.getName()))
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .setPositiveButton(android.R.string.ok, (dd, ww) -> {
+                            manager.delete(index);
+                            refreshProfiles(activity, manager, view, profileAdapter, 0, specs);
+                        }));
+                applyChrome(deleteDialog);
+            });
         }
-        builder.show();
+        AlertDialog editDialog = builder.show();
+        DialogUtil.keepButtonsHorizontal(editDialog);
+        applyChrome(editDialog);
     }
 
     private static void refreshProfiles(MainActivity activity, Aapt2ProfileManager manager,
@@ -451,14 +472,14 @@ final class Aapt2OptimizeDialog {
             requestSignAndStart(activity, input, options, shouldSign);
             return;
         }
-        new MaterialAlertDialogBuilder(activity)
+        AlertDialog installDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
                 .setTitle(R.string.aapt2_install_title)
                 .setMessage(activity.getString(R.string.aapt2_install_message,
                         Aapt2BinaryManager.approximateSizeMb()))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.download, (d, w) ->
-                        downloadAndStart(activity, input, options, shouldSign))
-                .show();
+                        downloadAndStart(activity, input, options, shouldSign)));
+        applyChrome(installDialog);
     }
 
     private static void requestSignAndStart(MainActivity activity, File input,
@@ -482,21 +503,37 @@ final class Aapt2OptimizeDialog {
                 }));
                 activity.handler.post(() -> {
                     progress.dismiss();
-                    Toast.makeText(activity, R.string.aapt2_install_done, Toast.LENGTH_SHORT).show();
+                    feedback(activity, activity.getString(R.string.aapt2_install_done));
                     requestSignAndStart(activity, input, options, shouldSign);
                 });
             } catch (Throwable e) {
                 activity.handler.post(() -> {
                     progress.dismiss();
-                    new MaterialAlertDialogBuilder(activity)
+                    AlertDialog failed = DialogUtil.showHorizontal(BaseDialog.builder(activity)
                             .setTitle(R.string.aapt2_install_title)
                             .setMessage(activity.getString(R.string.aapt2_install_failed,
                                     e.getMessage() == null ? e.toString() : e.getMessage()))
-                            .setPositiveButton(android.R.string.ok, null)
-                            .show();
+                            .setPositiveButton(android.R.string.ok, null));
+                    applyChrome(failed);
                 });
             }
         });
+    }
+
+    private static void feedback(android.app.Activity activity, CharSequence message) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    }
+
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
 
     /** The selection, never the field text: the latter can hold a placeholder. */
@@ -537,7 +574,7 @@ final class Aapt2OptimizeDialog {
                 progress.dismiss();
                 activity.handler.post(() -> {
                     activity.refreshAllPanes();
-                    Extensions.showMessage(activity, activity.getString(R.string.aapt2_opt_done, result.getName()));
+                    feedback(activity, activity.getString(R.string.aapt2_opt_done, result.getName()));
                 });
             } catch (Throwable e) {
                 if (output != null) output.delete();
