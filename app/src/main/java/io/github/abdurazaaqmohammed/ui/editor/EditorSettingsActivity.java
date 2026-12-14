@@ -211,7 +211,8 @@ public class EditorSettingsActivity extends BaseActivity {
         private void showSnack(CharSequence msg) {
             Activity a = getActivity();
             if (a != null && !a.isFinishing() && !a.isDestroyed()) {
-                io.github.codehasan.colorpicker.extensions.Extensions.showMessage(a, msg);
+                io.github.abdurazaaqmohammed.ui.common.components.MpFeedback.show(
+                        a, msg, a.findViewById(R.id.bottomBar));
             }
         }
 
