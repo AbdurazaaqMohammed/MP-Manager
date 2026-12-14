@@ -17,8 +17,7 @@ import android.widget.ListView;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import android.widget.Toast;
-
+import androidx.annotation.StringRes;
 import androidx.appcompat.app.AlertDialog;
 
 import com.google.android.material.appbar.MaterialToolbar;
@@ -35,6 +34,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -285,6 +285,16 @@ public class DexBrowserActivity extends BaseActivity {
         DialogUtil.keepButtonsHorizontal(viewerDialog);
     }
 
+    // This programmatic layout has no bottom bar, so feedback is unanchored.
+    private void feedback(CharSequence message) {
+        if (isFinishing() || isDestroyed()) return;
+        MpFeedback.show(this, message, null);
+    }
+
+    private void feedback(@StringRes int messageRes) {
+        feedback(getString(messageRes));
+    }
+
     private void saveJavaToFile(String classType, String javaCode) {
         File preferredDir = source != null ? source.getParentFile() : null;
         File fallbackDir = android.os.Environment.getExternalStoragePublicDirectory(
@@ -299,7 +309,7 @@ public class DexBrowserActivity extends BaseActivity {
             try (FileOutputStream fos = new FileOutputStream(outFile)) {
                 fos.write(javaCode.getBytes(StandardCharsets.UTF_8));
                 AppExecutors.runOnUiIfAlive(this, () ->
-                        Toast.makeText(this, getString(R.string.java_saved_to, outFile.getAbsolutePath()), Toast.LENGTH_LONG).show());
+                        feedback(getString(R.string.java_saved_to, outFile.getAbsolutePath())));
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(this, () -> new ErrorUtil(this).showError(e));
             }
@@ -310,7 +320,7 @@ public class DexBrowserActivity extends BaseActivity {
         ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
         if (cm != null) {
             cm.setPrimaryClip(ClipData.newPlainText("DEX", text));
-            Toast.makeText(this, R.string.dex_browser_copied, Toast.LENGTH_SHORT).show();
+            feedback(R.string.dex_browser_copied);
         }
     }
 }
