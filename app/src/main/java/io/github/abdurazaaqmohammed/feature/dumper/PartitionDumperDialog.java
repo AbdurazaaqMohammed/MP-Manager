@@ -57,6 +57,7 @@ import java.util.Map;
 import java.util.function.Consumer;
 
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.main.FileIconSpec;
@@ -75,6 +76,16 @@ import modder.hub.dexeditor.views.FastScrollerRecyclerView;
 /** Themed partition browser; destructive operations are always separately confirmed. */
 public final class PartitionDumperDialog {
     private PartitionDumperDialog() {}
+
+    private static void feedback(android.app.Activity activity, CharSequence message) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    }
+
+    private static void feedback(android.app.Activity activity,
+                                 @androidx.annotation.StringRes int resId) {
+        feedback(activity, activity.getString(resId));
+    }
 
     public static void clearCache() { /* Discovery is refreshed on each open, including locale changes. */ }
 
@@ -139,13 +150,13 @@ public final class PartitionDumperDialog {
                 AppExecutors.runOnUiIfAlive(activity, () -> {
                     progress.dismiss();
                     if (!alive(activity)) return;
-                    if (partitions.isEmpty()) Extensions.showMessage(activity, R.string.partition_root_required);
+                    if (partitions.isEmpty()) feedback(activity, R.string.partition_root_required);
                     else browse(activity, partitions, slot);
                 });
             } catch (Exception error) {
                 AppExecutors.runOnUiIfAlive(activity, () -> {
                     progress.dismiss();
-                    if (alive(activity)) Extensions.showMessage(activity,
+                    if (alive(activity)) feedback(activity,
                             activity.getString(R.string.partition_discovery_failed, error.getMessage()));
                 });
             }
@@ -515,7 +526,7 @@ public final class PartitionDumperDialog {
                 .setNeutralButton(R.string.partition_copy_details, (d, w) -> {
                     ClipboardManager clipboard = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
                     if (clipboard != null) clipboard.setPrimaryClip(ClipData.newPlainText(activity.getString(R.string.partition_info_title), value));
-                    Extensions.showMessage(activity, R.string.partition_details_copied);
+                    feedback(activity, R.string.partition_details_copied);
                 }));
     }
 
@@ -713,7 +724,7 @@ public final class PartitionDumperDialog {
             } catch (Exception error) {
                 AppExecutors.runOnUiIfAlive(activity, () -> {
                     progress.dismiss();
-                    if (alive(activity)) Extensions.showMessage(activity, activity.getString(R.string.partition_flash_failed, error.getMessage()));
+                    if (alive(activity)) feedback(activity, activity.getString(R.string.partition_flash_failed, error.getMessage()));
                 });
             }
         });
@@ -819,14 +830,14 @@ public final class PartitionDumperDialog {
                 File result = output;
                 AppExecutors.runOnUiIfAlive(activity, () -> {
                     progress.dismiss();
-                    if (alive(activity)) Extensions.showMessage(activity,
+                    if (alive(activity)) feedback(activity,
                             activity.getString(R.string.partition_unsparse_success, result.getAbsolutePath(), FileSize.getHumanReadableFileSize(result.length())));
                 });
             } catch (Exception error) {
                 if (output != null) output.delete();
                 AppExecutors.runOnUiIfAlive(activity, () -> {
                     progress.dismiss();
-                    if (alive(activity)) Extensions.showMessage(activity, activity.getString(R.string.partition_unsparse_failed, error.getMessage()));
+                    if (alive(activity)) feedback(activity, activity.getString(R.string.partition_unsparse_failed, error.getMessage()));
                 });
             }
         });
