@@ -8,6 +8,11 @@
     <string name="sign_apk_after_merge">Sign the APK after merging</string>
     <string name="signing">Signing %1$s</string>
     <string name="saving">Saving…</string>
+    <string name="arsc_applying">Applying…</string>
+    <string name="arsc_updated_invalid">Updated %1$d, invalid %2$d</string>
+    <string name="arsc_loading_resources">Loading resources.arsc…</string>
+    <string name="arsc_backup_created">Backup: %1$s</string>
+    <string name="arsc_reverted">Reverted</string>
     <string name="saving_x">Saving %1$s…</string>
     <string name="searching">Searching files…</string>
     <string name="select">Select</string>

@@ -99,6 +99,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.re.translation.TranslationExportDialog;
 import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -318,7 +319,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
         dexRow.setOnClickListener(v -> {
             if (dexSwitchTarget == null) return;
             if (data == null) {
-                Extensions.showMessage(this, R.string.loading);
+                feedback(R.string.loading);
                 return;
             }
             drawerLayout.closeDrawer(GravityCompat.START);
@@ -533,7 +534,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
             String q = etFind.getText() == null ? "" : etFind.getText().toString();
             String picked = SEARCH_TYPES[selectedPos[0]];
             if (!Arrays.asList(SEARCH_TYPES).contains(picked)) {
-                Extensions.showMessage(this, R.string.pick_a_search_type);
+                feedback(R.string.pick_a_search_type);
                 return;
             }
             boolean matchCase = cbMatchCase.isChecked();
@@ -804,7 +805,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
 
     private void stageStringsReplace(String find, String repl, boolean matchCase, boolean regex, boolean exact) {
         if (data == null) return;
-        Extensions.showMessage(this, R.string.matching);
+        feedback(R.string.matching);
         AppExecutors.io().execute(() -> {
             Map<ResourceEntry, String> staged = new LinkedHashMap<>();
             try {
@@ -834,7 +835,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
             AppExecutors.runOnUiIfAlive(ArscEditorPlusActivity.this, () -> {
                 stringsAdapter.setStaged(staged);
                 updateStringsApply();
-                Extensions.showMessage(this, getString(R.string.staged_tap_apply_changes_to_apply, n));
+                feedback(getString(R.string.staged_tap_apply_changes_to_apply, n));
             });
         });
     }
@@ -858,7 +859,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
     private void applyStringsStaged() {
         if (data == null || !stringsAdapter.hasStaged()) return;
         final Map<ResourceEntry, String> staged = stringsAdapter.stagedCopy();
-        Extensions.showMessage(this, "Applying…");
+        feedback(getString(R.string.arsc_applying));
         AppExecutors.io().execute(() -> {
             int updated = 0;
             int invalid = 0;
@@ -887,13 +888,13 @@ public class ArscEditorPlusActivity extends BaseActivity {
                     historyAdapter.refresh();
                 }
                 refreshStrings();
-                Extensions.showMessage(this, "Updated " + done + ", invalid " + bad);
+                feedback(getString(R.string.arsc_updated_invalid, done, bad));
             });
         });
     }
 
     private void loadAsync(File arsc, File apk, String entryPath) {
-        Extensions.showMessage(this, "Loading resources.arsc…");
+        feedback(getString(R.string.arsc_loading_resources));
         AppExecutors.io().execute(() -> {
             try {
                 ArscData loaded = ArscData.load(arsc, apk, entryPath);
@@ -943,7 +944,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
             if (onDone != null) onDone.run();
             return;
         }
-        Extensions.showMessage(this, "Saving…");
+        feedback(getString(R.string.saving));
         AppExecutors.io().execute(() -> {
             try {
                 data.save();
@@ -954,7 +955,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
                     rebuildTree();
                     refreshStrings();
                     historyAdapter.refresh();
-                    Extensions.showMessage(this, "Saved");
+                    feedback(getString(R.string.saved));
                     if (onDone != null) onDone.run();
                 });
             } catch (Exception e) {
@@ -1054,7 +1055,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
         AppExecutors.io().execute(() -> {
             try {
                 File bak = data.backup();
-                AppExecutors.runOnUiIfAlive(ArscEditorPlusActivity.this, () -> Extensions.showMessage(this, "Backup: " + bak.getName()));
+                AppExecutors.runOnUiIfAlive(ArscEditorPlusActivity.this, () -> feedback(getString(R.string.arsc_backup_created, bak.getName())));
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(ArscEditorPlusActivity.this, () -> new ErrorUtil(this).showError(e));
             }
@@ -1092,7 +1093,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
             finishWithApkResult();
         } else {
             lastBackPressTime = currentTime;
-            Extensions.showMessage(this, R.string.press_back_again_to_exit);
+            feedback(R.string.press_back_again_to_exit);
         }
     }
 
@@ -1214,12 +1215,12 @@ public class ArscEditorPlusActivity extends BaseActivity {
         }
         Entry e = data.defaultEntry(re);
         if (e == null) {
-            Extensions.showMessage(this, R.string.no_editable_value);
+            feedback(R.string.no_editable_value);
             return;
         }
         try {
             if (e.isComplex()) {
-                Extensions.showMessage(this, R.string.complex_value_open_its_config_in_the_text_tab);
+                feedback(R.string.complex_value_open_its_config_in_the_text_tab);
                 return;
             }
         } catch (Exception ignored) {
@@ -1228,7 +1229,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
         try {
             type = e.getValueType();
         } catch (Exception ex) {
-            Extensions.showMessage(this, R.string.unknown_value_type);
+            feedback(R.string.unknown_value_type);
             return;
         }
         LinearLayout root = new LinearLayout(this);
@@ -1282,9 +1283,9 @@ public class ArscEditorPlusActivity extends BaseActivity {
                         rebuildTree();
                         refreshStrings();
                         historyAdapter.refresh();
-                        Extensions.showMessage(this, getString(R.string.updated_was, oldDesc));
+                        feedback(getString(R.string.updated_was, oldDesc));
                     } else {
-                        Extensions.showMessage(this, getString(R.string.invalid_value_forx, type.name()));
+                        feedback(getString(R.string.invalid_value_forx, type.name()));
                     }
                 }).show();
     }
@@ -1336,9 +1337,9 @@ public class ArscEditorPlusActivity extends BaseActivity {
                         rebuildTree();
                         refreshStrings();
                         historyAdapter.refresh();
-                        Extensions.showMessage(this, R.string.saved);
+                        feedback(R.string.saved);
                     } else {
-                        Extensions.showMessage(this, R.string.some_values_invalid);
+                        feedback(R.string.some_values_invalid);
                     }
                 }).show();
     }
@@ -1461,7 +1462,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                     String name = input.getText() == null ? "" : input.getText().toString().trim();
                     if (name.isEmpty() || name.equals(prefix)) {
-                        Extensions.showMessage(this, R.string.enter_a_name);
+                        feedback(R.string.enter_a_name);
                         return;
                     }
                     AppExecutors.io().execute(() -> {
@@ -1472,9 +1473,9 @@ public class ArscEditorPlusActivity extends BaseActivity {
                                 rebuildTree();
                                 refreshStrings();
                                 historyAdapter.refresh();
-                                Extensions.showMessage(this, getString(R.string.added_x, name));
+                                feedback(getString(R.string.added_x, name));
                             } else {
-                                Extensions.showMessage(this, R.string.add_failed);
+                                feedback(R.string.add_failed);
                             }
                         });
                     });
@@ -1494,9 +1495,9 @@ public class ArscEditorPlusActivity extends BaseActivity {
                         rebuildTree();
                         refreshStrings();
                         historyAdapter.refresh();
-                        Extensions.showMessage(this, getString(R.string.deleted_x_entries, n));
+                        feedback(getString(R.string.deleted_x_entries, n));
                     } else {
-                        Extensions.showMessage(this, R.string.nothing_deleted);
+                        feedback(R.string.nothing_deleted);
                     }
                 }).show();
     }
@@ -1517,7 +1518,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
     }
 
     private void importZip(File zip, String pkgName, String type) {
-        Extensions.showMessage(this, R.string.importing);
+        feedback(R.string.importing);
         AppExecutors.io().execute(() -> {
             try {
                 File tmp = new File(getCacheDir(), "arsc_import_" + System.currentTimeMillis() + ".arsc");
@@ -1532,7 +1533,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
                     }
                 }
                 if (!found) {
-                    AppExecutors.runOnUiIfAlive(ArscEditorPlusActivity.this, () -> Extensions.showMessage(this, R.string.no_resources_arsc_in_zip));
+                    AppExecutors.runOnUiIfAlive(ArscEditorPlusActivity.this, () -> feedback(R.string.no_resources_arsc_in_zip));
                     return;
                 }
                 int count = data.importFromArsc(tmp, pkgName, type);
@@ -1547,7 +1548,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
                         refreshStrings();
                         historyAdapter.refresh();
                     }
-                    Extensions.showMessage(this, getString(R.string.imported_x_entries, count));
+                    feedback(getString(R.string.imported_x_entries, count));
                 });
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(ArscEditorPlusActivity.this, () -> new ErrorUtil(this).showError(e));
@@ -1570,11 +1571,11 @@ public class ArscEditorPlusActivity extends BaseActivity {
         picker.setDialogSelectionListener(files -> {
             if (files == null || files.length == 0 || files[0] == null) return;
             File dir = new File(files[0]);
-            Extensions.showMessage(this, R.string.exporting);
+            feedback(R.string.exporting);
             AppExecutors.io().execute(() -> {
                 try {
                     File out = data.exportStringsXml(dir);
-                    AppExecutors.runOnUiIfAlive(ArscEditorPlusActivity.this, () -> Extensions.showMessage(this, getString(R.string.exported_x, out.getName())));
+                    AppExecutors.runOnUiIfAlive(ArscEditorPlusActivity.this, () -> feedback(getString(R.string.exported_x, out.getName())));
                 } catch (Exception e) {
                     AppExecutors.runOnUiIfAlive(ArscEditorPlusActivity.this, () -> new ErrorUtil(this).showError(e));
                 }
@@ -1590,7 +1591,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
     private void exportForTranslation() {
         if (data == null) return;
         if (data.apkFile == null) {
-            Extensions.showMessage(this, R.string.no_apk_for_translation);
+            feedback(R.string.no_apk_for_translation);
             return;
         }
         if (translationExportDialog == null) translationExportDialog = new TranslationExportDialog(this);
@@ -1609,7 +1610,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
         picker.setDialogSelectionListener(files -> {
             if (files == null || files.length == 0 || files[0] == null) return;
             File xml = new File(files[0]);
-            Extensions.showMessage(this, R.string.importing);
+            feedback(R.string.importing);
             AppExecutors.io().execute(() -> {
                 try {
                     int n = data.importStringsXml(xml);
@@ -1620,7 +1621,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
                             refreshStrings();
                             historyAdapter.refresh();
                         }
-                        Extensions.showMessage(this,  getString(R.string.imported_x_values, n));
+                        feedback( getString(R.string.imported_x_values, n));
                     });
                 } catch (Exception e) {
                     AppExecutors.runOnUiIfAlive(ArscEditorPlusActivity.this, () -> new ErrorUtil(this).showError(e));
@@ -1677,7 +1678,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
     private void onBatchGo() {
         List<ResourceEntry> all = collectBatchEntries();
         if (all.isEmpty()) {
-            Extensions.showMessage(this, R.string.storage_nothing_sel);
+            feedback(R.string.storage_nothing_sel);
             return;
         }
         if (batchRemove) {
@@ -1698,7 +1699,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
                             historyAdapter.refresh();
                         }
                         exitBatchMode();
-                        Extensions.showMessage(this, getString(R.string.removed_x, n));
+                        feedback(getString(R.string.removed_x, n));
                     }).show();
             return;
         }
@@ -1717,7 +1718,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
 
     void exportEntriesNow(List<ResourceEntry> entries) {
         if (entries == null || entries.isEmpty()) {
-            Extensions.showMessage(this, R.string.nothing_to_export);
+            feedback(R.string.nothing_to_export);
             return;
         }
         FilePickerDialog.Properties props = new FilePickerDialog.Properties();
@@ -1751,7 +1752,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
                             data.exportEntries(all, dir, baseName);
                             AppExecutors.runOnUiIfAlive(ArscEditorPlusActivity.this, () -> {
                                 exitBatchMode();
-                                Extensions.showMessage(this, getString(R.string.exported_to_X, dir.getPath()));
+                                feedback(getString(R.string.exported_to_X, dir.getPath()));
                             });
                         } catch (Exception e) {
                             AppExecutors.runOnUiIfAlive(ArscEditorPlusActivity.this, () -> new ErrorUtil(this).showError(e));
@@ -1768,14 +1769,14 @@ public class ArscEditorPlusActivity extends BaseActivity {
         final boolean subfolders = lastSearchSubfolders;
         final boolean matchCase = lastMatchCase;
         final boolean regex = lastIsRegex;
-        Extensions.showMessage(this, R.string.arsc_searching);
+        feedback(R.string.arsc_searching);
         AppExecutors.io().execute(() -> {
             final String[] SEARCH_TYPES = buildSearchTypes();
             List<ArscData.SearchHit> hits = data.search(query, type, path, subfolders, matchCase, regex, SEARCH_TYPES);
             AppExecutors.runOnUiIfAlive(ArscEditorPlusActivity.this, () -> {
                 searchAdapter.setHits(hits);
                 updateSearchInfo();
-                Extensions.showMessage(this, getString(R.string.x_results, hits.size()));
+                feedback(getString(R.string.x_results, hits.size()));
             });
         });
     }
@@ -1810,7 +1811,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
         } catch (Exception ignored) {
         }
         if (tb == null) {
-            Extensions.showMessage(this, R.string.no_editable_value);
+            feedback(R.string.no_editable_value);
             return;
         }
         String name = null;
@@ -1836,7 +1837,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
             }
         }
         if (tb == null) {
-            Extensions.showMessage(this, R.string.no_editable_value);
+            feedback(R.string.no_editable_value);
             return;
         }
         String name = null;
@@ -1887,6 +1888,15 @@ public class ArscEditorPlusActivity extends BaseActivity {
 
     private int dp(int v) {
         return (int) (v * getResources().getDisplayMetrics().density);
+    }
+
+    private void feedback(CharSequence message) {
+        if (isFinishing() || isDestroyed()) return;
+        MpFeedback.show(this, message, findViewById(R.id.bottomBar));
+    }
+
+    private void feedback(@androidx.annotation.StringRes int resId) {
+        feedback(getString(resId));
     }
 
     @Override
@@ -1980,7 +1990,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
                         rebuildTree();
                         refreshStrings();
                         refresh();
-                        Extensions.showMessage(ArscEditorPlusActivity.this, "Reverted");
+                        feedback(getString(R.string.arsc_reverted));
                     } catch (Exception e) {
                         new ErrorUtil(ArscEditorPlusActivity.this).showError(e);
                     }
