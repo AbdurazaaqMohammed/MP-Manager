@@ -2289,7 +2289,7 @@ public class OverlayInjectorUtil {
                 "    return v0\n" +
                 ".end method\n\n" +
                 ".method public static start(Landroid/content/Context;Ljava/lang/String;Landroid/app/AlertDialog;Z)V\n" +
-                "    .locals 10\n" +
+                "    .locals 12\n" +
                 "    const/4 v6, 0x0\n" +
                 "    sget-object v0, " + audioType + "->active:Landroid/media/MediaPlayer;\n" +
                 "    if-eqz v0, :mp_aud_no_prev\n" +
@@ -2314,12 +2314,12 @@ public class OverlayInjectorUtil {
                 "    :mp_aud_fd_no_dlg\n" +
                 "    sput-object v6, " + audioType + "->active:Landroid/media/MediaPlayer;\n" +
                 "    invoke-virtual {v1}, Landroid/content/res/AssetFileDescriptor;->getFileDescriptor()Ljava/io/FileDescriptor;\n" +
-                "    move-result-object v3\n" +
+                "    move-result-object v7\n" +
                 "    invoke-virtual {v1}, Landroid/content/res/AssetFileDescriptor;->getStartOffset()J\n" +
-                "    move-result-wide v4\n" +
+                "    move-result-wide v8\n" +
                 "    invoke-virtual {v1}, Landroid/content/res/AssetFileDescriptor;->getLength()J\n" +
-                "    move-result-wide v7\n" +
-                "    invoke-virtual {v6, v3, v4, v5, v7, v8}, Landroid/media/MediaPlayer;->setDataSource(Ljava/io/FileDescriptor;JJ)V\n" +
+                "    move-result-wide v10\n" +
+                "    invoke-virtual/range {v6 .. v11}, Landroid/media/MediaPlayer;->setDataSource(Ljava/io/FileDescriptor;JJ)V\n" +
                 "    :mp_aud_fd_close_try\n" +
                 "    invoke-virtual {v1}, Landroid/content/res/AssetFileDescriptor;->close()V\n" +
                 "    :mp_aud_fd_close_end\n" +

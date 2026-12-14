@@ -942,6 +942,15 @@ public class OverlaySmaliAuditTest {
                 int expected = countSlots(sig) + (kind.equals("static") ? 0 : 1);
                 List<String> regList = expandRegs(regs, name, lineNo, line);
                 int actual = regList.size();
+                if (!kind.contains("/range") && actual > 5) {
+                    // Format-35c invokes encode at most 5 registers; wider
+                    // calls (e.g. wide parameters) must use the /range form
+                    // with a contiguous register block. The real assembler
+                    // rejects the 6-register form outright.
+                    fail(name + ":" + lineNo + " invoke-" + kind + " lists " + actual
+                            + " registers; format-35c allows at most 5, use invoke-" + kind
+                            + "/range with contiguous registers: " + line);
+                }
                 if (expected != actual) {
                     fail(name + ":" + lineNo + " invoke-" + kind + " has " + actual
                             + " regs but signature needs " + expected + ": " + line);
