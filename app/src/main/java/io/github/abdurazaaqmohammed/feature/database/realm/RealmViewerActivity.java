@@ -59,12 +59,12 @@ import io.github.abdurazaaqmohammed.feature.database.realm.RealmEditor.Page;
 import io.github.abdurazaaqmohammed.feature.sqlite.SqliteSave;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
-import io.github.codehasan.colorpicker.extensions.Extensions;
 import io.realm.DynamicRealmObject;
 import io.realm.RealmFieldType;
 
@@ -126,7 +126,7 @@ public class RealmViewerActivity extends BaseActivity {
         originalPath = getIntent().getStringExtra(EXTRA_ORIGINAL_PATH);
         if (TextUtils.isEmpty(originalPath)) originalPath = dbPath;
         if (TextUtils.isEmpty(dbPath)) {
-            Extensions.showMessage(this, R.string.cannot_open_item);
+            feedback(R.string.cannot_open_item);
             finish();
             return;
         }
@@ -1028,7 +1028,7 @@ public class RealmViewerActivity extends BaseActivity {
 
     private void saveDatabase(boolean finishAfter) {
         if (editor == null) {
-            Extensions.showMessage(this, getString(R.string.sqlite_save_failed,
+            feedback(getString(R.string.sqlite_save_failed,
                     getString(R.string.database_realm_title)));
             return;
         }
@@ -1207,6 +1207,15 @@ public class RealmViewerActivity extends BaseActivity {
     private static String safe(String name) {
         String out = name.replaceAll("[^a-zA-Z0-9._-]", "_");
         return out.isEmpty() ? "database" : out;
+    }
+
+    private void feedback(CharSequence message) {
+        if (isFinishing() || isDestroyed()) return;
+        MpFeedback.show(this, message, findViewById(R.id.bottomBar));
+    }
+
+    private void feedback(@androidx.annotation.StringRes int resId) {
+        feedback(getString(resId));
     }
 
     private int color(int attr, int fallback) {
