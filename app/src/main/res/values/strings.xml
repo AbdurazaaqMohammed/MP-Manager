@@ -3954,4 +3954,10 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="arsc_path_copied">Resource path copied to clipboard.</string>
     <string name="lp_target_compare_arsc_row">Resource / folder row</string>
     <string name="lp_action_compare_arsc_copy">Copy full resource path</string>
+    <string name="dex_settings_input_key">Input key</string>
+    <string name="dex_settings_no_browser">No browser found</string>
+    <string name="dex_settings_set_api_key_first">Set API key first</string>
+    <string name="dex_settings_fetching_models">Fetching models</string>
+    <string name="dex_settings_no_models_found">No Gemini models found</string>
+    <string name="dex_settings_models_loaded">%1$d models loaded</string>
 </resources>

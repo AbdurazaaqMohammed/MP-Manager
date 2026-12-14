@@ -67,6 +67,7 @@ import okhttp3.Callback;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /*
@@ -143,13 +144,23 @@ implements SharedPreferences.OnSharedPreferenceChangeListener {
 	private boolean validateAndSetApiKey(Preference preference, String apiKey) {
 		apiKey = apiKey.trim();
 		if (apiKey.isEmpty()) {
-			io.github.codehasan.colorpicker.extensions.Extensions.showMessage(getActivity(), "Input key");
+			feedback(getString(R.string.dex_settings_input_key));
 			return false;
 		}
 		preference.setSummary(formatApiKeySummary(apiKey));
 		return true;
 	}
 	
+	// The host settings layout has no bottom bar, so feedback is unanchored.
+	private void feedback(CharSequence message) {
+		feedback(getActivity(), message);
+	}
+
+	private static void feedback(Activity activity, CharSequence message) {
+		if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+		MpFeedback.show(activity, message, null);
+	}
+
 	private String formatApiKeySummary(String apiKey) {
 		return apiKey.isEmpty() ? "API Key not set" : 
 		"••••••••" + apiKey.substring(Math.max(0, apiKey.length() - 4));
@@ -160,23 +171,23 @@ implements SharedPreferences.OnSharedPreferenceChangeListener {
 			startActivity(new Intent(Intent.ACTION_VIEW, 
 			Uri.parse("https://aistudio.google.com/app/u/0/apikey")));
 		} catch (Exception e) {
-			io.github.codehasan.colorpicker.extensions.Extensions.showMessage(getActivity(), "No browser found");
+			feedback(getString(R.string.dex_settings_no_browser));
 		}
 	}
 	private void refreshGeminiModels() {
 		Context ctx = getActivity();
 		if (ctx == null) return;
 		if (getChatGptApiKey(ctx).trim().isEmpty()) {
-			io.github.codehasan.colorpicker.extensions.Extensions.showMessage(getActivity(), "Set API key first");
+			feedback(getString(R.string.dex_settings_set_api_key_first));
 			return;
 		}
-		io.github.codehasan.colorpicker.extensions.Extensions.showMessage(getActivity(), "Fetching models");
+		feedback(getString(R.string.dex_settings_fetching_models));
 		fetchGeminiModels(ctx, models -> {
 			Activity a = getActivity();
 			if (a == null) return;
 			AppExecutors.runOnUiIfAlive(a, () -> {
 				if (models.isEmpty()) {
-					io.github.codehasan.colorpicker.extensions.Extensions.showMessage(a, "No Gemini models found");
+					feedback(a, getString(R.string.dex_settings_no_models_found));
 					return;
 				}
 				ListPreference modelPref = findPreference(KEY_GEMINI_MODEL);
@@ -188,7 +199,7 @@ implements SharedPreferences.OnSharedPreferenceChangeListener {
 					if (!models.contains(cur)) modelPref.setValue(models.get(0));
 					updateSummary(modelPref);
 				}
-				io.github.codehasan.colorpicker.extensions.Extensions.showMessage(a, models.size() + " models loaded");
+				feedback(a, getString(R.string.dex_settings_models_loaded, models.size()));
 			});
 		});
 	}

@@ -3120,5 +3120,11 @@
     <string name="arsc_path_copied">تم نسخ مسار المورد إلى الحافظة.</string>
     <string name="lp_target_compare_arsc_row">صف المورد أو المجلد</string>
     <string name="lp_action_compare_arsc_copy">نسخ المسار الكامل للمورد</string>
+    <string name="dex_settings_input_key">أدخل المفتاح</string>
+    <string name="dex_settings_no_browser">لم يتم العثور على متصفح</string>
+    <string name="dex_settings_set_api_key_first">عيّن مفتاح API أولاً</string>
+    <string name="dex_settings_fetching_models">جارٍ جلب النماذج</string>
+    <string name="dex_settings_no_models_found">لم يتم العثور على نماذج Gemini</string>
+    <string name="dex_settings_models_loaded">تم تحميل %1$d نموذجاً</string>
 
 </resources>
