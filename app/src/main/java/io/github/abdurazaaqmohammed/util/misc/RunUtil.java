@@ -7,10 +7,11 @@ import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import android.app.Activity;
 import android.os.Handler;
 import android.text.TextUtils;
-import io.github.codehasan.colorpicker.extensions.Extensions;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 
 import java.util.concurrent.Callable;
 
+import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 
 public class RunUtil {
@@ -53,6 +54,11 @@ public class RunUtil {
         });
     }
 
+    private void feedback(CharSequence message) {
+        if (context == null || context.isFinishing() || context.isDestroyed()) return;
+        MpFeedback.show(context, message, context.findViewById(R.id.bottomBar));
+    }
+
     public void runInBackground(Callable<Boolean> callable) {
         AppExecutors.io().execute(() -> {
             try {
@@ -60,7 +66,7 @@ public class RunUtil {
                 if (Boolean.TRUE.equals(success) && !TextUtils.isEmpty(msg)) {
                     Runnable notifyUi = () -> {
                         if (!AppExecutors.isActivityAlive(context)) return;
-                        Extensions.showMessage(context, msg);
+                        feedback(msg);
                         if (reloadFolder) context.reloadCurrentFolder();
                     };
                     if (handler != null) handler.post(notifyUi);
