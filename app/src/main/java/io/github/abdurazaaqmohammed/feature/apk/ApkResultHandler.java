@@ -8,6 +8,7 @@ import io.github.abdurazaaqmohammed.feature.apk.ApkIconHelper;
 import io.github.abdurazaaqmohammed.re.apk.ApkSignaturePreserver;
 import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
 import io.github.abdurazaaqmohammed.ui.common.ArchivePasswordPrompt;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBackupUtil;
@@ -48,7 +49,7 @@ import net.lingala.zip4j.model.enums.CompressionLevel;
 import net.lingala.zip4j.model.enums.CompressionMethod;
 import net.lingala.zip4j.model.enums.EncryptionMethod;
 
-import io.github.codehasan.colorpicker.extensions.Extensions;
+
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -81,6 +82,15 @@ public class ApkResultHandler {
 
     public ApkResultHandler(MainActivity activity) {
         this.activity = activity;
+    }
+
+    private void feedback(CharSequence message) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    }
+
+    private void feedback(@androidx.annotation.StringRes int resId) {
+        feedback(activity.getString(resId));
     }
 
     public void handleModifiedFileResult(Uri uri) {
@@ -129,7 +139,7 @@ public class ApkResultHandler {
         if (zipFile == null || !zipFile.isFile()) {
             Log.w(TAG, "no archive to write back to for " + path
                     + " (zip=" + (zipFile == null ? "null" : zipFile.getAbsolutePath()) + ")");
-            Extensions.showMessage(activity, R.string.archive_no_longer_open);
+            feedback(R.string.archive_no_longer_open);
             resultLease.close();
             return;
         }
@@ -137,7 +147,7 @@ public class ApkResultHandler {
         // containers support; browsing a 7z/rar/tar is read-only.
         if (!ArchiveBrowseUtil.isZipLike(zipFile)) {
             Log.w(TAG, "archive is not writable in place: " + zipFile.getAbsolutePath());
-            Extensions.showMessage(activity, R.string.archive_not_editable);
+            feedback(R.string.archive_not_editable);
             resultLease.close();
             return;
         }
@@ -181,7 +191,7 @@ public class ApkResultHandler {
                             SignWrapper[] wrapper = new SignWrapper[1];
                             Runnable doWork = () -> {
                                 if (!zipFile.isFile() || !new File(path).isFile()) {
-                                    Extensions.showMessage(activity, R.string.file_no_longer_available);
+                                    feedback(R.string.file_no_longer_available);
                                     resultLease.close();
                                     return;
                                 }
@@ -206,7 +216,7 @@ public class ApkResultHandler {
                                                 // Nothing actually differs, so leave the
                                                 // archive (and its backup) untouched.
                                                 pm.dismiss();
-                                                activity.handler.post(() -> Extensions.showMessage(activity, R.string.archive_unchanged));
+                                                activity.handler.post(() -> feedback(R.string.archive_unchanged));
                                                 return;
                                             }
                                             if (UiPrefs.genBackup(activity)) FileUtils.backupOnce(zipFile);
@@ -227,7 +237,7 @@ public class ApkResultHandler {
                                             String targetEntry = entryName != null ? entryName : modifiedFileName;
                                             if (!ArchiveBackupUtil.isEntryChanged(zf, targetEntry, replacement)) {
                                                 pm.dismiss();
-                                                activity.handler.post(() -> Extensions.showMessage(activity, R.string.archive_unchanged));
+                                                activity.handler.post(() -> feedback(R.string.archive_unchanged));
                                                 return;
                                             }
                                             if (UiPrefs.genBackup(activity)) FileUtils.backupOnce(zipFile);
@@ -316,7 +326,7 @@ public class ApkResultHandler {
             try (DexWorkspaceStore.Lease writeLease = DexWorkspaceStore.retain(new File(path))) {
                 File replacement = new File(path);
                 if (!zipFile.isFile() || !replacement.isFile()) {
-                    activity.handler.post(() -> Extensions.showMessage(activity, R.string.file_no_longer_available));
+                    activity.handler.post(() -> feedback(R.string.file_no_longer_available));
                     return;
                 }
                 MainActivity.ArchiveParent parent = activity.archiveParentOf(zipFile.getAbsolutePath());
@@ -352,7 +362,7 @@ public class ApkResultHandler {
                     }
                 }
                 if (stagedNames.isEmpty()) {
-                    activity.handler.post(() -> Extensions.showMessage(activity, R.string.archive_unchanged));
+                    activity.handler.post(() -> feedback(R.string.archive_unchanged));
                     return;
                 }
                 final int pending = session.pendingCount();
@@ -361,7 +371,7 @@ public class ApkResultHandler {
                     for (String n : stagedNames) {
                         activity.flashPaneItem(pane1, n);
                     }
-                    Extensions.showMessage(activity, activity.getString(R.string.archive_staged_notice, pending));
+                    feedback(activity.getString(R.string.archive_staged_notice, pending));
                 });
             } catch (Exception e) {
                 activity.handler.post(() -> new ErrorUtil(activity).showError(e));
@@ -536,13 +546,13 @@ public class ApkResultHandler {
                 activity.handler.post(() -> {
                     activity.refreshPanesViewingArchive(zipFile);
                     if (finalRes == ArchiveStagingCommitter.Result.UNCHANGED) {
-                        Extensions.showMessage(activity, R.string.archive_unchanged);
+                        feedback(R.string.archive_unchanged);
                     } else if (finalStagedOuterZip != null) {
                         activity.refreshPanesViewingArchive(finalStagedOuterZip);
-                        Extensions.showMessage(activity, activity.getString(
+                        feedback(activity.getString(
                                 R.string.archive_nested_staged, zipFile.getName(), finalStagedOuterZip.getName()));
                     } else {
-                        Extensions.showMessage(activity, activity.getString(
+                        feedback(activity.getString(
                                 R.string.archive_changes_saved, zipFile.getName()));
                     }
                     if (onCommitted != null) {
@@ -648,7 +658,7 @@ public class ApkResultHandler {
                                 pm.dismiss();
                                 activity.handler.post(() -> {
                                     try {
-                                        if (changed[0]) Extensions.showMessage(activity, activity.rss.getString(R.string.outer_updated_f, innerName, outerName));
+                                        if (changed[0]) feedback(activity.rss.getString(R.string.outer_updated_f, innerName, outerName));
                                     } catch (Exception ignored) {}
                                     chainUpdateOuter(parent.outerZip(), wrapper, sign, pane1, depth + 1);
                                 });
