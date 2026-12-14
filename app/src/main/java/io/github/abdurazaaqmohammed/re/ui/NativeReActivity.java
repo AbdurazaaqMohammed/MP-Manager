@@ -17,8 +17,6 @@ import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
-import android.widget.Toast;
-
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
@@ -49,6 +47,7 @@ import io.github.abdurazaaqmohammed.re.elf.FileFacts;
 import io.github.abdurazaaqmohammed.re.elf.JniNames;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
@@ -1593,8 +1592,10 @@ public class NativeReActivity extends BaseActivity {
         return String.format(Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0));
     }
 
+    // This programmatic layout has no bottom bar, so feedback is unanchored.
     private void toast(String message) {
-        Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
+        if (isFinishing() || isDestroyed()) return;
+        MpFeedback.show(this, message, null);
     }
 
     private int dp(int value) {
