@@ -16,7 +16,7 @@ import android.os.Build;
 
 import androidx.preference.PreferenceManager;
 
-import io.github.codehasan.colorpicker.extensions.Extensions;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 
 import java.io.File;
 
@@ -47,7 +47,7 @@ public class UpdateController {
                         }
                     }
                 } catch (Exception e) {
-                    Extensions.showMessage(activity, e.toString());
+                    feedback(e.toString());
                 }
             }
         }
@@ -55,6 +55,15 @@ public class UpdateController {
 
     public UpdateController(MainActivity activity) {
         this.activity = activity;
+    }
+
+    private void feedback(CharSequence message) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    }
+
+    private void feedback(@androidx.annotation.StringRes int resId) {
+        feedback(activity.getString(resId));
     }
 
     private long getDownloadId() {
@@ -124,12 +133,12 @@ public class UpdateController {
                 }
             }
             if (apkFile == null || !apkFile.isFile()) {
-                Extensions.showMessage(activity, activity.getString(R.string.file_no_longer_available));
+                feedback(R.string.file_no_longer_available);
                 return;
             }
             InstallUtil.installApkWithDialog(activity, apkFile);
         } catch (Exception e) {
-            Extensions.showMessage(activity, e.toString());
+            feedback(e.toString());
         }
     }
 }
