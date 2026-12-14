@@ -80,7 +80,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 
-import io.github.codehasan.colorpicker.extensions.Extensions;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 
 public class FileOperationsHelper {
 
@@ -122,6 +122,15 @@ public class FileOperationsHelper {
                 adapter.getFileOpener().openZipEntryWithDefault(file, name, archive, entry, fallback);
             }
         });
+    }
+
+    private void feedback(CharSequence message) {
+        if (context == null || context.isFinishing() || context.isDestroyed()) return;
+        MpFeedback.show(context, message, context.findViewById(R.id.bottomBar));
+    }
+
+    private void feedback(@androidx.annotation.StringRes int resId) {
+        feedback(context.getString(resId));
     }
 
     public void showDexOptionsDialog(File dexFile, File zipFile, String entryPath, String displayName) {
@@ -566,7 +575,7 @@ public class FileOperationsHelper {
         boolean destIsZip = isArchivePaneTarget(otherPaneAdapter, destinationFolder);
         if (destIsZip && !ArchiveBrowseUtil.isZipLike(destinationFolder)) {
             // Browsing a 7z/rar/tar: entries cannot be written back into it.
-            Extensions.showMessage(context, R.string.archive_not_editable);
+            feedback(R.string.archive_not_editable);
             return true;
         }
         if (destIsZip) {
@@ -958,7 +967,7 @@ public class FileOperationsHelper {
         boolean destIsZip = isArchivePaneTarget(otherPaneAdapter, destinationFolder);
         if (destIsZip && !ArchiveBrowseUtil.isZipLike(destinationFolder)) {
             // Browsing a 7z/rar/tar: entries cannot be written back into it.
-            Extensions.showMessage(context, R.string.archive_not_editable);
+            feedback(R.string.archive_not_editable);
             return true;
         }
         if (destIsZip) {
@@ -1037,10 +1046,10 @@ public class FileOperationsHelper {
             } catch (Exception e) {
                 // A cancelled transfer must not be reported as a failure.
                 if (TransferCancelledException.isCancellation(e)) throw new TransferCancelledException();
-                Extensions.showMessage(context, e.getMessage() == null ? e.toString() : e.getMessage());
+                feedback(e.getMessage() == null ? e.toString() : e.getMessage());
             }
         }
-        if (skipped > 0) Extensions.showMessage(context, R.string.saf_transfer_unsupported);
+        if (skipped > 0) feedback(R.string.saf_transfer_unsupported);
         context.handler.post(() -> context.loadFolderInPane(dest, destPane1, false));
         return true;
     }
@@ -1085,7 +1094,7 @@ public class FileOperationsHelper {
                     try {
                         toUpload.add(PrivilegeManager.Staging.stageForRead(context, ((SafFile) item).getPath()));
                     } catch (Exception e) {
-                        Extensions.showMessage(context, e.getMessage() == null ? e.toString() : e.getMessage());
+                        feedback(e.getMessage() == null ? e.toString() : e.getMessage());
                     }
                 }
                 if (toUpload.isEmpty()) return true;
@@ -1111,12 +1120,12 @@ public class FileOperationsHelper {
                     } catch (Exception e) {
                         // A cancelled transfer must not be reported as a failure.
                         if (TransferCancelledException.isCancellation(e)) throw e;
-                        Extensions.showMessage(context, e.getMessage() == null ? e.toString() : e.getMessage());
+                        feedback(e.getMessage() == null ? e.toString() : e.getMessage());
                     }
                 }
             } else {
                 if (destinationFolder == null) {
-                    Extensions.showMessage(context, R.string.docs_copy_in_hint);
+                    feedback(R.string.docs_copy_in_hint);
                     return true;
                 }
                 // Same replace / skip / keep-both planning as a regular copy;
@@ -1139,12 +1148,12 @@ public class FileOperationsHelper {
                     } catch (Exception e) {
                         // A cancelled transfer must not be reported as a failure.
                         if (TransferCancelledException.isCancellation(e)) throw e;
-                        Extensions.showMessage(context, e.getMessage() == null ? e.toString() : e.getMessage());
+                        feedback(e.getMessage() == null ? e.toString() : e.getMessage());
                     }
                 }
             }
         } finally {
-            if (skipped > 0) Extensions.showMessage(context, R.string.saf_transfer_unsupported);
+            if (skipped > 0) feedback(R.string.saf_transfer_unsupported);
             File sourcePane = adapter.pane1 ? context.pane1Folder : context.pane2Folder;
             if (move && sourcePane instanceof SafFile) {
                 context.handler.post(() -> context.loadFolderInPane(sourcePane, adapter.pane1, false));
@@ -1844,7 +1853,7 @@ public class FileOperationsHelper {
         context.handler.post(() -> {
             context.refreshPanesViewingArchive(zipFile);
             if (pending > 0) {
-                Extensions.showMessage(context, context.getString(R.string.archive_staged_notice, pending));
+                feedback(context.getString(R.string.archive_staged_notice, pending));
             }
         });
         return true;
@@ -2164,7 +2173,7 @@ public class FileOperationsHelper {
     private boolean copyFromZip(List<Object> items) throws IOException {
         File destinationFolder = adapter.pane1 ? context.pane2Folder : context.pane1Folder;
         if (destinationFolder instanceof RemoteFile) {
-            Extensions.showMessage(context, R.string.network_extract_first);
+            feedback(R.string.network_extract_first);
             // Move callers delete archive sources only when this returns true.
             return false;
         }
@@ -2173,18 +2182,18 @@ public class FileOperationsHelper {
         if (SafFs.isSaf(destinationFolder)) {
             // Entries have to be extracted before they can be streamed into a
             // provider folder, which this path does not do yet.
-            Extensions.showMessage(context, R.string.saf_transfer_unsupported);
+            feedback(R.string.saf_transfer_unsupported);
             return true;
         }
         if (!(destAdapter instanceof MainFilesArrayAdapter)) {
-            Extensions.showMessage(context, R.string.saf_transfer_unsupported);
+            feedback(R.string.saf_transfer_unsupported);
             return true;
         }
         MainFilesArrayAdapter otherPaneAdapter = (MainFilesArrayAdapter) destAdapter;
         boolean destIsZip = otherPaneAdapter != null && otherPaneAdapter.isInZip;
         if (destIsZip && !ArchiveBrowseUtil.isZipLike(destinationFolder)) {
             // Browsing a 7z/rar/tar: entries cannot be written back into it.
-            Extensions.showMessage(context, R.string.archive_not_editable);
+            feedback(R.string.archive_not_editable);
             return true;
         }
         if (destIsZip) {
@@ -2335,7 +2344,7 @@ public class FileOperationsHelper {
             context.handler.post(() -> {
                 context.refreshPanesViewingArchive(f);
                 if (pending > 0) {
-                    Extensions.showMessage(context, context.getString(R.string.archive_staged_notice, pending));
+                    feedback(context.getString(R.string.archive_staged_notice, pending));
                 }
             });
             return;
@@ -2383,12 +2392,12 @@ public class FileOperationsHelper {
         final String currentPath = adapter.currentZipPath == null ? "" : adapter.currentZipPath;
         final String requested = rawName == null ? "" : rawName.trim();
         if (zipFile == null || !zipFile.isFile() || !ArchiveBrowseUtil.isZipLike(zipFile)) {
-            Extensions.showMessage(context, R.string.archive_not_editable);
+            feedback(R.string.archive_not_editable);
             return;
         }
         if (requested.isEmpty() || ".".equals(requested) || "..".equals(requested)
                 || requested.contains("/") || requested.contains("\\") || requested.contains("\0")) {
-            Extensions.showMessage(context, R.string.invalid_file_path);
+            feedback(R.string.invalid_file_path);
             return;
         }
         AppExecutors.io().execute(() -> {
