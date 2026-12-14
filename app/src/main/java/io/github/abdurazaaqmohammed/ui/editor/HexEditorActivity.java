@@ -80,7 +80,7 @@ import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.hash.BytePatternSearch;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
-import io.github.codehasan.colorpicker.extensions.Extensions;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import modder.hub.dexeditor.views.FastScrollerRecyclerView;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -337,7 +337,7 @@ public class HexEditorActivity extends BaseActivity {
             rootOriginalPath = rop;
         }
         if (file == null || !file.isFile()) {
-            Extensions.showMessage(this, getString(R.string.hex_file_not_found));
+            feedback(getString(R.string.hex_file_not_found));
             finish();
             return;
         }
@@ -462,7 +462,7 @@ public class HexEditorActivity extends BaseActivity {
             });
         } else {
             long initialOffset = getIntent().getLongExtra("offset", -1);
-            if (readOnly && writable) Extensions.showMessage(this, R.string.editor_large_read_only);
+            if (readOnly && writable) feedback(R.string.editor_large_read_only);
             if (initialOffset >= 0) {
                 recycler.post(() -> setCursor(Math.min(initialOffset, Math.max(0, size - 1)), true));
             }
@@ -537,6 +537,15 @@ public class HexEditorActivity extends BaseActivity {
             adapter.notifyDataSetChanged();
             updateStatus();
         }
+    }
+
+    private void feedback(CharSequence message) {
+        if (isFinishing() || isDestroyed()) return;
+        MpFeedback.show(this, message, findViewById(R.id.bottomBar));
+    }
+
+    private void feedback(@androidx.annotation.StringRes int resId) {
+        feedback(getString(resId));
     }
 
     private static void applyDialogChrome(AlertDialog dialog) {
@@ -1076,7 +1085,7 @@ public class HexEditorActivity extends BaseActivity {
         long start = menuRangeStart();
         long end = menuRangeEnd();
         if (end - start + 1 > MAX_MENU_BYTES) {
-            Extensions.showMessage(this, getString(R.string.hex_selection_too_large, MAX_MENU_BYTES / (1024 * 1024)));
+            feedback(getString(R.string.hex_selection_too_large, MAX_MENU_BYTES / (1024 * 1024)));
             return null;
         }
         byte[] out = readRange(start, end + 1);
@@ -1167,23 +1176,23 @@ public class HexEditorActivity extends BaseActivity {
 
     private void pasteClipboardHex() {
         if (readOnly || busy) {
-            Extensions.showMessage(this, getString(R.string.hex_read_only));
+            feedback(getString(R.string.hex_read_only));
             return;
         }
         byte[] data;
         try {
             data = parsePastedBytes(0, getClipboardText());
         } catch (IllegalArgumentException e) {
-            Extensions.showMessage(this, e.getMessage());
+            feedback(e.getMessage());
             return;
         }
         if (data == null || data.length == 0) {
-            Extensions.showMessage(this, getString(R.string.hex_nothing_to_paste));
+            feedback(getString(R.string.hex_nothing_to_paste));
             return;
         }
         writeBytesAt(menuRangeStart(), data, null);
         clearSelection();
-        Extensions.showMessage(this, getString(R.string.hex_pasted_n, data.length));
+        feedback(getString(R.string.hex_pasted_n, data.length));
     }
 
     /**
@@ -1192,14 +1201,14 @@ public class HexEditorActivity extends BaseActivity {
      */
     private void deleteSelectionOrByte() {
         if (readOnly || busy) {
-            Extensions.showMessage(this, getString(R.string.hex_read_only));
+            feedback(getString(R.string.hex_read_only));
             return;
         }
         long start = menuRangeStart();
         long count = menuRangeEnd() - start + 1;
         if (count <= 0) return;
         if (count > MAX_MENU_BYTES) {
-            Extensions.showMessage(this, getString(R.string.hex_selection_too_large, MAX_MENU_BYTES / (1024 * 1024)));
+            feedback(getString(R.string.hex_selection_too_large, MAX_MENU_BYTES / (1024 * 1024)));
             return;
         }
         byte[] before = readRange(start, start + count);
@@ -1313,13 +1322,13 @@ public class HexEditorActivity extends BaseActivity {
                                 ? start + parseOffset(etLength.getText().toString(), hex) - 1
                                 : parseOffset(etLength.getText().toString(), hex);
                         if (start < 0 || end < start) {
-                            Extensions.showMessage(this, getString(R.string.hex_invalid_range));
+                            feedback(getString(R.string.hex_invalid_range));
                             return;
                         }
                         setSelectionRange(start, end);
                         setCursor(start, true);
                     } catch (Exception e) {
-                        Extensions.showMessage(this, getString(R.string.hex_invalid_range));
+                        feedback(getString(R.string.hex_invalid_range));
                     }
                 }));
         applyDialogChrome(dialog);
@@ -1467,7 +1476,7 @@ public class HexEditorActivity extends BaseActivity {
             lastPattern = buildPattern(searchTypeIndex, searchValue.getText().toString(), searchBigEndian.isChecked());
             return true;
         } catch (Exception e) {
-            Extensions.showMessage(this, getString(R.string.hex_invalid_search, DATA_TYPES.get(searchTypeIndex)));
+            feedback(getString(R.string.hex_invalid_search, DATA_TYPES.get(searchTypeIndex)));
             return false;
         }
     }
@@ -1513,29 +1522,29 @@ public class HexEditorActivity extends BaseActivity {
                     lastMatchPos = f;
                     setCursor(f, true);
                 } else {
-                    Extensions.showMessage(this, getString(R.string.hex_not_found));
+                    feedback(getString(R.string.hex_not_found));
                 }
             });
         });
     }
 
     private void replaceCurrentMatch() {
-        if (readOnly || busy) { Extensions.showMessage(this, R.string.hex_read_only); return; }
+        if (readOnly || busy) { feedback(R.string.hex_read_only); return; }
         if (!ensureSearchPattern()) return;
         long target = lastMatchPos >= 0 ? lastMatchPos : cursorPos;
         if (target + lastPattern.length > size) {
-            Extensions.showMessage(this, getString(R.string.hex_not_found));
+            feedback(getString(R.string.hex_not_found));
             return;
         }
         byte[] repl;
         try {
             repl = buildPattern(replaceTypeIndex, replaceValue.getText().toString(), replaceBigEndian.isChecked());
         } catch (Exception e) {
-            Extensions.showMessage(this, getString(R.string.hex_invalid_replace, DATA_TYPES.get(replaceTypeIndex)));
+            feedback(getString(R.string.hex_invalid_replace, DATA_TYPES.get(replaceTypeIndex)));
             return;
         }
         byte[] before = readRange(target, target + lastPattern.length);
-        if (!Arrays.equals(before, lastPattern)) { Extensions.showMessage(this, R.string.hex_not_found); return; }
+        if (!Arrays.equals(before, lastPattern)) { feedback(R.string.hex_not_found); return; }
         replaceBytesAt(target, lastPattern.length, repl);
         lastMatchPos = target;
         findNext();
@@ -1551,9 +1560,9 @@ public class HexEditorActivity extends BaseActivity {
     }
 
     private void replaceBytesAt(long pos, long oldLength, byte[] data) {
-        if (readOnly || busy) { Extensions.showMessage(this, R.string.hex_read_only); return; }
+        if (readOnly || busy) { feedback(R.string.hex_read_only); return; }
         if (data.length > MAX_MENU_BYTES || oldLength > MAX_MENU_BYTES) {
-            Extensions.showMessage(this, getString(R.string.hex_selection_too_large, MAX_MENU_BYTES / (1024 * 1024)));
+            feedback(getString(R.string.hex_selection_too_large, MAX_MENU_BYTES / (1024 * 1024)));
             return;
         }
         if (data.length == 0 && oldLength == 0) return;
@@ -1576,7 +1585,7 @@ public class HexEditorActivity extends BaseActivity {
 
     private void showPasteFromDialog() {
         if (readOnly) {
-            Extensions.showMessage(this, getString(R.string.hex_read_only));
+            feedback(getString(R.string.hex_read_only));
             return;
         }
         String[] options = {getString(R.string.hex_paste_hex), getString(R.string.hex_paste_dec), getString(R.string.hex_paste_bin),
@@ -1605,13 +1614,13 @@ public class HexEditorActivity extends BaseActivity {
                         CharSequence pastedCs = input.getText();
                         byte[] data = parsePastedBytes(formatIndex, pastedCs == null ? "" : pastedCs.toString());
                         if (data == null || data.length == 0) {
-                            Extensions.showMessage(this, getString(R.string.hex_nothing_to_paste));
+                            feedback(getString(R.string.hex_nothing_to_paste));
                             return;
                         }
                         writeBytesAt(cursorPos, data, null);
-                        Extensions.showMessage(this, getString(R.string.hex_pasted_n, data.length));
+                        feedback(getString(R.string.hex_pasted_n, data.length));
                     } catch (IllegalArgumentException e) {
-                        Extensions.showMessage(this, e.getMessage());
+                        feedback(e.getMessage());
                     }
                 })
                 .setNegativeButton(android.R.string.cancel, null));
@@ -1677,7 +1686,7 @@ public class HexEditorActivity extends BaseActivity {
             return;
         }
         if (readOnly) {
-            if (!finishAfterSave) Extensions.showMessage(this, getString(R.string.hex_read_only));
+            if (!finishAfterSave) feedback(getString(R.string.hex_read_only));
             else finish();
             return;
         }
@@ -1765,7 +1774,7 @@ public class HexEditorActivity extends BaseActivity {
             updateStatus();
             if (completion.error != null) new ErrorUtil(this).showError(completion.error);
             else {
-                Extensions.showMessage(this, R.string.saved);
+                feedback(R.string.saved);
                 completion.notifySaved();
                 if (completion.finishAfterSave) finish();
             }
@@ -1883,7 +1892,7 @@ public class HexEditorActivity extends BaseActivity {
                         long target = Long.parseLong(input.getText().toString().trim(), 16);
                         setCursor(Math.min(target, Math.max(0, size - 1)), true);
                     } catch (NumberFormatException ignored) {
-                        Extensions.showMessage(this, getString(R.string.hex_invalid_offset));
+                        feedback(getString(R.string.hex_invalid_offset));
                     }
                 }));
         applyDialogChrome(dialog);
@@ -2068,7 +2077,7 @@ public class HexEditorActivity extends BaseActivity {
 
     private void enableEditing() {
         if (busy) return;
-        if (!writable) { Extensions.showMessage(this, R.string.hex_read_only); return; }
+        if (!writable) { feedback(R.string.hex_read_only); return; }
         AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.editor_enable_editing)
                 .setMessage(R.string.editor_enable_large_editing_warning)
@@ -2086,7 +2095,7 @@ public class HexEditorActivity extends BaseActivity {
     private void copyFormatted(byte[] data, int format) {
         if (data.length < 64 * 1024) {
             if (copyToClipboard(formatBytesAs(data, format))) {
-                Extensions.showMessage(this, getString(R.string.hex_copied_n, data.length));
+                feedback(getString(R.string.hex_copied_n, data.length));
             }
             return;
         }
@@ -2110,7 +2119,7 @@ public class HexEditorActivity extends BaseActivity {
                     return;
                 }
                 if (copyToClipboard(finalValue)) {
-                    Extensions.showMessage(this, getString(R.string.hex_copied_n, data.length));
+                    feedback(getString(R.string.hex_copied_n, data.length));
                 }
             });
         });
