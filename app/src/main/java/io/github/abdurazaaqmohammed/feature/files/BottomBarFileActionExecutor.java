@@ -4,8 +4,8 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
-import io.github.codehasan.colorpicker.extensions.Extensions;
 
 /**
  * Runs a file long-press menu action from a bottom-bar button.
@@ -20,12 +20,22 @@ public final class BottomBarFileActionExecutor {
 
     private BottomBarFileActionExecutor() {}
 
+    private static void feedback(MainActivity activity, CharSequence message) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    }
+
+    private static void feedback(MainActivity activity, @androidx.annotation.StringRes int resId) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        feedback(activity, activity.getString(resId));
+    }
+
     public static boolean execute(MainActivity activity, String actionId) {
         if (activity == null || actionId == null) return false;
         RecyclerView pane = activity.getCurrentPane();
         RecyclerView.Adapter<?> adapter = pane == null ? null : pane.getAdapter();
         if (!(adapter instanceof MainFilesArrayAdapter files)) {
-            Extensions.showMessage(activity, R.string.shortcut_action_unavailable);
+            feedback(activity, R.string.shortcut_action_unavailable);
             return false;
         }
         if (files.selectedPositions.isEmpty()) {
@@ -35,11 +45,11 @@ public final class BottomBarFileActionExecutor {
                 // the next tap selects instead of navigating.
                 files.notifyDataSetChanged();
             }
-            Extensions.showMessage(activity, R.string.bottom_bar_select_items_first);
+            feedback(activity, R.string.bottom_bar_select_items_first);
             return true;
         }
         if (!files.executeFileMenuAction(actionId)) {
-            Extensions.showMessage(activity, R.string.shortcut_action_unavailable);
+            feedback(activity, R.string.shortcut_action_unavailable);
             return false;
         }
         return true;
