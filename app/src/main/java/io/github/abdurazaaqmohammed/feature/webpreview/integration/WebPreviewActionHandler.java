@@ -1,8 +1,8 @@
 package io.github.abdurazaaqmohammed.feature.webpreview.integration;
 
 import android.app.Activity;
-import android.widget.Toast;
 
+import androidx.annotation.StringRes;
 import androidx.appcompat.app.AlertDialog;
 
 import java.io.File;
@@ -22,6 +22,7 @@ import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject;
 import io.github.abdurazaaqmohammed.feature.webpreview.ui.WebPreviewUiHelper;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.io.PathGuards;
@@ -41,6 +42,17 @@ public final class WebPreviewActionHandler {
     private static final Set<String> IN_FLIGHT_OPENS = new HashSet<>();
 
     private WebPreviewActionHandler() {}
+
+    // Anchored at the host bottom bar when the host has one (MainActivity);
+    // hosts without one fall through to MpFeedback's unanchored path.
+    private static void feedback(Activity activity, CharSequence message) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    }
+
+    private static void feedback(Activity activity, @StringRes int messageRes) {
+        feedback(activity, activity.getString(messageRes));
+    }
 
     /**
      * Ordinary folders always open and navigate normally without showing any smart preview dialog.
@@ -134,7 +146,7 @@ public final class WebPreviewActionHandler {
                         int errRes = res.zipSlipBlocked
                                 ? R.string.wp_zip_slip_blocked
                                 : (res.corruptArchive ? R.string.wp_corrupt_archive : R.string.wp_unsupported_project_error);
-                        Toast.makeText(activity, errRes, Toast.LENGTH_SHORT).show();
+                        feedback(activity, errRes);
                         return;
                     }
                     if (res.multiProject && res.subProjects != null && !res.subProjects.isEmpty()) {
@@ -144,7 +156,7 @@ public final class WebPreviewActionHandler {
                             activity.runOnUiThread(() -> {
                                 if (activity.isFinishing() || activity.isDestroyed()) return;
                                 if (selected == null) {
-                                    Toast.makeText(activity, R.string.wp_unsupported_project_error, Toast.LENGTH_SHORT).show();
+                                    feedback(activity, R.string.wp_unsupported_project_error);
                                 } else {
                                     WebPreviewNavigationHandler.openTool(activity, effectiveTool, selected);
                                 }
@@ -153,7 +165,7 @@ public final class WebPreviewActionHandler {
                     } else if (res.singleProject != null) {
                         WebPreviewNavigationHandler.openTool(activity, effectiveTool, res.singleProject);
                     } else {
-                        Toast.makeText(activity, R.string.wp_unsupported_project_error, Toast.LENGTH_SHORT).show();
+                        feedback(activity, R.string.wp_unsupported_project_error);
                     }
                 });
                 return;
@@ -163,7 +175,7 @@ public final class WebPreviewActionHandler {
             activity.runOnUiThread(() -> {
                 if (activity.isFinishing() || activity.isDestroyed()) return;
                 if (project == null) {
-                    Toast.makeText(activity, R.string.wp_unsupported_project_error, Toast.LENGTH_SHORT).show();
+                    feedback(activity, R.string.wp_unsupported_project_error);
                 } else {
                     WebPreviewNavigationHandler.openTool(activity, effectiveTool, project);
                 }
@@ -184,7 +196,7 @@ public final class WebPreviewActionHandler {
                         int errRes = res.zipSlipBlocked
                                 ? R.string.wp_zip_slip_blocked
                                 : (res.corruptArchive ? R.string.wp_corrupt_archive : R.string.wp_unsupported_project_error);
-                        Toast.makeText(activity, errRes, Toast.LENGTH_SHORT).show();
+                        feedback(activity, errRes);
                         return;
                     }
                     if (res.multiProject && res.subProjects != null && !res.subProjects.isEmpty()) {
@@ -194,20 +206,18 @@ public final class WebPreviewActionHandler {
                             activity.runOnUiThread(() -> {
                                 if (activity.isFinishing() || activity.isDestroyed()) return;
                                 if (selected == null) {
-                                    Toast.makeText(activity, R.string.wp_unsupported_project_error, Toast.LENGTH_SHORT).show();
+                                    feedback(activity, R.string.wp_unsupported_project_error);
                                 } else {
-                                    Toast.makeText(activity,
-                                            activity.getString(R.string.wp_added_to_library, selected.displayName),
-                                            Toast.LENGTH_SHORT).show();
+                                    feedback(activity, activity.getString(
+                                            R.string.wp_added_to_library, selected.displayName));
                                 }
                             });
                         }));
                     } else if (res.singleProject != null) {
-                        Toast.makeText(activity,
-                                activity.getString(R.string.wp_added_to_library, res.singleProject.displayName),
-                                Toast.LENGTH_SHORT).show();
+                        feedback(activity, activity.getString(
+                                R.string.wp_added_to_library, res.singleProject.displayName));
                     } else {
-                        Toast.makeText(activity, R.string.wp_unsupported_project_error, Toast.LENGTH_SHORT).show();
+                        feedback(activity, R.string.wp_unsupported_project_error);
                     }
                 });
                 return;
@@ -217,11 +227,10 @@ public final class WebPreviewActionHandler {
             activity.runOnUiThread(() -> {
                 if (activity.isFinishing() || activity.isDestroyed()) return;
                 if (project == null) {
-                    Toast.makeText(activity, R.string.wp_unsupported_project_error, Toast.LENGTH_SHORT).show();
+                    feedback(activity, R.string.wp_unsupported_project_error);
                 } else {
-                    Toast.makeText(activity,
-                            activity.getString(R.string.wp_added_to_library, project.displayName),
-                            Toast.LENGTH_SHORT).show();
+                    feedback(activity, activity.getString(
+                            R.string.wp_added_to_library, project.displayName));
                 }
             });
         });
@@ -248,9 +257,8 @@ public final class WebPreviewActionHandler {
                 if (activity.isFinishing() || activity.isDestroyed()) return;
                 if (onUiRefreshed != null) onUiRefreshed.accept(refreshed);
                 String statusText = WebPreviewUiHelper.statusLabel(activity, refreshed.status);
-                Toast.makeText(activity,
-                        activity.getString(R.string.wp_detection_refreshed, statusText),
-                        Toast.LENGTH_SHORT).show();
+                feedback(activity, activity.getString(
+                        R.string.wp_detection_refreshed, statusText));
             });
         });
     }
