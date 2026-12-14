@@ -2584,6 +2584,8 @@ Layout Inspector
     <string name="dex_decrypt_strings">解密字符串</string>
     <string name="dex_decrypted_n">已在 %2$s 中解密 %1$d 个字符串</string>
     <string name="dex_no_strings_decrypted">未找到可解密的加密字符串</string>
+    <string name="dex_need_two_to_merge">至少需要 2 个 dex 文件才能合并</string>
+    <string name="dex_anti_confuse_noop">Anti Confuse：未找到混淆垃圾代码 — dex 未作更改（已扫描 %1$d 个方法，移除 0 个载荷）</string>
     <string name="drawable_bg_black">黑色</string>
     <string name="drawable_bg_checkerboard">棋盘格</string>
     <string name="drawable_bg_theme">主题</string>
