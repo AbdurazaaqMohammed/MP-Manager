@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.system;
 
+import io.github.abdurazaaqmohammed.feature.system.crash.AppCrash;
 import io.github.abdurazaaqmohammed.util.misc.LogcatReader;
 
 import android.content.ClipData;
@@ -14,7 +15,6 @@ import android.graphics.Typeface;
 import android.graphics.drawable.Icon;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.Editable;
@@ -27,6 +27,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -71,13 +72,13 @@ import modder.hub.dexeditor.views.FastScrollerRecyclerView;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
- * Logcat viewer over {@link LogcatService}, which owns the capture so it can
- * keep running in the background (notification + separate recents task) and
- * capture MP Manager's own logs even when no activity is on screen. Reading
- * mechanism ported from LogFox (GPL-3.0, see {@link LogcatReader}); UI is
- * this app's programmatic style.
+ * Logcat viewer over {@link LogcatService}, plus a lite LogFox-style
+ * crashes section (Java / JNI / ANR) and stream recording. The feature
+ * keeps its "Logcat" name in MP Manager; LogFox is only the engine
+ * reference (https://github.com/F0x1d/LogFox, GPL-3.0).
  */
-public class LogcatActivity extends BaseActivity implements LogcatReader.Listener {
+public class LogcatActivity extends BaseActivity implements LogcatReader.Listener,
+        LogcatService.CrashListener {
 
     /** Level colors, fixed per logcat convention (readable on both themes). */
     private static final int[] LEVEL_COLORS = {
@@ -90,19 +91,43 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
             0xFF9E9E9E, // S
     };
 
+    /** Crash type colors. */
+    private static final int[] CRASH_COLORS = {
+            0xFFF9A02B, // Java
+            0xFF8E44AD, // JNI
+            0xFFE53935, // ANR
+    };
+
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final List<LogcatReader.LogLine> visible = new ArrayList<>();
     private final LogcatAdapter adapter = new LogcatAdapter();
-    private final SimpleDateFormat timeFormat =
-            new SimpleDateFormat("MM-dd HH:mm:ss.SSS", Locale.US);
+
+    private final List<AppCrash> visibleCrashes = new ArrayList<>();
+    private final CrashAdapter crashAdapter = new CrashAdapter();
+
+    /** Thread-safe date formatter: SimpleDateFormat is not thread-safe, and
+     *  formatLine() is called from both the UI thread (live lines) and the
+     *  IO thread (save/saveCrash). */
+    private final ThreadLocal<SimpleDateFormat> timeFormat = new ThreadLocal<SimpleDateFormat>() {
+        @Override
+        protected SimpleDateFormat initialValue() {
+            return new SimpleDateFormat("MM-dd HH:mm:ss.SSS", Locale.US);
+        }
+    };
 
     private FastScrollerRecyclerView list;
+    private RecyclerView crashList;
     private LinearLayoutManager layoutManager;
     private MaterialToolbar toolbar;
     private TextView emptyView;
+    private TextView emptyCrashesView;
     private TextView banner;
     private TextInputEditText searchBox;
     private MaterialButton pauseBtn;
+    private MaterialButton recordBtn;
+    private MaterialButton tabLogs;
+    private MaterialButton tabCrashes;
+    private int selectedTab = 0; // 0 = logs, 1 = crashes
     private boolean paused;
     private boolean autoScroll = true;
     private String query = "";
@@ -122,7 +147,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
     public MinimizedEditors.ParkedState createParkedStateForMinimize() {
         int levelPos = Math.max(0, minLevel + 1);
         String q = searchBox != null && searchBox.getText() != null ? searchBox.getText().toString() : "";
-        return new ParkedLogcatState(paused, autoScroll, q, levelPos);
+        return new ParkedLogcatState(paused, autoScroll, q, levelPos, selectedTab);
     }
 
     private static final class ParkedLogcatState implements MinimizedEditors.ParkedState {
@@ -130,12 +155,14 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         final boolean autoScroll;
         final String rawQuery;
         final int levelPos;
+        final int tab;
 
-        ParkedLogcatState(boolean paused, boolean autoScroll, String rawQuery, int levelPos) {
+        ParkedLogcatState(boolean paused, boolean autoScroll, String rawQuery, int levelPos, int tab) {
             this.paused = paused;
             this.autoScroll = autoScroll;
             this.rawQuery = rawQuery;
             this.levelPos = levelPos;
+            this.tab = tab;
         }
 
         @Override
@@ -171,6 +198,17 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         AppFont.applyTo(banner);
         banner.setText(R.string.logcat_starting);
         root.addView(banner, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        // Tabs: Logs | Crashes - same feature ("Logcat"), two views.
+        LinearLayout tabRow = new LinearLayout(this);
+        tabRow.setOrientation(LinearLayout.HORIZONTAL);
+        tabRow.setPadding(dp(12), dp(6), dp(12), dp(6));
+        tabLogs = tabButton(getString(R.string.logcat_tab_logs), true, v -> selectTab(0));
+        tabCrashes = tabButton(getString(R.string.logcat_tab_crashes), false, v -> selectTab(1));
+        tabRow.addView(tabLogs, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        tabRow.addView(tabCrashes, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        root.addView(tabRow, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         LinearLayout filterRow = new LinearLayout(this);
@@ -222,6 +260,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
                 autoScroll = last < 0 || last >= adapter.getItemCount() - 2;
             }
         });
+        list.setId(View.generateViewId());
         listHost.addView(list, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         emptyView = new TextView(this);
@@ -230,8 +269,38 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
                 com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY));
         AppFont.applyTo(emptyView);
         emptyView.setGravity(Gravity.CENTER);
+        emptyView.setId(View.generateViewId());
         emptyView.setVisibility(View.GONE);
         listHost.addView(emptyView, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
+        crashList = new RecyclerView(this);
+        crashList.setLayoutManager(new LinearLayoutManager(this));
+        crashList.setItemAnimator(null);
+        crashList.setAdapter(crashAdapter);
+        crashList.setId(View.generateViewId());
+        crashList.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override public void onScrolled(@NonNull RecyclerView rv, int dx, int dy) {
+                // Keep auto-scroll in sync with the crashes list too.
+                LinearLayoutManager lm = (LinearLayoutManager) rv.getLayoutManager();
+                if (lm != null) {
+                    int last = lm.findLastCompletelyVisibleItemPosition();
+                    autoScroll = last < 0 || last >= crashAdapter.getItemCount() - 2;
+                }
+            }
+        });
+        listHost.addView(crashList, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        crashList.setVisibility(View.GONE);
+        emptyCrashesView = new TextView(this);
+        emptyCrashesView.setText(R.string.logcat_crashes_empty);
+        emptyCrashesView.setTextColor(MaterialColors.getColor(this,
+                com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY));
+        AppFont.applyTo(emptyCrashesView);
+        emptyCrashesView.setGravity(Gravity.CENTER);
+        emptyCrashesView.setId(View.generateViewId());
+        emptyCrashesView.setVisibility(View.GONE);
+        listHost.addView(emptyCrashesView, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         root.addView(listHost, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
@@ -241,7 +310,9 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         controls.setPadding(dp(8), dp(4), dp(8), dp(8));
         pauseBtn = controlButton(getString(R.string.logcat_pause), v -> togglePause());
         controls.addView(pauseBtn, rowWeight());
-        controls.addView(controlButton(getString(R.string.logcat_clear), v -> clearLogs()), rowWeight());
+        recordBtn = controlButton(getString(R.string.logcat_record), v -> toggleRecording());
+        controls.addView(recordBtn, rowWeight());
+        controls.addView(controlButton(getString(R.string.logcat_clear), v -> clearActiveTab()), rowWeight());
         controls.addView(controlButton(getString(R.string.logcat_save), v -> saveLogs()), rowWeight());
         root.addView(controls, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -250,6 +321,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         if (parked != null) {
             paused = parked.paused;
             autoScroll = parked.autoScroll;
+            selectedTab = Math.max(0, Math.min(1, parked.tab));
             if (pauseBtn != null) {
                 pauseBtn.setText(paused ? R.string.logcat_resume : R.string.logcat_pause);
             }
@@ -264,9 +336,24 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
                 minLevel = parked.levelPos - 1;
             }
         }
+        // Crash notification may open this activity directly on the crashes tab.
+        Intent intent = getIntent();
+        if (intent != null && intent.getIntExtra("logcat_tab", -1) == 1) {
+            selectedTab = 1;
+        }
         EditorLongPressHints.showIfNeeded(this, "logcat", R.string.sidebar_logcat,
                 EditorLongPressHints.minimizeHint(),
                 EditorLongPressHints.hint(R.string.lp_target_logcat_row, R.string.lp_action_logcat_menu));
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (intent != null && intent.getIntExtra("logcat_tab", -1) == 1) {
+            selectedTab = 1;
+            selectTab(selectedTab);
+        }
     }
 
     @Override
@@ -277,17 +364,25 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         LogcatService.start(this);
         lastSeenId = -1;
         LogcatService.addListener(this);
+        LogcatService.addCrashListener(this);
         hydrateFromService();
+        hydrateCrashes();
+        selectTab(selectedTab); // applies parked tab and refreshes the view
         banner.setText(LogcatService.isRunning() ? R.string.logcat_live : R.string.logcat_starting);
+        updateRecordButton();
     }
 
     @Override
     protected void onStop() {
         super.onStop();
         LogcatService.removeListener(this);
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
-        if (!prefs.getBoolean(LogcatService.PREF_KEEP_RUNNING, true)) {
-            LogcatService.stop(this);
+        LogcatService.removeCrashListener(this);
+        // Never stop capture while recording is active - the recording would be lost.
+        if (!LogcatService.isRecording()) {
+            SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
+            if (!prefs.getBoolean(LogcatService.PREF_KEEP_RUNNING, true)) {
+                LogcatService.stop(this);
+            }
         }
     }
 
@@ -295,6 +390,27 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
     protected void onDestroy() {
         super.onDestroy();
         handler.removeCallbacksAndMessages(null);
+    }
+
+    /** Switches between the logs and crashes views. */
+    private void selectTab(int tab) {
+        selectedTab = tab;
+        boolean logs = tab == 0;
+        tabLogs.setSelected(logs);
+        tabCrashes.setSelected(!logs);
+        tabLogs.setEnabled(logs);
+        tabCrashes.setEnabled(!logs);
+        list.setVisibility(logs ? View.VISIBLE : View.GONE);
+        emptyView.setVisibility(logs && visible.isEmpty() ? View.VISIBLE : View.GONE);
+        crashList.setVisibility(logs ? View.GONE : View.VISIBLE);
+        emptyCrashesView.setVisibility(!logs && visibleCrashes.isEmpty() ? View.VISIBLE : View.GONE);
+        if (!logs) {
+            applyCrashFilters();
+            if (!visibleCrashes.isEmpty()) crashList.scrollToPosition(visibleCrashes.size() - 1);
+        } else if (autoScroll && !visible.isEmpty()) {
+            list.scrollToPosition(visible.size() - 1);
+        }
+        updateControlLabels();
     }
 
     private List<String> levelLabels() {
@@ -329,11 +445,32 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         lastSeenId = snapshot.isEmpty() ? -1 : snapshot.get(snapshot.size() - 1).id;
         adapter.notifyDataSetChanged();
         if (!visible.isEmpty()) list.scrollToPosition(visible.size() - 1);
-        emptyView.setVisibility(visible.isEmpty() ? View.VISIBLE : View.GONE);
+        refreshEmpty();
+    }
+
+    /** Pulls crashes already detected by the service. */
+    private void hydrateCrashes() {
+        applyCrashFilters();
+    }
+
+    private void refreshEmpty() {
+        boolean logs = selectedTab == 0;
+        emptyView.setVisibility(logs && visible.isEmpty() ? View.VISIBLE : View.GONE);
+        emptyCrashesView.setVisibility(!logs && visibleCrashes.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
     private LinearLayout.LayoutParams rowWeight() {
         return new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+    }
+
+    private MaterialButton tabButton(String text, boolean selected, View.OnClickListener onClick) {
+        MaterialButton btn = UiButtons.create(this, text, selected
+                ? UiButtons.Variant.TONAL : UiButtons.Variant.OUTLINED);
+        AppFont.applyTo(btn);
+        btn.setSelected(selected);
+        btn.setEnabled(!selected);
+        btn.setOnClickListener(onClick);
+        return btn;
     }
 
     private MaterialButton controlButton(String text, View.OnClickListener onClick) {
@@ -342,6 +479,11 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         AppFont.applyTo(btn);
         btn.setOnClickListener(onClick);
         return btn;
+    }
+
+    private void updateControlLabels() {
+        if (pauseBtn != null) pauseBtn.setText(paused ? R.string.logcat_resume : R.string.logcat_pause);
+        updateRecordButton();
     }
 
     @Override
@@ -358,9 +500,19 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         }
         if (added > 0) {
             adapter.notifyItemRangeInserted(visible.size() - added, added);
-            if (autoScroll) list.scrollToPosition(visible.size() - 1);
+            if (selectedTab == 0 && autoScroll) list.scrollToPosition(visible.size() - 1);
         }
-        emptyView.setVisibility(visible.isEmpty() ? View.VISIBLE : View.GONE);
+        refreshEmpty();
+    }
+
+    @Override
+    public void onCrash(AppCrash crash) {
+        if (matchesCrash(crash)) {
+            visibleCrashes.add(crash);
+            crashAdapter.notifyItemInserted(visibleCrashes.size() - 1);
+            if (selectedTab == 1 && autoScroll) crashList.scrollToPosition(visibleCrashes.size() - 1);
+        }
+        refreshEmpty();
     }
 
     @Override
@@ -384,14 +536,33 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
                 || (line.tid != null && line.tid.contains(query));
     }
 
+    private boolean matchesCrash(AppCrash crash) {
+        if (query.isEmpty()) return true;
+        String q = query;
+        return crash.packageName.toLowerCase(Locale.ROOT).contains(q)
+                || (crash.firstLine() != null
+                && (crash.firstLine().content != null
+                && crash.firstLine().content.toLowerCase(Locale.ROOT).contains(q)))
+                || crash.crashType.readableName.toLowerCase(Locale.ROOT).contains(q);
+    }
+
     private void applyFilters() {
         visible.clear();
         for (LogcatReader.LogLine line : LogcatService.snapshotBuffer()) {
             if (matches(line)) visible.add(line);
         }
         adapter.notifyDataSetChanged();
-        if (!paused && !visible.isEmpty()) list.scrollToPosition(visible.size() - 1);
-        emptyView.setVisibility(visible.isEmpty() ? View.VISIBLE : View.GONE);
+        if (!paused && !visible.isEmpty() && selectedTab == 0) list.scrollToPosition(visible.size() - 1);
+        refreshEmpty();
+    }
+
+    private void applyCrashFilters() {
+        visibleCrashes.clear();
+        for (AppCrash crash : LogcatService.snapshotCrashes()) {
+            if (matchesCrash(crash)) visibleCrashes.add(crash);
+        }
+        crashAdapter.notifyDataSetChanged();
+        refreshEmpty();
     }
 
     private void togglePause() {
@@ -400,11 +571,41 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         if (!paused) applyFilters();
     }
 
+    private void toggleRecording() {
+        if (LogcatService.isRecording()) {
+            LogcatService.stopRecording();
+        } else {
+            LogcatService.startRecording(this);
+            if (!LogcatService.isRecording()) {
+                Extensions.showMessage(this, getString(R.string.logcat_recording_failed));
+            }
+        }
+        updateRecordButton();
+    }
+
+    private void updateRecordButton() {
+        if (recordBtn != null) {
+            recordBtn.setText(LogcatService.isRecording()
+                    ? R.string.logcat_record_stop : R.string.logcat_record);
+        }
+    }
+
+    private void clearActiveTab() {
+        if (selectedTab == 1) {
+            LogcatService.clearCrashes();
+            visibleCrashes.clear();
+            crashAdapter.notifyDataSetChanged();
+        } else {
+            clearLogs();
+        }
+        refreshEmpty();
+    }
+
     private void clearLogs() {
         LogcatService.clearBuffer();
         visible.clear();
         adapter.notifyDataSetChanged();
-        emptyView.setVisibility(View.VISIBLE);
+        refreshEmpty();
     }
 
     private void showEntryMenu(LogcatReader.LogLine line, View anchor) {
@@ -431,6 +632,38 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         });
     }
 
+    private void showCrashMenu(AppCrash crash, View anchor) {
+        PopupMenus.show(anchor, menu -> {
+            menu.add(0, 1, 0, getString(R.string.logcat_filter_package, crash.packageName));
+            menu.add(0, 2, 1, getString(R.string.logcat_crash_copy));
+            menu.add(0, 3, 2, getString(R.string.logcat_crash_save));
+            menu.add(0, 4, 3, getString(R.string.logcat_crash_delete));
+        }, item -> {
+            switch (item.getItemId()) {
+                case 1: setFilterText(crash.packageName); break;
+                case 2:
+                    copyText(crashFormat(crash));
+                    Extensions.showMessage(this, getString(R.string.logcat_copied));
+                    break;
+                case 3: saveCrash(crash); break;
+                case 4:
+                    new AlertDialog.Builder(this)
+                            .setTitle(R.string.logcat_crash_delete)
+                            .setMessage(getString(R.string.logcat_crash_delete_confirm, crash.packageName))
+                            .setPositiveButton(android.R.string.ok, (d, w) -> {
+                                LogcatService.removeCrash(crash);
+                                visibleCrashes.remove(crash);
+                                crashAdapter.notifyDataSetChanged();
+                                refreshEmpty();
+                            })
+                            .setNegativeButton(android.R.string.cancel, null)
+                            .show();
+                    break;
+            }
+            return true;
+        });
+    }
+
     private void setFilterText(String value) {
         if (value == null) return;
         searchBox.setText(value);
@@ -438,9 +671,22 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
     }
 
     private String formatLine(LogcatReader.LogLine line) {
-        return timeFormat.format(new Date(line.timeMs)) + " "
+        return timeFormat.get().format(new Date(line.timeMs)) + " "
                 + line.level + "/" + (line.packageName != null ? line.packageName : line.uid)
                 + " " + line.pid + " " + line.tid + " " + line.tag + ": " + line.content;
+    }
+
+    /** Renders one crash as text for copy/save/detail. */
+    private String crashFormat(AppCrash crash) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("MP Manager - LogFox-style crash dump\n");
+        sb.append("Package: ").append(crash.packageName).append("\n");
+        sb.append("Type: ").append(crash.crashType.readableName).append("\n");
+        sb.append("Time: ").append(timeFormat.get().format(new Date(crash.dateAndTime))).append("\n\n");
+        for (LogcatReader.LogLine line : crash.lines) {
+            sb.append(formatLine(line)).append('\n');
+        }
+        return sb.toString();
     }
 
     private void copyText(String text) {
@@ -473,6 +719,77 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
                         getString(R.string.logcat_save_failed, e.getMessage())));
             }
         });
+    }
+
+    private void saveCrash(AppCrash crash) {
+        AppExecutors.io().execute(() -> {
+            String safe = crash.packageName.replaceAll("[^A-Za-z0-9_.-]", "_");
+            String name = "mpmanager_crash_" + safe + "_" + crash.dateAndTime + ".txt";
+            File out = new File(Environment.getExternalStoragePublicDirectory(
+                    Environment.DIRECTORY_DOWNLOADS), name);
+            try {
+                File parent = out.getParentFile();
+                if (parent != null && !parent.exists()) parent.mkdirs();
+                try (BufferedWriter w = new BufferedWriter(new OutputStreamWriter(
+                        new FileOutputStream(out), StandardCharsets.UTF_8))) {
+                    w.write(crashFormat(crash));
+                }
+                handler.post(() -> Extensions.showMessage(this,
+                        getString(R.string.logcat_saved_to, out.getAbsolutePath())));
+            } catch (Exception e) {
+                handler.post(() -> Extensions.showMessage(this,
+                        getString(R.string.logcat_save_failed, e.getMessage())));
+            }
+        });
+    }
+
+    private void showCrashDetail(AppCrash crash) {
+        Context dialogContext = this;
+        LinearLayout box = new LinearLayout(dialogContext);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(16), dp(12), dp(16), dp(12));
+
+        TextView info = new TextView(dialogContext);
+        info.setTextSize(13);
+        info.setTextColor(MaterialColors.getColor(this,
+                com.google.android.material.R.attr.colorOnSurface, Color.BLACK));
+        AppFont.applyTo(info);
+        info.setText(crash.packageName + "  ·  " + crash.crashType.readableName + "  ·  "
+                + timeFormat.get().format(new Date(crash.dateAndTime)));
+        box.addView(info);
+
+        TextView divider = new TextView(dialogContext);
+        divider.setTextSize(10);
+        divider.setTextColor(MaterialColors.getColor(this,
+                com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY));
+        AppFont.applyTo(divider);
+        divider.setText("------------------------------");
+        box.addView(divider);
+
+        String crashText = crashFormat(crash);
+
+        ScrollView scroll = new ScrollView(dialogContext);
+        TextView content = new TextView(dialogContext);
+        content.setTypeface(Typeface.MONOSPACE, Typeface.NORMAL);
+        content.setTextSize(12);
+        content.setTextColor(MaterialColors.getColor(this,
+                com.google.android.material.R.attr.colorOnSurface, Color.BLACK));
+        AppFont.applyTo(content);
+        content.setText(crashText);
+        scroll.addView(content);
+        box.addView(scroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        new MaterialAlertDialogBuilder(dialogContext)
+                .setTitle(R.string.logcat_crash_detail)
+                .setView(box)
+                .setPositiveButton(R.string.logcat_crash_copy, (d, w) -> {
+                    copyText(crashText);
+                    Extensions.showMessage(this, getString(R.string.logcat_copied));
+                })
+                .setNegativeButton(R.string.logcat_crash_save, (d, w) -> saveCrash(crash))
+                .setNeutralButton(android.R.string.cancel, null)
+                .show();
     }
 
     private void createHomeShortcut() {
@@ -595,7 +912,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         public void onBindViewHolder(@NonNull Holder h, int position) {
             LogcatReader.LogLine line = visible.get(position);
             h.currentLine = line;
-            h.time.setText(timeFormat.format(new Date(line.timeMs)));
+            h.time.setText(timeFormat.get().format(new Date(line.timeMs)));
             h.level.setText(String.valueOf(line.level));
             h.level.setTextColor(LEVEL_COLORS[line.levelIndex()]);
             h.tag.setText(line.tag);
@@ -627,6 +944,80 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
                 this.content = content;
                 root.setOnLongClickListener(v -> {
                     if (currentLine != null) showEntryMenu(currentLine, root);
+                    return true;
+                });
+            }
+        }
+    }
+
+    private final class CrashAdapter extends RecyclerView.Adapter<CrashAdapter.Holder> {
+
+        @NonNull
+        @Override
+        public Holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            LinearLayout box = new LinearLayout(LogcatActivity.this);
+            box.setOrientation(LinearLayout.VERTICAL);
+            box.setPadding(dp(8), dp(3), dp(8), dp(3));
+
+            LinearLayout head = new LinearLayout(LogcatActivity.this);
+            head.setOrientation(LinearLayout.HORIZONTAL);
+            TextView time = monoText(11, false);
+            time.setId(View.generateViewId());
+            head.addView(time, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            TextView type = monoText(11, true);
+            type.setId(View.generateViewId());
+            type.setPadding(dp(6), 0, dp(6), 0);
+            head.addView(type, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            box.addView(head, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+            TextView pkg = monoText(12, false);
+            pkg.setId(View.generateViewId());
+            pkg.setTextColor(MaterialColors.getColor(LogcatActivity.this,
+                    com.google.android.material.R.attr.colorOnSurface, Color.BLACK));
+            box.addView(pkg, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            return new Holder(box, time, type, pkg);
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull Holder h, int position) {
+            AppCrash crash = visibleCrashes.get(position);
+            h.currentCrash = crash;
+            h.time.setText(timeFormat.get().format(new Date(crash.dateAndTime)));
+            h.type.setText(crash.crashType.readableName);
+            h.type.setTextColor(CRASH_COLORS[crash.crashType.ordinal()]);
+            h.pkg.setText(crash.packageName);
+        }
+
+        @Override
+        public int getItemCount() {
+            return visibleCrashes.size();
+        }
+
+        private TextView monoText(int sp, boolean bold) {
+            TextView tv = new TextView(LogcatActivity.this);
+            tv.setTypeface(Typeface.MONOSPACE, bold ? Typeface.BOLD : Typeface.NORMAL);
+            tv.setTextSize(sp);
+            return tv;
+        }
+
+        final class Holder extends RecyclerView.ViewHolder {
+            final TextView time, type, pkg;
+            AppCrash currentCrash;
+
+            Holder(View root, TextView time, TextView type, TextView pkg) {
+                super(root);
+                this.time = time;
+                this.type = type;
+                this.pkg = pkg;
+                root.setOnClickListener(v -> {
+                    if (currentCrash != null) showCrashDetail(currentCrash);
+                });
+                root.setOnLongClickListener(v -> {
+                    if (currentCrash != null) showCrashMenu(currentCrash, root);
                     return true;
                 });
             }
