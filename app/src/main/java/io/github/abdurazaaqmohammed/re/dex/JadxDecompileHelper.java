@@ -1,8 +1,8 @@
 package io.github.abdurazaaqmohammed.re.dex;
 
 import android.app.Activity;
-import android.widget.Toast;
 
+import androidx.annotation.StringRes;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -21,6 +21,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.re.api.ReHost;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
@@ -39,6 +40,17 @@ import jadx.api.JavaClass;
 public final class JadxDecompileHelper {
 
     private JadxDecompileHelper() {}
+
+    // Anchored at the host bottom bar when the host has one (MainActivity);
+    // hosts without one fall through to MpFeedback's unanchored path.
+    private static void feedback(Activity activity, CharSequence message) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    }
+
+    private static void feedback(Activity activity, @StringRes int messageRes) {
+        feedback(activity, activity.getString(messageRes));
+    }
 
     public static void promptDecompileAction(Activity activity, List<File> dexFiles, File zipFile,
                                              String baseName, Runnable onBrowseJava) {
@@ -169,14 +181,14 @@ public final class JadxDecompileHelper {
                 if (result.cancelled) {
                     AppExecutors.runOnUiIfAlive(activity, () -> {
                         if (pm != null) pm.dismiss();
-                        Toast.makeText(activity, R.string.cancelled, Toast.LENGTH_SHORT).show();
+                        feedback(activity, R.string.cancelled);
                     });
                     return;
                 }
                 if (result.totalClasses == 0) {
                     AppExecutors.runOnUiIfAlive(activity, () -> {
                         if (pm != null) pm.dismiss();
-                        Toast.makeText(activity, R.string.dex_browser_no_classes, Toast.LENGTH_SHORT).show();
+                        feedback(activity, R.string.dex_browser_no_classes);
                     });
                     return;
                 }
@@ -186,7 +198,7 @@ public final class JadxDecompileHelper {
 
                 AppExecutors.runOnUiIfAlive(activity, () -> {
                     if (pm != null) pm.dismiss();
-                    Toast.makeText(activity, activity.getString(R.string.java_saved_to, target.getName()), Toast.LENGTH_LONG).show();
+                    feedback(activity, activity.getString(R.string.java_saved_to, target.getName()));
                     if (activity instanceof ReHost) {
                         ((ReHost) activity).refreshPane(true);
                     }
