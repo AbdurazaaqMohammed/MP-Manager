@@ -289,6 +289,13 @@
     <string name="batch_sign">توقيع جماعي لـ APK</string>
     <string name="batch_optimize">تحسين جماعي لـ APK</string>
     <string name="batch_install">تثبيت ملفات APK</string>
+    <string name="batch_install_confirm_msg">هل تريد تثبيت %1$d ملف(ات) APK المحددة بالتتابع؟</string>
+    <string name="batch_install_progress">جاري تثبيت %1$d/%2$d: %3$s…</string>
+    <string name="batch_install_summary_title">ملخص التثبيت الجماعي</string>
+    <string name="batch_install_summary_counts">ناجح: %1$d • فشل: %2$d • ملغى: %3$d</string>
+    <string name="batch_install_section_installed">تم التثبيت:</string>
+    <string name="batch_install_section_failed">فشل:</string>
+    <string name="batch_install_section_cancelled">ملغى:</string>
     <string name="unknown_sdk">\?</string>
     <string name="no_signature_found">لم يتم العثور على توقيع</string>
     <string name="cert">شهادة %1$d</string>
@@ -414,6 +421,13 @@
     <string name="unsaved_changes_found">تم العثور على تغييرات غير محفوظة</string>
     <string name="move">نقل</string>
     <string name="zip_differences">اختلافات ZIP</string>
+    <string name="zip_diff_summary">مُعدّل: %1$d • مُضاف: %2$d • محذوف: %3$d</string>
+    <string name="zip_diff_chip_all">الكل (%1$d)</string>
+    <string name="zip_diff_chip_modified">مُعدّل (%1$d)</string>
+    <string name="zip_diff_chip_added">مُضاف (%1$d)</string>
+    <string name="zip_diff_chip_removed">محذوف (%1$d)</string>
+    <string name="zip_entry_only_in_one">هذا الملف موجود في أرشيف واحد فقط</string>
+    <string name="zip_extract_inner_error">خطأ أثناء استخراج الملف الداخلي: %1$s</string>
     <string name="class_mod">تم تعديل الفئة (Class) \'%1$s\'. هل تريد حفظ الكود؟</string>
     <string name="jump_to_line">الانتقال إلى السطر</string>
     <string name="enter_line_to_jump_to">أدخل السطر للانتقال إليه</string>
@@ -2060,6 +2074,8 @@
     <!-- أدوات تقسيم ودمج الأرشيفات والملفات -->
     <string name="split_file">تقسيم</string>
     <string name="merge_split_files">دمج الأجزاء</string>
+    <string name="split_compressing_folder">جاري ضغط %1$s…</string>
+    <string name="split_folder_empty">المجلد فارغ أو صغير جداً على التقسيم</string>
     <string name="split_dialog_title">تقسيم الملف</string>
     <string name="split_by_size">حسب حجم كل جزء</string>
     <string name="split_by_count">حسب عدد الأجزاء</string>

@@ -46,6 +46,7 @@ import io.github.abdurazaaqmohammed.util.archive.ArchiveUtil;
 import io.github.abdurazaaqmohammed.util.archive.SplitArchiveUtil;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.PathGuards;
+import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.SafFile;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -1156,6 +1157,32 @@ final View.OnClickListener originalClickListener;
             if (canRestore) {
                 visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.RESTORE, FileMenuOrder.labelFor(context, FileMenuOrder.RESTORE, direction)));
             }
+            if (!multi && file != null
+                    && FilePropertiesDialog.canCreateSymlinkForTarget(context, file, pane1, false, false)) {
+                visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.SYMLINK,
+                        FileMenuOrder.labelFor(context, FileMenuOrder.SYMLINK, direction)));
+            }
+            if (!multi && file != null && isPlainLocal(file)
+                    && ((file.isFile() && file.length() > 0) || file.isDirectory())) {
+                visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.SPLIT,
+                        FileMenuOrder.labelFor(context, FileMenuOrder.SPLIT, direction)));
+            }
+            if (multi && selectedPositions.size() >= 2) {
+                List<File> mergeCandidates = new ArrayList<>(selectedPositions.size());
+                boolean allLocalRegular = true;
+                for (int bp : selectedPositions) {
+                    if (bp < 0 || bp >= values.length || !(values[bp] instanceof File candidate)
+                            || !candidate.isFile() || !isPlainLocal(candidate)) {
+                        allLocalRegular = false;
+                        break;
+                    }
+                    mergeCandidates.add(candidate);
+                }
+                if (allLocalRegular && SplitArchiveUtil.areMergeableParts(mergeCandidates)) {
+                    visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.MERGE_SPLIT,
+                            FileMenuOrder.labelFor(context, FileMenuOrder.MERGE_SPLIT, direction)));
+                }
+            }
         }
 
         if (multi && !isInZip) {
@@ -1455,12 +1482,42 @@ final View.OnClickListener originalClickListener;
                     });
                     return;
                 }
-                case FileMenuOrder.CMP_ZIP:
-                    new CompareZipDialog(context,
-                            s.finalCompareFile1 instanceof File ? (File) s.finalCompareFile1 : ((ZipEntryInfo) s.finalCompareFile1).getZipFile(),
-                            s.finalCompareFile2 instanceof File ? (File) s.finalCompareFile2 : ((ZipEntryInfo) s.finalCompareFile2).getZipFile()
-                    ).show();
+                case FileMenuOrder.CMP_ZIP: {
+                    Object zipObj1 = s.finalCompareFile1;
+                    Object zipObj2 = s.finalCompareFile2;
+                    String label1 = zipObj1 instanceof File f1
+                            ? f1.getName()
+                            : ((ZipEntryInfo) zipObj1).getZipFile().getName() + "/" + ((ZipEntryInfo) zipObj1).getName();
+                    String label2 = zipObj2 instanceof File f2
+                            ? f2.getName()
+                            : ((ZipEntryInfo) zipObj2).getZipFile().getName() + "/" + ((ZipEntryInfo) zipObj2).getName();
+                    if (zipObj1 instanceof File f1 && zipObj2 instanceof File f2) {
+                        new CompareZipDialog(context, f1, f2, label1, label2).show();
+                        return;
+                    }
+                    ProgressManager zipStageProgress = new ProgressManager(context, true).show();
+                    zipStageProgress.setText(context.getString(R.string.loading));
+                    AppExecutors.io().execute(() -> {
+                        try {
+                            File f1 = resolveCompareFile(zipObj1);
+                            File f2 = resolveCompareFile(zipObj2);
+                            AppExecutors.runOnUiIfAlive(context, () -> {
+                                zipStageProgress.dismiss();
+                                if (f1 != null && f2 != null) {
+                                    new CompareZipDialog(context, f1, f2, label1, label2).show();
+                                }
+                            });
+                        } catch (Exception e) {
+                            AppExecutors.runOnUiIfAlive(context, () -> {
+                                zipStageProgress.dismiss();
+                                if (!io.github.abdurazaaqmohammed.util.io.TransferCancelledException.isCancellation(e)) {
+                                    new ErrorUtil(context).showError(e);
+                                }
+                            });
+                        }
+                    });
                     return;
+                }
                 case FileMenuOrder.CMP_ARSC: {
                     Object arscObj1 = s.finalCompareFile1;
                     Object arscObj2 = s.finalCompareFile2;
@@ -1596,11 +1653,17 @@ final View.OnClickListener originalClickListener;
                     return;
                 }
                 case FileMenuOrder.BATCH_INSTALL: {
+                    List<File> apksToInstall = new ArrayList<>();
                     if (multi) {
-                        for (int bp : selectedPositions) InstallUtil.installApkWithDialog(context, (File) values[bp]);
+                        for (int bp : selectedPositions) {
+                            if (bp >= 0 && bp < values.length && values[bp] instanceof File apkFile) {
+                                apksToInstall.add(apkFile);
+                            }
+                        }
                     } else if (file != null) {
-                        InstallUtil.installApkWithDialog(context, file);
+                        apksToInstall.add(file);
                     }
+                    InstallUtil.installBatchApksWithDialog(context, apksToInstall);
                     return;
                 }
                 case FileMenuOrder.BATCH_CROP: {
@@ -1633,21 +1696,21 @@ final View.OnClickListener originalClickListener;
                     fileOps.extractArchive(file);
                     return;
                 case FileMenuOrder.SPLIT:
-                    if (isInZip || multi) return;
+                    if (isInZip || multi || file == null || !isPlainLocal(file)) return;
                     SplitDialog.showSplit(context, file);
                     return;
                 case FileMenuOrder.MERGE_SPLIT:
-                    if (isInZip) return;
-                    if (multi) {
-                        List<File> partsToMerge = new ArrayList<>();
+                    if (isInZip || !multi || selectedPositions.size() < 2) return;
+                    {
+                        List<File> partsToMerge = new ArrayList<>(selectedPositions.size());
                         for (int pos : selectedPositions) {
-                            if (pos >= 0 && pos < values.length && values[pos] instanceof File f) {
-                                if (f.isFile()) partsToMerge.add(f);
+                            if (pos >= 0 && pos < values.length && values[pos] instanceof File f && f.isFile()) {
+                                partsToMerge.add(f);
                             }
                         }
-                        SplitDialog.showMerge(context, partsToMerge);
-                    } else {
-                        SplitDialog.showMerge(context, file);
+                        if (partsToMerge.size() >= 2) {
+                            SplitDialog.showMerge(context, partsToMerge);
+                        }
                     }
                     return;
                 case FileMenuOrder.WEB_PREVIEW_OPEN:
@@ -1891,13 +1954,10 @@ final View.OnClickListener originalClickListener;
                 break;
             }
         }
-        boolean oneRegular = one != null && one.isFile() && one.length() > 0 && isPlainLocal(one);
-        // Merge streams the parts with plain file I/O, so the parts have to be
-        // real local files just like Split/Encrypt require.
-        boolean mergeable = allRegular && ((one != null && !one.isDirectory()
-                && (SplitArchiveUtil.isSplitArchive(one)
-                    || SplitArchiveUtil.detectMergedExtension(one) != null))
-                || (files.size() >= 2 && SplitArchiveUtil.areMergeableParts(files)));
+        boolean splittable = one != null && isPlainLocal(one)
+                && ((one.isFile() && one.length() > 0) || one.isDirectory());
+        // Merge streams two or more same-type split archive parts from the same series.
+        boolean mergeable = allRegular && files.size() >= 2 && SplitArchiveUtil.areMergeableParts(files);
         boolean allEncrypted = allRegular;
         if (allEncrypted) {
             for (File candidate : files) {
@@ -1920,7 +1980,7 @@ final View.OnClickListener originalClickListener;
 
         List<FileToolsDialog.Tool> tools = new ArrayList<>();
         tools.add(FileToolsDialog.Tool.item(FileToolsDialog.SPLIT,
-                context.getString(R.string.split_file), R.drawable.call_split_24px, oneRegular));
+                context.getString(R.string.split_file), R.drawable.call_split_24px, splittable));
         tools.add(FileToolsDialog.Tool.item(FileToolsDialog.MERGE,
                 context.getString(R.string.merge_split_files), R.drawable.baseline_compress_24, mergeable));
         tools.add(FileToolsDialog.Tool.item(FileToolsDialog.ENCRYPT,
@@ -1959,8 +2019,7 @@ final View.OnClickListener originalClickListener;
                 if (files.size() == 1) SplitDialog.showSplit(context, files.get(0));
                 break;
             case FileToolsDialog.MERGE:
-                if (files.size() == 1) SplitDialog.showMerge(context, files.get(0));
-                else SplitDialog.showMerge(context, files);
+                if (files.size() >= 2) SplitDialog.showMerge(context, files);
                 break;
             case FileToolsDialog.ENCRYPT:
                 FileEncryptionDialog.showEncrypt(context, files, this::reloadAfterToolChange);
@@ -2332,7 +2391,11 @@ final View.OnClickListener originalClickListener;
     private File resolveCompareFile(Object o) throws Exception {
         if (o instanceof File f) return f;
         if (o instanceof ZipEntryInfo z) {
-            File tmp = File.createTempFile("cmp_entry_", "_" + z.getName(), context.getCacheDir());
+            // Same sanitization as resolveAxmlCompareFile: entry paths contain
+            // '/' separators that createTempFile would reject.
+            String ext = extensionOf(z.getName());
+            String suffix = ext.matches("[a-z0-9]{1,8}") ? "." + ext : ".tmp";
+            File tmp = File.createTempFile("cmp_entry_", suffix, context.getCacheDir());
             io.github.abdurazaaqmohammed.ui.common.ArchivePasswordPrompt.extractEntry(
                     context, z.getZipFile(), z.getFullPath(), tmp);
             return tmp;

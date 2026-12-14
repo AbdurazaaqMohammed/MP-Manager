@@ -7,7 +7,9 @@ import org.junit.Test;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Migration guarantee for existing saved menu orders: introducing the Tools
@@ -62,5 +64,21 @@ public class FileMenuOrderToolsSlotTest {
         FileMenuOrder.ensureToolsSlot(order);
         assertEquals(Arrays.asList("tools", "share", "compile"), order);
         assertTrue(order.contains(FileMenuOrder.TOOLS));
+    }
+
+    @Test
+    public void defaultHiddenToolsAppliedOnceAndPreservesUserUnhides() {
+        Set<String> expectedDefaults = new HashSet<>(Arrays.asList(
+                FileMenuOrder.SYMLINK, FileMenuOrder.SPLIT, FileMenuOrder.MERGE_SPLIT));
+        assertEquals(expectedDefaults, FileMenuOrder.defaultHiddenIds());
+
+        Set<String> existingHidden = new HashSet<>(Arrays.asList(FileMenuOrder.HIDE));
+        Set<String> initialResolved = FileMenuOrder.resolveHiddenIds(existingHidden, false);
+        assertTrue(initialResolved.containsAll(expectedDefaults));
+        assertTrue(initialResolved.contains(FileMenuOrder.HIDE));
+
+        Set<String> unhiddenAfterMigration = new HashSet<>(Arrays.asList(FileMenuOrder.HIDE));
+        Set<String> resolvedAfterMigration = FileMenuOrder.resolveHiddenIds(unhiddenAfterMigration, true);
+        assertEquals(unhiddenAfterMigration, resolvedAfterMigration);
     }
 }

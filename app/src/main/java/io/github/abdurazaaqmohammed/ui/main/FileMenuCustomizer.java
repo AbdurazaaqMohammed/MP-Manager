@@ -117,8 +117,10 @@ public final class FileMenuCustomizer {
                 .setPositiveButton(android.R.string.ok, null)
                 .setNeutralButton(R.string.reset, (d, w) -> {
                     FileMenuOrder.save(context, new ArrayList<>(Arrays.asList(FileMenuOrder.DEFAULT_ORDER)));
-                    FileMenuOrder.setHiddenIds(context, new HashSet<>());
+                    Set<String> defaults = FileMenuOrder.defaultHiddenIds();
+                    FileMenuOrder.setHiddenIds(context, defaults);
                     hidden.clear();
+                    hidden.addAll(defaults);
                     items.clear();
                     for (String id : FileMenuOrder.load(context)) {
                         items.add(new FileMenuOrder.MenuItem(id, FileMenuOrder.labelFor(context, id, "->")));

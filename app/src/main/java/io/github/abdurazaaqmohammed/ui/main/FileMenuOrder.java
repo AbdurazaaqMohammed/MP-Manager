@@ -160,6 +160,26 @@ public final class FileMenuOrder {
     }
 
     private static final String LONG_PRESS_HINT_PREF = "filemenu_long_press_hint_dismissed";
+    private static final String PREF_HIDDEN = "filemenu_hidden";
+    private static final String PREF_DEFAULT_HIDDEN_TOOLS_APPLIED = "filemenu_default_hidden_tools_v1";
+    private static final Set<String> DEFAULT_HIDDEN_IDS = Set.of(SYMLINK, SPLIT, MERGE_SPLIT);
+
+    /** Returns the action ids that start hidden by default until the user enables them. */
+    public static Set<String> defaultHiddenIds() {
+        return new HashSet<>(DEFAULT_HIDDEN_IDS);
+    }
+
+    /**
+     * Merges {@link #DEFAULT_HIDDEN_IDS} into {@code stored} once before the user has
+     * explicitly configured visibility or migrated onto this version.
+     */
+    static Set<String> resolveHiddenIds(Set<String> stored, boolean defaultsApplied) {
+        Set<String> out = stored == null ? new HashSet<>() : new HashSet<>(stored);
+        if (!defaultsApplied) {
+            out.addAll(DEFAULT_HIDDEN_IDS);
+        }
+        return out;
+    }
 
     /** The MT hint under the menu title stays until the user closes it. */
     public static boolean showLongPressHint(Context context) {
@@ -182,16 +202,26 @@ public final class FileMenuOrder {
     public static Set<String> getHiddenIds(Context context) {
         try {
             SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-            return new HashSet<>(prefs.getStringSet("filemenu_hidden", new HashSet<>()));
+            boolean applied = prefs.getBoolean(PREF_DEFAULT_HIDDEN_TOOLS_APPLIED, false);
+            Set<String> resolved = resolveHiddenIds(prefs.getStringSet(PREF_HIDDEN, new HashSet<>()), applied);
+            if (!applied) {
+                prefs.edit()
+                        .putStringSet(PREF_HIDDEN, new HashSet<>(resolved))
+                        .putBoolean(PREF_DEFAULT_HIDDEN_TOOLS_APPLIED, true)
+                        .apply();
+            }
+            return resolved;
         } catch (Exception e) {
-            return new HashSet<>();
+            return new HashSet<>(DEFAULT_HIDDEN_IDS);
         }
     }
 
     public static void setHiddenIds(Context context, Set<String> hidden) {
         try {
             PreferenceManager.getDefaultSharedPreferences(context).edit()
-                    .putStringSet("filemenu_hidden", new HashSet<>(hidden)).apply();
+                    .putStringSet(PREF_HIDDEN, new HashSet<>(hidden))
+                    .putBoolean(PREF_DEFAULT_HIDDEN_TOOLS_APPLIED, true)
+                    .apply();
         } catch (Exception ignored) {
         }
     }

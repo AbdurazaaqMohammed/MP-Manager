@@ -889,6 +889,10 @@ public final class AccessManager {
     }
 
     public static void rename(Context context, String oldPath, String newPath, boolean useElevated) throws IOException {
+        // Prefer direct FUSE rename first (mirroring move()) so /storage/emulated/0
+        // updates go through /dev/fuse instead of mpio's /data/media bypass, which
+        // can leave stale kernel FUSE i_size on Android 15.
+        if (new File(oldPath).renameTo(new File(newPath))) return;
         if (useElevated) {
             Backend backend = fileBackend(context);
             if (backend == Backend.ROOT) {
@@ -900,7 +904,7 @@ public final class AccessManager {
                 return;
             }
         }
-        if (!new File(oldPath).renameTo(new File(newPath))) throw new IOException("rename failed");
+        throw new IOException("rename failed");
     }
 
     public static void touch(Context context, String path, boolean useElevated) throws IOException {

@@ -13,23 +13,33 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 /**
  * Utility for detecting, ordering, browsing, extracting, and merging
- * multi-part / split archives (.part1.rar, .7z.001, .z01, .001/.002, etc.).
+ * multi-part / split archives (.part1.rar, .part1.zip, .7z.001, .z01, .001/.002, etc.).
  */
 public final class SplitArchiveUtil {
 
     // Modern RAR split: name.part1.rar, name.part01.rar, name.pt01.rar
     private static final Pattern PATTERN_PART_RAR =
             Pattern.compile("^(.*?)[.](?:part|pt)(\\d+)[.](rar)$", Pattern.CASE_INSENSITIVE);
+
+    // Generic part split created by SplitDialog ("part_ext") or archivers: name.part1.zip, name.part2.7z
+    private static final Pattern PATTERN_PART_GENERIC =
+            Pattern.compile("^(.*?)[.](?:part|pt)(\\d+)[.]([a-zA-Z0-9]+)$", Pattern.CASE_INSENSITIVE);
 
     // Old RAR split: name.rar, name.r00, name.r01, ...
     private static final Pattern PATTERN_OLD_RAR =
@@ -66,7 +76,7 @@ public final class SplitArchiveUtil {
     public static boolean isSplitArchiveName(String name) {
         if (name == null || name.isEmpty()) return false;
         if (ApkIconHelper.isApkLikeFile(name)) return false;
-        return PATTERN_PART_RAR.matcher(name).matches()
+        return PATTERN_PART_GENERIC.matcher(name).matches()
                 || PATTERN_NUMBERED_SPLIT.matcher(name).matches()
                 || PATTERN_OLD_RAR.matcher(name).matches()
                 || PATTERN_ZIP_SPLIT.matcher(name).matches()
@@ -100,7 +110,7 @@ public final class SplitArchiveUtil {
 
     private static boolean hasNumericIndex(String name) {
         if (name == null || name.isEmpty()) return false;
-        return PATTERN_PART_RAR.matcher(name).matches()
+        return PATTERN_PART_GENERIC.matcher(name).matches()
                 || PATTERN_NUMBERED_SPLIT.matcher(name).matches()
                 || PATTERN_OLD_RAR.matcher(name).matches()
                 || PATTERN_ZIP_SPLIT.matcher(name).matches()
@@ -163,8 +173,8 @@ public final class SplitArchiveUtil {
         if (parent == null) return file;
         String name = file.getName();
 
-        // 1. Modern RAR: name.part2.rar -> name.part1.rar
-        Matcher mPart = PATTERN_PART_RAR.matcher(name);
+        // 1. Part-style split: name.part2.rar / name.part2.zip -> name.part1.<ext>
+        Matcher mPart = PATTERN_PART_GENERIC.matcher(name);
         if (mPart.matches()) {
             String base = mPart.group(1);
             String numStr = mPart.group(2);
@@ -241,8 +251,8 @@ public final class SplitArchiveUtil {
         if (parent == null) return Collections.singletonList(anyPart);
         String name = anyPart.getName();
 
-        // 1. Modern RAR: name.partN.rar
-        Matcher mPart = PATTERN_PART_RAR.matcher(name);
+        // 1. Part-style split: name.partN.<ext>
+        Matcher mPart = PATTERN_PART_GENERIC.matcher(name);
         if (mPart.matches()) {
             String base = mPart.group(1);
             String ext = mPart.group(3);
@@ -252,7 +262,7 @@ public final class SplitArchiveUtil {
             List<PartInfo> matched = new ArrayList<>();
             for (File sib : siblings) {
                 if (!sib.isFile()) continue;
-                Matcher sm = PATTERN_PART_RAR.matcher(sib.getName());
+                Matcher sm = PATTERN_PART_GENERIC.matcher(sib.getName());
                 if (sm.matches() && sm.group(1).equalsIgnoreCase(base) && sm.group(3).equalsIgnoreCase(ext)) {
                     try {
                         int num = Integer.parseInt(sm.group(2));
@@ -384,52 +394,258 @@ public final class SplitArchiveUtil {
         return Collections.singletonList(anyPart);
     }
 
+    private enum SplitFamily {
+        PART_GENERIC,
+        OLD_RAR,
+        SPLIT_ZIP,
+        NUMBERED_SPLIT,
+        ALPHANUM_SPLIT,
+        CHUNK_SPLIT,
+        SUFFIX_SPLIT
+    }
+
+    private record SplitSignature(
+            SplitFamily family,
+            String baseKey,
+            String typeKey,
+            int partNumber,
+            boolean concreteSplitPart) {
+    }
+
+    private static final Set<String> ARCHIVE_LIKE_EXTENSIONS = Set.of(
+            "zip", "rar", "7z", "tar", "gz", "bz2", "xz", "zst",
+            "tgz", "tbz2", "txz", "img", "iso", "bin", "cab", "arj", "lzma"
+    );
+
+    private static SplitSignature parseSplitSignature(String name) {
+        if (name == null || name.isEmpty()) return null;
+
+        Matcher mPart = PATTERN_PART_GENERIC.matcher(name);
+        if (mPart.matches()) {
+            try {
+                return new SplitSignature(
+                        SplitFamily.PART_GENERIC,
+                        mPart.group(1).toLowerCase(Locale.ROOT),
+                        mPart.group(3).toLowerCase(Locale.ROOT),
+                        Integer.parseInt(mPart.group(2)),
+                        true);
+            } catch (NumberFormatException ignored) {
+                return null;
+            }
+        }
+
+        Matcher mOldRar = PATTERN_OLD_RAR.matcher(name);
+        if (mOldRar.matches()) {
+            String ext = mOldRar.group(2).toLowerCase(Locale.ROOT);
+            int num = -1;
+            boolean concrete = false;
+            if (!ext.equals("rar")) {
+                try {
+                    num = Integer.parseInt(ext.substring(1));
+                    concrete = true;
+                } catch (NumberFormatException ignored) {
+                    return null;
+                }
+            }
+            return new SplitSignature(
+                    SplitFamily.OLD_RAR,
+                    mOldRar.group(1).toLowerCase(Locale.ROOT),
+                    "rar",
+                    num,
+                    concrete);
+        }
+
+        Matcher mZip = PATTERN_ZIP_SPLIT.matcher(name);
+        if (mZip.matches()) {
+            String ext = mZip.group(2).toLowerCase(Locale.ROOT);
+            int num = Integer.MAX_VALUE;
+            boolean concrete = false;
+            if (!ext.equals("zip")) {
+                try {
+                    num = Integer.parseInt(ext.substring(1));
+                    concrete = true;
+                } catch (NumberFormatException ignored) {
+                    return null;
+                }
+            }
+            return new SplitSignature(
+                    SplitFamily.SPLIT_ZIP,
+                    mZip.group(1).toLowerCase(Locale.ROOT),
+                    "zip",
+                    num,
+                    concrete);
+        }
+
+        Matcher mNum = PATTERN_NUMBERED_SPLIT.matcher(name);
+        if (mNum.matches()) {
+            String base = mNum.group(1).toLowerCase(Locale.ROOT);
+            int dot = base.lastIndexOf('.');
+            String typeKey = (dot >= 0 && dot + 1 < base.length()) ? base.substring(dot + 1) : "";
+            try {
+                return new SplitSignature(
+                        SplitFamily.NUMBERED_SPLIT,
+                        base,
+                        typeKey,
+                        Integer.parseInt(mNum.group(2)),
+                        true);
+            } catch (NumberFormatException ignored) {
+                return null;
+            }
+        }
+
+        Matcher mAlpha = PATTERN_ALPHANUM_SPLIT.matcher(name);
+        if (mAlpha.matches()) {
+            try {
+                return new SplitSignature(
+                        SplitFamily.ALPHANUM_SPLIT,
+                        mAlpha.group(1).toLowerCase(Locale.ROOT),
+                        mAlpha.group(2).toLowerCase(Locale.ROOT),
+                        Integer.parseInt(mAlpha.group(3)),
+                        true);
+            } catch (NumberFormatException ignored) {
+                return null;
+            }
+        }
+
+        Matcher mChunk = PATTERN_CHUNK_SPLIT.matcher(name);
+        if (mChunk.matches()) {
+            try {
+                return new SplitSignature(
+                        SplitFamily.CHUNK_SPLIT,
+                        mChunk.group(1).toLowerCase(Locale.ROOT),
+                        mChunk.group(3).toLowerCase(Locale.ROOT),
+                        Integer.parseInt(mChunk.group(2)),
+                        true);
+            } catch (NumberFormatException ignored) {
+                return null;
+            }
+        }
+
+        Matcher mSuffix = PATTERN_SUFFIX_SPLIT.matcher(name);
+        if (mSuffix.matches()) {
+            try {
+                return new SplitSignature(
+                        SplitFamily.SUFFIX_SPLIT,
+                        mSuffix.group(1).toLowerCase(Locale.ROOT),
+                        "",
+                        Integer.parseInt(mSuffix.group(2)),
+                        true);
+            } catch (NumberFormatException ignored) {
+                return null;
+            }
+        }
+
+        return null;
+    }
+
     /**
-     * Checks if a user-selected set of files can be merged together as split parts.
-     * Evaluates naming conventions, shared base prefixes, and content headers.
+     * Checks if a user-selected set of files are split archive parts of the same
+     * type and belong to the same multi-part sequence. Requires at least 2 files.
      */
     public static boolean areMergeableParts(List<File> files) {
         if (files == null || files.size() < 2) return false;
+        File parent0 = null;
+        SplitSignature firstSig = null;
+        Set<Integer> partNumbers = new HashSet<>();
+        boolean hasConcretePart = false;
+
         for (File f : files) {
             if (f == null || !f.isFile() || ApkIconHelper.isApkLikeFile(f.getName())) {
                 return false;
             }
-        }
+            if (firstSig == null) {
+                parent0 = f.getParentFile();
+            } else if (!Objects.equals(parent0, f.getParentFile())) {
+                return false;
+            }
 
-        // 1. By naming scheme: if files have split patterns and share a base
-        String base0 = getFileBasePrefix(files.get(0).getName());
-        boolean allShareBase = true;
-        for (File f : files) {
-            String b = getFileBasePrefix(f.getName());
-            if (!b.equalsIgnoreCase(base0)) {
-                allShareBase = false;
-                break;
+            SplitSignature sig = parseSplitSignature(f.getName());
+            if (sig == null) return false;
+
+            if (firstSig == null) {
+                firstSig = sig;
+            } else {
+                if (sig.family() != firstSig.family()
+                        || !sig.typeKey().equals(firstSig.typeKey())
+                        || !sig.baseKey().equals(firstSig.baseKey())) {
+                    return false;
+                }
+            }
+            if (!partNumbers.add(sig.partNumber())) {
+                return false;
+            }
+            if (sig.concreteSplitPart()) {
+                hasConcretePart = true;
             }
         }
 
-        if (allShareBase) {
-            for (File f : files) {
-                if (isSplitArchiveName(f.getName()) || hasNumericIndex(f.getName())) {
-                    return true;
+        if (!hasConcretePart) return false;
+
+        // A numbered split of an APK-like container (app.apk.001/.002) looks
+        // like an archive sequence but merges back into an APK, which the
+        // split-archive flows must never produce (mirrors the .apk exclusion
+        // in isSplitArchiveName, where the literal name does not end in .apk).
+        if (firstSig.family() == SplitFamily.NUMBERED_SPLIT
+                && ApkIconHelper.isApkLikeExt("." + firstSig.typeKey())) {
+            return false;
+        }
+
+        // Merging a gapped or first-part-missing sequence would silently
+        // produce a corrupt archive (and callers may then delete the parts).
+        if (!hasContiguousPartNumbers(firstSig.family(), partNumbers)) return false;
+
+        if (firstSig.family() == SplitFamily.CHUNK_SPLIT
+                || firstSig.family() == SplitFamily.SUFFIX_SPLIT) {
+            if (!ARCHIVE_LIKE_EXTENSIONS.contains(firstSig.typeKey())) {
+                List<File> sorted = sortParts(files);
+                if (sorted.isEmpty() || detectMergedExtension(sorted.get(0)) == null) {
+                    return false;
                 }
             }
         }
 
-        // 2. Check if first part has an archive/image container header
-        List<File> sorted = sortParts(files);
-        if (sorted != null && !sorted.isEmpty()) {
-            File first = sorted.get(0);
-            if (detectMergedExtension(first) != null && hasNumericIndex(first.getName())) {
-                return true;
-            }
-        }
+        return true;
+    }
 
-        return false;
+    /**
+     * Contiguity rule for {@link #areMergeableParts}: the part numbers must
+     * start at the family's first volume and advance by exactly 1 with no
+     * gaps (duplicates are already rejected by the caller). Family minima
+     * follow the conventions {@link #findFirstPart} already special-cases:
+     * 1 generally (part1, .001, .z01, chunk/suffix 01); 0-start sequences
+     * for numbered/alphanumeric splits whose tools emit .000/.win000 first;
+     * OLD_RAR may start at its .rar sentinel (-1 here, part number 0 in
+     * {@link #extractPartNumber}) or at .r00 (0); SPLIT_ZIP's .zip volume is
+     * the Integer.MAX_VALUE sentinel and must follow .z01....
+     */
+    private static boolean hasContiguousPartNumbers(SplitFamily family, Set<Integer> partNumbers) {
+        List<Integer> sorted = new ArrayList<>(partNumbers);
+        Collections.sort(sorted);
+        if (family == SplitFamily.SPLIT_ZIP) {
+            sorted.remove(Integer.valueOf(Integer.MAX_VALUE));
+            if (sorted.isEmpty()) return false;
+            for (int i = 0; i < sorted.size(); i++) {
+                if (sorted.get(i) != i + 1) return false;
+            }
+            return true;
+        }
+        int first = sorted.get(0);
+        boolean startOk;
+        switch (family) {
+            case OLD_RAR -> startOk = first == -1 || first == 0;
+            case NUMBERED_SPLIT, ALPHANUM_SPLIT -> startOk = first == 0 || first == 1;
+            default -> startOk = first == 1;
+        }
+        if (!startOk) return false;
+        for (int i = 1; i < sorted.size(); i++) {
+            if (sorted.get(i) != sorted.get(i - 1) + 1) return false;
+        }
+        return true;
     }
 
     public static String getFileBasePrefix(String name) {
         if (name == null) return "";
-        Matcher mPart = PATTERN_PART_RAR.matcher(name);
+        Matcher mPart = PATTERN_PART_GENERIC.matcher(name);
         if (mPart.matches()) return mPart.group(1);
         Matcher mNum = PATTERN_NUMBERED_SPLIT.matcher(name);
         if (mNum.matches()) return mNum.group(1);
@@ -466,7 +682,7 @@ public final class SplitArchiveUtil {
 
     public static int extractPartNumber(String name) {
         if (name == null || name.isEmpty()) return -1;
-        Matcher mPart = PATTERN_PART_RAR.matcher(name);
+        Matcher mPart = PATTERN_PART_GENERIC.matcher(name);
         if (mPart.matches()) {
             try { return Integer.parseInt(mPart.group(2)); } catch (Exception ignored) {}
         }
@@ -552,9 +768,9 @@ public final class SplitArchiveUtil {
         if (file == null) return "merged.bin";
         String name = file.getName();
 
-        Matcher mPart = PATTERN_PART_RAR.matcher(name);
+        Matcher mPart = PATTERN_PART_GENERIC.matcher(name);
         if (mPart.matches()) {
-            return mPart.group(1) + ".rar";
+            return mPart.group(1) + "." + mPart.group(3);
         }
 
         Matcher mNum = PATTERN_NUMBERED_SPLIT.matcher(name);
@@ -587,6 +803,21 @@ public final class SplitArchiveUtil {
             }
             if ("win".equals(extPrefix)) {
                 return base + ".tar";
+            }
+            return base;
+        }
+
+        Matcher mChunk = PATTERN_CHUNK_SPLIT.matcher(name);
+        if (mChunk.matches()) {
+            return mChunk.group(1) + "." + mChunk.group(3);
+        }
+
+        Matcher mSuffix = PATTERN_SUFFIX_SPLIT.matcher(name);
+        if (mSuffix.matches()) {
+            String base = mSuffix.group(1);
+            String detected = detectMergedExtension(file);
+            if (detected != null && !base.toLowerCase(Locale.ROOT).endsWith("." + detected)) {
+                return base + "." + detected;
             }
             return base;
         }
@@ -690,6 +921,13 @@ public final class SplitArchiveUtil {
                 }
             }
             os.flush();
+        } catch (Exception e) {
+            // Mirror zipDirectory: never leave a partial merge behind that
+            // looks like a complete archive (cancel included).
+            if (outputFile.exists()) outputFile.delete();
+            if (e instanceof IOException io) throw io;
+            if (e instanceof RuntimeException re) throw re;
+            throw new IOException(e);
         }
     }
 
@@ -759,6 +997,75 @@ public final class SplitArchiveUtil {
         }
 
         return created;
+    }
+
+    /**
+     * Compresses a directory tree (including its root folder name) into {@code outZip}.
+     * Deletes partial output if interrupted or cancelled.
+     */
+    public static File zipDirectory(File dir, File outZip, FileUtils.TransferListener listener) throws IOException {
+        if (dir == null || !dir.isDirectory()) throw new IOException("Invalid folder to compress");
+        if (outZip == null) throw new IOException("Output archive cannot be null");
+        File parent = outZip.getParentFile();
+        if (parent != null && !parent.exists()) parent.mkdirs();
+
+        byte[] buf = new byte[BUFFER_SIZE];
+        try (ZipOutputStream zos = new ZipOutputStream(
+                new BufferedOutputStream(new FileOutputStream(outZip), BUFFER_SIZE), StandardCharsets.UTF_8)) {
+            writeDirectoryToZip(dir, dir.getName(), zos, buf, listener);
+            zos.flush();
+            return outZip;
+        } catch (Exception e) {
+            if (outZip.exists()) outZip.delete();
+            if (e instanceof IOException io) throw io;
+            if (e instanceof RuntimeException re) throw re;
+            throw new IOException(e);
+        }
+    }
+
+    private static void writeDirectoryToZip(File node, String entryPath, ZipOutputStream zos,
+                                            byte[] buf, FileUtils.TransferListener listener) throws IOException {
+        if (listener != null) listener.checkpoint();
+        // Folder split may delete the original tree afterwards, so anything
+        // that cannot be represented in the zip must abort the whole
+        // operation (zipDirectory deletes the partial output on failure)
+        // instead of being silently skipped.
+        if (Files.isSymbolicLink(node.toPath())) {
+            throw new IOException("Symbolic links cannot be included in a split folder: " + node.getPath());
+        }
+        if (node.isDirectory()) {
+            String dirEntry = entryPath.endsWith("/") ? entryPath : entryPath + "/";
+            File[] children = node.listFiles();
+            if (children == null) {
+                throw new IOException("Cannot read folder: " + node.getPath());
+            }
+            if (children.length == 0) {
+                zos.putNextEntry(new ZipEntry(dirEntry));
+                zos.closeEntry();
+                return;
+            }
+            for (File child : children) {
+                writeDirectoryToZip(child, dirEntry + child.getName(), zos, buf, listener);
+            }
+            return;
+        }
+        if (!node.isFile()) {
+            throw new IOException("Non-regular file cannot be included in a split folder: " + node.getPath());
+        }
+        if (listener != null) listener.onFile(node, null);
+        ZipEntry ze = new ZipEntry(entryPath);
+        long mtime = node.lastModified();
+        if (mtime > 0) ze.setTime(mtime);
+        zos.putNextEntry(ze);
+        try (InputStream in = new BufferedInputStream(new FileInputStream(node), BUFFER_SIZE)) {
+            int n;
+            while ((n = in.read(buf)) != -1) {
+                if (listener != null) listener.checkpoint();
+                zos.write(buf, 0, n);
+                if (listener != null) listener.onBytes(n);
+            }
+        }
+        zos.closeEntry();
     }
 
     private static class PartInfo {

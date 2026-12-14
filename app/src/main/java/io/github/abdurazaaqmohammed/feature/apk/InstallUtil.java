@@ -55,4 +55,11 @@ public class InstallUtil {
         if (activity.isFinishing() || activity.isDestroyed()) return;
         new ApkInstallDialogHelper(activity).installSplitApks(apkFiles, archiveName);
     }
+
+    public static void installBatchApksWithDialog(Activity activity, List<File> apkFiles) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed() || apkFiles == null || apkFiles.isEmpty()) {
+            return;
+        }
+        new ApkInstallDialogHelper(activity).installBatchApks(apkFiles);
+    }
 }

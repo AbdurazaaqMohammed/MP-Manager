@@ -1,88 +1,165 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
+import android.content.Context;
+import android.graphics.Typeface;
+import android.text.TextUtils;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.color.MaterialColors;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+
+import java.io.File;
+import java.util.Collections;
+import java.util.List;
+
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.feature.apk.ApkCompareUtil;
-import io.github.abdurazaaqmohammed.feature.apk.ApkOptimizer;
-import io.github.abdurazaaqmohammed.re.apk.ApkDeepOptimizer;
-import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
+import io.github.abdurazaaqmohammed.re.compare.CompareArscDialog;
+import io.github.abdurazaaqmohammed.re.compare.CompareDexOptionsDialog;
+import io.github.abdurazaaqmohammed.re.compare.CompareZipDialog;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
-import io.github.abdurazaaqmohammed.ui.main.UIHelper;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
 import io.github.abdurazaaqmohammed.util.io.CopyUtil;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
-
-import android.graphics.Typeface;
-import android.widget.ScrollView;
-import android.widget.TextView;
-
-import androidx.preference.PreferenceManager;
-
-import com.reandroid.apk.APKLogger;
-
-import io.github.codehasan.colorpicker.extensions.Extensions;
-
-import java.io.File;
-import java.util.List;
-import java.util.Set;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
-import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.main.UIHelper;
-import io.github.abdurazaaqmohammed.util.io.CopyUtil;
-import io.github.abdurazaaqmohammed.util.io.ProgressManager;
-import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
-
 
 /**
- * APK compare + batch optimize/sign workflows extracted from ApkToolsHandler.
+ * APK compare + batch optimize workflows.
  */
 public class ApkBatchTools {
 
     private final MainActivity context;
     private final DialogUtil dialogUtil;
     private final UIHelper uiHelper;
-    private final boolean pane1;
 
     public ApkBatchTools(MainActivity context, DialogUtil dialogUtil, UIHelper uiHelper, boolean pane1) {
         this.context = context;
         this.dialogUtil = dialogUtil;
         this.uiHelper = uiHelper;
-        this.pane1 = pane1;
     }
 
     public void showCompareApksDialog(File f1, File f2) {
+        if (f1 == null || f2 == null || context.isFinishing() || context.isDestroyed()) return;
         ProgressManager pm = new ProgressManager(context, true).show();
+        pm.setText(context.getString(R.string.loading));
         AppExecutors.io().execute(() -> {
             try {
-                String report = ApkCompareUtil.compare(context, f1, f2);
-                pm.dismiss();
+                ApkCompareUtil.Result result = ApkCompareUtil.analyze(context, f1, f2);
                 AppExecutors.runOnUiIfAlive(context, () -> {
-                    TextView tv = new TextView(context);
-                    tv.setText(report);
-                    tv.setTextIsSelectable(true);
-                    tv.setTextSize(13);
-                    tv.setTypeface(Typeface.MONOSPACE);
-                    int pad = dp(16);
-                    tv.setPadding(pad, pad, pad, pad);
-                    ScrollView scroll = new ScrollView(context);
-                    scroll.addView(tv);
-                    dialogUtil.getDialogBuilder()
-                            .setTitle(R.string.compare_apks)
-                            .setView(scroll)
-                            .setPositiveButton(android.R.string.ok, null)
-                            .setNeutralButton(android.R.string.copy, (d, w) -> CopyUtil.copyToClipboard(context, report))
-                            .show();
+                    pm.dismiss();
+                    showCompareResult(f1, f2, result);
                 });
             } catch (Exception e) {
-                pm.dismiss();
-                new ErrorUtil(context).showError(e);
+                AppExecutors.runOnUiIfAlive(context, () -> {
+                    pm.dismiss();
+                    new ErrorUtil(context).showError(e);
+                });
             }
         });
     }
 
+    private void showCompareResult(File f1, File f2, ApkCompareUtil.Result result) {
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
+        Context dlgCtx = builder.getContext();
+        int pad = dp(14);
+
+        LinearLayout root = new LinearLayout(dlgCtx);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(pad, dp(8), pad, dp(8));
+
+        TextView pairHeader = new TextView(dlgCtx);
+        pairHeader.setText(f1.getName() + "  ⟷  " + f2.getName());
+        pairHeader.setTextSize(12.5f);
+        pairHeader.setTypeface(null, Typeface.BOLD);
+        pairHeader.setSingleLine(true);
+        pairHeader.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+        pairHeader.setTextColor(MaterialColors.getColor(
+                dlgCtx, com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF888888));
+        pairHeader.setPadding(0, 0, 0, dp(8));
+        AppFont.applyTo(pairHeader);
+        root.addView(pairHeader);
+
+        TextView tv = new TextView(dlgCtx);
+        tv.setText(result.reportText);
+        tv.setTextIsSelectable(true);
+        tv.setTextSize(13f);
+        tv.setTypeface(Typeface.MONOSPACE);
+        final int maxScrollHeight = (int) (context.getResources().getDisplayMetrics().heightPixels * 0.52f);
+        ScrollView scroll = new ScrollView(dlgCtx) {
+            @Override
+            protected void onMeasure(int widthSpec, int heightSpec) {
+                if (MeasureSpec.getMode(heightSpec) == MeasureSpec.EXACTLY) {
+                    super.onMeasure(widthSpec, heightSpec);
+                    return;
+                }
+                int maxH = MeasureSpec.getMode(heightSpec) == MeasureSpec.UNSPECIFIED
+                        ? maxScrollHeight
+                        : Math.min(MeasureSpec.getSize(heightSpec), maxScrollHeight);
+                super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(maxH, MeasureSpec.AT_MOST));
+            }
+        };
+        scroll.addView(tv);
+        root.addView(scroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        ResponsiveButtonBar quickActions = UiButtons.createResponsiveBar(dlgCtx, false);
+        quickActions.setPadding(0, dp(10), 0, 0);
+
+        MaterialButton cmpZipBtn = UiButtons.create(
+                dlgCtx, R.string.compare_zip, R.drawable.baseline_swap_horiz_24, UiButtons.Variant.TONAL);
+        configure48dpPill(cmpZipBtn);
+        cmpZipBtn.setOnClickListener(v -> new CompareZipDialog(context, f1, f2, f1.getName(), f2.getName()).show());
+        quickActions.addView(cmpZipBtn);
+
+        if (result.hasDex1 && result.hasDex2) {
+            MaterialButton cmpDexBtn = UiButtons.create(
+                    dlgCtx, R.string.compare_dex, R.drawable.baseline_swap_horiz_24, UiButtons.Variant.TONAL);
+            configure48dpPill(cmpDexBtn);
+            cmpDexBtn.setOnClickListener(v -> new CompareDexOptionsDialog(
+                    context, Collections.singletonList(f1), Collections.singletonList(f2)).show());
+            quickActions.addView(cmpDexBtn);
+        }
+
+        if (result.hasArsc1 && result.hasArsc2) {
+            MaterialButton cmpArscBtn = UiButtons.create(
+                    dlgCtx, R.string.compare_arsc, R.drawable.baseline_swap_horiz_24, UiButtons.Variant.TONAL);
+            configure48dpPill(cmpArscBtn);
+            cmpArscBtn.setOnClickListener(v -> new CompareArscDialog(
+                    context, f1.getAbsolutePath(), f2.getAbsolutePath(), f1.getName(), f2.getName()).show());
+            quickActions.addView(cmpArscBtn);
+        }
+
+        root.addView(quickActions);
+
+        DialogUtil.showHorizontal(builder
+                .setTitle(R.string.compare_apks)
+                .setView(root)
+                .setPositiveButton(android.R.string.ok, null)
+                .setNeutralButton(R.string.copy, (d, w) -> {
+                    CopyUtil.copyToClipboard(context, result.reportText);
+                    MpFeedback.show(context, context.getString(R.string.copied), null);
+                }));
+    }
+
     public void batchOptimizeApks(List<File> apks) {
         ApkOptimizeDialog.show(context, dialogUtil, uiHelper, apks);
+    }
+
+    /** Compact pill styling, then raise the 38dp compact height to a 48dp touch target. */
+    private void configure48dpPill(MaterialButton button) {
+        UiButtons.configureCompactPill(button);
+        button.setMinHeight(dp(48));
+        button.setMinimumHeight(dp(48));
     }
 
     private int dp(int dp) {
