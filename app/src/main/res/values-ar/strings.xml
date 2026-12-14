@@ -2669,6 +2669,7 @@
 <string name="dex_editor">محرر DEX</string>
 <string name="arm64_disassembler">مفكك ARM64</string>
 <string name="boot_image_inspector">فاحص صور البوت</string>
+    <string name="boot_repacked_successfully">تمت إعادة تجميع صورة البوت وتحديثها بنجاح!</string>
 <string name="customize_open_with">ترتيب قائمة فتح بواسطة</string>
 <string name="customize_open_with_hint">اضغط مطولاً للسحب وإعادة الترتيب، أو المس العين للإخفاء والإظهار</string>
 <string name="empty_folder">المجلد فارغ</string>

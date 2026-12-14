@@ -16,7 +16,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.codehasan.colorpicker.extensions.Extensions;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -34,6 +34,16 @@ import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 public class BootInspectManager {
 
     private static final Map<String, Session> activeSessions = new ConcurrentHashMap<>();
+
+    private static void feedback(MainActivity activity, CharSequence message) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    }
+
+    private static void feedback(MainActivity activity, @androidx.annotation.StringRes int resId) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        feedback(activity, activity.getString(resId));
+    }
 
     public static class Session {
         public final File originalImg;
@@ -239,7 +249,7 @@ public class BootInspectManager {
                     session.takeSnapshot();
                     new Handler(Looper.getMainLooper()).post(() -> {
                         pm.dismiss();
-                        Extensions.showMessage(context, "Boot image repacked and updated successfully!");
+                        feedback(context, R.string.boot_repacked_successfully);
                         context.refreshAllPanes();
                     });
                 } else {
