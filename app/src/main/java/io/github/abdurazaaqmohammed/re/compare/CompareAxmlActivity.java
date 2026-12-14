@@ -47,6 +47,7 @@ import io.github.abdurazaaqmohammed.re.diff.AxmlDiffEngine;
 import io.github.abdurazaaqmohammed.re.diff.AxmlTextSource;
 import io.github.abdurazaaqmohammed.re.diff.AxmlTextSources;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 
@@ -804,6 +805,16 @@ public class CompareAxmlActivity extends BaseActivity {
         }
     }
 
+    // These layouts have no bottom bar, so feedback is unanchored.
+    private void feedback(CharSequence message) {
+        if (isFinishing() || isDestroyed()) return;
+        MpFeedback.show(this, message, null);
+    }
+
+    private void feedback(@androidx.annotation.StringRes int messageRes) {
+        feedback(getString(messageRes));
+    }
+
     private void copyReport() {
         String report;
         if (fileMode) {
@@ -816,8 +827,7 @@ public class CompareAxmlActivity extends BaseActivity {
         ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
         if (clipboard != null) {
             clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.axml_copy_report), report));
-            android.widget.Toast.makeText(this, R.string.axml_report_copied,
-                    android.widget.Toast.LENGTH_SHORT).show();
+            feedback(R.string.axml_report_copied);
         }
     }
 
