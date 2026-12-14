@@ -853,6 +853,58 @@
                     android:textColor="?attr/colorError"
                     android:textSize="12sp"
                     android:visibility="gone" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/overlayDlgPreviewAudioBtn"
+                        style="@style/Widget.MPManager.Button.Outlined"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/preview"
+                        android:visibility="gone" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/overlayDlgClearAudioBtn"
+                        style="@style/Widget.MPManager.Button.Outlined"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:text="@string/remove"
+                        android:visibility="gone" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/overlayDlgAudioSummary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:textSize="13sp"
+                    android:visibility="gone" />
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/overlayDlgAudioLoop"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:checked="false"
+                    android:text="@string/audio_loop"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/overlayDlgAudioWarn"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/audio_size_warning"
+                    android:textColor="?attr/colorError"
+                    android:textSize="12sp"
+                    android:visibility="gone" />
             </LinearLayout>
 
             <com.google.android.material.materialswitch.MaterialSwitch
@@ -1059,7 +1111,7 @@
                 android:orientation="horizontal">
 
                 <com.google.android.material.button.MaterialButton
-                    android:id="@+id/overlayDlgPickAudioBtn"
+                    android:id="@+id/overlayAdvPickAudioBtn"
                     style="@style/Widget.MPManager.Button.Tonal"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -1067,7 +1119,7 @@
                     android:text="@string/choose_audio" />
 
                 <com.google.android.material.button.MaterialButton
-                    android:id="@+id/overlayDlgPreviewAudioBtn"
+                    android:id="@+id/overlayAdvPreviewAudioBtn"
                     style="@style/Widget.MPManager.Button.Outlined"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -1076,7 +1128,7 @@
                     android:visibility="gone" />
 
                 <com.google.android.material.button.MaterialButton
-                    android:id="@+id/overlayDlgClearAudioBtn"
+                    android:id="@+id/overlayAdvClearAudioBtn"
                     style="@style/Widget.MPManager.Button.Outlined"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -1086,7 +1138,7 @@
             </LinearLayout>
 
             <TextView
-                android:id="@+id/overlayDlgAudioSummary"
+                android:id="@+id/overlayAdvAudioSummary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
@@ -1094,7 +1146,7 @@
                 android:visibility="gone" />
 
             <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/overlayDlgAudioLoop"
+                android:id="@+id/overlayAdvAudioLoop"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
@@ -1103,7 +1155,7 @@
                 android:visibility="gone" />
 
             <TextView
-                android:id="@+id/overlayDlgAudioWarn"
+                android:id="@+id/overlayAdvAudioWarn"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"

@@ -2289,15 +2289,56 @@ public class OverlayInjectorUtil {
                 "    return v0\n" +
                 ".end method\n\n" +
                 ".method public static start(Landroid/content/Context;Ljava/lang/String;Landroid/app/AlertDialog;Z)V\n" +
-                "    .locals 7\n" +
+                "    .locals 10\n" +
                 "    const/4 v6, 0x0\n" +
-                "    :mp_aud_try\n" +
                 "    sget-object v0, " + audioType + "->active:Landroid/media/MediaPlayer;\n" +
                 "    if-eqz v0, :mp_aud_no_prev\n" +
                 "    const/4 v1, 0x0\n" +
                 "    sput-object v1, " + audioType + "->active:Landroid/media/MediaPlayer;\n" +
                 "    invoke-static {v0}, " + audioType + "->stopQuietly(Landroid/media/MediaPlayer;)V\n" +
                 "    :mp_aud_no_prev\n" +
+                "    :mp_aud_fd_try\n" +
+                "    invoke-virtual {p0}, Landroid/content/Context;->getAssets()Landroid/content/res/AssetManager;\n" +
+                "    move-result-object v1\n" +
+                "    invoke-virtual {v1, p1}, Landroid/content/res/AssetManager;->openFd(Ljava/lang/String;)Landroid/content/res/AssetFileDescriptor;\n" +
+                "    move-result-object v1\n" +
+                "    new-instance v6, Landroid/media/MediaPlayer;\n" +
+                "    invoke-direct {v6}, Landroid/media/MediaPlayer;-><init>()V\n" +
+                "    new-instance v2, " + audioType + "\n" +
+                "    invoke-direct {v2, v6, p3}, " + audioType + "-><init>(Landroid/media/MediaPlayer;Z)V\n" +
+                "    invoke-virtual {v6, v2}, Landroid/media/MediaPlayer;->setOnPreparedListener(Landroid/media/MediaPlayer$OnPreparedListener;)V\n" +
+                "    invoke-virtual {v6, v2}, Landroid/media/MediaPlayer;->setOnCompletionListener(Landroid/media/MediaPlayer$OnCompletionListener;)V\n" +
+                "    invoke-virtual {v6, v2}, Landroid/media/MediaPlayer;->setOnErrorListener(Landroid/media/MediaPlayer$OnErrorListener;)V\n" +
+                "    if-eqz p2, :mp_aud_fd_no_dlg\n" +
+                "    invoke-virtual {p2, v2}, Landroid/app/AlertDialog;->setOnDismissListener(Landroid/content/DialogInterface$OnDismissListener;)V\n" +
+                "    :mp_aud_fd_no_dlg\n" +
+                "    sput-object v6, " + audioType + "->active:Landroid/media/MediaPlayer;\n" +
+                "    invoke-virtual {v1}, Landroid/content/res/AssetFileDescriptor;->getFileDescriptor()Ljava/io/FileDescriptor;\n" +
+                "    move-result-object v3\n" +
+                "    invoke-virtual {v1}, Landroid/content/res/AssetFileDescriptor;->getStartOffset()J\n" +
+                "    move-result-wide v4\n" +
+                "    invoke-virtual {v1}, Landroid/content/res/AssetFileDescriptor;->getLength()J\n" +
+                "    move-result-wide v7\n" +
+                "    invoke-virtual {v6, v3, v4, v5, v7, v8}, Landroid/media/MediaPlayer;->setDataSource(Ljava/io/FileDescriptor;JJ)V\n" +
+                "    :mp_aud_fd_close_try\n" +
+                "    invoke-virtual {v1}, Landroid/content/res/AssetFileDescriptor;->close()V\n" +
+                "    :mp_aud_fd_close_end\n" +
+                "    goto :mp_aud_fd_prepare\n" +
+                "    :mp_aud_fd_close_catch\n" +
+                "    move-exception v9\n" +
+                "    :mp_aud_fd_prepare\n" +
+                "    invoke-virtual {v6}, Landroid/media/MediaPlayer;->prepareAsync()V\n" +
+                "    :mp_aud_fd_end\n" +
+                "    goto :mp_aud_done\n" +
+                "    :mp_aud_fd_catch\n" +
+                "    move-exception v9\n" +
+                "    invoke-static {v6}, " + audioType + "->stopQuietly(Landroid/media/MediaPlayer;)V\n" +
+                "    const/4 v6, 0x0\n" +
+                "    sget-object v0, " + audioType + "->active:Landroid/media/MediaPlayer;\n" +
+                "    invoke-static {v0}, " + audioType + "->stopQuietly(Landroid/media/MediaPlayer;)V\n" +
+                "    const/4 v1, 0x0\n" +
+                "    sput-object v1, " + audioType + "->active:Landroid/media/MediaPlayer;\n" +
+                "    :mp_aud_copy_try\n" +
                 "    new-instance v0, Ljava/io/File;\n" +
                 "    invoke-virtual {p0}, Landroid/content/Context;->getCacheDir()Ljava/io/File;\n" +
                 "    move-result-object v1\n" +
@@ -2335,9 +2376,9 @@ public class OverlayInjectorUtil {
                 "    move-result-object v0\n" +
                 "    invoke-virtual {v6, v0}, Landroid/media/MediaPlayer;->setDataSource(Ljava/lang/String;)V\n" +
                 "    invoke-virtual {v6}, Landroid/media/MediaPlayer;->prepareAsync()V\n" +
-                "    :mp_aud_end\n" +
+                "    :mp_aud_copy_end\n" +
                 "    goto :mp_aud_done\n" +
-                "    :mp_aud_catch\n" +
+                "    :mp_aud_copy_catch\n" +
                 "    move-exception v0\n" +
                 "    if-eqz v6, :mp_aud_done\n" +
                 "    sget-object v1, " + audioType + "->active:Landroid/media/MediaPlayer;\n" +
@@ -2348,7 +2389,10 @@ public class OverlayInjectorUtil {
                 "    invoke-static {v6}, " + audioType + "->stopQuietly(Landroid/media/MediaPlayer;)V\n" +
                 "    :mp_aud_done\n" +
                 "    return-void\n" +
-                "    .catch Ljava/lang/Throwable; {:mp_aud_try .. :mp_aud_end} :mp_aud_catch\n" +
+                ".catch Ljava/lang/Throwable; {:mp_aud_fd_try .. :mp_aud_fd_close_try} :mp_aud_fd_catch\n" +
+                ".catch Ljava/lang/Throwable; {:mp_aud_fd_close_try .. :mp_aud_fd_close_end} :mp_aud_fd_close_catch\n" +
+                ".catch Ljava/lang/Throwable; {:mp_aud_fd_prepare .. :mp_aud_fd_end} :mp_aud_fd_catch\n" +
+                ".catch Ljava/lang/Throwable; {:mp_aud_copy_try .. :mp_aud_copy_end} :mp_aud_copy_catch\n" +
                 ".end method\n";
     }
 

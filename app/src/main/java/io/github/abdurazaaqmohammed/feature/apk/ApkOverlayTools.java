@@ -297,12 +297,17 @@ public class ApkOverlayTools {
         TextView videoSummaryTv;
         TextView videoWarnTv;
         LinearLayout audioSection;
-        MaterialButton pickAudioBtn;
         MaterialButton previewAudioBtn;
         MaterialButton clearAudioBtn;
         TextView audioSummaryTv;
         TextView audioWarnTv;
         MaterialSwitch audioLoopSwitch;
+        MaterialButton advPickAudioBtn;
+        MaterialButton advPreviewAudioBtn;
+        MaterialButton advClearAudioBtn;
+        TextView advAudioSummaryTv;
+        TextView advAudioWarnTv;
+        MaterialSwitch advAudioLoopSwitch;
         TextView dlgPreviewAudioTv;
         MaterialSwitch dlgHtml;
         MaterialSwitch dlgB64;
@@ -392,12 +397,17 @@ public class ApkOverlayTools {
         f.videoSummaryTv = view.findViewById(R.id.overlayDlgVideoSummary);
         f.videoWarnTv = view.findViewById(R.id.overlayDlgVideoWarn);
         f.audioSection = view.findViewById(R.id.overlayAudioSection);
-        f.pickAudioBtn = view.findViewById(R.id.overlayDlgPickAudioBtn);
         f.previewAudioBtn = view.findViewById(R.id.overlayDlgPreviewAudioBtn);
         f.clearAudioBtn = view.findViewById(R.id.overlayDlgClearAudioBtn);
         f.audioSummaryTv = view.findViewById(R.id.overlayDlgAudioSummary);
         f.audioWarnTv = view.findViewById(R.id.overlayDlgAudioWarn);
         f.audioLoopSwitch = view.findViewById(R.id.overlayDlgAudioLoop);
+        f.advPickAudioBtn = view.findViewById(R.id.overlayAdvPickAudioBtn);
+        f.advPreviewAudioBtn = view.findViewById(R.id.overlayAdvPreviewAudioBtn);
+        f.advClearAudioBtn = view.findViewById(R.id.overlayAdvClearAudioBtn);
+        f.advAudioSummaryTv = view.findViewById(R.id.overlayAdvAudioSummary);
+        f.advAudioWarnTv = view.findViewById(R.id.overlayAdvAudioWarn);
+        f.advAudioLoopSwitch = view.findViewById(R.id.overlayAdvAudioLoop);
         f.dlgPreviewAudioTv = view.findViewById(R.id.overlayDlgPreviewAudioTv);
         f.dlgHtml = view.findViewById(R.id.overlayDlgHtml);
         f.dlgB64 = view.findViewById(R.id.overlayDlgB64);
@@ -507,6 +517,7 @@ public class ApkOverlayTools {
         String mediaMode = textOf(f.mediaTv);
         String videoLabel = context.rss.getString(R.string.media_video);
         String picLabel = context.rss.getString(R.string.media_picture);
+        String audioLabel = context.rss.getString(R.string.media_audio);
         if (videoLabel.equals(mediaMode)) {
             if (overlayVideoPath == null || overlayVideoPath.isEmpty()) {
                 Extensions.showMessage(context, R.string.choose_video_required);
@@ -525,26 +536,33 @@ public class ApkOverlayTools {
             dlg.imageBase64 = null;
             dlg.audioPath = null;
             dlg.audioLoop = false;
+        } else if (audioLabel.equals(mediaMode)) {
+            if (overlayAudioPath == null || overlayAudioPath.isEmpty()) {
+                Extensions.showMessage(context, R.string.choose_audio_required);
+                return null;
+            }
+            File aud = new File(overlayAudioPath);
+            if (!aud.isFile() || aud.length() <= 0) {
+                Extensions.showMessage(context, R.string.choose_audio_required);
+                return null;
+            }
+            if (aud.length() > OverlayInjectorUtil.MAX_AUDIO_BYTES) {
+                Extensions.showMessage(context, R.string.audio_too_large);
+                return null;
+            }
+            dlg.audioPath = overlayAudioPath;
+            dlg.audioLoop = f.audioLoopSwitch != null && f.audioLoopSwitch.isChecked();
+            dlg.imageBase64 = null;
+            dlg.videoPath = null;
         } else {
+            dlg.audioPath = null;
+            dlg.audioLoop = false;
             if (picLabel.equals(mediaMode)) {
                 dlg.imageBase64 = overlayImageBase64;
                 dlg.videoPath = null;
             } else {
                 dlg.imageBase64 = null;
                 dlg.videoPath = null;
-            }
-            if (overlayAudioPath != null && !overlayAudioPath.isEmpty()) {
-                File aud = new File(overlayAudioPath);
-                if (!aud.isFile() || aud.length() <= 0) {
-                    Extensions.showMessage(context, R.string.choose_audio_required);
-                    return null;
-                }
-                if (aud.length() > OverlayInjectorUtil.MAX_AUDIO_BYTES) {
-                    Extensions.showMessage(context, R.string.audio_too_large);
-                    return null;
-                }
-                dlg.audioPath = overlayAudioPath;
-                dlg.audioLoop = f.audioLoopSwitch != null && f.audioLoopSwitch.isChecked();
             }
         }
         dlg.html = f.dlgHtml.isChecked();
@@ -736,11 +754,14 @@ public class ApkOverlayTools {
         overlayVideoPath = o.videoPath;
         overlayAudioPath = o.audioPath;
         if (f.audioLoopSwitch != null) f.audioLoopSwitch.setChecked(o.audioLoop);
+        if (f.advAudioLoopSwitch != null) f.advAudioLoopSwitch.setChecked(o.audioLoop);
         String mediaLabel = (o.videoPath != null && !o.videoPath.isEmpty())
                 ? context.rss.getString(R.string.media_video)
-                : (o.imageBase64 != null && !o.imageBase64.isEmpty())
-                        ? context.rss.getString(R.string.media_picture)
-                        : context.rss.getString(R.string.media_none);
+                : (o.audioPath != null && !o.audioPath.isEmpty())
+                        ? context.rss.getString(R.string.media_audio)
+                        : (o.imageBase64 != null && !o.imageBase64.isEmpty())
+                                ? context.rss.getString(R.string.media_picture)
+                                : context.rss.getString(R.string.media_none);
         if (f.mediaTv != null) f.mediaTv.setText(mediaLabel, false);
         refreshStyleLabels(f);
         refreshFontLabels(f);
@@ -911,11 +932,14 @@ public class ApkOverlayTools {
         String mode = textOf(f.mediaTv);
         String picLabel = context.rss.getString(R.string.media_picture);
         String vidLabel = context.rss.getString(R.string.media_video);
+        String audLabel = context.rss.getString(R.string.media_audio);
         boolean isPic = picLabel.equals(mode);
         boolean isVid = vidLabel.equals(mode);
-        if (f.mediaBox != null) f.mediaBox.setVisibility((isPic || isVid) ? View.VISIBLE : View.GONE);
+        boolean isAud = audLabel.equals(mode);
+        if (f.mediaBox != null) f.mediaBox.setVisibility((isPic || isVid || isAud) ? View.VISIBLE : View.GONE);
         if (f.pickMediaBtn != null) {
-            f.pickMediaBtn.setText(isVid ? R.string.choose_video : R.string.dialog_image);
+            f.pickMediaBtn.setText(isVid ? R.string.choose_video
+                    : isAud ? R.string.choose_audio : R.string.dialog_image);
         }
         if (f.videoWarnTv != null) f.videoWarnTv.setVisibility(isVid ? View.VISIBLE : View.GONE);
         if (f.videoSummaryTv != null) {
@@ -953,6 +977,9 @@ public class ApkOverlayTools {
         if (f != null && f.previewAudioBtn != null) {
             f.previewAudioBtn.setText(R.string.preview);
         }
+        if (f != null && f.advPreviewAudioBtn != null) {
+            f.advPreviewAudioBtn.setText(R.string.preview);
+        }
     }
 
     private void toggleAudioPreview(OverlayForm f) {
@@ -970,6 +997,9 @@ public class ApkOverlayTools {
         audioPreviewPlayer = mp;
         if (f != null && f.previewAudioBtn != null) {
             f.previewAudioBtn.setText(R.string.stop);
+        }
+        if (f != null && f.advPreviewAudioBtn != null) {
+            f.advPreviewAudioBtn.setText(R.string.stop);
         }
         try {
             mp.setDataSource(src.getAbsolutePath());
@@ -1010,39 +1040,49 @@ public class ApkOverlayTools {
     private void syncAudioUi(OverlayForm f) {
         if (f == null) return;
         boolean isClassicDialog = f.dialogSection != null && f.dialogSection.getVisibility() == View.VISIBLE;
-        boolean isVid = isClassicDialog && f.mediaTv != null
-                && context.rss.getString(R.string.media_video).equals(textOf(f.mediaTv));
-        if (isVid) {
-            stopAudioPreview(f);
-            if (f.pickAudioBtn != null) f.pickAudioBtn.setEnabled(false);
-            if (f.previewAudioBtn != null) f.previewAudioBtn.setVisibility(View.GONE);
-            if (f.clearAudioBtn != null) f.clearAudioBtn.setVisibility(View.GONE);
-            if (f.audioSummaryTv != null) f.audioSummaryTv.setVisibility(View.GONE);
-            if (f.audioLoopSwitch != null) f.audioLoopSwitch.setVisibility(View.GONE);
-            if (f.dlgPreviewAudioTv != null) f.dlgPreviewAudioTv.setVisibility(View.GONE);
-            if (f.audioWarnTv != null) {
-                f.audioWarnTv.setText(R.string.audio_disabled_with_video);
-                f.audioWarnTv.setVisibility(View.VISIBLE);
-            }
-            return;
-        }
-        if (f.pickAudioBtn != null) f.pickAudioBtn.setEnabled(true);
+        String mode = f.mediaTv != null ? textOf(f.mediaTv) : "";
+        boolean isVid = isClassicDialog
+                && context.rss.getString(R.string.media_video).equals(mode);
+        boolean isAud = isClassicDialog
+                && context.rss.getString(R.string.media_audio).equals(mode);
         boolean hasAud = overlayAudioPath != null && !overlayAudioPath.isEmpty();
         String summary = hasAud ? formatAudioSummary(overlayAudioPath) : "";
-        if (f.previewAudioBtn != null) f.previewAudioBtn.setVisibility(hasAud ? View.VISIBLE : View.GONE);
-        if (f.clearAudioBtn != null) f.clearAudioBtn.setVisibility(hasAud ? View.VISIBLE : View.GONE);
+        if (isVid) stopAudioPreview(f);
+        // Classic dialog: audio controls live in the media box and follow
+        // the media dropdown (Audio mode only). Advanced dialog: the same
+        // controls live in the advanced audio section.
+        boolean showClassic = isAud && hasAud;
+        boolean showAdvanced = !isClassicDialog && hasAud;
+        if (f.previewAudioBtn != null) f.previewAudioBtn.setVisibility(showClassic ? View.VISIBLE : View.GONE);
+        if (f.clearAudioBtn != null) f.clearAudioBtn.setVisibility(showClassic ? View.VISIBLE : View.GONE);
         if (f.audioSummaryTv != null) {
             f.audioSummaryTv.setText(summary);
-            f.audioSummaryTv.setVisibility(hasAud ? View.VISIBLE : View.GONE);
+            f.audioSummaryTv.setVisibility(showClassic ? View.VISIBLE : View.GONE);
         }
-        if (f.audioLoopSwitch != null) f.audioLoopSwitch.setVisibility(hasAud ? View.VISIBLE : View.GONE);
+        if (f.audioLoopSwitch != null) f.audioLoopSwitch.setVisibility(showClassic ? View.VISIBLE : View.GONE);
         if (f.audioWarnTv != null) {
-            f.audioWarnTv.setText(R.string.audio_size_warning);
-            f.audioWarnTv.setVisibility(hasAud ? View.VISIBLE : View.GONE);
+            f.audioWarnTv.setText(isVid ? R.string.audio_disabled_with_video : R.string.audio_size_warning);
+            f.audioWarnTv.setVisibility(isVid || showClassic ? View.VISIBLE : View.GONE);
+        }
+        if (f.advPreviewAudioBtn != null) f.advPreviewAudioBtn.setVisibility(showAdvanced ? View.VISIBLE : View.GONE);
+        if (f.advClearAudioBtn != null) f.advClearAudioBtn.setVisibility(showAdvanced ? View.VISIBLE : View.GONE);
+        if (f.advAudioSummaryTv != null) {
+            f.advAudioSummaryTv.setText(summary);
+            f.advAudioSummaryTv.setVisibility(showAdvanced ? View.VISIBLE : View.GONE);
+        }
+        if (f.advAudioLoopSwitch != null) {
+            f.advAudioLoopSwitch.setVisibility(showAdvanced ? View.VISIBLE : View.GONE);
+            if (f.audioLoopSwitch != null && f.advAudioLoopSwitch.isChecked() != f.audioLoopSwitch.isChecked()) {
+                f.advAudioLoopSwitch.setChecked(f.audioLoopSwitch.isChecked());
+            }
+        }
+        if (f.advAudioWarnTv != null) {
+            f.advAudioWarnTv.setText(R.string.audio_size_warning);
+            f.advAudioWarnTv.setVisibility(showAdvanced ? View.VISIBLE : View.GONE);
         }
         if (f.dlgPreviewAudioTv != null) {
             f.dlgPreviewAudioTv.setText(summary);
-            f.dlgPreviewAudioTv.setVisibility(hasAud ? View.VISIBLE : View.GONE);
+            f.dlgPreviewAudioTv.setVisibility(showClassic ? View.VISIBLE : View.GONE);
         }
     }
 
@@ -2438,7 +2478,7 @@ public class ApkOverlayTools {
             dialogSection.setVisibility(isDialog ? View.VISIBLE : View.GONE);
             if (dialogSection2 != null) dialogSection2.setVisibility(isDialog ? View.VISIBLE : View.GONE);
             if (styleSection != null) styleSection.setVisibility(isToast ? View.GONE : View.VISIBLE);
-            if (form.audioSection != null) form.audioSection.setVisibility(isToast ? View.GONE : View.VISIBLE);
+            if (form.audioSection != null) form.audioSection.setVisibility(isAdvanced ? View.VISIBLE : View.GONE);
             if (isToast) stopAudioPreview(form);
             advancedSection.setVisibility(isAdvanced ? View.VISIBLE : View.GONE);
             syncAudioUi(form);
@@ -2574,7 +2614,8 @@ public class ApkOverlayTools {
         String mediaNoneLabel = context.rss.getString(R.string.media_none);
         String mediaPicLabel = context.rss.getString(R.string.media_picture);
         String mediaVidLabel = context.rss.getString(R.string.media_video);
-        String[] mediaModes = {mediaNoneLabel, mediaPicLabel, mediaVidLabel};
+        String mediaAudLabel = context.rss.getString(R.string.media_audio);
+        String[] mediaModes = {mediaNoneLabel, mediaPicLabel, mediaVidLabel, mediaAudLabel};
         if (form.mediaTv != null) {
             form.mediaTv.setAdapter(new ArrayAdapter<>(context,
                     android.R.layout.simple_dropdown_item_1line, mediaModes));
@@ -2583,10 +2624,17 @@ public class ApkOverlayTools {
                 if (pos == 0) {
                     overlayImageBase64 = null;
                     overlayVideoPath = null;
+                    overlayAudioPath = null;
+                    stopAudioPreview(form);
                 } else if (pos == 1) {
                     overlayVideoPath = null;
+                    stopAudioPreview(form);
+                } else if (pos == 2) {
+                    overlayImageBase64 = null;
+                    stopAudioPreview(form);
                 } else {
                     overlayImageBase64 = null;
+                    overlayVideoPath = null;
                 }
                 syncMediaUi(form);
                 updatePreview.run();
@@ -2603,6 +2651,14 @@ public class ApkOverlayTools {
                         syncMediaUi(form);
                         updatePreview.run();
                     });
+                } else if (mediaAudLabel.equals(sel)) {
+                    pickAudioFile(path -> {
+                        stopAudioPreview(form);
+                        overlayAudioPath = path;
+                        syncMediaUi(form);
+                        syncAudioUi(form);
+                        updatePreview.run();
+                    });
                 } else {
                     pickImage((thumb, b64) -> {
                         overlayImageBase64 = b64;
@@ -2617,13 +2673,6 @@ public class ApkOverlayTools {
                 }
             });
         }
-        if (form.pickAudioBtn != null) {
-            form.pickAudioBtn.setOnClickListener(v -> pickAudioFile(path -> {
-                stopAudioPreview(form);
-                overlayAudioPath = path;
-                syncAudioUi(form);
-            }));
-        }
         if (form.previewAudioBtn != null) {
             form.previewAudioBtn.setOnClickListener(v -> toggleAudioPreview(form));
         }
@@ -2637,12 +2686,37 @@ public class ApkOverlayTools {
         }
         if (form.audioLoopSwitch != null) {
             form.audioLoopSwitch.setOnCheckedChangeListener((btn, checked) -> {
+                if (form.advAudioLoopSwitch != null) form.advAudioLoopSwitch.setChecked(checked);
                 if (audioPreviewPlayer != null) {
                     try {
                         audioPreviewPlayer.setLooping(checked);
                     } catch (Exception ignored) {
                     }
                 }
+            });
+        }
+        if (form.advPickAudioBtn != null) {
+            form.advPickAudioBtn.setOnClickListener(v -> pickAudioFile(path -> {
+                stopAudioPreview(form);
+                overlayAudioPath = path;
+                syncAudioUi(form);
+            }));
+        }
+        if (form.advPreviewAudioBtn != null) {
+            form.advPreviewAudioBtn.setOnClickListener(v -> toggleAudioPreview(form));
+        }
+        if (form.advClearAudioBtn != null) {
+            form.advClearAudioBtn.setOnClickListener(v -> {
+                stopAudioPreview(form);
+                overlayAudioPath = null;
+                if (form.audioLoopSwitch != null) form.audioLoopSwitch.setChecked(false);
+                if (form.advAudioLoopSwitch != null) form.advAudioLoopSwitch.setChecked(false);
+                syncAudioUi(form);
+            });
+        }
+        if (form.advAudioLoopSwitch != null) {
+            form.advAudioLoopSwitch.setOnCheckedChangeListener((btn, checked) -> {
+                if (form.audioLoopSwitch != null) form.audioLoopSwitch.setChecked(checked);
             });
         }
         syncAudioUi(form);

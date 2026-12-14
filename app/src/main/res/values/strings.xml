@@ -1812,6 +1812,7 @@ Strings are sent to the external service you configured.</string>
     <string name="media_none">None</string>
     <string name="media_picture">Picture</string>
     <string name="media_video">Video</string>
+    <string name="media_audio">Audio</string>
     <string name="choose_video">Choose video</string>
     <string name="video_selected_format">Video: %1$s (%2$s)</string>
     <string name="video_size_warning">Warning: Embedding video increases APK size</string>
