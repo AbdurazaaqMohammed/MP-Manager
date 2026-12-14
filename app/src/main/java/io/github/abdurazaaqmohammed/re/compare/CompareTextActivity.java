@@ -70,7 +70,7 @@ import java.util.Locale;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
-import io.github.codehasan.colorpicker.extensions.Extensions;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 
 /**
  * Compares two text files (or zip entries) line by line. It uses the same diff
@@ -565,11 +565,20 @@ public class CompareTextActivity extends BaseActivity {
         if (imm != null) imm.hideSoftInputFromWindow(searchInput.getWindowToken(), 0);
     }
 
+    private void feedback(CharSequence message) {
+        if (isFinishing() || isDestroyed()) return;
+        MpFeedback.show(this, message, findViewById(R.id.bottomBar));
+    }
+
+    private void feedback(@androidx.annotation.StringRes int resId) {
+        feedback(getString(resId));
+    }
+
     private void showSearchHistory(View anchor) {
         List<SearchHistoryHelper.Item> history =
                 SearchHistoryHelper.load(this, SearchHistoryHelper.KEY_COMPARE_TEXT);
         if (history.isEmpty()) {
-            Extensions.showMessage(this, R.string.history);
+            feedback(R.string.history);
             return;
         }
         SearchHistoryDropdown.show(this, anchor, history, new SearchHistoryDropdown.Listener() {
@@ -592,7 +601,7 @@ public class CompareTextActivity extends BaseActivity {
     private void stepSearch(int direction) {
         String query = searchInput.getText() == null ? "" : searchInput.getText().toString().trim();
         if (TextUtils.isEmpty(query) || visibleLines.isEmpty()) {
-            Extensions.showMessage(this, R.string.no_matches_found);
+            feedback(R.string.no_matches_found);
             return;
         }
         if (!query.equals(activeSearchQuery)) {
@@ -615,7 +624,7 @@ public class CompareTextActivity extends BaseActivity {
             }
         }
         if (found < 0) {
-            Extensions.showMessage(this, R.string.no_matches_found);
+            feedback(R.string.no_matches_found);
             return;
         }
         lastSearchIndex = found;
@@ -778,7 +787,7 @@ public class CompareTextActivity extends BaseActivity {
     /** Opens the system save picker for a unified .diff of the current comparison. */
     private void exportDiff() {
         if (textLeft == null || textRight == null || !hasDifferences()) {
-            Extensions.showMessage(this, R.string.nothing_to_export);
+            feedback(R.string.nothing_to_export);
             return;
         }
         pendingExportName = suggestedDiffName();
@@ -830,8 +839,7 @@ public class CompareTextActivity extends BaseActivity {
                 }
                 AppExecutors.runOnUiIfAlive(CompareTextActivity.this, () -> {
                     progressBar.setVisibility(View.GONE);
-                    Extensions.showMessage(CompareTextActivity.this,
-                            getString(R.string.exported_to_X, pendingExportName));
+                    feedback(getString(R.string.exported_to_X, pendingExportName));
                 });
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(CompareTextActivity.this, () -> {
