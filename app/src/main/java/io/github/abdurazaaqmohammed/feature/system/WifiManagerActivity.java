@@ -48,6 +48,8 @@ import android.widget.TextView;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import androidx.preference.PreferenceManager;
 
+import androidx.core.widget.NestedScrollView;
+
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
@@ -68,13 +70,16 @@ import java.util.function.Consumer;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.UiFields;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
 import io.github.abdurazaaqmohammed.util.net.DnsManager;
 import io.github.abdurazaaqmohammed.utils.QrUtil;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.util.net.WifiPasswordUtil;
-import io.github.codehasan.colorpicker.extensions.Extensions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 public class WifiManagerActivity extends BaseActivity {
@@ -101,7 +106,7 @@ public class WifiManagerActivity extends BaseActivity {
             if (target != null) {
                 AppExecutors.io().execute(() -> {
                     boolean ok = DnsManager.applyProfile(WifiManagerActivity.this, target);
-                    handler.post(() -> Extensions.showMessage(WifiManagerActivity.this, ok ? getString(R.string.dns_applied, target.name) : getString(R.string.dns_switch_failed)));
+                    handler.post(() -> feedback(ok ? getString(R.string.dns_applied, target.name) : getString(R.string.dns_switch_failed)));
                 });
             }
             finish();
@@ -136,6 +141,62 @@ public class WifiManagerActivity extends BaseActivity {
 
     private int dp(int v) {
         return (int) (v * getResources().getDisplayMetrics().density);
+    }
+
+    private void feedback(CharSequence message) {
+        if (isFinishing() || isDestroyed()) return;
+        MpFeedback.show(this, message, null);
+    }
+
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyChrome(androidx.appcompat.app.AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL));
+    }
+
+    /**
+     * Bounded-scroll precedent (48dp minimum viewport, 55% cap): AppCompat
+     * replaces custom-view LayoutParams during attachment, so measurement
+     * is bounded instead, respecting the space left by the title/actions.
+     */
+    private NestedScrollView boundedScroll(Context context, View body) {
+        NestedScrollView scroll = new NestedScrollView(context) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                int cap55 = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
+                int maxHeight = cap55;
+                if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
+                    int available = MeasureSpec.getSize(heightMeasureSpec);
+                    View buttons = getRootView().findViewById(androidx.appcompat.R.id.buttonPanel);
+                    if (buttons != null && buttons.getVisibility() != View.GONE) {
+                        available -= Math.max(0, buttons.getMeasuredHeight() - minimumHeight(buttons));
+                    }
+                    maxHeight = Math.min(maxHeight, Math.max(0, available));
+                }
+                int minViewport = Math.min(dp(48), Math.max(1, cap55));
+                maxHeight = Math.max(maxHeight, minViewport);
+                super.onMeasure(widthMeasureSpec,
+                        MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
+            }
+        };
+        scroll.setFillViewport(false);
+        scroll.addView(body, new NestedScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return scroll;
+    }
+
+    // Match AlertDialogLayout's minimum-height lookup through a one-child panel.
+    private static int minimumHeight(View view) {
+        if (view.getMinimumHeight() > 0) return view.getMinimumHeight();
+        if (view instanceof ViewGroup group && group.getChildCount() == 1) {
+            return minimumHeight(group.getChildAt(0));
+        }
+        return 0;
     }
 
     private TextView sectionTitle(LinearLayout box, String text) {
@@ -304,11 +365,11 @@ public class WifiManagerActivity extends BaseActivity {
     }
 
     private void applyDns(DnsManager.DnsProfile profile) {
-        Extensions.showMessage(this, getString(R.string.wifi_applying, profile.name));
+        feedback(getString(R.string.wifi_applying, profile.name));
         AppExecutors.io().execute(() -> {
             boolean ok = DnsManager.applyProfile(WifiManagerActivity.this, profile);
             handler.post(() -> {
-                Extensions.showMessage(WifiManagerActivity.this, ok ? getString(R.string.dns_applied, profile.name) : getString(R.string.wifi_needs_root));
+                feedback(ok ? getString(R.string.dns_applied, profile.name) : getString(R.string.wifi_needs_root));
                 if (!ok) offerRootGrant();
                 refreshDns();
             });
@@ -319,45 +380,50 @@ public class WifiManagerActivity extends BaseActivity {
         try {
             boolean rooted = PrivilegeManager.Root.isRootAvailable(this);
             if (!rooted) return;
-            new MaterialAlertDialogBuilder(this)
+            androidx.appcompat.app.AlertDialog grantDialog =
+                    DialogUtil.showHorizontal(BaseDialog.builder(this)
                     .setTitle(getString(R.string.wifi_grant_title))
                     .setMessage(getString(R.string.wifi_grant_msg))
                     .setPositiveButton(getString(R.string.grant), (d, w) -> AppExecutors.io().execute(() -> {
                         boolean ok = PrivilegeManager.Permissions.grantWriteSecureViaRoot(WifiManagerActivity.this);
-                        handler.post(() -> Extensions.showMessage(WifiManagerActivity.this, ok ? getString(R.string.wifi_granted) : getString(R.string.wifi_grant_failed)));
+                        handler.post(() -> feedback(ok ? getString(R.string.wifi_granted) : getString(R.string.wifi_grant_failed)));
                     }))
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show();
+                    .setNegativeButton(android.R.string.cancel, null));
+            applyChrome(grantDialog);
         } catch (Exception ignored) {
         }
     }
 
     private void showAddProfile() {
-        LinearLayout form = new LinearLayout(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        Context dialogContext = builder.getContext();
+        LinearLayout form = new LinearLayout(dialogContext);
         form.setOrientation(LinearLayout.VERTICAL);
         int p = dp(16);
         form.setPadding(p, p, p, p);
-        TextInputLayout nameBox = UiFields.box(this, getString(R.string.wifi_name_hint));
+        TextInputLayout nameBox = UiFields.box(dialogContext, getString(R.string.wifi_name_hint));
         EditText name = UiFields.field(nameBox, InputType.TYPE_CLASS_TEXT);
+        AppFont.applyTo(name);
         form.addView(nameBox);
-        TextInputLayout hostBox = UiFields.box(this, getString(R.string.wifi_hostname_hint));
+        TextInputLayout hostBox = UiFields.box(dialogContext, getString(R.string.wifi_hostname_hint));
         EditText host = UiFields.field(hostBox, InputType.TYPE_CLASS_TEXT);
+        AppFont.applyTo(host);
         form.addView(hostBox);
-        new MaterialAlertDialogBuilder(this)
+        androidx.appcompat.app.AlertDialog profileDialog = DialogUtil.showHorizontal(builder
                 .setTitle(getString(R.string.wifi_new_profile))
-                .setView(form)
+                .setView(boundedScroll(dialogContext, form))
                 .setPositiveButton(getString(R.string.save), (d, w) -> {
                     String n = name.getText() == null ? "" : name.getText().toString().trim();
                     String h = host.getText() == null ? "" : host.getText().toString().trim();
                     if (n.isEmpty() || h.isEmpty()) {
-                        Extensions.showMessage(this, getString(R.string.wifi_name_host_needed));
+                        feedback(getString(R.string.wifi_name_host_needed));
                         return;
                     }
                     DnsManager.addCustom(this, n, h);
                     refreshDns();
                 })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null));
+        applyChrome(profileDialog);
     }
 
     private void showTileHelp() {
@@ -379,7 +445,10 @@ public class WifiManagerActivity extends BaseActivity {
             } catch (Exception ignored) {
             }
         }
-        new MaterialAlertDialogBuilder(this).setTitle(getString(R.string.wifi_tile_title)).setMessage(msg).setPositiveButton(android.R.string.ok, null).show();
+        androidx.appcompat.app.AlertDialog tileDialog = DialogUtil.showHorizontal(
+                BaseDialog.builder(this).setTitle(getString(R.string.wifi_tile_title))
+                        .setMessage(msg).setPositiveButton(android.R.string.ok, null));
+        applyChrome(tileDialog);
     }
 
     private static class PassHolder {
@@ -580,7 +649,7 @@ public class WifiManagerActivity extends BaseActivity {
             Intent share = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text);
             startActivity(Intent.createChooser(share, getString(R.string.wifi_share_wifi)));
         } catch (Exception e) {
-            Extensions.showMessage(this, getString(R.string.wifi_share_failed));
+            feedback(getString(R.string.wifi_share_failed));
         }
     }
 
@@ -588,49 +657,55 @@ public class WifiManagerActivity extends BaseActivity {
         try {
             String config = QrUtil.wifiConfig(e.ssid, e.password, e.security);
             Bitmap qr = QrUtil.generate(config, 1024);
+            MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+            Context dialogContext = builder.getContext();
             float density = getResources().getDisplayMetrics().density;
-            LinearLayout qrBox = new LinearLayout(this);
+            LinearLayout qrBox = new LinearLayout(dialogContext);
             qrBox.setOrientation(LinearLayout.VERTICAL);
             qrBox.setGravity(Gravity.CENTER_HORIZONTAL);
             int pad = (int) (20 * density);
             qrBox.setPadding(pad, pad, pad, pad);
-            ImageView qrView = new ImageView(this);
+            ImageView qrView = new ImageView(dialogContext);
             qrView.setImageBitmap(qr);
             int size = (int) (260 * density);
             qrBox.addView(qrView, new LinearLayout.LayoutParams(size, size));
-            TextView ssidView = new TextView(this);
+            TextView ssidView = new TextView(dialogContext);
             ssidView.setText(e.ssid);
             ssidView.setTextSize(18);
             ssidView.setTypeface(null, Typeface.BOLD);
+            AppFont.applyTo(ssidView);
             ssidView.setGravity(Gravity.CENTER);
             LinearLayout.LayoutParams ssidParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
             ssidParams.topMargin = (int) (12 * density);
             qrBox.addView(ssidView, ssidParams);
-            TextView secView = new TextView(this);
+            TextView secView = new TextView(dialogContext);
             secView.setText(e.security + (e.password.isEmpty() ? "" : " : " + e.password));
             secView.setTextSize(14);
             secView.setGravity(Gravity.CENTER);
             secView.setTextIsSelectable(true);
             qrBox.addView(secView);
-            new MaterialAlertDialogBuilder(this).setTitle(getString(R.string.wifi_share_wifi)).setView(qrBox)
+            androidx.appcompat.app.AlertDialog qrDialog = DialogUtil.showHorizontal(builder
+                    .setTitle(getString(R.string.wifi_share_wifi))
+                    .setView(boundedScroll(dialogContext, qrBox))
                     .setPositiveButton(getString(R.string.share), (d, w) -> shareWifiText(config))
                     .setNeutralButton(getString(R.string.wifi_save_image), (d, w) -> AppExecutors.io().execute(() -> {
                         try {
                             QrUtil.saveToGallery(WifiManagerActivity.this, qr, e.ssid + "_wifi_qr");
-                            handler.post(() -> Extensions.showMessage(WifiManagerActivity.this, getString(R.string.wifi_qr_saved)));
+                            handler.post(() -> feedback(getString(R.string.wifi_qr_saved)));
                         } catch (Exception ex) {
-                            handler.post(() -> Extensions.showMessage(WifiManagerActivity.this, getString(R.string.wifi_save_failed)));
+                            handler.post(() -> feedback(getString(R.string.wifi_save_failed)));
                         }
                     }))
-                    .setNegativeButton(android.R.string.cancel, null).show();
+                    .setNegativeButton(android.R.string.cancel, null));
+            applyChrome(qrDialog);
         } catch (Exception ex) {
-            Extensions.showMessage(this, getString(R.string.wifi_qr_failed));
+            feedback(getString(R.string.wifi_qr_failed));
         }
     }
 
     private void exportEntries(List<WifiPasswordUtil.WifiEntry> entries) {
         if (entries.isEmpty()) {
-            Extensions.showMessage(this, getString(R.string.wifi_nothing_to_export));
+            feedback(getString(R.string.wifi_nothing_to_export));
             return;
         }
         AppExecutors.io().execute(() -> {
@@ -661,9 +736,9 @@ public class WifiManagerActivity extends BaseActivity {
                         fos.write(all.toString().getBytes(StandardCharsets.UTF_8));
                     }
                 }
-                handler.post(() -> Extensions.showMessage(WifiManagerActivity.this, getString(R.string.wifi_exported)));
+                handler.post(() -> feedback(getString(R.string.wifi_exported)));
             } catch (Exception ex) {
-                handler.post(() -> Extensions.showMessage(WifiManagerActivity.this, getString(R.string.wifi_export_failed)));
+                handler.post(() -> feedback(getString(R.string.wifi_export_failed)));
             }
         });
     }
@@ -746,9 +821,9 @@ public class WifiManagerActivity extends BaseActivity {
         try {
             ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
             cm.setPrimaryClip(ClipData.newPlainText(label, value));
-            Extensions.showMessage(this, getString(R.string.copied));
+            feedback(getString(R.string.copied));
         } catch (Exception e) {
-            Extensions.showMessage(this, getString(R.string.wifi_copy_failed));
+            feedback(getString(R.string.wifi_copy_failed));
         }
     }
 }
