@@ -1,7 +1,7 @@
 package io.github.abdurazaaqmohammed.re.arm64;
 
 
-import io.github.codehasan.colorpicker.extensions.Extensions;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -276,7 +276,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         zipEntryPath = getIntent().getStringExtra("zipEntryPath");
 
         if (TextUtils.isEmpty(soPath) || !(soFile = new File(soPath)).exists()) {
-            Toast.makeText(this, "ELF file not found: " + soPath, Toast.LENGTH_SHORT).show();
+            feedback(getString(R.string.arm64_elf_not_found, soPath));
             finish();
             return;
         }
@@ -828,7 +828,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
             btnPatchModeToggle.setText(isPatchMode ? "PATCH: ON" : "PATCH: OFF");
             btnPatchModeToggle.setTextColor(isPatchMode ? 0xFF22C55E
                     : MaterialColors.getColor(btnPatchModeToggle, com.google.android.material.R.attr.colorOnSurface, 0xFF888888));
-            Extensions.showMessage(this, isPatchMode ? "Patch mode enabled (tap a row to edit bytes)" : "Patch mode disabled");
+            feedback(getString(isPatchMode ? R.string.arm64_patch_mode_enabled : R.string.arm64_patch_mode_disabled));
         });
         hexControls.addView(btnPatchModeToggle);
 
@@ -1701,7 +1701,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(Arm64DisassemblerActivity.this, () -> {
                     progressBar.setVisibility(View.GONE);
-                    Extensions.showMessage(this, "Disassembly Error: " + e.getMessage());
+                    feedback(getString(R.string.arm64_disasm_error, e.getMessage()));
                 });
             }
         });
@@ -1744,7 +1744,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(Arm64DisassemblerActivity.this, () -> {
                     progressBar.setVisibility(View.GONE);
-                    Extensions.showMessage(this, "Load More Error: " + e.getMessage());
+                    feedback(getString(R.string.arm64_load_more_error, e.getMessage()));
                 });
             }
         });
@@ -1918,7 +1918,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                         long target = Long.parseLong(text, 16);
                         jumpToAddressOrOffset(target);
                     } catch (NumberFormatException e) {
-                        Extensions.showMessage(this, "Invalid hex number");
+                        feedback(getString(R.string.arm64_invalid_hex_number));
                     }
                 })
                 .setNegativeButton(android.R.string.cancel, null);
@@ -1968,7 +1968,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                 if (offset < 0 || offset >= soFile.length()) {
                     AppExecutors.runOnUiIfAlive(Arm64DisassemblerActivity.this, () -> {
                         progressBar.setVisibility(View.GONE);
-                        Extensions.showMessage(this, "Target offset out of bounds: 0x" + Long.toHexString(target));
+                        feedback(getString(R.string.arm64_target_out_of_bounds, Long.toHexString(target)));
                     });
                     return;
                 }
@@ -1987,7 +1987,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(Arm64DisassemblerActivity.this, () -> {
                     progressBar.setVisibility(View.GONE);
-                    Extensions.showMessage(this, "Error: " + e.getMessage());
+                    feedback(getString(R.string.fileopener_error, e.getMessage()));
                 });
             }
         });
@@ -2044,7 +2044,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                 ((LinearLayoutManager) rvInstructions.getLayoutManager()).scrollToPositionWithOffset(targetPos, dp(30));
             }
         }
-        Extensions.showMessage(this, "<- Back to 0x" + Long.toHexString(prev.address).toUpperCase(Locale.ROOT));
+        feedback(getString(R.string.arm64_back_to, Long.toHexString(prev.address).toUpperCase(Locale.ROOT)));
         return true;
     }
 
@@ -2069,7 +2069,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         if (pos >= 0) {
             ((LinearLayoutManager) rvInstructions.getLayoutManager()).scrollToPositionWithOffset(pos, dp(30));
             instructionsAdapter.notifyItemChanged(pos);
-            Extensions.showMessage(this, String.format(Locale.ROOT, "Jumped to 0x%08X (line %d)", lookupAddr, pos + 1));
+            feedback(getString(R.string.arm64_jumped_to, lookupAddr, pos + 1));
             return;
         }
 
@@ -2082,7 +2082,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                         ((LinearLayoutManager) rvInstructions.getLayoutManager()).scrollToPositionWithOffset(p, dp(30));
                     }
                 });
-                Extensions.showMessage(this, "Jumped to: " + f.getDisplayName());
+                feedback(getString(R.string.arm64_jumped_to_name, f.getDisplayName()));
                 return;
             }
         }
@@ -2247,7 +2247,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                 .setPositiveButton("Apply", (d, w) -> {
                     byte[] parsed = Elf32DisasmSupport.parseHexInput(etHex.getText().toString(), slotBytes);
                     if (parsed == null) {
-                        Extensions.showMessage(this, "Invalid hex bytes! Must be " + expectedHexLen + " characters.");
+                        feedback(getString(R.string.arm64_invalid_hex_bytes, expectedHexLen));
                         return;
                     }
                     applyInstructionPatch(inst, parsed, position);
@@ -2301,9 +2301,9 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                 }
 
                 final File finalOut = outFile;
-                AppExecutors.runOnUiIfAlive(Arm64DisassemblerActivity.this, () -> Extensions.showMessage(this, "Exported: " + finalOut.getName() + " to Download"));
+                AppExecutors.runOnUiIfAlive(Arm64DisassemblerActivity.this, () -> feedback(getString(R.string.arm64_exported_to_download, finalOut.getName())));
             } catch (Exception e) {
-                AppExecutors.runOnUiIfAlive(Arm64DisassemblerActivity.this, () -> Extensions.showMessage(this, "Export failed: " + e.getMessage()));
+                AppExecutors.runOnUiIfAlive(Arm64DisassemblerActivity.this, () -> feedback(getString(R.string.arm64_export_failed, e.getMessage())));
             }
         });
     }
@@ -2317,7 +2317,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         Elf32DisasmSupport.ReturnPatchPlan plan = Elf32DisasmSupport.buildReturnPlan(
                 isArm64, !isArm64 && inst.isThumb, slotBytes, nextSlotBytes, returnTrue);
         if (!plan.possible) {
-            Extensions.showMessage(this, plan.toastMessage);
+            feedback(plan.toastMessage);
             return;
         }
 
@@ -2331,7 +2331,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         }
 
         if (dialog != null) dialog.dismiss();
-        Extensions.showMessage(this, plan.toastMessage);
+        feedback(plan.toastMessage);
     }
 
     private void applyInstructionPatch(Arm64Instruction inst, byte[] newBytes, int position) {
@@ -2346,7 +2346,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         instructionsAdapter.notifyItemChanged(position);
         updateSaveButtonUi();
         if (showToast) {
-            Extensions.showMessage(this, "Patch applied: " + inst.fullAsm);
+            feedback(getString(R.string.arm64_patch_applied, inst.fullAsm));
         }
     }
 
@@ -2357,7 +2357,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
 
         instructionsAdapter.notifyItemChanged(position);
         updateSaveButtonUi();
-        Extensions.showMessage(this, "Reverted to original");
+        feedback(getString(R.string.arm64_reverted_original));
     }
 
     private void updateInstructionFromBytes(Arm64Instruction inst, byte[] bytes, boolean modified) {
@@ -2399,7 +2399,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
     private void showReviewPatchesDialog() {
         if (saveState.isSaving()) return;
         if (pendingPatches.isEmpty()) {
-            Extensions.showMessage(this, "No pending patches to review");
+            feedback(getString(R.string.arm64_no_pending_patches));
             return;
         }
 
@@ -2490,7 +2490,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                 if (!pendingPatches.isEmpty()) {
                     showReviewPatchesDialog();
                 } else {
-                    Extensions.showMessage(this, "All patches reverted");
+                    feedback(getString(R.string.arm64_all_reverted));
                 }
             });
             btnRow.addView(btnDrop);
@@ -2515,7 +2515,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                     pendingPatches.clear();
                     updateSaveButtonUi();
                     instructionsAdapter.notifyDataSetChanged();
-                    Extensions.showMessage(this, "Discarded all patches");
+                    feedback(getString(R.string.arm64_discarded_patches));
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
@@ -2659,7 +2659,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
             updateSaveButtonUi();
             instructionsAdapter.notifyDataSetChanged();
             if (hexAdapter != null) hexAdapter.notifyDataSetChanged();
-            Extensions.showMessage(this, "Saved " + savedPatches.size() + " patch(es) successfully!");
+            feedback(getString(R.string.arm64_patches_saved, savedPatches.size()));
             completion.notifySaved();
             if (completion.finishAfterSave) {
                 finish();
@@ -2722,7 +2722,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(Arm64DisassemblerActivity.this, () -> {
                     progressBar.setVisibility(View.GONE);
-                    Extensions.showMessage(this, "Export failed: " + e.getMessage());
+                    feedback(getString(R.string.arm64_export_failed, e.getMessage()));
                 });
             }
         });
@@ -2774,7 +2774,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
         if (cm != null) {
             cm.setPrimaryClip(ClipData.newPlainText(label, text));
-            Extensions.showMessage(this, "Copied: " + text);
+            feedback(getString(R.string.arm64_copied_text, text));
         }
     }
 
@@ -2798,6 +2798,15 @@ public class Arm64DisassemblerActivity extends BaseActivity {
 
     private int dp(int val) {
         return Math.round(val * getResources().getDisplayMetrics().density);
+    }
+
+    private void feedback(CharSequence message) {
+        if (isFinishing() || isDestroyed()) return;
+        MpFeedback.show(this, message, findViewById(R.id.bottomBar));
+    }
+
+    private void feedback(@androidx.annotation.StringRes int resId) {
+        feedback(getString(resId));
     }
 
     // =========================================================================
@@ -3963,7 +3972,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                     updateSaveButtonUi();
                     if (hexAdapter != null) hexAdapter.notifyItemChanged((int) (rowOffset / hexBytesPerRow));
                     if (instructionsAdapter != null) instructionsAdapter.notifyDataSetChanged();
-                    Extensions.showMessage(this, "Patched " + patchedCount + " bytes at 0x" + Long.toHexString(displayAddr));
+                    feedback(getString(R.string.arm64_patched_bytes, patchedCount, Long.toHexString(displayAddr)));
                 })
                 .setNegativeButton("CANCEL", null)
                 .show();
@@ -3972,7 +3981,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
     private void undoLastPatch() {
         if (saveState.isSaving()) return;
         if (pendingPatches.isEmpty()) {
-            Extensions.showMessage(this, "No patches to undo");
+            feedback(getString(R.string.arm64_no_patches_undo));
             return;
         }
         Long lastKey = null;
@@ -3984,7 +3993,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
             updateSaveButtonUi();
             if (hexAdapter != null) hexAdapter.notifyDataSetChanged();
             if (instructionsAdapter != null) instructionsAdapter.notifyDataSetChanged();
-            Extensions.showMessage(this, "Reverted patch at 0x" + Long.toHexString(lastKey));
+            feedback(getString(R.string.arm64_patch_reverted_at, Long.toHexString(lastKey)));
         }
     }
 
@@ -4005,7 +4014,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                         long offset = Long.parseLong(text, 16);
                         jumpToHexOffset(offset);
                     } catch (NumberFormatException e) {
-                        Extensions.showMessage(this, "Invalid offset: " + text);
+                        feedback(getString(R.string.arm64_invalid_offset, text));
                     }
                 })
                 .setNegativeButton("Cancel", null)
@@ -4279,7 +4288,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                 btnPatchModeToggle.setText(isPatchMode ? "PATCH: ON" : "PATCH: OFF");
                 btnPatchModeToggle.setTextColor(isPatchMode ? 0xFF22C55E : 0xFF888888);
             }
-            Extensions.showMessage(this, "Patch mode: " + (isPatchMode ? "ON" : "OFF"));
+            feedback(getString(isPatchMode ? R.string.arm64_patch_mode_on : R.string.arm64_patch_mode_off));
             if (instructionsAdapter != null) instructionsAdapter.notifyDataSetChanged();
         }));
 
@@ -4362,7 +4371,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
             }
         }
         copyToClipboard(sb.toString(), "Function Disassembly");
-        Extensions.showMessage(this, "Copied analysis to clipboard");
+        feedback(getString(R.string.arm64_copied_analysis));
     }
 
     private void showDisasmSearchDialog() {
@@ -4399,12 +4408,12 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                                 if (rvInstructions != null) {
                                     ((LinearLayoutManager) rvInstructions.getLayoutManager()).scrollToPositionWithOffset(targetPos, dp(30));
                                 }
-                                Extensions.showMessage(this, "Match found at line " + (targetPos + 1));
+                                feedback(getString(R.string.arm64_match_found_line, targetPos + 1));
                                 return;
                             }
                         }
                     }
-                    Extensions.showMessage(this, "No match found for: " + text);
+                    feedback(getString(R.string.arm64_no_match_found, text));
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
