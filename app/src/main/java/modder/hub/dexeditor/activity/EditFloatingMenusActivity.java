@@ -98,9 +98,19 @@ public class EditFloatingMenusActivity extends BaseActivity implements StartDrag
         recyclerView = findViewById(R.id.recyclerView);
     }
 
+    private void feedback(CharSequence message) {
+        if (isFinishing() || isDestroyed()) return;
+        io.github.abdurazaaqmohammed.ui.common.components.MpFeedback.show(
+                this, message, findViewById(R.id.bottomBar));
+    }
+
+    private void feedback(@androidx.annotation.StringRes int resId) {
+        feedback(getString(resId));
+    }
+
     private void initializeLogic() {
         setTitle(getString(R.string.edit_floating_menus));
-        io.github.codehasan.colorpicker.extensions.Extensions.showMessage(this, R.string.menu_seq);
+        feedback(R.string.menu_seq);
         _load_shortcut_keys();
     }
 
