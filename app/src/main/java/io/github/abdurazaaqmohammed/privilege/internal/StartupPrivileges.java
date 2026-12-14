@@ -12,7 +12,7 @@ import androidx.preference.PreferenceManager;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.privilege.internal.ShizukuShell;
 import io.github.abdurazaaqmohammed.data.prefs.WorkingModePrefs;
-import io.github.codehasan.colorpicker.extensions.Extensions;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import rikka.shizuku.Shizuku;
 
 /**
@@ -26,6 +26,16 @@ import rikka.shizuku.Shizuku;
 public final class StartupPrivileges {
 
     private StartupPrivileges() {
+    }
+
+    private static void feedback(Activity activity, CharSequence message) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    }
+
+    private static void feedback(Activity activity, @androidx.annotation.StringRes int resId) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        feedback(activity, activity.getString(resId));
     }
 
     /** Warms the Shizuku shell binder when the startup-shell toggle allows it. */
@@ -54,7 +64,7 @@ public final class StartupPrivileges {
                 gotRoot = true;
                 handler.post(() -> {
                     try {
-                        Extensions.showMessage(activity, R.string.root_detected_enabled);
+                        feedback(activity, R.string.root_detected_enabled);
                         refreshSidebar.run();
                     } catch (Exception ignored) {
                     }
