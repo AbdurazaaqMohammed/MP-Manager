@@ -12,8 +12,8 @@ import io.github.abdurazaaqmohammed.util.io.CopyUtil;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.util.text.FileSize;
-import io.github.codehasan.colorpicker.extensions.Extensions;
 
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -46,6 +46,15 @@ public class ArchiveIntegrityDialog {
     public ArchiveIntegrityDialog(MainActivity context, DialogUtil dialogUtil) {
         this.context = context;
         this.dialogUtil = dialogUtil;
+    }
+
+    private void feedback(CharSequence message) {
+        if (context == null || context.isFinishing() || context.isDestroyed()) return;
+        MpFeedback.show(context, message, context.findViewById(R.id.bottomBar));
+    }
+
+    private void feedback(@androidx.annotation.StringRes int resId) {
+        feedback(context.getString(resId));
     }
 
     /** Entry point from the file menu. {@code archive} must be a readable file. */
@@ -118,7 +127,7 @@ public class ArchiveIntegrityDialog {
                         pm.dismiss();
                         if (aborted) return;
                         if (result == null) {
-                            Extensions.showMessage(context, R.string.archive_integrity_failed_generic);
+                            feedback(R.string.archive_integrity_failed_generic);
                             return;
                         }
                         showReport(result);
