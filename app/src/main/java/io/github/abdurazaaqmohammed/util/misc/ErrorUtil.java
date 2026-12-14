@@ -44,8 +44,8 @@ import io.github.abdurazaaqmohammed.data.prefs.WorkingModePrefs;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
-import io.github.codehasan.colorpicker.extensions.Extensions;
 
 public class ErrorUtil {
     private static final int MAX_CLIPBOARD_CHARS = 65536;
@@ -80,12 +80,22 @@ public class ErrorUtil {
         this.context = c;
     }
 
+    private void feedback(CharSequence message) {
+        if (context == null || context.isFinishing() || context.isDestroyed()) return;
+        MpFeedback.show(context, message, context.findViewById(R.id.bottomBar));
+    }
+
+    private void feedback(@StringRes int resId) {
+        if (context == null || context.isFinishing() || context.isDestroyed()) return;
+        feedback(context.getString(resId));
+    }
+
     private void copyText(CharSequence text) {
         if (text == null) return;
         try {
             ClipboardManager cm = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
             if (cm == null) {
-                Extensions.showMessage(context, context.getString(R.string.failed));
+                feedback(R.string.failed);
                 return;
             }
             CharSequence toCopy = text;
@@ -93,10 +103,10 @@ public class ErrorUtil {
                 toCopy = text.subSequence(0, MAX_CLIPBOARD_CHARS) + TRUNCATION_MARKER;
             }
             cm.setPrimaryClip(ClipData.newPlainText("log", toCopy));
-            Extensions.showMessage(context, context.getString(R.string.copied));
+            feedback(R.string.copied);
         } catch (RuntimeException ignored) {
             try {
-                Extensions.showMessage(context, context.getString(R.string.failed));
+                feedback(R.string.failed);
             } catch (RuntimeException ignored2) {
             }
         }
