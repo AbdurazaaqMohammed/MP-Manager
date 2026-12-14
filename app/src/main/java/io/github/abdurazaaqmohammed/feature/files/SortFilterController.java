@@ -42,8 +42,8 @@ import io.github.abdurazaaqmohammed.data.prefs.ListPrefs;
 import io.github.abdurazaaqmohammed.domain.files.FileSorting;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.ui.UiFields;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.main.SortDirectionToggle;
-import io.github.codehasan.colorpicker.extensions.Extensions;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -69,6 +69,15 @@ public class SortFilterController {
     public SortFilterController(MainActivity activity) {
         this.activity = activity;
         this.prefs = new ListPrefs(activity);
+    }
+
+    private void feedback(CharSequence message) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    }
+
+    private void feedback(@androidx.annotation.StringRes int resId) {
+        feedback(activity.getString(resId));
     }
 
     /**
@@ -351,7 +360,7 @@ public class SortFilterController {
             hiddenList.remove(position);
             prefs.unhide(path);
             adapter.notifyDataSetChanged();
-            Extensions.showMessage(activity, activity.getString(R.string.unhidden, path));
+            feedback(activity.getString(R.string.unhidden, path));
         });
 
         DialogUtil.showHorizontal(builder
