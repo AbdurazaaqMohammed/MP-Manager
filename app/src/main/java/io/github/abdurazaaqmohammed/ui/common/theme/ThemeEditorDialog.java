@@ -26,10 +26,10 @@ import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.widget.NestedScrollView;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.button.MaterialButtonToggleGroup;
@@ -46,7 +46,9 @@ import java.util.Map;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.files.SettingsController;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.plugins.themes.LocalThemes;
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePackContracts;
@@ -121,11 +123,13 @@ public final class ThemeEditorDialog {
                 if (activity.isFinishing() || activity.isDestroyed()) return;
                 // A reopen (Apply/Delete refresh) replaces the stale manager.
                 dismissPreviousManager();
-                LinearLayout root = new LinearLayout(activity);
+                MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+                Context dialogContext = builder.getContext();
+                LinearLayout root = new LinearLayout(dialogContext);
                 root.setOrientation(LinearLayout.VERTICAL);
-                ListView list = new ListView(activity);
+                ListView list = new ListView(dialogContext);
                 list.setDivider(null);
-                list.setAdapter(new ManagerAdapter(activity, themes));
+                list.setAdapter(new ManagerAdapter(dialogContext, themes));
                 list.setOnItemClickListener((parent, view, position, id) ->
                         showThemeActions(activity, launcher, onApplied,
                                 themes.get(position)));
@@ -133,17 +137,17 @@ public final class ThemeEditorDialog {
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.WRAP_CONTENT));
 
-                MaterialAlertDialogBuilder builder =
-                        new MaterialAlertDialogBuilder(activity)
-                                .setTitle(R.string.my_themes)
-                                .setNegativeButton(android.R.string.cancel, null)
-                                .setNeutralButton(R.string.theme_editor_new, null)
-                                .setView(root);
+                builder.setTitle(R.string.my_themes)
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .setNeutralButton(R.string.theme_editor_new, null)
+                        .setView(boundedScroll(dialogContext, root));
                 if (themes.isEmpty()) {
                     builder.setMessage(R.string.theme_editor_empty);
                 }
                 AlertDialog dialog = builder.create();
+                dialog.setOnShowListener(d -> DialogUtil.keepButtonsHorizontal(dialog));
                 dialog.show();
+                applyChrome(dialog);
                 sManagerDialog = new java.lang.ref.WeakReference<>(dialog);
                 dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v ->
                         showNewThemeMenu(activity, launcher, onApplied, dialog));
@@ -154,7 +158,7 @@ public final class ThemeEditorDialog {
     private static void showNewThemeMenu(AppCompatActivity activity,
                                          SettingsController.ExternalSettingLauncher launcher,
                                          Runnable onApplied, AlertDialog parent) {
-        new MaterialAlertDialogBuilder(activity)
+        AlertDialog menu = DialogUtil.showHorizontal(BaseDialog.builder(activity)
                 .setTitle(R.string.theme_editor_new)
                 .setItems(new CharSequence[]{
                                 activity.getString(R.string.theme_editor_from_current),
@@ -184,15 +188,15 @@ public final class ThemeEditorDialog {
                                 pickImportFile(activity, launcher, onApplied);
                             }
                         })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null));
+        applyChrome(menu);
     }
 
     private static void showThemeActions(AppCompatActivity activity,
                                          SettingsController.ExternalSettingLauncher launcher,
                                          Runnable onApplied,
                                          LocalThemes.LocalTheme theme) {
-        new MaterialAlertDialogBuilder(activity)
+        AlertDialog actions = DialogUtil.showHorizontal(BaseDialog.builder(activity)
                 .setTitle(theme.name == null ? theme.id : theme.name)
                 .setItems(new CharSequence[]{
                                 activity.getString(R.string.theme_editor_apply),
@@ -226,15 +230,15 @@ public final class ThemeEditorDialog {
                                 confirmDelete(activity, launcher, onApplied, theme);
                             }
                         })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null));
+        applyChrome(actions);
     }
 
     private static void confirmDelete(AppCompatActivity activity,
                                       SettingsController.ExternalSettingLauncher launcher,
                                       Runnable onApplied,
                                       LocalThemes.LocalTheme theme) {
-        new MaterialAlertDialogBuilder(activity)
+        AlertDialog confirm = DialogUtil.showHorizontal(BaseDialog.builder(activity)
                 .setTitle(R.string.theme_editor_delete)
                 .setMessage(activity.getString(R.string.theme_editor_delete_confirm,
                         theme.name == null ? theme.id : theme.name))
@@ -249,8 +253,8 @@ public final class ThemeEditorDialog {
                         });
                     });
                 })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null));
+        applyChrome(confirm);
     }
 
     private static void applyTheme(AppCompatActivity activity,
@@ -1366,11 +1370,11 @@ public final class ThemeEditorDialog {
     // ---------- manager adapter ----------
 
     private static final class ManagerAdapter extends BaseAdapter {
-        private final AppCompatActivity activity;
+        private final Context context;
         private final List<LocalThemes.LocalTheme> themes;
 
-        ManagerAdapter(AppCompatActivity activity, List<LocalThemes.LocalTheme> themes) {
-            this.activity = activity;
+        ManagerAdapter(Context context, List<LocalThemes.LocalTheme> themes) {
+            this.context = context;
             this.themes = themes;
         }
 
@@ -1400,23 +1404,26 @@ public final class ThemeEditorDialog {
                 title = holder.title;
                 subtitle = holder.subtitle;
             } else {
-                row = new LinearLayout(activity);
+                row = new LinearLayout(context);
                 row.setOrientation(LinearLayout.HORIZONTAL);
                 row.setGravity(Gravity.CENTER_VERTICAL);
-                int pad = dp(activity, 12);
+                row.setMinimumHeight(dp(context, 48));
+                int pad = dp(context, 12);
                 row.setPadding(pad, pad, pad, pad);
-                swatch = new View(activity);
-                row.addView(swatch, new LinearLayout.LayoutParams(dp(activity, 40),
-                        dp(activity, 40)));
-                LinearLayout text = new LinearLayout(activity);
+                swatch = new View(context);
+                row.addView(swatch, new LinearLayout.LayoutParams(dp(context, 40),
+                        dp(context, 40)));
+                LinearLayout text = new LinearLayout(context);
                 text.setOrientation(LinearLayout.VERTICAL);
-                int textPad = dp(activity, 12);
+                int textPad = dp(context, 12);
                 text.setPadding(textPad, 0, 0, 0);
-                title = new TextView(activity);
+                title = new TextView(context);
                 title.setTextSize(16);
+                AppFont.applyTo(title);
                 text.addView(title);
-                subtitle = new TextView(activity);
+                subtitle = new TextView(context);
                 subtitle.setTextSize(12);
+                AppFont.applyTo(subtitle);
                 text.addView(subtitle);
                 row.addView(text, new LinearLayout.LayoutParams(
                         0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -1431,13 +1438,13 @@ public final class ThemeEditorDialog {
             bg.setShape(GradientDrawable.OVAL);
             bg.setColor(primary == null ? 0xFF6750A4 : primary);
             swatch.setBackground(bg);
-            boolean active = LocalThemes.isActive(activity, theme.id);
+            boolean active = LocalThemes.isActive(context, theme.id);
             title.setText(theme.name == null ? theme.id : theme.name);
-            subtitle.setText(activity.getString(active
+            subtitle.setText(context.getString(active
                             ? R.string.theme_editor_subtitle_applied
                             : theme.dark ? R.string.theme_editor_subtitle_dark
                             : R.string.theme_editor_subtitle_light));
-            row.setContentDescription(activity.getString(
+            row.setContentDescription(context.getString(
                     R.string.theme_editor_row_description, title.getText(),
                     subtitle.getText()));
             return row;
@@ -1828,8 +1835,59 @@ public final class ThemeEditorDialog {
     private static void toast(AppCompatActivity activity, int res) {
         if (activity == null) return;
         try {
-            Toast.makeText(activity, res, Toast.LENGTH_SHORT).show();
+            MpFeedback.show(activity, activity.getString(res), null);
         } catch (Exception ignored) {
         }
+    }
+
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
+    }
+
+    /**
+     * Bounded-scroll precedent (48dp minimum viewport, 55% cap): AppCompat
+     * replaces custom-view LayoutParams during attachment, so measurement
+     * is bounded instead, respecting the space left by the title/actions.
+     */
+    private static NestedScrollView boundedScroll(Context context, View body) {
+        NestedScrollView scroll = new NestedScrollView(context) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                int cap55 = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
+                int maxHeight = cap55;
+                if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
+                    int available = MeasureSpec.getSize(heightMeasureSpec);
+                    View buttons = getRootView().findViewById(androidx.appcompat.R.id.buttonPanel);
+                    if (buttons != null && buttons.getVisibility() != View.GONE) {
+                        available -= Math.max(0, buttons.getMeasuredHeight() - minimumHeight(buttons));
+                    }
+                    maxHeight = Math.min(cap55, Math.max(0, available));
+                }
+                int minViewport = Math.min(dp(getContext(), 48), Math.max(1, cap55));
+                maxHeight = Math.max(maxHeight, minViewport);
+                super.onMeasure(widthMeasureSpec,
+                        MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
+            }
+        };
+        scroll.setFillViewport(false);
+        scroll.addView(body, new NestedScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return scroll;
+    }
+
+    // Match AlertDialogLayout's minimum-height lookup through a one-child panel.
+    private static int minimumHeight(View view) {
+        if (view.getMinimumHeight() > 0) return view.getMinimumHeight();
+        if (view instanceof ViewGroup group && group.getChildCount() == 1) {
+            return minimumHeight(group.getChildAt(0));
+        }
+        return 0;
     }
 }
