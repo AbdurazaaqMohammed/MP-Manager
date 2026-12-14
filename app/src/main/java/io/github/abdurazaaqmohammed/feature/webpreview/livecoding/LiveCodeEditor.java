@@ -19,8 +19,6 @@ import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.PopupMenu;
 import android.widget.TextView;
-import android.widget.Toast;
-
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.appcompat.widget.TooltipCompat;
@@ -38,6 +36,7 @@ import java.util.Locale;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryDropdown;
 import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.rosemoe.sora.event.ClickEvent;
@@ -186,10 +185,28 @@ public final class LiveCodeEditor {
             String msg = stateManager.isReadOnlyProject()
                     ? context.getString(R.string.wp_lc_readonly_notice)
                     : context.getString(R.string.wp_lc_workspace_help_msg);
-            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show();
+            feedback(msg);
         });
 
         setupSearchInput();
+    }
+
+    // The LiveReload layout has no bottom bar, so feedback is unanchored.
+    // The root context is the hosting activity; unwrap defensively and
+    // stay silent when no live activity can be resolved.
+    private void feedback(CharSequence message) {
+        Activity activity = asActivity(context);
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, message, null);
+    }
+
+    private static Activity asActivity(Context context) {
+        Context current = context;
+        while (current instanceof android.content.ContextWrapper wrapper) {
+            if (current instanceof Activity activity) return activity;
+            current = wrapper.getBaseContext();
+        }
+        return current instanceof Activity activity ? activity : null;
     }
 
     public void setListener(EditorEventsListener listener) {
