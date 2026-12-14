@@ -13,6 +13,7 @@ import com.reandroid.arsc.chunk.TypeBlock;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.UiFields;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.codehasan.colorpicker.extensions.Extensions;
@@ -28,6 +29,15 @@ final class ArscConfigUi {
     private static final int MENU_RENAME = 3;
 
     private ArscConfigUi() {
+    }
+
+    private static void feedback(Activity activity, CharSequence message) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    }
+
+    private static void feedback(Activity activity, @androidx.annotation.StringRes int resId) {
+        feedback(activity, activity.getString(resId));
     }
 
     /** Shows Copy / Delete / Rename actions anchored on a config row. */
@@ -74,11 +84,11 @@ final class ArscConfigUi {
                     ArscData.ConfigOpResult res = data.removeTypeBlock(tb);
                     if (res.status == ArscData.ConfigOpStatus.OK) {
                         if (onMutated != null) onMutated.run();
-                        Extensions.showMessage(activity, res.entryCount > 0
+                        feedback(activity, res.entryCount > 0
                                 ? activity.getString(R.string.deleted_x_entries, res.entryCount)
                                 : activity.getString(R.string.arsc_deleted_config_x, label));
                     } else {
-                        Extensions.showMessage(activity, R.string.nothing_deleted);
+                        feedback(activity, R.string.nothing_deleted);
                     }
                 })
                 .show();
@@ -153,23 +163,23 @@ final class ArscConfigUi {
         switch (res.status) {
             case OK -> {
                 if (onMutated != null) onMutated.run();
-                Extensions.showMessage(activity, activity.getString(
+                feedback(activity, activity.getString(
                         isCopy ? R.string.arsc_copied_config_x : R.string.arsc_renamed_config_x,
                         res.targetLabel));
                 return true;
             }
             case SAME_CONFIG -> {
-                Extensions.showMessage(activity, R.string.arsc_config_same);
+                feedback(activity, R.string.arsc_config_same);
                 return false;
             }
             case INVALID_INPUT -> {
-                Extensions.showMessage(activity, activity.getString(
+                feedback(activity, activity.getString(
                         R.string.arsc_invalid_qualifiers,
                         res.errorDetail == null ? "" : res.errorDetail));
                 return false;
             }
             default -> {
-                Extensions.showMessage(activity, R.string.arsc_update_failed);
+                feedback(activity, R.string.arsc_update_failed);
                 return false;
             }
         }
