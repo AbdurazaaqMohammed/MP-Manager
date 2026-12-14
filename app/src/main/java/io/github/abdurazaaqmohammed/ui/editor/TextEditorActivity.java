@@ -92,7 +92,7 @@ import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-import io.github.codehasan.colorpicker.extensions.Extensions;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import modder.hub.dexeditor.views.FastScrollerRecyclerView;
 
 public class TextEditorActivity extends BaseActivity implements UnifiedEditorFragment.EditorCallback {
@@ -1082,6 +1082,15 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         return 0;
     }
 
+    private void feedback(CharSequence message) {
+        if (isFinishing() || isDestroyed()) return;
+        MpFeedback.show(this, message, findViewById(R.id.bottomBar));
+    }
+
+    private void feedback(@androidx.annotation.StringRes int resId) {
+        feedback(getString(resId));
+    }
+
     private static void applyDialogChrome(AlertDialog dialog) {
         if (dialog == null) return;
         AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
@@ -1266,7 +1275,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             if (getCurrentTab() != tab) return;
             String message = error == null || error.getMessage() == null
                     ? getString(R.string.cannot_open_item) : error.getMessage();
-            Extensions.showMessage(this, message);
+            feedback( message);
         });
     }
 
@@ -1362,7 +1371,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
 
     private void saveTabText(EditorTab tab, String text, Runnable onDone) {
         if (tab.fileUri == null && tab.file == null) {
-            Extensions.showMessage(this, getString(R.string.editor_no_file));
+            feedback( getString(R.string.editor_no_file));
             return;
         }
         if (guardTabWrite(tab, () -> saveTabTextAuthorized(tab, text, onDone))) return;
@@ -1456,7 +1465,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             if (!tab.axml && !tab.abx) tab.readEncoding = encoding;
             tab.exportedCopyPath = null;
             AppExecutors.runOnUiIfAlive(TextEditorActivity.this, () -> {
-                Extensions.showMessage(this, getString(R.string.saved));
+                feedback( getString(R.string.saved));
                 if (onDone != null && !tab.modified) onDone.run();
             });
         } catch (Exception e) {
@@ -1493,7 +1502,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             if (!tab.axml && !tab.abx) tab.readEncoding = tab.textEncoding;
             tab.exportedCopyPath = null;
             AppExecutors.runOnUiIfAlive(TextEditorActivity.this, () -> {
-                Extensions.showMessage(this, getString(R.string.saved_elevated));
+                feedback( getString(R.string.saved_elevated));
                 if (onDone != null) onDone.run();
             });
             return true;
@@ -1634,7 +1643,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                                 }
                                 AppExecutors.runOnUiIfAlive(TextEditorActivity.this, () -> {
                                     updateTabsList();
-                                    Extensions.showMessage(this,
+                                    feedback(
                                             getString(R.string.saved_to_x, dest.getAbsolutePath()));
                                 });
                             } catch (Exception e) {
@@ -1689,7 +1698,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             encoding.validate(text);
             return true;
         } catch (IOException error) {
-            AppExecutors.runOnUiIfAlive(this, () -> Extensions.showMessage(this,
+            AppExecutors.runOnUiIfAlive(this, () -> feedback(
                     getString(R.string.editor_encoding_unrepresentable, encoding.displayName())));
             return false;
         }
@@ -1731,7 +1740,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         }
         tab.content = text;
         if (!tab.axml && !tab.abx) tab.readEncoding = tab.textEncoding;
-        AppExecutors.runOnUiIfAlive(TextEditorActivity.this, () -> Extensions.showMessage(this, getString(R.string.editor_writing_root)));
+        AppExecutors.runOnUiIfAlive(TextEditorActivity.this, () -> feedback( getString(R.string.editor_writing_root)));
         AppExecutors.io().execute(() -> {
             try {
                 if (text.isEmpty() && originalKnownNonEmpty(tab)) {
@@ -1774,7 +1783,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                 tab.exportedCopyPath = null;
                 updateTabsList();
                 persistSession();
-                Extensions.showMessage(this, getString(R.string.editor_saved_root));
+                feedback( getString(R.string.editor_saved_root));
                 if (onDone != null) onDone.run();
             });
         } catch (Exception e) {
@@ -1986,11 +1995,11 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             persistSession();
             UnifiedEditorFragment f = getFragment();
             if (f != null) f.refreshStatusStrip();
-            Extensions.showMessage(this, getString(R.string.encoding_set_to, encoding.displayName()));
+            feedback( getString(R.string.encoding_set_to, encoding.displayName()));
             return;
         }
         if (tab.file == null && tab.fileUri == null) {
-            Extensions.showMessage(this, R.string.editor_no_file);
+            feedback( R.string.editor_no_file);
             return;
         }
         Runnable action = () -> reloadWithEncoding(tab, encoding);
@@ -2017,14 +2026,14 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                 tab.loading = false;
                 if (text == null) {
                     tab.textEncoding = previous;
-                    Extensions.showMessage(this, R.string.editor_encoding_reload_failed);
+                    feedback( R.string.editor_encoding_reload_failed);
                     return;
                 }
                 tab.modified = false;
                 tab.readEncoding = encoding;
                 applyLoadedText(tab, text, token);
                 persistSession();
-                Extensions.showMessage(this, getString(R.string.encoding_set_to, tab.textEncoding.displayName()));
+                feedback( getString(R.string.encoding_set_to, tab.textEncoding.displayName()));
             });
         });
     }
@@ -2222,7 +2231,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
 
     /** Shallow COW snapshot + streaming encoded output: no full-file String or byte array. */
     private void savePlainDocument(EditorTab tab, Content document, Runnable onDone) {
-        if (tab.file == null && tab.fileUri == null) { Extensions.showMessage(this, R.string.editor_no_file); return; }
+        if (tab.file == null && tab.fileUri == null) { feedback( R.string.editor_no_file); return; }
         if (guardTabWrite(tab, () -> savePlainDocumentAuthorized(tab, document, onDone))) return;
         savePlainDocumentAuthorized(tab, document, onDone);
     }
@@ -2255,7 +2264,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                     tab.exportedCopyPath = null;
                     updateTabsList();
                     persistSession();
-                    Extensions.showMessage(this, R.string.saved);
+                    feedback( R.string.saved);
                     if (onDone != null && !tab.modified) onDone.run();
                 });
             } catch (Exception error) {
@@ -2382,7 +2391,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                 if (isFinishing() || isDestroyed()) return;
                 if (spec == null) {
                     updateWebPreviewButtonVisibility();
-                    Extensions.showMessage(this, getString(R.string.cannot_open_item));
+                    feedback( getString(R.string.cannot_open_item));
                     return;
                 }
                 GlobalEditorPreviewHelper.launchPreview(this, spec);
