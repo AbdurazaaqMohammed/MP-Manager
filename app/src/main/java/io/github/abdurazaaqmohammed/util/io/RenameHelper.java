@@ -52,17 +52,16 @@ public final class RenameHelper {
     }
 
     public static boolean renameFile(Context context, File from, File to) {
+        try {
+            if (from.renameTo(to)) return true;
+        } catch (Exception ignored) {}
         if (PrivilegeManager.Files.fileOpsOn(context)) {
             try {
                 PrivilegeManager.Files.rename(context, from.getAbsolutePath(), to.getAbsolutePath(), true);
                 return true;
             } catch (Exception ignored) {}
         }
-        try {
-            return from.renameTo(to);
-        } catch (Exception e) {
-            return false;
-        }
+        return false;
     }
 
     public static void askSwapName(MainActivity activity, DialogUtil dialogUtil,

@@ -179,7 +179,7 @@ public final class RootSessions {
 
         @Override
         public void rename(String oldPath, String newPath, boolean useElevated) throws IOException {
-            rm.rename(oldPath, newPath);
+            AccessManager.rename(context, oldPath, newPath, useElevated);
         }
 
         @Override
