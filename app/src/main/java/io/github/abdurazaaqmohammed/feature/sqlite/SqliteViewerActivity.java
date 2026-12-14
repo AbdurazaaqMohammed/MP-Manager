@@ -74,9 +74,9 @@ import io.github.abdurazaaqmohammed.feature.sqlite.SqliteEditor.RowKey;
 import io.github.abdurazaaqmohammed.feature.sqlite.SqliteEditor.TableInfo;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
-import io.github.codehasan.colorpicker.extensions.Extensions;
 
 /**
  * SQLite viewer and editor.
@@ -189,7 +189,7 @@ public class SqliteViewerActivity extends BaseActivity {
         hintedEncrypted = getIntent().getBooleanExtra(EXTRA_ENCRYPTED, false);
         if (TextUtils.isEmpty(originalPath)) originalPath = dbPath;
         if (TextUtils.isEmpty(dbPath)) {
-            Extensions.showMessage(this, R.string.cannot_open_item);
+            feedback( R.string.cannot_open_item);
             finish();
             return;
         }
@@ -661,7 +661,7 @@ public class SqliteViewerActivity extends BaseActivity {
         structureBody.addView(sql, sqlLp);
         copy.setOnClickListener(v -> {
             copySql(definition);
-            Extensions.showMessage(this, R.string.sqlite_copied);
+            feedback( R.string.sqlite_copied);
         });
     }
 
@@ -1186,7 +1186,7 @@ public class SqliteViewerActivity extends BaseActivity {
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     if (token != loadToken) return;
                     setBusy(false);
-                    Extensions.showMessage(this, getString(R.string.sqlite_query_error, message));
+                    feedback( getString(R.string.sqlite_query_error, message));
                 });
             }
         });
@@ -1506,11 +1506,11 @@ public class SqliteViewerActivity extends BaseActivity {
 
     private void showCellEditor(RowKeyRef reference, SqliteEditor.Column column, Cell cell) {
         if (readOnly) {
-            Extensions.showMessage(this, R.string.sqlite_read_only_notice);
+            feedback( R.string.sqlite_read_only_notice);
             return;
         }
         if (table == null || !table.editable) {
-            Extensions.showMessage(this, R.string.sqlite_object_read_only);
+            feedback( R.string.sqlite_object_read_only);
             return;
         }
         if (cell.isBlob() || column.isBlobType()) {
@@ -1592,7 +1592,7 @@ public class SqliteViewerActivity extends BaseActivity {
                 String message = messageOf(e);
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     setBusy(false);
-                    Extensions.showMessage(this,
+                    feedback(
                             getString(R.string.sqlite_update_failed, message));
                 });
             }
@@ -1623,7 +1623,7 @@ public class SqliteViewerActivity extends BaseActivity {
                 String message = messageOf(e);
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     setBusy(false);
-                    Extensions.showMessage(this,
+                    feedback(
                             getString(R.string.sqlite_update_failed, message));
                 });
             }
@@ -1732,7 +1732,7 @@ public class SqliteViewerActivity extends BaseActivity {
                 String message = messageOf(e);
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     setBusy(false);
-                    Extensions.showMessage(this,
+                    feedback(
                             getString(R.string.sqlite_integrity_failed, message));
                 });
             }
@@ -1741,7 +1741,7 @@ public class SqliteViewerActivity extends BaseActivity {
 
     private void startExport(int format) {
         if (table == null) {
-            Extensions.showMessage(this, R.string.sqlite_tools_need_table);
+            feedback( R.string.sqlite_tools_need_table);
             return;
         }
         pendingExport = format;
@@ -1810,10 +1810,10 @@ public class SqliteViewerActivity extends BaseActivity {
             AppExecutors.runOnUiIfAlive(this, () -> {
                 setBusy(false);
                 if (error == null) {
-                    Extensions.showMessage(this, getString(R.string.sqlite_export_done,
+                    feedback( getString(R.string.sqlite_export_done,
                             written, uri.getLastPathSegment()));
                 } else {
-                    Extensions.showMessage(this,
+                    feedback(
                             getString(R.string.sqlite_export_failed, error));
                 }
             });
@@ -1822,11 +1822,11 @@ public class SqliteViewerActivity extends BaseActivity {
 
     private void startImport() {
         if (table == null) {
-            Extensions.showMessage(this, R.string.sqlite_tools_need_table);
+            feedback( R.string.sqlite_tools_need_table);
             return;
         }
         if (readOnly || !table.editable) {
-            Extensions.showMessage(this, R.string.sqlite_object_read_only);
+            feedback( R.string.sqlite_object_read_only);
             return;
         }
         chooseDelimiter(() ->
@@ -1862,10 +1862,10 @@ public class SqliteViewerActivity extends BaseActivity {
                     dirty = true;
                     updateSaveState();
                     loadPage();
-                    Extensions.showMessage(this,
+                    feedback(
                             getString(R.string.sqlite_import_done, count));
                 } else {
-                    Extensions.showMessage(this,
+                    feedback(
                             getString(R.string.sqlite_import_failed, error));
                 }
             });
@@ -1881,7 +1881,7 @@ public class SqliteViewerActivity extends BaseActivity {
             }
         }
         if (backups.isEmpty()) {
-            Extensions.showMessage(this, R.string.sqlite_no_backups);
+            feedback( R.string.sqlite_no_backups);
             return;
         }
         String[] labels = new String[backups.size()];
@@ -1921,10 +1921,10 @@ public class SqliteViewerActivity extends BaseActivity {
                         AppExecutors.runOnUiIfAlive(this, () -> {
                             setBusy(false);
                             if (error == null) {
-                                Extensions.showMessage(this, R.string.sqlite_restore_done);
+                                feedback( R.string.sqlite_restore_done);
                                 openDatabase();
                             } else {
-                                Extensions.showMessage(this,
+                                feedback(
                                         getString(R.string.sqlite_restore_failed, error));
                             }
                         });
@@ -2087,14 +2087,14 @@ public class SqliteViewerActivity extends BaseActivity {
                 dirty = true;
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     updateSaveState();
-                    Extensions.showMessage(this, R.string.sqlite_duplicated);
+                    feedback( R.string.sqlite_duplicated);
                     loadPage();
                 });
             } catch (Exception e) {
                 String message = messageOf(e);
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     setBusy(false);
-                    Extensions.showMessage(this,
+                    feedback(
                             getString(R.string.sqlite_update_failed, message));
                 });
             }
@@ -2121,14 +2121,14 @@ public class SqliteViewerActivity extends BaseActivity {
                 dirty = true;
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     updateSaveState();
-                    Extensions.showMessage(this, R.string.sqlite_deleted);
+                    feedback( R.string.sqlite_deleted);
                     loadPage();
                 });
             } catch (Exception e) {
                 String message = messageOf(e);
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     setBusy(false);
-                    Extensions.showMessage(this,
+                    feedback(
                             getString(R.string.sqlite_update_failed, message));
                 });
             }
@@ -2140,11 +2140,11 @@ public class SqliteViewerActivity extends BaseActivity {
     private void showRowForm(@Nullable RowKey key, @Nullable Cell[] existing,
                              @Nullable List<String> names) {
         if (readOnly) {
-            Extensions.showMessage(this, R.string.sqlite_read_only_notice);
+            feedback( R.string.sqlite_read_only_notice);
             return;
         }
         if (table == null || !table.editable) {
-            Extensions.showMessage(this, R.string.sqlite_object_read_only);
+            feedback( R.string.sqlite_object_read_only);
             return;
         }
         if (table.columns.isEmpty()) return;
@@ -2245,14 +2245,14 @@ public class SqliteViewerActivity extends BaseActivity {
                 dirty = true;
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     updateSaveState();
-                    Extensions.showMessage(this, R.string.sqlite_row_inserted);
+                    feedback( R.string.sqlite_row_inserted);
                     loadPage();
                 });
             } catch (Exception e) {
                 String message = messageOf(e);
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     setBusy(false);
-                    Extensions.showMessage(this,
+                    feedback(
                             getString(R.string.sqlite_insert_failed, message));
                 });
             }
@@ -2276,7 +2276,7 @@ public class SqliteViewerActivity extends BaseActivity {
                 String message = messageOf(e);
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     setBusy(false);
-                    Extensions.showMessage(this,
+                    feedback(
                             getString(R.string.sqlite_update_failed, message));
                 });
             }
@@ -2369,7 +2369,7 @@ public class SqliteViewerActivity extends BaseActivity {
             AppExecutors.runOnUiIfAlive(this, () -> {
                 setBusy(false);
                 if (loaded == null) {
-                    Extensions.showMessage(this, getString(R.string.sqlite_query_error,
+                    feedback( getString(R.string.sqlite_query_error,
                             error == null ? name : error));
                     return;
                 }
@@ -2432,7 +2432,7 @@ public class SqliteViewerActivity extends BaseActivity {
                 String message = messageOf(e);
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     setBusy(false);
-                    Extensions.showMessage(this, getString(R.string.sqlite_query_error, message));
+                    feedback( getString(R.string.sqlite_query_error, message));
                 });
             }
         });
@@ -2443,7 +2443,7 @@ public class SqliteViewerActivity extends BaseActivity {
     private void saveDatabase(boolean finishAfter) {
         SqliteEditor active = editor;
         if (active == null) {
-            Extensions.showMessage(this, getString(R.string.sqlite_save_failed,
+            feedback( getString(R.string.sqlite_save_failed,
                     getString(R.string.sqlite_viewer)));
             return;
         }
@@ -2507,7 +2507,7 @@ public class SqliteViewerActivity extends BaseActivity {
                 if (error == null && saved != null) {
                     dirty = false;
                     updateSaveState();
-                    Extensions.showMessage(this, getString(R.string.sqlite_saved_verified,
+                    feedback( getString(R.string.sqlite_saved_verified,
                             SqliteSqlUtils.formatBytes(saved.bytes)));
                     if (finishAfter) {
                         finish();
@@ -2638,7 +2638,7 @@ public class SqliteViewerActivity extends BaseActivity {
         ClipboardManager manager = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
         if (manager == null) return;
         manager.setPrimaryClip(ClipData.newPlainText("SQLite", text));
-        Extensions.showMessage(this, message);
+        feedback( message);
     }
 
     private String safeName() {
@@ -2678,6 +2678,15 @@ public class SqliteViewerActivity extends BaseActivity {
 
     private int dp(int value) {
         return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private void feedback(CharSequence message) {
+        if (isFinishing() || isDestroyed()) return;
+        MpFeedback.show(this, message, findViewById(R.id.bottomBar));
+    }
+
+    private void feedback(@androidx.annotation.StringRes int resId) {
+        feedback(getString(resId));
     }
 
     private int match() {
