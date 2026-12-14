@@ -11,10 +11,9 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.Button;
 import android.widget.TextView;
-import android.widget.Toast;
-
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.StringRes;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
@@ -25,6 +24,7 @@ import java.util.List;
 import java.util.Locale;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
@@ -56,6 +56,17 @@ public class TranslationExportDialog {
                         }
                     }
                 });
+    }
+
+    // Anchored at the host bottom bar when the host has one; hosts
+    // without one fall through to MpFeedback's unanchored path.
+    private void feedback(CharSequence message) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    }
+
+    private void feedback(@StringRes int messageRes) {
+        feedback(activity.getString(messageRes));
     }
 
     /**
@@ -98,15 +109,14 @@ public class TranslationExportDialog {
                             ? "json" : formatCs.toString().trim().toLowerCase(Locale.US);
 
                     if (outputPath.isEmpty()) {
-                        Toast.makeText(activity, R.string.invalid_file_path, Toast.LENGTH_SHORT).show();
+                        feedback(R.string.invalid_file_path);
                         return;
                     }
 
                     File outputDir = new File(outputPath);
                     if (!outputDir.exists()) {
                         if (!outputDir.mkdirs()) {
-                            Toast.makeText(activity, R.string.cannot_create_directory,
-                                    Toast.LENGTH_SHORT).show();
+                            feedback(R.string.cannot_create_directory);
                             return;
                         }
                     }
@@ -127,10 +137,8 @@ public class TranslationExportDialog {
 
                 AppExecutors.runOnUiIfAlive(activity, () -> {
                     if (result.success) {
-                        Toast.makeText(activity,
-                                activity.getString(R.string.exported_x,
-                                        result.exportedFile.getAbsolutePath()),
-                                Toast.LENGTH_LONG).show();
+                        feedback(activity.getString(R.string.exported_x,
+                                result.exportedFile.getAbsolutePath()));
                         outputPathTarget = null;
                     } else {
                         new ErrorUtil(activity).showError(new Exception(result.errorMessage));
