@@ -341,7 +341,12 @@ public abstract class V1SchemeSigner {
             try {
                 sourceManifest = new Manifest(new ByteArrayInputStream(sourceManifestBytes));
             } catch (IOException e) {
-                throw new ApkFormatException("Malformed source META-INF/MANIFEST.MF", e);
+                // MP Manager: APKs rebuilt from decompiled folders can carry a
+                // truncated/stale META-INF/MANIFEST.MF. The generated manifest
+                // below is rebuilt from entry digests anyway and the source
+                // main section is only carried over, so fall back to defaults
+                // instead of aborting the whole sign operation.
+                sourceManifest = null;
             }
         }
         ByteArrayOutputStream manifestOut = new ByteArrayOutputStream();
@@ -352,7 +357,11 @@ public abstract class V1SchemeSigner {
         //       JAR/APK.
         if (sourceManifest != null) {
             mainAttrs.putAll(sourceManifest.getMainAttributes());
-        } else {
+        }
+        if (mainAttrs.get(Attributes.Name.MANIFEST_VERSION) == null) {
+            // A source manifest without Manifest-Version (e.g. an empty or
+            // hand-edited MANIFEST.MF from a rebuilt APK) must not abort
+            // signing: ManifestWriter requires the attribute, so default it.
             mainAttrs.put(Attributes.Name.MANIFEST_VERSION, ATTRIBUTE_VALUE_MANIFEST_VERSION);
         }
 

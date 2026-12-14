@@ -3693,7 +3693,6 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="nine_patch_no_chunk">This PNG has no nine-patch chunk. Only .9.png resources compiled with aapt can be edited here.</string>
     <string name="nine_patch_open_failed">Could not read the PNG: %1$s</string>
     <string name="nine_patch_write_failed">Could not write the PNG: %1$s</string>
-    <string name="err_technical_divider">─── Technical details (for developer / AI) ───</string>
     <string name="err_title_generic">Operation failed</string>
     <string name="err_summary_generic">An unexpected error occurred while completing this action.\nTry again, or copy the technical details below to report or troubleshoot the issue.</string>
     <string name="err_title_permission">Access denied</string>

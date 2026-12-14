@@ -180,8 +180,6 @@ public class ErrorUtil {
     private void showFormattedDialog(ErrorKind kind, String technicalDetails) {
         String body = context.getString(kind.summaryRes)
                 + "\n\n"
-                + context.getString(R.string.err_technical_divider)
-                + "\n"
                 + technicalDetails;
         showDialog(kind.titleRes, body);
     }

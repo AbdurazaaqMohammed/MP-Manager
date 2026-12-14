@@ -3682,7 +3682,6 @@ Layout Inspector
     <string name="refine_reset">重置</string>
     <string name="refine_no_matches">没有结果匹配此搜索</string>
     <string name="refine_searching_content">正在搜索 %1$d 个结果…</string>
-    <string name="err_technical_divider">─── 技术详情（供开发者 / AI 参考）───</string>
     <string name="err_title_generic">操作失败</string>
     <string name="err_summary_generic">完成此操作时发生意外错误。\n请重试，或复制下方技术详情以报告或排查问题。</string>
     <string name="err_title_permission">访问被拒绝</string>
