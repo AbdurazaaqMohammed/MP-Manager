@@ -29,6 +29,7 @@ import android.widget.TextView;
 
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 
 import androidx.activity.OnBackPressedCallback;
@@ -1399,23 +1400,37 @@ public class CommandShellActivity extends BaseActivity {
         });
     }
 
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyDialogChrome(androidx.appcompat.app.AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL));
+    }
+
     private void showExamplesDialog() {
         List<CommandEntry> examples = ShellCommandsDb.getPopularExamples();
-        View view = LayoutInflater.from(this).inflate(R.layout.layout_shell_list_dialog, null);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        android.content.Context dialogContext = builder.getContext();
+        View view = LayoutInflater.from(dialogContext).inflate(R.layout.layout_shell_list_dialog, null);
         TextView titleTv = view.findViewById(R.id.title);
         AppCompatImageButton iconIv = view.findViewById(R.id.icon);
         RecyclerView rv = view.findViewById(R.id.recycler_view);
         MaterialButton cancelBtn = view.findViewById(R.id.cancel);
 
+        AppFont.applyTo(titleTv);
         titleTv.setText(R.string.examples);
         iconIv.setImageResource(R.drawable.ic_help);
 
-        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+        AlertDialog dialog = builder
                 .setView(view)
                 .create();
 
         cancelBtn.setOnClickListener(v -> dialog.dismiss());
-        rv.setLayoutManager(new LinearLayoutManager(this));
+        rv.setLayoutManager(new LinearLayoutManager(dialogContext));
         CommandSuggestionAdapter adapter = new CommandSuggestionAdapter(cmd -> {
             applySuggestedCommand(cmd);
             dialog.dismiss();
@@ -1424,24 +1439,29 @@ public class CommandShellActivity extends BaseActivity {
         rv.setAdapter(adapter);
 
         dialog.show();
+        DialogUtil.keepButtonsHorizontal(dialog);
+        applyDialogChrome(dialog);
     }
 
     private void showListDialog(String title, int iconRes, List<String> items, DialogItemCallback callback) {
-        View view = LayoutInflater.from(this).inflate(R.layout.layout_shell_list_dialog, null);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        android.content.Context dialogContext = builder.getContext();
+        View view = LayoutInflater.from(dialogContext).inflate(R.layout.layout_shell_list_dialog, null);
         TextView titleTv = view.findViewById(R.id.title);
         AppCompatImageButton iconIv = view.findViewById(R.id.icon);
         RecyclerView rv = view.findViewById(R.id.recycler_view);
         MaterialButton cancelBtn = view.findViewById(R.id.cancel);
 
+        AppFont.applyTo(titleTv);
         titleTv.setText(title);
         iconIv.setImageResource(iconRes);
 
-        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+        AlertDialog dialog = builder
                 .setView(view)
                 .create();
 
         cancelBtn.setOnClickListener(v -> dialog.dismiss());
-        rv.setLayoutManager(new LinearLayoutManager(this));
+        rv.setLayoutManager(new LinearLayoutManager(dialogContext));
 
         ListDialogAdapter adapter = new ListDialogAdapter(items, new ListDialogAdapter.Listener() {
             @Override
@@ -1458,6 +1478,8 @@ public class CommandShellActivity extends BaseActivity {
         });
         rv.setAdapter(adapter);
         dialog.show();
+        DialogUtil.keepButtonsHorizontal(dialog);
+        applyDialogChrome(dialog);
     }
 
     private interface DialogItemCallback {
@@ -1551,15 +1573,14 @@ public class CommandShellActivity extends BaseActivity {
     private void onFileClicked(File file) {
         String name = file.getName().toLowerCase(Locale.ROOT);
         if (name.endsWith(".sh") || name.endsWith(".bash") || !file.getName().contains(".")) {
-            new MaterialAlertDialogBuilder(this)
+            applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
                     .setTitle(R.string.run_script)
                     .setMessage(getString(R.string.run_script_confirm, file.getAbsolutePath()))
                     .setNegativeButton(android.R.string.cancel, null)
                     .setPositiveButton(R.string.run_script, (d, w) -> {
                         tabLayout.selectTab(tabLayout.getTabAt(0));
                         executeCommand("sh " + ShellQuote.escapeShellArg(file.getAbsolutePath()));
-                    })
-                    .show();
+                    })));
         } else {
             feedback( file.getName());
         }

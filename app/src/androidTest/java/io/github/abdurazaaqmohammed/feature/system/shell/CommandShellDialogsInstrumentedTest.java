@@ -25,9 +25,11 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
+import java.io.File;
 import java.io.InputStream;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
@@ -38,7 +40,9 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 /**
  * Command shell dialogs (§8.65/§8.96): the deduped stop-confirm back-press
  * dialog (both branches), clear-all confirmation, and Termux feedback routing.
- * Process state is seeded reflectively; no shell process is started.
+ * Process state is seeded reflectively; no shell process is started. Also
+ * covers the migrated examples/list dialogs (custom-title shell list layout,
+ * builder-context inflation) and the run-script confirm.
  */
 @SdkSuppress(minSdkVersion = 29)
 public class CommandShellDialogsInstrumentedTest {
@@ -150,6 +154,90 @@ public class CommandShellDialogsInstrumentedTest {
         instrumentation.waitForIdleSync();
         assertTrue("Activity alive after Termux feedback",
                 !activity.isDestroyed());
+    }
+
+    @Test public void examplesDialogShowsAndCancelDismisses() throws Exception {
+        Method show = CommandShellActivity.class.getDeclaredMethod("showExamplesDialog");
+        show.setAccessible(true);
+        instrumentation.runOnMainSync(() -> {
+            try {
+                show.invoke(activity);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        View dialog = pollWindowWithText(context.getString(R.string.examples), 15_000);
+        assertNotNull("Examples dialog shown", dialog);
+        View cancel = dialog.findViewById(R.id.cancel);
+        assertNotNull("Examples cancel present", cancel);
+        instrumentation.runOnMainSync(cancel::performClick);
+        awaitDetached(dialog);
+        assertTrue("Activity still alive", !activity.isDestroyed());
+    }
+
+    @Test public void listDialogShowsAndCancelDismisses() throws Exception {
+        Method show = CommandShellActivity.class.getDeclaredMethod(
+                "showListDialog", String.class, int.class, java.util.List.class,
+                Class.forName("io.github.abdurazaaqmohammed.feature.system.shell."
+                        + "CommandShellActivity$DialogItemCallback"));
+        show.setAccessible(true);
+        instrumentation.runOnMainSync(() -> {
+            try {
+                show.invoke(activity, "Probe List", android.R.drawable.ic_dialog_info,
+                        Collections.singletonList("one"), null);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        View dialog = pollWindowWithText("Probe List", 15_000);
+        assertNotNull("List dialog shown", dialog);
+        View cancel = dialog.findViewById(R.id.cancel);
+        assertNotNull("List cancel present", cancel);
+        instrumentation.runOnMainSync(cancel::performClick);
+        awaitDetached(dialog);
+        assertTrue("Activity still alive", !activity.isDestroyed());
+    }
+
+    @Test public void runScriptConfirmShowsAndCancels() throws Exception {
+        Method onFileClick = CommandShellActivity.class.getDeclaredMethod("onFileClicked", File.class);
+        onFileClick.setAccessible(true);
+        instrumentation.runOnMainSync(() -> {
+            try {
+                onFileClick.invoke(activity, new File("/probe/script.sh"));
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        View dialog = pollDialog(context.getString(R.string.run_script), 15_000);
+        assertNotNull("Run-script confirm shown", dialog);
+        clickButton(dialog, android.R.id.button2);
+        assertNull("Run-script dialog dismissed by Cancel",
+                pollDialog(context.getString(R.string.run_script), 3_000));
+        assertTrue("Activity still alive", !activity.isDestroyed());
+    }
+
+    private View pollWindowWithText(String text, long timeoutMs) throws InterruptedException {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (SystemClock.uptimeMillis() < deadline) {
+            for (View root : WindowInspector.getGlobalWindowViews()) {
+                if (ownerActivity(root) != activity || !root.isShown() || !root.isLaidOut()
+                        || root == activity.getWindow().peekDecorView()) continue;
+                if (findText(root, text) != null) return root;
+            }
+            Thread.sleep(150);
+        }
+        return null;
+    }
+
+    private void awaitDetached(View root) throws Exception {
+        long deadline = SystemClock.uptimeMillis() + 10_000;
+        boolean[] attached = {true};
+        while (SystemClock.uptimeMillis() < deadline) {
+            instrumentation.runOnMainSync(() -> attached[0] = root.isAttachedToWindow());
+            if (!attached[0]) return;
+            Thread.sleep(50);
+        }
+        throw new AssertionError("Dialog dismissed");
     }
 
     private View pollDialog(String title, long timeoutMs) throws InterruptedException {
