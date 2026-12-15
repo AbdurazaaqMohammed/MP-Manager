@@ -1623,7 +1623,6 @@
 <string name="clone_apk">Clonar APK</string>
 <string name="add_toast_dialog">Adicionar Toast / Diálogo</string>
 <string name="remove_all_toasts">Remover todos os toasts</string>
-<string name="remove_signature">Remover assinatura</string>
 <string name="signature_health">Estado da assinatura</string>
 <string name="manifest_toggles">Opções do Manifest</string>
 <string name="open_url">Abrir URL</string>

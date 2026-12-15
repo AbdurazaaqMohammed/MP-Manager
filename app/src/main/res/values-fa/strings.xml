@@ -1727,7 +1727,6 @@
     <string name="remove_negative_button">حذف دکمه منفی</string>
     <string name="remove_neutral_button">حذف دکمه خنثی</string>
     <string name="remove_positive_button">حذف دکمه مثبت</string>
-    <string name="remove_signature">حذف امضا</string>
     <string name="remove_toasts_info">این کار پرونده APK را تجزیه (دیکامپایل) کرده، تمام فراخوانی‌های Toast.makeText/show را از کدهای اسمالی حذف می‌کند و سپس مجدداً آن را بازسازی (ری‌کامپایل) می‌نماید. ادامه می‌دهید؟</string>
     <string name="removed">حذف شد</string>
     <string name="removed_metadata_fromxofx">%1$d مورد metadata از %2$d مورد حذف شد</string>

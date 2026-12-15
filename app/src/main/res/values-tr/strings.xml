@@ -1650,7 +1650,6 @@ Dizeler yapılandırdığınız harici hizmete gönderilir.</string>
     <string name="clone_apk">APK Klonla</string>
     <string name="add_toast_dialog">Toast / İletişim Kutusu Ekle</string>
     <string name="remove_all_toasts">Tüm Toast bildirimlerini kaldır</string>
-    <string name="remove_signature">İmzayı kaldır</string>
     <string name="signature_health">İmza sağlığı</string>
     <string name="manifest_toggles">Manifest anahtarları</string>
     <string name="open_url">URL Aç</string>

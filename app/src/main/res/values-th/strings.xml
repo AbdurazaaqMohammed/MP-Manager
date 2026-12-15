@@ -905,7 +905,6 @@
     <string name="remove_negative_button">ลบปุ่มลบ</string>
     <string name="remove_neutral_button">ลบปุ่มกลาง</string>
     <string name="remove_positive_button">ลบปุ่มบวก</string>
-    <string name="remove_signature">ลบลายเซ็น</string>
     <string name="remove_toasts_info">การดำเนินการนี้จะดีคอมไพล์ APK ลบการเรียก Toast.makeText/show ทั้งหมดออกจากโค้ด smali แล้วคอมไพล์ใหม่ ดำเนินการต่อ?</string>
     <string name="removed">ลบแล้ว</string>
     <string name="removed_metadata_fromxofx">ลบ metadata จาก %1$d ของ %2$d</string>

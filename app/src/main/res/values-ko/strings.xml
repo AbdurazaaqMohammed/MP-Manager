@@ -1629,7 +1629,6 @@
 <string name="clone_apk">APK 복제</string>
 <string name="add_toast_dialog">토스트/다이얼로그 추가</string>
 <string name="remove_all_toasts">모든 토스트 삭제</string>
-<string name="remove_signature">서명 삭제</string>
 <string name="signature_health">서명 상태</string>
 <string name="manifest_toggles">매니페스트 전환</string>
 <string name="open_url">URL 열기</string>

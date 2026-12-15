@@ -1629,7 +1629,6 @@ Le stringhe vengono inviate al servizio esterno che hai configurato.</string>
 <string name="clone_apk">Clona APK</string>
 <string name="add_toast_dialog">Aggiungi Toast / Dialog</string>
 <string name="remove_all_toasts">Rimuovi tutti i toast</string>
-<string name="remove_signature">Rimuovi firma</string>
 <string name="signature_health">Stato della firma</string>
 <string name="manifest_toggles">Interruttori del manifest</string>
 <string name="open_url">Apri URL</string>

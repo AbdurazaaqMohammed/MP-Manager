@@ -1507,7 +1507,6 @@
     <string name="clone_apk">استنساخ APK</string>
     <string name="add_toast_dialog">إضافة إشعار Toast / مربع حوار</string>
     <string name="remove_all_toasts">إزالة كافة إشعارات Toasts</string>
-    <string name="remove_signature">إزالة التوقيع</string>
     <string name="signature_health">صحة التوقيع</string>
     <string name="manifest_toggles">مفاتيح تبديل Manifest</string>
     <string name="open_url">فتح الرابط (URL)</string>

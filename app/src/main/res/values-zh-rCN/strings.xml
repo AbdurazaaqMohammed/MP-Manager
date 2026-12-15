@@ -1356,7 +1356,6 @@ Layout Inspector
     <string name="clone_apk">克隆 APK</string>
     <string name="add_toast_dialog">添加 Toast / Dialog</string>
     <string name="remove_all_toasts">移除所有 Toast</string>
-    <string name="remove_signature">移除签名</string>
     <string name="signature_health">签名健康</string>
     <string name="manifest_toggles">Manifest 开关</string>
     <string name="open_url">打开 URL</string>

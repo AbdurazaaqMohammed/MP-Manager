@@ -1629,7 +1629,6 @@ Les chaînes sont envoyées au service externe que vous avez configuré.</string
 <string name="clone_apk">Cloner l’APK</string>
 <string name="add_toast_dialog">Ajouter un toast / une boîte de dialogue</string>
 <string name="remove_all_toasts">Supprimer tous les toasts</string>
-<string name="remove_signature">Supprimer la signature</string>
 <string name="signature_health">État de la signature</string>
 <string name="manifest_toggles">Options du manifeste</string>
 <string name="open_url">Ouvrir l’URL</string>

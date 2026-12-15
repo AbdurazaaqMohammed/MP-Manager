@@ -1616,7 +1616,6 @@
     <string name="clone_apk">Nhân bản APK</string>
     <string name="add_toast_dialog">Thêm Toast / Hộp thoại</string>
     <string name="remove_all_toasts">Xóa tất cả Toast</string>
-    <string name="remove_signature">Xóa chữ ký</string>
     <string name="signature_health">Tình trạng chữ ký</string>
     <string name="manifest_toggles">Công tắc Manifest</string>
     <string name="open_url">Mở URL</string>

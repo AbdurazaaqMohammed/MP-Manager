@@ -1181,7 +1181,6 @@
     <string name="clone_apk">Клонировать APK</string>
     <string name="add_toast_dialog">Добавить Toast / диалог</string>
     <string name="remove_all_toasts">Удалить все Toast</string>
-    <string name="remove_signature">Удалить подпись</string>
     <string name="signature_health">Состояние подписи</string>
     <string name="manifest_toggles">Переключатели манифеста</string>
     <string name="open_url">Открыть URL</string>

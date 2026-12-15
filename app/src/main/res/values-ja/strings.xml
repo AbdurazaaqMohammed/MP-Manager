@@ -1623,7 +1623,6 @@
 <string name="clone_apk">APKをクローン</string>
 <string name="add_toast_dialog">Toast/ダイアログを追加</string>
 <string name="remove_all_toasts">すべてのToastを削除</string>
-<string name="remove_signature">署名を削除</string>
 <string name="signature_health">署名の状態</string>
 <string name="manifest_toggles">Manifestトグル</string>
 <string name="open_url">URLを開く</string>

@@ -1629,7 +1629,6 @@ Die Strings werden an den von dir konfigurierten externen Dienst gesendet.</stri
 <string name="clone_apk">APK klonen</string>
 <string name="add_toast_dialog">Toast/Dialog hinzufügen</string>
 <string name="remove_all_toasts">Alle Toasts entfernen</string>
-<string name="remove_signature">Signatur entfernen</string>
 <string name="signature_health">Signaturzustand</string>
 <string name="manifest_toggles">Manifest-Schalter</string>
 <string name="open_url">URL öffnen</string>

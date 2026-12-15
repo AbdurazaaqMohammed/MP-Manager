@@ -1292,7 +1292,6 @@ Layout Inspector
     <string name="clone_apk">Clonar APK</string>
     <string name="add_toast_dialog">Añadir Toast / Diálogo</string>
     <string name="remove_all_toasts">Eliminar todos los toasts</string>
-    <string name="remove_signature">Eliminar firma</string>
     <string name="signature_health">Estado de la firma</string>
     <string name="manifest_toggles">Opciones del manifiesto</string>
     <string name="open_url">Abrir URL</string>

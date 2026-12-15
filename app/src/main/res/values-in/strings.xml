@@ -1463,7 +1463,6 @@
     <string name="clone_apk">Klon APK</string>
     <string name="add_toast_dialog">Tambah Toast / Dialog</string>
     <string name="remove_all_toasts">Hapus semua toast</string>
-    <string name="remove_signature">Hapus tanda tangan</string>
     <string name="signature_health">Kesehatan tanda tangan</string>
     <string name="manifest_toggles">Sakelar Manifest</string>
     <string name="open_url">Buka URL</string>
