@@ -21,6 +21,7 @@ import android.os.SystemClock;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
+import android.widget.EditText;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.inspector.WindowInspector;
@@ -419,6 +420,49 @@ public class LogcatDialogsInstrumentedTest {
             AppFont.invalidate();
             ThemeRegistry.reload(context);
         });
+    }
+
+    @Test public void searchAndTabRestoredAcrossRecreation() throws Exception {
+        launch();
+        instrumentation.runOnMainSync(() -> {
+            try {
+                Field searchField = LogcatActivity.class.getDeclaredField("searchBox");
+                searchField.setAccessible(true);
+                EditText search = (EditText) searchField.get(host);
+                search.setText("probe-filter");
+                Method selectTab = LogcatActivity.class.getDeclaredMethod("selectTab", int.class);
+                selectTab.setAccessible(true);
+                selectTab.invoke(host, 1);
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError(e);
+            }
+        });
+        Instrumentation.ActivityMonitor monitor = instrumentation.addMonitor(
+                LogcatActivity.class.getName(), null, false);
+        try {
+            instrumentation.runOnMainSync(host::recreate);
+            LogcatActivity restored = (LogcatActivity)
+                    instrumentation.waitForMonitorWithTimeout(monitor, 15_000);
+            assertNotNull("Logcat recreated", restored);
+            host = restored;
+        } finally {
+            instrumentation.removeMonitor(monitor);
+        }
+        instrumentation.waitForIdleSync();
+        await("Search draft restored", () -> {
+            try {
+                Field searchField = LogcatActivity.class.getDeclaredField("searchBox");
+                searchField.setAccessible(true);
+                EditText search = (EditText) searchField.get(host);
+                return search != null && search.getText() != null
+                        && "probe-filter".contentEquals(search.getText());
+            } catch (ReflectiveOperationException e) {
+                return false;
+            }
+        });
+        Field tabField = LogcatActivity.class.getDeclaredField("selectedTab");
+        tabField.setAccessible(true);
+        assertEquals("Crashes tab restored", 1, tabField.getInt(host));
     }
 
     private void launch() {

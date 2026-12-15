@@ -84,6 +84,12 @@ import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 public class LogcatActivity extends BaseActivity implements LogcatReader.Listener,
         LogcatService.CrashListener, LogcatService.RecordingListener {
 
+    private static final String KEY_PAUSED = "logcat_paused";
+    private static final String KEY_AUTOSCROLL = "logcat_autoscroll";
+    private static final String KEY_QUERY = "logcat_query";
+    private static final String KEY_LEVEL_POS = "logcat_level_pos";
+    private static final String KEY_TAB = "logcat_tab";
+
     /** Level colors, fixed per logcat convention (readable on both themes). */
     private static final int[] LEVEL_COLORS = {
             0xFF9E9E9E, // V
@@ -344,6 +350,14 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         setContentView(root);
         ParkedLogcatState parked = takeParkedState(ParkedLogcatState.class);
+        if (parked == null && savedInstanceState != null) {
+            parked = new ParkedLogcatState(
+                    savedInstanceState.getBoolean(KEY_PAUSED, false),
+                    savedInstanceState.getBoolean(KEY_AUTOSCROLL, true),
+                    savedInstanceState.getString(KEY_QUERY, ""),
+                    savedInstanceState.getInt(KEY_LEVEL_POS, 0),
+                    savedInstanceState.getInt(KEY_TAB, 0));
+        }
         if (parked != null) {
             paused = parked.paused;
             autoScroll = parked.autoScroll;
@@ -367,6 +381,17 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         EditorLongPressHints.showIfNeeded(this, "logcat", R.string.sidebar_logcat,
                 EditorLongPressHints.minimizeHint(),
                 EditorLongPressHints.hint(R.string.lp_target_logcat_row, R.string.lp_action_logcat_menu));
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        ParkedLogcatState state = (ParkedLogcatState) createParkedStateForMinimize();
+        outState.putBoolean(KEY_PAUSED, state.paused);
+        outState.putBoolean(KEY_AUTOSCROLL, state.autoScroll);
+        outState.putString(KEY_QUERY, state.rawQuery);
+        outState.putInt(KEY_LEVEL_POS, state.levelPos);
+        outState.putInt(KEY_TAB, state.tab);
     }
 
     @Override
