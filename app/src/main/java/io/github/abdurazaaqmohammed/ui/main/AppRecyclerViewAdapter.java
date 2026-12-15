@@ -5,6 +5,9 @@ import io.github.abdurazaaqmohammed.feature.apk.APKExtractorActivity;
 import io.github.abdurazaaqmohammed.feature.apk.AppInfo;
 import io.github.abdurazaaqmohammed.feature.apk.ExtractedApksIndex;
 import io.github.abdurazaaqmohammed.util.hash.HashUtil;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 import static android.view.View.GONE;
@@ -335,6 +338,17 @@ public class AppRecyclerViewAdapter extends RecyclerView.Adapter<AppRecyclerView
         }
     }
 
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyDialogChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
+    }
+
     private void showVersionsPopup(AppInfo appInfo) {
         if (appInfo == null) return;
         List<ExtractedApksIndex.Entry> entries = ExtractedApksIndex.getEntriesForApp(extractedIndex, appInfo);
@@ -344,8 +358,10 @@ public class AppRecyclerViewAdapter extends RecyclerView.Adapter<AppRecyclerView
         List<ExtractedApksIndex.Entry> sorted = new ArrayList<>(entries);
         Collections.sort(sorted, (a, b) -> ExtractedApksIndex.compareVersions(b.version, a.version));
 
-        ScrollView scroll = new ScrollView(apkExtractorActivity);
-        LinearLayout container = new LinearLayout(apkExtractorActivity);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(apkExtractorActivity);
+        android.content.Context dialogContext = builder.getContext();
+        ScrollView scroll = new ScrollView(dialogContext);
+        LinearLayout container = new LinearLayout(dialogContext);
         container.setOrientation(LinearLayout.VERTICAL);
         int padH = (int) (16 * apkExtractorActivity.getResources().getDisplayMetrics().density);
         int padV = (int) (12 * apkExtractorActivity.getResources().getDisplayMetrics().density);
@@ -357,13 +373,13 @@ public class AppRecyclerViewAdapter extends RecyclerView.Adapter<AppRecyclerView
 
         for (ExtractedApksIndex.Entry entry : sorted) {
             final File file = entry.file;
-            LinearLayout row = new LinearLayout(apkExtractorActivity);
+            LinearLayout row = new LinearLayout(dialogContext);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
             int rowPadV = (int) (10 * apkExtractorActivity.getResources().getDisplayMetrics().density);
             row.setPadding(0, rowPadV, 0, rowPadV);
 
-            ImageView statusIcon = new ImageView(apkExtractorActivity);
+            ImageView statusIcon = new ImageView(dialogContext);
             int iconSize = (int) (24 * apkExtractorActivity.getResources().getDisplayMetrics().density);
             LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(iconSize, iconSize);
             iconParams.setMarginEnd((int) (12 * apkExtractorActivity.getResources().getDisplayMetrics().density));
@@ -387,17 +403,19 @@ public class AppRecyclerViewAdapter extends RecyclerView.Adapter<AppRecyclerView
             }
             row.addView(statusIcon);
 
-            LinearLayout textCol = new LinearLayout(apkExtractorActivity);
+            LinearLayout textCol = new LinearLayout(dialogContext);
             textCol.setOrientation(LinearLayout.VERTICAL);
             LinearLayout.LayoutParams textColParams = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             textCol.setLayoutParams(textColParams);
 
-            TextView titleView = new TextView(apkExtractorActivity);
+            TextView titleView = new TextView(dialogContext);
+            AppFont.applyTo(titleView);
             titleView.setText(file.getName());
             titleView.setTextSize(14f);
             textCol.addView(titleView);
 
-            TextView subView = new TextView(apkExtractorActivity);
+            TextView subView = new TextView(dialogContext);
+            AppFont.applyTo(subView);
             subView.setText("v" + entry.version + " (" + Formatter.formatFileSize(apkExtractorActivity, file.length()) + ")");
             subView.setTextSize(12f);
             subView.setAlpha(0.7f);
@@ -419,12 +437,14 @@ public class AppRecyclerViewAdapter extends RecyclerView.Adapter<AppRecyclerView
 
         scroll.addView(container);
 
-        AlertDialog dialog = new MaterialAlertDialogBuilder(apkExtractorActivity)
+        AlertDialog dialog = builder
                 .setTitle(apkExtractorActivity.getString(R.string.extracted_versions) + " - " + appInfo.name)
                 .setView(scroll)
                 .setPositiveButton(R.string.close, null)
                 .create();
         dialog.show();
+        DialogUtil.keepButtonsHorizontal(dialog);
+        applyDialogChrome(dialog);
 
         // Calculate SHA-256 hash asynchronously ONLY after long click dialog opens
         if (!sameVersionStatusViews.isEmpty() && appInfo.filePath != null && new File(appInfo.filePath).exists()) {
