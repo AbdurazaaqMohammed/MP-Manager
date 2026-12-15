@@ -11,6 +11,7 @@ import android.view.View;
 import android.view.animation.DecelerateInterpolator;
 import androidx.annotation.NonNull;
 import androidx.core.view.GestureDetectorCompat;
+import androidx.interpolator.view.animation.FastOutSlowInInterpolator;
 import androidx.recyclerview.widget.RecyclerView;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
@@ -22,6 +23,17 @@ public class SwipeTouchListener implements View.OnTouchListener {
 
     private static final float SWIPE_SLOP_DP = 16f;
     private static final float SWIPE_CONFIRM_DP = 60f;
+
+    /**
+     * A confirmed swipe only ticks the row by this much before settling back.
+     * The previous 1.15x confirmation threshold (69dp) read as a full-row
+     * slide; a few dp keeps the feedback noticeable without moving content
+     * into the neighbouring column.
+     */
+    private static final float SWIPE_NUDGE_DP = 5f;
+    private static final long SWIPE_NUDGE_MS = 50L;
+    private static final long SWIPE_SETTLE_MS = 110L;
+    private static final long SWIPE_CANCEL_MS = 140L;
 
     private final GestureDetectorCompat gestureDetector;
     private final View.OnClickListener originalClickListener;
@@ -38,6 +50,7 @@ public class SwipeTouchListener implements View.OnTouchListener {
 
     private final float swipeSlopPx;
     private final float swipeConfirmPx;
+    private final float swipeNudgePx;
 
     private float initialX;
     private float initialY;
@@ -87,6 +100,7 @@ public class SwipeTouchListener implements View.OnTouchListener {
         float density = context.getResources().getDisplayMetrics().density;
         swipeSlopPx = SWIPE_SLOP_DP * density;
         swipeConfirmPx = SWIPE_CONFIRM_DP * density;
+        swipeNudgePx = SWIPE_NUDGE_DP * density;
 
         gestureDetector = new GestureDetectorCompat(context,
                 new GestureDetector.SimpleOnGestureListener() {
@@ -228,24 +242,33 @@ public class SwipeTouchListener implements View.OnTouchListener {
                     float translation = Math.abs(v.getTranslationX());
                     boolean confirmed = translation >= swipeConfirmPx * 0.75f;
 
-if (confirmed && event.getActionMasked() == MotionEvent.ACTION_UP) {
-                            float direction = v.getTranslationX() > 0 ? 1f : -1f;
-                            v.animate()
-                                    .translationX(direction * swipeConfirmPx * 1.15f)
-                                    .setDuration(80)
-                                    .withEndAction(() -> v.animate()
-                                            .translationX(0)
-                                            .setDuration(220)
-                                            .setInterpolator(new DecelerateInterpolator(1.8f))
-                                            .start())
-                                    .start();
+                    if (confirmed && event.getActionMasked() == MotionEvent.ACTION_UP) {
+                        float direction = v.getTranslationX() > 0 ? 1f : -1f;
+                        // Short decelerating tick into the swipe direction,
+                        // then a slightly longer eased settle back to rest.
+                        // The selection haptic is fired by handleSwipe below,
+                        // so motion and vibration read as one response.
+                        v.animate()
+                                .translationX(direction * swipeNudgePx)
+                                .setDuration(SWIPE_NUDGE_MS)
+                                .setInterpolator(new DecelerateInterpolator(2f))
+                                .withEndAction(() -> v.animate()
+                                        .translationX(0f)
+                                        .setDuration(SWIPE_SETTLE_MS)
+                                        .setInterpolator(new FastOutSlowInInterpolator())
+                                        .start())
+                                .start();
 
-                            int pos = resolvePosition();
-                            MainFilesArrayAdapter live = liveAdapter();
-                            if (live != null && pos != RecyclerView.NO_POSITION)
-                                live.handleSwipe(pos);
-                        } else {
-                        v.animate().translationX(0).setDuration(180).setInterpolator(new DecelerateInterpolator(1.5f)).start();
+                        int pos = resolvePosition();
+                        MainFilesArrayAdapter live = liveAdapter();
+                        if (live != null && pos != RecyclerView.NO_POSITION)
+                            live.handleSwipe(pos);
+                    } else {
+                        v.animate()
+                                .translationX(0f)
+                                .setDuration(SWIPE_CANCEL_MS)
+                                .setInterpolator(new FastOutSlowInInterpolator())
+                                .start();
                     }
                     isSwiping = false;
                     return true;
