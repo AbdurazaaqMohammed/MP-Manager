@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.text.InputType;
 import android.view.View;
 import android.widget.EditText;
-import android.widget.PopupMenu;
 
 import androidx.appcompat.app.AlertDialog;
 
@@ -13,10 +12,12 @@ import com.reandroid.arsc.chunk.TypeBlock;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.UiFields;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
-import io.github.codehasan.colorpicker.extensions.Extensions;
 
 /**
  * Shared UI actions and dialogs for copying, renaming, and deleting ARSC configuration blocks
@@ -40,15 +41,26 @@ final class ArscConfigUi {
         feedback(activity, activity.getString(resId));
     }
 
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyDialogChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
+    }
+
     /** Shows Copy / Delete / Rename actions anchored on a config row. */
     static void showSimpleConfigMenu(Activity activity, ArscData data, TypeBlock tb,
                                      View anchor, Runnable onMutated) {
         if (activity == null || data == null || tb == null || anchor == null) return;
-        PopupMenu menu = new PopupMenu(activity, anchor);
-        menu.getMenu().add(0, MENU_COPY, 0, android.R.string.copy);
-        menu.getMenu().add(0, MENU_DELETE, 1, R.string.delete);
-        menu.getMenu().add(0, MENU_RENAME, 2, R.string.rename);
-        menu.setOnMenuItemClickListener(item -> {
+        PopupMenus.show(anchor, menu -> {
+            menu.add(0, MENU_COPY, 0, android.R.string.copy);
+            menu.add(0, MENU_DELETE, 1, R.string.delete);
+            menu.add(0, MENU_RENAME, 2, R.string.rename);
+        }, item -> {
             switch (item.getItemId()) {
                 case MENU_COPY -> promptCopyConfig(activity, data, tb, onMutated);
                 case MENU_DELETE -> confirmDeleteConfig(activity, data, tb, onMutated);
@@ -59,7 +71,6 @@ final class ArscConfigUi {
             }
             return true;
         });
-        menu.show();
     }
 
     /** Prompts for target qualifiers and copies {@code tb} into that configuration. */
@@ -76,7 +87,7 @@ final class ArscConfigUi {
     static void confirmDeleteConfig(Activity activity, ArscData data, TypeBlock tb, Runnable onMutated) {
         if (activity == null || data == null || tb == null) return;
         String label = ArscData.configLabel(tb);
-        AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
+        applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(activity)
                 .setTitle(activity.getString(R.string.deletex, label))
                 .setMessage(R.string.delete_entry_info)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -90,16 +101,16 @@ final class ArscConfigUi {
                     } else {
                         feedback(activity, R.string.nothing_deleted);
                     }
-                })
-                .show();
-        DialogUtil.keepButtonsHorizontal(dialog);
+                })));
     }
 
     private static void promptQualifierOperation(Activity activity, ArscData data, TypeBlock tb,
                                                  boolean isCopy, Runnable onMutated) {
         if (activity == null || data == null || tb == null) return;
         String currentLabel = ArscData.configLabel(tb);
-        EditText input = new EditText(activity);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        android.content.Context dialogContext = builder.getContext();
+        EditText input = new EditText(dialogContext);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         input.setSingleLine(true);
         input.setText(currentLabel);
@@ -112,9 +123,9 @@ final class ArscConfigUi {
 
         String title = (isCopy ? activity.getString(R.string.copy_config)
                 : activity.getString(R.string.rename_config)) + ": " + currentLabel;
-        AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
+        AlertDialog dialog = builder
                 .setTitle(title)
-                .setView(UiFields.wrap(activity, input,
+                .setView(UiFields.wrap(dialogContext, input,
                         activity.getString(R.string.arsc_config_qualifiers_hint), 16))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(isCopy ? android.R.string.copy : R.string.rename, null)
@@ -122,6 +133,7 @@ final class ArscConfigUi {
         KeyboardUtil.focusOnShow(dialog, input, false);
         dialog.show();
         DialogUtil.keepButtonsHorizontal(dialog);
+        applyDialogChrome(dialog);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String raw = input.getText() == null ? "" : input.getText().toString();
             ArscData.ConfigOpResult res = runOperation(data, tb, raw, isCopy, false);
@@ -139,16 +151,14 @@ final class ArscConfigUi {
     private static void confirmMergeCollision(Activity activity, ArscData data, TypeBlock tb,
                                               String rawTarget, String targetLabel,
                                               boolean isCopy, Runnable onMutated) {
-        AlertDialog confirm = new MaterialAlertDialogBuilder(activity)
+        applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(activity)
                 .setTitle(targetLabel)
                 .setMessage(activity.getString(R.string.arsc_config_exists_merge, targetLabel))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.arsc_merge, (d, w) -> {
                     ArscData.ConfigOpResult merged = runOperation(data, tb, rawTarget, isCopy, true);
                     handleResultToast(activity, merged, isCopy, onMutated);
-                })
-                .show();
-        DialogUtil.keepButtonsHorizontal(confirm);
+                })));
     }
 
     private static ArscData.ConfigOpResult runOperation(ArscData data, TypeBlock tb,
