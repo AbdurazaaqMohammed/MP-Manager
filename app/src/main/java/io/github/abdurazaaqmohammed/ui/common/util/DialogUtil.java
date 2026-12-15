@@ -6,8 +6,6 @@ import android.content.ActivityNotFoundException;
 import android.net.Uri;
 import android.view.View;
 import android.widget.LinearLayout;
-import android.widget.Toast;
-
 import android.content.Context;
 import android.text.TextUtils;
 import android.util.TypedValue;
@@ -22,6 +20,8 @@ import androidx.appcompat.widget.ButtonBarLayout;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
+import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 import java.util.ArrayList;
@@ -212,13 +212,20 @@ public class DialogUtil {
     /**
      * Starts a directory picker and hands the result to the given launcher.
      */
+    // Anchored at the host bottom bar when the host has one (MainActivity);
+    // hosts without one fall through to MpFeedback's unanchored path.
+    private static void feedback(Activity activity, @androidx.annotation.StringRes int messageRes) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, activity.getString(messageRes), activity.findViewById(R.id.bottomBar));
+    }
+
     public void pickDirectory(AppCompatActivity activity, TextInputEditText outputPathInput,
             ActivityResultLauncher<Intent> launcher) {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
         try {
             launcher.launch(intent);
         } catch (ActivityNotFoundException e) {
-            Toast.makeText(activity, "Enter output directory path manually", Toast.LENGTH_SHORT).show();
+            feedback(activity, R.string.dialog_enter_output_path_manually);
         }
     }
 

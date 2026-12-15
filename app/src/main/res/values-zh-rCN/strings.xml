@@ -3816,4 +3816,5 @@ Layout Inspector
     <string name="dex_settings_models_loaded">已加载 %1$d 个模型</string>
     <string name="setedit_key_empty">密钥不能为空</string>
     <string name="editor_no_browser_available">无可用浏览器</string>
+    <string name="dialog_enter_output_path_manually">请手动输入输出目录路径</string>
 </resources>

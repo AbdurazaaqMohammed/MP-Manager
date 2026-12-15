@@ -3128,5 +3128,6 @@
     <string name="dex_settings_models_loaded">تم تحميل %1$d نموذجاً</string>
     <string name="setedit_key_empty">المفتاح لا يمكن أن يكون فارغاً</string>
     <string name="editor_no_browser_available">لا يوجد متصفح متاح</string>
+    <string name="dialog_enter_output_path_manually">أدخل مسار مجلد الإخراج يدوياً</string>
 
 </resources>
