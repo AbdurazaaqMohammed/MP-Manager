@@ -15,6 +15,8 @@ import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
 import android.widget.TextView;
 
+import androidx.core.view.GravityCompat;
+import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.preference.PreferenceManager;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -46,7 +48,10 @@ import io.github.abdurazaaqmohammed.util.io.RecycleBin;
  * construction with the delete/jump/cancel contracts, driven through the
  * controller's own entry point with a fabricated bin entry. The sidebar
  * long-press popups share the PopupMenus construction verified in the
- * earlier Dex slices.
+ * earlier Dex slices. The organize button's long-press hint routes
+ * through `MpFeedback` (unanchored Toast presentation, matching the
+ * controller's other feedback sites) and still falls through to the
+ * click that toggles organize mode.
  */
 @SdkSuppress(minSdkVersion = 29)
 public class SidebarControllerDialogInstrumentedTest {
@@ -150,6 +155,26 @@ public class SidebarControllerDialogInstrumentedTest {
         clickButton(dialog2, android.R.id.button3);
         awaitDetached(dialog2);
         pollUntil(() -> !doomed.exists(), "Delete removes the bin file");
+    }
+
+    @Test public void organizeLongPressHintAndToggle() throws Exception {
+        DrawerLayout drawer = host.findViewById(R.id.drawer_layout);
+        assertNotNull("Drawer present", drawer);
+        View organize = host.findViewById(R.id.sidebarOrganizeButton);
+        assertNotNull("Organize button present", organize);
+        instrumentation.runOnMainSync(() -> drawer.openDrawer(GravityCompat.START));
+        instrumentation.waitForIdleSync();
+        boolean[] consumed = {true};
+        instrumentation.runOnMainSync(() -> consumed[0] = organize.performLongClick());
+        instrumentation.waitForIdleSync();
+        Thread.sleep(400);
+        assertFalse("Long-press not consumed (click still toggles)",
+                consumed[0]);
+        instrumentation.runOnMainSync(() -> assertEquals(
+                "Organize mode toggled on",
+                host.getString(R.string.organize_sidebar),
+                String.valueOf(organize.getContentDescription())));
+        assertTrue("Activity still alive after hint feedback", !host.isDestroyed());
     }
 
     private RecycleBin.Entry entry(File file) {

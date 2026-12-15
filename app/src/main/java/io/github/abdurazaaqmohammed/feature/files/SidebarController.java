@@ -46,7 +46,6 @@ import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.radiobutton.MaterialRadioButton;
-import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.textfield.TextInputLayout;
 import com.google.gson.reflect.TypeToken;
 
@@ -280,7 +279,7 @@ public class SidebarController {
         }
         ImageButton organizeButton = activity.findViewById(R.id.sidebarOrganizeButton);
         organizeButton.setOnLongClickListener(v -> {
-            Snackbar.make(activity.findViewById(android.R.id.content), R.string.organize_sidebar, Snackbar.LENGTH_SHORT).show();
+            MpFeedback.show(activity, activity.getString(R.string.organize_sidebar), null);
             return false;
         });
         organizeButton.setOnClickListener(v -> setSidebarOrganizeMode(!sidebarOrganizeMode));
