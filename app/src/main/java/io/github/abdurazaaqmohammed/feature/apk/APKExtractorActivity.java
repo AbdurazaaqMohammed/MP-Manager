@@ -1916,6 +1916,18 @@ public class APKExtractorActivity extends BaseActivity {
     }
 
     private void performExtract(AppInfo ai, boolean antisplit, boolean showFinishedDialog) {
+        // Resolve the signing key before extraction starts when this run
+        // will autosign, instead of prompting after the extract completes.
+        boolean willAutosign = LegacyUtils.aboveSdk20 && ai.isSplit && antisplit && signApk
+                && PreferenceManager.getDefaultSharedPreferences(this).getBoolean("autosign", true);
+        if (willAutosign) {
+            SignWrapper.requireAuth(this, sw -> startPerformExtract(ai, antisplit, showFinishedDialog, sw));
+        } else {
+            startPerformExtract(ai, antisplit, showFinishedDialog, null);
+        }
+    }
+
+    private void startPerformExtract(AppInfo ai, boolean antisplit, boolean showFinishedDialog, SignWrapper preAuth) {
         String fileNameString = buildExtractFileName(ai, antisplit);
         File output = new File(getAppFolder(this), fileNameString);
 
@@ -1929,21 +1941,15 @@ public class APKExtractorActivity extends BaseActivity {
                 boolean wasSplit = LegacyUtils.aboveSdk20 && ai.isSplit;
                 if (wasSplit && antisplit && signApk && PreferenceManager.getDefaultSharedPreferences(this).getBoolean("autosign", true)) {
                     File toSign = finalOutput;
-                    AppExecutors.runOnUiIfAlive(this, () -> SignWrapper.requireAuth(this, sw -> {
-                        ProgressManager signPm = new ProgressManager(this, true);
-                        signPm.setText(getString(R.string.signing, toSign.getName()));
-                        signPm.show();
-                        AppExecutors.io().execute(() -> {
-                            try {
-                                sw.signApk(toSign);
-                                signPm.dismiss();
-                                if (showFinishedDialog) AppExecutors.runOnUiIfAlive(this, showFinishedDialog(toSign.getPath(), null));
-                            } catch (Exception e) {
-                                signPm.dismiss();
-                                new ErrorUtil(this).showError(e);
-                            }
-                        });
-                    }));
+                    Runnable signThenFinish = () -> {
+                        if (showFinishedDialog) AppExecutors.runOnUiIfAlive(this, showFinishedDialog(toSign.getPath(), null));
+                    };
+                    if (preAuth != null) {
+                        AppExecutors.runOnUiIfAlive(this, () -> signFilesThen(java.util.Collections.singletonList(toSign), preAuth, signThenFinish));
+                    } else {
+                        AppExecutors.runOnUiIfAlive(this, () -> SignWrapper.requireAuth(this,
+                                sw -> signFilesThen(java.util.Collections.singletonList(toSign), sw, signThenFinish)));
+                    }
                 } else if (showFinishedDialog) AppExecutors.runOnUiIfAlive(this, showFinishedDialog(finalOutput.getPath(), null));
             } catch (Exception e) {
                 pm.dismiss();
@@ -1952,7 +1958,51 @@ public class APKExtractorActivity extends BaseActivity {
         });
     }
 
+    /** Signs each file in order under one progress dialog, then runs {@code onDone} on the UI thread. */
+    private void signFilesThen(List<File> files, SignWrapper sw, Runnable onDone) {
+        ProgressManager signPm = new ProgressManager(this, true).setControllable(true).show();
+        sw.setControl(signPm.control());
+        AppExecutors.io().execute(() -> {
+            try {
+                for (File f : files) {
+                    signPm.control().checkpoint();
+                    signPm.setText(getString(R.string.signing, f.getName()));
+                    sw.signApk(f);
+                }
+                signPm.dismiss();
+                if (onDone != null) AppExecutors.runOnUiIfAlive(this, onDone);
+            } catch (io.github.abdurazaaqmohammed.util.io.TransferCancelledException e) {
+                signPm.dismiss();
+                AppExecutors.runOnUiIfAlive(this, () -> feedback(getString(R.string.cancelled)));
+            } catch (Exception e) {
+                signPm.dismiss();
+                new ErrorUtil(this).showError(e);
+            }
+        });
+    }
+
     private void share(boolean antisplit, List<Integer> itemsToProcess) {
+        // Authenticate before merging when the result will be autosigned.
+        boolean willSign = antisplit && signApk
+                && PreferenceManager.getDefaultSharedPreferences(this).getBoolean("autosign", true);
+        if (willSign) {
+            boolean anySplit = false;
+            try {
+                for (int i : itemsToProcess) {
+                    if (getCurrentAdapter().filteredAppInfoList.get(i).isSplit) { anySplit = true; break; }
+                }
+            } catch (Exception ignored) {
+            }
+            willSign = anySplit;
+        }
+        if (willSign) {
+            SignWrapper.requireAuth(this, sw -> startShare(antisplit, itemsToProcess, sw));
+        } else {
+            startShare(antisplit, itemsToProcess, null);
+        }
+    }
+
+    private void startShare(boolean antisplit, List<Integer> itemsToProcess, SignWrapper preAuth) {
         ProgressManager pm = new ProgressManager(this, true).show();
         ArrayList<Uri> fileUris = new ArrayList<>();
         ArrayList<File> mergedFiles = new ArrayList<>();
@@ -1999,23 +2049,14 @@ public class APKExtractorActivity extends BaseActivity {
 
             if (fileUris.isEmpty()) return;
             if (!mergedFiles.isEmpty() && signApk && PreferenceManager.getDefaultSharedPreferences(this).getBoolean("autosign", true)) {
-                AppExecutors.runOnUiIfAlive(this, () -> SignWrapper.requireAuth(this, sw -> {
-                    ProgressManager signPm = new ProgressManager(this, true);
-                    signPm.show();
-                    AppExecutors.io().execute(() -> {
-                        try {
-                            for (File f : mergedFiles) {
-                                signPm.setText(getString(R.string.signing, f.getName()));
-                                sw.signApk(f);
-                            }
-                            signPm.dismiss();
-                            AppExecutors.runOnUiIfAlive(this, () -> fireMultipleShareIntent(fileUris));
-                        } catch (Exception e) {
-                            signPm.dismiss();
-                            new ErrorUtil(this).showError(e);
-                        }
-                    });
-                }));
+                final List<File> toSign = new ArrayList<>(mergedFiles);
+                if (preAuth != null) {
+                    AppExecutors.runOnUiIfAlive(this, () -> signFilesThen(toSign, preAuth,
+                            () -> fireMultipleShareIntent(fileUris)));
+                } else {
+                    AppExecutors.runOnUiIfAlive(this, () -> SignWrapper.requireAuth(this,
+                            sw -> signFilesThen(toSign, sw, () -> fireMultipleShareIntent(fileUris))));
+                }
             } else {
                 AppExecutors.runOnUiIfAlive(this, () -> fireMultipleShareIntent(fileUris));
             }
@@ -2032,6 +2073,23 @@ public class APKExtractorActivity extends BaseActivity {
     }
 
     public void share(int pos, boolean antisplit) {
+        // Authenticate before merging when the result will be autosigned.
+        boolean willSign = false;
+        if (antisplit && signApk
+                && PreferenceManager.getDefaultSharedPreferences(this).getBoolean("autosign", true)) {
+            try {
+                willSign = getCurrentAdapter().filteredAppInfoList.get(pos).isSplit;
+            } catch (Exception ignored) {
+            }
+        }
+        if (willSign) {
+            SignWrapper.requireAuth(this, sw -> startShare(pos, antisplit, sw));
+        } else {
+            startShare(pos, antisplit, null);
+        }
+    }
+
+    private void startShare(int pos, boolean antisplit, SignWrapper preAuth) {
         ProgressManager pm = new ProgressManager(this, true).show();
 
         AppExecutors.io().execute(() -> {
@@ -2080,21 +2138,14 @@ public class APKExtractorActivity extends BaseActivity {
                 boolean merged = split && antisplit && toShare[0] != null;
                 if (merged && signApk && PreferenceManager.getDefaultSharedPreferences(this).getBoolean("autosign", true)) {
                     File toSign = toShare[0];
-                    AppExecutors.runOnUiIfAlive(this, () -> SignWrapper.requireAuth(this, sw -> {
-                        ProgressManager signPm = new ProgressManager(this, true);
-                        signPm.setText(getString(R.string.signing, toSign.getName()));
-                        signPm.show();
-                        AppExecutors.io().execute(() -> {
-                            try {
-                                sw.signApk(toSign);
-                                signPm.dismiss();
-                                AppExecutors.runOnUiIfAlive(this, () -> fireSingleShareIntent(fileUris, shareMultiple, toSign));
-                            } catch (Exception e) {
-                                signPm.dismiss();
-                                new ErrorUtil(this).showError(e);
-                            }
-                        });
-                    }));
+                    if (preAuth != null) {
+                        AppExecutors.runOnUiIfAlive(this, () -> signFilesThen(java.util.Collections.singletonList(toSign), preAuth,
+                                () -> fireSingleShareIntent(fileUris, shareMultiple, toSign)));
+                    } else {
+                        AppExecutors.runOnUiIfAlive(this, () -> SignWrapper.requireAuth(this,
+                                sw -> signFilesThen(java.util.Collections.singletonList(toSign), sw,
+                                        () -> fireSingleShareIntent(fileUris, shareMultiple, toSign))));
+                    }
                 } else if (shareMultiple || toShare[0] != null) {
                     AppExecutors.runOnUiIfAlive(this, () -> fireSingleShareIntent(fileUris, shareMultiple, toShare[0]));
                 }

@@ -452,9 +452,42 @@ public class MergeUtil {
                 })));
     }
 
+    private static void signMergedOutput(MainActivity context, File outputFile, SignWrapper sw) {
+        ProgressManager signPm = new ProgressManager(context, true).setControllable(true).show();
+        signPm.setText(R.string.signing, outputFile.getName());
+        sw.setControl(signPm.control());
+        AppExecutors.io().execute(() -> {
+            try {
+                sw.signApk(outputFile);
+                signPm.dismiss();
+                context.handler.post(() -> {
+                    feedback(context, context.getString(R.string.logger_saved_to, outputFile.getName()));
+                    context.reloadCurrentFolder();
+                });
+            } catch (io.github.abdurazaaqmohammed.util.io.TransferCancelledException e) {
+                signPm.dismiss();
+                context.handler.post(() -> feedback(context, context.getString(R.string.cancelled)));
+            } catch (Exception e) {
+                signPm.dismiss();
+                new ErrorUtil(context).showError(e);
+            }
+        });
+    }
+
     public static void mergeSplitApk(File file, MainActivity context, Options opts) {
         if (opts == null) opts = new Options();
         final Options options = opts;
+        // Resolve the signing key before the long merge starts: prompting
+        // only after the merged APK is written left the user watching a
+        // finished job suddenly block on a password (or abandon signing).
+        if (options.autosign) {
+            SignWrapper.requireAuth(context, sw -> startMergeSplitApk(file, context, options, sw));
+        } else {
+            startMergeSplitApk(file, context, options, null);
+        }
+    }
+
+    private static void startMergeSplitApk(File file, MainActivity context, Options options, SignWrapper preAuth) {
         ProgressManager pm = new ProgressManager(context, true).show();
         new RunUtil(null, context, null).runInBackground(() -> {
             APKLogger logger = pm.getLogger();
@@ -506,25 +539,11 @@ public class MergeUtil {
                         File outputFile = FileUtils.getUnusedFile(new File(file.getParentFile(), outName));
                         mergedModule.writeApk(outputFile);
                         pm.dismiss();
-                        if (options.autosign) {
-                            context.handler.post(() -> SignWrapper.requireAuth(context, sw -> {
-                                ProgressManager signPm = new ProgressManager(context, true);
-                                signPm.setText(R.string.signing, outputFile.getName());
-                                signPm.show();
-                                AppExecutors.io().execute(() -> {
-                                    try {
-                                        sw.signApk(outputFile);
-                                        signPm.dismiss();
-                                        context.handler.post(() -> {
-                                            feedback(context, context.getString(R.string.logger_saved_to, outputFile.getName()));
-                                            context.reloadCurrentFolder();
-                                        });
-                                    } catch (Exception e) {
-                                        signPm.dismiss();
-                                        new ErrorUtil(context).showError(e);
-                                    }
-                                });
-                            }));
+                        if (options.autosign && preAuth != null) {
+                            context.handler.post(() -> signMergedOutput(context, outputFile, preAuth));
+                        } else if (options.autosign) {
+                            context.handler.post(() -> SignWrapper.requireAuth(context,
+                                    sw -> signMergedOutput(context, outputFile, sw)));
                         } else {
                             context.handler.post(() -> {
                                 feedback(context, context.getString(R.string.logger_saved_to, outputFile.getName()));
