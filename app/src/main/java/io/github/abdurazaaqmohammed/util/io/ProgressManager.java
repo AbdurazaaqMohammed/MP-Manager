@@ -125,6 +125,8 @@ public class ProgressManager {
     private volatile boolean confirmCancel = true;
     /** Set while a cancel has been requested but the worker has not stopped yet. */
     private volatile boolean cancelling;
+    /** Sticky cancel request. onFinished() never clears this flag. */
+    private volatile boolean cancelRequested;
     private long lastBackPressMs;
 
     public AlertDialog dialog;
@@ -624,7 +626,10 @@ public class ProgressManager {
 
     /** True once the user cancelled and the worker has not finished unwinding. */
     public boolean isCancelling() {
-        return cancelling || control.isCancelled();
+        // control.cancel() runs asynchronously on the notification worker.
+        // The sticky flag covers the gap before that worker runs.
+        // It also covers the gap after onFinished() clears cancelling.
+        return cancelRequested || cancelling || control.isCancelled();
     }
 
     /**
@@ -654,6 +659,7 @@ public class ProgressManager {
     public void cancel() {
         if (!isCancellable() || dismissed || control.isCancelled()) return;
         cancelling = true;
+        cancelRequested = true;
         // A shell-control listener can spawn su and wait. Never do that on the
         // main thread: hiding/restoring or tapping Stop must remain responsive.
         notificationWorker.execute(() -> { control.cancel(); handler.post(this::render); });
