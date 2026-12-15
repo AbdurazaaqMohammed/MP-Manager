@@ -393,6 +393,22 @@ public class PdfReaderSettingsInstrumentedTest {
         }
     }
 
+    @Test public void currentPageRestoredAcrossRecreation() throws Exception {
+        writePdfFixture(3);
+        launch();
+        waitForPage(0);
+        instrumentation.runOnMainSync(() ->
+                ((ViewPager2) activity.findViewById(R.id.viewPager)).setCurrentItem(1, false));
+        waitForPage(1);
+        recreate();
+        waitForPage(1);
+        onMain(() -> {
+            assertEquals("Page restored after recreation", 1,
+                    ((ViewPager2) activity.findViewById(R.id.viewPager)).getCurrentItem());
+            return null;
+        });
+    }
+
     private void launch() {
         activity = (PdfViewerActivity) instrumentation.startActivitySync(new Intent(context, PdfViewerActivity.class)
                 .putExtra(PdfViewerActivity.EXTRA_FILE_PATH, fixture.getAbsolutePath())
