@@ -222,7 +222,7 @@ public final class LogInjectionDialog {
             try {
                 pm.control().checkpoint();
                 pm.setProgress(15, 100);
-                result = LogInjector.inject(file, workDir, options, logger, scan);
+                result = LogInjector.inject(file, workDir, options, logger, scan, pm.control());
                 pm.control().checkpoint();
                 pm.setProgress(100, 100);
                 try {
