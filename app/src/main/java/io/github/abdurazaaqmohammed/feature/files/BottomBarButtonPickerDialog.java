@@ -38,6 +38,9 @@ import io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.Category;
 import io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.ShortcutTarget;
 import io.github.abdurazaaqmohammed.feature.files.BottomBarButtonCatalog.BarScope;
 import io.github.abdurazaaqmohammed.feature.files.BottomBarButtonCatalog.ButtonAction;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
@@ -69,13 +72,25 @@ public final class BottomBarButtonPickerDialog {
         showInternal(activity, scope, currentItem, unavailableShortPress, onReplaced, onLongPressChanged);
     }
 
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyDialogChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
+    }
+
     private static void showInternal(Activity activity, BarScope scope, @Nullable Item currentItem,
                                      Set<String> unavailableShortPress,
                                      Consumer<Item> onShortPick, Runnable onLongPressChanged) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         final boolean isEdit = currentItem != null;
 
-        View view = LayoutInflater.from(activity).inflate(R.layout.dialog_shortcut_picker, null);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        View view = LayoutInflater.from(builder.getContext()).inflate(R.layout.dialog_shortcut_picker, null);
         TabLayout modeTabs = view.findViewById(R.id.shortcutModeTabs);
         TextInputEditText searchInput = view.findViewById(R.id.shortcutSearchInput);
         ChipGroup chips = view.findViewById(R.id.shortcutCategoryChips);
@@ -252,7 +267,7 @@ public final class BottomBarButtonPickerDialog {
             }
         });
 
-        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(activity)
+        builder
                 .setView(view)
                 .setNegativeButton(android.R.string.cancel, null);
         if (isEdit) {
@@ -267,6 +282,8 @@ public final class BottomBarButtonPickerDialog {
         AlertDialog dialog = builder.create();
         dialogRef[0] = dialog;
         dialog.show();
+        DialogUtil.keepButtonsHorizontal(dialog);
+        applyDialogChrome(dialog);
     }
 
     private static void setVisible(View v, boolean visible) {
