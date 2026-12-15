@@ -11,6 +11,10 @@ import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
+import android.widget.ArrayAdapter;
+import android.widget.EditText;
+import android.widget.ListView;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.preference.PreferenceManager;
@@ -23,6 +27,7 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
+import java.io.File;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
@@ -51,6 +56,10 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
  * shows for a constructed finding and dismisses via OK. The
  * decode/batch/extract outcome dialogs share the migrated
  * message-dialog construction and need a full decrypt flow to reach.
+ * The typed inputs, scanned workspace (source/findings/selection),
+ * status/detail texts and both scroll positions also survive plain
+ * recreation via the saved-state bundle, beyond the minimize-parked
+ * path.
  */
 @SdkSuppress(minSdkVersion = 29)
 public class FileCryptoDialogsInstrumentedTest {
@@ -97,6 +106,137 @@ public class FileCryptoDialogsInstrumentedTest {
                 ThemeRegistry.reload(context);
             });
         }
+    }
+
+    @Test public void workspaceInputsAndScrollsRestoredAcrossRecreation() throws Exception {
+        File fixture = new File(context.getCacheDir(), "probe-source.bin");
+        java.nio.file.Files.write(fixture.toPath(), new byte[64]);
+        List<FileCryptoEngine.Finding> fabricated = new ArrayList<>();
+        for (int i = 0; i < 40; i++) {
+            FileCryptoEngine.Finding finding = new FileCryptoEngine.Finding();
+            finding.name = "probe" + i;
+            finding.path = "/probe/file" + i;
+            finding.type = "ZIP";
+            finding.status = "probe-status";
+            finding.size = 2048L * (i + 1);
+            fabricated.add(finding);
+        }
+        Method applyRestored = FileCryptoActivity.class.getDeclaredMethod(
+                "applyRestoredWorkspace", File.class, String.class, List.class,
+                FileCryptoEngine.Finding.class, CharSequence.class, CharSequence.class);
+        applyRestored.setAccessible(true);
+        instrumentation.runOnMainSync(() -> {
+            try {
+                applyRestored.invoke(host, fixture, "", fabricated, fabricated.get(25),
+                        "probe-status-text", "probe-detail-text");
+                ((EditText) fieldOf(host, "passwordInput")).setText("probe-password");
+                ((EditText) fieldOf(host, "keyInput")).setText("probe-key");
+                ((EditText) fieldOf(host, "ivInput")).setText("probe-iv");
+                ((EditText) fieldOf(host, "outputInput")).setText("/probe/output");
+                ((ListView) fieldOf(host, "list")).setSelection(25);
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError(e);
+            }
+        });
+        instrumentation.waitForIdleSync();
+        pollUntil(() -> {
+            try {
+                ListView list = fieldOf(host, "list");
+                ScrollView page = fieldOf(host, "pageScroll");
+                return list.getHeight() > 0 && page.getHeight() > 0
+                        && list.getFirstVisiblePosition() > 0;
+            } catch (ReflectiveOperationException e) {
+                return false;
+            }
+        }, "Findings list scrolled to selection");
+        instrumentation.runOnMainSync(() -> {
+            try {
+                ScrollView page = fieldOf(host, "pageScroll");
+                page.scrollBy(0, page.getHeight() / 3);
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError(e);
+            }
+        });
+        int[] before = {-1, -1};
+        pollUntil(() -> {
+            try {
+                ListView list = fieldOf(host, "list");
+                ScrollView page = fieldOf(host, "pageScroll");
+                before[0] = list.getFirstVisiblePosition();
+                before[1] = page.getScrollY();
+                return before[0] > 0 && before[1] > 0;
+            } catch (ReflectiveOperationException e) {
+                return false;
+            }
+        }, "Both scrolls moved");
+        final int expectedListPos = before[0];
+        final int expectedPageScrollY = before[1];
+
+        android.app.Instrumentation.ActivityMonitor monitor = instrumentation.addMonitor(
+                FileCryptoActivity.class.getName(), null, false);
+        try {
+            instrumentation.runOnMainSync(host::recreate);
+            FileCryptoActivity restored = (FileCryptoActivity)
+                    instrumentation.waitForMonitorWithTimeout(monitor, 15_000);
+            assertNotNull("File crypto recreated", restored);
+            host = restored;
+        } finally {
+            instrumentation.removeMonitor(monitor);
+        }
+        instrumentation.waitForIdleSync();
+
+        int[] diag = {-1, -1, -1};
+        boolean[] restoredOk = {false};
+        String[] diagText = {null};
+        long deadline = SystemClock.uptimeMillis() + 20_000;
+        while (SystemClock.uptimeMillis() < deadline && !restoredOk[0]) {
+            instrumentation.runOnMainSync(() -> {
+                try {
+                    ListView list = fieldOf(host, "list");
+                    ScrollView page = fieldOf(host, "pageScroll");
+                    diag[0] = list.getFirstVisiblePosition();
+                    diag[1] = page.getScrollY();
+                    ArrayAdapter<?> adapter = fieldOf(host, "adapter");
+                    diag[2] = adapter.getCount();
+                    Object selected = fieldOf(host, "selected");
+                    String selectedName = selected instanceof FileCryptoEngine.Finding f
+                            ? f.name : null;
+                    diagText[0] = "probe-password".equals(
+                            ((EditText) fieldOf(host, "passwordInput")).getText().toString())
+                            && "probe-key".equals(
+                            ((EditText) fieldOf(host, "keyInput")).getText().toString())
+                            && "probe-iv".equals(
+                            ((EditText) fieldOf(host, "ivInput")).getText().toString())
+                            && "/probe/output".equals(
+                            ((EditText) fieldOf(host, "outputInput")).getText().toString())
+                            && "probe-status-text".equals(
+                            ((TextView) fieldOf(host, "statusText")).getText().toString())
+                            && "probe-detail-text".equals(
+                            ((TextView) fieldOf(host, "detailText")).getText().toString())
+                            && ((TextView) fieldOf(host, "sourceInfo")).getText() != null
+                            && ((TextView) fieldOf(host, "sourceInfo")).getText().toString()
+                            .contains("probe-source.bin")
+                            ? "inputs+texts-ok" : "inputs+texts-mismatch";
+                    restoredOk[0] = diag[0] == expectedListPos && diag[2] == 40
+                            && Math.abs(diag[1] - expectedPageScrollY) <= 2
+                            && "probe25".equals(selectedName)
+                            && "inputs+texts-ok".equals(diagText[0]);
+                } catch (ReflectiveOperationException e) {
+                    throw new AssertionError(e);
+                }
+            });
+            if (!restoredOk[0]) Thread.sleep(200);
+        }
+        assertTrue("Workspace restored (listPos=" + diag[0] + " expected=" + expectedListPos
+                + " pageScrollY=" + diag[1] + " expected=" + expectedPageScrollY
+                + " count=" + diag[2] + " " + diagText[0] + ")", restoredOk[0]);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> T fieldOf(Object target, String name) throws ReflectiveOperationException {
+        Field field = target.getClass().getDeclaredField(name);
+        field.setAccessible(true);
+        return (T) field.get(target);
     }
 
     @Test public void pickInstalledAppShowsAndCancels() throws Exception {

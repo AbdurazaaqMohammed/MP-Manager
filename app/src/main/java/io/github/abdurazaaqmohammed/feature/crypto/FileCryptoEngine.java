@@ -1,5 +1,8 @@
 package io.github.abdurazaaqmohammed.feature.crypto;
 
+import android.os.Parcel;
+import android.os.Parcelable;
+
 import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream;
 import org.apache.commons.compress.compressors.gzip.GzipCompressorInputStream;
 import org.apache.commons.compress.compressors.xz.XZCompressorInputStream;
@@ -51,7 +54,7 @@ public final class FileCryptoEngine {
         void onProgress(String message, int done, int total);
     }
 
-    public static final class Finding {
+    public static final class Finding implements Parcelable {
         public String path = "";
         public String name = "";
         public String container = "";
@@ -79,6 +82,82 @@ public final class FileCryptoEngine {
                     || kind == Kind.ENCRYPTION || kind == Kind.ENCODING
                     || kind == Kind.COMPRESSION || kind == Kind.ARCHIVE;
         }
+
+        public Finding() {
+        }
+
+        private Finding(Parcel in) {
+            path = readString(in);
+            name = readString(in);
+            container = readString(in);
+            type = readString(in);
+            encoding = readString(in);
+            cipher = readString(in);
+            status = readString(in);
+            detail = readString(in);
+            archivePath = readString(in);
+            entryName = readString(in);
+            textPreview = readString(in);
+            int kindOrdinal = in.readInt();
+            kind = kindOrdinal >= 0 && kindOrdinal < Kind.values().length
+                    ? Kind.values()[kindOrdinal] : Kind.UNKNOWN;
+            size = in.readLong();
+            entropy = in.readDouble();
+            confidence = in.readInt();
+            encoded = in.readByte() != 0;
+            compressed = in.readByte() != 0;
+            encrypted = in.readByte() != 0;
+            needsKey = in.readByte() != 0;
+            zipEncrypted = in.readByte() != 0;
+            tooLarge = in.readByte() != 0;
+        }
+
+        private static String readString(Parcel in) {
+            String value = in.readString();
+            return value != null ? value : "";
+        }
+
+        @Override
+        public void writeToParcel(Parcel dest, int flags) {
+            dest.writeString(path);
+            dest.writeString(name);
+            dest.writeString(container);
+            dest.writeString(type);
+            dest.writeString(encoding);
+            dest.writeString(cipher);
+            dest.writeString(status);
+            dest.writeString(detail);
+            dest.writeString(archivePath);
+            dest.writeString(entryName);
+            dest.writeString(textPreview);
+            dest.writeInt(kind == null ? -1 : kind.ordinal());
+            dest.writeLong(size);
+            dest.writeDouble(entropy);
+            dest.writeInt(confidence);
+            dest.writeByte(encoded ? (byte) 1 : (byte) 0);
+            dest.writeByte(compressed ? (byte) 1 : (byte) 0);
+            dest.writeByte(encrypted ? (byte) 1 : (byte) 0);
+            dest.writeByte(needsKey ? (byte) 1 : (byte) 0);
+            dest.writeByte(zipEncrypted ? (byte) 1 : (byte) 0);
+            dest.writeByte(tooLarge ? (byte) 1 : (byte) 0);
+        }
+
+        @Override
+        public int describeContents() {
+            return 0;
+        }
+
+        public static final Creator<Finding> CREATOR = new Creator<>() {
+            @Override
+            public Finding createFromParcel(Parcel in) {
+                return new Finding(in);
+            }
+
+            @Override
+            public Finding[] newArray(int size) {
+                return new Finding[size];
+            }
+        };
 
         public String shortLabel() {
             return name + "  ·  " + type + "  ·  " + status;

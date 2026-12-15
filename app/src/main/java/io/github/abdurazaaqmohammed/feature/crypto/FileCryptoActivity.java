@@ -61,6 +61,20 @@ public class FileCryptoActivity extends BaseActivity {
     private static final int REQ_FILE = 7601;
     private static final int REQ_DIR = 7602;
 
+    private static final String KEY_PASSWORD = "file_crypto_password";
+    private static final String KEY_KEY = "file_crypto_key";
+    private static final String KEY_IV = "file_crypto_iv";
+    private static final String KEY_OUTPUT = "file_crypto_output";
+    private static final String KEY_SOURCE_PATH = "file_crypto_source_path";
+    private static final String KEY_SOURCE_LABEL = "file_crypto_source_label";
+    private static final String KEY_FINDINGS = "file_crypto_findings";
+    private static final String KEY_SELECTED_INDEX = "file_crypto_selected_index";
+    private static final String KEY_STATUS = "file_crypto_status";
+    private static final String KEY_DETAIL = "file_crypto_detail";
+    private static final String KEY_LIST_POS = "file_crypto_list_pos";
+    private static final String KEY_LIST_TOP = "file_crypto_list_top";
+    private static final String KEY_PAGE_SCROLL_Y = "file_crypto_page_scroll_y";
+
     private TextView sourceInfo;
     private TextView statusText;
     private TextView detailText;
@@ -82,36 +96,156 @@ public class FileCryptoActivity extends BaseActivity {
     private File lastOutput;
     private android.content.SharedPreferences prefs;
     private MaterialToolbar toolbar;
+    private ScrollView pageScroll;
+
+    private String pendingPassword;
+    private String pendingKey;
+    private String pendingIv;
+    private String pendingOutput;
+    private String pendingSourcePath;
+    private String pendingSourceLabel;
+    private String pendingStatus;
+    private String pendingDetail;
+    private ArrayList<FileCryptoEngine.Finding> pendingFindings;
+    private int pendingSelectedIndex = -1;
+    private int pendingListPos = -1;
+    private int pendingListTop;
+    private int pendingPageScrollY = -1;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (savedInstanceState != null) {
+            // Everything in this programmatic UI lacks view ids, so plain
+            // recreation would otherwise reset the typed inputs to their
+            // prefs seeds and drop the scanned workspace; the
+            // minimize-parked path below stays the parked-state route.
+            pendingPassword = savedInstanceState.getString(KEY_PASSWORD);
+            pendingKey = savedInstanceState.getString(KEY_KEY);
+            pendingIv = savedInstanceState.getString(KEY_IV);
+            pendingOutput = savedInstanceState.getString(KEY_OUTPUT);
+            pendingSourcePath = savedInstanceState.getString(KEY_SOURCE_PATH);
+            pendingSourceLabel = savedInstanceState.getString(KEY_SOURCE_LABEL);
+            pendingStatus = savedInstanceState.getString(KEY_STATUS);
+            pendingDetail = savedInstanceState.getString(KEY_DETAIL);
+            pendingSelectedIndex = savedInstanceState.getInt(KEY_SELECTED_INDEX, -1);
+            pendingListPos = savedInstanceState.getInt(KEY_LIST_POS, -1);
+            pendingListTop = savedInstanceState.getInt(KEY_LIST_TOP, 0);
+            pendingPageScrollY = savedInstanceState.getInt(KEY_PAGE_SCROLL_Y, -1);
+            @SuppressWarnings("unchecked")
+            ArrayList<FileCryptoEngine.Finding> restoredFindings =
+                    (ArrayList<FileCryptoEngine.Finding>) (ArrayList<?>)
+                            savedInstanceState.getParcelableArrayList(KEY_FINDINGS);
+            pendingFindings = restoredFindings;
+        }
         prefs = getSharedPreferences("file_crypto_ui", MODE_PRIVATE);
         buildUi();
         EditorLongPressHints.showMinimizeOnlyHint(this, "file_crypto", R.string.file_crypto_title);
         ParkedCryptoState parked = takeParkedState(ParkedCryptoState.class);
         if (parked != null && parked.source != null) {
-            source = parked.source;
-            sourceLabel = parked.sourceLabel != null ? parked.sourceLabel : "";
-            findings.clear();
-            findings.addAll(parked.findings);
-            selected = parked.selected;
-            adapter.clear();
-            for (FileCryptoEngine.Finding f : findings) {
-                adapter.add(f.shortLabel() + "\n" + FileCryptoEngine.formatSize(f.size)
-                        + "  ·  " + f.path);
+            applyRestoredWorkspace(parked.source, parked.sourceLabel, parked.findings,
+                    parked.selected, parked.statusText, parked.detailText);
+            return;
+        }
+        if (pendingPassword != null) passwordInput.setText(pendingPassword);
+        if (pendingKey != null) keyInput.setText(pendingKey);
+        if (pendingIv != null) ivInput.setText(pendingIv);
+        if (pendingOutput != null) outputInput.setText(pendingOutput);
+        if (pendingFindings != null || pendingSourcePath != null) {
+            File restoredSource = pendingSourcePath != null ? new File(pendingSourcePath) : null;
+            List<FileCryptoEngine.Finding> restoredFindings = pendingFindings != null
+                    ? pendingFindings : new ArrayList<>();
+            FileCryptoEngine.Finding restoredSelected = pendingSelectedIndex >= 0
+                    && pendingSelectedIndex < restoredFindings.size()
+                    ? restoredFindings.get(pendingSelectedIndex) : null;
+            applyRestoredWorkspace(restoredSource, pendingSourceLabel, restoredFindings,
+                    restoredSelected, pendingStatus, pendingDetail);
+            if (pendingListPos >= 0 && list != null && adapter.getCount() > 0) {
+                int pos = Math.min(pendingListPos, adapter.getCount() - 1);
+                int top = pendingListTop;
+                list.post(() -> list.setSelectionFromTop(pos, top));
             }
-            adapter.notifyDataSetChanged();
-            sourceInfo.setText(getString(R.string.crypto_source) + ": " + source.getName() + "\n"
-                    + source.getAbsolutePath() + (sourceLabel.isEmpty() ? "" : "\n" + sourceLabel));
-            if (parked.statusText != null) statusText.setText(parked.statusText);
-            if (parked.detailText != null) detailText.setText(parked.detailText);
+            if (pendingPageScrollY > 0 && pageScroll != null) {
+                int restoreY = pendingPageScrollY;
+                // Content height is only known after the first layout.
+                pageScroll.getViewTreeObserver().addOnGlobalLayoutListener(
+                        new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
+                            @Override
+                            public void onGlobalLayout() {
+                                pageScroll.getViewTreeObserver()
+                                        .removeOnGlobalLayoutListener(this);
+                                pageScroll.scrollTo(0, restoreY);
+                            }
+                        });
+            }
             return;
         }
         String requested = getIntent().getStringExtra(EXTRA_PATH);
         if (requested != null && !requested.isEmpty()) {
             File requestedFile = new File(requested);
             if (requestedFile.exists()) setSource(requestedFile, "");
+        }
+    }
+
+    // Shared by the minimize-parked restore and the plain-recreation
+    // bundle restore: repopulates the workspace without rescanning.
+    private void applyRestoredWorkspace(File restoredSource, String restoredLabel,
+                                        List<FileCryptoEngine.Finding> restoredFindings,
+                                        FileCryptoEngine.Finding restoredSelected,
+                                        CharSequence restoredStatus, CharSequence restoredDetail) {
+        source = restoredSource;
+        sourceLabel = restoredLabel != null ? restoredLabel : "";
+        findings.clear();
+        findings.addAll(restoredFindings);
+        selected = restoredSelected;
+        adapter.clear();
+        for (FileCryptoEngine.Finding f : findings) {
+            adapter.add(f.shortLabel() + "\n" + FileCryptoEngine.formatSize(f.size)
+                    + "  ·  " + f.path);
+        }
+        adapter.notifyDataSetChanged();
+        if (source != null) {
+            sourceInfo.setText(getString(R.string.crypto_source) + ": " + source.getName() + "\n"
+                    + source.getAbsolutePath() + (sourceLabel.isEmpty() ? "" : "\n" + sourceLabel));
+        }
+        if (restoredStatus != null) statusText.setText(restoredStatus);
+        if (restoredDetail != null) detailText.setText(restoredDetail);
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (passwordInput != null && passwordInput.getText() != null) {
+            outState.putString(KEY_PASSWORD, passwordInput.getText().toString());
+        }
+        if (keyInput != null && keyInput.getText() != null) {
+            outState.putString(KEY_KEY, keyInput.getText().toString());
+        }
+        if (ivInput != null && ivInput.getText() != null) {
+            outState.putString(KEY_IV, ivInput.getText().toString());
+        }
+        if (outputInput != null && outputInput.getText() != null) {
+            outState.putString(KEY_OUTPUT, outputInput.getText().toString());
+        }
+        if (source != null) {
+            outState.putString(KEY_SOURCE_PATH, source.getAbsolutePath());
+            outState.putString(KEY_SOURCE_LABEL, sourceLabel);
+        }
+        outState.putParcelableArrayList(KEY_FINDINGS, new ArrayList<>(findings));
+        outState.putInt(KEY_SELECTED_INDEX, selected != null ? findings.indexOf(selected) : -1);
+        if (statusText != null && statusText.getText() != null) {
+            outState.putString(KEY_STATUS, statusText.getText().toString());
+        }
+        if (detailText != null && detailText.getText() != null) {
+            outState.putString(KEY_DETAIL, detailText.getText().toString());
+        }
+        if (list != null) {
+            outState.putInt(KEY_LIST_POS, list.getFirstVisiblePosition());
+            View first = list.getChildAt(0);
+            outState.putInt(KEY_LIST_TOP, first == null ? 0 : first.getTop());
+        }
+        if (pageScroll != null) {
+            outState.putInt(KEY_PAGE_SCROLL_Y, pageScroll.getScrollY());
         }
     }
 
@@ -201,6 +335,7 @@ public class FileCryptoActivity extends BaseActivity {
         root.addView(toolbar);
 
         ScrollView scroll = new ScrollView(this);
+        pageScroll = scroll;
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(dp(14), dp(8), dp(14), dp(24));
