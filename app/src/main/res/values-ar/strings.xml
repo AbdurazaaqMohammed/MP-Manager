@@ -1848,6 +1848,7 @@
     <string name="apk_compare_installed_signer">النسخة المثبَّتة موقَّعة بواسطة %1$s</string>
     <string name="apk_compare_title">تثبيت %1$s؟</string>
     <string name="apk_compare_signature_warning">تحذير: هذا الملف موقَّع بمفتاح مختلف عن التطبيق المثبَّت مسبقًا بنفس اسم الحزمة. إنه ليس تحديثًا لذلك التطبيق. سيرفض أندرويد تثبيته فوقه (INSTALL_FAILED_UPDATE_INCOMPATIBLE) ما لم تزل النسخة الموجودة أولًا — لذا تأكد من ثقتك بهذا الملف قبل القيام بذلك.</string>
+    <string name="apk_compare_downgrade_warning">تحذير: هذا الملف هو إصدار أقدم من التطبيق المثبَّت مسبقًا بنفس اسم الحزمة. سيرفض أندرويد تثبيته فوقه (INSTALL_FAILED_VERSION_DOWNGRADE) ما لم تزل الإصدار الأحدث أولًا أو تستخدم تجاوزًا للرجوع عن التحديث مثل Core Patch.</string>
     <string name="install_core_patch">كيفية تثبيت APK موقَّع بشكل مختلف (Core Patch)</string>
     <string name="install_save_data_failed">تعذَّرت النسخ الاحتياطي لبيانات هذا التطبيق، لذلك لم يُلغَ تثبيته. امنح صلاحية root إذا أردت الحفاظ على البيانات.</string>
     <string name="install_backup_failed">تعذَّر عمل نسخة احتياطية لبيانات هذا التطبيق، لذلك لم يتم إلغاء تثبيته.\n\nالسبب: %1$s</string>

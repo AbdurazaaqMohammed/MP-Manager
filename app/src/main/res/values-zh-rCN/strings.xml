@@ -1882,6 +1882,7 @@ Layout Inspector
     <string name="apk_compare_installed_signer">已安装副本由 %1$s 签名</string>
     <string name="apk_compare_title">安装 %1$s？</string>
     <string name="apk_compare_signature_warning">警告：此 APK 的签名密钥与已安装的同名包应用不同。它不是该应用的更新。除非先卸载现有副本，否则 Android 将拒绝覆盖安装 (INSTALL_FAILED_UPDATE_INCOMPATIBLE) — 因此操作前请确保您信任此文件。</string>
+    <string name="apk_compare_downgrade_warning">警告：此 APK 是已安装同名包应用的旧版本。除非先卸载较新的版本，或使用 Core Patch 等降级绕过方法，否则 Android 将拒绝覆盖安装 (INSTALL_FAILED_VERSION_DOWNGRADE)。</string>
     <string name="install_core_patch">如何安装签名不同的 APK (Core Patch)</string>
     <string name="install_security_scan">安全扫描：此 APK 在安装前已被标记</string>
     <string name="install_security_scan_high_title">高风险 — 安装前请仔细检查</string>

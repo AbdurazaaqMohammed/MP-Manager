@@ -923,6 +923,7 @@ Layout Inspector
     <string name="apk_compare_installed_signer">Installed copy signed by %1$s</string>
     <string name="apk_compare_title">Install %1$s?</string>
     <string name="apk_compare_signature_warning">Warning: this APK is signed by a different key than the already installed app with the same package name. It is not an update of that app. Android will refuse to install it on top (INSTALL_FAILED_UPDATE_INCOMPATIBLE) unless you uninstall the existing copy first — so make sure you trust this file before you do.</string>
+    <string name="apk_compare_downgrade_warning">Warning: this APK is an older version than the already installed app with the same package name. Android will refuse to install it on top (INSTALL_FAILED_VERSION_DOWNGRADE) unless you uninstall the newer version first or use a downgrade bypass such as Core Patch.</string>
     <string name="install_core_patch">How to install a differently signed APK (Core Patch)</string>
     <string name="install_save_data">Keep app data</string>
     <string name="install_security_scan">Security scan: this APK was flagged before installation</string>
