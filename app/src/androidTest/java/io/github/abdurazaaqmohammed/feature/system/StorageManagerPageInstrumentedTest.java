@@ -79,6 +79,8 @@ import io.github.abdurazaaqmohammed.util.text.FileSize;
  * volume, file-row and cache-row contracts, and the non-root cache-dialog chain
  * (root-needed then enable-autoclear). No scan, deletion, cache clearing,
  * accessibility-service enablement, or app-info intent is ever triggered.
+ * Checked large-file/cache selections are restored across recreation
+ * once rows repopulate.
  */
 @SdkSuppress(minSdkVersion = 29)
 public class StorageManagerPageInstrumentedTest {
@@ -539,6 +541,80 @@ public class StorageManagerPageInstrumentedTest {
                 assertEquals("Text is not ellipsized: " + role, 0, text.getLayout().getEllipsisCount(line));
             }
         }
+    }
+
+    @Test public void checkedRowsRestoredAcrossRecreation() throws Exception {
+        launchHost();
+        File fixture = new File(fixtureDirectory, "checked-fixture.bin");
+        ownedFiles.add(fixture);
+        java.nio.file.Files.write(fixture.toPath(), new byte[2048]);
+        Class<?> fileRowClass = Class.forName(StorageManagerActivity.class.getName() + "$FileRow");
+        Constructor<?> fileCtor = fileRowClass.getDeclaredConstructor(File.class, long.class, String.class);
+        fileCtor.setAccessible(true);
+        Field fileChecked = fileRowClass.getDeclaredField("checked");
+        fileChecked.setAccessible(true);
+        Object fileRow = fileCtor.newInstance(fixture, 2048L, "Other");
+        fileChecked.setBoolean(fileRow, true);
+        installCacheRows();
+        instrumentation.runOnMainSync(() -> {
+            try {
+                @SuppressWarnings("unchecked") List<Object> files =
+                        (List<Object>) activityField("largeFiles").get(host);
+                files.clear();
+                files.add(fileRow);
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError(e);
+            }
+        });
+
+        Instrumentation.ActivityMonitor monitor = instrumentation.addMonitor(
+                StorageManagerActivity.class.getName(), null, false);
+        try {
+            instrumentation.runOnMainSync(host::recreate);
+            StorageManagerActivity restored = (StorageManagerActivity)
+                    instrumentation.waitForMonitorWithTimeout(monitor, 15_000);
+            assertNotNull("Storage manager recreated", restored);
+            host = restored;
+        } finally {
+            instrumentation.removeMonitor(monitor);
+        }
+        instrumentation.waitForIdleSync();
+
+        Class<?> cacheRowClass = Class.forName(StorageManagerActivity.class.getName() + "$CacheRow");
+        Constructor<?> cacheCtor = cacheRowClass.getDeclaredConstructor(
+                String.class, String.class, long.class);
+        cacheCtor.setAccessible(true);
+        Field cacheChecked = cacheRowClass.getDeclaredField("checked");
+        cacheChecked.setAccessible(true);
+        Object fileRow2 = fileCtor.newInstance(fixture, 2048L, "Other");
+        Object cache1 = cacheCtor.newInstance("com.example.alpha", "Alpha App", 2048L);
+        Object cache2 = cacheCtor.newInstance("com.example.beta", "Beta App", 1024L);
+        instrumentation.runOnMainSync(() -> {
+            try {
+                @SuppressWarnings("unchecked") List<Object> files =
+                        (List<Object>) activityField("largeFiles").get(host);
+                @SuppressWarnings("unchecked") List<Object> visible =
+                        (List<Object>) activityField("largeVisible").get(host);
+                @SuppressWarnings("unchecked") List<Object> caches =
+                        (List<Object>) activityField("cacheRows").get(host);
+                files.clear();
+                files.add(fileRow2);
+                visible.clear();
+                visible.add(fileRow2);
+                caches.clear();
+                caches.add(cache1);
+                caches.add(cache2);
+                invokePrivate("applyPendingChecked");
+                invokePrivate("applyTypeFilter");
+                ((BaseAdapter) activityField("largeAdapter").get(host)).notifyDataSetChanged();
+                ((BaseAdapter) activityField("cacheAdapter").get(host)).notifyDataSetChanged();
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError(e);
+            }
+        });
+        assertTrue("Large-file check restored", fileChecked.getBoolean(fileRow2));
+        assertTrue("Cache check restored for alpha", cacheChecked.getBoolean(cache1));
+        assertFalse("Cache check stays off for beta", cacheChecked.getBoolean(cache2));
     }
 
     @Test public void typeFilterRestoredAcrossRecreation() throws Exception {
