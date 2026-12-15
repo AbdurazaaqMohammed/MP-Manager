@@ -22,6 +22,9 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.File;
 
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -38,18 +41,20 @@ public class StickerPreviewDialog {
         int sizePx = (int) (280 * density);
         int pad = (int) (16 * density);
 
-        FrameLayout rootLayout = new FrameLayout(activity);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        android.content.Context dialogContext = builder.getContext();
+        FrameLayout rootLayout = new FrameLayout(dialogContext);
         rootLayout.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         rootLayout.setPadding(pad, pad, pad, 0);
 
-        ProgressBar progressBar = new ProgressBar(activity);
+        ProgressBar progressBar = new ProgressBar(dialogContext);
         FrameLayout.LayoutParams pbLp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
         progressBar.setLayoutParams(pbLp);
         rootLayout.addView(progressBar);
 
-        LottieAnimationView lottieView = new LottieAnimationView(activity);
+        LottieAnimationView lottieView = new LottieAnimationView(dialogContext);
         FrameLayout.LayoutParams lvLp = new FrameLayout.LayoutParams(sizePx, sizePx, Gravity.CENTER);
         lottieView.setLayoutParams(lvLp);
         lottieView.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -57,7 +62,8 @@ public class StickerPreviewDialog {
         lottieView.setVisibility(View.INVISIBLE);
         rootLayout.addView(lottieView);
 
-        TextView errorView = new TextView(activity);
+        TextView errorView = new TextView(dialogContext);
+        AppFont.applyTo(errorView);
         errorView.setLayoutParams(new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
         errorView.setText(R.string.shortcut_image_failed);
@@ -65,7 +71,7 @@ public class StickerPreviewDialog {
         errorView.setVisibility(View.GONE);
         rootLayout.addView(errorView);
 
-        AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
+        AlertDialog dialog = builder
                 .setTitle(activity.getString(R.string.sticker_preview))
                 .setView(rootLayout)
                 .setPositiveButton(android.R.string.ok, null)
@@ -82,6 +88,10 @@ public class StickerPreviewDialog {
         });
 
         dialog.show();
+        DialogUtil.keepButtonsHorizontal(dialog);
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
 
         AppExecutors.io().execute(() -> {
             String json = StickerUtil.extractLottieJson(stickerFile);
