@@ -342,12 +342,18 @@ public class WifiManagerActivity extends BaseActivity {
                     line.addView(radio);
                     ImageView shortcut = new ImageView(this);
                     shortcut.setImageResource(android.R.drawable.ic_menu_add);
+                    shortcut.setContentDescription(getString(R.string.plugin_create_shortcut));
+                    shortcut.setMinimumWidth(dp(48));
+                    shortcut.setMinimumHeight(dp(48));
                     shortcut.setPadding(dp(8), dp(8), dp(8), dp(8));
                     shortcut.setOnClickListener(v -> DnsManager.pinShortcut(WifiManagerActivity.this, profile));
                     line.addView(shortcut);
                     if (DnsManager.isCustomId(profile.id)) {
                         ImageView del = new ImageView(this);
                         del.setImageResource(android.R.drawable.ic_menu_delete);
+                        del.setContentDescription(getString(R.string.delete));
+                        del.setMinimumWidth(dp(48));
+                        del.setMinimumHeight(dp(48));
                         del.setPadding(dp(8), dp(8), dp(8), dp(8));
                         del.setOnClickListener(v -> {
                             DnsManager.removeCustom(WifiManagerActivity.this, profile.id);

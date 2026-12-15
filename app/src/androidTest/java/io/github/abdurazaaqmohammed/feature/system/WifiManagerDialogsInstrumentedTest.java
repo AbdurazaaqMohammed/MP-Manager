@@ -19,6 +19,7 @@ import android.view.inspector.WindowInspector;
 import android.widget.BaseAdapter;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.ListView;
 import android.widget.TextView;
 
@@ -57,7 +58,8 @@ import io.github.abdurazaaqmohammed.util.net.WifiPasswordUtil;
  * dialogs on `BaseDialog` with builder-context bodies, bounded scrolls and
  * app-font chrome, driven reflectively over the real activity. The
  * root-grant dialog shares the verified construction but needs a rooted
- * device and is not driven here.
+ * device and is not driven here. DNS row shortcut/delete icon buttons
+ * carry content descriptions and 48dp targets.
  */
 @SdkSuppress(minSdkVersion = 29)
 public class WifiManagerDialogsInstrumentedTest {
@@ -177,6 +179,47 @@ public class WifiManagerDialogsInstrumentedTest {
             if ("ProbeProfile".equals(profile.name)) createdProfileId = profile.id;
         }
         assertNotNull("Created profile id captured", createdProfileId);
+    }
+
+    @Test public void dnsRowIconButtonsLabeledAnd48dp() throws Exception {
+        DnsManager.addCustom(host, "ProbeDnsIcons", "1.1.1.1");
+        for (DnsManager.DnsProfile profile : DnsManager.getProfiles(host)) {
+            if ("ProbeDnsIcons".equals(profile.name)) createdProfileId = profile.id;
+        }
+        assertNotNull("Created profile id captured", createdProfileId);
+        invokeHost("refreshDns");
+        String shortcutLabel = context.getString(R.string.plugin_create_shortcut);
+        String deleteLabel = context.getString(R.string.delete);
+        pollUntil(() -> findByContentDescription(
+                        host.getWindow().getDecorView(), shortcutLabel) != null,
+                "Shortcut icon labeled");
+        pollUntil(() -> findByContentDescription(
+                        host.getWindow().getDecorView(), deleteLabel) != null,
+                "Delete icon labeled");
+        instrumentation.runOnMainSync(() -> {
+            View shortcut = findByContentDescription(
+                    host.getWindow().getDecorView(), shortcutLabel);
+            assertNotNull("Shortcut icon present", shortcut);
+            assertTrue("Shortcut target >= 48dp: " + shortcut.getWidth() + "x"
+                            + shortcut.getHeight(),
+                    shortcut.getWidth() >= dp48() && shortcut.getHeight() >= dp48());
+            View delete = findByContentDescription(
+                    host.getWindow().getDecorView(), deleteLabel);
+            assertNotNull("Delete icon present", delete);
+            assertTrue("Delete target >= 48dp: " + delete.getWidth() + "x"
+                            + delete.getHeight(),
+                    delete.getWidth() >= dp48() && delete.getHeight() >= dp48());
+        });
+    }
+
+    private ImageView findByContentDescription(View root, String description) {
+        for (ImageView candidate : all(root, ImageView.class)) {
+            if (candidate.getContentDescription() != null
+                    && description.contentEquals(candidate.getContentDescription())) {
+                return candidate;
+            }
+        }
+        return null;
     }
 
     @Test public void tileHelpDialogChrome() throws Exception {
