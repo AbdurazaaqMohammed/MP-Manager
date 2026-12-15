@@ -15,7 +15,10 @@ import android.widget.LinearLayout;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.UiFields;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
@@ -171,20 +174,33 @@ public class SignWrapper {
         }
     }
 
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyDialogChrome(androidx.appcompat.app.AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL));
+    }
+
     private static void requestPassword(AppCompatActivity activity, File keyFile, boolean v1, boolean v2, boolean v3, boolean v4, String signedBy, boolean zipalign, String keyAlias, SignKeyCallback callback, Runnable onAbandoned) {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
-        EditText pwInput = new EditText(activity);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        android.content.Context dialogContext = builder.getContext();
+        EditText pwInput = new EditText(dialogContext);
         pwInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         pwInput.setHint(activity.getString(R.string.enter_password));
-        MaterialSwitch cbRemember = new MaterialSwitch(activity);
+        MaterialSwitch cbRemember = new MaterialSwitch(dialogContext);
         cbRemember.setText(activity.getString(R.string.remember_password));
         cbRemember.setChecked(prefs.getBoolean("save_password", false));
-        LinearLayout layout = new LinearLayout(activity);
+        LinearLayout layout = new LinearLayout(dialogContext);
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setPadding(48, 24, 48, 24);
-        layout.addView(UiFields.wrap(activity, pwInput, null, 0));
+        layout.addView(UiFields.wrap(dialogContext, pwInput, null, 0));
         layout.addView(cbRemember);
-        new MaterialAlertDialogBuilder(activity)
+        applyDialogChrome(DialogUtil.showHorizontal(builder
                 .setTitle(activity.getString(R.string.enter_password))
                 .setView(layout)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
@@ -209,8 +225,7 @@ public class SignWrapper {
                     callback.onAuthenticated(new SignWrapper(keyFile, password, v1, v2, v3, v4, signedBy, zipalign, keyAlias));
                 })
                 .setNegativeButton(android.R.string.cancel, (dialog, which) -> onAbandoned.run())
-                .setOnCancelListener(dialog -> onAbandoned.run())
-                .show();
+                .setOnCancelListener(dialog -> onAbandoned.run())));
     }
 
     private static void authenticateWithBiometrics(AppCompatActivity activity, File keyFile, String storedPass, boolean v1, boolean v2, boolean v3, boolean v4, String signedBy, boolean zipalign, String keyAlias, SignKeyCallback callback, Runnable onAbandoned) {
