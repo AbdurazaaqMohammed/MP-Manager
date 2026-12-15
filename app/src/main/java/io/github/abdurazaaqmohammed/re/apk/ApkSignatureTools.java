@@ -23,6 +23,7 @@ import io.github.abdurazaaqmohammed.utils.CertUtil;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 
 import java.io.File;
 import java.security.cert.X509Certificate;
@@ -64,12 +65,14 @@ public class ApkSignatureTools {
 
     public void batchSignApks(List<File> apks) {
         SignWrapper.requireAuth(context, sw -> {
-            ProgressManager pm = new ProgressManager(context, true).show();
+            ProgressManager pm = new ProgressManager(context, true).setControllable(true).show();
+            sw.setControl(pm.control());
             APKLogger logger = pm.getLogger();
             AppExecutors.io().execute(() -> {
                 try {
                     List<File> signed = new ArrayList<>();
                     for (int i = 0; i < apks.size(); i++) {
+                        pm.control().checkpoint();
                         File apk = apks.get(i);
                         String msg = context.rss.getString(R.string.signing, apk.getName());
                         pm.setText(msg);
@@ -83,6 +86,9 @@ public class ApkSignatureTools {
                         feedback(context.rss.getString(R.string.signed, apks.size() + " APKs"));
                         context.refreshAllPanes();
                     });
+                } catch (TransferCancelledException e) {
+                    pm.dismiss();
+                    context.handler.post(() -> feedback(R.string.cancelled));
                 } catch (Exception e) {
                     pm.dismiss();
                     new ErrorUtil(context).showError(e);

@@ -15,6 +15,7 @@ import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.util.hash.PasswordEncryptor;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.util.security.Credential;
@@ -69,10 +70,21 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import mt.signature.generate.KeyStoreMakerDialog;
 
 public class SignatureKeyDialog {
+
+    // Password saves must stay in keystroke order: the shared io pool runs
+    // tasks concurrently, so an earlier keystroke could finish last and
+    // overwrite the final password with a prefix.
+    private static final ExecutorService PASSWORD_SAVE_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "password-save");
+        t.setDaemon(true);
+        return t;
+    });
 
     private static void feedback(AppCompatActivity activity, CharSequence message) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
@@ -325,6 +337,7 @@ public class SignatureKeyDialog {
         boolean useBiometrics;
 
         if (TextUtils.isEmpty(selectedPath)) selectedPath = pickedPath[0];
+        if (selectedPath != null) selectedPath = selectedPath.trim();
 
         if (TextUtils.isEmpty(selectedPath)) {
             feedback(activity, R.string.no_signature_selected);
@@ -343,10 +356,12 @@ public class SignatureKeyDialog {
 
         if (SignWrapper.requiresPassword(selectedFile)) {
             if (!selectedPath.toLowerCase(Locale.ROOT).endsWith("debug.keystore") && !TextUtils.isEmpty(resolvedPassword)) {
-                if (!verifyKeystorePassword(selectedFile, resolvedPassword)) {
+                String verified = SignWrapper.resolveVerifiedPassword(selectedFile, resolvedPassword);
+                if (verified == null) {
                     feedback(activity, activity.getString(R.string.sig_invalid_password));
                     return false;
                 }
+                resolvedPassword = verified;
             }
             if (biometricChecked) {
                 if (!TextUtils.isEmpty(resolvedPassword)) {
@@ -385,9 +400,10 @@ public class SignatureKeyDialog {
         boolean zipalign = cbZipalign.isChecked();
         String signedByS = signedBy.getText().toString();
         prefs.edit().putString("keyPath", selectedPath).putBoolean("v1", v1).putBoolean("v2", v2).putBoolean("v3", v3).putBoolean("v4", v4).putBoolean("zipalign", zipalign).putString("signedBy", signedByS).apply();
+        final String signPassword = resolvedPassword;
 
         if(file != null) {
-            ProgressManager pm = new ProgressManager(activity, true).show();
+            ProgressManager pm = new ProgressManager(activity, true).setControllable(true).show();
             if(useBiometrics && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 Executor executor = ContextCompat.getMainExecutor(activity);
                 BiometricPrompt biometricPrompt = new BiometricPrompt(activity, executor, new BiometricPrompt.AuthenticationCallback() {
@@ -406,9 +422,11 @@ public class SignatureKeyDialog {
                         feedback(activity, activity.getString(R.string.sig_auth_ok));
                         AppExecutors.io().execute(() -> {
                             try {
-                                String storedPass = PasswordEncryptor.decryptString(prefs.getString("keyPass", "android"));
+                                String storedPass = PasswordEncryptor.tryDecryptString(prefs.getString("keyPass", ""));
+                                if (TextUtils.isEmpty(storedPass)) storedPass = signPassword;
                                 SignWrapper signWrapper = new SignWrapper(new File(prefs.getString("keyPath", FileUtils.getDebugKeystore(activity).getPath())),
                                         storedPass, v1, v2, v3, v4, signedByS, zipalign, prefs.getString("keyAlias", null));
+                                signWrapper.setControl(pm.control());
                                 File cacheDir = new File(activity.getCacheDir(), UUID.randomUUID().toString());
                                 String sigFileName = file.getName();
                                 File file2 = new File(file.getParentFile(), sigFileName.replaceFirst("(?i)\\.(xapk|aspk|apk[sm]|apk)$", "_signed.$1"));
@@ -436,6 +454,9 @@ public class SignatureKeyDialog {
                                     feedback(activity, activity.getString(R.string.signed, sigFileName));
                                     if (activity instanceof MainActivity) ((MainActivity) activity).reloadCurrentFolder();
                                 });
+                            } catch (TransferCancelledException e) {
+                                pm.dismiss();
+                                AppExecutors.runOnUiIfAlive(activity, () -> feedback(activity, activity.getString(R.string.cancelled)));
                             } catch (Exception e) {
                                 pm.dismiss();
                                 new ErrorUtil(activity).showError(e);
@@ -458,7 +479,8 @@ public class SignatureKeyDialog {
             } else AppExecutors.io().execute(() -> {
                 try {
                     SignWrapper signWrapper = new SignWrapper(new File(prefs.getString("keyPath", FileUtils.getDebugKeystore(activity).getPath())),
-                            resolvedPassword, v1, v2, v3, v4, signedByS, zipalign, prefs.getString("keyAlias", null));
+                            signPassword, v1, v2, v3, v4, signedByS, zipalign, prefs.getString("keyAlias", null));
+                    signWrapper.setControl(pm.control());
                     File cacheDir = new File(activity.getCacheDir(), UUID.randomUUID().toString());
                     String sigFileName = file.getName();
                     File file2 = new File(file.getParentFile(), sigFileName.replaceFirst("(?i)\\.(xapk|aspk|apk[sm]|apk)$", "_signed.$1"));
@@ -486,6 +508,9 @@ public class SignatureKeyDialog {
                         feedback(activity, activity.getString(R.string.signed, sigFileName));
                         if (activity instanceof MainActivity) ((MainActivity) activity).reloadCurrentFolder();
                     });
+                } catch (TransferCancelledException e) {
+                    pm.dismiss();
+                    AppExecutors.runOnUiIfAlive(activity, () -> feedback(activity, activity.getString(R.string.cancelled)));
                 } catch (Exception e) {
                     pm.dismiss();
                     new ErrorUtil(activity).showError(e);
@@ -540,7 +565,7 @@ public class SignatureKeyDialog {
             String pass = passwordEt.getText() != null ? passwordEt.getText().toString() : "";
             if (checked && !TextUtils.isEmpty(pass)) {
                 final String p = pass;
-                AppExecutors.io().execute(() ->
+                PASSWORD_SAVE_EXECUTOR.execute(() ->
                         prefs.edit().putString("keyPass", PasswordEncryptor.encryptString(p)).apply());
             } else prefs.edit().remove("keyPass").apply();
         });
@@ -551,7 +576,7 @@ public class SignatureKeyDialog {
                 String pass = s == null ? "" : s.toString();
                 if (prefs.getBoolean("save_password", false) && !TextUtils.isEmpty(pass)) {
                     final String p = pass;
-                    AppExecutors.io().execute(() ->
+                    PASSWORD_SAVE_EXECUTOR.execute(() ->
                             prefs.edit().putString("keyPass", PasswordEncryptor.encryptString(p)).apply());
                 } else prefs.edit().remove("keyPass").apply();
             }
@@ -691,7 +716,10 @@ public class SignatureKeyDialog {
             String savedPass = "";
             if (loadSavedPassword) {
                 try {
-                    savedPass = PasswordEncryptor.decryptString(prefs.getString("keyPass", ""));
+                    // Null means the stored blob no longer decrypts; never
+                    // prefill the ciphertext as if it were the password.
+                    String decrypted = PasswordEncryptor.tryDecryptString(prefs.getString("keyPass", ""));
+                    savedPass = decrypted == null ? "" : decrypted;
                 } catch (Exception ignored) {
                 }
             }

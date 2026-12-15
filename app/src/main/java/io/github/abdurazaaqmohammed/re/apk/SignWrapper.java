@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.re.apk;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import io.github.abdurazaaqmohammed.util.io.TransferControl;
 
 import io.github.abdurazaaqmohammed.util.hash.PasswordEncryptor;
 
@@ -73,6 +74,17 @@ public class SignWrapper {
     private final String signedBy;
     /** Keystore alias to sign with; {@code null}/blank keeps the first key entry. */
     private final String keyAlias;
+    /** Optional stop token from a controllable progress dialog. */
+    private TransferControl control;
+
+    /** Lets a controllable progress dialog stop signing between stages. */
+    public void setControl(TransferControl control) {
+        this.control = control;
+    }
+
+    private void checkpoint() {
+        if (control != null) control.checkpoint();
+    }
 
     public SignWrapper(File signatureKeyFile, String password, boolean v1Enabled, boolean v2Enabled, boolean v3Enabled, boolean v4Enabled, CharSequence signedBy, boolean zipalign) {
         this(signatureKeyFile, password, v1Enabled, v2Enabled, v3Enabled, v4Enabled, signedBy, zipalign, null);
@@ -130,6 +142,39 @@ public class SignWrapper {
         feedback(activity, activity.getString(resId));
     }
 
+    /**
+     * The saved password, or {@code null} when the stored blob can no longer
+     * be decrypted (AndroidKeyStore key invalidated). A stale blob is dropped
+     * so it is not retried (and, in prefill code, shown) on every operation.
+     */
+    private static String storedPassword(SharedPreferences prefs) {
+        String stored = PasswordEncryptor.tryDecryptString(prefs.getString("keyPass", ""));
+        if (stored == null) {
+            prefs.edit().remove("keyPass").apply();
+            return null;
+        }
+        return stored;
+    }
+
+    /**
+     * Returns the variant of {@code password} that actually unlocks the key,
+     * or {@code null} when none does. Paste artifacts (trailing spaces or
+     * newlines from a clipboard copy) are the common cause of a correctly
+     * typed password being judged invalid, so after the exact value fails we
+     * retry with edge whitespace stripped. Exact matches win first, so a
+     * password that truly starts or ends with a space still works.
+     */
+    public static String resolveVerifiedPassword(File keyFile, String password) {
+        if (password == null) return null;
+        if (verifyKeystorePassword(keyFile, password)) return password;
+        String stripped = password.trim();
+        if (!stripped.equals(password) && !stripped.isEmpty()
+                && verifyKeystorePassword(keyFile, stripped)) {
+            return stripped;
+        }
+        return null;
+    }
+
     public static void requireAuth(AppCompatActivity activity, SignKeyCallback callback) {
         requireAuth(activity, callback, () -> {});
     }
@@ -158,16 +203,18 @@ public class SignWrapper {
         } else if (isPk8OrPemPath(keyPath) && !requiresPassword(keyFile)) {
             callback.onAuthenticated(new SignWrapper(keyFile, null, v1, v2, v3, v4, signedBy, zipalign, keyAlias));
         } else if (prefs.getBoolean("useBiometrics", false) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            String storedPass = PasswordEncryptor.decryptString(prefs.getString("keyPass", ""));
-            if (!TextUtils.isEmpty(storedPass)) {
-                authenticateWithBiometrics(activity, keyFile, storedPass, v1, v2, v3, v4, signedBy, zipalign, keyAlias, callback, onAbandoned);
+            String storedPass = storedPassword(prefs);
+            String verified = storedPass == null ? null : resolveVerifiedPassword(keyFile, storedPass);
+            if (verified != null) {
+                authenticateWithBiometrics(activity, keyFile, verified, v1, v2, v3, v4, signedBy, zipalign, keyAlias, callback, onAbandoned);
                 return;
             }
             requestPassword(activity, keyFile, v1, v2, v3, v4, signedBy, zipalign, keyAlias, callback, onAbandoned);
         } else {
-            String storedPass = prefs.getBoolean("save_password", false) ? PasswordEncryptor.decryptString(prefs.getString("keyPass", "")) : "";
-            if (!TextUtils.isEmpty(storedPass) && verifyKeystorePassword(keyFile, storedPass)) {
-                callback.onAuthenticated(new SignWrapper(keyFile, storedPass, v1, v2, v3, v4, signedBy, zipalign, keyAlias));
+            String storedPass = prefs.getBoolean("save_password", false) ? storedPassword(prefs) : "";
+            String verified = storedPass == null ? null : resolveVerifiedPassword(keyFile, storedPass);
+            if (verified != null) {
+                callback.onAuthenticated(new SignWrapper(keyFile, verified, v1, v2, v3, v4, signedBy, zipalign, keyAlias));
                 return;
             }
             requestPassword(activity, keyFile, v1, v2, v3, v4, signedBy, zipalign, keyAlias, callback, onAbandoned);
@@ -200,32 +247,49 @@ public class SignWrapper {
         layout.setPadding(48, 24, 48, 24);
         layout.addView(UiFields.wrap(dialogContext, pwInput, null, 0));
         layout.addView(cbRemember);
-        applyDialogChrome(DialogUtil.showHorizontal(builder
+        boolean[] handled = {false};
+        Runnable abandonOnce = () -> {
+            if (!handled[0]) {
+                handled[0] = true;
+                onAbandoned.run();
+            }
+        };
+        androidx.appcompat.app.AlertDialog dialog = DialogUtil.showHorizontal(builder
                 .setTitle(activity.getString(R.string.enter_password))
                 .setView(layout)
-                .setPositiveButton(android.R.string.ok, (d, w) -> {
+                .setPositiveButton(android.R.string.ok, null)
+                .setNegativeButton(android.R.string.cancel, (d, w) -> abandonOnce.run())
+                .setOnCancelListener(d -> abandonOnce.run()));
+        applyDialogChrome(dialog);
+        // Keep-open OK: a wrong entry must let the user correct it here. The
+        // stock listener dismissed the dialog and abandoned the whole
+        // operation, so one typo (or a paste artifact) restarted everything.
+        dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(v -> {
                     String password = pwInput.getText() != null ? pwInput.getText().toString() : "";
                     if (TextUtils.isEmpty(password)) {
+                        pwInput.setError(activity.getString(R.string.no_password_entered));
                         feedback(activity, R.string.no_password_entered);
-                        onAbandoned.run();
                         return;
                     }
-                    if (!verifyKeystorePassword(keyFile, password)) {
+                    String verified = resolveVerifiedPassword(keyFile, password);
+                    if (verified == null) {
+                        pwInput.setError(activity.getString(R.string.invalid_password));
                         feedback(activity, R.string.invalid_password);
-                        onAbandoned.run();
+                        pwInput.requestFocus();
                         return;
                     }
+                    handled[0] = true;
                     boolean remember = cbRemember.isChecked();
                     prefs.edit().putBoolean("save_password", remember).apply();
                     if (remember) {
-                        prefs.edit().putString("keyPass", PasswordEncryptor.encryptString(password)).apply();
+                        prefs.edit().putString("keyPass", PasswordEncryptor.encryptString(verified)).apply();
                     } else {
                         prefs.edit().remove("keyPass").apply();
                     }
-                    callback.onAuthenticated(new SignWrapper(keyFile, password, v1, v2, v3, v4, signedBy, zipalign, keyAlias));
-                })
-                .setNegativeButton(android.R.string.cancel, (dialog, which) -> onAbandoned.run())
-                .setOnCancelListener(dialog -> onAbandoned.run())));
+                    dialog.dismiss();
+                    callback.onAuthenticated(new SignWrapper(keyFile, verified, v1, v2, v3, v4, signedBy, zipalign, keyAlias));
+                });
     }
 
     private static void authenticateWithBiometrics(AppCompatActivity activity, File keyFile, String storedPass, boolean v1, boolean v2, boolean v3, boolean v4, String signedBy, boolean zipalign, String keyAlias, SignKeyCallback callback, Runnable onAbandoned) {
@@ -293,6 +357,7 @@ public class SignWrapper {
     }
 
     public void signApk(File inputApk, File output, boolean v1, boolean v2, boolean v3, boolean v4) throws Exception {
+        checkpoint();
         boolean inPlace = inputApk.equals(output);
         File actualOutput = inPlace ? resolveSibling(output, output.getName() + ".tmp") : output;
 
@@ -318,6 +383,7 @@ public class SignWrapper {
             // apksig uses RandomAccessFile directly, so repair a previously
             // root-deleted destination before handing it to the signer.
             FileUtils.createNewFile(actualOutput);
+            checkpoint();
             builder.build().sign();
         } finally {
             if (alignedCopy != null) {
