@@ -23,11 +23,13 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 
 import com.google.android.material.appbar.MaterialToolbar;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.reandroid.arsc.chunk.TypeBlock;
 import com.reandroid.arsc.container.SpecTypePair;
 import com.reandroid.arsc.model.ResourceEntry;
@@ -239,12 +241,11 @@ public class ArscTextActivity extends BaseActivity {
             public void onReloadRequested() {
                 if (applyingText) return;
                 if (bufferDirty) {
-                    new MaterialAlertDialogBuilder(ArscTextActivity.this)
+                    applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(ArscTextActivity.this)
                             .setTitle(R.string.unsaved_changes)
                             .setMessage(R.string.hex_discard_unsaved)
                             .setPositiveButton(R.string.reload_file, (d, w) -> loadBlockText())
-                            .setNegativeButton(android.R.string.cancel, null)
-                            .show();
+                            .setNegativeButton(android.R.string.cancel, null)));
                     return;
                 }
                 loadBlockText();
@@ -461,19 +462,29 @@ public class ArscTextActivity extends BaseActivity {
         finish();
     }
 
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyDialogChrome(androidx.appcompat.app.AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL));
+    }
+
     private void confirmExit() {
         if (applyingText) return;
         if (!bufferDirty) {
             finishWithResult();
             return;
         }
-        new MaterialAlertDialogBuilder(this)
+        applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.unsaved_changes)
                 .setMessage(R.string.save_before_exit)
                 .setPositiveButton(R.string.save, (d, w) -> applyText(this::finishWithResult))
                 .setNegativeButton(R.string.discard, (d, w) -> finishWithResult())
-                .setNeutralButton(R.string.minimize, (d, w) -> MinimizedEditors.minimize(this, getMinimizeTitle()))
-                .show();
+                .setNeutralButton(R.string.minimize, (d, w) -> MinimizedEditors.minimize(this, getMinimizeTitle()))));
     }
 
     @Override
@@ -486,13 +497,12 @@ public class ArscTextActivity extends BaseActivity {
         if (bufferDirty) {
             final TypeBlock target = tb;
             final String hl = highlightName;
-            new MaterialAlertDialogBuilder(this)
+            applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
                     .setTitle(R.string.unsaved_changes)
                     .setMessage(R.string.save_before_exit)
                     .setPositiveButton(R.string.save, (d, w) -> applyText(() -> openBlockNow(target, hl)))
                     .setNegativeButton(R.string.discard, (d, w) -> openBlockNow(target, hl))
-                    .setNeutralButton(android.R.string.cancel, null)
-                    .show();
+                    .setNeutralButton(android.R.string.cancel, null)));
             return;
         }
         openBlockNow(tb, highlightName);
