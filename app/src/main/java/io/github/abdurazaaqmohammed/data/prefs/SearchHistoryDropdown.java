@@ -24,6 +24,7 @@ import android.widget.PopupWindow;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
+import androidx.appcompat.view.ContextThemeWrapper;
 
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.textfield.TextInputLayout;
@@ -88,18 +89,20 @@ public final class SearchHistoryDropdown {
 
     public static void show(Context context, View anchor, List<SearchHistoryHelper.Item> items, Listener listener) {
         if (context == null || anchor == null || items == null || items.isEmpty()) return;
-        ListView listView = new ListView(context);
-        listView.setDivider(new ColorDrawable(MaterialColors.getColor(context,
+        // Content builds in the shared popup overlay context (mirroring
+        // PopupMenus); the custom-row dropdown stays a PopupWindow because
+        // PopupMenus wraps menu items, not arbitrary row views (§8.88).
+        Context overlayContext = new ContextThemeWrapper(context, R.style.AppTheme_PopupOverlay);
+        ListView listView = new ListView(overlayContext);
+        listView.setDivider(new ColorDrawable(MaterialColors.getColor(overlayContext,
                 com.google.android.material.R.attr.colorOutlineVariant, 0x22000000)));
         listView.setDividerHeight(1);
-        HistoryAdapter adapter = new HistoryAdapter(context, items);
+        HistoryAdapter adapter = new HistoryAdapter(overlayContext, items);
         listView.setAdapter(adapter);
-        int width = Math.max(anchor.getWidth(), (int) (240 * context.getResources().getDisplayMetrics().density));
+        int width = Math.max(anchor.getWidth(), (int) (240 * overlayContext.getResources().getDisplayMetrics().density));
         PopupWindow popup = new PopupWindow(listView, width, ViewGroup.LayoutParams.WRAP_CONTENT, true);
-        // Themed surface matching the rows' bg_ripple fill (?attr/colorSurface);
-        // the custom-row dropdown stays a PopupWindow because PopupMenus wraps
-        // menu items, not arbitrary row views (§8.88).
-        popup.setBackgroundDrawable(new ColorDrawable(MaterialColors.getColor(context,
+        // Themed surface matching the rows' bg_ripple fill (?attr/colorSurface).
+        popup.setBackgroundDrawable(new ColorDrawable(MaterialColors.getColor(overlayContext,
                 com.google.android.material.R.attr.colorSurface, Color.WHITE)));
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             popup.setElevation(16);
@@ -142,7 +145,7 @@ public final class SearchHistoryDropdown {
             if (listener != null) listener.onChanged(kept);
             if (kept.isEmpty()) popup.dismiss();
         });
-        int maxH = (int) (320 * context.getResources().getDisplayMetrics().density);
+        int maxH = (int) (320 * overlayContext.getResources().getDisplayMetrics().density);
         listView.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.AT_MOST),
                 View.MeasureSpec.makeMeasureSpec(maxH, View.MeasureSpec.AT_MOST));
         int h = Math.min(listView.getMeasuredHeight(), maxH);

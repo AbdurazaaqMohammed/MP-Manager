@@ -21,6 +21,7 @@ import android.widget.ImageView;
 import android.widget.ListView;
 import android.widget.TextView;
 
+import androidx.appcompat.view.ContextThemeWrapper;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 
@@ -39,7 +40,8 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.components.gallery.ComponentGalleryActivity;
 
 /**
- * Search-history dropdown (§8.59/§8.88): themed divider/surface, token row text
+ * Search-history dropdown (§8.59/§8.88): content built in the shared popup
+ * overlay context, themed divider/surface, token row text
  * and delete/pin tints, 48dp delete target, LTR start alignment, delete flow
  * through the listener, and the MpFeedback empty-history branch.
  */
@@ -104,6 +106,8 @@ public class SearchHistoryDropdownInstrumentedTest {
         assertNotNull("History popup shown", popup);
         ListView list = find(popup, ListView.class);
         assertNotNull("History list present", list);
+        assertTrue("History list built in popup overlay context",
+                list.getContext() instanceof ContextThemeWrapper);
 
         // Themed divider matches the outline-variant token.
         assertTrue("Divider is a color drawable", list.getDivider() instanceof ColorDrawable);
@@ -129,6 +133,8 @@ public class SearchHistoryDropdownInstrumentedTest {
         assertNotNull("First row laid out", firstRow.get());
         TextView rowText = findText(firstRow.get(), "alpha pinned query");
         assertNotNull("Row text present", rowText);
+        assertTrue("History rows built in popup overlay context",
+                rowText.getContext() instanceof ContextThemeWrapper);
         assertEquals("Row text uses colorOnSurface",
                 MaterialColors.getColor(host, com.google.android.material.R.attr.colorOnSurface,
                         Color.BLACK),
