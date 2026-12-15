@@ -175,7 +175,6 @@
 <string name="save_in_background">Compiler en arrière-plan (enregistrement plus rapide, consomme plus de batterie)</string>
 <string name="navigation_drawer_open">Ouvrir le panneau de navigation</string>
 <string name="navigation_drawer_close">Fermer le panneau de navigation</string>
-<string name="press_again_msg">Appuyez de nouveau sur Retour pour annuler</string>
 <string name="press_back_again_to_exit">Appuyez de nouveau sur Retour pour quitter</string>
 <string name="error">Erreur</string>
 <string name="error_x">Erreur : %1$s</string>

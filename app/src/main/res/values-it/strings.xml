@@ -175,7 +175,6 @@
 <string name="save_in_background">Compila in background (salvataggio più rapido, consuma più batteria)</string>
 <string name="navigation_drawer_open">Apri il pannello di navigazione</string>
 <string name="navigation_drawer_close">Chiudi il pannello di navigazione</string>
-<string name="press_again_msg">Premi di nuovo Indietro per annullare</string>
 <string name="press_back_again_to_exit">Premi di nuovo Indietro per uscire</string>
 <string name="error">Errore</string>
 <string name="error_x">Errore: %1$s</string>

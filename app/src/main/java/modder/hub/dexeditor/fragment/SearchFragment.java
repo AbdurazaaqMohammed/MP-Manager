@@ -123,9 +123,9 @@ import modder.hub.dexeditor.utils.Notify_MT;
 import modder.hub.dexeditor.utils.RegexGuard;
 import modder.hub.dexeditor.utils.TreeHelper;
 import modder.hub.dexeditor.utils.SmaliSearchText;
-import modder.hub.dexeditor.views.AlertProgress;
 import modder.hub.dexeditor.views.FastScrollerRecyclerView;
 import io.github.abdurazaaqmohammed.ui.editor.UnifiedEditorFragment;
+import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 // Author : @developer-krushna
@@ -910,12 +910,12 @@ public class SearchFragment extends Fragment {
         private final Handler mainHandler = new Handler(Looper.getMainLooper());
         private final Map<String, String> openEditorsContent = new HashMap<>();
         private final Set<String> pendingSmaliClasses = new HashSet<>();
-        private AlertProgress progressDialog;
+        private ProgressManager progressDialog;
         private volatile boolean isStopped = false;
         private final AtomicBoolean isFinalized = new AtomicBoolean(false);
         // Written and read by every worker thread -> must be atomic (see SearchTask).
         private final AtomicLong lastProgressUpdateTime = new AtomicLong(0);
-        private ExecutorService executor;
+        private volatile ExecutorService executor;
 
         UsageSearchTask(SearchFragment fragment, int kind, List<String> needles, int fieldMode, String displayQuery, String highlightQuery, String targetSlash, String targetName, String targetProto, Set<String> definingTypes) {
             this.fragmentRef = new WeakReference<>(fragment);
@@ -936,14 +936,16 @@ public class SearchFragment extends Fragment {
             DexEditorActivity activity = (DexEditorActivity) fragment.getActivity();
             if (activity == null) return;
             final List<TreeNode> results = Collections.synchronizedList(new ArrayList<>());
-            progressDialog = new AlertProgress(activity);
-            progressDialog.setTitle(activity.getString(R.string.searching));
-            progressDialog.setMessage("Found: 0");
-            progressDialog.setCancelable(false);
-            progressDialog.setOnCancelListener(() -> {
+            progressDialog = new ProgressManager(activity, false)
+                    .setOperation(R.string.searching)
+                    .setText("Found: 0")
+                    .setCancellable(true)
+                    .setHideable(false);
+            progressDialog.onCancel(() -> {
                 if (isFinalized.compareAndSet(false, true)) {
                     isStopped = true;
-                    if (executor != null) executor.shutdownNow();
+                    ExecutorService ex = executor;
+                    if (ex != null) ex.shutdownNow();
                     AppExecutors.io().execute(() -> finalizeResults(results));
                 }
             });
@@ -960,7 +962,7 @@ public class SearchFragment extends Fragment {
                     }
                 }
             }
-            AppExecutors.io().execute(() -> {
+            java.util.concurrent.Future<?> future = AppExecutors.io().submit(() -> {
                 if (editorActivity.classTree == null) {
                     mainHandler.post(() -> onPostExecute(new ArrayList<>()));
                     return;
@@ -1030,6 +1032,7 @@ public class SearchFragment extends Fragment {
                 }
                 if (isFinalized.compareAndSet(false, true)) finalizeResults(results);
             });
+            progressDialog.bindFuture(future);
         }
 
         private void runHierarchy(List<TreeNode> results, DexEditorActivity activity) {
@@ -1044,6 +1047,8 @@ public class SearchFragment extends Fragment {
                     synchronized (activity.classTree) {
                         subs = DexUsageHelper.findSubclasses(target, all, activity.classTree.classMap);
                     }
+                    int subTotal = subs.size();
+                    int subDone = 0;
                     for (ClassDef c : subs) {
                         if (isStopped) break;
                         try {
@@ -1054,6 +1059,11 @@ public class SearchFragment extends Fragment {
                             foundCount.incrementAndGet();
                         } catch (Exception ignored) {
                         }
+                        subDone++;
+                        if (progressDialog != null) {
+                            progressDialog.setProgress(subDone, subTotal);
+                            progressDialog.setText("Found: " + foundCount.get());
+                        }
                     }
                 } else {
                     String declaring = DexUsageHelper.toType(targetSlash);
@@ -1061,6 +1071,8 @@ public class SearchFragment extends Fragment {
                     synchronized (activity.classTree) {
                         overrides = DexUsageHelper.findOverrides(declaring, targetName, targetProto, all, activity.classTree.classMap);
                     }
+                    int ovTotal = overrides.size();
+                    int ovDone = 0;
                     for (DexUsageHelper.OverrideEntry e : overrides) {
                         if (isStopped) break;
                         try {
@@ -1079,6 +1091,11 @@ public class SearchFragment extends Fragment {
                             results.add(classNode);
                             foundCount.incrementAndGet();
                         } catch (Exception ignored) {
+                        }
+                        ovDone++;
+                        if (progressDialog != null) {
+                            progressDialog.setProgress(ovDone, ovTotal);
+                            progressDialog.setText("Found: " + foundCount.get());
                         }
                     }
                 }
@@ -1337,13 +1354,10 @@ public class SearchFragment extends Fragment {
             } else {
                 lastProgressUpdateTime.set(now);
             }
-            mainHandler.post(() -> {
-                    if (progressDialog != null && progressDialog.isShowing()) {
-                        progressDialog.setMax(total);
-                        progressDialog.setProgress(processed);
-                        progressDialog.setMessage("Found: " + foundCount.get());
-                    }
-                });
+            if (progressDialog != null) {
+                progressDialog.setProgress(processed, total);
+                progressDialog.setText("Found: " + foundCount.get());
+            }
         }
 
         private void finalizeResults(List<TreeNode> results) {
@@ -1396,7 +1410,10 @@ public class SearchFragment extends Fragment {
         }
 
         private void onPostExecute(final List<TreeNode> tree) {
-            if (progressDialog != null && progressDialog.isShowing()) progressDialog.dismiss();
+            if (progressDialog != null) {
+                progressDialog.onFinished();
+                progressDialog.dismiss();
+            }
             SearchFragment fragment = fragmentRef.get();
             if (fragment == null) return;
             fragment.currentQuery = displayQuery;
@@ -1441,7 +1458,7 @@ public class SearchFragment extends Fragment {
         private int firstErrorLine = -1;
         private int firstErrorColumn = -1;
         private volatile boolean isStopped = false;
-        private AlertProgress progressDialog;
+        private ProgressManager progressDialog;
 
         ReplaceTask(SearchFragment fragment, String findQuery, String replaceWith, String type, boolean matchCase, boolean isRegex, boolean exactlyMatch, List<String> scopeClasses) {
             this.fragmentRef = new WeakReference<>(fragment);
@@ -1491,10 +1508,18 @@ public class SearchFragment extends Fragment {
             if (activity == null) return;
             if (findQuery == null || findQuery.isEmpty()) return;
 
-            progressDialog = new AlertProgress(activity);
-            progressDialog.setTitle(activity.getString(R.string.processing));
-            progressDialog.setCancelable(false);
-            progressDialog.setOnCancelListener(() -> isStopped = true);
+            int numThreads = Math.max(2, Math.min(8, Runtime.getRuntime().availableProcessors() - 1));
+            final ExecutorService executor = Executors.newFixedThreadPool(numThreads);
+
+            progressDialog = new ProgressManager(activity, false)
+                    .setOperation(R.string.processing)
+                    .setText(activity.getString(R.string.processing))
+                    .setCancellable(true)
+                    .setHideable(false);
+            progressDialog.onCancel(() -> {
+                isStopped = true;
+                executor.shutdownNow();
+            });
             progressDialog.show();
 
             // Collect open tabs content (must be on UI thread)
@@ -1511,12 +1536,11 @@ public class SearchFragment extends Fragment {
                 }
             }
 
-            int numThreads = Math.max(2, Math.min(8, Runtime.getRuntime().availableProcessors() - 1));
-            ExecutorService executor = Executors.newFixedThreadPool(numThreads);
-
-            AppExecutors.io().execute(() -> {
+            Runnable replaceWorker = () -> {
                 if (editorActivity.classTree == null) {
-                    mainHandler.post(() -> progressDialog.dismiss());
+                    executor.shutdownNow();
+                    progressDialog.onFinished();
+                    progressDialog.dismiss();
                     return;
                 }
 
@@ -1552,10 +1576,7 @@ public class SearchFragment extends Fragment {
                             if (originalText != null && type.equals("Smali") && !isRegex
                                     && (matchCase ? !originalText.contains(findQuery) : !containsIgnoreCaseStatic(originalText, findQuery))) {
                                 final int processed0 = processedCount.incrementAndGet();
-                                mainHandler.post(() -> {
-                                    progressDialog.setMax(total);
-                                    progressDialog.setProgress(processed0);
-                                });
+                                progressDialog.setProgress(processed0, total);
                                 return;
                             }
 
@@ -1594,10 +1615,7 @@ public class SearchFragment extends Fragment {
                                     } catch (Exception e) {
                                         errorClasses.add(className + ": invalid replacement pattern - " + e.getMessage());
                                         final int processedErr = processedCount.incrementAndGet();
-                                        mainHandler.post(() -> {
-                                            progressDialog.setMax(total);
-                                            progressDialog.setProgress(processedErr);
-                                        });
+                                        progressDialog.setProgress(processedErr, total);
                                         return;
                                     }
                                 } else {
@@ -1611,10 +1629,7 @@ public class SearchFragment extends Fragment {
                                             } catch (Exception e) {
                                                 errorClasses.add(className + ": invalid replacement pattern - " + e.getMessage());
                                                 final int processedErr = processedCount.incrementAndGet();
-                                                mainHandler.post(() -> {
-                                                    progressDialog.setMax(total);
-                                                    progressDialog.setProgress(processedErr);
-                                                });
+                                                progressDialog.setProgress(processedErr, total);
                                                 return;
                                             }
                                         }
@@ -1684,10 +1699,7 @@ public class SearchFragment extends Fragment {
                         }
 
                         final int processed = processedCount.incrementAndGet();
-                        mainHandler.post(() -> {
-                            progressDialog.setMax(total);
-                            progressDialog.setProgress(processed);
-                        });
+                        progressDialog.setProgress(processed, total);
                     });
                 }
 
@@ -1698,8 +1710,14 @@ public class SearchFragment extends Fragment {
                     Thread.currentThread().interrupt();
                 }
 
+                if (progressDialog != null) {
+                    progressDialog.onFinished();
+                    progressDialog.dismiss();
+                }
                 mainHandler.post(() -> onPostExecute(activity));
-            });
+            };
+            java.util.concurrent.Future<?> future = AppExecutors.io().submit(replaceWorker);
+            progressDialog.bindFuture(future);
         }
 
         private int countOccurrences(String text, String find) {
@@ -1729,7 +1747,10 @@ public class SearchFragment extends Fragment {
 
         @SuppressLint("NotifyDataSetChanged")
         private void onPostExecute(DexEditorActivity activity) {
-            if (progressDialog.isShowing()) progressDialog.dismiss();
+            if (progressDialog != null) {
+                progressDialog.onFinished();
+                progressDialog.dismiss();
+            }
             Notify_MT.Notify(activity, "Info", "Total replaced " + replacedCount.get() + " times in " + affectedClasses.get() + " classes." , "Close");
             if (!errorClasses.isEmpty()) {
                 showErrorDialog(activity);
@@ -1822,13 +1843,13 @@ public class SearchFragment extends Fragment {
         private final Handler mainHandler = new Handler(Looper.getMainLooper());
         private final Map<String, String> openEditorsContent = new HashMap<>();
         private final Set<String> smaliKeywords = new HashSet<>();
-        private AlertProgress progressDialog;
+        private ProgressManager progressDialog;
         private volatile boolean isStopped = false, warningShown = false, hasConfirmedLargeSearch = false;
         private final AtomicBoolean isFinalized = new AtomicBoolean(false);
         // Written by every worker thread and read by every worker thread -> must be atomic.
         private final AtomicLong lastProgressUpdateTime = new AtomicLong(0);
         private static final Set<String> SKIP_REF_FILTER = Collections.unmodifiableSet(new HashSet<>(0));
-        private ExecutorService executor;
+        private volatile ExecutorService executor;
         private Map<DexBackedDexFile, Set<String>> dexMatchedStrings = Collections.emptyMap();
         private final boolean queryCouldMatchHeader;
 
@@ -1921,14 +1942,16 @@ public class SearchFragment extends Fragment {
             final List<TreeNode> results = Collections.synchronizedList(new ArrayList<>());
 
             // Prepare the progress dialog
-            progressDialog = new AlertProgress(activity);
-            progressDialog.setTitle(activity.getString(R.string.searching));
-            progressDialog.setMessage("Found: 0");
-            progressDialog.setCancelable(false);
-            progressDialog.setOnCancelListener(() -> {
+            progressDialog = new ProgressManager(activity, false)
+                    .setOperation(R.string.searching)
+                    .setText("Found: 0")
+                    .setCancellable(true)
+                    .setHideable(false);
+            progressDialog.onCancel(() -> {
                 if (isFinalized.compareAndSet(false, true)) {
                     isStopped = true;
-                    if (executor != null) executor.shutdownNow();
+                    ExecutorService ex = executor;
+                    if (ex != null) ex.shutdownNow();
                     // On cancel/back press, show what was found so far
                     AppExecutors.io().execute(() -> finalizeResults(results));
                 }
@@ -1952,7 +1975,7 @@ public class SearchFragment extends Fragment {
                 }
             }
 
-            AppExecutors.io().execute(() -> {
+            Runnable searchWorker = () -> {
                 if (editorActivity.classTree == null) {
                     mainHandler.post(() -> onPostExecute(new ArrayList<>()));
                     return;
@@ -2342,7 +2365,9 @@ public class SearchFragment extends Fragment {
                 if (isFinalized.compareAndSet(false, true)) {
                     finalizeResults(results);
                 }
-            });
+            };
+            java.util.concurrent.Future<?> future = AppExecutors.io().submit(searchWorker);
+            progressDialog.bindFuture(future);
         }
 
         private void finalizeResults(List<TreeNode> results) {
@@ -2370,12 +2395,14 @@ public class SearchFragment extends Fragment {
         private void stopSearchWithLimit(final DexEditorActivity activity) {
             if (!isStopped) {
                 isStopped = true;
-                if (executor != null) executor.shutdownNow();
-                mainHandler.post(() -> {
-                    if (progressDialog != null && progressDialog.isShowing())
-                        progressDialog.dismiss();
-                    MpFeedback.show(activity, activity.getString(R.string.search_exceed), null);
-                });
+                ExecutorService ex = executor;
+                if (ex != null) ex.shutdownNow();
+                if (progressDialog != null) {
+                    progressDialog.onFinished();
+                    progressDialog.dismiss();
+                }
+                mainHandler.post(() ->
+                        MpFeedback.show(activity, activity.getString(R.string.search_exceed), null));
             }
         }
 
@@ -2392,13 +2419,10 @@ public class SearchFragment extends Fragment {
             } else {
                 lastProgressUpdateTime.set(now);
             }
-            mainHandler.post(() -> {
-                if (progressDialog != null && progressDialog.isShowing()) {
-                    progressDialog.setMax(total);
-                    progressDialog.setProgress(processed);
-                    progressDialog.setMessage("Found: " + foundCount.get());
-                }
-            });
+            if (progressDialog != null) {
+                progressDialog.setProgress(processed, total);
+                progressDialog.setText("Found: " + foundCount.get());
+            }
         }
 
         private boolean checkMatchInRange(String text, int start, int end) {
@@ -3013,7 +3037,10 @@ public class SearchFragment extends Fragment {
         }
 
         private void onPostExecute(final List<TreeNode> tree) {
-            if (progressDialog != null && progressDialog.isShowing()) progressDialog.dismiss();
+            if (progressDialog != null) {
+                progressDialog.onFinished();
+                progressDialog.dismiss();
+            }
             SearchFragment fragment = fragmentRef.get();
             if (fragment == null) return;
             fragment.currentQuery = query;

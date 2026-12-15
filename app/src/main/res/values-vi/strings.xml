@@ -168,7 +168,6 @@
     <string name="save_in_background">Biên dịch trong nền (lưu nhanh hơn, tốn pin hơn)</string>
     <string name="navigation_drawer_open">Mở ngăn điều hướng</string>
     <string name="navigation_drawer_close">Đóng ngăn điều hướng</string>
-    <string name="press_again_msg">Nhấn quay lại lần nữa để hủy</string>
     <string name="press_back_again_to_exit">Nhấn quay lại lần nữa để thoát</string>
     <string name="error">Lỗi</string>
     <string name="error_x">Lỗi: %1$s</string>

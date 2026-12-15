@@ -175,7 +175,6 @@
 <string name="save_in_background">बैकग्राउंड में कंपाइल करें (सेव तेज़, बैटरी अधिक खर्च)</string>
 <string name="navigation_drawer_open">नेविगेशन ड्रॉअर खोलें</string>
 <string name="navigation_drawer_close">नेविगेशन ड्रॉअर बंद करें</string>
-<string name="press_again_msg">रद्द करने के लिए फिर से बैक दबाएँ</string>
 <string name="press_back_again_to_exit">बाहर निकलने के लिए फिर से बैक दबाएँ</string>
 <string name="error">त्रुटि</string>
 <string name="error_x">त्रुटि: %1$s</string>

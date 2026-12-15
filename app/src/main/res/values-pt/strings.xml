@@ -175,7 +175,6 @@
 <string name="save_in_background">Compilar em segundo plano (guarda mais depressa, consome mais bateria)</string>
 <string name="navigation_drawer_open">Abrir painel de navegação</string>
 <string name="navigation_drawer_close">Fechar painel de navegação</string>
-<string name="press_again_msg">Prima Voltar novamente para cancelar</string>
 <string name="press_back_again_to_exit">Prima Voltar novamente para sair</string>
 <string name="error">Erro</string>
 <string name="error_x">Erro: %1$s</string>

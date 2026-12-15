@@ -152,7 +152,6 @@
     <string name="remove_debug_info_local">إزالة معلومات التصحيح .xxx local</string>
     <string name="navigation_drawer_open">فتح قائمة التنقل</string>
     <string name="navigation_drawer_close">إغلاق قائمة التنقل</string>
-    <string name="press_again_msg">اضغط رجوع مرة أخرى للإلغاء</string>
     <string name="press_back_again_to_exit">اضغط رجوع مرة أخرى للخروج</string>
     <string name="error">خطأ</string>
     <string name="error_x">خطأ: %1$s</string>

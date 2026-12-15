@@ -41,8 +41,8 @@ import android.app.Activity;
 import android.app.Dialog;
 
 import io.github.abdurazaaqmohammed.util.io.CopyUtil;
+import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.codehasan.colorpicker.extensions.Extensions;
-import modder.hub.dexeditor.views.AlertCircularProgress;
 
 import android.content.Context;
 import android.content.Intent;
@@ -133,8 +133,6 @@ Code fixed comments by ChatGPT
 
 
 public class SmaliMethodFieldListFragment extends DialogFragment {
-    private AlertCircularProgress progressDialog;
-    private AlertCircularProgress secondaryProgressDialog;
     private int dexVersion;
     private int editorLineNumber;
     private String lineNumber;
@@ -821,13 +819,13 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
         String proto = parsed[1];
         String slashClass = SmaliHelper.smali2OnlySlash(fullClassName);
         DexEditorActivity activity = (DexEditorActivity) act;
-        AlertCircularProgress pd = new AlertCircularProgress(activity);
-        try {
-            pd.setMessage(act.getString(R.string.clearing_method));
-        } catch (Exception ignored) {
-        }
-        pd.show();
-        AppExecutors.io().execute(() -> {
+        final ProgressManager pd = new ProgressManager(activity, true)
+                .setOperation(R.string.clearing_method)
+                .setText(act.getString(R.string.clearing_method))
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
+        Future<?> task = AppExecutors.io().submit(() -> {
             try {
                 ClassDef def;
                 synchronized (activity.classTree) {
@@ -896,10 +894,13 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
                     if (i < lines.length - 1) sb.append("\n");
                 }
                 String newSmali = sb.toString();
+                if (pd.isCancelling() || Thread.currentThread().isInterrupted()) return;
                 try {
                     ClassDef newDef = Smali.assemble(newSmali, SharedSmaliUtils.ASSEMBLE_OPTIONS, activity.dexVersion);
+                    if (pd.isCancelling() || Thread.currentThread().isInterrupted()) return;
                     activity.classTree.saveClassDef(newDef);
                 } catch (Throwable e) {
+                    if (pd.isCancelling() || Thread.currentThread().isInterrupted()) return;
                     activity.classTree.saveSmali(slashClass, newSmali);
                 }
                 try {
@@ -909,13 +910,10 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
                     fw.close();
                 } catch (Exception ignored) {
                 }
+                if (pd.isCancelling() || Thread.currentThread().isInterrupted()) return;
                 final String doneSmali = newSmali;
                 final int clearedLine = start;
                 AppExecutors.runOnUiIfAlive(activity, () -> {
-                    try {
-                        if (pd != null) pd.dismiss();
-                    } catch (Exception ignored) {
-                    }
                     try {
                         dismiss();
                     } catch (Exception ignored) {
@@ -938,16 +936,16 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
                     MpFeedback.show(activity, "Method cleared", null);
                 });
             } catch (Throwable e) {
+                if (pd.isCancelling() || Thread.currentThread().isInterrupted()) return;
                 final String msg = String.valueOf(e.getMessage());
-                AppExecutors.runOnUiIfAlive(activity, () -> {
-                    try {
-                        if (pd != null) pd.dismiss();
-                    } catch (Exception ignored) {
-                    }
-                    Notify_MT.Notify(activity, "Error", msg == null ? "Failed" : msg, "Close");
-                });
+                AppExecutors.runOnUiIfAlive(activity, () ->
+                        Notify_MT.Notify(activity, "Error", msg == null ? "Failed" : msg, "Close"));
+            } finally {
+                pd.onFinished();
+                pd.dismiss();
             }
         });
+        pd.bindFuture(task);
     }
 
     public void showExceptionDlg(final Activity activity, final Exception e) {        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
@@ -1539,7 +1537,6 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
     private class MethodFlowChartTask implements Runnable {
         private final Activity activity;
         private final String methodName;
-        private AlertCircularProgress pd;
 
         public MethodFlowChartTask(Activity activity, String methodName) {
             this.activity = activity;
@@ -1548,21 +1545,28 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
 
         @Override
         public void run() {
-            AppExecutors.runOnUiIfAlive(activity, () -> {
-                pd = new AlertCircularProgress(activity);
-                pd.setMessage(activity.getString(R.string.generating_flowchart));
-                pd.show();
-            });
+            final java.util.concurrent.atomic.AtomicReference<Thread> workerRef =
+                    new java.util.concurrent.atomic.AtomicReference<>(Thread.currentThread());
+            final ProgressManager pd = new ProgressManager(activity, true)
+                    .setOperation(R.string.generating_flowchart)
+                    .setText(activity.getString(R.string.generating_flowchart))
+                    .setCancellable(true)
+                    .setHideable(false)
+                    .onCancel(() -> {
+                        Thread t = workerRef.get();
+                        if (t != null) t.interrupt();
+                    })
+                    .show();
 
             try {
                 ArrayList<String> methodList = new ArrayList<>();
                 methodList.add(methodName);
                 DrawFlowDiagram drawFlowDiagram = new DrawFlowDiagram(smaliFilePath, methodList.toArray(new String[0]));
                 drawFlowDiagram.run();
+                if (pd.isCancelling() || Thread.currentThread().isInterrupted()) return;
 
                 AppExecutors.runOnUiIfAlive(activity, () -> {
-                    if (pd != null) pd.dismiss();
-
+                    if (pd.isCancelling()) return;
                     for (Method method : drawFlowDiagram.getClassInSmali().getMethodDict().values()) {
                         final String dotDiagram = drawFlowDiagram.drawMethodFlowDiagram(method);
 
@@ -1575,10 +1579,13 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
                     }
                 });
             } catch (final Exception e) {
-                AppExecutors.runOnUiIfAlive(activity, () -> {
-                    if (pd != null) pd.dismiss();
-                    showExceptionDlg(activity, e);
-                });
+                if (pd.isCancelling() || Thread.currentThread().isInterrupted()) return;
+                AppExecutors.runOnUiIfAlive(activity, () -> showExceptionDlg(activity, e));
+            } finally {
+                workerRef.set(null);
+                Thread.interrupted();
+                pd.onFinished();
+                pd.dismiss();
             }
         }
     }
@@ -1587,7 +1594,6 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
     private class SmaliToJavaTask implements Runnable {
         private final Activity activity;
         private final String methodName;
-        private AlertCircularProgress pd;
 
         public SmaliToJavaTask(Activity activity, String methodName) {
             this.activity = activity;
@@ -1596,19 +1602,21 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
 
         @Override
         public void run() {
-            AppExecutors.runOnUiIfAlive(activity, () -> {
-                pd = new AlertCircularProgress(activity);
-                pd.setMessage(activity.getString(R.string.decompiling));
-                pd.show();
-            });
+            final ProgressManager pd = new ProgressManager(activity, true)
+                    .setOperation(R.string.decompiling)
+                    .setText(activity.getString(R.string.decompiling))
+                    .setCancellable(true)
+                    .setHideable(false)
+                    .show();
 
-            AppExecutors.io().execute(() -> {
+            Future<?> task = AppExecutors.io().submit(() -> {
                 try {
                     // Parse the Smali method and convert it to Java
                     SmaliMethodBody smaliMethodBody = new SmaliMethodBody(smaliFilePath, new String[]{methodName}, true);
                     String javaCode = Smali2Java.translate(smaliMethodBody.parseClassInSmali(), dexVersion);
+                    if (pd.isCancelling() || Thread.currentThread().isInterrupted()) return;
                     AppExecutors.runOnUiIfAlive(activity, () -> {
-                        if (pd != null) pd.dismiss();
+                        if (pd.isCancelling()) return;
                         if (javaCode != null && activity instanceof DexEditorActivity dexActivity) {
                             String cleanedClassName = SmaliHelper.smali2OnlySlash(fullClassName);
                             String title = SmaliHelper.extractSimpleName(fullClassName) + "." + _getTextBefore(methodName, "(");
@@ -1616,12 +1624,14 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
                         }
                     });
                 } catch (final Exception e) {
-                    AppExecutors.runOnUiIfAlive(activity, () -> {
-                        if (pd != null) pd.dismiss();
-                        showExceptionDlg(activity, e);
-                    });
+                    if (pd.isCancelling() || Thread.currentThread().isInterrupted()) return;
+                    AppExecutors.runOnUiIfAlive(activity, () -> showExceptionDlg(activity, e));
+                } finally {
+                    pd.onFinished();
+                    pd.dismiss();
                 }
             });
+            pd.bindFuture(task);
         }
     }
 

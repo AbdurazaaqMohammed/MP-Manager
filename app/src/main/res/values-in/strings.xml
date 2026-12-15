@@ -166,7 +166,6 @@
     <string name="save_in_background">Kompilasi di latar belakang (penyimpanan lebih cepat, lebih boros baterai)</string>
     <string name="navigation_drawer_open">Buka laci navigasi</string>
     <string name="navigation_drawer_close">Tutup laci navigasi</string>
-    <string name="press_again_msg">Tekan kembali sekali lagi untuk membatalkan</string>
     <string name="press_back_again_to_exit">Tekan kembali sekali lagi untuk keluar</string>
     <string name="error">Kesalahan</string>
     <string name="error_x">Kesalahan: %1$s</string>
