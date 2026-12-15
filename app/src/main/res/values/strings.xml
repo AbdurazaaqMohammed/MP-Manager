@@ -2039,6 +2039,8 @@ Strings are sent to the external service you configured.</string>
     <string name="first_install_date">First install date</string>
     <string name="sign_apk">Sign APK</string>
     <string name="decompile_reandroid_apkeditor">Decompile (REAndroid APKEditor)</string>
+    <string name="decompile_engine_reandroid_desc">Full decompile into an editable smali and resources project.</string>
+    <string name="decompile_engine_aapt2_desc">Rebuild and optimize resources (densities, languages, ABIs) with AAPT2.</string>
     <string name="optimize_apk">Optimize APK</string>
     <string name="refactor_obfuscated_resource_names">Refactor obfuscated resource names</string>
     <string name="protect_reandroid_apkeditor">Protect (REAndroid APKEditor)</string>

@@ -756,10 +756,8 @@ public class ApkInfoDialogs {
             SignatureKeyDialog.show(context, file, false);
         } else if (ApkMoreMenuOrder.OPT.equals(actionId)) {
             ApkOptimizeDialog.show(context, dialogUtil, uiHelper, Collections.singletonList(file));
-        } else if (ApkMoreMenuOrder.AAPT2_OPT.equals(actionId)) {
-            Aapt2OptimizeDialog.show(context, uiHelper, file);
         } else if (ApkMoreMenuOrder.DECOMPILE.equals(actionId)) {
-            showDecompileOptionsDialog(file, fileName);
+            showDecompileEngineDialog(file, fileName);
         } else if (ApkMoreMenuOrder.JADX_JAVA.equals(actionId)) {
             handleApkToJava(file, fileName);
         } else if (ApkMoreMenuOrder.REFACTOR.equals(actionId)) {
@@ -1046,8 +1044,6 @@ public class ApkInfoDialogs {
             overlay.showRemoveAllToastsDialog(file);
         } else if (ApkMoreMenuOrder.LOG_INJECT.equals(actionId)) {
             LogInjectionDialog.show(context, file);
-        } else if (ApkMoreMenuOrder.REMOVE_SIG.equals(actionId)) {
-            signatures.removeSignature(file);
         } else if (ApkMoreMenuOrder.SIG_HEALTH.equals(actionId)) {
             signatures.showSignatureHealthDialog(file);
         } else if (ApkMoreMenuOrder.MANIFEST_TOGGLES.equals(actionId)) {
@@ -1307,6 +1303,65 @@ public class ApkInfoDialogs {
                     }
             ));
         });
+    }
+
+    /**
+     * Engine chooser behind the single "Decompile" menu entry. REAndroid
+     * APKEditor produces a full editable project; AAPT2 rebuilds/optimizes
+     * the resources. The last choice is remembered preselected.
+     */
+    public void showDecompileEngineDialog(File file, String fileName) {
+        SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
+        Context dialogContext = builder.getContext();
+
+        LinearLayout layout = new LinearLayout(dialogContext);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setPadding(UiButtons.dp(dialogContext, 16), UiButtons.dp(dialogContext, 8),
+                UiButtons.dp(dialogContext, 16), UiButtons.dp(dialogContext, 8));
+
+        RadioGroup engineGroup = new RadioGroup(dialogContext);
+        MaterialRadioButton reandroid = new MaterialRadioButton(dialogContext);
+        reandroid.setId(View.generateViewId());
+        reandroid.setText(R.string.decompile_reandroid_apkeditor);
+        reandroid.setMinHeight(UiButtons.dp(dialogContext, 48));
+        MaterialRadioButton aapt2 = new MaterialRadioButton(dialogContext);
+        aapt2.setId(View.generateViewId());
+        aapt2.setText(R.string.aapt2_optimize);
+        aapt2.setMinHeight(UiButtons.dp(dialogContext, 48));
+        engineGroup.addView(reandroid);
+        engineGroup.addView(aapt2);
+        layout.addView(engineGroup);
+
+        TextView reandroidDesc = new TextView(dialogContext);
+        reandroidDesc.setText(R.string.decompile_engine_reandroid_desc);
+        reandroidDesc.setTextSize(12f);
+        reandroidDesc.setPadding(UiButtons.dp(dialogContext, 32), 0, 0, UiButtons.dp(dialogContext, 8));
+        layout.addView(reandroidDesc);
+        TextView aapt2Desc = new TextView(dialogContext);
+        aapt2Desc.setText(R.string.decompile_engine_aapt2_desc);
+        aapt2Desc.setTextSize(12f);
+        aapt2Desc.setPadding(UiButtons.dp(dialogContext, 32), 0, 0, 0);
+        layout.addView(aapt2Desc);
+        AppFont.applyTo(reandroidDesc);
+        AppFont.applyTo(aapt2Desc);
+
+        String saved = settings.getString("decompile_engine", "reandroid");
+        engineGroup.check("aapt2".equals(saved) ? aapt2.getId() : reandroid.getId());
+
+        builder.setTitle(R.string.decompile)
+                .setView(layout)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok, (d, w) -> {
+                    boolean useAapt2 = engineGroup.getCheckedRadioButtonId() == aapt2.getId();
+                    settings.edit().putString("decompile_engine", useAapt2 ? "aapt2" : "reandroid").apply();
+                    if (useAapt2) {
+                        Aapt2OptimizeDialog.show(context, uiHelper, file);
+                    } else {
+                        showDecompileOptionsDialog(file, fileName);
+                    }
+                });
+        applyChrome(DialogUtil.showHorizontal(builder));
     }
 
     public void showDecompileOptionsDialog(File file, String fileName) {

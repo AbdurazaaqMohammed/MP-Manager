@@ -1348,6 +1348,8 @@ Layout Inspector
     <string name="first_install_date">首次安装日期</string>
     <string name="sign_apk">签名 APK</string>
     <string name="decompile_reandroid_apkeditor">反编译 (REAndroid APKEditor)</string>
+    <string name="decompile_engine_reandroid_desc">完整反编译为可编辑的 smali 与资源项目。</string>
+    <string name="decompile_engine_aapt2_desc">使用 AAPT2 重建并优化资源（密度、语言、ABI）。</string>
     <string name="optimize_apk">优化 APK</string>
     <string name="refactor_obfuscated_resource_names">重构混淆的资源名称</string>
     <string name="protect_reandroid_apkeditor">保护 (REAndroid APKEditor)</string>

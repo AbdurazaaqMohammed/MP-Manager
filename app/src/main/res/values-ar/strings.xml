@@ -1499,6 +1499,8 @@
     <string name="first_install_date">تاريخ أول تثبيت</string>
     <string name="sign_apk">توقيع APK</string>
     <string name="decompile_reandroid_apkeditor">تفكيك (REAndroid APKEditor)</string>
+    <string name="decompile_engine_reandroid_desc">تفكيك كامل إلى مشروع smali وموارد قابل للتحرير.</string>
+    <string name="decompile_engine_aapt2_desc">إعادة بناء الموارد وتحسينها (الكثافات واللغات وABIs) باستخدام AAPT2.</string>
     <string name="optimize_apk">تحسين APK</string>
     <string name="refactor_obfuscated_resource_names">إعادة هيكلة أسماء الموارد المشوشة (Obfuscated)</string>
     <string name="protect_reandroid_apkeditor">حماية (REAndroid APKEditor)</string>
