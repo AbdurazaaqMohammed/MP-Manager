@@ -130,6 +130,17 @@ public class CompareDexActivity extends BaseActivity {
         feedback(getString(resId));
     }
 
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyDialogChrome(androidx.appcompat.app.AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL));
+    }
+
     public static final String EXTRA_FILES1 = "files1";
     public static final String EXTRA_FILES2 = "files2";
     public static final String EXTRA_NAMES1 = "names1";
@@ -1905,7 +1916,9 @@ public class CompareDexActivity extends BaseActivity {
                 default -> appendDiffSpanLine(sb, "  " + line.oldLine, 0);
             }
         }
-        TextView tv = new TextView(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        android.content.Context dialogContext = builder.getContext();
+        TextView tv = new TextView(dialogContext);
         int pad = Math.round(12 * getResources().getDisplayMetrics().density);
         tv.setPadding(pad, pad, pad, pad);
         tv.setTypeface(Typeface.MONOSPACE);
@@ -1915,17 +1928,17 @@ public class CompareDexActivity extends BaseActivity {
         tv.setTextIsSelectable(true);
         tv.setText(sb, TextView.BufferType.SPANNABLE);
 
-        HorizontalScrollView hScroll = new HorizontalScrollView(this);
+        HorizontalScrollView hScroll = new HorizontalScrollView(dialogContext);
         hScroll.setFillViewport(true);
         hScroll.addView(tv);
-        ScrollView vScroll = new ScrollView(this);
+        ScrollView vScroll = new ScrollView(dialogContext);
         vScroll.addView(hScroll);
 
         String title = currentType != null
                 ? entryDisplayName(currentType)
                 : getString(R.string.select_copy_text);
 
-        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+        AlertDialog dialog = builder
                 .setTitle(title)
                 .setView(vScroll)
                 .setNeutralButton(R.string.translation_select_all, null)
@@ -1941,6 +1954,7 @@ public class CompareDexActivity extends BaseActivity {
                 .setNegativeButton(R.string.close, null)
                 .show();
         DialogUtil.keepButtonsHorizontal(dialog);
+        applyDialogChrome(dialog);
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
             tv.requestFocus();
             CharSequence content = tv.getText();
