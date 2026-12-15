@@ -37,8 +37,8 @@ public final class Aapt2ApkBuilder {
     private Aapt2ApkBuilder() {
     }
 
-    private static final Pattern MIN_SDK = Pattern.compile("android:minSdkVersion\\s*=\\s*\"(\\d+)\"");
-    private static final Pattern TARGET_SDK = Pattern.compile("android:targetSdkVersion\\s*=\\s*\"(\\d+)\"");
+    static final Pattern MIN_SDK_PATTERN = Pattern.compile("android:minSdkVersion\\s*=\\s*\"(\\d+)\"");
+    static final Pattern TARGET_SDK_PATTERN = Pattern.compile("android:targetSdkVersion\\s*=\\s*\"(\\d+)\"");
 
     static Integer parseSdkVersion(File manifest, Pattern pattern) {
         try (InputStream in = new FileInputStream(manifest)) {
@@ -93,8 +93,8 @@ public final class Aapt2ApkBuilder {
                 throw new IOException("AAPT2 produced no compiled resources");
             }
 
-            Integer minSdk = parseSdkVersion(manifest, MIN_SDK);
-            Integer targetSdk = parseSdkVersion(manifest, TARGET_SDK);
+            Integer minSdk = parseSdkVersion(manifest, MIN_SDK_PATTERN);
+            Integer targetSdk = parseSdkVersion(manifest, TARGET_SDK_PATTERN);
             File baseApk = new File(work, "base.apk");
             List<File> frameworks = frameworkCandidates(context, targetSdk != null ? targetSdk : minSdk);
             IOException linkFailure = null;
@@ -296,7 +296,7 @@ public final class Aapt2ApkBuilder {
         }
     }
 
-    private static void runAapt2(File binary, long offset, File work, APKLogger logger,
+    static void runAapt2(File binary, long offset, File work, APKLogger logger,
                                  String stage, String... command) throws Exception {
         File log = File.createTempFile("aapt2-" + stage + "-", ".log", work);
         try {

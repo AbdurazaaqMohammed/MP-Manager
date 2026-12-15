@@ -201,6 +201,8 @@
     <string name="delete">Delete</string>
     <string name="exit">Exit</string>
     <string name="compile">Compile</string>
+    <string name="compile_resources">Compile resources</string>
+    <string name="compile_smali">Compile smali</string>
     <string name="preferences">Preferences</string>
     <string name="compilation_options">Compilation options</string>
     <string name="dex_version">Dex version</string>

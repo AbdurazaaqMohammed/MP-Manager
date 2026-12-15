@@ -5,6 +5,7 @@ import io.github.abdurazaaqmohammed.data.prefs.FolderPins;
 import io.github.abdurazaaqmohammed.data.prefs.ListPrefs;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.feature.apk.ApkIconHelper;
+import io.github.abdurazaaqmohammed.feature.apk.FolderCompiler;
 import io.github.abdurazaaqmohammed.feature.apk.InstallUtil;
 import io.github.abdurazaaqmohammed.feature.boot.BootInspectManager;
 import io.github.abdurazaaqmohammed.feature.database.DatabaseFormat;
@@ -1391,6 +1392,12 @@ final View.OnClickListener originalClickListener;
             if (decompiledApkBuildType != null) {
                 visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.COMPILE,
                         FileMenuOrder.labelFor(context, FileMenuOrder.COMPILE, direction)));
+            } else if (FolderCompiler.isResourceFolder(file)) {
+                visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.COMPILE_RES,
+                        FileMenuOrder.labelFor(context, FileMenuOrder.COMPILE_RES, direction)));
+            } else if (FolderCompiler.isSmaliFolder(file)) {
+                visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.COMPILE_SMALI,
+                        FileMenuOrder.labelFor(context, FileMenuOrder.COMPILE_SMALI, direction)));
             }
         }
 
@@ -1781,6 +1788,12 @@ final View.OnClickListener originalClickListener;
                     if (file != null && s.decompiledApkBuildType != null) {
                         context.showBuildApkDialog(file, s.decompiledApkBuildType, true);
                     }
+                    return;
+                case FileMenuOrder.COMPILE_RES:
+                    if (file != null) context.compileResourceFolder(file);
+                    return;
+                case FileMenuOrder.COMPILE_SMALI:
+                    if (file != null) context.compileSmaliFolder(file);
                     return;
                 default:
                     switch (actionId) {

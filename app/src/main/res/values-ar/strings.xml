@@ -141,6 +141,8 @@
     <string name="delete">حذف</string>
     <string name="exit">خروج</string>
     <string name="compile">تجميع (Compile)</string>
+    <string name="compile_resources">تجميع الموارد</string>
+    <string name="compile_smali">تجميع smali</string>
     <string name="preferences">التفضيلات</string>
     <string name="compilation_options">خيارات التجميع</string>
     <string name="dex_version">إصدار Dex</string>

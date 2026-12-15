@@ -153,6 +153,8 @@
     <string name="delete">删除</string>
     <string name="exit">退出</string>
     <string name="compile">编译</string>
+    <string name="compile_resources">编译资源</string>
+    <string name="compile_smali">编译 smali</string>
     <string name="preferences">偏好设置</string>
     <string name="compilation_options">编译选项</string>
     <string name="dex_version">Dex 版本</string>

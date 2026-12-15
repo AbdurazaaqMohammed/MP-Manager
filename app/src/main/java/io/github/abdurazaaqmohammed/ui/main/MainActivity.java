@@ -171,6 +171,7 @@ import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import io.github.abdurazaaqmohammed.feature.apk.Aapt2ApkBuilder;
+import io.github.abdurazaaqmohammed.feature.apk.FolderCompiler;
 import io.github.abdurazaaqmohammed.feature.apk.Aapt2DecompileDialog;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.textfield.TextInputEditText;
@@ -3340,7 +3341,8 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         // pane's FAB reappears on the next refresh/bind instead of at once.
         boolean pasteActiveForPane = samePanePaste.isActiveForPane(pane1);
         String buildType = pane1 ? pane1BuildType : pane2BuildType;
-        boolean show = buildType != null
+        File paneFolder = pane1 ? pane1Folder : pane2Folder;
+        boolean show = (buildType != null || FolderCompiler.kindOf(paneFolder) != null)
                 && !pasteActiveForPane
                 && isPlainLocalPaneShown(pane1);
         buildButton.setVisibility(show ? View.VISIBLE : View.GONE);
@@ -3348,6 +3350,14 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
     private void onBuildButtonClicked(boolean pane1) {
         File folder = pane1 ? pane1Folder : pane2Folder;
+        // Inside a res/resources/smali folder the same FAB compiles that
+        // folder alone instead of opening the whole-APK build dialog.
+        FolderCompiler.Kind folderKind = FolderCompiler.kindOf(folder);
+        if (folderKind != null && isPlainLocalPaneShown(pane1)) {
+            if (folderKind == FolderCompiler.Kind.RESOURCES) compileResourceFolder(folder);
+            else compileSmaliFolder(folder);
+            return;
+        }
         File[] files = pane1 ? currentPane1Files : currentPane2Files;
         String cachedBuildType = pane1 ? pane1BuildType : pane2BuildType;
         String currentBuildType = isPlainLocalPaneShown(pane1)
@@ -3688,6 +3698,52 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     else afterGates.run();
                 })
                 .setNegativeButton(android.R.string.cancel, (dialog, which) -> dialog.dismiss()));
+    }
+
+    /** Compiles a res/resources folder to resources.arsc beside it (AAPT2). */
+    public void compileResourceFolder(File folder) {
+        Aapt2DecompileDialog.ensureBinaryThen(this, () -> runFolderCompile(folder, true));
+    }
+
+    /** Assembles a smali folder to classes.dex beside it. */
+    public void compileSmaliFolder(File folder) {
+        runFolderCompile(folder, false);
+    }
+
+    private void runFolderCompile(File folder, boolean resources) {
+        ProgressManager pm = new ProgressManager(this, true).setControllable(true).show();
+        pm.setText(getString(resources ? R.string.compile_resources : R.string.compile_smali));
+        AppExecutors.io().execute(() -> {
+            APKLogger logger = pm.getLogger();
+            try {
+                File out = resources
+                        ? FolderCompiler.compileResources(this, folder, logger, pm.control())
+                        : FolderCompiler.compileSmali(folder, logger);
+                logger.close();
+                pm.dismiss();
+                final String savedName = out.getName();
+                AppExecutors.runOnUiIfAlive(MainActivity.this, () -> {
+                    MpFeedback.show(MainActivity.this, getString(R.string.saved) + ": " + savedName, null);
+                    reloadCurrentFolder();
+                });
+            } catch (TransferCancelledException e) {
+                try {
+                    logger.close();
+                } catch (Exception ignored) {
+                }
+                pm.dismiss();
+                AppExecutors.runOnUiIfAlive(MainActivity.this, () ->
+                        MpFeedback.show(MainActivity.this, getString(R.string.cancelled), null));
+            } catch (Exception e) {
+                try {
+                    logger.close();
+                } catch (Exception ignored) {
+                }
+                pm.dismiss();
+                AppExecutors.runOnUiIfAlive(MainActivity.this, () ->
+                        new ErrorUtil(MainActivity.this).showError(e));
+            }
+        });
     }
 
     /** Slots an MpFields dropdown into a build-dialog container (placeholder pattern). */
