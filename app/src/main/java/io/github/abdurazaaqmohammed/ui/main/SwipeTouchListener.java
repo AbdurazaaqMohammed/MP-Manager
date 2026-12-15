@@ -8,7 +8,6 @@ import android.graphics.Rect;
 import android.view.GestureDetector;
 import android.view.MotionEvent;
 import android.view.View;
-import android.view.ViewParent;
 import android.view.animation.DecelerateInterpolator;
 import androidx.annotation.NonNull;
 import androidx.core.view.GestureDetectorCompat;
@@ -66,7 +65,6 @@ public class SwipeTouchListener implements View.OnTouchListener {
     private boolean gestureHandled;
 
     private boolean swipeDecided;
-    private float parentXSign = 1f;
     private final MainActivity context;
     /** Row view currently touched; needed for the long-press haptic feedback. */
     private View touchView;
@@ -197,9 +195,10 @@ public class SwipeTouchListener implements View.OnTouchListener {
 
             case MotionEvent.ACTION_DOWN:
                 touchView = v;
+                // A recycled row can still be settling from the swipe that
+                // bound it last; drop that animation so this gesture starts clean.
                 v.animate().cancel();
                 v.setTranslationX(0f);
-                parentXSign = resolveParentXSign(v);
                 // Rows route clicks through this listener and have no
                 // OnClickListener, so View.onTouchEvent never marks them
                 // pressed and the selectableItemBackground ripple would never
@@ -239,12 +238,10 @@ public class SwipeTouchListener implements View.OnTouchListener {
                 }
 
                 if (isSwiping) {
-                    float clamped = clampSwipe(rubberBand(dx, swipeConfirmPx), maxSwipePx(v));
-                    // Convert screen-space drag direction into the parent's
-                    // coordinate space so mirrored/rotated ancestors still
-                    // translate the row in the finger's visual direction.
-                    float signed = dx < 0f ? -Math.abs(clamped) : Math.abs(clamped);
-                    v.setTranslationX(signed * parentXSign);
+                    // Raw-coordinate drag maps straight onto translationX:
+                    // no ancestor of a file row mirrors or rotates the axis,
+                    // and layoutDirection only flips start/end placement.
+                    v.setTranslationX(clampSwipe(rubberBand(dx, swipeConfirmPx), maxSwipePx(v)));
                     return true;
                 }
                 return false;
@@ -256,15 +253,15 @@ public class SwipeTouchListener implements View.OnTouchListener {
                 if (isSwiping) {
                     v.onTouchEvent(event);
                     float translation = Math.abs(v.getTranslationX());
-                    float maxSwipe = maxSwipePx(v);
-                    boolean confirmed = translation >= maxSwipe * 0.8f;
+                    boolean confirmed = translation
+                            >= confirmThresholdPx(swipeConfirmPx, maxSwipePx(v));
 
                     if (confirmed && event.getActionMasked() == MotionEvent.ACTION_UP) {
                         float direction = v.getTranslationX() > 0 ? 1f : -1f;
-                        // Short decelerating tick into the swipe direction,
-                        // then a slightly longer eased settle back to rest.
-                        // The selection haptic is fired by handleSwipe below,
-                        // so motion and vibration read as one response.
+                        // Return through a small 5dp tick in the swipe
+                        // direction, then a slightly longer eased settle to
+                        // rest. The selection haptic is fired by handleSwipe
+                        // below, so motion and vibration read as one response.
                         v.animate()
                                 .translationX(direction * swipeNudgePx)
                                 .setDuration(SWIPE_NUDGE_MS)
@@ -298,18 +295,15 @@ public class SwipeTouchListener implements View.OnTouchListener {
         return false;
     }
 
-    private static float resolveParentXSign(View v) {
-        float[] vec = new float[]{1f, 0f};
-        ViewParent parent = v.getParent();
-        while (parent instanceof View anc) {
-            anc.getMatrix().mapVectors(vec);
-            float rotY = anc.getRotationY();
-            if (rotY != 0f) {
-                vec[0] *= (float) Math.cos(Math.toRadians(rotY));
-            }
-            parent = anc.getParent();
-        }
-        return vec[0] < 0f ? -1f : 1f;
+    /**
+     * Release translation that counts as a confirmed swipe. The absolute
+     * 0.75x-confirmation distance governs normal and wide rows — scaling it
+     * with row width would demand an impossible drag on tablets/landscape —
+     * but a narrow pane whose quarter-row cap sits below that distance must
+     * still be able to confirm, at 80% of its cap.
+     */
+    static float confirmThresholdPx(float confirmPx, float maxSwipePx) {
+        return Math.min(confirmPx * 0.75f, maxSwipePx * 0.8f);
     }
 
     private float maxSwipePx(View view) {
