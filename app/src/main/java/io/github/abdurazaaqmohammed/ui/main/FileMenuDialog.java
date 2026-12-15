@@ -64,10 +64,11 @@ public final class FileMenuDialog {
             if (activity.isFinishing() || activity.isDestroyed()) return;
             boolean grid = FileMenuOrder.isTwoColumn(activity);
             MaterialAlertDialogBuilder builder = grid ? BaseDialog.builder(activity) : null;
-            Context dialogContext = grid ? builder.getContext() : activity;
+            BottomSheetDialog sheet = grid ? null : new BottomSheetDialog(activity);
+            Context dialogContext = grid ? builder.getContext() : sheet.getContext();
             View view = grid
                     ? BaseDialog.inflate(dialogContext, R.layout.dialog_file_menu)
-                    : LayoutInflater.from(activity).inflate(R.layout.dialog_file_menu, null);
+                    : LayoutInflater.from(dialogContext).inflate(R.layout.dialog_file_menu, null);
             applyBodyChrome(view);
             ((TextView) view.findViewById(R.id.fileMenuTitle)).setText(title);
             RecyclerView list = view.findViewById(R.id.fileMenuList);
@@ -115,7 +116,6 @@ public final class FileMenuDialog {
                 dismiss[0] = dialog::dismiss;
                 applyChrome(dialog);
             } else {
-                BottomSheetDialog sheet = new BottomSheetDialog(activity);
                 sheet.setContentView(view);
                 dismiss[0] = sheet::dismiss;
                 sheet.show();

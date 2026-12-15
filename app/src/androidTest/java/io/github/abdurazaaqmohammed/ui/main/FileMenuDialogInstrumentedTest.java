@@ -45,7 +45,9 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
  * FileMenuDialog grid branch (Wave B settings intake): builder-context
  * construction with the two-column grid, 48dp edit button and grid rows,
  * long-press hint chrome, and tap/long-press action dispatch. The
- * bottom-sheet branch keeps its activity construction.
+ * bottom-sheet branch inflates via the sheet's own context (the
+ * builder-context equivalent for `BottomSheetDialog`) with the
+ * linear list and drag handle.
  */
 @SdkSuppress(minSdkVersion = 29)
 public class FileMenuDialogInstrumentedTest {
@@ -164,6 +166,48 @@ public class FileMenuDialogInstrumentedTest {
         awaitDetached(dialog2);
         pollUntil(() -> FileMenuOrder.COPY.equals(longPressAction.get()),
                 "Long-press dispatched copy id");
+    }
+
+    @Test public void sheetBranchViaSheetContextDispatches() throws Exception {
+        instrumentation.runOnMainSync(() -> assertTrue(prefs.edit()
+                .putBoolean("filemenu_two_column", false).commit()));
+        List<FileMenuOrder.MenuItem> items = List.of(
+                new FileMenuOrder.MenuItem(FileMenuOrder.COPY, "Copy"),
+                new FileMenuOrder.MenuItem("open", "Open"));
+        AtomicReference<String> action = new AtomicReference<>();
+
+        instrumentation.runOnMainSync(() -> FileMenuDialog.show(host, "Foo.java",
+                items, false, Set.of(), id -> action.set(id)));
+        View sheet = pollMenuDialog(30_000);
+        assertNotNull("Sheet file menu shown", sheet);
+        pollUntil(() -> {
+            RecyclerView list = sheet.findViewById(R.id.fileMenuList);
+            return list != null && list.getLayoutManager() != null
+                    && !(list.getLayoutManager() instanceof GridLayoutManager)
+                    && list.getChildCount() > 0;
+        }, "Sheet rows laid out in linear list");
+
+        instrumentation.runOnMainSync(() -> {
+            TextView title = sheet.findViewById(R.id.fileMenuTitle);
+            assertEquals("Foo.java", String.valueOf(title.getText()));
+            assertAppFont(title, "sheet title");
+            assertEquals("Drag handle visible in sheet branch", View.VISIBLE,
+                    sheet.findViewById(R.id.fileMenuHandle).getVisibility());
+            RecyclerView list = sheet.findViewById(R.id.fileMenuList);
+            View firstRow = list.getChildAt(0);
+            assertTrue("Sheet row keeps 48dp", firstRow.getHeight() >= dp(48));
+            assertAppFont((TextView) firstRow.findViewById(R.id.menuItemLabel),
+                    "sheet row label");
+            View edit = sheet.findViewById(R.id.fileMenuEditButton);
+            assertTrue("Sheet edit button keeps 48dp",
+                    edit.getWidth() >= dp(48) && edit.getHeight() >= dp(48));
+        });
+
+        View row = firstRow(sheet, "Copy");
+        instrumentation.runOnMainSync(() -> assertTrue(row.performClick()));
+        awaitDetached(sheet);
+        pollUntil(() -> FileMenuOrder.COPY.equals(action.get()),
+                "Sheet tap dispatched copy id");
     }
 
     private View firstRow(View dialog, String label) {
