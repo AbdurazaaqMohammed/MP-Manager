@@ -21,6 +21,7 @@ import androidx.preference.PreferenceManager;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.textfield.TextInputLayout;
 
 import org.junit.After;
@@ -48,7 +49,8 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
  * prompt-editor dialogs on shared BaseDialog construction (prompt field
  * via builder-context MpFields), plus press-back-again feedback via
  * MpFeedback. The analysis request itself is network work and is only
- * entered, not completed.
+ * entered, not completed. The markdown body text resolves the
+ * `colorOnSurface` token (layout and programmatic set).
  */
 @SdkSuppress(minSdkVersion = 29)
 public class AIOverViewDialogInstrumentedTest {
@@ -180,6 +182,19 @@ public class AIOverViewDialogInstrumentedTest {
         // dismisses through its positive action, then finish the host.
         clickButton(prompt, android.R.id.button1);
         awaitDetached(prompt);
+        closeHost();
+    }
+
+    @Test public void markdownTextUsesOnSurfaceToken() throws Exception {
+        openHost();
+        instrumentation.runOnMainSync(() -> {
+            TextView markdown = host.findViewById(R.id.markdownText);
+            assertNotNull("Markdown text present", markdown);
+            assertEquals("Markdown text uses colorOnSurface token",
+                    MaterialColors.getColor(markdown,
+                            com.google.android.material.R.attr.colorOnSurface),
+                    markdown.getCurrentTextColor());
+        });
         closeHost();
     }
 

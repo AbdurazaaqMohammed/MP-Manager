@@ -134,7 +134,8 @@ public class AIOverViewActivity extends BaseActivity {
         smaliCode = getIntent().getStringExtra("smali");
         GEMINI_API_KEY = SettingsFragment.getChatGptApiKey(this);
         GEMINI_MODEL = SettingsFragment.getGeminiModel(this);
-        markdownText.setTextColor(MaterialColors.getColor(markdownText, android.R.attr.textColorPrimary));
+        markdownText.setTextColor(MaterialColors.getColor(markdownText,
+                com.google.android.material.R.attr.colorOnSurface));
         if (TextUtils.isEmpty(GEMINI_API_KEY)) {
             Intent settingsIntent = new Intent(AIOverViewActivity.this, EditorSettingsActivity.class);
             settingsIntent.putExtra("from_dex", true);
