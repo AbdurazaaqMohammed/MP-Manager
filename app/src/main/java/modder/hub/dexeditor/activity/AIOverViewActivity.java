@@ -74,8 +74,8 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.editor.EditorSettingsActivity;
 import io.noties.markwon.Markwon;
+import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import modder.hub.dexeditor.fragment.SettingsFragment;
-import modder.hub.dexeditor.views.AlertCircularProgress;
 import okhttp3.Call;
 import okhttp3.Callback;
 import okhttp3.MediaType;
@@ -100,7 +100,8 @@ public class AIOverViewActivity extends BaseActivity {
     private String smaliCode = "";
     private String GEMINI_API_KEY = "";
     private String GEMINI_MODEL = "gemini-3.5-flash-lite";
-    private AlertCircularProgress progressDialog;
+    private volatile ProgressManager progressDialog;
+    private volatile Call activeCall;
     private final String DefaultMsg = "Analyze this Smali method and explain the register usage:\n\nMethod:\n";
     private long lastBackPressTime = 0;
 
@@ -217,8 +218,8 @@ public class AIOverViewActivity extends BaseActivity {
 
     @SuppressLint("SetTextI18n")
     private void startAnalysis(String prompt) {
+        if (Build.VERSION.SDK_INT < 20) return;
         progressDialogShow(true);
-        if(Build.VERSION.SDK_INT < 20) return;
         OkHttpClient client = new OkHttpClient.Builder()
                 .connectTimeout(30, TimeUnit.SECONDS)
                 .readTimeout(30, TimeUnit.SECONDS)
@@ -245,46 +246,58 @@ public class AIOverViewActivity extends BaseActivity {
                     .addHeader("Content-Type", "application/json")
                     .build();
 
-            client.newCall(request).enqueue(new Callback() {
+            final Call call = client.newCall(request);
+            activeCall = call;
+            call.enqueue(new Callback() {
                 @Override
-                public void onFailure(@NonNull Call call, IOException e) {
+                public void onFailure(@NonNull Call c, IOException e) {
+                    if (activeCall == c) activeCall = null;
+                    progressDialogShow(false);
                     AppExecutors.runOnUiIfAlive(AIOverViewActivity.this, new Runnable() {
                         @SuppressLint("SetTextI18n")
                         @Override
                         public void run() {
-                            progressDialogShow(false);
-                            markdownText.setText("Network error: " + e.getMessage());
+                            if (c.isCanceled()) {
+                                markdownText.setText(R.string.op_cancelled);
+                            } else {
+                                markdownText.setText("Network error: " + e.getMessage());
+                            }
                         }
                     });
                 }
 
                 @Override
-                public void onResponse(@NonNull Call call, @NonNull Response response) throws IOException {
-                    String responseBody = response.body().string();
-                    AppExecutors.runOnUiIfAlive(AIOverViewActivity.this, new Runnable() {
-                        @SuppressLint("SetTextI18n")
-                        @Override
-                        public void run() {
-                            try {
-                                JSONObject jsonResponse = new JSONObject(responseBody);
-                                if (jsonResponse.has("candidates")) {
-                                    String generatedText = jsonResponse.getJSONArray("candidates")
-                                            .getJSONObject(0)
-                                            .getJSONObject("content")
-                                            .getJSONArray("parts")
-                                            .getJSONObject(0)
-                                            .getString("text");
+                public void onResponse(@NonNull Call c, @NonNull Response response) throws IOException {
+                    if (activeCall == c) activeCall = null;
+                    try {
+                        if (c.isCanceled()) return;
+                        String responseBody = response.body() != null ? response.body().string() : "";
+                        AppExecutors.runOnUiIfAlive(AIOverViewActivity.this, new Runnable() {
+                            @SuppressLint("SetTextI18n")
+                            @Override
+                            public void run() {
+                                try {
+                                    JSONObject jsonResponse = new JSONObject(responseBody);
+                                    if (jsonResponse.has("candidates")) {
+                                        String generatedText = jsonResponse.getJSONArray("candidates")
+                                                .getJSONObject(0)
+                                                .getJSONObject("content")
+                                                .getJSONArray("parts")
+                                                .getJSONObject(0)
+                                                .getString("text");
 
-                                    renderMarkdown(generatedText);
-                                } else {
-                                    markdownText.setText("Error: No candidates in response");
+                                        renderMarkdown(generatedText);
+                                    } else {
+                                        markdownText.setText("Error: No candidates in response");
+                                    }
+                                } catch (Exception e) {
+                                    markdownText.setText("Error parsing response");
                                 }
-                            } catch (Exception e) {
-                                markdownText.setText("Error parsing response");
                             }
-                            progressDialogShow(false);
-                        }
-                    });
+                        });
+                    } finally {
+                        progressDialogShow(false);
+                    }
                 }
             });
         } catch (JSONException e) {
@@ -309,15 +322,39 @@ public class AIOverViewActivity extends BaseActivity {
         }
     }
 
+    @Override
+    protected void onDestroy() {
+        Call c = activeCall;
+        activeCall = null;
+        if (c != null) c.cancel();
+        progressDialogShow(false);
+        super.onDestroy();
+    }
+
     private void progressDialogShow(boolean show) {
         if (show) {
-            if (progressDialog == null) {
-                progressDialog = new AlertCircularProgress(this);
+            if (progressDialog != null) {
+                progressDialog.onFinished();
+                progressDialog.dismiss();
             }
-            progressDialog.setMessage("Generating...");
-            progressDialog.show();
+            ProgressManager pm = new ProgressManager(this, true)
+                    .setText("Generating...")
+                    .setCancellable(true)
+                    .setHideable(false);
+            pm.onCancel(() -> {
+                Call c = activeCall;
+                activeCall = null;
+                if (c != null) c.cancel();
+                pm.onFinished();
+                pm.dismiss();
+            });
+            progressDialog = pm;
+            pm.show();
         } else if (progressDialog != null) {
-            progressDialog.dismiss();
+            ProgressManager pm = progressDialog;
+            progressDialog = null;
+            pm.onFinished();
+            pm.dismiss();
         }
     }
 }

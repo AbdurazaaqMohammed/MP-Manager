@@ -27,6 +27,7 @@
 
 package com.android.tools.smali.baksmali;
 
+import com.reandroid.apk.DexTaskContext;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Ordering;
 import com.android.tools.smali.baksmali.Adaptors.ClassDefinition;
@@ -34,14 +35,11 @@ import com.android.tools.smali.baksmali.formatter.BaksmaliWriter;
 import com.android.tools.smali.dexlib2.iface.ClassDef;
 import com.android.tools.smali.dexlib2.iface.DexFile;
 import com.android.tools.smali.util.ClassFileNameHandler;
+import com.reandroid.utils.io.FileUtil;
 
 import java.io.BufferedWriter;
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.OutputStreamWriter;
-import java.nio.charset.StandardCharsets;
-import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -66,7 +64,7 @@ public class Baksmali {
 
         final ClassFileNameHandler fileNameHandler = new ClassFileNameHandler(outputDir, ".smali");
 
-        ExecutorService executor = Executors.newFixedThreadPool(jobs);
+        ExecutorService executor = Executors.newFixedThreadPool(DexTaskContext.computeIoThreads(jobs));
         List<Future<Boolean>> tasks = Lists.newArrayList();
 
         Set<String> classSet = null;
@@ -81,30 +79,15 @@ public class Baksmali {
             tasks.add(executor.submit(() -> disassembleClass(classDef, fileNameHandler, options)));
         }
 
-        boolean errorOccurred = false;
-        try {
-            for (Future<Boolean> task: tasks) {
-                while(true) {
-                    try {
-                        if (!task.get()) {
-                            errorOccurred = true;
-                        }
-                    } catch (InterruptedException ex) {
-                        continue;
-                    } catch (ExecutionException ex) {
-                        throw new RuntimeException(ex);
-                    }
-                    break;
-                }
-            }
-        } finally {
-            executor.shutdown();
-        }
+        boolean errorOccurred = !DexTaskContext.awaitBooleanTasks(tasks, executor);
         return !errorOccurred;
     }
 
     private static boolean disassembleClass(ClassDef classDef, ClassFileNameHandler fileNameHandler,
                                             BaksmaliOptions options) {
+        if (DexTaskContext.isCancelled()) {
+            return false;
+        }
         /**
          * The path for the disassembly file is based on the package name
          * The class descriptor will look something like:
@@ -137,26 +120,7 @@ public class Baksmali {
         BaksmaliWriter writer = null;
         try
         {
-            File smaliParent = smaliFile.getParentFile();
-            if (!smaliParent.exists()) {
-                if (!smaliParent.mkdirs()) {
-                    // check again, it's likely it was created in a different thread
-                    if (!smaliParent.exists()) {
-                        System.err.println("Unable to create directory " + smaliParent + " - skipping class");
-                        return false;
-                    }
-                }
-            }
-
-            if (!smaliFile.exists()){
-                if (!smaliFile.createNewFile()) {
-                    System.err.println("Unable to create file " + smaliFile + " - skipping class");
-                    return false;
-                }
-            }
-
-            BufferedWriter bufWriter = new BufferedWriter(new OutputStreamWriter(
-                    new FileOutputStream(smaliFile), StandardCharsets.UTF_8));
+            BufferedWriter bufWriter = FileUtil.openBufferedUtf8Writer(smaliFile, 32 * 1024);
 
             writer = new BaksmaliWriter(
                     bufWriter,

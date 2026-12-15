@@ -42,8 +42,14 @@ public class ApkModuleJsonDecoder extends ApkModuleDecoder{
     private void decodeResFiles(File mainDirectory) throws IOException {
         ApkModule apkModule = getApkModule();
         logMessage("Decoding res files ...");
-        for(ResFile resFile:apkModule.listResFiles()){
-            decodeResFile(mainDirectory, resFile);
+        java.util.List<ResFile> resFiles = apkModule.listResFiles();
+        int total = resFiles.size();
+        for(int i = 0; i < total; i++){
+            checkCancelled();
+            decodeResFile(mainDirectory, resFiles.get(i));
+            if (i + 1 == total || (i & 7) == 0) {
+                onProgress(5 + ((i + 1) * 40) / Math.max(1, total), 100);
+            }
         }
     }
     private void decodeResFile(File mainDirectory, ResFile resFile) throws IOException {

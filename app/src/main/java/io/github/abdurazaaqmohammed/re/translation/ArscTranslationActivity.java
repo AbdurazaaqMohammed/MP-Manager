@@ -32,6 +32,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicLong;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
@@ -50,6 +51,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.codehasan.colorpicker.extensions.Extensions;
@@ -226,13 +228,23 @@ public class ArscTranslationActivity extends BaseActivity {
     }
 
     private void loadArsc() {
-        ProgressManager pm = new ProgressManager(this, true).show();
-        AppExecutors.io().execute(() -> {
+        ProgressManager pm = new ProgressManager(this, false)
+                .setOperation(R.string.loading)
+                .setText(getString(R.string.loading))
+                .setProgress(0, 100)
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
+        Future<?> future = AppExecutors.io().submit(() -> {
             try {
+                pm.control().checkpoint();
+                pm.setProgress(10, 100);
                 ArscData loaded = ArscData.load(arscFile, apkFile, zipEntryPath);
+                pm.control().checkpoint();
+                pm.setProgress(70, 100);
                 List<ConfigEntry> entries = ArscTranslationEngine.listStringConfigs(loaded.table);
+                pm.setProgress(100, 100);
                 AppExecutors.runOnUiIfAlive(this, () -> {
-                    pm.dismiss();
                     data = loaded;
                     if (mySessionId == 0L) {
                         mySessionId = SESSION_SEQ.getAndIncrement();
@@ -250,13 +262,20 @@ public class ArscTranslationActivity extends BaseActivity {
                     }
                 });
             } catch (Exception e) {
+                if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
+                    AppExecutors.runOnUiIfAlive(this, this::finish);
+                    return;
+                }
                 AppExecutors.runOnUiIfAlive(this, () -> {
-                    pm.dismiss();
                     new ErrorUtil(this).showError(e);
                     finish();
                 });
+            } finally {
+                pm.onFinished();
+                pm.dismiss();
             }
         });
+        pm.bindFuture(future);
     }
 
     private void refreshConfigList() {
@@ -450,9 +469,16 @@ public class ArscTranslationActivity extends BaseActivity {
         for (ConfigEntry c : selected) qualifiers.add(c.qualifiers);
         String pkgName = selected.get(0).packageName;
 
-        ProgressManager pm = new ProgressManager(this, true).show();
-        AppExecutors.io().execute(() -> {
+        ProgressManager pm = new ProgressManager(this, false)
+                .setOperation(R.string.saving)
+                .setText(getString(R.string.loading))
+                .setProgress(0, 100)
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
+        Future<?> future = AppExecutors.io().submit(() -> {
             try {
+                pm.setProgress(10, 100);
                 File out = ArscTranslationEngine.generateDictionaryFile(
                         data.table,
                         pkgName,
@@ -461,17 +487,20 @@ public class ArscTranslationActivity extends BaseActivity {
                         sourceQualifierOverride,
                         dir,
                         format);
-                AppExecutors.runOnUiIfAlive(this, () -> {
-                    pm.dismiss();
-                    feedback(getString(R.string.translation_dictionary_saved, out.getName()));
-                });
+                pm.setProgress(100, 100);
+                if (pm.isCancelling()) return;
+                AppExecutors.runOnUiIfAlive(this, () ->
+                        feedback(getString(R.string.translation_dictionary_saved, out.getName())));
             } catch (Exception e) {
-                AppExecutors.runOnUiIfAlive(this, () -> {
-                    pm.dismiss();
-                    feedback(String.valueOf(e.getMessage()));
-                });
+                if (pm.isCancelling() || Thread.currentThread().isInterrupted()) return;
+                AppExecutors.runOnUiIfAlive(this, () ->
+                        feedback(String.valueOf(e.getMessage())));
+            } finally {
+                pm.onFinished();
+                pm.dismiss();
             }
         });
+        pm.bindFuture(future);
     }
 
     private void showAddLanguageDialog() {
@@ -534,12 +563,20 @@ public class ArscTranslationActivity extends BaseActivity {
 
     private void saveArsc(@Nullable Runnable onDone) {
         if (data == null) return;
-        ProgressManager pm = new ProgressManager(this, true).show();
-        AppExecutors.io().execute(() -> {
+        ProgressManager pm = new ProgressManager(this, false)
+                .setOperation(R.string.saving)
+                .setText(getString(R.string.saving))
+                .setProgress(0, 100)
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
+        Future<?> future = AppExecutors.io().submit(() -> {
             try {
+                pm.control().checkpoint();
+                pm.setProgress(10, 100);
                 data.save();
+                pm.setProgress(100, 100);
                 AppExecutors.runOnUiIfAlive(this, () -> {
-                    pm.dismiss();
                     dirty = false;
                     savedThisSession = true;
                     refreshConfigList();
@@ -548,12 +585,17 @@ public class ArscTranslationActivity extends BaseActivity {
                     if (onDone != null) onDone.run();
                 });
             } catch (Exception e) {
-                AppExecutors.runOnUiIfAlive(this, () -> {
-                    pm.dismiss();
-                    new ErrorUtil(this).showError(e);
-                });
+                if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
+                    AppExecutors.runOnUiIfAlive(this, () -> feedback(getString(R.string.cancelled)));
+                    return;
+                }
+                AppExecutors.runOnUiIfAlive(this, () -> new ErrorUtil(this).showError(e));
+            } finally {
+                pm.onFinished();
+                pm.dismiss();
             }
         });
+        pm.bindFuture(future);
     }
 
     private void confirmExit() {

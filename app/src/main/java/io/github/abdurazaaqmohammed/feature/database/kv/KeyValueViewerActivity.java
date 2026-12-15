@@ -40,6 +40,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
@@ -56,6 +57,8 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /** Key browser and value editor for LevelDB and RocksDB directories. */
@@ -686,41 +689,42 @@ public class KeyValueViewerActivity extends BaseActivity {
         }
         setBusy(true);
         final boolean backup = UiPrefs.genBackup(this);
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
-        ProgressBar dialogProgress = new ProgressBar(builder.getContext());
-        int pad = dp(24);
-        dialogProgress.setPadding(pad, pad, pad, pad);
-        AlertDialog saving = builder
-                .setTitle(R.string.database_saving)
-                .setView(dialogProgress)
-                .setCancelable(false)
-                .create();
+        ProgressManager saving = new ProgressManager(this, true)
+                .setOperation(R.string.database_saving)
+                .setText(getString(R.string.database_saving))
+                .setCancellable(true)
+                .setHideable(false);
         saving.show();
-        DialogUtil.keepButtonsHorizontal(saving);
-        applyDialogChrome(saving);
         KeyValueEditor active = editor;
         Engine engine = active.engine();
-        dbExecutor.execute(() -> {
+        Future<?> future = dbExecutor.submit(() -> {
             String failure = null;
             DatabaseFiles.SaveResult result = null;
+            boolean cancelled = false;
             try {
+                saving.control().checkpoint();
                 active.checkpoint();
+                saving.control().checkpoint();
                 active.close();
                 editor = null;
                 result = DatabaseFiles.saveDirectory(this, workingDir, originalPath, backup,
                         originalFingerprint);
             } catch (Exception e) {
-                failure = messageOf(e);
+                if (TransferCancelledException.isCancellation(e) || saving.isCancelling()) {
+                    cancelled = true;
+                } else {
+                    failure = messageOf(e);
+                }
             } finally {
                 try {
                     KeyValueEditor reopened = new KeyValueEditor(this, workingDir, engine);
                     reopened.open();
                     editor = reopened;
                 } catch (Exception e) {
-                    if (failure == null) failure = messageOf(e);
+                    if (!cancelled && failure == null) failure = messageOf(e);
                 }
             }
-            if (failure == null) {
+            if (!cancelled && failure == null) {
                 try {
                     originalFingerprint = DatabaseFingerprint
                             .capture(new File(originalPath)).encode();
@@ -728,11 +732,17 @@ public class KeyValueViewerActivity extends BaseActivity {
                     originalFingerprint = null;
                 }
             }
+            final boolean wasCancelled = cancelled;
             final String error = failure;
             final DatabaseFiles.SaveResult saved = result;
+            saving.onFinished();
+            saving.dismiss();
             AppExecutors.runOnUiIfAlive(this, () -> {
-                saving.dismiss();
                 setBusy(false);
+                if (wasCancelled) {
+                    MpFeedback.show(this, getString(R.string.cancelled), null);
+                    return;
+                }
                 if (error == null && saved != null) {
                     dirty = false;
                     updateSaveState();
@@ -754,6 +764,7 @@ public class KeyValueViewerActivity extends BaseActivity {
                 }
             });
         });
+        saving.bindFuture(future);
     }
 
     private void attemptFinish() {

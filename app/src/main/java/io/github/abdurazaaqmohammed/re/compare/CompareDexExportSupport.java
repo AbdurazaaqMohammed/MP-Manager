@@ -122,6 +122,17 @@ final class CompareDexExportSupport {
             return Action.NONE;
         }
 
+        synchronized Action onWaitingCancelled() {
+            if (cancelled || finalized) return Action.NONE;
+            cancelled = true;
+            dismissWaitingUi = null;
+            if (generationDone) {
+                finalized = true;
+                return Action.CLEANUP_CACHE;
+            }
+            return Action.NONE;
+        }
+
         synchronized boolean attachWaitingDismiss(Runnable dismissCallback) {
             if (generationDone || cancelled || finalized) return false;
             this.dismissWaitingUi = dismissCallback;

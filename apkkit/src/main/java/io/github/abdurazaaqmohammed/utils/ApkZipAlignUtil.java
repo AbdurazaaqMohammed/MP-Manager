@@ -667,19 +667,36 @@ public final class ApkZipAlignUtil {
         }
     }
 
+    public interface ProgressCallback {
+        void onEntry(int done, int total, String name) throws IOException;
+    }
+
     public static void rebuildApk(File inputApk, File outputApk,
                                   Map<String, File> replacements,
                                   Map<String, Integer> methods,
                                   Map<String, File> additions,
                                   Set<String> skip) throws IOException {
+        rebuildApk(inputApk, outputApk, replacements, methods, additions, skip, null);
+    }
+
+    public static void rebuildApk(File inputApk, File outputApk,
+                                  Map<String, File> replacements,
+                                  Map<String, Integer> methods,
+                                  Map<String, File> additions,
+                                  Set<String> skip,
+                                  ProgressCallback progress) throws IOException {
         List<CDEntry> entries = readCentralDirectory(inputApk);
+        int totalEntries = entries.size();
+        int processed = 0;
         List<File> tmps = new ArrayList<>();
         try (RandomAccessFile raf = new RandomAccessFile(inputApk, "r");
              CountingOut out = new CountingOut(new FileOutputStream(outputApk))) {
             List<CDEntry> outEntries = new ArrayList<>(entries.size()
                     + (additions == null ? 0 : additions.size()));
             for (CDEntry e : entries) {
+                processed++;
                 String name = e.name();
+                if (progress != null) progress.onEntry(processed, totalEntries, name);
                 if (e.isDir) continue;
                 if (skip != null && skip.contains(name)) continue;
                 if (replacements != null && replacements.containsKey(name)) {

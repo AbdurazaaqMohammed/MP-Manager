@@ -37,13 +37,13 @@ import java.util.Set;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import modder.hub.dexeditor.utils.Notify_MT;
 
 /**
  * Shared Dex dialog helpers (Wave A common utilities): Notify_MT info
  * dialog on BaseDialog with selectable message and BadToken swallow,
- * AlertProgress/AlertCircularProgress on builder-context inflation with
- * app-font body texts.
+ * unified ProgressManager dialog chrome with app-font texts and control rows.
  */
 @SdkSuppress(minSdkVersion = 29)
 public class NotifyProgressDialogInstrumentedTest {
@@ -123,56 +123,64 @@ public class NotifyProgressDialogInstrumentedTest {
                 Notify_MT.Notify(host, "Late", "too late", "Close"));
     }
 
-    @Test public void alertProgressAndCircularChrome() throws Exception {
-        // Construction inflates Material indicators (animator-backed), so
-        // it must happen on the main thread like production callsites.
-        AlertProgress[] progressHolder = new AlertProgress[1];
-        instrumentation.runOnMainSync(() -> progressHolder[0] = new AlertProgress(host));
-        AlertProgress progress = progressHolder[0];
-        progress.setTitle("Processing");
-        progress.setMessage("Working on it");
-        progress.setProgress(40);
+    @Test public void progressManagerDeterminateAndNonCancellableChrome() throws Exception {
+        ProgressManager progress = new ProgressManager(host, false)
+                .setOperation("Processing")
+                .setText("Working on it")
+                .setProgress(40, 100)
+                .setCancellable(true)
+                .setHideable(false);
         instrumentation.runOnMainSync(progress::show);
-        View progressDialog = pollTextWindow("Processing", 30_000);
-        assertNotNull("AlertProgress shown", progressDialog);
+        View progressDialog = pollTextWindow("Working on it", 30_000);
+        assertNotNull("ProgressManager determinate dialog shown", progressDialog);
         pollUntil(() -> {
             TextView title = progressDialog.findViewById(
-                    io.github.abdurazaaqmohammed.MPManager.R.id.title);
-            return title != null && "Processing".contentEquals(title.getText());
+                    io.github.abdurazaaqmohammed.MPManager.R.id.dialogTitle);
+            return title != null && "Working on it".contentEquals(title.getText());
         }, "Progress title applied");
         instrumentation.runOnMainSync(() -> {
             assertAppFont(progressDialog.findViewById(
-                    io.github.abdurazaaqmohammed.MPManager.R.id.title), "progress title");
+                    io.github.abdurazaaqmohammed.MPManager.R.id.operationLabel), "progress op");
             assertAppFont(progressDialog.findViewById(
-                    io.github.abdurazaaqmohammed.MPManager.R.id.message), "progress message");
-            assertTrue("Progress dialog showing", progress.isShowing());
+                    io.github.abdurazaaqmohammed.MPManager.R.id.dialogTitle), "progress title");
+            View cancelBtn = progressDialog.findViewById(
+                    io.github.abdurazaaqmohammed.MPManager.R.id.cancelButton);
+            View pauseBtn = progressDialog.findViewById(
+                    io.github.abdurazaaqmohammed.MPManager.R.id.pauseButton);
+            assertEquals("Cancel button visible in CANCEL_ONLY", View.VISIBLE, cancelBtn.getVisibility());
+            assertEquals("Pause button hidden in CANCEL_ONLY", View.GONE, pauseBtn.getVisibility());
         });
-        instrumentation.runOnMainSync(progress::dismiss);
-        pollUntil(() -> !progress.isShowing(), "AlertProgress dismissed");
-
-        AlertCircularProgress[] circularHolder = new AlertCircularProgress[1];
-        instrumentation.runOnMainSync(
-                () -> circularHolder[0] = new AlertCircularProgress(host));
-        AlertCircularProgress circular = circularHolder[0];
-        circular.setTitle("Loading");
-        circular.setMessage("Please wait");
-        circular.show();
-        View circularDialog = pollTextWindow("Loading", 30_000);
-        assertNotNull("AlertCircularProgress shown", circularDialog);
-        pollUntil(() -> {
-            TextView title = circularDialog.findViewById(
-                    io.github.abdurazaaqmohammed.MPManager.R.id.progress_title);
-            return title != null && "Loading".contentEquals(title.getText());
-        }, "Circular title applied");
         instrumentation.runOnMainSync(() -> {
-            assertAppFont(circularDialog.findViewById(
-                    io.github.abdurazaaqmohammed.MPManager.R.id.progress_title), "circular title");
-            assertAppFont(circularDialog.findViewById(
-                    io.github.abdurazaaqmohammed.MPManager.R.id.progress_message),
-                    "circular message");
+            progress.onFinished();
+            progress.dismiss();
         });
-        circular.dismiss();
-        Thread.sleep(500);
+        awaitDetached(progressDialog);
+
+        ProgressManager nonCancellable = new ProgressManager(host, true)
+                .setOperation("Loading")
+                .setText("Please wait")
+                .setNonCancellable("Test non-cancellable")
+                .setHideable(false);
+        instrumentation.runOnMainSync(nonCancellable::show);
+        View ncDialog = pollTextWindow("Please wait", 30_000);
+        assertNotNull("ProgressManager non-cancellable dialog shown", ncDialog);
+        pollUntil(() -> {
+            TextView title = ncDialog.findViewById(
+                    io.github.abdurazaaqmohammed.MPManager.R.id.dialogTitle);
+            return title != null && "Please wait".contentEquals(title.getText());
+        }, "Non-cancellable title applied");
+        instrumentation.runOnMainSync(() -> {
+            assertAppFont(ncDialog.findViewById(
+                    io.github.abdurazaaqmohammed.MPManager.R.id.operationLabel), "non-cancel op");
+            assertAppFont(ncDialog.findViewById(
+                    io.github.abdurazaaqmohammed.MPManager.R.id.dialogTitle), "non-cancel title");
+            View controlRow = ncDialog.findViewById(
+                    io.github.abdurazaaqmohammed.MPManager.R.id.controlRow);
+            assertEquals("Control row hidden when non-cancellable", View.GONE, controlRow.getVisibility());
+            nonCancellable.onFinished();
+            nonCancellable.dismiss();
+        });
+        awaitDetached(ncDialog);
     }
 
     private View pollByTitle(String title, long timeoutMs) throws InterruptedException {

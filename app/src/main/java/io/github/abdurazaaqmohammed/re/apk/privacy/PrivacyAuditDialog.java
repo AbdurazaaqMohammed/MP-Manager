@@ -74,13 +74,22 @@ public final class PrivacyAuditDialog {
     public static void showForApk(MainActivity context, File apkFile, String fileName) {
         if (apkFile == null || !apkFile.isFile()) return;
 
-        ProgressManager pm = new ProgressManager(context, true).setControllable(true).show();
-        pm.setText("Auditing APK privacy...");
+        ProgressManager pm = new ProgressManager(context, false)
+                .setOperation(R.string.privacy_audit_title)
+                .setFile(fileName)
+                .setControllable(true)
+                .show();
+        pm.setText(context.getString(R.string.privacy_auditing));
 
-        AppExecutors.io().execute(() -> {
+        java.util.concurrent.Future<?> future = AppExecutors.io().submit(() -> {
             try {
-                PrivacyAuditReport report = PrivacyScannerEngine.scanApk(apkFile, pm.control()::checkpoint);
-                pm.dismiss();
+                PrivacyAuditReport report = PrivacyScannerEngine.scanApk(apkFile, pm.control()::checkpoint,
+                        (done, total, stage) -> {
+                            int safeTotal = Math.max(1, total);
+                            pm.setProgress(done, safeTotal);
+                            pm.setItems(done, safeTotal);
+                            if (stage != null) pm.setFile(stage);
+                        });
                 AppExecutors.runOnUiIfAlive(context, () -> {
                     if (report.threats.isEmpty()) {
                         feedback(context, context.getString(R.string.privacy_no_threats));
@@ -89,12 +98,15 @@ public final class PrivacyAuditDialog {
                     displayDialog(context, apkFile, report);
                 });
             } catch (Throwable t) {
-                pm.dismiss();
-                if (!TransferCancelledException.isCancellation(t)) {
+                if (!TransferCancelledException.isCancellation(t) && !pm.isCancelling()) {
                     AppExecutors.runOnUiIfAlive(context, () -> new ErrorUtil(context).showError(t));
                 }
+            } finally {
+                pm.onFinished();
+                pm.dismiss();
             }
         });
+        pm.bindFuture(future);
     }
 
     private static void displayDialog(MainActivity context, File apkFile, PrivacyAuditReport report) {
@@ -510,12 +522,17 @@ public final class PrivacyAuditDialog {
         SignWrapper[] wrapper = new SignWrapper[1];
 
         Runnable doSanitize = () -> {
-            ProgressManager pm = new ProgressManager(context, true).setControllable(true).show();
-            APKLogger logger = pm.getLogger();
-            AppExecutors.io().execute(() -> {
+            ProgressManager pm = new ProgressManager(context, false)
+                    .setControllable(true)
+                    .setProgress(0, 100)
+                    .show();
+            APKLogger logger = pm.getLogger(15, doSign ? 70 : 100);
+            java.util.concurrent.Future<?> future = AppExecutors.io().submit(() -> {
                 boolean signFailed = false;
                 String signFailureDetail = "";
                 try {
+                    pm.control().checkpoint();
+                    pm.setProgress(15, 100);
                     pm.setText("Sanitizing DEX bytecode...");
                     PrivacyAuditReport auditResult = PrivacyBytecodeEngine.sanitizeApkWithAudit(
                             apkFile, outFile, options, logger, pm.control()::checkpoint);
@@ -523,15 +540,16 @@ public final class PrivacyAuditDialog {
                             ? auditResult.getSanitizationStats()
                             : new PrivacyStats();
 
+                    pm.setProgress(doSign ? 70 : 100, 100);
                     if (doSign && wrapper[0] != null && stats.totalMutations() > 0 && outFile.isFile()) {
                         // Checkpoint before signing: a cancel here keeps the unsigned
                         // output file and never signs it.
                         pm.control().checkpoint();
                         pm.setText("Signing sanitized APK...");
                         try {
-                            wrapper[0].signApk(outFile);
+                            wrapper[0].signApk(outFile, pm, 70, 100);
                         } catch (Throwable signErr) {
-                            if (TransferCancelledException.isCancellation(signErr)) {
+                            if (TransferCancelledException.isCancellation(signErr) || pm.isCancelling()) {
                                 throw new TransferCancelledException("Operation cancelled");
                             }
                             // Keep the sanitized unsigned APK; report failure honestly below.
@@ -541,7 +559,6 @@ public final class PrivacyAuditDialog {
                         }
                     }
 
-                    pm.dismiss();
                     if (signFailed) {
                         final String detail = signFailureDetail;
                         AppExecutors.runOnUiIfAlive(context, () -> {
@@ -570,8 +587,7 @@ public final class PrivacyAuditDialog {
                         context.refreshAllPanes();
                     });
                 } catch (Throwable t) {
-                    pm.dismiss();
-                    if (TransferCancelledException.isCancellation(t)) {
+                    if (TransferCancelledException.isCancellation(t) || pm.isCancelling()) {
                         // Cancelled during/after sanitize: keep any unsigned output,
                         // do not sign, do not delete, and do not claim success.
                         final String keptPath = outFile.isFile() ? outFile.getAbsolutePath() : null;
@@ -586,8 +602,13 @@ public final class PrivacyAuditDialog {
                         if (outFile.exists()) outFile.delete();
                         AppExecutors.runOnUiIfAlive(context, () -> new ErrorUtil(context).showError(t));
                     }
+                } finally {
+                    logger.close();
+                    pm.onFinished();
+                    pm.dismiss();
                 }
             });
+            pm.bindFuture(future);
         };
 
         if (doSign) {

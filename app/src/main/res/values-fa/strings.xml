@@ -1616,7 +1616,6 @@
     
     <string name="preferences">تنظیمات برگزیده</string>
     <string name="preserve_mtime">هنگام رونوشت، تاریخ اصلی حفظ شود</string>
-    <string name="press_again_msg">برای لغو دوباره ضربه بزنید</string>
     <string name="press_back_again_to_exit">برای خروج دوباره ضربه بزنید</string>
     <string name="preview">پیش‌نمایش</string>
     <string name="preview_sample_name">سند نمونه.pdf</string>

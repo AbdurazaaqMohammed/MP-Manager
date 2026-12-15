@@ -553,6 +553,8 @@ public final class PrivilegeManager {
 
         public static void installAsync(Context context, List<File> apkFiles, Callback cb) { PrivilegedInstaller.installAsync(context, apkFiles, cb); }
 
+        public static java.util.concurrent.Future<?> installAsyncCancellable(Context context, List<File> apkFiles, Callback cb) { return PrivilegedInstaller.installAsyncCancellable(context, apkFiles, cb); }
+
         public static String lastTrace() { return PrivilegedInstaller.lastTrace(); }
 
         public static String installBlocking(Context context, List<File> apkFiles) throws Exception { return PrivilegedInstaller.installBlocking(context, apkFiles); }

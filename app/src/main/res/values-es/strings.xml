@@ -129,7 +129,6 @@
     <string name="remove_debug_info_local">Eliminar información de depuración .xxx local</string>
     <string name="navigation_drawer_open">Abrir panel de navegación</string>
     <string name="navigation_drawer_close">Cerrar panel de navegación</string>
-    <string name="press_again_msg">Pulsa atrás de nuevo para cancelar</string>
     <string name="press_back_again_to_exit">Pulsa atrás de nuevo para salir</string>
     <string name="error">Error</string>
     <string name="error_x">Error: %1$s</string>

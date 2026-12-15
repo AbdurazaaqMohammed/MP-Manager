@@ -207,6 +207,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
@@ -3571,7 +3572,13 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     SignWrapper[] wrapper = new SignWrapper[1];
                     boolean useAapt2 = "aapt2".equals(resEngineHolder[0]);
                     Runnable doBuild = () -> {
-                        ProgressManager pm = new ProgressManager(this, true).setControllable(true).show();
+                        ProgressManager pm = new ProgressManager(this, false)
+                                .setOperation(R.string.build_options)
+                                .setFile(folder.getName() + ".apk")
+                                .setProgress(0, 100)
+                                .setCancellable(true)
+                                .setHideable(true)
+                                .show();
                         bo.type = buildType;
                         bo.extractNativeLibs = extractHolder[0];
                         bo.dexLib = dexLibHolder[0];
@@ -3585,8 +3592,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                                 ? folder.getParentFile()
                                 : folder;
                         bo.inputFile = folder;
-                        AppExecutors.io().execute(() -> {
-                            APKLogger logger = pm.getLogger();
+                        java.util.concurrent.Future<?> future = AppExecutors.io().submit(() -> {
+                            APKLogger logger = pm.getLogger(0, sign[0] ? 80 : 100);
+                            File builtApk = null;
                             try {
                                 File outputApk = new File(outputDir, folder.getName() + ".apk");
                                 if (outputApk.exists()) {
@@ -3598,38 +3606,56 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                                     }
                                 }
                                 bo.outputFile = outputApk;
+                                builtApk = outputApk;
+                                pm.control().checkpoint();
                                 if (useAapt2) {
                                     Aapt2ApkBuilder.build(MainActivity.this, bo, logger, pm.control());
                                 } else {
                                     new Builder(bo, logger).runCommand();
                                 }
                                 logger.close();
-                                if (sign[0]) wrapper[0].signApk(bo.outputFile);
-                                pm.dismiss();
+                                pm.control().checkpoint();
+                                if (sign[0]) {
+                                    wrapper[0].setControl(pm.control());
+                                    wrapper[0].signApk(bo.outputFile, pm, 80, 100);
+                                }
                                 final String builtName = bo.outputFile.getName();
                                 AppExecutors.runOnUiIfAlive(MainActivity.this, () -> {
                                     MpFeedback.show(MainActivity.this,
                                             getString(R.string.saved) + ": " + builtName, null);
                                     reloadCurrentFolder();
                                 });
-                            } catch (TransferCancelledException e) {
-                                try {
-                                    logger.close();
-                                } catch (Exception ignored) {
-                                }
-                                pm.dismiss();
+                            } catch (OutOfMemoryError oom) {
+                                if (builtApk != null) //noinspection ResultOfMethodCallIgnored
+                                    builtApk.delete();
+                                System.gc();
                                 AppExecutors.runOnUiIfAlive(MainActivity.this, () ->
-                                        MpFeedback.show(MainActivity.this, getString(R.string.cancelled), null));
+                                        new ErrorUtil(MainActivity.this).showError(
+                                                new OutOfMemoryError(getString(R.string.out_of_memory_operation))));
                             } catch (Exception e) {
                                 try {
                                     logger.close();
                                 } catch (Exception ignored) {
                                 }
-                                pm.dismiss();
+                                if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
+                                    if (builtApk != null) //noinspection ResultOfMethodCallIgnored
+                                        builtApk.delete();
+                                    AppExecutors.runOnUiIfAlive(MainActivity.this, () ->
+                                            MpFeedback.show(MainActivity.this, getString(R.string.cancelled), null));
+                                    return;
+                                }
                                 AppExecutors.runOnUiIfAlive(MainActivity.this, () ->
                                         new ErrorUtil(MainActivity.this).showError(e));
+                            } finally {
+                                try {
+                                    logger.close();
+                                } catch (Exception ignored) {
+                                }
+                                pm.onFinished();
+                                pm.dismiss();
                             }
                         });
+                        pm.bindFuture(future);
                     };
                     Runnable afterGates = () -> {
                         if (sign[0]) SignWrapper.requireAuth(this, sw -> {
@@ -3692,24 +3718,44 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         String targetKey = zipFile == null ? null : "zip:" + zipFile.getAbsolutePath() + "!" + (path == null ? "" : path);
         final int[] saved = sameZipFolderShown(zipFile, path, pane1) ? capturePaneScroll(pane1) : getSavedScrollForLocation(pane1, targetKey);
         final ProgressManager[] zipPm = new ProgressManager[1];
+        final Future<?>[] loadFuture = new Future<?>[1];
         final boolean[] loadFinished = new boolean[]{false};
+        final Runnable dismissZipPm = () -> {
+            ProgressManager pm = zipPm[0];
+            zipPm[0] = null;
+            if (pm != null) {
+                try {
+                    pm.onFinished();
+                    pm.dismiss();
+                } catch (Exception ignored) {
+                }
+            }
+        };
         final Runnable showProgressRunnable = () -> {
             if (!loadFinished[0] && gen == (pane1 ? paneLoadGen1 : paneLoadGen2) && !isFinishing() && !isDestroyed()) {
-                zipPm[0] = new ProgressManager(this, true);
-                zipPm[0].setText(getString(R.string.loading));
-                zipPm[0].setFile(zipFile.getName());
-                zipPm[0].show();
+                ProgressManager pm = new ProgressManager(this, true)
+                        .setCancellable(true)
+                        .setOperation(getString(R.string.loading))
+                        .setFile(zipFile.getName());
+                pm.setText(getString(R.string.loading));
+                if (loadFuture[0] != null) pm.bindFuture(loadFuture[0]);
+                pm.onCancel(() -> {
+                    invalidatePaneLoad(pane1);
+                    ensurePaneNotBlank(pane1);
+                });
+                zipPm[0] = pm;
+                pm.show();
             }
         };
         if (zipFile != null && zipFile.length() > 20L * 1024 * 1024) {
             handler.postDelayed(showProgressRunnable, 120);
         }
-        listingExecutor.execute(() -> {
+        loadFuture[0] = listingExecutor.submit(() -> {
             if (zipFile == null || !zipFile.exists()) {
                 handler.post(() -> {
                     loadFinished[0] = true;
                     handler.removeCallbacks(showProgressRunnable);
-                    if (zipPm[0] != null) zipPm[0].dismiss();
+                    dismissZipPm.run();
                 });
                 File fallback = zipFile != null ? zipFile.getParentFile() : null;
                 while (fallback != null && !fallback.exists()) fallback = fallback.getParentFile();
@@ -3722,7 +3768,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 handler.post(() -> {
                     loadFinished[0] = true;
                     handler.removeCallbacks(showProgressRunnable);
-                    if (zipPm[0] != null) zipPm[0].dismiss();
+                    dismissZipPm.run();
                     MpFeedback.show(this, getString(R.string.cannot_open_item) + " (" + zipFile.getName() + ")", findViewById(R.id.bottomBar));
                     ensurePaneNotBlank(pane1);
                 });
@@ -3734,10 +3780,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                         this, zipFile, false,
                         () -> handler.post(() -> {
                             handler.removeCallbacks(showProgressRunnable);
-                            if (zipPm[0] != null) {
-                                try { zipPm[0].dismiss(); } catch (Exception ignored) {}
-                                zipPm[0] = null;
-                            }
+                            dismissZipPm.run();
                         }),
                         pw -> readHolder[0] = readZipFolder(zipFile, path, pw));
             } catch (OutOfMemoryError oom) {
@@ -3746,7 +3789,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 handler.post(() -> {
                     loadFinished[0] = true;
                     handler.removeCallbacks(showProgressRunnable);
-                    if (zipPm[0] != null) zipPm[0].dismiss();
+                    dismissZipPm.run();
                     MpFeedback.show(this, getString(R.string.out_of_memory_operation), findViewById(R.id.bottomBar));
                     ensurePaneNotBlank(pane1);
                 });
@@ -3755,9 +3798,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 handler.post(() -> {
                     loadFinished[0] = true;
                     handler.removeCallbacks(showProgressRunnable);
-                    if (zipPm[0] != null) zipPm[0].dismiss();
+                    dismissZipPm.run();
                 });
-                if (TransferCancelledException.isCancellation(e)) {
+                if (TransferCancelledException.isCancellation(e)
+                        || Thread.currentThread().isInterrupted()
+                        || gen != (pane1 ? paneLoadGen1 : paneLoadGen2)) {
                     handler.post(() -> ensurePaneNotBlank(pane1));
                     return;
                 }
@@ -3786,9 +3831,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             handler.post(() -> {
                 loadFinished[0] = true;
                 handler.removeCallbacks(showProgressRunnable);
-                if (zipPm[0] != null) {
-                    try { zipPm[0].dismiss(); } catch (Exception ignored) {}
-                }
+                dismissZipPm.run();
                 try {
                     if (isFinishing() || isDestroyed()) return;
                     if (gen != (pane1 ? paneLoadGen1 : paneLoadGen2)) return;
@@ -4756,14 +4799,23 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             return;
         }
 
-        ProgressManager pm = new ProgressManager(this, true);
+        ProgressManager pm = new ProgressManager(this, false)
+                .setCancellable(true)
+                .setOperation(getString(R.string.comparing_folders));
         pm.setText(getString(R.string.comparing_folders));
+        pm.setProgress(0, 1);
         pm.show();
 
-        AppExecutors.io().execute(() -> {
+        Future<?> future = AppExecutors.io().submit(() -> {
             try {
                 FolderDiffEngine.DiffResult res =
-                        FolderDiffEngine.compare(baseDir, targetDir);
+                        FolderDiffEngine.compare(baseDir, targetDir, pm.control(), (done, total, name) -> {
+                            int safeTotal = Math.max(1, total);
+                            pm.setProgress(done, safeTotal);
+                            pm.setItems(done, safeTotal);
+                            if (name != null) pm.setFile(name);
+                        });
+                if (pm.isCancelling() || Thread.currentThread().isInterrupted()) return;
 
                 Map<String, Integer> colorMap = new HashMap<>();
                 for (Map.Entry<String, FolderDiffEngine.DiffStatus> entry : res.statusByName.entrySet()) {
@@ -4775,18 +4827,25 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 }
 
                 AppExecutors.runOnUiIfAlive(this, () -> {
-                    pm.dismiss();
+                    if (pm.isCancelling()) return;
                     setDiffColorsPane2(colorMap);
                     String summary = getString(R.string.compare_folders_result, res.countAdded, res.countModified, res.countIdentical);
                     MpFeedback.show(MainActivity.this, summary, findViewById(R.id.bottomBar));
                 });
             } catch (Exception e) {
-                AppExecutors.runOnUiIfAlive(this, () -> {
-                    pm.dismiss();
-                    new ErrorUtil(MainActivity.this).showError(e);
-                });
+                if (TransferCancelledException.isCancellation(e)
+                        || pm.isCancelling()
+                        || Thread.currentThread().isInterrupted()) {
+                    return;
+                }
+                AppExecutors.runOnUiIfAlive(this, () ->
+                        new ErrorUtil(MainActivity.this).showError(e));
+            } finally {
+                pm.onFinished();
+                pm.dismiss();
             }
         });
+        pm.bindFuture(future);
     }
 
     public void markGreen(boolean pane1, String name) {

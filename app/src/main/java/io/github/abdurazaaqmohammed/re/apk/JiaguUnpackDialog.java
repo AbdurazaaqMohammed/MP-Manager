@@ -15,6 +15,7 @@ import androidx.preference.PreferenceManager;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import com.reandroid.apk.APKLogger;
@@ -22,9 +23,11 @@ import com.reandroid.apk.APKLogger;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
@@ -108,21 +111,43 @@ public final class JiaguUnpackDialog {
     }
 
     private static void run(MainActivity context, File file, List<File> dexes, boolean autosign) {
-        ProgressManager pm = new ProgressManager(context, true).show();
+        ProgressManager pm = new ProgressManager(context, false)
+                .setCancellable(true)
+                .setHideable(true)
+                .setProgress(0, 100)
+                .setOperation(context.getString(R.string.jiagu_unpack))
+                .setFile(file.getName())
+                .show();
         APKLogger logger = pm.getLogger();
-        AppExecutors.io().execute(() -> {
+        Future<?> future = AppExecutors.io().submit(() -> {
+            JiaguUnpackEngine.Result result = null;
             try {
-                JiaguUnpackEngine.Result result = JiaguUnpackEngine.unpack(context, file, dexes, logger);
+                pm.control().checkpoint();
+                pm.setProgress(15, 100);
+                result = JiaguUnpackEngine.unpack(context, file, dexes, logger);
+                pm.control().checkpoint();
+                pm.setProgress(90, 100);
                 for (String line : result.log) logger.logMessage(line);
+                pm.setProgress(100, 100);
+                try {
+                    logger.close();
+                } catch (Exception ignored) {
+                }
+                pm.onFinished();
                 pm.dismiss();
+                final File unpackedApk = result.apk;
                 if (autosign) {
                     context.handler.post(() -> SignWrapper.requireAuth(context, wrapper -> {
-                        ProgressManager signPm = new ProgressManager(context, true)
-                                .setText(context.getString(R.string.signing, result.apk.getName())).show();
-                        AppExecutors.io().execute(() -> {
+                        ProgressManager signPm = new ProgressManager(context, false)
+                                .setCancellable(true)
+                                .setProgress(0, 100)
+                                .setOperation(context.getString(R.string.signing_card))
+                                .setFile(unpackedApk.getName())
+                                .setText(context.getString(R.string.signing, unpackedApk.getName()))
+                                .show();
+                        Future<?> signFuture = AppExecutors.io().submit(() -> {
                             try {
-                                wrapper.signApk(result.apk);
-                                signPm.dismiss();
+                                wrapper.signApk(unpackedApk, signPm);
                                 context.handler.post(() -> {
                                     try {
                                         context.refreshAllPanes();
@@ -130,10 +155,18 @@ public final class JiaguUnpackDialog {
                                     }
                                 });
                             } catch (Exception e) {
-                                signPm.dismiss();
+                                if (TransferCancelledException.isCancellation(e) || signPm.isCancelling()) {
+                                    AppExecutors.runOnUiIfAlive(context, () -> MpFeedback.show(
+                                            context, context.getString(R.string.cancelled), context.findViewById(R.id.bottomBar)));
+                                    return;
+                                }
                                 new ErrorUtil(context).showError(e);
+                            } finally {
+                                signPm.onFinished();
+                                signPm.dismiss();
                             }
                         });
+                        signPm.bindFuture(signFuture);
                     }));
                 } else {
                     context.handler.post(() -> {
@@ -143,10 +176,30 @@ public final class JiaguUnpackDialog {
                         }
                     });
                 }
+            } catch (OutOfMemoryError oom) {
+                if (result != null && result.apk != null) //noinspection ResultOfMethodCallIgnored
+                    result.apk.delete();
+                System.gc();
+                AppExecutors.runOnUiIfAlive(context, () -> new ErrorUtil(context).showError(
+                        new OutOfMemoryError(context.getString(R.string.out_of_memory_operation))));
             } catch (Exception e) {
-                pm.dismiss();
+                if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
+                    if (result != null && result.apk != null) //noinspection ResultOfMethodCallIgnored
+                        result.apk.delete();
+                    AppExecutors.runOnUiIfAlive(context, () -> MpFeedback.show(
+                            context, context.getString(R.string.cancelled), context.findViewById(R.id.bottomBar)));
+                    return;
+                }
                 new ErrorUtil(context).showError(e);
+            } finally {
+                try {
+                    logger.close();
+                } catch (Exception ignored) {
+                }
+                pm.onFinished();
+                pm.dismiss();
             }
         });
+        pm.bindFuture(future);
     }
 }

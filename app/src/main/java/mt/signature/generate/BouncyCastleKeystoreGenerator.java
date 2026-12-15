@@ -222,10 +222,18 @@ public final class BouncyCastleKeystoreGenerator {
     public static boolean verifyKeystorePassword(@NonNull File keyFile,
                                                   @NonNull String storePassword,
                                                   @NonNull String keyPassword) {
+        if (!keyFile.isFile()) return false;
         String[] types = {"PKCS12", "JKS", "BKS"};
         for (String type : types) {
             try (InputStream is = new FileInputStream(keyFile)) {
                 KeyStore ks = newKeyStore(type);
+                ks.load(is, storePassword.toCharArray());
+                readPrivateKeyEntry(ks, keyPassword.toCharArray());
+                return true;
+            } catch (Exception ignored) {
+            }
+            try (InputStream is = new FileInputStream(keyFile)) {
+                KeyStore ks = KeyStore.getInstance(type);
                 ks.load(is, storePassword.toCharArray());
                 readPrivateKeyEntry(ks, keyPassword.toCharArray());
                 return true;

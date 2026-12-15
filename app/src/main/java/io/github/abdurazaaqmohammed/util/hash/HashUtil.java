@@ -18,9 +18,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.BiConsumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.zip.CRC32;
+
+import io.github.abdurazaaqmohammed.util.io.TransferControl;
 
 public class HashUtil {
 
@@ -45,22 +48,37 @@ public class HashUtil {
     }
 
     public static Map<String, String> hashAll(File file) throws Exception {
+        return hashAll(file, null, null);
+    }
+
+    public static Map<String, String> hashAll(File file, TransferControl control,
+                                              BiConsumer<Long, Long> onBytes) throws Exception {
         MessageDigest md5 = MessageDigest.getInstance("MD5");
         MessageDigest sha1 = MessageDigest.getInstance("SHA-1");
         MessageDigest sha256 = MessageDigest.getInstance("SHA-256");
         MessageDigest sha512 = MessageDigest.getInstance("SHA-512");
         CRC32 crc = new CRC32();
+        long total = file.length();
+        long done = 0L;
+        long lastReport = 0L;
         try (InputStream in = new BufferedInputStream(new FileInputStream(file), 8192)) {
             byte[] buffer = new byte[8192];
             int read;
             while ((read = in.read(buffer)) != -1) {
+                if (control != null) control.checkpoint();
                 md5.update(buffer, 0, read);
                 sha1.update(buffer, 0, read);
                 sha256.update(buffer, 0, read);
                 sha512.update(buffer, 0, read);
                 crc.update(buffer, 0, read);
+                done += read;
+                if (onBytes != null && done - lastReport >= 262_144L) {
+                    lastReport = done;
+                    onBytes.accept(done, total);
+                }
             }
         }
+        if (onBytes != null) onBytes.accept(done, total);
         Map<String, String> result = new LinkedHashMap<>();
         result.put("MD5", toHex(md5.digest()));
         result.put("SHA-1", toHex(sha1.digest()));
@@ -71,8 +89,12 @@ public class HashUtil {
     }
 
     public static String hashFile(File file, String algorithm) throws Exception {
+        return hashFile(file, algorithm, null);
+    }
+
+    public static String hashFile(File file, String algorithm, TransferControl control) throws Exception {
         try (InputStream in = new BufferedInputStream(new FileInputStream(file), 8192)) {
-            return hashStream(in, algorithm);
+            return hashStream(in, algorithm, control);
         }
     }
 
@@ -117,17 +139,27 @@ public class HashUtil {
     }
 
     public static String hashStream(InputStream in, String algorithm) throws Exception {
+        return hashStream(in, algorithm, null);
+    }
+
+    public static String hashStream(InputStream in, String algorithm, TransferControl control) throws Exception {
         if ("CRC32".equalsIgnoreCase(algorithm)) {
             CRC32 crc = new CRC32();
             byte[] buffer = new byte[8192];
             int read;
-            while ((read = in.read(buffer)) != -1) crc.update(buffer, 0, read);
+            while ((read = in.read(buffer)) != -1) {
+                if (control != null) control.checkpoint();
+                crc.update(buffer, 0, read);
+            }
             return String.format(Locale.US, "%08x", crc.getValue());
         }
         MessageDigest digest = MessageDigest.getInstance(algorithm);
         byte[] buffer = new byte[8192];
         int read;
-        while ((read = in.read(buffer)) != -1) digest.update(buffer, 0, read);
+        while ((read = in.read(buffer)) != -1) {
+            if (control != null) control.checkpoint();
+            digest.update(buffer, 0, read);
+        }
         return toHex(digest.digest());
     }
 
@@ -285,8 +317,17 @@ public class HashUtil {
      */
     public static List<CheckResult> verifyEntries(String algorithm, List<ManifestEntry> entries,
                                                   EntryOpener opener) {
+        return verifyEntries(algorithm, entries, opener, null, null);
+    }
+
+    public static List<CheckResult> verifyEntries(String algorithm, List<ManifestEntry> entries,
+                                                  EntryOpener opener, TransferControl control,
+                                                  BiConsumer<Integer, Integer> onEntry) {
         List<CheckResult> results = new ArrayList<>();
+        int total = entries.size();
+        int done = 0;
         for (ManifestEntry e : entries) {
+            if (control != null) control.checkpoint();
             CheckResult r = new CheckResult();
             r.fileName = e.name != null ? e.name : e.rawName;
             r.expected = e.expected;
@@ -296,20 +337,29 @@ public class HashUtil {
             if (e.rejected) {
                 r.valid = false;
                 results.add(r);
+                done++;
+                if (onEntry != null) onEntry.accept(done, total);
                 continue;
             }
             try (InputStream in = opener.open(e.name)) {
-                r.actual = hashStream(in, algorithm);
+                r.actual = hashStream(in, algorithm, control);
                 r.valid = e.expected.equalsIgnoreCase(r.actual);
+            } catch (io.github.abdurazaaqmohammed.util.io.TransferCancelledException cancelled) {
+                throw cancelled;
             } catch (FileNotFoundException fnf) {
                 r.valid = false;
                 r.missing = true;
                 r.error = fnf.getMessage();
             } catch (Exception ex) {
+                if (control != null && control.isCancelled()) {
+                    throw new io.github.abdurazaaqmohammed.util.io.TransferCancelledException("Verification cancelled");
+                }
                 r.valid = false;
                 r.error = ex.getMessage() == null ? ex.getClass().getSimpleName() : ex.getMessage();
             }
             results.add(r);
+            done++;
+            if (onEntry != null) onEntry.accept(done, total);
         }
         return results;
     }
@@ -321,11 +371,17 @@ public class HashUtil {
      */
     public static List<CheckResult> verifyChecksumFile(File checksumFile,
                                                        EntryOpener opener) throws IOException {
+        return verifyChecksumFile(checksumFile, opener, null, null);
+    }
+
+    public static List<CheckResult> verifyChecksumFile(File checksumFile,
+                                                       EntryOpener opener, TransferControl control,
+                                                       BiConsumer<Integer, Integer> onEntry) throws IOException {
         String algorithm = algorithmForChecksumFile(checksumFile.getName());
         List<CheckResult> results = new ArrayList<>();
         if (algorithm == null) return results;
         try (BufferedReader br = openManifestReader(new FileInputStream(checksumFile))) {
-            return verifyEntries(algorithm, parseManifest(algorithm, br), opener);
+            return verifyEntries(algorithm, parseManifest(algorithm, br), opener, control, onEntry);
         }
     }
 
@@ -369,19 +425,39 @@ public class HashUtil {
 
     /** Generates conventional .sfv text ("name CRC", uppercase, CRLF, ";" header). */
     public static String generateSfv(List<File> files) throws Exception {
+        return generateSfv(files, null, null);
+    }
+
+    public static String generateSfv(List<File> files, TransferControl control,
+                                     BiConsumer<Integer, Integer> onFile) throws Exception {
         StringBuilder sb = new StringBuilder("; Generated by MP-Manager\r\n");
+        int total = files.size();
+        int done = 0;
         for (File f : files) {
+            if (control != null) control.checkpoint();
             sb.append(f.getName()).append(' ')
-                    .append(hashFile(f, "CRC32").toUpperCase(Locale.US)).append("\r\n");
+                    .append(hashFile(f, "CRC32", control).toUpperCase(Locale.US)).append("\r\n");
+            done++;
+            if (onFile != null) onFile.accept(done, total);
         }
         return sb.toString();
     }
 
     /** Generates md5sum-style text ("HASH  name", lowercase, LF). */
     public static String generateMd5(List<File> files) throws Exception {
+        return generateMd5(files, null, null);
+    }
+
+    public static String generateMd5(List<File> files, TransferControl control,
+                                     BiConsumer<Integer, Integer> onFile) throws Exception {
         StringBuilder sb = new StringBuilder();
+        int total = files.size();
+        int done = 0;
         for (File f : files) {
-            sb.append(hashFile(f, "MD5")).append("  ").append(f.getName()).append('\n');
+            if (control != null) control.checkpoint();
+            sb.append(hashFile(f, "MD5", control)).append("  ").append(f.getName()).append('\n');
+            done++;
+            if (onFile != null) onFile.accept(done, total);
         }
         return sb.toString();
     }

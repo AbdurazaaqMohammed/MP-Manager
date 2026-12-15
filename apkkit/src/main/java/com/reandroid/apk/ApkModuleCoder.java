@@ -47,6 +47,22 @@ public abstract class ApkModuleCoder {
             apkLogger.logVerbose(msg);
         }
     }
+    void onProgress(int done, int total) {
+        APKLogger apkLogger = this.apkLogger;
+        if (apkLogger != null) {
+            apkLogger.onProgress(done, total);
+        }
+    }
+    void checkCancelled() {
+        APKLogger apkLogger = this.apkLogger;
+        if (apkLogger != null) {
+            apkLogger.checkCancelled();
+        }
+    }
+    boolean isCancelled() {
+        APKLogger apkLogger = this.apkLogger;
+        return apkLogger != null && apkLogger.isCancelled();
+    }
 
     public static final String ROOT_DIRECTORY_NAME = "root";
     public static final String SIGNATURE_DIRECTORY_NAME = "signatures";

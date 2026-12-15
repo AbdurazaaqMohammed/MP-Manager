@@ -27,6 +27,7 @@ import java.io.File;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
@@ -42,6 +43,7 @@ import io.github.abdurazaaqmohammed.util.io.PagedScrollTurnPolicy;
 import io.github.abdurazaaqmohammed.util.io.PagedSearch;
 import io.github.abdurazaaqmohammed.util.io.PagedTextFile;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.rosemoe.sora.event.ScrollEvent;
@@ -266,14 +268,19 @@ public class PagedTextEditorActivity extends BaseActivity
     private void openSession(final boolean reuseExisting) {
         setBusy(true);
         final ProgressManager progress = new ProgressManager(this, true)
+                .setOperation(R.string.paged_editor_loading)
                 .setText(getString(R.string.paged_editor_loading))
+                .setCancellable(true)
+                .setHideable(false)
                 .show();
         final int targetPage = currentPage;
         final boolean restoreDirty = dirty;
-        AppExecutors.io().execute(() -> {
+        Future<?> future = AppExecutors.io().submit(() -> {
             PagedTextFile loaded = null;
             Exception failure = null;
+            boolean rebuilding = false;
             try {
+                progress.control().checkpoint();
                 if (reuseExisting) {
                     // A predecessor instance may have posted its dirty-page
                     // write from onSaveInstanceState just before destruction
@@ -281,10 +288,13 @@ public class PagedTextEditorActivity extends BaseActivity
                     CountDownLatch pending =
                             PENDING_PAGE_WRITES.remove(sessionDir.getAbsolutePath());
                     if (pending != null) awaitQuietly(pending);
+                    progress.control().checkpoint();
                     loaded = PagedTextFile.openIfFresh(sourceFile, sessionDir);
                 }
                 if (loaded == null) {
                     // A stale or missing session is rebuilt from the file.
+                    rebuilding = true;
+                    progress.control().checkpoint();
                     PagedTextFile.deleteRecursively(sessionDir);
                     File cacheRoot = sessionDir.getParentFile();
                     if (cacheRoot != null && !cacheRoot.isDirectory()
@@ -294,18 +304,28 @@ public class PagedTextEditorActivity extends BaseActivity
                     if (!sessionDir.mkdirs() && !sessionDir.isDirectory()) {
                         throw new java.io.IOException("Cannot create " + sessionDir);
                     }
+                    progress.control().checkpoint();
                     loaded = PagedTextFile.create(sourceFile, sessionDir,
                             PagedTextFile.DEFAULT_PAGE_CHARS);
+                    progress.control().checkpoint();
                 }
             } catch (Exception e) {
                 failure = e;
+                if (rebuilding && (TransferCancelledException.isCancellation(e) || progress.isCancelling())) {
+                    PagedTextFile.deleteRecursively(sessionDir);
+                }
             }
             final PagedTextFile result = loaded;
             final Exception error = failure;
+            progress.onFinished();
+            progress.dismiss();
             AppExecutors.runOnUiIfAlive(this, () -> {
-                progress.dismiss();
                 setBusy(false);
                 if (error != null) {
+                    if (TransferCancelledException.isCancellation(error) || progress.isCancelling()) {
+                        finish();
+                        return;
+                    }
                     showOpenFailure(error);
                     return;
                 }
@@ -316,6 +336,7 @@ public class PagedTextEditorActivity extends BaseActivity
                 loadPageText(page, dirty);
             });
         });
+        progress.bindFuture(future);
     }
 
     private void showOpenFailure(Exception error) {
@@ -341,17 +362,23 @@ public class PagedTextEditorActivity extends BaseActivity
         final PagedTextFile target = paged;
         setBusy(true);
         final ProgressManager progress = new ProgressManager(this, true)
+                .setOperation(R.string.paged_editor_loading_page)
                 .setText(getString(R.string.paged_editor_loading_page))
+                .setCancellable(true)
+                .setHideable(false)
                 .show();
-        AppExecutors.io().execute(() -> {
+        Future<?> future = AppExecutors.io().submit(() -> {
             Content content = null;
             Exception failure = null;
             try {
+                progress.control().checkpoint();
                 final String text;
                 synchronized (pageIoLock) {
+                    progress.control().checkpoint();
                     text = target.readPage(page);
                     pageCache.put(page, text);
                 }
+                progress.control().checkpoint();
                 // Building the document is the expensive part on big pages;
                 // keep it off the UI thread like the tabbed editor does.
                 content = new Content(text != null ? text : "");
@@ -360,11 +387,14 @@ public class PagedTextEditorActivity extends BaseActivity
             }
             final Content pageContent = content;
             final Exception error = failure;
+            progress.onFinished();
+            progress.dismiss();
             AppExecutors.runOnUiIfAlive(this, () -> {
-                progress.dismiss();
                 setBusy(false);
                 if (error != null) {
-                    new ErrorUtil(this).showError(error);
+                    if (!TransferCancelledException.isCancellation(error) && !progress.isCancelling()) {
+                        new ErrorUtil(this).showError(error);
+                    }
                     return;
                 }
                 applyPage(page, pageContent, false);
@@ -375,6 +405,7 @@ public class PagedTextEditorActivity extends BaseActivity
                 if (onLoaded != null) onLoaded.run();
             });
         });
+        progress.bindFuture(future);
     }
 
     private void switchToPage(final int target) {
@@ -404,19 +435,24 @@ public class PagedTextEditorActivity extends BaseActivity
         setBusy(true);
         final ProgressManager progress = showProgress
                 ? new ProgressManager(this, true)
+                        .setOperation(R.string.paged_editor_loading_page)
                         .setText(getString(R.string.paged_editor_loading_page))
+                        .setCancellable(true)
+                        .setHideable(false)
                         .show()
                 : null;
-        AppExecutors.io().execute(() -> {
+        Future<?> future = AppExecutors.io().submit(() -> {
             Content content = null;
             Exception failure = null;
             try {
+                if (progress != null) progress.control().checkpoint();
                 final String pageText;
                 synchronized (pageIoLock) {
                     if (wasDirty && text != null) {
                         session.writePage(from, text);
                         pageCache.put(from, text);
                     }
+                    if (progress != null) progress.control().checkpoint();
                     String cached = pageCache.get(target);
                     if (cached == null) {
                         cached = session.readPage(target);
@@ -424,18 +460,25 @@ public class PagedTextEditorActivity extends BaseActivity
                     }
                     pageText = cached;
                 }
+                if (progress != null) progress.control().checkpoint();
                 content = new Content(pageText);
             } catch (Exception e) {
                 failure = e;
             }
             final Content pageContent = content;
             final Exception error = failure;
+            if (progress != null) {
+                progress.onFinished();
+                progress.dismiss();
+            }
             AppExecutors.runOnUiIfAlive(this, () -> {
-                if (progress != null) progress.dismiss();
                 setBusy(false);
                 if (error != null) {
                     pendingSearchMatch = null;
-                    new ErrorUtil(this).showError(error);
+                    if (!TransferCancelledException.isCancellation(error)
+                            && (progress == null || !progress.isCancelling())) {
+                        new ErrorUtil(this).showError(error);
+                    }
                     return;
                 }
                 applyPage(target, pageContent, anchorBottom);
@@ -449,6 +492,7 @@ public class PagedTextEditorActivity extends BaseActivity
                 applyPendingSearchMatch(target);
             });
         });
+        if (progress != null) progress.bindFuture(future);
     }
 
     /**
@@ -543,16 +587,22 @@ public class PagedTextEditorActivity extends BaseActivity
         saving = true;
         setBusy(true);
         final ProgressManager progress = new ProgressManager(this, true)
+                .setOperation(R.string.paged_editor_saving)
                 .setText(getString(R.string.paged_editor_saving))
+                .setCancellable(true)
+                .setHideable(false)
                 .show();
-        AppExecutors.io().execute(() -> {
+        Future<?> future = AppExecutors.io().submit(() -> {
             Exception failure = null;
             try {
+                progress.control().checkpoint();
                 synchronized (pageIoLock) {
                     target.writePage(page, text);
                     pageCache.put(page, text);
+                    progress.control().checkpoint();
                     target.saveTo(sourceFile);
                 }
+                progress.control().checkpoint();
                 if (rootOriginalPath != null) {
                     PrivilegeManager.Staging.writeBack(
                             PagedTextEditorActivity.this, sourceFile, rootOriginalPath);
@@ -561,12 +611,17 @@ public class PagedTextEditorActivity extends BaseActivity
                 failure = e;
             }
             final Exception error = failure;
+            progress.onFinished();
+            progress.dismiss();
             AppExecutors.runOnUiIfAlive(this, () -> {
-                progress.dismiss();
                 saving = false;
                 setBusy(false);
                 if (error != null) {
-                    showSaveFailure(error);
+                    if (TransferCancelledException.isCancellation(error) || progress.isCancelling()) {
+                        MpFeedback.show(this, getString(R.string.cancelled), null);
+                    } else {
+                        showSaveFailure(error);
+                    }
                     return;
                 }
                 dirty = false;
@@ -580,6 +635,7 @@ public class PagedTextEditorActivity extends BaseActivity
                 }
             });
         });
+        progress.bindFuture(future);
     }
 
     private void showSaveFailure(Exception error) {
@@ -912,25 +968,36 @@ public class PagedTextEditorActivity extends BaseActivity
         // them: Reload/Discard must still restore the prior session page.
         final String editedPage = dirty ? editorText() : null;
         setBusy(true);
-        final ProgressManager progress = new ProgressManager(this, true)
+        final ProgressManager progress = new ProgressManager(this, false)
+                .setOperation(R.string.paged_editor_search_scanning)
                 .setText(getString(R.string.paged_editor_search_scanning))
+                .setCancellable(true)
+                .setHideable(false)
                 .show();
-        AppExecutors.io().execute(() -> {
+        Future<?> future = AppExecutors.io().submit(() -> {
             List<PagedSearch.Match> matches = null;
             Exception failure = null;
             try {
                 synchronized (pageIoLock) {
                     matches = PagedSearch.findAll(target, query, matchCase,
-                            PagedSearch.DEFAULT_MAX_RESULTS, page, editedPage);
+                            PagedSearch.DEFAULT_MAX_RESULTS, page, editedPage,
+                            progress.control(), (donePages, totalPages) -> {
+                                progress.setProgress(donePages, totalPages);
+                                progress.setItems(donePages, totalPages);
+                            });
                 }
             } catch (Exception e) {
                 failure = e;
             }
             final List<PagedSearch.Match> found = matches;
             final Exception error = failure;
+            progress.onFinished();
+            progress.dismiss();
             AppExecutors.runOnUiIfAlive(this, () -> {
-                progress.dismiss();
                 setBusy(false);
+                if (TransferCancelledException.isCancellation(error) || progress.isCancelling()) {
+                    return;
+                }
                 if (error != null) {
                     new ErrorUtil(this).showError(error);
                     return;
@@ -938,6 +1005,7 @@ public class PagedTextEditorActivity extends BaseActivity
                 showSearchResults(found);
             });
         });
+        progress.bindFuture(future);
     }
 
     private void showSearchResults(List<PagedSearch.Match> matches) {

@@ -170,7 +170,6 @@
     <string name="save_in_background">Arka planda derle (daha hızlı kaydeder, daha fazla pil kullanır)</string>
     <string name="navigation_drawer_open">Gezinme çekmecesini aç</string>
     <string name="navigation_drawer_close">Gezinme çekmecesini kapat</string>
-    <string name="press_again_msg">İptal etmek için tekrar geri tuşuna basın</string>
     <string name="press_back_again_to_exit">Çıkmak için tekrar geri tuşuna basın</string>
     <string name="error">Hata</string>
     <string name="error_x">Hata: %1$s</string>

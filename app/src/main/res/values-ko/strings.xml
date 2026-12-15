@@ -175,7 +175,6 @@
 <string name="save_in_background">백그라운드에서 컴파일(저장이 빠르지만 배터리를 더 사용함)</string>
 <string name="navigation_drawer_open">탐색 창 열기</string>
 <string name="navigation_drawer_close">탐색 창 닫기</string>
-<string name="press_again_msg">취소하려면 뒤로 버튼을 한 번 더 누르세요</string>
 <string name="press_back_again_to_exit">종료하려면 뒤로 버튼을 한 번 더 누르세요</string>
 <string name="error">오류</string>
 <string name="error_x">오류: %1$s</string>

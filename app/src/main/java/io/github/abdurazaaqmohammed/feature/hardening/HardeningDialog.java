@@ -18,6 +18,7 @@ import java.io.File;
 import java.util.EnumSet;
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.Future;
 
 import io.github.codehasan.colorpicker.extensions.Extensions;
 
@@ -29,6 +30,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.main.SignatureKeyDialog;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 
@@ -169,13 +171,21 @@ public final class HardeningDialog {
                             boolean signAfter,
                             Runnable onApplied) {
         File output = hardenedSibling(apk);
-        ProgressManager progress = new ProgressManager(activity, true)
+        int totalStages = Math.max(1,
+                (encryptStrings ? 1 : 0) + (addBranches ? 1 : 0) + (debugGuard ? 1 : 0) + (rules.isEmpty() ? 0 : 1));
+        ProgressManager progress = new ProgressManager(activity, false)
+                .setOperation(R.string.hardening_working)
+                .setCancellable(true)
+                .setHideable(true)
+                .setProgress(0, totalStages)
+                .setFile(apk.getName())
                 .setText(activity.getString(R.string.hardening_working))
                 .show();
-        AppExecutors.io().execute(() -> {
+        Future<?> future = AppExecutors.io().submit(() -> {
             File encryptedDex = null;
             File branchDex = null;
             File guardDex = null;
+            int stage = 0;
             try {
                 File source = apk;
                 int encrypted = 0;
@@ -183,6 +193,7 @@ public final class HardeningDialog {
                 int paddedMethods = 0;
                 boolean guardPlaced = false;
                 if (encryptStrings) {
+                    progress.control().checkpoint();
                     encryptedDex = new File(activity.getCacheDir(),
                             "strings-" + System.nanoTime() + ".apk");
                     StringEncryptor.Result strings = StringEncryptor.apply(apk, encryptedDex, null);
@@ -191,8 +202,10 @@ public final class HardeningDialog {
                         source = strings.output();
                         encrypted = strings.encrypted();
                     }
+                    progress.setProgress(++stage, totalStages);
                 }
                 if (addBranches) {
+                    progress.control().checkpoint();
                     branchDex = new File(activity.getCacheDir(),
                             "branches-" + System.nanoTime() + ".apk");
                     DexControlFlowObfuscator.Result branches =
@@ -201,8 +214,10 @@ public final class HardeningDialog {
                         source = branches.output();
                         paddedMethods = branches.methods();
                     }
+                    progress.setProgress(++stage, totalStages);
                 }
                 if (debugGuard) {
+                    progress.control().checkpoint();
                     guardDex = new File(activity.getCacheDir(),
                             "guard-" + System.nanoTime() + ".apk");
                     try {
@@ -219,10 +234,13 @@ public final class HardeningDialog {
                         // the string/manifest work chained around it.
                         guardPlaced = false;
                     }
+                    progress.setProgress(++stage, totalStages);
                 }
 
+                progress.control().checkpoint();
                 ApkHardener.Result manifest = rules.isEmpty()
                         ? null : ApkHardener.apply(activity, source, rules, output);
+                progress.control().checkpoint();
                 boolean wrote;
                 File written;
                 int manifestChanges;
@@ -241,6 +259,7 @@ public final class HardeningDialog {
                     written = null;
                     manifestChanges = 0;
                 }
+                progress.setProgress(totalStages, totalStages);
                 String message;
                 String skippedMessage = serializationSkippedDex == 0 ? null : activity.getString(
                         R.string.hardening_strings_serialization_skipped, serializationSkippedDex);
@@ -269,7 +288,6 @@ public final class HardeningDialog {
                 String feedback = message;
                 File result = written;
                 AppExecutors.runOnUiIfAlive(activity, () -> {
-                    progress.dismiss();
                     MpFeedback.show(activity, feedback, null);
                     if (result != null) {
                         if (onApplied != null) onApplied.run();
@@ -278,12 +296,25 @@ public final class HardeningDialog {
                         }
                     }
                 });
+            } catch (OutOfMemoryError oom) {
+                //noinspection ResultOfMethodCallIgnored
+                output.delete();
+                System.gc();
+                AppExecutors.runOnUiIfAlive(activity, () -> new ErrorUtil(activity).showError(
+                        new OutOfMemoryError(activity.getString(R.string.out_of_memory_operation))));
             } catch (Exception e) {
-                AppExecutors.runOnUiIfAlive(activity, () -> {
-                    progress.dismiss();
-                    new ErrorUtil(activity).showError(e);
-                });
+                if (TransferCancelledException.isCancellation(e) || progress.isCancelling()) {
+                    //noinspection ResultOfMethodCallIgnored
+                    output.delete();
+                    AppExecutors.runOnUiIfAlive(activity, () ->
+                            MpFeedback.show(activity, activity.getString(R.string.cancelled), null));
+                    return;
+                }
+                AppExecutors.runOnUiIfAlive(activity, () ->
+                        new ErrorUtil(activity).showError(e));
             } finally {
+                progress.onFinished();
+                progress.dismiss();
                 if (encryptedDex != null) {
                     //noinspection ResultOfMethodCallIgnored
                     encryptedDex.delete();
@@ -298,6 +329,7 @@ public final class HardeningDialog {
                 }
             }
         });
+        progress.bindFuture(future);
     }
 
     /** {@code name.apk} becomes {@code name-hardened.apk}, with a counter if taken. */

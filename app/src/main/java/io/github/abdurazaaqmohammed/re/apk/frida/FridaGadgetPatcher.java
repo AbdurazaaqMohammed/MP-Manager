@@ -3,16 +3,14 @@ package io.github.abdurazaaqmohammed.re.apk.frida;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.util.io.CancellableHttp;
+import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 
 import android.app.Activity;
 import android.content.Context;
 import android.text.TextUtils;
-import android.view.ViewGroup;
-import android.widget.LinearLayout;
-import android.widget.ProgressBar;
-import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
 
@@ -58,8 +56,6 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -71,6 +67,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Future;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipInputStream;
@@ -237,63 +234,6 @@ public final class FridaGadgetPatcher {
         return injectBinary(context).isFile() && agentScriptFile(context).isFile();
     }
 
-    private interface DownloadProgress {
-        void onProgress(long done, long total);
-    }
-
-    /**
-     * Downloads with a few automatic retries for transient network failures
-     * (many user reports are plain connectivity hiccups: a failed DNS lookup,
-     * a dropped Wi-Fi cell, or a captive portal intercepting the first try).
-     */
-    private static void downloadFile(String url, File out, DownloadProgress progress) throws Exception {
-        IOException last = null;
-        for (int attempt = 1; attempt <= 3; attempt++) {
-            try {
-                downloadFileOnce(url, out, progress);
-                return;
-            } catch (IOException e) {
-                last = e;
-                if (attempt == 3) break;
-                try {
-                    Thread.sleep(1500L * attempt);
-                } catch (InterruptedException ie) {
-                    Thread.currentThread().interrupt();
-                    throw e;
-                }
-            }
-        }
-        throw last;
-    }
-
-    private static void downloadFileOnce(String url, File out, DownloadProgress progress) throws Exception {
-        HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
-        conn.setConnectTimeout(20000);
-        conn.setReadTimeout(60000);
-        conn.setInstanceFollowRedirects(true);
-        int code = conn.getResponseCode();
-        if (code < 200 || code >= 300) throw new IOException("HTTP " + code + " for " + url);
-        long total = conn.getContentLengthLong();
-        try (InputStream in = new BufferedInputStream(conn.getInputStream());
-             OutputStream os = new FileOutputStream(out)) {
-            byte[] buf = new byte[65536];
-            long done = 0;
-            int n;
-            long lastReport = 0;
-            while ((n = in.read(buf)) != -1) {
-                os.write(buf, 0, n);
-                done += n;
-                if (done - lastReport > 256 * 1024) {
-                    lastReport = done;
-                    progress.onProgress(done, total);
-                }
-            }
-            progress.onProgress(done, total);
-        } finally {
-            conn.disconnect();
-        }
-    }
-
     /**
      * Unwraps {@link java.util.concurrent.CompletionException} and reports
      * plain connectivity failures with a readable message instead of the raw
@@ -451,64 +391,36 @@ public final class FridaGadgetPatcher {
             Activity activity, String title, String url, File tmp,
             ThrowingConsumer<File> onDownloaded) {
         CompletableFuture<Boolean> future = new CompletableFuture<>();
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
-        Context dialogContext = builder.getContext();
-        LinearLayout root = new LinearLayout(dialogContext);
-        root.setOrientation(LinearLayout.VERTICAL);
-        int pad = UiButtons.dp(dialogContext, 16);
-        root.setPadding(pad, pad, pad, pad);
-        TextView status = new TextView(dialogContext);
-        status.setTextSize(14);
-        AppFont.applyTo(status);
-        status.setTextColor(com.google.android.material.color.MaterialColors.getColor(
-                dialogContext, com.google.android.material.R.attr.colorOnSurface, android.graphics.Color.BLACK));
-        root.addView(status);
-        ProgressBar bar = new ProgressBar(dialogContext, null,
-                android.R.attr.progressBarStyleHorizontal);
-        bar.setMax(1000);
-        root.addView(bar, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
-        AlertDialog dialog = showDialog(builder
-                .setTitle(title)
-                .setView(root)
-                .setNegativeButton(android.R.string.cancel, null));
-        final boolean[] cancelled = {false};
-        dialog.setOnDismissListener(d -> cancelled[0] = true);
-        AppExecutors.io().execute(() -> {
+        ProgressManager pm = new ProgressManager(activity, false);
+        pm.setOperation(title)
+                .setText(title)
+                .setFile(tmp.getName())
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
+        Future<?> taskFuture = AppExecutors.io().submit(() -> {
             try {
-                downloadFile(url, tmp, (done, total) -> AppExecutors.runOnUiIfAlive(activity, () -> {
-                    if (total > 0) {
-                        bar.setIndeterminate(false);
-                        bar.setProgress((int) (1000 * done / total));
-                        status.setText(tmp.getName() + " " + done / 1024 / 1024 + "/"
-                                + total / 1024 / 1024 + " MB");
-                    } else {
-                        status.setText(tmp.getName() + " " + done / 1024 / 1024 + " MB");
-                    }
-                }));
-                if (cancelled[0]) {
-                    tmp.delete();
-                    future.complete(false);
-                    return;
-                }
+                CancellableHttp.downloadWithRetries(url, tmp, 3, pm.control(), pm::setBytes);
+                pm.control().checkpoint();
                 onDownloaded.accept(tmp);
-                AppExecutors.runOnUiIfAlive(activity, dialog::dismiss);
+                pm.onFinished();
+                pm.dismiss();
                 future.complete(true);
             } catch (Exception e) {
+                //noinspection ResultOfMethodCallIgnored
                 tmp.delete();
-                // Complete on the worker thread so dependent stages do not run
-                // inside a UI-thread posted runnable; only the dialog dismissal
-                // is posted to the main thread.
-                AppExecutors.runOnUiIfAlive(activity, () -> {
-                    try {
-                        dialog.dismiss();
-                    } catch (Exception ignored) {
-                    }
-                });
-                future.completeExceptionally(e);
+                boolean cancelled = pm.isCancelling() || TransferCancelledException.isCancellation(e);
+                pm.onFinished();
+                pm.dismiss();
+                if (cancelled) {
+                    future.complete(false);
+                } else {
+                    future.completeExceptionally(e);
+                }
             }
         });
+        pm.onCancel(() -> future.complete(false));
+        pm.bindFuture(taskFuture);
         return future;
     }
 
@@ -540,7 +452,7 @@ public final class FridaGadgetPatcher {
             File tmp = new File(workDir, name);
             if (logger != null) logger.logMessage("Downloading " + name);
             try {
-                downloadFile(url, tmp, (done, total) -> { });
+                CancellableHttp.downloadWithRetries(url, tmp, 3, null, null);
             } catch (Exception e) {
                 throw new IOException("Download failed for " + name + ": " + e, e);
             }

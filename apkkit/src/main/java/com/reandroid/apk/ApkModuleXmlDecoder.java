@@ -91,8 +91,74 @@ public class ApkModuleXmlDecoder extends ApkModuleDecoder implements Predicate<E
             logMessage("Res files: " + TableBlock.DIRECTORY_NAME);
         }
         List<ResFile> resFileList = getApkModule().listResFiles();
-        for(ResFile resFile:resFileList){
-            decodeResFile(mainDirectory, resFile);
+        int total = resFileList.size();
+        if (total == 0) {
+            return;
+        }
+        final boolean keepRes = keepResPath();
+        final String[] newPaths = new String[total];
+        final Entry[] decodedEntriesArr = new Entry[total];
+        final boolean[] decodedFlags = new boolean[total];
+
+        DexTaskContext.runZipWorkerRange(total, 5, 45, getApkLogger(), idx -> {
+            if (isCancelled()) {
+                return;
+            }
+            ResFile resFile = resFileList.get(idx);
+            boolean binXml = resFile.isBinaryXml();
+            if (!binXml) {
+                String rawPath = resFile.getFilePath();
+                if (rawPath.endsWith(".xml")) {
+                    logMessage("Ignore non bin xml: " + rawPath);
+                    return;
+                }
+            }
+            Entry entry = resFile.pickOne();
+            PackageBlock pkg = entry.getPackageBlock();
+            InputSource src = resFile.getInputSource();
+            String outPath;
+            String updatedPath = null;
+            File baseDir;
+            if (keepRes) {
+                outPath = src.getAlias();
+                baseDir = new File(mainDirectory, TableBlock.RES_FILES_DIRECTORY_NAME);
+            } else {
+                updatedPath = resFile.buildPath(PackageBlock.RES_DIRECTORY_NAME);
+                outPath = updatedPath;
+                baseDir = toPackageDirectory(mainDirectory, pkg);
+            }
+            File outFile = new File(baseDir, outPath.replace('/', File.separatorChar));
+            logVerbose(src.getAlias());
+            if (binXml) {
+                try {
+                    serializeXml(pkg, src, outFile);
+                } catch (Exception ex) {
+                    if (ex instanceof RuntimeException && isCancelled()) {
+                        throw (RuntimeException) ex;
+                    }
+                    logOrThrow("Failed to decode: " + resFile.getFilePath(), ex);
+                    return;
+                }
+            } else {
+                src.write(outFile);
+            }
+            newPaths[idx] = updatedPath;
+            decodedEntriesArr[idx] = keepRes ? null : entry;
+            decodedFlags[idx] = true;
+        });
+
+        for (int i = 0; i < total; i++) {
+            if (!decodedFlags[i]) {
+                continue;
+            }
+            ResFile item = resFileList.get(i);
+            if (newPaths[i] != null) {
+                item.setFilePath(newPaths[i]);
+            }
+            if (decodedEntriesArr[i] != null) {
+                addDecodedEntry(decodedEntriesArr[i]);
+            }
+            addDecodedPath(item.getInputSource().getAlias());
         }
     }
     private void decodeResFile(File mainDirectory, ResFile resFile)
@@ -101,6 +167,9 @@ public class ApkModuleXmlDecoder extends ApkModuleDecoder implements Predicate<E
             try{
                 decodeResXml(mainDirectory, resFile);
             }catch (Exception ex){
+                if (ex instanceof RuntimeException && isCancelled()) {
+                    throw (RuntimeException) ex;
+                }
                 logOrThrow("Failed to decode: "
                         + resFile.getFilePath(), ex);
             }

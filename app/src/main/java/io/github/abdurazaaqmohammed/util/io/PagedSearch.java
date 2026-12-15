@@ -71,6 +71,15 @@ public final class PagedSearch {
                                       boolean matchCase, int maxResults,
                                       int overridePage, String overrideText)
             throws IOException {
+        return findAll(paged, query, matchCase, maxResults, overridePage, overrideText, null, null);
+    }
+
+    public static List<Match> findAll(PagedTextFile paged, String query,
+                                      boolean matchCase, int maxResults,
+                                      int overridePage, String overrideText,
+                                      TransferControl control,
+                                      java.util.function.BiConsumer<Integer, Integer> onPage)
+            throws IOException {
         if (query == null || query.isEmpty()) {
             throw new IllegalArgumentException("query is empty");
         }
@@ -81,10 +90,13 @@ public final class PagedSearch {
             throw new IllegalArgumentException("override page " + overridePage);
         }
         List<Match> matches = new ArrayList<>();
-        for (int page = 0; page < paged.pageCount() && matches.size() < maxResults; page++) {
+        int totalPages = paged.pageCount();
+        for (int page = 0; page < totalPages && matches.size() < maxResults; page++) {
+            if (control != null) control.checkpoint();
             String text = page == overridePage && overrideText != null
                     ? overrideText : paged.readPage(page);
             collect(text, page, query, matchCase, maxResults, matches);
+            if (onPage != null) onPage.accept(page + 1, totalPages);
         }
         return matches;
     }

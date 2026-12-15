@@ -30,6 +30,7 @@
 
 package com.android.tools.smali.smali;
 
+import com.reandroid.apk.DexTaskContext;
 import com.google.common.collect.Lists;
 
 import java.nio.charset.StandardCharsets;
@@ -93,8 +94,6 @@ public class Smali {
             }
         }
 
-        boolean errors = false;
-
         final DexBuilder dexBuilder = new DexBuilder(Opcodes.forApi(options.apiLevel));
 
         ExecutorService executor = Executors.newFixedThreadPool(options.jobs);
@@ -104,28 +103,10 @@ public class Smali {
             tasks.add(executor.submit(() -> assembleSmaliFile(file, dexBuilder, options)));
         }
 
-        for (Future<Boolean> task: tasks) {
-            while(true) {
-                try {
-                    try {
-                        if (!task.get()) {
-                            errors = true;
-                        }
-                    } catch (ExecutionException ex) {
-                        throw new RuntimeException(ex);
-                    }
-                } catch (InterruptedException ex) {
-                    continue;
-                }
-                break;
-            }
-        }
-
-        executor.shutdown();
-
-        if (errors) {
+        if (!DexTaskContext.awaitBooleanTasks(tasks, executor)) {
             return false;
         }
+        DexTaskContext.checkCancelled();
 
         dexBuilder.writeTo(new FileDataStore(new File(options.outputDexFile)));
 
@@ -184,6 +165,9 @@ public class Smali {
 
     private static boolean assembleSmaliFile(File smaliFile, DexBuilder dexBuilder, SmaliOptions options)
             throws Exception {
+        if (DexTaskContext.isCancelled()) {
+            return false;
+        }
         try (FileInputStream fis = new FileInputStream(smaliFile)) {
             InputStreamReader reader = new InputStreamReader(fis, StandardCharsets.UTF_8);
 

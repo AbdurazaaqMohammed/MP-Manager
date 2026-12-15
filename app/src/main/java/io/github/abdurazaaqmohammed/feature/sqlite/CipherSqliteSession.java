@@ -8,6 +8,8 @@ import net.zetetic.database.sqlcipher.SQLiteStatement;
 
 import java.io.File;
 
+import io.github.abdurazaaqmohammed.util.io.TransferControl;
+
 /**
  * SQLCipher session. The native library is not packaged in the APK; it is
  * provisioned on first use by {@link SqlCipherLibraries}, which downloads,
@@ -24,10 +26,16 @@ public final class CipherSqliteSession implements SqliteSession {
 
     public static SqliteSession open(Context context, File file, String key,
                                      SqlCipherLibraries.Progress progress) {
+        return open(context, file, key, progress, null);
+    }
+
+    public static SqliteSession open(Context context, File file, String key,
+                                     SqlCipherLibraries.Progress progress,
+                                     TransferControl control) {
         if (key == null || key.isEmpty()) {
             throw new IllegalArgumentException("A passphrase is required for this database");
         }
-        SqlCipherLibraries.ensureLoaded(context, progress);
+        SqlCipherLibraries.ensureLoaded(context, progress, control);
         try {
             return new CipherSqliteSession(SQLiteDatabase.openDatabase(
                     file.getPath(), key, null, SQLiteDatabase.OPEN_READWRITE, null));

@@ -109,6 +109,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.Future;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
@@ -1832,7 +1833,7 @@ public class SidebarController {
         pm.setOperation(R.string.op_deleting);
         pm.setControllable(true);
         pm.show();
-        AppExecutors.io().execute(() -> {
+        Future<?> future = AppExecutors.io().submit(() -> {
             int total = 0;
             try {
                 PrivilegeManager.Backend backend = PrivilegeManager.Files.fileBackend(activity);
@@ -1882,12 +1883,14 @@ public class SidebarController {
                 if (knownTotal > 0) pm.setProgress(knownTotal, knownTotal);
             } catch (TransferCancelledException ignored) {
             } finally {
+                pm.onFinished();
+                pm.dismiss();
                 AppExecutors.runOnUiIfAlive(activity, () -> {
-                    pm.dismiss();
                     if (onUiDone != null) onUiDone.run();
                 });
             }
         });
+        pm.bindFuture(future);
     }
 
     private void showRenameBinnedItemDialog(RecycleBin.Entry entry, Runnable onUpdated) {

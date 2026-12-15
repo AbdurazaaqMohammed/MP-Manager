@@ -13,6 +13,7 @@ import java.io.RandomAccessFile;
 import io.github.abdurazaaqmohammed.util.archive.MpZstdInputStream;
 import io.github.abdurazaaqmohammed.util.archive.ZipCompat;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 
 /**
  * Extracts partition images (.img) from Android OTA payload.bin.
@@ -44,6 +45,12 @@ public final class PayloadExtractor {
         try (RandomAccessFile src = new RandomAccessFile(payloadFile, "r");
              RandomAccessFile dst = new RandomAccessFile(outFile, "rw")) {
             extractPartitionCore(src, dst, info.blockSize, info.dataOffsetBase, entry, pm);
+        } catch (IOException | RuntimeException e) {
+            if (TransferCancelledException.isCancellation(e) || (pm != null && pm.isCancelling())) {
+                //noinspection ResultOfMethodCallIgnored
+                if (outFile.exists()) outFile.delete();
+            }
+            throw e;
         }
         return outFile;
     }
@@ -62,26 +69,33 @@ public final class PayloadExtractor {
             fh = zf.getFileHeader(cleanPath);
         }
 
-        if (fh != null && fh.getCompressionMethod() == net.lingala.zip4j.model.enums.CompressionMethod.STORE) {
-            long localHeaderOffset = fh.getOffsetLocalHeader();
-            long payloadDataStartInZip;
-            try (RandomAccessFile raf = new RandomAccessFile(zipFile, "r")) {
-                raf.seek(localHeaderOffset);
-                byte[] lhdr = new byte[30];
-                raf.readFully(lhdr);
-                int nameLen = (lhdr[26] & 0xFF) | ((lhdr[27] & 0xFF) << 8);
-                int extraLen = (lhdr[28] & 0xFF) | ((lhdr[29] & 0xFF) << 8);
-                payloadDataStartInZip = localHeaderOffset + 30 + nameLen + extraLen;
-            }
+        try {
+            if (fh != null && fh.getCompressionMethod() == net.lingala.zip4j.model.enums.CompressionMethod.STORE) {
+                long localHeaderOffset = fh.getOffsetLocalHeader();
+                long payloadDataStartInZip;
+                try (RandomAccessFile raf = new RandomAccessFile(zipFile, "r")) {
+                    raf.seek(localHeaderOffset);
+                    byte[] lhdr = new byte[30];
+                    raf.readFully(lhdr);
+                    int nameLen = (lhdr[26] & 0xFF) | ((lhdr[27] & 0xFF) << 8);
+                    int extraLen = (lhdr[28] & 0xFF) | ((lhdr[29] & 0xFF) << 8);
+                    payloadDataStartInZip = localHeaderOffset + 30 + nameLen + extraLen;
+                }
 
-            try (RandomAccessFile src = new RandomAccessFile(zipFile, "r");
-                 RandomAccessFile dst = new RandomAccessFile(outFile, "rw")) {
-                extractPartitionCore(src, dst, info.blockSize, payloadDataStartInZip + info.dataOffsetBase, entry, pm);
+                try (RandomAccessFile src = new RandomAccessFile(zipFile, "r");
+                     RandomAccessFile dst = new RandomAccessFile(outFile, "rw")) {
+                    extractPartitionCore(src, dst, info.blockSize, payloadDataStartInZip + info.dataOffsetBase, entry, pm);
+                }
+            } else {
+                extractPartitionFromZipStream(zipFile, cleanPath, info, entry, outFile, pm);
             }
             return outFile;
-        } else {
-            extractPartitionFromZipStream(zipFile, cleanPath, info, entry, outFile, pm);
-            return outFile;
+        } catch (IOException | RuntimeException e) {
+            if (TransferCancelledException.isCancellation(e) || (pm != null && pm.isCancelling())) {
+                //noinspection ResultOfMethodCallIgnored
+                if (outFile.exists()) outFile.delete();
+            }
+            throw e;
         }
     }
 
@@ -95,9 +109,7 @@ public final class PayloadExtractor {
         byte[] zeroBlock = new byte[blockSize];
 
         for (PayloadEntry.InstallOp op : entry.operations) {
-            if (pm != null && pm.isCancelling()) {
-                throw new IOException("Extraction cancelled by user");
-            }
+            if (pm != null) pm.control().checkpoint();
 
             if (op.type == PayloadEntry.InstallOp.TYPE_ZERO) {
                 for (PayloadEntry.Extent ext : op.dstExtents) {
@@ -150,9 +162,7 @@ public final class PayloadExtractor {
             long currentStreamPos = 0;
             try {
                 for (PayloadEntry.InstallOp op : entry.operations) {
-                    if (pm != null && pm.isCancelling()) {
-                        throw new IOException("Extraction cancelled by user");
-                    }
+                    if (pm != null) pm.control().checkpoint();
                     if (op.type == PayloadEntry.InstallOp.TYPE_ZERO) {
                         for (PayloadEntry.Extent ext : op.dstExtents) {
                             dst.seek(ext.startBlock * blockSize);

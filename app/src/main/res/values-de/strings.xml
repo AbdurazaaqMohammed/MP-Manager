@@ -175,7 +175,6 @@
 <string name="save_in_background">Im Hintergrund kompilieren (schnelleres Speichern, verbraucht mehr Akku)</string>
 <string name="navigation_drawer_open">Navigationsleiste öffnen</string>
 <string name="navigation_drawer_close">Navigationsleiste schließen</string>
-<string name="press_again_msg">Zum Abbrechen erneut „Zurück“ drücken</string>
 <string name="press_back_again_to_exit">Zum Beenden noch einmal „Zurück“ drücken</string>
 <string name="error">Fehler</string>
 <string name="error_x">Fehler: %1$s</string>

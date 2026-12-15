@@ -19,6 +19,10 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
+
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
+import io.github.abdurazaaqmohammed.util.io.TransferControl;
 
 /**
  * Client side of the revision-1 LAN transfer protocol. Plain
@@ -46,13 +50,34 @@ public final class LanTransferClient {
     private static final int MAX_JSON_BYTES = 1 << 20;
 
     public Info info(String host, int port) throws IOException {
+        return info(host, port, null);
+    }
+
+    public Info info(String host, int port, TransferControl control) throws IOException {
+        if (control != null) control.checkpoint();
         HttpURLConnection connection = open(host, port,
                 LanTransferProtocol.API_PREFIX + "/info", null, "GET");
+        TransferControl.Listener cancelListener = new TransferControl.Listener() {
+            @Override
+            public void onCancel() {
+                try {
+                    connection.disconnect();
+                } catch (Exception ignored) {
+                }
+            }
+        };
+        if (control != null) control.addListener(cancelListener);
         try {
             requireOk(connection);
             JsonObject json = JsonParser.parseString(readBody(connection)).getAsJsonObject();
             return new Info(json.get("name").getAsString(), json.get("version").getAsInt());
+        } catch (IOException e) {
+            if (control != null && control.isCancelled()) {
+                throw new TransferCancelledException("LAN info cancelled");
+            }
+            throw e;
         } finally {
+            if (control != null) control.removeListener(cancelListener);
             connection.disconnect();
         }
     }
@@ -107,8 +132,13 @@ public final class LanTransferClient {
 
     public UploadResult upload(String host, int port, String pin, File file,
                                Progress progress) throws IOException {
+        return upload(host, port, pin, file, progress, null);
+    }
+
+    public UploadResult upload(String host, int port, String pin, File file,
+                               Progress progress, TransferControl control) throws IOException {
         try (InputStream in = new FileInputStream(file)) {
-            return upload(host, port, pin, file.getName(), file.length(), in, progress);
+            return upload(host, port, pin, file.getName(), file.length(), in, progress, control);
         }
     }
 
@@ -116,32 +146,56 @@ public final class LanTransferClient {
                                    String text, Progress progress) throws IOException {
         byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
         return upload(host, port, pin, name, bytes.length,
-                new ByteArrayInputStream(bytes), progress);
+                new ByteArrayInputStream(bytes), progress, null);
     }
 
     private UploadResult upload(String host, int port, String pin, String name, long length,
-                                InputStream source, Progress progress) throws IOException {
+                                InputStream source, Progress progress, TransferControl control) throws IOException {
+        if (control != null) control.checkpoint();
         String encoded = URLEncoder.encode(name == null ? "payload.bin" : name, "UTF-8");
         HttpURLConnection connection = open(host, port,
                 LanTransferProtocol.API_PREFIX + "/upload?name=" + encoded, pin, "POST");
+        final AtomicReference<HttpURLConnection> connRef = new AtomicReference<>(connection);
+        TransferControl.Listener cancelListener = new TransferControl.Listener() {
+            @Override
+            public void onCancel() {
+                HttpURLConnection c = connRef.get();
+                if (c != null) {
+                    try {
+                        c.disconnect();
+                    } catch (Exception ignored) {
+                    }
+                }
+            }
+        };
+        if (control != null) control.addListener(cancelListener);
         connection.setDoOutput(true);
         connection.setFixedLengthStreamingMode(length);
-        try (OutputStream out = new BufferedOutputStream(connection.getOutputStream())) {
-            byte[] buffer = new byte[BUFFER_SIZE];
-            long done = 0;
-            int read;
-            while ((read = source.read(buffer)) > 0) {
-                out.write(buffer, 0, read);
-                done += read;
-                if (progress != null) progress.onProgress(done, length);
-            }
-        }
         try {
+            try (OutputStream out = new BufferedOutputStream(connection.getOutputStream())) {
+                byte[] buffer = new byte[BUFFER_SIZE];
+                long done = 0;
+                int read;
+                while ((read = source.read(buffer)) > 0) {
+                    if (control != null) control.checkpoint();
+                    out.write(buffer, 0, read);
+                    done += read;
+                    if (progress != null) progress.onProgress(done, length);
+                }
+            }
+            if (control != null) control.checkpoint();
             requireOk(connection);
             JsonObject json = JsonParser.parseString(readBody(connection)).getAsJsonObject();
             return new UploadResult(json.get("name").getAsString(),
                     json.get("bytes").getAsLong());
+        } catch (IOException e) {
+            if (control != null && control.isCancelled()) {
+                throw new TransferCancelledException("LAN upload cancelled");
+            }
+            throw e;
         } finally {
+            if (control != null) control.removeListener(cancelListener);
+            connRef.set(null);
             connection.disconnect();
         }
     }

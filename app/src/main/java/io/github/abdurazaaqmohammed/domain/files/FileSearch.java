@@ -179,10 +179,12 @@ public final class FileSearch {
     private static void findRecursive(File dir, String needle, boolean subfolders, boolean matchCase,
             boolean regex, Pattern pattern, List<ContentHit> hits, int[] scanned,
             Progress progress) {
+        if (Thread.currentThread().isInterrupted() || (progress != null && progress.isCancelled())) return;
         File[] files = dir.listFiles();
         if (files == null) return;
         for (File f : files) {
-            if (hits.size() >= MAX_HITS) return;
+            if (hits.size() >= MAX_HITS || Thread.currentThread().isInterrupted()
+                    || (progress != null && progress.isCancelled())) return;
             if (f.isDirectory()) {
                 if (subfolders) {
                     findRecursive(f, needle, subfolders, matchCase, regex, pattern, hits, scanned, progress);
@@ -194,6 +196,7 @@ public final class FileSearch {
                     String line;
                     int lineNo = 0;
                     while ((line = br.readLine()) != null) {
+                        if (Thread.currentThread().isInterrupted() || (progress != null && progress.isCancelled())) return;
                         lineNo++;
                         if (lineNo == 1 && line.indexOf('\0') >= 0) break;
                         boolean hit;
@@ -235,7 +238,8 @@ public final class FileSearch {
         }
         try (ZipCompat.ArchiveReader reader = ZipCompat.openReader(archive)) {
             for (net.lingala.zip4j.model.FileHeader fh : headers) {
-                if (hits.size() >= MAX_HITS) return;
+                if (hits.size() >= MAX_HITS || Thread.currentThread().isInterrupted()
+                        || (progress != null && progress.isCancelled())) return;
                 String name = fh.getFileName().replace('\\', '/');
                 if (fh.isDirectory() || fh.getUncompressedSize() > MAX_CONTENT_BYTES) continue;
                 if (!searchSubfolders && name.contains("/")) continue;
@@ -257,6 +261,7 @@ public final class FileSearch {
                     String line;
                     int lineNo = 0;
                     while ((line = br.readLine()) != null) {
+                        if (Thread.currentThread().isInterrupted() || (progress != null && progress.isCancelled())) return;
                         lineNo++;
                         if (lineNo == 1 && line.indexOf('\0') >= 0) break; // binary check
                         boolean hit;

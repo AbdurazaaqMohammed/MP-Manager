@@ -14,7 +14,9 @@ import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.main.UIHelper;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import java.util.concurrent.Future;
 import io.github.abdurazaaqmohammed.util.misc.ColorUtil;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.util.misc.RunUtil;
@@ -382,22 +384,32 @@ public class ApkManifestEditor {
     public void showEditManifestDialog(File apkFile) {
         // Decoding reads the whole manifest plus the resource table, so it runs in the
         // background with a progress indicator instead of blocking the UI thread.
-        ProgressManager pm = new ProgressManager(context, true).show();
-        pm.setText(rss.getString(R.string.loading));
+        ProgressManager pm = new ProgressManager(context, true)
+                .setOperation(R.string.loading)
+                .setText(rss.getString(R.string.loading))
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
 
-        AppExecutors.io().execute(() -> {
-            ManifestData manifestData = decodeManifestWithRes(apkFile);
-            List<XMLEntry> loadedEntries = manifestData != null ? manifestData.entries : null;
-            if (loadedEntries == null) loadedEntries = decodeManifest(apkFile);
-            final ManifestData data = manifestData;
-            final List<XMLEntry> finalEntries = loadedEntries;
-            pm.dismiss();
-            if (finalEntries == null) {
-                context.handler.post(() -> feedback( R.string.could_not_decode_am));
-                return;
+        Future<?> future = AppExecutors.io().submit(() -> {
+            try {
+                ManifestData manifestData = decodeManifestWithRes(apkFile);
+                List<XMLEntry> loadedEntries = manifestData != null ? manifestData.entries : null;
+                if (loadedEntries == null && !pm.isCancelling()) loadedEntries = decodeManifest(apkFile);
+                final ManifestData data = manifestData;
+                final List<XMLEntry> finalEntries = loadedEntries;
+                if (pm.isCancelling()) return;
+                if (finalEntries == null) {
+                    context.handler.post(() -> feedback(R.string.could_not_decode_am));
+                    return;
+                }
+                context.handler.post(() -> showQuickEditDialog(apkFile, finalEntries, data));
+            } finally {
+                pm.onFinished();
+                pm.dismiss();
             }
-            context.handler.post(() -> showQuickEditDialog(apkFile, finalEntries, data));
         });
+        pm.bindFuture(future);
     }
 
     private void showQuickEditDialog(File apkFile, List<XMLEntry> entries, ManifestData manifestData) {
@@ -607,12 +619,18 @@ public class ApkManifestEditor {
                     sb.append(rss.getString(R.string.me_updated));
                     SignWrapper[] wrapper = new SignWrapper[1];
                     Runnable doEdit = () -> {
-                        ProgressManager pm = new ProgressManager(context, true).show();
-                        pm.setText(rss.getString(R.string.saving));
+                        ProgressManager pm = new ProgressManager(context, false)
+                                .setOperation(R.string.saving)
+                                .setText(rss.getString(R.string.saving))
+                                .setProgress(0, 100)
+                                .setCancellable(true)
+                                .setHideable(false)
+                                .show();
 
-                        new RunUtil(context.handler, context, sb, true)
+                        Future<?> future = new RunUtil(context.handler, context, sb, true)
                                 .runInBackground(() -> {
                                     try {
+                                        pm.control().checkpoint();
                                         boolean foundMinSdk2 = false;
                                         boolean foundInstallLocation = false;
                                         int entryToRemove = -1;
@@ -705,17 +723,27 @@ public class ApkManifestEditor {
                                             }
                                         }
 
+                                        pm.control().checkpoint();
+                                        pm.setProgress(25, 100);
                                         backupApk(apkFile);
+                                        pm.setProgress(45, 100);
                                         writeManifestEntries(apkFile, entries, resEntries);
-                                        if(sign[0]) wrapper[0].signApk(apkFile);
-                                        pm.dismiss();
+                                        pm.control().checkpoint();
+                                        pm.setProgress(sign[0] ? 65 : 100, 100);
+                                        if(sign[0]) wrapper[0].signApk(apkFile, pm, 65, 100);
                                         return true;
                                     } catch (Exception e) {
-                                        pm.dismiss();
+                                        if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
+                                            return false;
+                                        }
                                         new ErrorUtil(context).showError(e);
                                         return false;
+                                    } finally {
+                                        pm.onFinished();
+                                        pm.dismiss();
                                     }
                                 });
+                        pm.bindFuture(future);
                     };
                     if(sign[0]) SignWrapper.requireAuth(context, sw -> {
                         wrapper[0] = sw;
@@ -739,7 +767,6 @@ public class ApkManifestEditor {
         properties.extensions = new String[]{"png", "webp", "jpg", "jpeg"};
         FilePickerDialog fpd = new FilePickerDialog(context, properties);
         fpd.setTitle(context.rss.getString(R.string.select_icon));
-        ProgressManager pm = new ProgressManager(context, true);
 
         fpd.setDialogSelectionListener(files -> {
             if (files == null || files.length == 0 || TextUtils.isEmpty(files[0])) return;
@@ -747,43 +774,56 @@ public class ApkManifestEditor {
             boolean doSign = PreferenceManager.getDefaultSharedPreferences(context).getBoolean("autosign", true);
             SignWrapper[] wrapper = new SignWrapper[1];
             Runnable runIcon = () -> {
-                pm.show().setText(context.rss.getString(R.string.loading));
-                AppExecutors.io().execute(() -> {
-                    IconTargets targets = resolveIconTargets(apkFile);
-
-                    byte[] iconBytes;
-                    try (InputStream is = FileUtils.getInputStream(selectedIconPath)) {
-                        iconBytes = readAllBytes(is);
-                    } catch (Exception e) {
-                        pm.dismiss();
-                        context.handler.post(() -> new ErrorUtil(context).showError(e));
-                        return;
-                    }
-
-                    if (targets.isEmpty()) {
-                        pm.dismiss();
-                        context.handler.post(() -> feedback( R.string.icon_not_found));
-                        return;
-                    }
-
-                    pm.setText(context.rss.getString(R.string.adding, selectedIconPath));
+                ProgressManager pm = new ProgressManager(context, false)
+                        .setOperation(R.string.saving)
+                        .setText(context.rss.getString(R.string.loading))
+                        .setProgress(0, 100)
+                        .setCancellable(true)
+                        .setHideable(false)
+                        .show();
+                Future<?> future = AppExecutors.io().submit(() -> {
                     try {
+                        pm.control().checkpoint();
+                        IconTargets targets = resolveIconTargets(apkFile);
+                        pm.setProgress(20, 100);
+
+                        byte[] iconBytes;
+                        try (InputStream is = FileUtils.getInputStream(selectedIconPath)) {
+                            iconBytes = readAllBytes(is);
+                        } catch (Exception e) {
+                            context.handler.post(() -> new ErrorUtil(context).showError(e));
+                            return;
+                        }
+
+                        if (targets.isEmpty()) {
+                            context.handler.post(() -> feedback(R.string.icon_not_found));
+                            return;
+                        }
+
+                        pm.control().checkpoint();
+                        pm.setText(context.rss.getString(R.string.adding, selectedIconPath));
                         backupApk(apkFile);
                         writeLauncherIcon(apkFile, iconBytes, targets);
+                        pm.setProgress(45, 100);
+                        pm.control().checkpoint();
                         ApkZipAlignUtil.ensureInstallable(apkFile);
+                        pm.setProgress(60, 100);
                         String failure = null;
                         int problem = verifyLauncherIcon(apkFile, iconBytes, targets);
                         if (problem != 0) failure = rss.getString(problem);
-                        if (failure == null && doSign && wrapper[0] != null) {
-                            wrapper[0].signApk(apkFile);
+                        pm.control().checkpoint();
+                        boolean willSignIcon = failure == null && doSign && wrapper[0] != null;
+                        pm.setProgress(willSignIcon ? 65 : 100, 100);
+                        if (willSignIcon) {
+                            wrapper[0].signApk(apkFile, pm, 65, 100);
                         }
-                        pm.dismiss();
+                        pm.setProgress(100, 100);
                         String msg = failure;
                         context.handler.post(() -> {
                             if (msg != null) {
-                                feedback( msg);
+                                feedback(msg);
                             } else {
-                                feedback( R.string.icon_changed);
+                                feedback(R.string.icon_changed);
                                 try {
                                     context.refreshAllPanes();
                                 } catch (Exception ignored) {
@@ -791,10 +831,17 @@ public class ApkManifestEditor {
                             }
                         });
                     } catch (Exception e) {
-                        pm.dismiss();
+                        if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
+                            context.handler.post(() -> feedback(R.string.cancelled));
+                            return;
+                        }
                         context.handler.post(() -> new ErrorUtil(context).showError(e));
+                    } finally {
+                        pm.onFinished();
+                        pm.dismiss();
                     }
                 });
+                pm.bindFuture(future);
             };
             if (doSign) {
                 SignWrapper.requireAuth(context, sw -> {
@@ -1274,21 +1321,47 @@ public class ApkManifestEditor {
                 .setPositiveButton(rss.getString(R.string.me_save_all), (dlg, w) -> {
                     boolean doSign = PreferenceManager.getDefaultSharedPreferences(context).getBoolean("autosign", true);
                     SignWrapper[] wrapper = new SignWrapper[1];
-                    Runnable saveTask = () -> new RunUtil(context.handler, context, rss.getString(R.string.me_manifest_saved))
-                            .runInBackground(() -> {
-                                try {
-                                    backupApk(apkFile);
-                                    writeManifestEntries(apkFile, entries, resEntries);
-                                    if (doSign && wrapper[0] != null) wrapper[0].signApk(apkFile);
-                                    context.handler.post(() -> {
-                                        try { context.refreshAllPanes(); } catch (Exception ignored) {}
-                                    });
-                                    return true;
-                                } catch (Exception e) {
-                                    context.handler.post(() -> new ErrorUtil(context).showError(e));
-                                    return false;
+                    Runnable saveTask = () -> {
+                        ProgressManager pm = new ProgressManager(context, false)
+                                .setOperation(R.string.saving)
+                                .setFile(apkFile.getName())
+                                .setText(rss.getString(R.string.saving))
+                                .setProgress(0, 100)
+                                .setCancellable(true)
+                                .setHideable(false)
+                                .show();
+                        Future<?> future = AppExecutors.io().submit(() -> {
+                            try {
+                                pm.control().checkpoint();
+                                pm.setProgress(10, 100);
+                                backupApk(apkFile);
+                                pm.control().checkpoint();
+                                pm.setProgress(30, 100);
+                                writeManifestEntries(apkFile, entries, resEntries);
+                                boolean willSign = doSign && wrapper[0] != null;
+                                pm.setProgress(willSign ? 60 : 100, 100);
+                                if (willSign) {
+                                    pm.control().checkpoint();
+                                    pm.setText(rss.getString(R.string.signing, apkFile.getName()));
+                                    wrapper[0].signApk(apkFile, pm, 60, 100);
                                 }
-                            });
+                                context.handler.post(() -> {
+                                    try { context.refreshAllPanes(); } catch (Exception ignored) {}
+                                    feedback(rss.getString(R.string.me_manifest_saved));
+                                });
+                            } catch (Exception e) {
+                                if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
+                                    context.handler.post(() -> feedback(R.string.cancelled));
+                                } else {
+                                    context.handler.post(() -> new ErrorUtil(context).showError(e));
+                                }
+                            } finally {
+                                pm.onFinished();
+                                pm.dismiss();
+                            }
+                        });
+                        pm.bindFuture(future);
+                    };
                     if (doSign) {
                         SignWrapper.requireAuth(context, sw -> {
                             wrapper[0] = sw;
@@ -1597,19 +1670,31 @@ public class ApkManifestEditor {
     private void runPermissionOp(File apkFile, PermissionOp op, int doneMsgRes,
                                  boolean[] sign, SignWrapper[] wrapper) {
         Runnable doEdit = () -> {
-            ProgressManager pm2 = new ProgressManager(context, true).show();
-            AppExecutors.io().execute(() -> {
+            ProgressManager pm2 = new ProgressManager(context, false)
+                    .setOperation(R.string.saving)
+                    .setText(rss.getString(R.string.saving))
+                    .setProgress(0, 100)
+                    .setCancellable(true)
+                    .setHideable(false)
+                    .show();
+            Future<?> future = AppExecutors.io().submit(() -> {
                 try {
+                    pm2.control().checkpoint();
+                    pm2.setProgress(20, 100);
                     int changed;
                     try {
                         changed = op.apply();
                     } catch (Exception e) {
-                        pm2.dismiss();
+                        if (TransferCancelledException.isCancellation(e) || pm2.isCancelling()) {
+                            return;
+                        }
                         new ErrorUtil(context).showError(e);
                         return;
                     }
-                    if (changed > 0 && sign[0]) wrapper[0].signApk(apkFile);
-                    pm2.dismiss();
+                    pm2.control().checkpoint();
+                    boolean willSign = changed > 0 && sign[0];
+                    pm2.setProgress(willSign ? 65 : 100, 100);
+                    if (willSign) wrapper[0].signApk(apkFile, pm2, 65, 100);
                     int done = changed;
                     context.handler.post(() -> {
                         feedback( rss.getString(doneMsgRes, done));
@@ -1619,10 +1704,17 @@ public class ApkManifestEditor {
                         }
                     });
                 } catch (Exception e) {
-                    pm2.dismiss();
+                    if (TransferCancelledException.isCancellation(e) || pm2.isCancelling()) {
+                        context.handler.post(() -> feedback(R.string.cancelled));
+                        return;
+                    }
                     new ErrorUtil(context).showError(e);
+                } finally {
+                    pm2.onFinished();
+                    pm2.dismiss();
                 }
             });
+            pm2.bindFuture(future);
         };
         if (sign[0]) SignWrapper.requireAuth(context, sw -> {
             wrapper[0] = sw;
@@ -1646,17 +1738,29 @@ public class ApkManifestEditor {
     }
 
     public void showPermissionsDialog(File apkFile) {
-        ProgressManager pm = new ProgressManager(context, true).show();
-        AppExecutors.io().execute(() -> {
+        ProgressManager pm = new ProgressManager(context, false)
+                .setOperation(R.string.loading)
+                .setText(rss.getString(R.string.loading))
+                .setProgress(0, 100)
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
+        Future<?> future = AppExecutors.io().submit(() -> {
             List<PermEditItem> items;
             try {
+                pm.control().checkpoint();
+                pm.setProgress(10, 100);
                 PackageInfo pi = context.getPackageManager().getPackageArchiveInfo(
                         apkFile.getPath(), PackageManager.GET_PERMISSIONS);
                 String[] perms = pi == null ? null : pi.requestedPermissions;
                 if (perms == null || perms.length == 0) throw new IOException("No permissions found");
                 Set<String> declaredSet = ApkPermissionAnalyzer.collectDeclaredNames(pi);
                 items = new ArrayList<>(perms.length);
+                int idx = 0;
                 for (String raw : perms) {
+                    if (pm.isCancelling() || Thread.currentThread().isInterrupted()) return;
+                    idx++;
+                    pm.setScaledProgress(idx, perms.length, 10, 95);
                     if (raw == null || raw.trim().isEmpty()) continue;
                     boolean disabled = raw.startsWith(DISABLED_PREFIX);
                     String base = disabled ? raw.substring(DISABLED_PREFIX.length()) : raw;
@@ -1668,12 +1772,17 @@ public class ApkManifestEditor {
                     int r = Integer.compare(a.entry.risk.ordinal(), b.entry.risk.ordinal());
                     return r != 0 ? r : a.baseName.compareToIgnoreCase(b.baseName);
                 });
+                pm.setProgress(100, 100);
             } catch (Exception e) {
-                pm.dismiss();
-                new ErrorUtil(context).showError(e);
+                if (!pm.isCancelling()) {
+                    new ErrorUtil(context).showError(e);
+                }
                 return;
+            } finally {
+                pm.onFinished();
+                pm.dismiss();
             }
-            pm.dismiss();
+            if (pm.isCancelling()) return;
             context.handler.post(() -> {
                 SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
                 boolean[] sign = {settings.getBoolean("autosign", true)};
@@ -1772,18 +1881,25 @@ public class ApkManifestEditor {
                 dialogUtil.styleAlertDialog(dialog);
             });
         });
+        pm.bindFuture(future);
     }
 
     public void showManifestTogglesDialog(File apkFile) {
         String[] attrs = {"android:debuggable", "android:allowBackup", "android:usesCleartextTraffic",
                 "android:requestLegacyExternalStorage", "android:largeHeap"};
         String[] labels = {rss.getString(R.string.me_tog_debug), rss.getString(R.string.me_tog_backup), rss.getString(R.string.me_tog_cleartext), rss.getString(R.string.me_tog_legacy), rss.getString(R.string.me_tog_heap)};
-        ProgressManager pm = new ProgressManager(context, true).show();
-        AppExecutors.io().execute(() -> {
+        ProgressManager pm = new ProgressManager(context, true)
+                .setOperation(R.string.loading)
+                .setText(rss.getString(R.string.loading))
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
+        Future<?> future = AppExecutors.io().submit(() -> {
             boolean[] current = new boolean[attrs.length];
-            ManifestData loadedData = decodeManifestWithRes(apkFile);
-            List<XMLEntry> loadedEntries = loadedData != null ? loadedData.entries : decodeManifest(apkFile);
             try {
+                ManifestData loadedData = decodeManifestWithRes(apkFile);
+                List<XMLEntry> loadedEntries = loadedData != null ? loadedData.entries : decodeManifest(apkFile);
+                if (pm.isCancelling() || Thread.currentThread().isInterrupted()) return;
                 if (loadedEntries == null) throw new IOException(rss.getString(R.string.me_decode_fail));
                 for (int i = 0; i < attrs.length; i++) {
                     String val = readApplicationAttr(loadedEntries, attrs[i]);
@@ -1791,11 +1907,15 @@ public class ApkManifestEditor {
                     current[i] = val != null ? "true".equalsIgnoreCase(val) : (i == 1);
                 }
             } catch (Exception e) {
-                pm.dismiss();
-                context.handler.post(() -> new ErrorUtil(context).showError(e));
+                if (!pm.isCancelling()) {
+                    context.handler.post(() -> new ErrorUtil(context).showError(e));
+                }
                 return;
+            } finally {
+                pm.onFinished();
+                pm.dismiss();
             }
-            pm.dismiss();
+            if (pm.isCancelling()) return;
             context.handler.post(() -> {
                 LinearLayout root = new LinearLayout(context);
                 root.setOrientation(LinearLayout.VERTICAL);
@@ -1822,9 +1942,17 @@ public class ApkManifestEditor {
                         .setPositiveButton(rss.getString(R.string.apply), (dialog, which) -> {
                             SignWrapper[] wrapper = new SignWrapper[1];
                             Runnable doEdit = () -> {
-                                ProgressManager pm2 = new ProgressManager(context, true).show();
-                                AppExecutors.io().execute(() -> {
+                                ProgressManager pm2 = new ProgressManager(context, false)
+                                        .setOperation(R.string.saving)
+                                        .setText(rss.getString(R.string.saving))
+                                        .setProgress(0, 100)
+                                        .setCancellable(true)
+                                        .setHideable(false)
+                                        .show();
+                                Future<?> saveFuture = AppExecutors.io().submit(() -> {
                                     try {
+                                        pm2.control().checkpoint();
+                                        pm2.setProgress(20, 100);
                                         ManifestData latest = decodeManifestWithRes(apkFile);
                                         List<XMLEntry> entries = latest != null ? latest.entries : decodeManifest(apkFile);
                                         List<ResEntry> res = latest != null ? latest.res : null;
@@ -1837,12 +1965,17 @@ public class ApkManifestEditor {
                                             }
                                             changed++;
                                         }
+                                        pm2.control().checkpoint();
+                                        pm2.setProgress(45, 100);
                                         if (changed > 0) {
                                             backupApk(apkFile);
                                             writeManifestEntries(apkFile, entries, res);
-                                            if (sign[0]) wrapper[0].signApk(apkFile);
+                                            pm2.control().checkpoint();
+                                            pm2.setProgress(sign[0] ? 65 : 100, 100);
+                                            if (sign[0]) wrapper[0].signApk(apkFile, pm2, 65, 100);
+                                        } else {
+                                            pm2.setProgress(100, 100);
                                         }
-                                        pm2.dismiss();
                                         int done = changed;
                                         context.handler.post(() -> {
                                             feedback( rss.getString(R.string.me_toggles_applied, done));
@@ -1852,10 +1985,17 @@ public class ApkManifestEditor {
                                             }
                                         });
                                     } catch (Exception e) {
-                                        pm2.dismiss();
+                                        if (TransferCancelledException.isCancellation(e) || pm2.isCancelling()) {
+                                            context.handler.post(() -> feedback(R.string.cancelled));
+                                            return;
+                                        }
                                         context.handler.post(() -> new ErrorUtil(context).showError(e));
+                                    } finally {
+                                        pm2.onFinished();
+                                        pm2.dismiss();
                                     }
                                 });
+                                pm2.bindFuture(saveFuture);
                             };
                             if (sign[0]) SignWrapper.requireAuth(context, sw -> {
                                 wrapper[0] = sw;
@@ -1865,6 +2005,7 @@ public class ApkManifestEditor {
                         }).create());
             });
         });
+        pm.bindFuture(future);
     }
 
     private void writeManifestEntries(File apkFile, List<XMLEntry> entries) throws Exception {

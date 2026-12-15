@@ -63,6 +63,7 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.concurrent.Future;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -212,14 +213,21 @@ public class ApkResultHandler {
                                     resultLease.close();
                                     return;
                                 }
-                                ProgressManager pm = new ProgressManager(activity, true).show();
+                                ProgressManager pm = new ProgressManager(activity, false)
+                                        .setCancellable(true)
+                                        .setProgress(0, 100)
+                                        .setFile(modifiedFileName)
+                                        .show();
                                 pm.setText(activity.rss.getString(R.string.adding, modifiedFileName));
-                                AppExecutors.io().execute(() -> {
+                                Future<?> future = AppExecutors.io().submit(() -> {
                                     try (DexWorkspaceStore.Lease writeLease = DexWorkspaceStore.retain(new File(path))) {
+                                    pm.control().checkpoint();
+                                    pm.setProgress(15, 100);
                                     List<String> addedNames = new ArrayList<>();
                                     byte[] preservedSigBlock = isApk ? ApkSignaturePreserver.extractSigningBlock(zipFile) : null;
                                     char[] cachedPassword = ArchiveBrowseUtil.getCachedPassword(zipFile);
                                     try (ZipFile zf = ZipCompat.openZip(zipFile, cachedPassword)) {
+                                        pm.control().checkpoint();
                                         if (modifiedFileName.startsWith("classes") && modifiedFileName.endsWith(".dex")) {
                                             File modifiedFile = new File(path);
                                             File folder = modifiedFile.getParentFile();
@@ -227,15 +235,17 @@ public class ApkResultHandler {
                                             if (dexFiles == null || dexFiles.length == 0) throw new IOException("No dex files found");
                                             boolean changed = false;
                                             for (File dexFile : dexFiles) {
+                                                pm.control().checkpoint();
                                                 if (ArchiveBackupUtil.isEntryChanged(zf, dexFile.getName(), dexFile)) changed = true;
                                             }
                                             if (!changed) {
                                                 // Nothing actually differs, so leave the
                                                 // archive (and its backup) untouched.
-                                                pm.dismiss();
                                                 activity.handler.post(() -> feedback(R.string.archive_unchanged));
                                                 return;
                                             }
+                                            pm.control().checkpoint();
+                                            pm.setProgress(35, 100);
                                             if (UiPrefs.genBackup(activity)) FileUtils.backupOnce(zipFile);
                                             for (File dexFile : dexFiles) {
                                                 addedNames.add(dexFile.getName());
@@ -252,11 +262,13 @@ public class ApkResultHandler {
                                         } else {
                                             File replacement = new File(path);
                                             String targetEntry = entryName != null ? entryName : modifiedFileName;
+                                            pm.control().checkpoint();
                                             if (!ArchiveBackupUtil.isEntryChanged(zf, targetEntry, replacement)) {
-                                                pm.dismiss();
                                                 activity.handler.post(() -> feedback(R.string.archive_unchanged));
                                                 return;
                                             }
+                                            pm.control().checkpoint();
+                                            pm.setProgress(35, 100);
                                             if (UiPrefs.genBackup(activity)) FileUtils.backupOnce(zipFile);
                                             addedNames.add(modifiedFileName);
                                             String target = entryName != null ? entryName : modifiedFileName;
@@ -290,17 +302,21 @@ public class ApkResultHandler {
                                             }
                                         }
                                     } catch (Exception e) {
-                                        pm.dismiss();
+                                        if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
+                                            activity.handler.post(() -> feedback(R.string.cancelled));
+                                            return;
+                                        }
                                         new ErrorUtil(activity).showError(e);
                                         return;
                                     }
                                     try {
+                                        pm.control().checkpoint();
+                                        pm.setProgress(sign[0] ? 65 : 100, 100);
                                         if (sign[0]) {
-                                            wrapper[0].signApk(zipFile);
+                                            wrapper[0].signApk(zipFile, pm, 65, 100);
                                         } else if (preservedSigBlock != null) {
                                             ApkSignaturePreserver.injectSigningBlock(zipFile, preservedSigBlock);
                                         }
-                                        pm.dismiss();
                                         activity.handler.post(() -> {
                                             try {
                                                 RecyclerView.Adapter a = activity.getCurrentPane().getAdapter();
@@ -316,13 +332,17 @@ public class ApkResultHandler {
                                         });
                                         activity.handler.post(() -> chainUpdateOuter(zipFile, wrapper, sign[0], pane1, 0));
                                     } catch (Exception e) {
-                                        pm.dismiss();
-                                        new ErrorUtil(activity).showError(e);
+                                        if (!TransferCancelledException.isCancellation(e) && !pm.isCancelling()) {
+                                            new ErrorUtil(activity).showError(e);
+                                        }
                                     }
                                     } finally {
+                                        pm.onFinished();
+                                        pm.dismiss();
                                         resultLease.close();
                                     }
                                 });
+                                pm.bindFuture(future);
                             };
                             if (sign[0]) SignWrapper.requireAuth(activity, sw -> {
                                 wrapper[0] = sw;
@@ -500,10 +520,15 @@ public class ApkResultHandler {
             @Nullable Runnable onCommitted) {
         File zipFile = session.archiveFile();
         int count = session.pendingCount();
-        ProgressManager pm = new ProgressManager(activity, true).show();
+        ProgressManager pm = new ProgressManager(activity, false)
+                .setCancellable(true)
+                .setProgress(0, 100)
+                .setFile(zipFile.getName())
+                .show();
         pm.setText(activity.getString(R.string.archive_saving_changes, count, zipFile.getName()));
-        AppExecutors.io().execute(() -> {
+        Future<?> future = AppExecutors.io().submit(() -> {
             try {
+                pm.control().checkpoint();
                 boolean isApk = ApkIconHelper.isApkArchiveName(zipFile.getName());
                 byte[] preservedSigBlock = (isApk && !sign)
                         ? ApkSignaturePreserver.extractSigningBlock(zipFile) : null;
@@ -516,18 +541,24 @@ public class ApkResultHandler {
                 final ArchiveStagingCommitter.Result[] resultHolder = new ArchiveStagingCommitter.Result[1];
                 final boolean[] signedNow = {false};
                 ArchivePasswordPrompt.runWithPassword(activity, zipFile, true, pm::dismiss, password -> {
+                    pm.control().checkpoint();
+                    pm.setProgress(20, 100);
                     ArchiveStagingCommitter.Result res = ArchiveStagingCommitter.commit(
                             session, password, UiPrefs.genBackup(activity));
                     resultHolder[0] = res;
                     if (res == ArchiveStagingCommitter.Result.SAVED) {
+                        pm.control().checkpoint();
+                        pm.setProgress(sign ? 65 : 100, 100);
                         if (isApk && sign && signer != null) {
-                            signer.signApk(zipFile);
+                            signer.signApk(zipFile, pm, 65, 100);
                             signedNow[0] = true;
                         } else if (isApk && preservedSigBlock != null) {
                             ApkSignaturePreserver.injectSigningBlock(zipFile, preservedSigBlock);
                         }
                         ArchiveBrowseUtil.invalidateCache(zipFile);
                         ArchiveBrowseUtil.putCachedPassword(zipFile, password);
+                    } else {
+                        pm.setProgress(100, 100);
                     }
                 });
 
@@ -556,7 +587,6 @@ public class ApkResultHandler {
                     }
                 }
 
-                pm.dismiss();
                 final ArchiveStagingCommitter.Result finalRes = resultHolder[0];
                 final File finalStagedOuterZip = stagedOuterZip;
                 final MainActivity.ArchiveParent finalPromptOuter = promptOuter;
@@ -579,12 +609,17 @@ public class ApkResultHandler {
                     }
                 });
             } catch (Exception e) {
-                pm.dismiss();
-                if (!TransferCancelledException.isCancellation(e)) {
-                    activity.handler.post(() -> new ErrorUtil(activity).showError(e));
+                if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
+                    activity.handler.post(() -> feedback(R.string.cancelled));
+                    return;
                 }
+                activity.handler.post(() -> new ErrorUtil(activity).showError(e));
+            } finally {
+                pm.onFinished();
+                pm.dismiss();
             }
         });
+        pm.bindFuture(future);
     }
 
     public void offerOuterUpdate(File innerZip, boolean pane1) {
@@ -623,14 +658,21 @@ public class ApkResultHandler {
                     } catch (Exception ignored) {}
                     boolean outerApk = ApkIconHelper.isApkArchiveName(parent.outerZip().getName());
                     Runnable apply = () -> {
-                        ProgressManager pm = new ProgressManager(activity, true).show();
+                        ProgressManager pm = new ProgressManager(activity, false)
+                                .setCancellable(true)
+                                .setProgress(0, 100)
+                                .setFile(outerName)
+                                .show();
                         pm.setText(activity.rss.getString(R.string.adding, innerName));
-                        AppExecutors.io().execute(() -> {
+                        Future<?> future = AppExecutors.io().submit(() -> {
                             try {
+                                pm.control().checkpoint();
                                 boolean[] changed = {false};
                                 // Nested extraction caches the password on the outer
                                 // archive, independently of the inner archive's key.
                                 ArchivePasswordPrompt.runWithPassword(activity, parent.outerZip(), false, pm::dismiss, password -> {
+                                    pm.control().checkpoint();
+                                    pm.setProgress(25, 100);
                                     try (ZipFile zf = ZipCompat.openZip(parent.outerZip(), password)) {
                                         FileHeader original = zf.getFileHeader(parent.entryPath());
                                         if (original != null) {
@@ -641,11 +683,16 @@ public class ApkResultHandler {
                                             try (InputStream input = ZipCompat.openEntry(parent.outerZip(), parent.entryPath(), password)) {
                                                 byte[] buffer = new byte[16384];
                                                 int count;
-                                                while ((count = input.read(buffer)) != -1) stored.update(buffer, 0, count);
+                                                while ((count = input.read(buffer)) != -1) {
+                                                    pm.control().checkpoint();
+                                                    stored.update(buffer, 0, count);
+                                                }
                                             }
                                             // Unchanged bytes must not rewrite or re-sign.
                                             if (stored.getValue() == ArchiveBackupUtil.crc32Of(innerZip)) return;
                                         }
+                                        pm.control().checkpoint();
+                                        pm.setProgress(50, 100);
                                         ZipParameters zp = new ZipParameters();
                                         zp.setFileNameInZip(parent.entryPath());
                                         if (original != null) {
@@ -666,13 +713,15 @@ public class ApkResultHandler {
                                         if (UiPrefs.genBackup(activity)) FileUtils.backupOnce(parent.outerZip());
                                         zf.addFile(innerZip, zp);
                                     }
-                                    if (sign && outerApk && wrapper[0] != null)
-                                        wrapper[0].signApk(parent.outerZip());
+                                    pm.control().checkpoint();
+                                    boolean willSignOuter = sign && outerApk && wrapper[0] != null;
+                                    pm.setProgress(willSignOuter ? 65 : 100, 100);
+                                    if (willSignOuter)
+                                        wrapper[0].signApk(parent.outerZip(), pm, 65, 100);
                                     ArchiveBrowseUtil.invalidateCache(parent.outerZip());
                                     ArchiveBrowseUtil.putCachedPassword(parent.outerZip(), password);
                                     changed[0] = true;
                                 });
-                                pm.dismiss();
                                 activity.handler.post(() -> {
                                     try {
                                         if (changed[0]) feedback(activity.rss.getString(R.string.outer_updated_f, innerName, outerName));
@@ -680,10 +729,15 @@ public class ApkResultHandler {
                                     chainUpdateOuter(parent.outerZip(), wrapper, sign, pane1, depth + 1);
                                 });
                             } catch (Exception e) {
+                                if (!TransferCancelledException.isCancellation(e) && !pm.isCancelling()) {
+                                    new ErrorUtil(activity).showError(e);
+                                }
+                            } finally {
+                                pm.onFinished();
                                 pm.dismiss();
-                                if (!TransferCancelledException.isCancellation(e)) new ErrorUtil(activity).showError(e);
                             }
                         });
+                        pm.bindFuture(future);
                     };
                     if (sign && outerApk && wrapper[0] == null) {
                         SignWrapper.requireAuth(activity, sw -> {

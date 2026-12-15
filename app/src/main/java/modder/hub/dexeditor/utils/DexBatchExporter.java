@@ -23,6 +23,8 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 import io.github.abdurazaaqmohammed.re.dex.JadxDecompileHelper;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
+import io.github.abdurazaaqmohammed.util.io.TransferControl;
 import modder.hub.dexeditor.model.TreeNode;
 import modder.hub.dexeditor.smali.SharedSmaliUtils;
 
@@ -30,6 +32,10 @@ public final class DexBatchExporter {
     public static final int FORMAT_SMALI = 0;
     public static final int FORMAT_DEX = 1;
     public static final int FORMAT_JAR = 2;
+
+    public interface ProgressCallback {
+        void onProgress(int done, int total);
+    }
 
     private DexBatchExporter() {
     }
@@ -54,9 +60,17 @@ public final class DexBatchExporter {
     }
 
     public static Map<String, ClassDef> resolveDefs(ClassTree tree, List<String> types, int dexVersion) throws Exception {
+        return resolveDefs(tree, types, dexVersion, null, null);
+    }
+
+    public static Map<String, ClassDef> resolveDefs(ClassTree tree, List<String> types, int dexVersion,
+                                                    TransferControl control, ProgressCallback progress) throws Exception {
         Map<String, ClassDef> out = new LinkedHashMap<>();
         Map<String, String> pending = tree.getPendingSmaliMap();
+        int total = types.size();
+        int done = 0;
         for (String type : types) {
+            if (control != null) control.checkpoint();
             String smali = pending != null ? pending.get(type) : null;
             ClassDef def;
             if (smali != null) {
@@ -70,14 +84,23 @@ public final class DexBatchExporter {
                 if (def == null) throw new Exception("Class not found: " + type);
             }
             out.put(type, def);
+            done++;
+            if (progress != null) progress.onProgress(done, total);
         }
         return out;
     }
 
     public static int exportSmali(ClassTree tree, Map<String, ClassDef> defs, File destDir) throws Exception {
+        return exportSmali(tree, defs, destDir, null, null);
+    }
+
+    public static int exportSmali(ClassTree tree, Map<String, ClassDef> defs, File destDir,
+                                  TransferControl control, ProgressCallback progress) throws Exception {
         Map<String, String> pending = tree.getPendingSmaliMap();
+        int total = defs.size();
         int n = 0;
         for (Map.Entry<String, ClassDef> e : defs.entrySet()) {
+            if (control != null) control.checkpoint();
             String smali = pending != null ? pending.get(e.getKey()) : null;
             if (smali == null) smali = tree.getPureSmaliCached(e.getValue(), e.getKey());
             if (smali == null) throw new Exception("No smali for: " + e.getKey());
@@ -88,53 +111,98 @@ public final class DexBatchExporter {
                 os.write(smali.getBytes(StandardCharsets.UTF_8));
             }
             n++;
+            if (progress != null) progress.onProgress(n, total);
         }
         return n;
     }
 
     public static File exportDex(Map<String, ClassDef> defs, int dexVersion, File destDir, String baseName) throws Exception {
+        return exportDex(defs, dexVersion, destDir, baseName, null, null);
+    }
+
+    public static File exportDex(Map<String, ClassDef> defs, int dexVersion, File destDir, String baseName,
+                                 TransferControl control, ProgressCallback progress) throws Exception {
         DexBuilder builder = new DexBuilder(Opcodes.forDexVersion(dexVersion));
         builder.setIgnoreMethodAndFieldError(true);
-        for (ClassDef def : defs.values()) builder.internClassDef(def);
+        int total = defs.size();
+        int done = 0;
+        for (ClassDef def : defs.values()) {
+            if (control != null) control.checkpoint();
+            builder.internClassDef(def);
+            done++;
+            if (progress != null) progress.onProgress(done, total);
+        }
+        if (control != null) control.checkpoint();
         MemoryDataStore store = new MemoryDataStore(Math.max(1 << 16, defs.size() * 1024));
         builder.writeTo(store);
+        if (control != null) control.checkpoint();
         File out = unusedFile(destDir, baseName + ".dex");
-        try (OutputStream os = new FileOutputStream(out)) {
-            os.write(store.getBuffer(), 0, store.getSize());
+        boolean ok = false;
+        try {
+            try (OutputStream os = new FileOutputStream(out)) {
+                os.write(store.getBuffer(), 0, store.getSize());
+            }
+            ok = true;
+            return out;
+        } finally {
+            if (!ok && out.exists()) {
+                //noinspection ResultOfMethodCallIgnored
+                out.delete();
+            }
         }
-        return out;
     }
 
     public static File exportJar(Map<String, ClassDef> defs, int dexVersion, File cacheDir, File destDir, String baseName) throws Exception {
+        return exportJar(defs, dexVersion, cacheDir, destDir, baseName, null, null);
+    }
+
+    public static File exportJar(Map<String, ClassDef> defs, int dexVersion, File cacheDir, File destDir, String baseName,
+                                 TransferControl control, ProgressCallback progress) throws Exception {
         File tmpDex = File.createTempFile("export", ".dex", cacheDir);
         try {
             DexBuilder builder = new DexBuilder(Opcodes.forDexVersion(dexVersion));
             builder.setIgnoreMethodAndFieldError(true);
-            for (ClassDef def : defs.values()) builder.internClassDef(def);
+            for (ClassDef def : defs.values()) {
+                if (control != null) control.checkpoint();
+                builder.internClassDef(def);
+            }
+            if (control != null) control.checkpoint();
             builder.writeTo(new FileDataStore(tmpDex));
+            if (control != null) control.checkpoint();
             File out = unusedFile(destDir, baseName + "-sources.jar");
             Set<String> seenEntries = new HashSet<>();
             JadxDecompileHelper.BatchResult result;
-            try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(out))) {
-                ZipEntry man = new ZipEntry("META-INF/MANIFEST.MF");
-                zos.putNextEntry(man);
-                zos.write("Manifest-Version: 1.0\nCreated-By: MP Manager\n".getBytes(StandardCharsets.UTF_8));
-                zos.closeEntry();
-                result = JadxDecompileHelper.decompileAllTo(Collections.singletonList(tmpDex), (entryName, code, completed, total) -> {
-                    if (seenEntries.add(entryName)) {
-                        ZipEntry ze = new ZipEntry(entryName);
-                        zos.putNextEntry(ze);
-                        zos.write(code.getBytes(StandardCharsets.UTF_8));
-                        zos.closeEntry();
-                    }
-                }, null);
+            boolean ok = false;
+            try {
+                try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(out))) {
+                    ZipEntry man = new ZipEntry("META-INF/MANIFEST.MF");
+                    zos.putNextEntry(man);
+                    zos.write("Manifest-Version: 1.0\nCreated-By: MP Manager\n".getBytes(StandardCharsets.UTF_8));
+                    zos.closeEntry();
+                    result = JadxDecompileHelper.decompileAllTo(Collections.singletonList(tmpDex), (entryName, code, completed, total) -> {
+                        if (seenEntries.add(entryName)) {
+                            ZipEntry ze = new ZipEntry(entryName);
+                            zos.putNextEntry(ze);
+                            zos.write(code.getBytes(StandardCharsets.UTF_8));
+                            zos.closeEntry();
+                        }
+                        if (progress != null) progress.onProgress(completed, total);
+                    }, () -> control != null && control.isCancelled(), control != null ? control::checkpoint : null);
+                }
+                if (result.cancelled || (control != null && control.isCancelled())) {
+                    throw new TransferCancelledException("JAR export cancelled");
+                }
+                if (result.totalClasses == 0 || result.exportedCount == 0) {
+                    throw new IllegalStateException("No classes decompiled into JAR (failed: " + result.failedCount + ")");
+                }
+                ok = true;
+                return out;
+            } finally {
+                if (!ok && out.exists()) {
+                    //noinspection ResultOfMethodCallIgnored
+                    out.delete();
+                }
             }
-            if (result.totalClasses == 0 || result.exportedCount == 0) {
-                //noinspection ResultOfMethodCallIgnored
-                out.delete();
-                throw new IllegalStateException("No classes decompiled into JAR (failed: " + result.failedCount + ")");
-            }
-            return out;
         } finally {
             try {
                 tmpDex.delete();

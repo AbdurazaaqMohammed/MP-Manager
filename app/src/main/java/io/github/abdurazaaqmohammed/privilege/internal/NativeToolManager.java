@@ -11,8 +11,6 @@ import android.os.Build;
 import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.ProgressBar;
-import android.widget.TextView;
 
 import com.google.android.material.textfield.TextInputLayout;
 
@@ -50,6 +48,10 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.util.io.CancellableHttp;
+import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
+import io.github.abdurazaaqmohammed.util.io.TransferControl;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -262,51 +264,32 @@ public class NativeToolManager {
 
     private static void downloadPacks(Activity activity, String[] zips, String[] packs, int version,
                                       List<Integer> missing, ReadyCallback cb) {
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
-        Context dialogContext = builder.getContext();
-        LinearLayout root = new LinearLayout(dialogContext);
-        root.setOrientation(LinearLayout.VERTICAL);
-        int pad = (int) (16 * activity.getResources().getDisplayMetrics().density + 0.5f);
-        root.setPadding(pad, pad, pad, pad);
-        TextView status = new TextView(dialogContext);
-        status.setTextSize(14);
-        AppFont.applyTo(status);
-        root.addView(status);
-        ProgressBar bar = new ProgressBar(dialogContext, null, android.R.attr.progressBarStyleHorizontal);
-        bar.setMax(1000);
-        root.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        AlertDialog dialog = DialogUtil.showHorizontal(builder
-                .setTitle(activity.getString(R.string.native_downloading))
-                .setView(root)
-                .setNegativeButton(android.R.string.cancel, (d, w) -> cb.onError(activity.getString(R.string.op_cancelled))));
-        applyChrome(dialog);
-        final boolean[] cancelled = {false};
-        dialog.setOnDismissListener(d -> cancelled[0] = true);
+        ProgressManager pm = new ProgressManager(activity, true);
+        pm.setOperation(R.string.native_downloading)
+                .setText(activity.getString(R.string.native_downloading))
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
         String base = baseUrl(activity);
-        AppExecutors.io().execute(() -> {
+        java.util.concurrent.Future<?> future = AppExecutors.io().submit(() -> {
+            File tmp = null;
             try {
-                Map<String, String[]> manifest = fetchManifest(base);
+                Map<String, String[]> manifest = fetchManifest(base, pm.control());
                 for (int idx : missing) {
-                    if (cancelled[0]) return;
+                    pm.control().checkpoint();
                     String zipName = zips[idx];
                     String pack = packs[idx];
-                    final String fZip = zipName;
-                    AppExecutors.runOnUiIfAlive(activity, () -> {
-                        status.setText(activity.getString(R.string.downloading_x, fZip));
-                        bar.setIndeterminate(true);
-                    });
-                    File tmp = new File(activity.getCacheDir(), fZip + ".part");
-                    downloadFile(base + "/" + zipName, tmp, (done, total) -> AppExecutors.runOnUiIfAlive(activity, () -> {
-                        if (total > 0) {
-                            bar.setIndeterminate(false);
-                            bar.setProgress((int) (1000 * done / total));
-                            status.setText(fZip + " " + done / 1024 / 1024 + "/" + total / 1024 / 1024 + " MB");
-                        }
-                    }));
-                    if (cancelled[0]) return;
                     String[] meta = manifest.get(zipName);
+                    long expectedSize = parseExpectedSize(meta);
+                    pm.setFile(zipName);
+                    pm.setText(activity.getString(R.string.downloading_x, zipName));
+                    pm.setBytes(0L, expectedSize);
+                    tmp = new File(activity.getCacheDir(), zipName + ".part");
+                    CancellableHttp.download(base + "/" + zipName, tmp, pm.control(),
+                            (done, total) -> pm.setBytes(done, total > 0 ? total : expectedSize));
+                    pm.control().checkpoint();
                     if (meta != null) {
-                        if (tmp.length() != Long.parseLong(meta[1])) throw new IOException("Size mismatch");
+                        if (expectedSize > 0 && tmp.length() != expectedSize) throw new IOException("Size mismatch");
                         if (!sha256(tmp).equalsIgnoreCase(meta[0])) throw new IOException("Checksum mismatch");
                     }
                     File dest = packDir(activity, pack);
@@ -317,74 +300,98 @@ public class NativeToolManager {
                     writeMarker(dest, version);
                     tmp.delete();
                 }
-                AppExecutors.runOnUiIfAlive(activity, () -> {
-                    dialog.dismiss();
-                    cb.onReady();
-                });
+                pm.onFinished();
+                pm.dismiss();
+                AppExecutors.runOnUiIfAlive(activity, cb::onReady);
             } catch (Exception e) {
+                if (tmp != null && tmp.exists()) {
+                    //noinspection ResultOfMethodCallIgnored
+                    tmp.delete();
+                }
+                boolean cancelled = pm.isCancelling() || TransferCancelledException.isCancellation(e);
+                pm.onFinished();
+                pm.dismiss();
                 AppExecutors.runOnUiIfAlive(activity, () -> {
-                    dialog.dismiss();
-                    new ErrorUtil(activity).showError(e);
-                    //cb.onError(e.getMessage() != null ? e.getMessage() : e.toString());
+                    if (cancelled) {
+                        cb.onError(activity.getString(R.string.op_cancelled));
+                    } else {
+                        new ErrorUtil(activity).showError(e);
+                    }
                 });
             }
         });
+        pm.bindFuture(future);
     }
 
-    private static Map<String, String[]> fetchManifest(String base) {
+    private static long parseExpectedSize(String[] meta) {
+        if (meta == null || meta.length < 2 || meta[1] == null) return -1L;
+        try {
+            return Long.parseLong(meta[1]);
+        } catch (NumberFormatException ignored) {
+            return -1L;
+        }
+    }
+
+    private static Map<String, String[]> fetchManifest(String base, TransferControl control) {
+        if (control != null) control.checkpoint();
         Map<String, String[]> out = new HashMap<>();
+        final java.util.concurrent.atomic.AtomicReference<HttpURLConnection> activeConn =
+                new java.util.concurrent.atomic.AtomicReference<>();
+        TransferControl.Listener cancelListener = new TransferControl.Listener() {
+            @Override
+            public void onCancel() {
+                HttpURLConnection conn = activeConn.get();
+                if (conn != null) {
+                    try {
+                        conn.disconnect();
+                    } catch (Exception ignored) {
+                    }
+                }
+            }
+        };
+        if (control != null) control.addListener(cancelListener);
         try {
             HttpURLConnection conn = (HttpURLConnection) new URL(base + "/packs.json").openConnection();
+            activeConn.set(conn);
             conn.setConnectTimeout(15000);
             conn.setReadTimeout(15000);
             if (conn.getResponseCode() == 200) {
                 StringBuilder sb = new StringBuilder();
                 try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream()))) {
                     String line;
-                    while ((line = br.readLine()) != null) sb.append(line);
+                    while ((line = br.readLine()) != null) {
+                        if (control != null) control.checkpoint();
+                        sb.append(line);
+                    }
                 }
+                if (control != null) control.checkpoint();
                 JSONObject root = new JSONObject(sb.toString());
                 Iterator<String> keys = root.keys();
                 while (keys.hasNext()) {
+                    if (control != null) control.checkpoint();
                     String k = keys.next();
                     if (k.equals("version")) continue;
                     JSONObject o = root.getJSONObject(k);
                     out.put(k, new String[]{o.getString("sha256"), String.valueOf(o.getLong("size"))});
                 }
             }
+        } catch (TransferCancelledException cancelled) {
+            throw cancelled;
         } catch (Exception ignored) {
-        }
-        return out;
-    }
-
-    private interface DownloadProgress {
-        void onProgress(long done, long total);
-    }
-
-    private static void downloadFile(String url, File out, DownloadProgress progress) throws Exception {
-        HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
-        conn.setConnectTimeout(20000);
-        conn.setReadTimeout(60000);
-        conn.setInstanceFollowRedirects(true);
-        int code = conn.getResponseCode();
-        if (code < 200 || code >= 300) throw new IOException("HTTP " + code);
-        long total = conn.getContentLengthLong();
-        try (InputStream in = new BufferedInputStream(conn.getInputStream());
-             OutputStream os = new FileOutputStream(out)) {
-            byte[] buf = new byte[65536];
-            long done = 0;
-            int n;
-            long lastReport = 0;
-            while ((n = in.read(buf)) != -1) {
-                os.write(buf, 0, n);
-                done += n;
-                if (done - lastReport > 256 * 1024) {
-                    lastReport = done;
-                    progress.onProgress(done, total);
+            if (control != null && control.isCancelled()) {
+                throw new TransferCancelledException("Manifest fetch cancelled");
+            }
+        } finally {
+            if (control != null) control.removeListener(cancelListener);
+            HttpURLConnection conn = activeConn.getAndSet(null);
+            if (conn != null) {
+                try {
+                    conn.disconnect();
+                } catch (Exception ignored) {
                 }
             }
-            progress.onProgress(done, total);
         }
+        return out;
     }
 
     private static String sha256(File f) throws Exception {

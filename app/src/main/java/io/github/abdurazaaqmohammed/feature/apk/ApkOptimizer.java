@@ -2,6 +2,8 @@ package io.github.abdurazaaqmohammed.feature.apk;
 
 import io.github.abdurazaaqmohammed.re.apk.deepopt.RepackUtil;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import io.github.abdurazaaqmohammed.util.io.TransferControl;
+import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 
 
 import android.content.Context;
@@ -59,11 +61,18 @@ public class ApkOptimizer {
 
     public static File optimize(Context context, File apk, boolean deleteFiles,
                                 SharedPreferences settings, APKLogger logger) throws Exception {
+        return optimize(context, apk, deleteFiles, settings, logger, null, null);
+    }
+
+    public static File optimize(Context context, File apk, boolean deleteFiles,
+                                SharedPreferences settings, APKLogger logger,
+                                TransferControl control,
+                                ApkZipAlignUtil.ProgressCallback progress) throws Exception {
         Set<String> filesToDelete = deleteFiles ? resolveFilesToDelete(settings) : null;
         String base = apk.getName().replaceFirst("(?i)\\.apk$", "");
         if (base.equals(apk.getName())) base = apk.getName();
         File optFile = FileUtils.getUnusedFile(new File(apk.getParentFile(), base + "_opt.apk"));
-        RepackUtil.repack(apk, optFile, filesToDelete, logger);
+        RepackUtil.repack(apk, optFile, filesToDelete, logger, control, progress);
         return optFile;
     }
 }

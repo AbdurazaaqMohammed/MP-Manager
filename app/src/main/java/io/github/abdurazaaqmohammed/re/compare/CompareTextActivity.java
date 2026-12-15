@@ -16,6 +16,7 @@ import io.github.abdurazaaqmohammed.ui.editor.DualDiffCanvasView;
 import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.util.text.AbxUtil;
@@ -67,6 +68,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.Future;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
@@ -276,21 +278,29 @@ public class CompareTextActivity extends BaseActivity {
         String zip2 = intent.getStringExtra("zip2");
 
         progressBar.setVisibility(View.VISIBLE);
-        ProgressManager pm =
-                new ProgressManager(this, true);
+        ProgressManager pm = new ProgressManager(this, false)
+                .setCancellable(true)
+                .setOperation(getString(R.string.compare_text));
         pm.setText(getString(R.string.dex_comparing));
+        pm.setProgress(0, 100);
         pm.show();
 
-        AppExecutors.io().execute(() -> {
+        Future<?> future = AppExecutors.io().submit(() -> {
             try {
                 // Read straight into line lists: buffering a multi-megabyte file
                 // into one String and re-splitting it duplicates the whole file
                 // in memory and was a large part of the compare time on phones.
                 textLeft = loadText(path1, isZip1, zip1);
+                if (pm.isCancelling() || Thread.currentThread().isInterrupted()) return;
+                pm.setProgress(30, 100);
                 textRight = loadText(path2, isZip2, zip2);
+                if (pm.isCancelling() || Thread.currentThread().isInterrupted()) return;
+                pm.setProgress(60, 100);
                 final List<TextDiffEngine.DiffLine> built = buildDiff();
+                if (pm.isCancelling() || Thread.currentThread().isInterrupted()) return;
+                pm.setProgress(100, 100);
                 AppExecutors.runOnUiIfAlive(CompareTextActivity.this, () -> {
-                    pm.dismiss();
+                    if (pm.isCancelling()) return;
                     diffLines.clear();
                     diffLines.addAll(built);
                     applyFilter();
@@ -301,13 +311,28 @@ public class CompareTextActivity extends BaseActivity {
                     applyPendingRestoredScroll();
                 });
             } catch (Exception e) {
+                if (TransferCancelledException.isCancellation(e)
+                        || pm.isCancelling()
+                        || Thread.currentThread().isInterrupted()) {
+                    AppExecutors.runOnUiIfAlive(CompareTextActivity.this, () -> {
+                        progressBar.setVisibility(View.GONE);
+                        finish();
+                    });
+                    return;
+                }
                 AppExecutors.runOnUiIfAlive(CompareTextActivity.this, () -> {
-                    pm.dismiss();
                     progressBar.setVisibility(View.GONE);
                     new ErrorUtil(CompareTextActivity.this).showError(e);
                 });
+            } finally {
+                pm.onFinished();
+                pm.dismiss();
             }
         });
+        pm.onCancel(() -> {
+            if (!isFinishing() && !isDestroyed()) finish();
+        });
+        pm.bindFuture(future);
     }
 
     /** Applies the bundle-restored scroll/hunk position once, after the fresh

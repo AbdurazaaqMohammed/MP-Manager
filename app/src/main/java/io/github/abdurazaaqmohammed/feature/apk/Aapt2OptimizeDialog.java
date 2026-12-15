@@ -25,6 +25,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
@@ -35,6 +36,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.main.UIHelper;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 
@@ -48,24 +50,33 @@ final class Aapt2OptimizeDialog {
     }
 
     static void show(MainActivity activity, UIHelper uiHelper, File input) {
-        ProgressManager pm = new ProgressManager(activity, true).setText(activity.getString(R.string.aapt2_scanning)).show();
-        AppExecutors.io().execute(() -> {
-            Aapt2ApkSpecs.Specs specs;
+        ProgressManager pm = new ProgressManager(activity, true)
+                .setCancellable(true)
+                .setOperation(activity.getString(R.string.aapt2_optimize))
+                .setFile(input.getName())
+                .setText(activity.getString(R.string.aapt2_scanning))
+                .show();
+        Future<?> future = AppExecutors.io().submit(() -> {
             try {
-                specs = Aapt2ApkSpecs.scan(input);
-            } catch (Throwable e) {
+                Aapt2ApkSpecs.Specs specs = Aapt2ApkSpecs.scan(input);
+                if (pm.isCancelling() || Thread.currentThread().isInterrupted()) return;
                 activity.handler.post(() -> {
-                    pm.dismiss();
-                    new ErrorUtil(activity).showError(e);
+                    if (pm.isCancelling() || activity.isFinishing() || activity.isDestroyed()) return;
+                    showDialog(activity, uiHelper, input, specs);
                 });
-                return;
-            }
-            activity.handler.post(() -> {
+            } catch (Throwable e) {
+                if (TransferCancelledException.isCancellation(e)
+                        || pm.isCancelling()
+                        || Thread.currentThread().isInterrupted()) {
+                    return;
+                }
+                activity.handler.post(() -> new ErrorUtil(activity).showError(e));
+            } finally {
+                pm.onFinished();
                 pm.dismiss();
-                if (activity.isFinishing()) return;
-                showDialog(activity, uiHelper, input, specs);
-            });
+            }
         });
+        pm.bindFuture(future);
     }
 
     private static void showDialog(MainActivity activity, UIHelper uiHelper, File input,
@@ -494,21 +505,32 @@ final class Aapt2OptimizeDialog {
     private static void downloadAndStart(MainActivity activity, File input,
                                          Aapt2Optimizer.Options options, boolean shouldSign) {
         ProgressManager progress = new ProgressManager(activity, false);
-        progress.setText(activity.getString(R.string.aapt2_installing));
-        progress.show();
+        progress.setOperation(R.string.aapt2_install_title)
+                .setText(activity.getString(R.string.aapt2_installing))
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
         AppExecutors.io().execute(() -> {
             try {
-                Aapt2BinaryManager.download(activity, (done, total) -> activity.handler.post(() -> {
-                    if (total > 0) progress.setProgress((int) Math.min(1000, done * 1000 / total), 1000);
-                }));
+                Aapt2BinaryManager.download(activity, progress::setBytes, progress.control());
+                progress.onFinished();
+                progress.dismiss();
                 activity.handler.post(() -> {
-                    progress.dismiss();
+                    if (activity.isFinishing() || activity.isDestroyed()) return;
                     feedback(activity, activity.getString(R.string.aapt2_install_done));
                     requestSignAndStart(activity, input, options, shouldSign);
                 });
             } catch (Throwable e) {
+                boolean cancelled = progress.isCancelling()
+                        || io.github.abdurazaaqmohammed.util.io.TransferCancelledException.isCancellation(e);
+                progress.onFinished();
+                progress.dismiss();
                 activity.handler.post(() -> {
-                    progress.dismiss();
+                    if (activity.isFinishing() || activity.isDestroyed()) return;
+                    if (cancelled) {
+                        feedback(activity, activity.getString(R.string.op_cancelled));
+                        return;
+                    }
                     AlertDialog failed = DialogUtil.showHorizontal(BaseDialog.builder(activity)
                             .setTitle(R.string.aapt2_install_title)
                             .setMessage(activity.getString(R.string.aapt2_install_failed,
@@ -563,24 +585,43 @@ final class Aapt2OptimizeDialog {
 
     private static void start(MainActivity activity, File input,
                               Aapt2Optimizer.Options options, io.github.abdurazaaqmohammed.re.apk.SignWrapper signer) {
-        ProgressManager progress = new ProgressManager(activity, true).show();
+        ProgressManager progress = new ProgressManager(activity, false)
+                .setCancellable(true)
+                .setHideable(true)
+                .setProgress(0, 100)
+                .setOperation(activity.getString(R.string.aapt2_optimize))
+                .setFile(input.getName())
+                .show();
         progress.setText(activity.getString(R.string.aapt2_optimize));
-        AppExecutors.io().execute(() -> {
+        Future<?> future = AppExecutors.io().submit(() -> {
             File output = null;
             try {
-                output = Aapt2Optimizer.optimize(activity, input, options);
-                if (signer != null) Aapt2Optimizer.signOutput(activity, output, signer);
+                output = Aapt2Optimizer.optimize(activity, input, options, progress);
+                if (signer != null) {
+                    progress.setText(activity.getString(R.string.signing, output.getName()));
+                    Aapt2Optimizer.signOutput(activity, output, signer, progress);
+                } else {
+                    progress.setProgress(100, 100);
+                }
                 File result = output;
-                progress.dismiss();
-                activity.handler.post(() -> {
+                AppExecutors.runOnUiIfAlive(activity, () -> {
                     activity.refreshAllPanes();
                     feedback(activity, activity.getString(R.string.aapt2_opt_done, result.getName()));
                 });
             } catch (Throwable e) {
-                if (output != null) output.delete();
+                if (output != null) //noinspection ResultOfMethodCallIgnored
+                    output.delete();
+                if (TransferCancelledException.isCancellation(e) || progress.isCancelling()) {
+                    AppExecutors.runOnUiIfAlive(activity, () ->
+                            feedback(activity, activity.getString(R.string.cancelled)));
+                    return;
+                }
+                AppExecutors.runOnUiIfAlive(activity, () -> new ErrorUtil(activity).showError(e));
+            } finally {
+                progress.onFinished();
                 progress.dismiss();
-                activity.handler.post(() -> new ErrorUtil(activity).showError(e));
             }
         });
+        progress.bindFuture(future);
     }
 }

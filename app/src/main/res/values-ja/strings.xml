@@ -175,7 +175,6 @@
 <string name="save_in_background">バックグラウンドでコンパイル（保存は高速ですが、バッテリーを多く消費します）</string>
 <string name="navigation_drawer_open">ナビゲーションドロワーを開く</string>
 <string name="navigation_drawer_close">ナビゲーションドロワーを閉じる</string>
-<string name="press_again_msg">もう一度戻るを押すとキャンセルします</string>
 <string name="press_back_again_to_exit">もう一度戻るを押すと終了します</string>
 <string name="error">エラー</string>
 <string name="error_x">エラー: %1$s</string>

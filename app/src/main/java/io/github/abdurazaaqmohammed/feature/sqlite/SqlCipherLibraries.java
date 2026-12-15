@@ -10,6 +10,7 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InterruptedIOException;
 import java.net.HttpURLConnection;
 import java.net.SocketTimeoutException;
 import java.net.URL;
@@ -20,6 +21,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
+
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
+import io.github.abdurazaaqmohammed.util.io.TransferControl;
 
 /**
  * Runtime provisioning for the optional SQLCipher native library.
@@ -114,7 +118,12 @@ public final class SqlCipherLibraries {
      *                              cannot be provisioned or loaded
      */
     public static void ensureLoaded(Context context, Progress progress) {
+        ensureLoaded(context, progress, null);
+    }
+
+    public static void ensureLoaded(Context context, Progress progress, TransferControl control) {
         if (loaded) return;
+        if (control != null) control.checkpoint();
         if (context == null) {
             throw new UnavailableException(UnavailableException.Reason.LOAD,
                     "SQLCipher cannot be prepared without an application context.", null);
@@ -127,6 +136,7 @@ public final class SqlCipherLibraries {
 
         synchronized (LOCK) {
             if (loaded) return;
+            if (control != null) control.checkpoint();
             String abi = currentAbi();
             if (abi == null) {
                 throw new UnavailableException(UnavailableException.Reason.UNSUPPORTED_ABI,
@@ -142,11 +152,13 @@ public final class SqlCipherLibraries {
                 File aar = aarFile(app);
                 if (!isFileWithHash(aar, AAR_SHA256)) {
                     deleteQuietly(aar);
-                    downloadAar(app, aar, sink);
+                    downloadAar(app, aar, sink, control);
                 }
+                if (control != null) control.checkpoint();
                 extractLibrary(aar, abi, library, expected, sink);
             }
 
+            if (control != null) control.checkpoint();
             sink.onStatus("Loading SQLCipher…");
             File readOnly = makeReadOnly(library);
             try {
@@ -165,125 +177,180 @@ public final class SqlCipherLibraries {
 
     // ------------------------------------------------------------ provisioning
 
-    private static void downloadAar(Context context, File aar, Progress sink)
-            throws UnavailableException {
+    private static void downloadAar(Context context, File aar, Progress sink,
+                                    TransferControl control) throws UnavailableException {
         File dir = aar.getParentFile();
         if (dir == null || (!dir.isDirectory() && !dir.mkdirs())) {
             throw new UnavailableException(UnavailableException.Reason.STORAGE,
                     "Cannot create the SQLCipher cache directory.", null);
         }
         File partial = new File(dir, AAR_NAME + ".part");
+        final java.util.concurrent.atomic.AtomicReference<HttpURLConnection> activeConn =
+                new java.util.concurrent.atomic.AtomicReference<>();
+        TransferControl.Listener cancelListener = new TransferControl.Listener() {
+            @Override
+            public void onCancel() {
+                HttpURLConnection conn = activeConn.get();
+                if (conn != null) {
+                    try {
+                        conn.disconnect();
+                    } catch (Exception ignored) {
+                    }
+                }
+            }
+        };
+        if (control != null) control.addListener(cancelListener);
         HttpURLConnection connection = null;
         IOException last = null;
-        for (int attempt = 1; attempt <= 2; attempt++) {
-            sink.onStatus(attempt == 1
-                    ? "Downloading SQLCipher " + VERSION + "…"
-                    : "Retrying SQLCipher download…");
-            try {
-                URL url = new URL(AAR_URL);
-                for (int redirect = 0; redirect <= 5; redirect++) {
-                    if (!"https".equalsIgnoreCase(url.getProtocol())) {
-                        throw new IOException("SQLCipher download requires HTTPS");
+        try {
+            for (int attempt = 1; attempt <= 2; attempt++) {
+                if (control != null) control.checkpoint();
+                sink.onStatus(attempt == 1
+                        ? "Downloading SQLCipher " + VERSION + "…"
+                        : "Retrying SQLCipher download…");
+                try {
+                    URL url = new URL(AAR_URL);
+                    for (int redirect = 0; redirect <= 5; redirect++) {
+                        if (control != null) control.checkpoint();
+                        if (!"https".equalsIgnoreCase(url.getProtocol())) {
+                            throw new IOException("SQLCipher download requires HTTPS");
+                        }
+                        connection = (HttpURLConnection) url.openConnection();
+                        activeConn.set(connection);
+                        connection.setConnectTimeout(15000);
+                        connection.setReadTimeout(30000);
+                        connection.setInstanceFollowRedirects(false);
+                        connection.setRequestProperty("Accept-Encoding", "identity");
+                        int status = connection.getResponseCode();
+                        if (status == 301 || status == 302 || status == 303
+                                || status == 307 || status == 308) {
+                            String location = connection.getHeaderField("Location");
+                            connection.disconnect();
+                            connection = null;
+                            activeConn.set(null);
+                            if (location == null || redirect == 5) {
+                                throw new IOException("Too many SQLCipher download redirects");
+                            }
+                            URL next = new URL(url, location);
+                            if (!"https".equalsIgnoreCase(next.getProtocol())
+                                    || !isMavenHost(next.getHost())) {
+                                throw new IOException("SQLCipher download redirected to an untrusted host");
+                            }
+                            url = next;
+                            continue;
+                        }
+                        if (status != 200) throw new IOException("Server returned HTTP " + status);
+                        break;
                     }
-                    connection = (HttpURLConnection) url.openConnection();
-                    connection.setConnectTimeout(15000);
-                    connection.setReadTimeout(30000);
-                    connection.setInstanceFollowRedirects(false);
-                    connection.setRequestProperty("Accept-Encoding", "identity");
-                    int status = connection.getResponseCode();
-                    if (status == 301 || status == 302 || status == 303
-                            || status == 307 || status == 308) {
-                        String location = connection.getHeaderField("Location");
+                    long total = connection.getContentLength();
+                    if (total > MAX_ARTIFACT_BYTES) {
+                        throw new IOException("SQLCipher package is larger than expected");
+                    }
+                    if (total > 0 && dir.getUsableSpace() < total + 2L * 1024 * 1024) {
+                        throw new UnavailableException(UnavailableException.Reason.STORAGE,
+                                "Not enough free storage to download SQLCipher.", null);
+                    }
+                    MessageDigest digest = sha256();
+                    long bytes = 0;
+                    long lastUpdate = 0;
+                    try (InputStream in = connection.getInputStream();
+                         FileOutputStream out = new FileOutputStream(partial)) {
+                        byte[] buffer = new byte[64 * 1024];
+                        int read;
+                        while ((read = in.read(buffer)) != -1) {
+                            if (control != null) control.checkpoint();
+                            bytes += read;
+                            if (bytes > MAX_ARTIFACT_BYTES) {
+                                throw new IOException("SQLCipher package is larger than expected");
+                            }
+                            out.write(buffer, 0, read);
+                            digest.update(buffer, 0, read);
+                            long now = System.nanoTime();
+                            if (now - lastUpdate > 150_000_000L) {
+                                sink.onProgress(bytes, total);
+                                lastUpdate = now;
+                            }
+                        }
+                        if (control != null) control.checkpoint();
+                        out.getFD().sync();
+                    }
+                    sink.onProgress(bytes, total);
+                    if (bytes == 0 || (total > 0 && bytes != total)) {
+                        throw new IOException("SQLCipher download was incomplete");
+                    }
+                    if (!AAR_SHA256.equals(hex(digest.digest()))) {
+                        throw new UnavailableException(UnavailableException.Reason.INTEGRITY,
+                                "The downloaded SQLCipher package failed its integrity check and was discarded.",
+                                null);
+                    }
+                    try {
+                        Os.rename(partial.getAbsolutePath(), aar.getAbsolutePath());
+                    } catch (android.system.ErrnoException e) {
+                        throw new IOException("Could not store the SQLCipher package", e);
+                    }
+                    return;
+                } catch (TransferCancelledException cancelled) {
+                    deleteQuietly(partial);
+                    throw cancelled;
+                } catch (UnavailableException e) {
+                    throw e;
+                } catch (UnknownHostException | java.net.ConnectException e) {
+                    if (control != null && control.isCancelled()) {
+                        deleteQuietly(partial);
+                        throw new TransferCancelledException("SQLCipher download cancelled");
+                    }
+                    last = e;
+                    if (attempt == 2) {
+                        throw new UnavailableException(UnavailableException.Reason.OFFLINE,
+                                "SQLCipher is needed for encrypted databases and is not downloaded yet. "
+                                        + "No network connection is available; connect and try again.", e);
+                    }
+                } catch (SocketTimeoutException e) {
+                    if (control != null && control.isCancelled()) {
+                        deleteQuietly(partial);
+                        throw new TransferCancelledException("SQLCipher download cancelled");
+                    }
+                    last = e;
+                    if (attempt == 2) {
+                        throw new UnavailableException(UnavailableException.Reason.DOWNLOAD,
+                                "The SQLCipher download timed out. Check the connection and try again.", e);
+                    }
+                } catch (InterruptedIOException e) {
+                    deleteQuietly(partial);
+                    if (control != null && control.isCancelled()) {
+                        throw new TransferCancelledException("SQLCipher download cancelled");
+                    }
+                    last = e;
+                    if (attempt == 2) {
+                        throw new UnavailableException(UnavailableException.Reason.DOWNLOAD,
+                                "Could not download SQLCipher: " + e.getMessage()
+                                        + ". Check the connection and try again.", e);
+                    }
+                } catch (IOException e) {
+                    if (control != null && control.isCancelled()) {
+                        deleteQuietly(partial);
+                        throw new TransferCancelledException("SQLCipher download cancelled");
+                    }
+                    last = e;
+                    if (attempt == 2) {
+                        throw new UnavailableException(UnavailableException.Reason.DOWNLOAD,
+                                "Could not download SQLCipher: " + e.getMessage()
+                                        + ". Check the connection and try again.", e);
+                    }
+                } finally {
+                    activeConn.set(null);
+                    if (connection != null) {
                         connection.disconnect();
                         connection = null;
-                        if (location == null || redirect == 5) {
-                            throw new IOException("Too many SQLCipher download redirects");
-                        }
-                        URL next = new URL(url, location);
-                        if (!"https".equalsIgnoreCase(next.getProtocol())
-                                || !isMavenHost(next.getHost())) {
-                            throw new IOException("SQLCipher download redirected to an untrusted host");
-                        }
-                        url = next;
-                        continue;
                     }
-                    if (status != 200) throw new IOException("Server returned HTTP " + status);
-                    break;
+                    if (attempt == 2) deleteQuietly(partial);
                 }
-                long total = connection.getContentLength();
-                if (total > MAX_ARTIFACT_BYTES) {
-                    throw new IOException("SQLCipher package is larger than expected");
-                }
-                if (total > 0 && dir.getUsableSpace() < total + 2L * 1024 * 1024) {
-                    throw new UnavailableException(UnavailableException.Reason.STORAGE,
-                            "Not enough free storage to download SQLCipher.", null);
-                }
-                MessageDigest digest = sha256();
-                long bytes = 0;
-                long lastUpdate = 0;
-                try (InputStream in = connection.getInputStream();
-                     FileOutputStream out = new FileOutputStream(partial)) {
-                    byte[] buffer = new byte[64 * 1024];
-                    int read;
-                    while ((read = in.read(buffer)) != -1) {
-                        bytes += read;
-                        if (bytes > MAX_ARTIFACT_BYTES) {
-                            throw new IOException("SQLCipher package is larger than expected");
-                        }
-                        out.write(buffer, 0, read);
-                        digest.update(buffer, 0, read);
-                        long now = System.nanoTime();
-                        if (now - lastUpdate > 150_000_000L) {
-                            sink.onProgress(bytes, total);
-                            lastUpdate = now;
-                        }
-                    }
-                    out.getFD().sync();
-                }
-                sink.onProgress(bytes, total);
-                if (bytes == 0 || (total > 0 && bytes != total)) {
-                    throw new IOException("SQLCipher download was incomplete");
-                }
-                if (!AAR_SHA256.equals(hex(digest.digest()))) {
-                    throw new UnavailableException(UnavailableException.Reason.INTEGRITY,
-                            "The downloaded SQLCipher package failed its integrity check and was discarded.",
-                            null);
-                }
-                try {
-                    Os.rename(partial.getAbsolutePath(), aar.getAbsolutePath());
-                } catch (android.system.ErrnoException e) {
-                    throw new IOException("Could not store the SQLCipher package", e);
-                }
-                return;
-            } catch (UnavailableException e) {
-                throw e;
-            } catch (UnknownHostException | java.net.ConnectException e) {
-                last = e;
-                if (attempt == 2) {
-                    throw new UnavailableException(UnavailableException.Reason.OFFLINE,
-                            "SQLCipher is needed for encrypted databases and is not downloaded yet. "
-                                    + "No network connection is available; connect and try again.", e);
-                }
-            } catch (SocketTimeoutException e) {
-                last = e;
-                if (attempt == 2) {
-                    throw new UnavailableException(UnavailableException.Reason.DOWNLOAD,
-                            "The SQLCipher download timed out. Check the connection and try again.", e);
-                }
-            } catch (IOException e) {
-                last = e;
-                if (attempt == 2) {
-                    throw new UnavailableException(UnavailableException.Reason.DOWNLOAD,
-                            "Could not download SQLCipher: " + e.getMessage()
-                                    + ". Check the connection and try again.", e);
-                }
-            } finally {
-                if (connection != null) connection.disconnect();
-                if (attempt == 2) deleteQuietly(partial);
             }
+            throw new UnavailableException(UnavailableException.Reason.DOWNLOAD,
+                    "Could not download SQLCipher.", last);
+        } finally {
+            if (control != null) control.removeListener(cancelListener);
         }
-        throw new UnavailableException(UnavailableException.Reason.DOWNLOAD,
-                "Could not download SQLCipher.", last);
     }
 
     private static void extractLibrary(File aar, String abi, File destination,

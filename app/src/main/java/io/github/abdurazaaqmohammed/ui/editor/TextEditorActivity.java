@@ -18,6 +18,7 @@ import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
 import io.github.abdurazaaqmohammed.ui.editor.UnifiedEditorFragment;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.util.misc.TextFileEncoding;
@@ -66,6 +67,7 @@ import org.json.JSONObject;
 
 import java.io.BufferedInputStream;
 import java.io.BufferedReader;
+import java.util.concurrent.Future;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -1438,29 +1440,67 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
 
     private void runWriteAsync(EditorTab tab, String text, Runnable onDone) {
         if (isFinishing() || isDestroyed()) return;
-        ProgressManager pm = new ProgressManager(this, true);
-        pm.setText(getString(R.string.saving));
-        pm.show();
-        AppExecutors.io().execute(() -> {
+        ProgressManager pm = new ProgressManager(this, true)
+                .setOperation(R.string.saving)
+                .setText(getString(R.string.saving))
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
+        Future<?> future = AppExecutors.io().submit(() -> {
             try {
-                doWriteTabText(tab, text, onDone);
+                doWriteTabText(tab, text, onDone, pm);
             } finally {
-                AppExecutors.runOnUiIfAlive(TextEditorActivity.this, pm::dismiss);
+                pm.onFinished();
+                pm.dismiss();
             }
         });
+        pm.bindFuture(future);
     }
 
     private void doWriteTabText(EditorTab tab, String text, Runnable onDone) {
+        doWriteTabText(tab, text, onDone, null);
+    }
+
+    private void doWriteTabText(EditorTab tab, String text, Runnable onDone, @Nullable ProgressManager pm) {
         if (!AppExecutors.isActivityAlive(this)) return;
         TextFileEncoding encoding = tab.textEncoding;
         if (!tab.axml && !tab.abx && !canEncode(encoding, text)) return;
+        File tempStage = null;
         try {
+            if (pm != null) pm.control().checkpoint();
             backupForSave(tab.file, null);
-            try (OutputStream os = (tab.file == null
-                    ? getContentResolver().openOutputStream(tab.fileUri, "wt")
-                    : FileUtils.getOutputStream(tab.file))) {
-                writeTabPayload(tab, text, os, encoding);
+            if (pm != null) pm.control().checkpoint();
+            if (tab.file != null) {
+                File parent = tab.file.getParentFile();
+                if (parent != null && (parent.isDirectory() || parent.mkdirs())) {
+                    tempStage = File.createTempFile("." + tab.file.getName() + ".", ".mp.tmp", parent);
+                }
             }
+            if (tempStage != null) {
+                try (OutputStream os = FileUtils.getOutputStream(tempStage)) {
+                    writeTabPayload(tab, text, os, encoding);
+                }
+                if (pm != null) pm.control().checkpoint();
+                if (!tempStage.renameTo(tab.file)) {
+                    try (java.io.InputStream in = new java.io.FileInputStream(tempStage);
+                         OutputStream os = FileUtils.getOutputStream(tab.file)) {
+                        byte[] buf = new byte[16 * 1024];
+                        int n;
+                        while ((n = in.read(buf)) > 0) {
+                            if (pm != null) pm.control().checkpoint();
+                            os.write(buf, 0, n);
+                        }
+                    }
+                }
+            } else {
+                if (pm != null) pm.control().checkpoint();
+                try (OutputStream os = (tab.file == null
+                        ? getContentResolver().openOutputStream(tab.fileUri, "wt")
+                        : FileUtils.getOutputStream(tab.file))) {
+                    writeTabPayload(tab, text, os, encoding);
+                }
+            }
+            if (pm != null) pm.control().checkpoint();
             tab.content = text;
             tab.modified = !encoding.equals(tab.textEncoding);
             if (!tab.axml && !tab.abx) tab.readEncoding = encoding;
@@ -1471,8 +1511,17 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             });
         } catch (Exception e) {
             tab.modified = true;
+            if (TransferCancelledException.isCancellation(e) || (pm != null && pm.isCancelling())) {
+                AppExecutors.runOnUiIfAlive(TextEditorActivity.this, () -> feedback(getString(R.string.cancelled)));
+                return;
+            }
             if (handleSaveFailureElevated(tab, text, onDone, e)) return;
             AppExecutors.runOnUiIfAlive(TextEditorActivity.this, () -> showSaveFallbackDialog(tab, text, onDone, e));
+        } finally {
+            if (tempStage != null && tempStage.exists()) {
+                //noinspection ResultOfMethodCallIgnored
+                tempStage.delete();
+            }
         }
     }
 
@@ -1712,32 +1761,68 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
     private void saveTabTextRoot(EditorTab tab, String text, Runnable onDone) {
         if (requiresBackgroundWrite(tab, text)) {
             if (isFinishing() || isDestroyed()) return;
-            ProgressManager pm = new ProgressManager(this, true);
-            pm.setText(getString(R.string.saving));
-            pm.show();
-            AppExecutors.io().execute(() -> {
+            ProgressManager pm = new ProgressManager(this, true)
+                    .setOperation(R.string.saving)
+                    .setText(getString(R.string.saving))
+                    .setCancellable(true)
+                    .setHideable(false)
+                    .show();
+            Future<?> future = AppExecutors.io().submit(() -> {
                 try {
-                    saveTabTextRootInline(tab, text, onDone);
+                    saveTabTextRootInline(tab, text, onDone, pm);
                 } finally {
-                    AppExecutors.runOnUiIfAlive(TextEditorActivity.this, pm::dismiss);
+                    pm.onFinished();
+                    pm.dismiss();
                 }
             });
+            pm.bindFuture(future);
             return;
         }
-        saveTabTextRootInline(tab, text, onDone);
+        saveTabTextRootInline(tab, text, onDone, null);
     }
 
     private void saveTabTextRootInline(EditorTab tab, String text, Runnable onDone) {
+        saveTabTextRootInline(tab, text, onDone, null);
+    }
+
+    private void saveTabTextRootInline(EditorTab tab, String text, Runnable onDone, @Nullable ProgressManager pm) {
         if (!canEncode(tab, text)) return;
+        File tempStage = null;
         try {
+            if (pm != null) pm.control().checkpoint();
             backupForSave(tab.file, tab.rootOriginalPath);
-            try (OutputStream os = FileUtils.getOutputStream(tab.file)) {
-                writeTabPayload(tab, text, os);
+            if (pm != null) pm.control().checkpoint();
+            File parent = tab.file != null ? tab.file.getParentFile() : null;
+            if (parent != null && (parent.isDirectory() || parent.mkdirs())) {
+                tempStage = File.createTempFile("." + tab.file.getName() + ".", ".mp.tmp", parent);
+                try (OutputStream os = FileUtils.getOutputStream(tempStage)) {
+                    writeTabPayload(tab, text, os);
+                }
+                if (pm != null) pm.control().checkpoint();
+                if (!tempStage.renameTo(tab.file)) {
+                    try (OutputStream os = FileUtils.getOutputStream(tab.file)) {
+                        writeTabPayload(tab, text, os);
+                    }
+                }
+            } else {
+                try (OutputStream os = FileUtils.getOutputStream(tab.file)) {
+                    writeTabPayload(tab, text, os);
+                }
             }
+            if (pm != null) pm.control().checkpoint();
         } catch (Exception e) {
             tab.modified = true;
-            AppExecutors.runOnUiIfAlive(TextEditorActivity.this, () -> new ErrorUtil(this).showError(e));
+            if (TransferCancelledException.isCancellation(e) || (pm != null && pm.isCancelling())) {
+                AppExecutors.runOnUiIfAlive(TextEditorActivity.this, () -> feedback(getString(R.string.cancelled)));
+            } else {
+                AppExecutors.runOnUiIfAlive(TextEditorActivity.this, () -> new ErrorUtil(this).showError(e));
+            }
             return;
+        } finally {
+            if (tempStage != null && tempStage.exists()) {
+                //noinspection ResultOfMethodCallIgnored
+                tempStage.delete();
+            }
         }
         tab.content = text;
         if (!tab.axml && !tab.abx) tab.readEncoding = tab.textEncoding;
@@ -2018,11 +2103,29 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         TextFileEncoding previous = tab.textEncoding;
         tab.loading = true;
         int token = ++tab.loadToken;
-        ProgressManager progress = new ProgressManager(this, true).show();
-        AppExecutors.io().execute(() -> {
-            Content text = ensureReadableFile(tab) ? readTabText(tab, token, encoding) : null;
-            AppExecutors.runOnUiIfAlive(this, () -> {
+        ProgressManager progress = new ProgressManager(this, true)
+                .setOperation(R.string.reload_file)
+                .setText(getString(R.string.loading))
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
+        Future<?> future = AppExecutors.io().submit(() -> {
+            Content loadedText = null;
+            try {
+                loadedText = ensureReadableFile(tab) ? readTabText(tab, token, encoding) : null;
+            } finally {
+                progress.onFinished();
                 progress.dismiss();
+            }
+            final Content text = loadedText;
+            AppExecutors.runOnUiIfAlive(this, () -> {
+                if (progress.isCancelling()) {
+                    if (tab.loadToken == token && tabs.contains(tab)) {
+                        tab.loading = false;
+                        tab.textEncoding = previous;
+                    }
+                    return;
+                }
                 if (tab.loadToken != token || !tabs.contains(tab)) return;
                 tab.loading = false;
                 if (text == null) {
@@ -2037,6 +2140,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                 feedback( getString(R.string.encoding_set_to, tab.textEncoding.displayName()));
             });
         });
+        progress.bindFuture(future);
     }
 
     @Override
@@ -2242,23 +2346,54 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         Content snapshot = document.copyTextShallow();
         TextFileEncoding encoding = tab.textEncoding;
         long version = document.getDocumentVersion();
-        ProgressManager progress = new ProgressManager(this, false).show();
-        progress.setText(getString(R.string.saving));
-        AppExecutors.io().execute(() -> {
+        ProgressManager progress = new ProgressManager(this, true)
+                .setOperation(R.string.saving)
+                .setText(getString(R.string.saving))
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
+        Future<?> future = AppExecutors.io().submit(() -> {
+            File tempStage = null;
             try {
                 // Validate before a provider or FileOutputStream can truncate the file.
                 if (!AppExecutors.isActivityAlive(this)) return;
+                progress.control().checkpoint();
                 if (!canEncode(encoding, snapshot)) {
-                    AppExecutors.runOnUiIfAlive(this, progress::dismiss);
                     return;
                 }
                 backupForSave(tab.file, null);
-                try (OutputStream output = tab.file != null ? FileUtils.getOutputStream(tab.file)
-                        : getContentResolver().openOutputStream(tab.fileUri, "wt")) {
-                    encoding.write(snapshot, output);
+                progress.control().checkpoint();
+                if (tab.file != null) {
+                    File parent = tab.file.getParentFile();
+                    if (parent != null && (parent.isDirectory() || parent.mkdirs())) {
+                        tempStage = File.createTempFile("." + tab.file.getName() + ".", ".mp.tmp", parent);
+                    }
                 }
+                if (tempStage != null) {
+                    try (OutputStream output = FileUtils.getOutputStream(tempStage)) {
+                        encoding.write(snapshot, output);
+                    }
+                    progress.control().checkpoint();
+                    if (!tempStage.renameTo(tab.file)) {
+                        try (java.io.InputStream in = new java.io.FileInputStream(tempStage);
+                             OutputStream output = FileUtils.getOutputStream(tab.file)) {
+                            byte[] buf = new byte[16 * 1024];
+                            int n;
+                            while ((n = in.read(buf)) > 0) {
+                                progress.control().checkpoint();
+                                output.write(buf, 0, n);
+                            }
+                        }
+                    }
+                } else {
+                    progress.control().checkpoint();
+                    try (OutputStream output = tab.file != null ? FileUtils.getOutputStream(tab.file)
+                            : getContentResolver().openOutputStream(tab.fileUri, "wt")) {
+                        encoding.write(snapshot, output);
+                    }
+                }
+                progress.control().checkpoint();
                 AppExecutors.runOnUiIfAlive(TextEditorActivity.this, () -> {
-                    progress.dismiss();
                     if (isDestroyed()) return;
                     tab.modified = document.getDocumentVersion() != version || !encoding.equals(tab.textEncoding);
                     tab.readEncoding = encoding;
@@ -2269,12 +2404,25 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                     if (onDone != null && !tab.modified) onDone.run();
                 });
             } catch (Exception error) {
-                AppExecutors.runOnUiIfAlive(TextEditorActivity.this, () -> {
-                    progress.dismiss();
-                    if (!isDestroyed()) showSaveFallbackDialog(tab, snapshot.toString(), onDone, error);
-                });
+                if (TransferCancelledException.isCancellation(error) || progress.isCancelling()) {
+                    AppExecutors.runOnUiIfAlive(TextEditorActivity.this, () -> {
+                        if (!isDestroyed()) feedback(R.string.cancelled);
+                    });
+                } else {
+                    AppExecutors.runOnUiIfAlive(TextEditorActivity.this, () -> {
+                        if (!isDestroyed()) showSaveFallbackDialog(tab, snapshot.toString(), onDone, error);
+                    });
+                }
+            } finally {
+                if (tempStage != null && tempStage.exists()) {
+                    //noinspection ResultOfMethodCallIgnored
+                    tempStage.delete();
+                }
+                progress.onFinished();
+                progress.dismiss();
             }
         });
+        progress.bindFuture(future);
     }
 
     private String resolveTabEffectiveName(@Nullable EditorTab tab) {

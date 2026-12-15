@@ -13,9 +13,11 @@ import io.github.abdurazaaqmohammed.ui.main.ColorWheelView;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.main.UIHelper;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.util.misc.ToastInjectorUtil;
+import java.util.concurrent.Future;
 
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -3103,19 +3105,46 @@ public class ApkOverlayTools {
                                OverlayInjectorUtil.DialogOptions dialog, boolean sign) {
         SignWrapper[] wrapper = new SignWrapper[1];
         Runnable doAdd = () -> {
-            ProgressManager pm = new ProgressManager(context, true).show();
+            ProgressManager pm = new ProgressManager(context, false)
+                    .setOperation(R.string.saving)
+                    .setFile(file.getName())
+                    .setProgress(0, 100)
+                    .setCancellable(true)
+                    .setHideable(true)
+                    .show();
             APKLogger logger = pm.getLogger();
-            AppExecutors.io().execute(() -> {
+            Future<?> future = AppExecutors.io().submit(() -> {
+                File result = null;
                 try {
-                    File result = OverlayInjectorUtil.addOverlayToActivities(context, file, selectedActivities, toast, dialog, logger);
-                    if (sign) wrapper[0].signApk(result);
-                    pm.dismiss();
+                    pm.control().checkpoint();
+                    pm.setProgress(15, 100);
+                    result = OverlayInjectorUtil.addOverlayToActivities(context, file, selectedActivities, toast, dialog, logger);
+                    pm.control().checkpoint();
+                    pm.setProgress(sign ? 65 : 100, 100);
+                    if (sign) wrapper[0].signApk(result, pm, 65, 100);
                     context.handler.post(context::refreshAllPanes);
+                } catch (OutOfMemoryError oom) {
+                    if (result != null) //noinspection ResultOfMethodCallIgnored
+                        result.delete();
+                    System.gc();
+                    AppExecutors.runOnUiIfAlive(context, () -> new ErrorUtil(context).showError(
+                            new OutOfMemoryError(context.getString(R.string.out_of_memory_operation))));
                 } catch (Exception e) {
-                    pm.dismiss();
+                    if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
+                        if (result != null) //noinspection ResultOfMethodCallIgnored
+                            result.delete();
+                        AppExecutors.runOnUiIfAlive(context, () ->
+                                MpFeedback.show(context, context.getString(R.string.cancelled), context.findViewById(R.id.bottomBar)));
+                        return;
+                    }
                     new ErrorUtil(context).showError(e);
+                } finally {
+                    logger.close();
+                    pm.onFinished();
+                    pm.dismiss();
                 }
             });
+            pm.bindFuture(future);
         };
         if (sign) SignWrapper.requireAuth(context, sw -> {
             wrapper[0] = sw;
@@ -3157,19 +3186,46 @@ public class ApkOverlayTools {
     private void runRemoveAllToasts(File file, boolean sign) {
         SignWrapper[] wrapper = new SignWrapper[1];
         Runnable doRemove = () -> {
-            ProgressManager pm = new ProgressManager(context, true).show();
+            ProgressManager pm = new ProgressManager(context, false)
+                    .setOperation(R.string.remove_all_toasts)
+                    .setFile(file.getName())
+                    .setProgress(0, 100)
+                    .setCancellable(true)
+                    .setHideable(true)
+                    .show();
             APKLogger logger = pm.getLogger();
-            AppExecutors.io().execute(() -> {
+            Future<?> future = AppExecutors.io().submit(() -> {
+                File result = null;
                 try {
-                    File result = ToastInjectorUtil.removeAllToasts(context, file, logger);
-                    if (sign) wrapper[0].signApk(result);
-                    pm.dismiss();
+                    pm.control().checkpoint();
+                    pm.setProgress(15, 100);
+                    result = ToastInjectorUtil.removeAllToasts(context, file, logger);
+                    pm.control().checkpoint();
+                    pm.setProgress(sign ? 65 : 100, 100);
+                    if (sign) wrapper[0].signApk(result, pm, 65, 100);
                     context.handler.post(context::refreshAllPanes);
+                } catch (OutOfMemoryError oom) {
+                    if (result != null) //noinspection ResultOfMethodCallIgnored
+                        result.delete();
+                    System.gc();
+                    AppExecutors.runOnUiIfAlive(context, () -> new ErrorUtil(context).showError(
+                            new OutOfMemoryError(context.getString(R.string.out_of_memory_operation))));
                 } catch (Exception e) {
-                    pm.dismiss();
+                    if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
+                        if (result != null) //noinspection ResultOfMethodCallIgnored
+                            result.delete();
+                        AppExecutors.runOnUiIfAlive(context, () ->
+                                MpFeedback.show(context, context.getString(R.string.cancelled), context.findViewById(R.id.bottomBar)));
+                        return;
+                    }
                     new ErrorUtil(context).showError(e);
+                } finally {
+                    logger.close();
+                    pm.onFinished();
+                    pm.dismiss();
                 }
             });
+            pm.bindFuture(future);
         };
         if (sign) SignWrapper.requireAuth(context, sw -> {
             wrapper[0] = sw;

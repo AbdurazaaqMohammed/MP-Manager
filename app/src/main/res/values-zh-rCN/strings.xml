@@ -164,7 +164,6 @@
     <string name="remove_debug_info_local">移除调试信息 .xxx local</string>
     <string name="navigation_drawer_open">打开导航抽屉</string>
     <string name="navigation_drawer_close">关闭导航抽屉</string>
-    <string name="press_again_msg">再按一次返回以取消</string>
     <string name="press_back_again_to_exit">再按一次返回以退出</string>
     <string name="error">错误</string>
     <string name="error_x">错误：%1$s</string>

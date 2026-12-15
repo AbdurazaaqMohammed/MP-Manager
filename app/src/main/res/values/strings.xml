@@ -214,7 +214,6 @@
     <string name="save_in_background">Compile in background (faster saving, uses more battery)</string>
     <string name="navigation_drawer_open">Open navigation drawer</string>
     <string name="navigation_drawer_close">Close navigation drawer</string>
-    <string name="press_again_msg">Press back again to cancel</string>
     <string name="press_back_again_to_exit">Press back again to exit</string>
     <string name="error">Error</string>
     <string name="error_x">Error: %1$s</string>
@@ -286,6 +285,7 @@
     <string name="image_viewer">Image viewer</string>
     <string name="hex_editor">Hex editor</string>
     <string name="out_of_memory_operation">Not enough free memory for this operation. Try a smaller file, or close other apps and retry.</string>
+    <string name="decompile_oom_tip">Tip: Switch DEX Engine to "jf" (baksmali) or enable "Keep DEX" in Decompile Options.</string>
     
     <string name="media_player">Media player</string>
     <string name="apk_info">APK info</string>
@@ -3946,4 +3946,7 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="setedit_key_empty">Key cannot be empty</string>
     <string name="editor_no_browser_available">No browser available</string>
     <string name="dialog_enter_output_path_manually">Enter output directory path manually</string>
+    <string name="signing_key_file_missing">Signing key file not found: %1$s. Update the path in Sign Settings.</string>
+    <string name="privacy_auditing">Auditing APK privacy…</string>
+    <string name="flutter_extracting_strings">Extracting strings…</string>
 </resources>

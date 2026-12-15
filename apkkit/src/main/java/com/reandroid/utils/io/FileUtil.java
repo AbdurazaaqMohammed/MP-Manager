@@ -23,6 +23,7 @@ import com.reandroid.utils.collection.ArrayCollection;
 
 import java.io.*;
 import java.nio.channels.FileChannel;
+import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -264,14 +265,7 @@ public class FileUtil {
         return new FileInputStream(file).getChannel();
     }
     public static FileChannel openWriteChannel(File file) throws IOException {
-        if (file.isDirectory()) {
-            throw new IOException("File is directory: " + file);
-        }
-        ensureParentDirectory(file);
-        if (!file.exists() || file.delete()) {
-            file.createNewFile();
-        }
-        return new FileOutputStream(file).getChannel();
+        return ((FileOutputStream) outputStream(file)).getChannel();
     }
     public static InputStream inputStream(File file) throws IOException{
         if (!file.isFile()) {
@@ -279,9 +273,78 @@ public class FileUtil {
         }
         return new FileInputStream(file);
     }
+
+    private static final ThreadLocal<byte[]> IO_BUFFER = ThreadLocal.withInitial(() -> new byte[64 * 1024]);
+
+    public static byte[] getIoBuffer() {
+        return IO_BUFFER.get();
+    }
+
+    public static void ensureDirFast(File dir) {
+        if (dir != null && !dir.mkdir() && !dir.isDirectory()) {
+            dir.mkdirs();
+        }
+    }
+
+    public static boolean probeCaseSensitivity(File dir) {
+        if (dir == null) {
+            return false;
+        }
+        if (!dir.isDirectory()) {
+            if (dir.isFile()) {
+                dir.delete();
+            }
+            dir.mkdirs();
+        }
+        int num = 1;
+        File lower;
+        File upper;
+        do {
+            lower = new File(dir, "__mp_cs_" + num);
+            upper = new File(dir, "__MP_CS_" + num);
+            num++;
+        } while (lower.exists() || upper.exists());
+        try {
+            if (!lower.createNewFile()) {
+                return false;
+            }
+            if (upper.exists()) {
+                return false;
+            }
+            return upper.createNewFile();
+        } catch (IOException ignored) {
+            return false;
+        } finally {
+            try {
+                lower.delete();
+            } catch (Throwable ignored) {
+            }
+            try {
+                upper.delete();
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
     public static OutputStream outputStream(File file) throws IOException{
-        ensureParentDirectory(file);
-        return new FileOutputStream(file);
+        try {
+            return new FileOutputStream(file);
+        } catch (FileNotFoundException fnfe) {
+            if (file.isDirectory()) {
+                throw new IOException("File is directory: " + file, fnfe);
+            }
+            File dir = file.getParentFile();
+            if (dir != null && !dir.isDirectory()) {
+                dir.mkdirs();
+            }
+            return new FileOutputStream(file);
+        }
+    }
+
+    public static BufferedWriter openBufferedUtf8Writer(File file, int bufferSize) throws IOException {
+        return new BufferedWriter(
+                new OutputStreamWriter(outputStream(file), StandardCharsets.UTF_8),
+                bufferSize);
     }
     public static void ensureParentDirectory(File file) {
         File dir = file.getParentFile();

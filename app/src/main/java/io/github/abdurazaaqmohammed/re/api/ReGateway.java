@@ -88,6 +88,22 @@ public interface ReGateway {
         /** Blocks until extraction finishes (or fails). */
         void await() throws InterruptedException;
 
+        /** Waits up to {@code timeout} for extraction to finish; returns {@code true} if finished. */
+        default boolean await(long timeout, java.util.concurrent.TimeUnit unit) throws InterruptedException {
+            await();
+            return true;
+        }
+
+        /** Number of DEX files extracted so far. */
+        default int extracted() {
+            return 0;
+        }
+
+        /** Total DEX files discovered for extraction, or 0 if not yet known. */
+        default int total() {
+            return 0;
+        }
+
         /** Error message when extraction failed, {@code null} on success. */
         @Nullable
         String error();

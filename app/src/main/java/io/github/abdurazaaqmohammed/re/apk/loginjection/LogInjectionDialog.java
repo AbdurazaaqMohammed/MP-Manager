@@ -19,6 +19,7 @@ import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.textfield.TextInputLayout;
 
 import java.io.File;
+import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
@@ -29,6 +30,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.codehasan.colorpicker.extensions.Extensions;
@@ -63,21 +65,33 @@ public final class LogInjectionDialog {
 
     public static void show(MainActivity context, File file) {
         ProgressManager scanPm = new ProgressManager(context, true)
+                .setCancellable(true)
+                .setOperation(context.getString(R.string.log_inject_title))
+                .setFile(file.getName())
                 .setText(context.getString(R.string.log_inject_scanning, file.getName()))
                 .show();
-        AppExecutors.io().execute(() -> {
+        Future<?> future = AppExecutors.io().submit(() -> {
             LogInjector.Options options = loadOptions(context);
             LogInjector.ScanResult scan;
             try {
                 scan = LogInjector.scan(file, options);
+                if (scanPm.isCancelling() || Thread.currentThread().isInterrupted()) return;
+                context.handler.post(() -> {
+                    if (!scanPm.isCancelling()) showOptions(context, file, scan);
+                });
             } catch (Exception e) {
-                scanPm.dismiss();
+                if (TransferCancelledException.isCancellation(e)
+                        || scanPm.isCancelling()
+                        || Thread.currentThread().isInterrupted()) {
+                    return;
+                }
                 new ErrorUtil(context).showError(e);
-                return;
+            } finally {
+                scanPm.onFinished();
+                scanPm.dismiss();
             }
-            scanPm.dismiss();
-            context.handler.post(() -> showOptions(context, file, scan));
         });
+        scanPm.bindFuture(future);
     }
 
     private static void showOptions(MainActivity context, File file, LogInjector.ScanResult scan) {
@@ -192,33 +206,49 @@ public final class LogInjectionDialog {
 
     private static void run(MainActivity context, File file, LogInjector.Options options,
                             LogInjector.ScanResult scan) {
-        ProgressManager pm = new ProgressManager(context, true)
+        ProgressManager pm = new ProgressManager(context, false)
+                .setCancellable(true)
+                .setHideable(true)
+                .setProgress(0, 100)
+                .setOperation(context.getString(R.string.log_inject_title))
+                .setFile(file.getName())
                 .setText(context.getString(R.string.log_inject_running, file.getName()))
                 .show();
-        AppExecutors.io().execute(() -> {
+        Future<?> future = AppExecutors.io().submit(() -> {
+            com.reandroid.apk.APKLogger logger = pm.getLogger();
+            File workDir = new File(context.getCacheDir(),
+                    "log_inject_" + System.currentTimeMillis());
+            LogInjector.Result result = null;
             try {
-                File workDir = new File(context.getCacheDir(),
-                        "log_inject_" + System.currentTimeMillis());
-                LogInjector.Result result = LogInjector.inject(file, workDir, options,
-                        pm.getLogger(), scan);
+                pm.control().checkpoint();
+                pm.setProgress(15, 100);
+                result = LogInjector.inject(file, workDir, options, logger, scan);
+                pm.control().checkpoint();
+                pm.setProgress(100, 100);
+                try {
+                    logger.close();
+                } catch (Exception ignored) {
+                }
+                pm.onFinished();
                 pm.dismiss();
+                final LogInjector.Result finalResult = result;
                 boolean autosign = PreferenceManager.getDefaultSharedPreferences(context)
                         .getBoolean("autosign", true);
                 context.handler.post(() -> {
                     String done = context.getString(
-                            R.string.log_inject_done, result.apk.getName(),
-                            result.methodsPatched, result.classesPatched);
-                    if (options.logExit && result.returnSites > 0) {
+                            R.string.log_inject_done, finalResult.apk.getName(),
+                            finalResult.methodsPatched, finalResult.classesPatched);
+                    if (options.logExit && finalResult.returnSites > 0) {
                         done += " " + context.getString(
-                                R.string.log_inject_exit_count, result.returnSites);
+                                R.string.log_inject_exit_count, finalResult.returnSites);
                     }
-                    if (result.fieldSites > 0) {
+                    if (finalResult.fieldSites > 0) {
                         done += " " + context.getString(
-                                R.string.log_inject_field_count, result.fieldSites);
+                                R.string.log_inject_field_count, finalResult.fieldSites);
                     }
-                    if (result.methodsSkipped > 0) {
+                    if (finalResult.methodsSkipped > 0) {
                         done += " " + context.getString(
-                                R.string.log_inject_skipped_count, result.methodsSkipped);
+                                R.string.log_inject_skipped_count, finalResult.methodsSkipped);
                     }
                     if (!autosign) {
                         // rebuildApk copies the original META-INF verbatim, so
@@ -229,27 +259,61 @@ public final class LogInjectionDialog {
                     refresh(context);
                     if (autosign) {
                         SignWrapper.requireAuth(context, wrapper -> {
-                            ProgressManager signPm = new ProgressManager(context, true)
+                            ProgressManager signPm = new ProgressManager(context, false)
+                                    .setCancellable(true)
+                                    .setProgress(0, 100)
+                                    .setOperation(context.getString(R.string.signing_card))
+                                    .setFile(finalResult.apk.getName())
                                     .setText(context.getString(
-                                            R.string.signing, result.apk.getName())).show();
-                            AppExecutors.io().execute(() -> {
+                                            R.string.signing, finalResult.apk.getName())).show();
+                            Future<?> signFuture = AppExecutors.io().submit(() -> {
                                 try {
-                                    wrapper.signApk(result.apk);
-                                    signPm.dismiss();
+                                    wrapper.setControl(signPm.control());
+                                    wrapper.signApk(finalResult.apk, signPm);
                                     refresh(context);
                                 } catch (Exception e) {
-                                    signPm.dismiss();
+                                    if (TransferCancelledException.isCancellation(e) || signPm.isCancelling()) {
+                                        AppExecutors.runOnUiIfAlive(context, () ->
+                                                MpFeedback.show(context, context.getString(R.string.cancelled), null));
+                                        return;
+                                    }
                                     new ErrorUtil(context).showError(e);
+                                } finally {
+                                    signPm.onFinished();
+                                    signPm.dismiss();
                                 }
                             });
+                            signPm.bindFuture(signFuture);
                         });
                     }
                 });
+            } catch (OutOfMemoryError oom) {
+                com.reandroid.apkeditor.Util.deleteDir(workDir);
+                if (result != null && result.apk != null) //noinspection ResultOfMethodCallIgnored
+                    result.apk.delete();
+                System.gc();
+                AppExecutors.runOnUiIfAlive(context, () -> new ErrorUtil(context).showError(
+                        new OutOfMemoryError(context.getString(R.string.out_of_memory_operation))));
             } catch (Exception e) {
-                pm.dismiss();
+                com.reandroid.apkeditor.Util.deleteDir(workDir);
+                if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
+                    if (result != null && result.apk != null) //noinspection ResultOfMethodCallIgnored
+                        result.apk.delete();
+                    AppExecutors.runOnUiIfAlive(context, () ->
+                            MpFeedback.show(context, context.getString(R.string.cancelled), null));
+                    return;
+                }
                 new ErrorUtil(context).showError(e);
+            } finally {
+                try {
+                    logger.close();
+                } catch (Exception ignored) {
+                }
+                pm.onFinished();
+                pm.dismiss();
             }
         });
+        pm.bindFuture(future);
     }
 
     /**

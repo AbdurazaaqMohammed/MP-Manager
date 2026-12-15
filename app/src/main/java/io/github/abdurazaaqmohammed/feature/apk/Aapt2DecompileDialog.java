@@ -7,6 +7,7 @@ import androidx.appcompat.app.AlertDialog;
 import com.reandroid.apk.APKLogger;
 
 import java.io.File;
+import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
@@ -48,22 +49,29 @@ public final class Aapt2DecompileDialog {
     }
 
     private static void downloadAndStart(MainActivity activity, Runnable onReady) {
-        ProgressManager progress = new ProgressManager(activity, false);
-        progress.setText(activity.getString(R.string.aapt2_installing));
-        progress.show();
-        AppExecutors.io().execute(() -> {
+        ProgressManager progress = new ProgressManager(activity, false)
+                .setOperation(R.string.aapt2_install_title)
+                .setText(activity.getString(R.string.aapt2_installing))
+                .setProgress(0, 1000)
+                .setCancellable(true)
+                .show();
+        Future<?> future = AppExecutors.io().submit(() -> {
             try {
                 Aapt2BinaryManager.download(activity, (done, total) -> activity.handler.post(() -> {
                     if (total > 0) progress.setProgress((int) Math.min(1000, done * 1000 / total), 1000);
-                }));
+                }), progress.control());
                 activity.handler.post(() -> {
-                    progress.dismiss();
                     feedback(activity, activity.getString(R.string.aapt2_install_done));
                     onReady.run();
                 });
+            } catch (TransferCancelledException e) {
+                activity.handler.post(() -> feedback(activity, activity.getString(R.string.cancelled)));
             } catch (Throwable e) {
+                if (TransferCancelledException.isCancellation(e) || progress.isCancelling()) {
+                    activity.handler.post(() -> feedback(activity, activity.getString(R.string.cancelled)));
+                    return;
+                }
                 activity.handler.post(() -> {
-                    progress.dismiss();
                     AlertDialog failed = DialogUtil.showHorizontal(BaseDialog.builder(activity)
                             .setTitle(R.string.aapt2_install_title)
                             .setMessage(activity.getString(R.string.aapt2_install_failed,
@@ -71,32 +79,44 @@ public final class Aapt2DecompileDialog {
                             .setPositiveButton(android.R.string.ok, null));
                     applyChrome(failed);
                 });
+            } finally {
+                progress.onFinished();
+                progress.dismiss();
             }
         });
+        progress.bindFuture(future);
     }
 
     private static void start(MainActivity activity, File input) {
-        ProgressManager progress = new ProgressManager(activity, true).setControllable(true).show();
-        progress.setText(activity.getString(R.string.decompile_aapt2_resources));
-        AppExecutors.io().execute(() -> {
+        ProgressManager progress = new ProgressManager(activity, true)
+                .setOperation(R.string.decompile_aapt2_resources)
+                .setText(activity.getString(R.string.decompile_aapt2_resources))
+                .setControllable(true)
+                .show();
+        Future<?> future = AppExecutors.io().submit(() -> {
             try {
                 APKLogger logger = progress.getLogger();
                 Aapt2ResourceDecompiler.Result result = Aapt2ResourceDecompiler.decompile(
                         activity, input, logger, progress.control());
-                progress.dismiss();
                 activity.handler.post(() -> {
                     feedback(activity, activity.getString(R.string.aapt2_decompile_done,
                             result.dir.getName(), result.xmlFiles));
                     activity.refreshAllPanes();
                 });
             } catch (TransferCancelledException e) {
-                progress.dismiss();
                 activity.handler.post(() -> feedback(activity, activity.getString(R.string.cancelled)));
             } catch (Throwable e) {
-                progress.dismiss();
+                if (TransferCancelledException.isCancellation(e) || progress.isCancelling()) {
+                    activity.handler.post(() -> feedback(activity, activity.getString(R.string.cancelled)));
+                    return;
+                }
                 activity.handler.post(() -> new ErrorUtil(activity).showError(e));
+            } finally {
+                progress.onFinished();
+                progress.dismiss();
             }
         });
+        progress.bindFuture(future);
     }
 
     private static void feedback(Activity activity, CharSequence message) {

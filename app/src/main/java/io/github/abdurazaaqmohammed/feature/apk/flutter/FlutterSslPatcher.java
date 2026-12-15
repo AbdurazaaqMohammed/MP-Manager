@@ -188,14 +188,20 @@ public final class FlutterSslPatcher {
                 }
             }
 
+            int totalSteps = Math.max(1, toPatch.size() + 1);
+            int step = 0;
             for (String entryPath : toPatch) {
+                if (pm != null) pm.control().checkpoint();
                 if (pm != null) pm.setText("Patching " + entryPath + "…");
                 File extractedLib = new File(tempDir, entryPath.replace('/', '_'));
                 try (InputStream is = ZipCompat.openEntry(apkFile, entryPath);
                      OutputStream os = new FileOutputStream(extractedLib)) {
                     byte[] buf = new byte[64 * 1024];
                     int n;
-                    while ((n = is.read(buf)) != -1) os.write(buf, 0, n);
+                    while ((n = is.read(buf)) != -1) {
+                        if (pm != null) pm.control().checkpoint();
+                        os.write(buf, 0, n);
+                    }
                 }
 
                 PatchResult res = patchLibrary(extractedLib, false);
@@ -203,12 +209,23 @@ public final class FlutterSslPatcher {
                     replacements.put(entryPath, extractedLib);
                     patchedCount++;
                 }
+                if (pm != null) pm.setProgress(++step, totalSteps);
             }
 
             if (patchedCount > 0) {
-                if (pm != null) pm.setText("Aligning & rebuilding APK…");
+                if (pm != null) {
+                    pm.control().checkpoint();
+                    pm.setText("Aligning & rebuilding APK…");
+                }
                 ApkZipAlignUtil.rebuildApk(apkFile, outputApk, replacements, null, null, null);
+                if (pm != null) pm.setProgress(totalSteps, totalSteps);
             }
+        } catch (Throwable t) {
+            if (outputApk != null) {
+                //noinspection ResultOfMethodCallIgnored
+                outputApk.delete();
+            }
+            throw t;
         } finally {
             File[] files = tempDir.listFiles();
             if (files != null) {

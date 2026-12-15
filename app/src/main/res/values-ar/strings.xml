@@ -152,7 +152,6 @@
     <string name="remove_debug_info_local">إزالة معلومات التصحيح .xxx local</string>
     <string name="navigation_drawer_open">فتح قائمة التنقل</string>
     <string name="navigation_drawer_close">إغلاق قائمة التنقل</string>
-    <string name="press_again_msg">اضغط رجوع مرة أخرى للإلغاء</string>
     <string name="press_back_again_to_exit">اضغط رجوع مرة أخرى للخروج</string>
     <string name="error">خطأ</string>
     <string name="error_x">خطأ: %1$s</string>
@@ -2160,6 +2159,7 @@
     <string name="compress_single_file_only">%1$s يضغط ملفًا واحدًا في كل مرة — حدد ملفًا واحدًا، أو استخدم صيغة .tar (مثل .tar.zst) لعدة ملفات.</string>
     <string name="deep_optimize_safe_mode">الوضع الآمن (عندما يحل التطبيق الموارد بالاسم، احتفظ بالمدخلات المطابقة لأي سلسلة)</string>
     <string name="out_of_memory_operation">لا توجد ذاكرة حرة كافية لهذه العملية. جرّب ملفًا أصغر، أو أغلق التطبيقات الأخرى وأعد المحاولة.</string>
+    <string name="decompile_oom_tip">نصيحة: غيّر محرك DEX إلى "jf" (baksmali) أو فعّل "الاحتفاظ بـ DEX" من خيارات التفكيك.</string>
     
     <string name="storage_provider_label">MP Manager</string>
     
@@ -3120,5 +3120,8 @@
     <string name="setedit_key_empty">المفتاح لا يمكن أن يكون فارغاً</string>
     <string name="editor_no_browser_available">لا يوجد متصفح متاح</string>
     <string name="dialog_enter_output_path_manually">أدخل مسار مجلد الإخراج يدوياً</string>
+    <string name="signing_key_file_missing">ملف مفتاح التوقيع غير موجود: %1$s. يرجى تحديث المسار من إعدادات التوقيع.</string>
+    <string name="privacy_auditing">جارٍ فحص خصوصية التطبيق…</string>
+    <string name="flutter_extracting_strings">جارٍ استخراج النصوص…</string>
 
 </resources>

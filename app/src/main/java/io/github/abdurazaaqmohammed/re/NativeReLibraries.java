@@ -26,6 +26,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.Future;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
@@ -651,7 +652,7 @@ public final class NativeReLibraries {
             }
         });
         progress.show();
-        AppExecutors.io().execute(() -> {
+        Future<?> future = AppExecutors.io().submit(() -> {
             worker.set(Thread.currentThread());
             boolean cancelled = false;
             boolean failed = false;
@@ -670,17 +671,20 @@ public final class NativeReLibraries {
             } catch (Exception | LinkageError e) {
                 cancelled = Thread.currentThread().isInterrupted();
                 failed = !cancelled;
+            } finally {
+                progress.onFinished();
+                progress.dismiss();
             }
             final boolean wasCancelled = cancelled;
             final boolean downloadFailed = failed;
             AppExecutors.runOnUiIfAlive(activity, () -> {
-                progress.dismiss();
                 if (downloadFailed && !wasCancelled) {
                     feedback(activity, R.string.re_native_download_failed);
                 }
                 proceedOnce.run();
             });
         });
+        progress.bindFuture(future);
     }
 
     // ------------------------------------------------------------ helpers

@@ -9,6 +9,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.archive.ZipCompat;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.text.FileSize;
 
@@ -43,6 +44,7 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.Locale;
+import java.util.concurrent.Future;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -89,31 +91,51 @@ public final class FlutterToolsDialog {
     public static void showForApk(Activity context, File apkFile, String fileName) {
         if (apkFile == null || !apkFile.isFile()) return;
 
-        ProgressManager pm = new ProgressManager(context, true).show();
-        pm.setText("Analyzing Flutter app…");
+        ProgressManager pm = new ProgressManager(context, true)
+                .setOperation(R.string.loading)
+                .setText("Analyzing Flutter app…")
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
 
-        AppExecutors.io().execute(() -> {
-            FlutterInfo info = FlutterInfo.parseFromApk(apkFile);
-            AppExecutors.runOnUiIfAlive(context, () -> {
+        Future<?> future = AppExecutors.io().submit(() -> {
+            try {
+                FlutterInfo info = FlutterInfo.parseFromApk(apkFile);
+                AppExecutors.runOnUiIfAlive(context, () -> {
+                    if (pm.isCancelling()) return;
+                    displayApkDialog(context, apkFile, fileName, info);
+                });
+            } finally {
+                pm.onFinished();
                 pm.dismiss();
-                displayApkDialog(context, apkFile, fileName, info);
-            });
+            }
         });
+        pm.bindFuture(future);
     }
 
     public static void showForLibrary(Activity context, File libFile, String fileName) {
         if (libFile == null || !libFile.isFile()) return;
 
-        ProgressManager pm = new ProgressManager(context, true).show();
-        pm.setText("Analyzing library…");
+        ProgressManager pm = new ProgressManager(context, true)
+                .setOperation(R.string.loading)
+                .setText("Analyzing library…")
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
 
-        AppExecutors.io().execute(() -> {
-            FlutterInfo info = FlutterInfo.parseFromLibrary(libFile);
-            AppExecutors.runOnUiIfAlive(context, () -> {
+        Future<?> future = AppExecutors.io().submit(() -> {
+            try {
+                FlutterInfo info = FlutterInfo.parseFromLibrary(libFile);
+                AppExecutors.runOnUiIfAlive(context, () -> {
+                    if (pm.isCancelling()) return;
+                    displayLibraryDialog(context, libFile, fileName, info);
+                });
+            } finally {
+                pm.onFinished();
                 pm.dismiss();
-                displayLibraryDialog(context, libFile, fileName, info);
-            });
+            }
         });
+        pm.bindFuture(future);
     }
 
     private static void displayApkDialog(Activity context, File apkFile, String fileName, FlutterInfo info) {
@@ -251,38 +273,54 @@ public final class FlutterToolsDialog {
 
     private static void performSslBypassApk(Activity context, File apkFile) {
         SignWrapper.requireAuth((androidx.appcompat.app.AppCompatActivity) context, sw -> {
-            ProgressManager pm = new ProgressManager(context, true).show();
-            pm.setText(context.getString(R.string.flutter_ssl_unpin));
+            ProgressManager pm = new ProgressManager(context, false)
+                    .setOperation(R.string.flutter_ssl_unpin)
+                    .setFile(apkFile.getName())
+                    .setText(context.getString(R.string.flutter_ssl_unpin))
+                    .setProgress(0, 100)
+                    .setCancellable(true)
+                    .setHideable(true)
+                    .show();
 
-            AppExecutors.io().execute(() -> {
+            Future<?> future = AppExecutors.io().submit(() -> {
+                File outApk = null;
                 try {
+                    pm.control().checkpoint();
                     String outName = apkFile.getName().replaceFirst("(?i)\\.apk$", "_ssl_unpinned.apk");
                     if (outName.equals(apkFile.getName())) outName = apkFile.getName() + "_ssl_unpinned.apk";
-                    File outApk = new File(apkFile.getParentFile(), outName);
+                    outApk = new File(apkFile.getParentFile(), outName);
                     int patched = FlutterSslPatcher.patchApk(apkFile, outApk, pm);
+                    pm.control().checkpoint();
                     if (patched > 0) {
                         pm.setText(context.getString(R.string.signing, outApk.getName()));
                         if (sw != null) {
-                            sw.signApk(outApk);
+                            sw.signApk(outApk, pm);
                         }
+                        File finalOut = outApk;
                         AppExecutors.runOnUiIfAlive(context, () -> {
-                            pm.dismiss();
-                            feedback(context, context.getString(R.string.flutter_ssl_unpin_success, outApk.getName()));
+                            feedback(context, context.getString(R.string.flutter_ssl_unpin_success, finalOut.getName()));
                             refreshHostPane(context);
                         });
                     } else {
-                        AppExecutors.runOnUiIfAlive(context, () -> {
-                            pm.dismiss();
-                            feedback(context, context.getString(R.string.flutter_no_patchable_lib));
-                        });
+                        AppExecutors.runOnUiIfAlive(context, () ->
+                                feedback(context, context.getString(R.string.flutter_no_patchable_lib)));
                     }
                 } catch (Exception e) {
-                    AppExecutors.runOnUiIfAlive(context, () -> {
-                        pm.dismiss();
-                        feedback(context, context.getString(R.string.flutter_patch_failed, e.getMessage()));
-                    });
+                    if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
+                        if (outApk != null) //noinspection ResultOfMethodCallIgnored
+                            outApk.delete();
+                        AppExecutors.runOnUiIfAlive(context, () ->
+                                feedback(context, context.getString(R.string.cancelled)));
+                        return;
+                    }
+                    AppExecutors.runOnUiIfAlive(context, () ->
+                            feedback(context, context.getString(R.string.flutter_patch_failed, e.getMessage())));
+                } finally {
+                    pm.onFinished();
+                    pm.dismiss();
                 }
             });
+            pm.bindFuture(future);
         });
     }
 
@@ -300,26 +338,39 @@ public final class FlutterToolsDialog {
     }
 
     private static void showStringsDialog(Activity context, File targetFile, boolean isApk) {
-        ProgressManager pm = new ProgressManager(context, true).show();
-        pm.setText("Extracting strings…");
+        ProgressManager pm = new ProgressManager(context, false)
+                .setOperation(R.string.flutter_extract_strings)
+                .setText(context.getString(R.string.flutter_extracting_strings))
+                .setControllable(true)
+                .setHideable(false)
+                .show();
 
-        AppExecutors.io().execute(() -> {
+        Future<?> future = AppExecutors.io().submit(() -> {
             try {
+                DartStringsExtractor.ProgressCallback cb = (done, total) -> {
+                    if (total > 0) pm.setBytes(done, total);
+                };
                 List<DartStringsExtractor.DartStringItem> items = isApk
-                        ? DartStringsExtractor.extractFromApk(targetFile, 5)
-                        : DartStringsExtractor.extractFromLibrary(targetFile, 5);
+                        ? DartStringsExtractor.extractFromApk(targetFile, 5, pm.control(), cb)
+                        : DartStringsExtractor.extractFromLibrary(targetFile, 5, pm.control(), cb);
 
                 AppExecutors.runOnUiIfAlive(context, () -> {
-                    pm.dismiss();
+                    if (pm.isCancelling()) return;
                     displayStringsList(context, targetFile, items);
                 });
+            } catch (TransferCancelledException ignored) {
+                AppExecutors.runOnUiIfAlive(context, () -> feedback(context, context.getString(R.string.op_cancelled)));
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(context, () -> {
-                    pm.dismiss();
+                    if (pm.isCancelling()) return;
                     feedback(context, context.getString(R.string.flutter_extraction_error, e.getMessage()));
                 });
+            } finally {
+                pm.onFinished();
+                pm.dismiss();
             }
         });
+        pm.bindFuture(future);
     }
 
     private static void displayStringsList(Activity context, File targetFile, List<DartStringsExtractor.DartStringItem> allItems) {
@@ -455,40 +506,62 @@ public final class FlutterToolsDialog {
 
     private static void extractAssets(Activity context, File apkFile) {
         File outDir = new File(apkFile.getParentFile(), "flutter_assets_" + apkFile.getName().replace(".apk", ""));
-        ProgressManager pm = new ProgressManager(context, true).show();
-        pm.setText(context.getString(R.string.flutter_extract_assets));
+        ProgressManager pm = new ProgressManager(context, false)
+                .setOperation(R.string.flutter_extract_assets)
+                .setText(context.getString(R.string.flutter_extract_assets))
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
 
-        AppExecutors.io().execute(() -> {
+        Future<?> future = AppExecutors.io().submit(() -> {
             try {
                 outDir.mkdirs();
                 List<FileHeader> headers = ZipCompat.listHeaders(apkFile);
+                List<FileHeader> assetHeaders = new ArrayList<>();
                 for (FileHeader fh : headers) {
                     String name = fh.getFileName();
                     if (name != null && name.startsWith(FlutterDetector.FLUTTER_ASSETS_DIR) && !fh.isDirectory()) {
-                        String rel = name.substring(FlutterDetector.FLUTTER_ASSETS_DIR.length());
-                        File target = new File(outDir, rel);
-                        File parent = target.getParentFile();
-                        if (parent != null && !parent.exists()) parent.mkdirs();
-                        try (InputStream is = ZipCompat.openEntry(apkFile, name);
-                             OutputStream os = new FileOutputStream(target)) {
-                            byte[] buf = new byte[64 * 1024];
-                            int n;
-                            while ((n = is.read(buf)) != -1) os.write(buf, 0, n);
-                        }
+                        assetHeaders.add(fh);
                     }
                 }
+                int total = Math.max(1, assetHeaders.size());
+                pm.setProgress(0, total);
+                pm.setItems(0, assetHeaders.size());
+                for (int i = 0; i < assetHeaders.size(); i++) {
+                    pm.control().checkpoint();
+                    FileHeader fh = assetHeaders.get(i);
+                    String name = fh.getFileName();
+                    String rel = name.substring(FlutterDetector.FLUTTER_ASSETS_DIR.length());
+                    File target = new File(outDir, rel);
+                    File parent = target.getParentFile();
+                    if (parent != null && !parent.exists()) parent.mkdirs();
+                    try (InputStream is = ZipCompat.openEntry(apkFile, name);
+                         OutputStream os = new FileOutputStream(target)) {
+                        byte[] buf = new byte[64 * 1024];
+                        int n;
+                        while ((n = is.read(buf)) != -1) {
+                            pm.control().checkpoint();
+                            os.write(buf, 0, n);
+                        }
+                    }
+                    pm.setProgress(i + 1, total);
+                    pm.setItems(i + 1, assetHeaders.size());
+                }
                 AppExecutors.runOnUiIfAlive(context, () -> {
-                    pm.dismiss();
                     feedback(context, context.getString(R.string.flutter_assets_extracted_to, outDir.getName()));
                     refreshHostPane(context);
                 });
+            } catch (TransferCancelledException ignored) {
+                AppExecutors.runOnUiIfAlive(context, () -> feedback(context, context.getString(R.string.op_cancelled)));
             } catch (Exception e) {
-                AppExecutors.runOnUiIfAlive(context, () -> {
-                    pm.dismiss();
-                    feedback(context, context.getString(R.string.flutter_extract_failed, e.getMessage()));
-                });
+                AppExecutors.runOnUiIfAlive(context, () ->
+                        feedback(context, context.getString(R.string.flutter_extract_failed, e.getMessage())));
+            } finally {
+                pm.onFinished();
+                pm.dismiss();
             }
         });
+        pm.bindFuture(future);
     }
 
     private static void showFullInfoDialog(Activity context, FlutterInfo info) {

@@ -822,7 +822,6 @@
     <string name="pref_show_grid_lines_title">แสดงเส้นตาราง</string>
     <string name="preferences">การตั้งค่า</string>
     <string name="preserve_mtime">เก็บวันที่ต้นฉบับเมื่อคัดลอก</string>
-    <string name="press_again_msg">กดย้อนกลับอีกครั้งเพื่อยกเลิก</string>
     <string name="press_back_again_to_exit">กดย้อนกลับอีกครั้งเพื่อออก</string>
     <string name="preview">ตัวอย่าง</string>
     <string name="preview_sample_name">example_document.pdf</string>

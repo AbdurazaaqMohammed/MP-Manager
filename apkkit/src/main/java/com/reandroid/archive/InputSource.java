@@ -117,29 +117,25 @@ public abstract class InputSource {
         return new File(dir, path);
     }
     public void write(File file) throws IOException {
-        File dir=file.getParentFile();
-        if(!dir.exists()){
-            dir.mkdirs();
-        }
-        FileOutputStream outputStream = new FileOutputStream(file);
-        try {
-            write(new BufferedOutputStream(outputStream, 64 * 1024));
-        } finally {
-            outputStream.close();
+        try (OutputStream outputStream = FileUtil.outputStream(file)) {
+            write(outputStream);
         }
     }
     public long write(OutputStream outputStream) throws IOException {
         return write(outputStream, openStream());
     }
     private long write(OutputStream outputStream, InputStream inputStream) throws IOException {
-        long result=0;
-        byte[] buffer=new byte[1024 * 1000];
+        long result = 0;
+        byte[] buffer = FileUtil.getIoBuffer();
         int len;
-        while ((len=inputStream.read(buffer))>0){
-            outputStream.write(buffer, 0, len);
-            result+=len;
+        try {
+            while ((len = inputStream.read(buffer)) > 0) {
+                outputStream.write(buffer, 0, len);
+                result += len;
+            }
+        } finally {
+            close(inputStream);
         }
-        close(inputStream);
         return result;
     }
     public String getName(){

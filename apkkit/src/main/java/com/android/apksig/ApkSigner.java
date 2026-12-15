@@ -120,7 +120,12 @@ public class ApkSigner {
 
     private final File mOutputV4File;
 
+    public interface ProgressCallback {
+        void onProgress(int done, int total);
+    }
+
     private final SigningCertificateLineage mSigningCertificateLineage;
+    private final ProgressCallback mProgressCallback;
 
     private ApkSigner(
             List<SignerConfig> signerConfigs,
@@ -147,7 +152,8 @@ public class ApkSigner {
             DataSink outputApkDataSink,
             DataSource outputApkDataSource,
             File outputV4File,
-            SigningCertificateLineage signingCertificateLineage) {
+            SigningCertificateLineage signingCertificateLineage,
+            ProgressCallback progressCallback) {
 
         mSignerConfigs = signerConfigs;
         mSourceStampSignerConfig = sourceStampSignerConfig;
@@ -179,6 +185,7 @@ public class ApkSigner {
         mOutputV4File = outputV4File;
 
         mSigningCertificateLineage = signingCertificateLineage;
+        mProgressCallback = progressCallback;
     }
 
     /**
@@ -355,6 +362,8 @@ public class ApkSigner {
         byte[] sourceStampCertificateDigest = null;
         Map<String, CentralDirectoryRecord> outputCdRecordsByName =
                 new HashMap<>(inputCdRecords.size());
+        int processed = 0;
+        int totalEntries = inputCdRecordsSortedByLfhOffset.size();
         for (final CentralDirectoryRecord inputCdRecord : inputCdRecordsSortedByLfhOffset) {
             String entryName = inputCdRecord.getName();
             if (Hints.PIN_BYTE_RANGE_ZIP_ENTRY_NAME.equals(entryName)) {
@@ -467,6 +476,9 @@ public class ApkSigner {
                                     outputLocalFileHeaderOffset);
                 }
                 outputCdRecordsByName.put(entryName, outputCdRecord);
+            }
+            if (mProgressCallback != null && (++processed == totalEntries || (processed & 15) == 0)) {
+                mProgressCallback.onProgress(processed, totalEntries);
             }
         }
         long inputLfhSectionSize = inputApkLfhSection.size();
@@ -1147,6 +1159,7 @@ public class ApkSigner {
         private File mOutputV4File;
 
         private SigningCertificateLineage mSigningCertificateLineage;
+        private ProgressCallback mProgressCallback;
 
         // APK Signature Scheme v3 only supports a single signing certificate, so to move to v3
         // signing by default, but not require prior clients to update to explicitly disable v3
@@ -1607,6 +1620,11 @@ public class ApkSigner {
             return this;
         }
 
+        public Builder setProgressCallback(ProgressCallback progressCallback) {
+            mProgressCallback = progressCallback;
+            return this;
+        }
+
         /**
          * Returns a new {@code ApkSigner} instance initialized according to the configuration of
          * this builder.
@@ -1665,7 +1683,8 @@ public class ApkSigner {
                     mOutputApkDataSink,
                     mOutputApkDataSource,
                     mOutputV4File,
-                    mSigningCertificateLineage);
+                    mSigningCertificateLineage,
+                    mProgressCallback);
         }
     }
 }

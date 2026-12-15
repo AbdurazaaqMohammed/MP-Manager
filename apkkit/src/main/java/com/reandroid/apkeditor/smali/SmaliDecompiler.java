@@ -25,6 +25,7 @@ import com.reandroid.apk.APKLogger;
 import com.reandroid.apk.ApkModule;
 import com.reandroid.apk.DexDecoder;
 import com.reandroid.apk.DexFileInputSource;
+import com.reandroid.apk.DexTaskContext;
 import com.reandroid.apkeditor.decompile.DecompileOptions;
 import com.reandroid.arsc.chunk.TableBlock;
 import com.reandroid.dex.key.TypeKey;
@@ -43,6 +44,7 @@ import org.apache.commons.collections4.Predicate;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
@@ -64,65 +66,135 @@ public class SmaliDecompiler implements DexDecoder {
 
     @Override
     public void decodeDex(DexFileInputSource inputSource, File mainDir) throws IOException {
-        if (DecompileOptions.DEX_LIB_INTERNAL.equals(decompileOptions.dexLib)) {
-            disassembleWithInternalDexLib(inputSource, mainDir);
-        } else {
-            disassembleWithJesusFrekeLib(inputSource, mainDir);
+        DexTaskContext.Scope prevScope = DexTaskContext.pushScope(apkLogger, 45, 80);
+        try {
+            if (DecompileOptions.DEX_LIB_INTERNAL.equals(decompileOptions.dexLib)) {
+                disassembleWithInternalDexLib(inputSource, mainDir);
+            } else {
+                disassembleWithJesusFrekeLib(inputSource, mainDir);
+            }
+        } finally {
+            DexTaskContext.popScope(prevScope);
         }
     }
     @Override
     public void decodeDex(ApkModule apkModule, File mainDirectory) throws IOException {
+        checkCancelled();
         if (!DecompileOptions.DEX_LIB_INTERNAL.equals(decompileOptions.dexLib)) {
-            DexDecoder.super.decodeDex(apkModule, mainDirectory);
+            decodeDexListWithProgress(apkModule, mainDirectory, false);
             return;
         }
         boolean dexChanged = false;
         DexDirectory directory = (DexDirectory) apkModule.getTag(DexDirectory.class);
-        if (directory == null) {
-            int size = apkModule.listDexFiles().size();
-            logMessage("Dex files: " + size);
-            if (size > decompileOptions.loadDex) {
-                DexDirectory dexDirectory = null;
-                if (size < decompileOptions.loadDex * 5) {
-                    dexDirectory = loadMinimalDexForComment(apkModule);
+        try {
+            if (directory == null) {
+                int size = apkModule.listDexFiles().size();
+                logMessage("Dex files: " + size);
+                if (size > decompileOptions.loadDex) {
+                    DexDirectory dexDirectory = null;
+                    try {
+                        if (size < decompileOptions.loadDex * 5) {
+                            try {
+                                dexDirectory = loadMinimalDexForComment(apkModule);
+                            } catch (OutOfMemoryError oom) {
+                                System.gc();
+                                logMessage("Minimal DEX comment index ran out of memory; continuing without comment index");
+                            }
+                        }
+                        decodeDexListWithProgress(apkModule, mainDirectory, false);
+                    } finally {
+                        if (dexDirectory != null) {
+                            try {
+                                dexDirectory.close();
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                    }
+                    return;
                 }
-                DexDecoder.super.decodeDex(apkModule, mainDirectory);
-                if (dexDirectory != null) {
-                    dexDirectory.close();
+                if (shouldSkipFullDexDirectory(apkModule.listDexFiles())) {
+                    logMessage("DEX size exceeds safe internal loader memory budget; decoding per-DEX...");
+                    decodeDexListWithProgress(apkModule, mainDirectory, false);
+                    return;
                 }
-                return;
+                logMessage("Loading full dex files ...");
+                Predicate<SectionType<?>> filter;
+                if (decompileOptions.noDexDebug) {
+                    filter = sectionType -> sectionType != SectionType.DEBUG_INFO;
+                } else {
+                    filter = null;
+                }
+                directory = DexDirectory.fromZip(apkModule.getZipEntryMap(), filter);
+                if (decompileOptions.noDexDebug && isDebugRemoved(directory)) {
+                    dexChanged = true;
+                }
             }
-            logMessage("Loading full dex files ...");
-            Predicate<SectionType<?>> filter;
-            if (decompileOptions.noDexDebug) {
-                filter = sectionType -> sectionType != SectionType.DEBUG_INFO;
-            } else {
-                filter = null;
+
+            checkCancelled();
+            dexChanged = removeAnnotations(directory) || dexChanged;
+
+            File smali = toSmaliRoot(mainDirectory);
+            SmaliWriterSetting setting = getSmaliWriterSetting(directory);
+            warmUpComments(directory);
+            checkCancelled();
+            DexTaskContext.Scope prevScope = DexTaskContext.pushScope(apkLogger, 45, 80);
+            try {
+                directory.writeSmali(setting, smali, dexFile -> {
+                    checkCancelled();
+                    return logBaksmaliDex(dexFile);
+                });
+            } finally {
+                DexTaskContext.popScope(prevScope);
             }
-            directory = DexDirectory.fromZip(apkModule.getZipEntryMap(), filter);
-            if (decompileOptions.noDexDebug && isDebugRemoved(directory)) {
-                dexChanged = true;
+            setting.clearClassComments();
+            setting.clearMethodComments();
+            directory.close();
+            directory = null;
+        } catch (OutOfMemoryError oom) {
+            if (directory != null) {
+                try {
+                    directory.close();
+                } catch (Throwable ignored) {
+                }
+                directory = null;
             }
+            System.gc();
+            checkCancelled();
+            logMessage("Internal DEX loader ran out of memory; falling back to baksmali (jf)...");
+            com.reandroid.apkeditor.Util.deleteDir(toSmaliRoot(mainDirectory));
+            decodeDexListWithProgress(apkModule, mainDirectory, true);
+            return;
         }
-
-        dexChanged = removeAnnotations(directory) || dexChanged;
-
-        File smali = toSmaliRoot(mainDirectory);
-        SmaliWriterSetting setting = getSmaliWriterSetting(directory);
-        warmUpComments(directory);
-        directory.writeSmali(setting, smali, this::logBaksmaliDex);
-        setting.clearClassComments();
-        setting.clearMethodComments();
-        directory.close();
 
         if (!dexChanged && !decompileOptions.noCache) {
             List<DexFileInputSource> dexList = apkModule.listDexFiles();
             for (DexFileInputSource inputSource : dexList) {
+                checkCancelled();
                 writeDexCache(inputSource, mainDirectory);
             }
         }
     }
+    private void decodeDexListWithProgress(ApkModule apkModule, File mainDirectory, boolean forceJf) throws IOException {
+        List<DexFileInputSource> dexList = apkModule.listDexFiles();
+        int total = dexList.size();
+        for (int i = 0; i < total; i++) {
+            checkCancelled();
+            DexFileInputSource inputSource = dexList.get(i);
+            DexTaskContext.Scope prevScope = DexTaskContext.pushSliceScope(apkLogger, i, total, 45, 80);
+            try {
+                if (forceJf || !DecompileOptions.DEX_LIB_INTERNAL.equals(decompileOptions.dexLib)) {
+                    disassembleWithJesusFrekeLib(inputSource, mainDirectory);
+                } else {
+                    disassembleWithInternalDexLib(inputSource, mainDirectory);
+                }
+            } finally {
+                DexTaskContext.popScope(prevScope);
+            }
+            reportProgress(45 + ((i + 1) * 35) / Math.max(1, total), 100);
+        }
+    }
     boolean logBaksmaliDex(DexFile dexFile) {
+        checkCancelled();
         int count = dexFile.size();
         String layout = count > 1 ? "/" + count : "";
         logMessage("Baksmali: v0" + dexFile.getVersion() + layout
@@ -154,29 +226,59 @@ public class SmaliDecompiler implements DexDecoder {
         //options.setCommentProvider(getComment());
         DexBackedDexFile dexFile = getInputDexFile(inputSource, options);
         Baksmali.disassembleDexFile(dexFile, dir, Runtime.getRuntime().availableProcessors(), options);
+        checkCancelled();
         writeDexCache(inputSource, mainDir);
     }
     private void disassembleWithInternalDexLib(DexFileInputSource inputSource, File mainDir) throws IOException {
+        checkCancelled();
+        if (shouldUseJfForDex(inputSource)) {
+            logMessage("DEX exceeds safe internal loader memory budget; using baksmali (jf)...");
+            disassembleWithJesusFrekeLib(inputSource, mainDir);
+            return;
+        }
         Predicate<SectionType<?>> filter;
         if (decompileOptions.noDexDebug) {
             filter = sectionType -> sectionType != SectionType.DEBUG_INFO;
         } else {
             filter = null;
         }
-        DexFile dexFile = DexFile.read(inputSource.openStream(), filter);
-        dexFile.setSimpleName(inputSource.getAlias());
-        logBaksmaliDex(dexFile);
-        boolean dexChanged = decompileOptions.noDexDebug && isDebugRemoved(dexFile);
-        dexChanged = removeAnnotations(dexFile) || dexChanged;
+        DexFile dexFile = null;
+        File dir = null;
+        boolean dexChanged = false;
+        try {
+            dexFile = DexFile.read(inputSource.openStream(), filter);
+            dexFile.setSimpleName(inputSource.getAlias());
+            logBaksmaliDex(dexFile);
+            dexChanged = decompileOptions.noDexDebug && isDebugRemoved(dexFile);
+            dexChanged = removeAnnotations(dexFile) || dexChanged;
 
-        SmaliWriterSetting setting = getSmaliWriterSetting(dexFile);
-        File dir = new File(toSmaliRoot(mainDir), dexFile.buildSmaliDirectoryName());
-        dexFile.writeSmali(setting, dir, Runtime.getRuntime().availableProcessors());
-        if (!mDexForCommentLoaded) {
-            setting.clearClassComments();
-            setting.clearMethodComments();
+            SmaliWriterSetting setting = getSmaliWriterSetting(dexFile);
+            dir = new File(toSmaliRoot(mainDir), dexFile.buildSmaliDirectoryName());
+            checkCancelled();
+            dexFile.writeSmali(setting, dir, Runtime.getRuntime().availableProcessors());
+            if (!mDexForCommentLoaded) {
+                setting.clearClassComments();
+                setting.clearMethodComments();
+            }
+            dexFile.close();
+            dexFile = null;
+        } catch (OutOfMemoryError oom) {
+            if (dexFile != null) {
+                try {
+                    dexFile.close();
+                } catch (Throwable ignored) {
+                }
+            }
+            System.gc();
+            checkCancelled();
+            logMessage("Internal DEX loader ran out of memory on " + inputSource.getAlias()
+                    + "; falling back to baksmali (jf)...");
+            if (dir != null) {
+                com.reandroid.apkeditor.Util.deleteDir(dir);
+            }
+            disassembleWithJesusFrekeLib(inputSource, mainDir);
+            return;
         }
-        dexFile.close();
         if (!dexChanged) {
             writeDexCache(inputSource, mainDir);
         }
@@ -213,7 +315,7 @@ public class SmaliDecompiler implements DexDecoder {
     }
 
     private DexBackedDexFile getInputDexFile(DexFileInputSource inputSource, BaksmaliOptions options) throws IOException {
-        ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+        ByteArrayOutputStream outputStream = new ByteArrayOutputStream(512 * 1024);
         inputSource.write(outputStream);
         outputStream.close();
         byte[] bytes = outputStream.toByteArray();
@@ -256,6 +358,7 @@ public class SmaliDecompiler implements DexDecoder {
         }
         Iterator<DexClass> iterator = classRepository.getDexClasses();
         while (iterator.hasNext()) {
+            checkCancelled();
             DexClass dexClass = iterator.next();
             try {
                 TypeKey typeKey = dexClass.getKey();
@@ -314,8 +417,75 @@ public class SmaliDecompiler implements DexDecoder {
         return false;
     }
 
+    private static long dexLengthBytes(DexFileInputSource inputSource) {
+        if (inputSource == null) {
+            return -1L;
+        }
+        try {
+            long len = inputSource.getLength();
+            if (len > 0L) {
+                return len;
+            }
+        } catch (IOException ignored) {
+        }
+        try (InputStream in = inputSource.openStream()) {
+            if (in == null) {
+                return -1L;
+            }
+            byte[] hdr = new byte[36];
+            int off = 0;
+            while (off < hdr.length) {
+                int r = in.read(hdr, off, hdr.length - off);
+                if (r < 0) {
+                    return -1L;
+                }
+                off += r;
+            }
+            if (hdr[0] != 0x64 || hdr[1] != 0x65 || hdr[2] != 0x78 || hdr[3] != 0x0a) {
+                return -1L;
+            }
+            return (hdr[32] & 0xffL)
+                    | ((hdr[33] & 0xffL) << 8)
+                    | ((hdr[34] & 0xffL) << 16)
+                    | ((hdr[35] & 0xffL) << 24);
+        } catch (IOException ignored) {
+            return -1L;
+        }
+    }
+
+    private static boolean shouldSkipFullDexDirectory(List<DexFileInputSource> dexList) {
+        if (dexList == null || dexList.isEmpty()) {
+            return false;
+        }
+        long totalBytes = 0L;
+        for (DexFileInputSource src : dexList) {
+            long len = dexLengthBytes(src);
+            if (len > 0L) {
+                totalBytes += len;
+            }
+        }
+        return totalBytes > 0L && !DexTaskContext.fitsInternalDexBudget(totalBytes);
+    }
+
+    private static boolean shouldUseJfForDex(DexFileInputSource inputSource) {
+        long len = dexLengthBytes(inputSource);
+        return len > 0L && !DexTaskContext.fitsInternalDexBudget(len);
+    }
+
     public void setApkLogger(APKLogger apkLogger) {
         this.apkLogger = apkLogger;
+    }
+    private void checkCancelled() {
+        APKLogger apkLogger = this.apkLogger;
+        if (apkLogger != null) {
+            apkLogger.checkCancelled();
+        }
+    }
+    private void reportProgress(int done, int total) {
+        APKLogger apkLogger = this.apkLogger;
+        if (apkLogger != null) {
+            apkLogger.onProgress(done, total);
+        }
     }
     private void logMessage(String msg) {
         APKLogger apkLogger = this.apkLogger;

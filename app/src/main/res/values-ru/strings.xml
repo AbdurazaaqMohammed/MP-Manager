@@ -128,7 +128,6 @@
     <string name="remove_debug_info_local">Удалить отладочную информацию .xxx local</string>
     <string name="navigation_drawer_open">Открыть панель навигации</string>
     <string name="navigation_drawer_close">Закрыть панель навигации</string>
-    <string name="press_again_msg">Нажмите «Назад» ещё раз для отмены</string>
     <string name="press_back_again_to_exit">Нажмите «Назад» ещё раз для выхода</string>
     <string name="error">Ошибка</string>
     <string name="error_x">Ошибка: %1$s</string>

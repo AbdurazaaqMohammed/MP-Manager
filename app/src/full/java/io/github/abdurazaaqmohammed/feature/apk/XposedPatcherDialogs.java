@@ -36,6 +36,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.LinkedHashMap;
+import java.util.concurrent.Future;
 import java.util.function.IntConsumer;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
@@ -49,6 +50,8 @@ import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 
 import com.google.gson.Gson;
@@ -606,66 +609,87 @@ public class XposedPatcherDialogs {
     }
 
     private void startPatch(File file, PatchOptions options) {
-        ProgressManager pm = new ProgressManager(context, true).show();
-        LsBridgeLogger logger = new LsBridgeLogger(pm);
-        final File[] resultHolder = new File[1];
-        Runnable finish = () -> {
-            File produced = resultHolder[0];
-            context.handler.post(() -> {
-                feedback(context.getString(R.string.npatch_done, produced.getName()));
-                context.loadFolderInPane(file.getParentFile(), pane1, false);
-                AlertDialog installDialog = DialogUtil.showHorizontal(BaseDialog.builder(context)
-                        .setTitle(R.string.npatch_done_title)
-                        .setMessage(context.getString(R.string.npatch_install_prompt, produced.getName()))
-                        .setPositiveButton(R.string.install, (d2, w2) ->
-                                InstallUtil.installApkWithDialog(context, produced))
-                        .setNegativeButton(android.R.string.cancel, null));
-                applyChrome(installDialog);
-            });
-        };
         if (options.autoSign) {
-            // Resolve (and possibly password-prompt) the user's key up front on
-            // the UI thread, then hand it to the engine (-k). The engine signs
-            // its data-multiplexed output in place with the user's key; a
-            // post-hoc apksig pass would re-serialize the zip and materialize
-            // the entry links, roughly doubling the file size.
-            SignWrapper.requireAuth(context, sw -> new Thread(() -> {
-                try {
-                    exportUserKeys(sw, options);
-                    File produced = runLSPatch(file, options, logger);
-                    resultHolder[0] = produced;
-                    pm.dismiss();
-                    finish.run();
-                } catch (Throwable t) {
-                    logger.e(rootCauseMessage(t));
-                    try {
-                        PrintWriter pw = new PrintWriter(
-                                new File(context.getCacheDir(), "xposed-patcher-last-error.txt"), "UTF-8");
-                        pw.print(rootCauseMessage(t));
-                        for (Throwable c = t; c != null; c = c.getCause()) {
-                            for (StackTraceElement el : c.getStackTrace()) pw.println("    at " + el);
-                        }
-                        pw.close();
-                    } catch (Exception ignored) {
-                    }
-                    pm.dismiss();
-                    context.handler.post(() -> new ErrorUtil(context).showError(rootCauseMessage(t)));
-                }
-            }, "XposedPatcher").start());
+            // Resolve (and possibly password-prompt) the user's key BEFORE
+            // opening ProgressManager so no auth dialog ever hides behind it.
+            SignWrapper.requireAuth(context, sw -> launchPatchWorker(file, options, sw));
         } else {
-            new Thread(() -> {
-                try {
-                    File produced = runLSPatch(file, options, logger);
-                    resultHolder[0] = produced;
-                    pm.dismiss();
-                    finish.run();
-                } catch (Throwable t) {
-                    logger.e(t.getMessage() == null ? t.toString() : t.getMessage());
-                    pm.dismiss();
-                    context.handler.post(() -> new ErrorUtil(context).showError(t));
-                }
-            }, "XposedPatcher").start();
+            launchPatchWorker(file, options, null);
         }
+    }
+
+    private void launchPatchWorker(File file, PatchOptions options, SignWrapper sw) {
+        ProgressManager pm = new ProgressManager(context, false)
+                .setOperation(R.string.npatch_integrated)
+                .setFile(file.getName())
+                .setText(context.getString(R.string.npatch_integrated))
+                .setProgress(0, 100)
+                .setCancellable(true)
+                .setHideable(true)
+                .show();
+        LsBridgeLogger logger = new LsBridgeLogger(pm);
+        File stageDir = new File(context.getCacheDir(), "lspatch_work_" + System.nanoTime());
+        Future<?> future = AppExecutors.io().submit(() -> {
+            try {
+                if (!stageDir.isDirectory() && !stageDir.mkdirs()) {
+                    throw new java.io.IOException("Cannot create temp workspace: " + stageDir);
+                }
+                pm.control().checkpoint();
+                if (sw != null) {
+                    exportUserKeys(sw, options);
+                    pm.control().checkpoint();
+                }
+                File stagedApk = runLSPatch(file, stageDir, options, logger);
+                pm.control().checkpoint();
+                File produced = moveToFinalOutput(stagedApk, outputDir(file), baseName(file),
+                        Constants.PATCH_FILE_SUFFIX);
+                AppExecutors.runOnUiIfAlive(context, () -> {
+                    feedback(context.getString(R.string.npatch_done, produced.getName()));
+                    context.loadFolderInPane(file.getParentFile(), pane1, false);
+                    AlertDialog installDialog = DialogUtil.showHorizontal(BaseDialog.builder(context)
+                            .setTitle(R.string.npatch_done_title)
+                            .setMessage(context.getString(R.string.npatch_install_prompt, produced.getName()))
+                            .setPositiveButton(R.string.install, (d2, w2) ->
+                                    InstallUtil.installApkWithDialog(context, produced))
+                            .setNegativeButton(android.R.string.cancel, null));
+                    applyChrome(installDialog);
+                });
+            } catch (OutOfMemoryError oom) {
+                com.reandroid.apkeditor.Util.deleteDir(stageDir);
+                System.gc();
+                AppExecutors.runOnUiIfAlive(context, () -> new ErrorUtil(context).showError(
+                        new OutOfMemoryError(context.getString(R.string.out_of_memory_operation))));
+            } catch (Throwable t) {
+                if (TransferCancelledException.isCancellation(t) || pm.isCancelling()) {
+                    AppExecutors.runOnUiIfAlive(context,
+                            () -> feedback(context.getString(R.string.cancelled)));
+                    return;
+                }
+                logger.e(rootCauseMessage(t));
+                try {
+                    PrintWriter pw = new PrintWriter(
+                            new File(context.getCacheDir(), "xposed-patcher-last-error.txt"), "UTF-8");
+                    pw.print(rootCauseMessage(t));
+                    for (Throwable c = t; c != null; c = c.getCause()) {
+                        for (StackTraceElement el : c.getStackTrace()) pw.println("    at " + el);
+                    }
+                    pw.close();
+                } catch (Exception ignored) {
+                }
+                AppExecutors.runOnUiIfAlive(context,
+                        () -> new ErrorUtil(context).showError(rootCauseMessage(t)));
+            } finally {
+                com.reandroid.apkeditor.Util.deleteDir(stageDir);
+                if (options.userKeyStore != null) {
+                    //noinspection ResultOfMethodCallIgnored
+                    options.userKeyStore.delete();
+                    options.userKeyStore = null;
+                }
+                pm.onFinished();
+                pm.dismiss();
+            }
+        });
+        pm.bindFuture(future);
     }
 
     /**
@@ -715,12 +739,11 @@ public class XposedPatcherDialogs {
      * PatchException with an actionable message. Its built-in keystore
      * signature is likewise replaced right after by the caller's Auto Sign key.
      */
-    private File runLSPatch(File srcApk, PatchOptions options, Logger logger) throws Exception {
-        File outputDir = outputDir(srcApk);
+    private File runLSPatch(File srcApk, File stageDir, PatchOptions options, Logger logger) throws Exception {
         final String baseName = baseName(srcApk);
         List<String> args = new ArrayList<>();
         args.add("-o");
-        args.add(outputDir.getAbsolutePath());
+        args.add(stageDir.getAbsolutePath());
         args.add("--force");
         if (options.debuggable) args.add("-d");
         args.add("-l");
@@ -761,7 +784,22 @@ public class XposedPatcherDialogs {
 
         LSPatch cli = new LSPatch(args.toArray(new String[0]));
         new ApkPatcher(logger, cli.toSpec()).patch();
-        return normalizeOutput(outputDir, baseName, Constants.PATCH_FILE_SUFFIX);
+        File[] candidates = stageDir.listFiles((dir, name) ->
+                name.startsWith(baseName) && name.endsWith(Constants.PATCH_FILE_SUFFIX));
+        File produced = null;
+        if (candidates != null) {
+            long best = -1;
+            for (File c : candidates) {
+                if (c.lastModified() > best) {
+                    best = c.lastModified();
+                    produced = c;
+                }
+            }
+        }
+        if (produced == null) {
+            throw new IllegalStateException("Patcher produced no output APK");
+        }
+        return produced;
     }
 
     private File outputDir(File srcApk) {
@@ -776,44 +814,28 @@ public class XposedPatcherDialogs {
         return base;
     }
 
-    /**
-     * The engine writes {@code <base>-<verCode><suffix>} into the output dir;
-     * pick the newest and normalize to {@code <base><suffix>} (with _2, _3…
-     * dedup suffixes).
-     */
-    private static File normalizeOutput(File outputDir, String baseName, String suffix)
+    /** Moves a completed staged APK to {@code <base><suffix>} (with _2, _3… dedup suffixes). */
+    private static File moveToFinalOutput(File produced, File outputDir, String baseName, String suffix)
             throws Exception {
-        File[] candidates = outputDir.listFiles((dir, name) ->
-                name.startsWith(baseName) && name.endsWith(suffix));
-        File produced = null;
-        if (candidates != null) {
-            long best = -1;
-            for (File c : candidates) {
-                if (c.lastModified() > best) {
-                    best = c.lastModified();
-                    produced = c;
-                }
-            }
+        if (!outputDir.isDirectory() && !outputDir.mkdirs() && !outputDir.isDirectory()) {
+            throw new java.io.IOException("Cannot create output dir: " + outputDir);
         }
-        if (produced == null) {
-            throw new IllegalStateException("Patcher produced no output APK");
-        }
-        File renamed = new File(outputDir, baseName + suffix);
-        if (renamed.exists()) {
+        File target = new File(outputDir, baseName + suffix);
+        if (target.exists()) {
             int i = 1;
-            while (renamed.exists()) {
-                renamed = new File(outputDir, baseName + "_" + (++i) + suffix);
+            while (target.exists()) {
+                target = new File(outputDir, baseName + "_" + (++i) + suffix);
             }
         }
-        if (!renamed.equals(produced) && !produced.renameTo(renamed)) {
-            Files.copy(produced.toPath(), renamed.toPath(),
-                    StandardCopyOption.REPLACE_EXISTING);
+        if (!produced.renameTo(target)) {
+            Files.copy(produced.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            //noinspection ResultOfMethodCallIgnored
             produced.delete();
         }
-        return renamed;
+        return target;
     }
 
-    /** Bridges LSPatch's Logger to the progress dialog. */
+    /** Bridges LSPatch's Logger stages and messages to the progress dialog and cancellation token. */
     private static class LsBridgeLogger extends Logger {
         final ProgressManager pm;
 
@@ -822,17 +844,49 @@ public class XposedPatcherDialogs {
         }
 
         @Override
+        public void stage(Logger.Stage stage, int current, int total) {
+            pm.control().checkpoint();
+            int pct = mapStagePercent(stage, current, total);
+            pm.setProgress(pct, 100);
+            String label = stage.name().toLowerCase(Locale.ROOT).replace('_', ' ');
+            if (total > 1) label += " (" + current + "/" + total + ")";
+            pm.setText(label);
+        }
+
+        private static int mapStagePercent(Logger.Stage stage, int current, int total) {
+            int stagePct;
+            switch (stage) {
+                case READING: stagePct = 10; break;
+                case SIGNING: stagePct = 20; break;
+                case PACKING_SPLIT: stagePct = 35; break;
+                case REWRITING: stagePct = 50; break;
+                case INJECTING: stagePct = 65; break;
+                case EMBEDDING: stagePct = 80; break;
+                case WRITING: stagePct = 90; break;
+                case DONE:
+                default: stagePct = 100; break;
+            }
+            if (total > 1 && current >= 1 && current <= total) {
+                return Math.min(100, ((current - 1) * 100 + stagePct) / total);
+            }
+            return stagePct;
+        }
+
+        @Override
         public void d(String msg) {
+            pm.control().checkpoint();
             if (verbose) pm.setText(msg);
         }
 
         @Override
         public void i(String msg) {
+            pm.control().checkpoint();
             pm.setText(msg);
         }
 
         @Override
         public void e(String msg) {
+            if (pm.isCancelling()) return;
             pm.setText(msg);
         }
     }

@@ -41,6 +41,7 @@ import android.widget.TextView;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.main.FileIconSpec;
+import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.FileProvider;
 import androidx.preference.PreferenceManager;
@@ -50,7 +51,6 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.color.MaterialColors;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputLayout;
 
 import java.io.ByteArrayOutputStream;
@@ -111,9 +111,7 @@ public class StorageManagerActivity extends BaseActivity {
     private MaterialButton stopBtn;
     private MaterialButton deleteSelectedBtn;
     private TextInputLayout clearModeField;
-    private AlertDialog autoClearProgress;
-    private ProgressBar autoClearBar;
-    private TextView autoClearMessage;
+    private ProgressManager autoClearProgress;
     private String typeFilter;
     private java.util.Set<String> pendingCheckedFiles;
     private java.util.Set<String> pendingCheckedPackages;
@@ -431,54 +429,47 @@ public class StorageManagerActivity extends BaseActivity {
         applyDialogChrome(dialog);
     }
 
-    private AlertDialog createAutoClearProgressDialog(int total) {
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
-        Context dialogContext = builder.getContext();
-        LinearLayout box = new LinearLayout(dialogContext);
-        box.setOrientation(LinearLayout.VERTICAL);
-        int pad = UiButtons.dp(dialogContext, 20);
-        box.setPadding(pad, UiButtons.dp(dialogContext, 8), pad, 0);
-        autoClearMessage = new TextView(dialogContext);
-        autoClearMessage.setTextColor(MaterialColors.getColor(dialogContext,
-                com.google.android.material.R.attr.colorOnSurface, Color.BLACK));
-        AppFont.applyTo(autoClearMessage);
-        box.addView(autoClearMessage);
-        autoClearBar = new ProgressBar(dialogContext, null, android.R.attr.progressBarStyleHorizontal);
-        autoClearBar.setMax(total);
-        autoClearBar.setProgress(0);
-        box.addView(autoClearBar);
-        AlertDialog dialog = DialogUtil.showHorizontal(builder
-                .setTitle(getString(R.string.storage_autoclearing))
-                .setView(box)
-                .setCancelable(false)
-                .setNegativeButton(android.R.string.cancel, (d, w) -> CacheCleaner.stop()));
-        applyDialogChrome(dialog);
-        autoClearProgress = dialog;
-        return dialog;
-    }
-
     private void startAutoClear(List<CacheCleaner.QueueItem> targets) {
-        AlertDialog progress = createAutoClearProgressDialog(targets.size());
-        TextView message = autoClearMessage;
-        ProgressBar bar = autoClearBar;
+        if (autoClearProgress != null) autoClearProgress.dismiss();
+        final ProgressManager pm = new ProgressManager(this, false);
+        pm.setOperation(R.string.storage_autoclearing)
+                .setText(getString(R.string.storage_autoclearing))
+                .setProgress(0, targets.size())
+                .setCancellable(true)
+                .setHideable(false);
+        pm.onCancel(() -> {
+            CacheCleaner.stopQuiet();
+            AppExecutors.runOnUiIfAlive(this, () -> {
+                if (autoClearProgress == pm) autoClearProgress = null;
+                pm.onFinished();
+                pm.dismiss();
+                feedback(getString(R.string.cancelled));
+            });
+        });
+        autoClearProgress = pm;
+        pm.show();
+
+        final java.util.concurrent.atomic.AtomicInteger done = new java.util.concurrent.atomic.AtomicInteger();
         boolean started = CacheCleaner.start(this, targets, new CacheCleaner.Listener() {
             public void onAppStarted(String label, int index, int total) {
-                message.setText((index + 1) + "/" + total + " " + label);
+                pm.setFile(label);
+                pm.setText((index + 1) + "/" + total + " " + label);
             }
 
             public void onAppCleared(String packageName) {
-                bar.incrementProgressBy(1);
+                pm.setProgress(done.incrementAndGet(), targets.size());
             }
 
             public void onAppSkipped(String packageName) {
-                bar.incrementProgressBy(1);
+                pm.setProgress(done.incrementAndGet(), targets.size());
             }
 
             public void onFinished(int cleared, int total) {
-                try {
-                    progress.dismiss();
-                } catch (Exception ignored) {
-                }
+                if (autoClearProgress == pm) autoClearProgress = null;
+                boolean cancelled = pm.control().isCancelled();
+                pm.onFinished();
+                pm.dismiss();
+                if (cancelled) return;
                 feedback(getString(R.string.storage_cleared_x, cleared, total));
                 List<String> remaining = new ArrayList<>();
                 AppExecutors.io().execute(() -> {
@@ -494,10 +485,8 @@ public class StorageManagerActivity extends BaseActivity {
             }
         });
         if (!started) {
-            try {
-                progress.dismiss();
-            } catch (Exception ignored) {
-            }
+            if (autoClearProgress == pm) autoClearProgress = null;
+            pm.dismiss();
             feedback(getString(R.string.storage_enable_service_first));
         }
     }
@@ -1377,6 +1366,10 @@ public class StorageManagerActivity extends BaseActivity {
 
     protected void onDestroy() {
         scanning = false;
+        if (autoClearProgress != null) {
+            autoClearProgress.dismiss();
+            autoClearProgress = null;
+        }
         try {
             CacheCleaner.stopQuiet();
         } catch (Exception ignored) {

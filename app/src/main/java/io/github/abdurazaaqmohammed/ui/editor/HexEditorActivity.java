@@ -73,6 +73,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.concurrent.Future;
 import java.util.zip.CRC32;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
@@ -80,6 +81,7 @@ import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.hash.BytePatternSearch;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import modder.hub.dexeditor.views.FastScrollerRecyclerView;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -1120,43 +1122,83 @@ public class HexEditorActivity extends BaseActivity {
     }
 
     private static String formatBytesAs(byte[] data, int format) {
+        return formatBytesAs(data, format, null, null);
+    }
+
+    private static String formatBytesAs(
+            byte[] data,
+            int format,
+            java.util.function.IntConsumer onProgress,
+            java.util.function.BooleanSupplier cancelled) {
         switch (format) {
             case 0: { // Hex text
-                return HexPageCache.hex(data);
+                if (onProgress == null && cancelled == null) return HexPageCache.hex(data);
+                StringBuilder sb = new StringBuilder(data.length * 3);
+                for (int i = 0; i < data.length; i++) {
+                    if ((i & 4095) == 0) {
+                        if (cancelled != null && cancelled.getAsBoolean()) throw new TransferCancelledException();
+                        if (onProgress != null) onProgress.accept(i);
+                    }
+                    if (i > 0) sb.append(' ');
+                    int v = data[i] & 0xFF;
+                    sb.append(Character.forDigit((v >>> 4) & 0xF, 16))
+                            .append(Character.forDigit(v & 0xF, 16));
+                }
+                if (onProgress != null) onProgress.accept(data.length);
+                return sb.toString().toUpperCase(Locale.ROOT);
             }
             case 1: { // Decimal text
                 StringBuilder sb = new StringBuilder(data.length * 4);
                 for (int i = 0; i < data.length; i++) {
+                    if ((i & 4095) == 0) {
+                        if (cancelled != null && cancelled.getAsBoolean()) throw new TransferCancelledException();
+                        if (onProgress != null) onProgress.accept(i);
+                    }
                     if (i > 0) sb.append(' ');
                     sb.append(data[i] & 0xFF);
                 }
+                if (onProgress != null) onProgress.accept(data.length);
                 return sb.toString();
             }
             case 2: { // Binary text
                 StringBuilder sb = new StringBuilder(data.length * 9);
                 for (int i = 0; i < data.length; i++) {
+                    if ((i & 4095) == 0) {
+                        if (cancelled != null && cancelled.getAsBoolean()) throw new TransferCancelledException();
+                        if (onProgress != null) onProgress.accept(i);
+                    }
                     if (i > 0) sb.append(' ');
                     for (int bit = 7; bit >= 0; bit--) sb.append((data[i] >>> bit) & 1);
                 }
+                if (onProgress != null) onProgress.accept(data.length);
                 return sb.toString();
             }
             case 3: { // ASCII
                 StringBuilder sb = new StringBuilder(data.length);
-                for (byte b : data) {
-                    int v = b & 0xFF;
+                for (int i = 0; i < data.length; i++) {
+                    if ((i & 4095) == 0) {
+                        if (cancelled != null && cancelled.getAsBoolean()) throw new TransferCancelledException();
+                        if (onProgress != null) onProgress.accept(i);
+                    }
+                    int v = data[i] & 0xFF;
                     sb.append(v >= 0x20 && v <= 0x7E ? (char) v : '.');
                 }
+                if (onProgress != null) onProgress.accept(data.length);
                 return sb.toString();
             }
             case 4: // Base64
+                if (onProgress != null) onProgress.accept(data.length);
                 return Base64.encodeToString(data, Base64.NO_WRAP);
             case 5: // SHA1
+                if (onProgress != null) onProgress.accept(data.length);
                 return digestHex("SHA-1", data);
             case 6: // MD5
+                if (onProgress != null) onProgress.accept(data.length);
                 return digestHex("MD5", data);
             case 7: { // CRC32
                 CRC32 crc = new CRC32();
                 crc.update(data);
+                if (onProgress != null) onProgress.accept(data.length);
                 return String.format(Locale.US, "%08X", crc.getValue());
             }
             default:
@@ -1496,22 +1538,29 @@ public class HexEditorActivity extends BaseActivity {
         busy = true;
         final byte[] pattern = lastPattern;
         final long startPos = start < 0 ? (forward ? 0 : Math.max(0, size - pattern.length)) : start;
-        final ProgressManager pm = new ProgressManager(this, true);
-        pm.setText(getString(R.string.search) + "…");
-        pm.show();
-        AppExecutors.io().execute(() -> {
+        final long totalToScan = Math.max(1L, forward ? (size - startPos) : startPos);
+        final ProgressManager pm = new ProgressManager(this, false)
+                .setOperation(R.string.search)
+                .setText(getString(R.string.search) + "…")
+                .setCancellable(true)
+                .setHideable(false)
+                .setBytes(0L, totalToScan)
+                .show();
+        Future<?> future = AppExecutors.io().submit(() -> {
             long found = -1L;
             Throwable error = null;
             try {
                 found = BytePatternSearch.find(this::readRange, size, pattern, startPos,
-                        forward, () -> pm.isCancelling() || isDestroyed());
+                        forward, () -> pm.isCancelling() || isDestroyed(),
+                        scanned -> pm.setBytes(Math.min(scanned, totalToScan), totalToScan));
             } catch (Throwable t) {
                 error = t;
             }
             final long f = found;
             final Throwable finalError = error;
+            pm.onFinished();
+            pm.dismiss();
             AppExecutors.runOnUiIfAlive(HexEditorActivity.this, () -> {
-                pm.dismiss();
                 busy = false;
                 if (pm.isCancelling() || isFinishing() || isDestroyed()) return;
                 if (finalError != null) {
@@ -1526,6 +1575,7 @@ public class HexEditorActivity extends BaseActivity {
                 }
             });
         });
+        pm.bindFuture(future);
     }
 
     private void replaceCurrentMatch() {
@@ -1725,9 +1775,15 @@ public class HexEditorActivity extends BaseActivity {
         if (archive != null) result.putExtra("zipFilePath", archive);
         if (entry != null) result.putExtra("zipEntryPath", entry);
         owner.start(() -> {
+            if (owner.isCancelled() || Thread.currentThread().isInterrupted()) {
+                throw new TransferCancelledException("Hex save cancelled");
+            }
             backupForSave(context, target, original);
+            if (owner.isCancelled() || Thread.currentThread().isInterrupted()) {
+                throw new TransferCancelledException("Hex save cancelled");
+            }
             if (document.structural) {
-                rebuildFileFromChunks(target, document.chunks, atomicSaveError);
+                rebuildFileFromChunks(target, document.chunks, atomicSaveError, owner::isCancelled);
             } else {
                 try (RandomAccessFile w = new RandomAccessFile(target, "rw")) {
                     for (Map.Entry<Long, Integer> change : document.mods.entrySet()) {
@@ -1735,6 +1791,9 @@ public class HexEditorActivity extends BaseActivity {
                         w.writeByte(change.getValue());
                     }
                 }
+            }
+            if (owner.isCancelled() || Thread.currentThread().isInterrupted()) {
+                throw new TransferCancelledException("Hex save cancelled");
             }
             owner.localCommitted = true;
             if (original != null) PrivilegeManager.Staging.writeBack(context, target, original);
@@ -1748,8 +1807,13 @@ public class HexEditorActivity extends BaseActivity {
         if (saveState.isSaving()) {
             busy = true;
             if (activeSaveProgress == null) {
-                activeSaveProgress = new ProgressManager(this, false).show();
-                activeSaveProgress.setText(getString(R.string.saving));
+                activeSaveProgress = new ProgressManager(this, true)
+                        .setOperation(R.string.saving)
+                        .setText(getString(R.string.saving))
+                        .setCancellable(true)
+                        .onCancel(saveState::cancel)
+                        .setHideable(false)
+                        .show();
             }
             return;
         }
@@ -1772,8 +1836,13 @@ public class HexEditorActivity extends BaseActivity {
             }
             if (adapter != null) adapter.notifyDataSetChanged();
             updateStatus();
-            if (completion.error != null) new ErrorUtil(this).showError(completion.error);
-            else {
+            if (completion.error != null) {
+                if (TransferCancelledException.isCancellation(completion.error)) {
+                    feedback(R.string.cancelled);
+                } else {
+                    new ErrorUtil(this).showError(completion.error);
+                }
+            } else {
                 feedback(R.string.saved);
                 completion.notifySaved();
                 if (completion.finishAfterSave) finish();
@@ -1795,6 +1864,7 @@ public class HexEditorActivity extends BaseActivity {
         if (activeSaveProgress == pm) activeSaveProgress = null;
         if (pm != null) {
             try {
+                pm.onFinished();
                 pm.dismiss();
             } catch (Throwable ignored) {
             }
@@ -1806,7 +1876,8 @@ public class HexEditorActivity extends BaseActivity {
      * mid-write cannot corrupt the original. Only used once a length-changing
      * edit happened; plain byte edits keep the fast in-place save path.
      */
-    private static void rebuildFileFromChunks(File file, List<Chunk> chunks, String atomicSaveError)
+    private static void rebuildFileFromChunks(File file, List<Chunk> chunks, String atomicSaveError,
+                                              java.util.function.BooleanSupplier cancelled)
             throws IOException {
         File temp = File.createTempFile("mp-hex-", ".tmp", file.getParentFile());
         try (RandomAccessFile source = new RandomAccessFile(file, "r");
@@ -1814,6 +1885,9 @@ public class HexEditorActivity extends BaseActivity {
             out.setLength(0);
             byte[] buf = new byte[64 * 1024];
             for (Chunk c : chunks) {
+                if ((cancelled != null && cancelled.getAsBoolean()) || Thread.currentThread().isInterrupted()) {
+                    throw new TransferCancelledException("Hex save cancelled");
+                }
                 if (c.memory) {
                     out.write(c.data, c.dataOffset, (int) c.length);
                     continue;
@@ -1821,6 +1895,9 @@ public class HexEditorActivity extends BaseActivity {
                 long remaining = c.length;
                 long src = c.origOffset;
                 while (remaining > 0) {
+                    if ((cancelled != null && cancelled.getAsBoolean()) || Thread.currentThread().isInterrupted()) {
+                        throw new TransferCancelledException("Hex save cancelled");
+                    }
                     source.seek(src);
                     int n = source.read(buf, 0, (int) Math.min(buf.length, remaining));
                     if (n <= 0) throw new IOException("Unexpected end of source file");
@@ -1829,11 +1906,21 @@ public class HexEditorActivity extends BaseActivity {
                     remaining -= n;
                 }
             }
-        } catch (IOException error) {
+            if ((cancelled != null && cancelled.getAsBoolean()) || Thread.currentThread().isInterrupted()) {
+                throw new TransferCancelledException("Hex save cancelled");
+            }
+        } catch (Throwable error) {
+            //noinspection ResultOfMethodCallIgnored
             temp.delete();
             throw error;
         }
+        if ((cancelled != null && cancelled.getAsBoolean()) || Thread.currentThread().isInterrupted()) {
+            //noinspection ResultOfMethodCallIgnored
+            temp.delete();
+            throw new TransferCancelledException("Hex save cancelled");
+        }
         if (!temp.renameTo(file)) {
+            //noinspection ResultOfMethodCallIgnored
             temp.delete();
             throw new IOException(atomicSaveError);
         }
@@ -2099,21 +2186,29 @@ public class HexEditorActivity extends BaseActivity {
             }
             return;
         }
-        ProgressManager pm = new ProgressManager(this, false).show();
-        pm.setText(getString(R.string.hex_copy));
-        AppExecutors.io().execute(() -> {
+        ProgressManager pm = new ProgressManager(this, false)
+                .setOperation(R.string.hex_copy)
+                .setText(getString(R.string.hex_copy))
+                .setProgress(0, Math.max(1, data.length))
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
+        Future<?> future = AppExecutors.io().submit(() -> {
             String value = null;
             Throwable error = null;
             try {
-                value = formatBytesAs(data, format);
+                value = formatBytesAs(data, format,
+                        done -> pm.setProgress(done, Math.max(1, data.length)),
+                        () -> pm.isCancelling() || isDestroyed());
             } catch (Throwable t) {
                 error = t;
             }
             final String finalValue = value;
             final Throwable finalError = error;
+            pm.onFinished();
+            pm.dismiss();
             AppExecutors.runOnUiIfAlive(HexEditorActivity.this, () -> {
-                pm.dismiss();
-                if (isFinishing() || isDestroyed()) return;
+                if (pm.isCancelling() || isFinishing() || isDestroyed()) return;
                 if (finalError != null) {
                     new ErrorUtil(this).showError(finalError instanceof Exception ex ? ex : new RuntimeException(finalError));
                     return;
@@ -2123,6 +2218,7 @@ public class HexEditorActivity extends BaseActivity {
                 }
             });
         });
+        pm.bindFuture(future);
     }
 
     @Override

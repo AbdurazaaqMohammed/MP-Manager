@@ -37,6 +37,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -137,16 +138,25 @@ public final class PrivilegedInstaller {
     }
 
     public static void installAsync(Context context, List<File> apkFiles, Callback cb) {
+        installAsyncCancellable(context, apkFiles, cb);
+    }
+
+    public static Future<?> installAsyncCancellable(Context context, List<File> apkFiles, Callback cb) {
         ExecutorService executor = Executors.newSingleThreadExecutor();
-        executor.execute(() -> {
+        Future<?> future = executor.submit(() -> {
             try {
                 String recorded = installBlocking(context, apkFiles);
+                if (Thread.currentThread().isInterrupted()) {
+                    cb.onError(new InterruptedException("Installation cancelled"));
+                    return;
+                }
                 cb.onSuccess(recorded);
             } catch (Exception e) {
                 cb.onError(e);
             }
         });
         executor.shutdown();
+        return future;
     }
 
     private static volatile String lastTrace = "";

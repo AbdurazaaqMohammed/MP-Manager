@@ -72,10 +72,12 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 
 import java.io.File;
+import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.hash.PasswordEncryptor;
@@ -350,35 +352,59 @@ public class KeyStoreMakerDialog extends DialogFragment {
             showProgress();
 
             Activity c = getActivity();
-            AppExecutors.io().execute(() -> {
+            Future<?> future = AppExecutors.io().submit(() -> {
+                KeyParam generated = null;
                 try {
+                    if (progress != null) progress.control().checkpoint();
                     KeyParam keyParam = save();
+                    generated = keyParam;
+                    if (progress != null) progress.control().checkpoint();
                     mainHandler.post(() -> {
-                        try {
-                            if (progress != null) progress.dismiss();
-                        } catch (Throwable ignored) {}
                         if (!isAdded() || !AppExecutors.isActivityAlive(c)) return;
                         if (listener != null) {
                             listener.onKeyGenerated(keyParam);
                         }
                     });
                 } catch (Exception e) {
+                    if (TransferCancelledException.isCancellation(e) || (progress != null && progress.isCancelling())) {
+                        cleanupGeneratedFiles(generated);
+                        return;
+                    }
                     mainHandler.post(() -> {
-                        try {
-                            if (progress != null) progress.dismiss();
-                        } catch (Throwable ignored) {}
                         if (!isAdded() || !AppExecutors.isActivityAlive(c)) return;
                         new ErrorUtil(c).showError(e);
                     });
+                } finally {
+                    if (progress != null) {
+                        progress.onFinished();
+                        progress.dismiss();
+                    }
                 }
             });
+            if (progress != null) progress.bindFuture(future);
         }
     }
 
     private void showProgress() {
-        progress = new ProgressManager(getActivity(), false);
+        progress = new ProgressManager(getActivity(), true)
+                .setCancellable(true)
+                .setOperation(getString(R.string.generating));
         progress.setText(getString(R.string.generating));
         progress.show();
+    }
+
+    private static void cleanupGeneratedFiles(KeyParam p) {
+        if (p == null) return;
+        if (p.generatePk8) {
+            if (p.keyPath != null) //noinspection ResultOfMethodCallIgnored
+                new File(p.keyPath).delete();
+            if (p.certOrAlias != null) //noinspection ResultOfMethodCallIgnored
+                new File(p.certOrAlias).delete();
+        }
+        if (p.generateJks && p.jksPath != null) //noinspection ResultOfMethodCallIgnored
+            new File(p.jksPath).delete();
+        if (p.generateBks && p.bksPath != null) //noinspection ResultOfMethodCallIgnored
+            new File(p.bksPath).delete();
     }
 
     private KeyParam save() throws Exception {

@@ -8,12 +8,16 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 
+import okhttp3.Call;
 import okhttp3.Headers;
 import okhttp3.MediaType;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.RequestBody;
 import okhttp3.Response;
+
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
+import io.github.abdurazaaqmohammed.util.io.TransferControl;
 
 /**
  * Translation API client for the MT-style translation mode. Supports several
@@ -88,17 +92,26 @@ public final class AutoTranslateClient {
     public static List<String> translate(int provider, String endpoint, String apiKey,
                                          String model, String target, List<String> texts)
             throws Exception {
+        return translate(provider, endpoint, apiKey, model, target, texts, null);
+    }
+
+    public static List<String> translate(int provider, String endpoint, String apiKey,
+                                         String model, String target, List<String> texts,
+                                         TransferControl control)
+            throws Exception {
         List<String> out = new ArrayList<>(texts.size());
         int chunk = batchSize(provider);
         for (int start = 0; start < texts.size(); start += chunk) {
+            if (control != null) control.checkpoint();
             List<String> part = texts.subList(start, Math.min(start + chunk, texts.size()));
-            out.addAll(translateChunk(provider, endpoint, apiKey, model, target, part));
+            out.addAll(translateChunk(provider, endpoint, apiKey, model, target, part, control));
         }
         return out;
     }
 
     private static List<String> translateChunk(int provider, String endpoint, String apiKey,
-                                               String model, String target, List<String> texts)
+                                               String model, String target, List<String> texts,
+                                               TransferControl control)
             throws Exception {
         JSONObject body = new JSONObject();
         switch (provider) {
@@ -110,7 +123,7 @@ public final class AutoTranslateClient {
                 body.put("target", target);
                 body.put("format", "text");
                 if (apiKey != null && !apiKey.isEmpty()) body.put("api_key", apiKey);
-                JSONArray out = postJson(endpoint, body, null);
+                JSONArray out = postJson(endpoint, body, null, control);
                 List<String> result = new ArrayList<>();
                 for (int i = 0; i < out.length(); i++) {
                     result.add(out.getJSONObject(i).optString("translatedText", texts.get(i)));
@@ -124,7 +137,7 @@ public final class AutoTranslateClient {
                 body.put("text", q);
                 body.put("target_lang", target.toUpperCase(Locale.ROOT));
                 Headers headers = Headers.of("Authorization", "DeepL-Auth-Key " + apiKey);
-                JSONObject response = new JSONObject(postJsonRaw(endpoint, body, headers, null));
+                JSONObject response = new JSONObject(postJsonRaw(endpoint, body, headers, null, control));
                 JSONArray translations = response.getJSONArray("translations");
                 List<String> result = new ArrayList<>();
                 for (int i = 0; i < translations.length(); i++) {
@@ -139,7 +152,7 @@ public final class AutoTranslateClient {
                 body.put("target", target);
                 body.put("format", "text");
                 String url = endpoint + (endpoint.contains("?") ? "&" : "?") + "key=" + apiKey;
-                JSONObject response = new JSONObject(postJsonRaw(url, body, null, null));
+                JSONObject response = new JSONObject(postJsonRaw(url, body, null, null, control));
                 JSONArray translations = response.getJSONObject("data").getJSONArray("translations");
                 List<String> result = new ArrayList<>();
                 for (int i = 0; i < translations.length(); i++) {
@@ -162,7 +175,7 @@ public final class AutoTranslateClient {
                 messages.put(new JSONObject().put("role", "user").put("content", stringsJson.toString()));
                 body.put("messages", messages);
                 Headers headers = Headers.of("Authorization", "Bearer " + apiKey);
-                JSONObject response = new JSONObject(postJsonRaw(endpoint, body, headers, null));
+                JSONObject response = new JSONObject(postJsonRaw(endpoint, body, headers, null, control));
                 String content = response.getJSONArray("choices").getJSONObject(0)
                         .getJSONObject("message").optString("content", "");
                 String trimmed = content.trim();
@@ -187,12 +200,14 @@ public final class AutoTranslateClient {
     }
 
     private static JSONArray postJson(String url, JSONObject body,
-                                      Headers headers) throws Exception {
-        return new JSONArray(postJsonRaw(url, body, headers, null));
+                                      Headers headers, TransferControl control) throws Exception {
+        return new JSONArray(postJsonRaw(url, body, headers, null, control));
     }
 
     private static String postJsonRaw(String url, JSONObject body,
-                                      Headers headers, Integer timeoutOverride) throws Exception {
+                                      Headers headers, Integer timeoutOverride,
+                                      TransferControl control) throws Exception {
+        if (control != null) control.checkpoint();
         OkHttpClient client = (timeoutOverride != null && timeoutOverride > 0)
                 ? SHARED_CLIENT.newBuilder().readTimeout(timeoutOverride, TimeUnit.SECONDS).build()
                 : SHARED_CLIENT;
@@ -200,7 +215,16 @@ public final class AutoTranslateClient {
                 .url(url)
                 .post(RequestBody.create(body.toString(), MediaType.parse("application/json")));
         if (headers != null) request.headers(headers);
-        try (Response response = client.newCall(request.build()).execute()) {
+        final Call call = client.newCall(request.build());
+        TransferControl.Listener cancelListener = new TransferControl.Listener() {
+            @Override
+            public void onCancel() {
+                call.cancel();
+            }
+        };
+        if (control != null) control.addListener(cancelListener);
+        try (Response response = call.execute()) {
+            if (control != null) control.checkpoint();
             String text = response.body() != null ? response.body().string() : "";
             if (!response.isSuccessful()) {
                 String detail = text;
@@ -218,6 +242,13 @@ public final class AutoTranslateClient {
                 throw new Exception("HTTP " + response.code() + (detail.isEmpty() ? "" : ": " + detail));
             }
             return text;
+        } catch (Exception e) {
+            if (control != null && control.isCancelled()) {
+                throw new TransferCancelledException("Translation cancelled");
+            }
+            throw e;
+        } finally {
+            if (control != null) control.removeListener(cancelListener);
         }
     }
 }

@@ -2623,28 +2623,41 @@ public class CompareDexActivity extends BaseActivity {
         File outFile = new File(downloadDir, outFileName);
 
         final String exportingLabel = getString(R.string.exporting);
-        final ProgressManager progress = new ProgressManager(this, true);
+        final ProgressManager progress = new ProgressManager(this, false)
+                .setCancellable(true)
+                .setOperation(getString(R.string.export))
+                .setFile(outFile.getName());
         progress.setText(exportingLabel);
         progress.show();
 
         final List<DexCompareEngine.ComparedClass> snapshot = new ArrayList<>(allClasses);
-        AppExecutors.io().execute(() -> {
+        java.util.concurrent.Future<?> future = AppExecutors.io().submit(() -> {
             try {
-                writeMtcrArchive(outFile, snapshot, () -> false, (doneCount, total) ->
-                        AppExecutors.runOnUiIfAlive(CompareDexActivity.this,
-                                () -> progress.setText(exportingLabel + " (" + doneCount + "/" + total + ")")));
-                AppExecutors.runOnUiIfAlive(CompareDexActivity.this, () -> {
-                    progress.dismiss();
-                    feedback(getString(R.string.exported_to_X, outFile.getAbsolutePath()));
+                writeMtcrArchive(outFile, snapshot, progress::isCancelling, (doneCount, total) -> {
+                    progress.setProgress(doneCount, total);
+                    progress.setItems(doneCount, total);
                 });
+                if (progress.isCancelling()) {
+                    CompareDexExportSupport.deleteQuietly(outFile);
+                    AppExecutors.runOnUiIfAlive(CompareDexActivity.this, () -> feedback(R.string.cancelled));
+                    return;
+                }
+                AppExecutors.runOnUiIfAlive(CompareDexActivity.this, () ->
+                        feedback(getString(R.string.exported_to_X, outFile.getAbsolutePath())));
             } catch (Exception e) {
                 CompareDexExportSupport.deleteQuietly(outFile);
-                AppExecutors.runOnUiIfAlive(CompareDexActivity.this, () -> {
-                    progress.dismiss();
-                    new ErrorUtil(CompareDexActivity.this).showError(e);
-                });
+                if (progress.isCancelling()) {
+                    AppExecutors.runOnUiIfAlive(CompareDexActivity.this, () -> feedback(R.string.cancelled));
+                    return;
+                }
+                AppExecutors.runOnUiIfAlive(CompareDexActivity.this, () ->
+                        new ErrorUtil(CompareDexActivity.this).showError(e));
+            } finally {
+                progress.onFinished();
+                progress.dismiss();
             }
         });
+        progress.bindFuture(future);
     }
 
     /**
@@ -2668,11 +2681,18 @@ public class CompareDexActivity extends BaseActivity {
         final List<DexCompareEngine.ComparedClass> snapshot = new ArrayList<>(allClasses);
         final CompareDexExportSupport.PendingSaveExport state =
                 new CompareDexExportSupport.PendingSaveExport(cacheFile);
+        final AtomicReference<ProgressManager> waitPmRef = new AtomicReference<>();
 
         AppExecutors.io().execute(() -> {
             Throwable err = null;
             try {
-                writeMtcrArchive(cacheFile, snapshot, state::isCancelled, null);
+                writeMtcrArchive(cacheFile, snapshot, state::isCancelled, (doneCount, total) -> {
+                    ProgressManager wp = waitPmRef.get();
+                    if (wp != null) {
+                        wp.setProgress(doneCount, total);
+                        wp.setItems(doneCount, total);
+                    }
+                });
             } catch (Throwable t) {
                 err = t;
             }
@@ -2701,10 +2721,30 @@ public class CompareDexActivity extends BaseActivity {
             File target = new File(files[0]);
             CompareDexExportSupport.PendingSaveExport.Action action = state.onTargetChosen(target);
             if (action == CompareDexExportSupport.PendingSaveExport.Action.WAIT_FOR_CACHE) {
-                ProgressManager waitProgress = new ProgressManager(this, true);
+                ProgressManager waitProgress = new ProgressManager(this, false)
+                        .setCancellable(true)
+                        .setOperation(getString(R.string.export))
+                        .setFile(target.getName());
                 waitProgress.setText(getString(R.string.preparing_file));
-                if (state.attachWaitingDismiss(waitProgress::dismiss)) {
+                waitProgress.onCancel(() -> {
+                    waitPmRef.set(null);
+                    CompareDexExportSupport.PendingSaveExport.Action cancelAction = state.onWaitingCancelled();
+                    if (cancelAction == CompareDexExportSupport.PendingSaveExport.Action.CLEANUP_CACHE) {
+                        CompareDexExportSupport.deleteQuietly(cacheFile);
+                    }
+                    waitProgress.onFinished();
+                    waitProgress.dismiss();
+                    feedback(R.string.cancelled);
+                });
+                waitPmRef.set(waitProgress);
+                if (state.attachWaitingDismiss(() -> {
+                    waitPmRef.set(null);
+                    waitProgress.onFinished();
+                    waitProgress.dismiss();
+                })) {
                     waitProgress.show();
+                } else {
+                    waitPmRef.set(null);
                 }
             } else {
                 AppExecutors.io().execute(() -> handlePendingSaveAction(state, action));

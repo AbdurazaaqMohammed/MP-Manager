@@ -78,33 +78,64 @@ public final class PrivacyScannerEngine {
             "com/unity3d/services/analytics"
     ));
 
+    /** Progress callback during APK privacy scanning. */
+    public interface ScanProgress {
+        void onProgress(int done, int total, @androidx.annotation.Nullable String stage);
+    }
+
     /**
      * Scans an entire APK and returns a detailed PrivacyAuditReport.
      */
     public static PrivacyAuditReport scanApk(File apkFile) throws Exception {
-        return scanApk(apkFile, null);
+        return scanApk(apkFile, null, null);
     }
 
     /**
      * Scans an entire APK with cooperative cancellation support and returns a PrivacyAuditReport.
      */
     public static PrivacyAuditReport scanApk(File apkFile, Runnable checkpoint) throws Exception {
+        return scanApk(apkFile, checkpoint, null);
+    }
+
+    /**
+     * Scans an entire APK with cooperative cancellation and progress reporting.
+     */
+    public static PrivacyAuditReport scanApk(
+            File apkFile,
+            @androidx.annotation.Nullable Runnable checkpoint,
+            @androidx.annotation.Nullable ScanProgress progress) throws Exception {
         try (ApkModule module = ApkModule.loadApkFile(apkFile)) {
             module.setLoadDefaultFramework(false);
             PrivacyAuditReport report = new PrivacyAuditReport();
 
+            List<InputSource> dexSources = new ArrayList<>();
             for (InputSource source : module.getInputSources()) {
-                if (checkpoint != null) checkpoint.run();
                 String name = source.getName();
-                if (!name.matches("classes\\d*\\.dex")) continue;
+                if (name != null && name.matches("classes\\d*\\.dex")) {
+                    dexSources.add(source);
+                }
+            }
+            int totalSteps = dexSources.size() + 1;
+            if (progress != null) {
+                progress.onProgress(0, totalSteps, dexSources.isEmpty() ? "lib" : dexSources.get(0).getName());
+            }
+
+            for (int i = 0; i < dexSources.size(); i++) {
+                if (checkpoint != null) checkpoint.run();
+                InputSource source = dexSources.get(i);
+                String name = source.getName();
+                if (progress != null) progress.onProgress(i, totalSteps, name);
 
                 byte[] dexBytes = readAll(source.openStream());
                 DexBackedDexFile dex = new DexBackedDexFile(PrivacyBytecodeEngine.opcodesForDex(dexBytes), dexBytes);
                 dexBytes = null;
-                scanDexInternal(dex, report);
+                scanDexInternal(dex, report, checkpoint);
+                if (progress != null) progress.onProgress(i + 1, totalSteps, name);
             }
 
+            if (progress != null) progress.onProgress(dexSources.size(), totalSteps, "lib");
             NativeLibAuditor.auditNativeLibs(module, report, checkpoint);
+            if (progress != null) progress.onProgress(totalSteps, totalSteps, null);
             report.computeScores();
             return report;
         }
@@ -135,8 +166,16 @@ public final class PrivacyScannerEngine {
     }
 
     private static void scanDexInternal(DexBackedDexFile dex, PrivacyAuditReport report) {
+        scanDexInternal(dex, report, null);
+    }
+
+    private static void scanDexInternal(DexBackedDexFile dex, PrivacyAuditReport report,
+                                        @androidx.annotation.Nullable Runnable checkpoint) {
+        int count = 0;
         for (ClassDef cd : dex.getClasses()) {
+            if (checkpoint != null && (count & 63) == 0) checkpoint.run();
             scanClass(cd, report);
+            count++;
         }
     }
 
