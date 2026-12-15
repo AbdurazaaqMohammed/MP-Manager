@@ -29,6 +29,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.codehasan.colorpicker.extensions.Extensions;
@@ -66,13 +67,18 @@ public final class LogInjectionDialog {
                 .setText(context.getString(R.string.log_inject_scanning, file.getName()))
                 .show();
         AppExecutors.io().execute(() -> {
+            scanPm.bindWorkerThread(Thread.currentThread());
             LogInjector.Options options = loadOptions(context);
             LogInjector.ScanResult scan;
             try {
                 scan = LogInjector.scan(file, options);
             } catch (Exception e) {
                 scanPm.dismiss();
-                new ErrorUtil(context).showError(e);
+                if (!scanPm.isCancelling()) new ErrorUtil(context).showError(e);
+                return;
+            }
+            if (scanPm.isCancelling()) {
+                scanPm.dismiss();
                 return;
             }
             scanPm.dismiss();
@@ -196,11 +202,16 @@ public final class LogInjectionDialog {
                 .setText(context.getString(R.string.log_inject_running, file.getName()))
                 .show();
         AppExecutors.io().execute(() -> {
+            pm.bindWorkerThread(Thread.currentThread());
             try {
                 File workDir = new File(context.getCacheDir(),
                         "log_inject_" + System.currentTimeMillis());
                 LogInjector.Result result = LogInjector.inject(file, workDir, options,
-                        pm.getLogger(), scan);
+                        pm.getLogger(), scan, pm.control());
+                if (pm.isCancelling()) {
+                    pm.onFinished();
+                    return;
+                }
                 pm.dismiss();
                 boolean autosign = PreferenceManager.getDefaultSharedPreferences(context)
                         .getBoolean("autosign", true);
@@ -245,9 +256,19 @@ public final class LogInjectionDialog {
                         });
                     }
                 });
+            } catch (TransferCancelledException cancelled) {
+                pm.onFinished();
+                context.handler.post(() -> MpFeedback.show(context,
+                        context.getString(R.string.op_cancelled), null));
             } catch (Exception e) {
-                pm.dismiss();
-                new ErrorUtil(context).showError(e);
+                if (pm.isCancelling()) {
+                    pm.onFinished();
+                    context.handler.post(() -> MpFeedback.show(context,
+                            context.getString(R.string.op_cancelled), null));
+                } else {
+                    pm.dismiss();
+                    new ErrorUtil(context).showError(e);
+                }
             }
         });
     }

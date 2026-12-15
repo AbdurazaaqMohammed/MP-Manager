@@ -37,6 +37,8 @@ import java.util.regex.Pattern;
 
 import io.github.abdurazaaqmohammed.re.apk.FastDexPatch;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
+import io.github.abdurazaaqmohammed.util.io.TransferControl;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 
 /**
@@ -297,7 +299,7 @@ public final class LogInjector {
      */
     public static Result inject(File inputApk, File workDir, Options options,
                                 APKLogger logger) throws Exception {
-        return inject(inputApk, workDir, options, logger, null);
+        return inject(inputApk, workDir, options, logger, null, null);
     }
 
     /**
@@ -308,6 +310,18 @@ public final class LogInjector {
      */
     public static Result inject(File inputApk, File workDir, Options options,
                                 APKLogger logger, ScanResult reusableScan) throws Exception {
+        return inject(inputApk, workDir, options, logger, reusableScan, null);
+    }
+
+    public static Result inject(File inputApk, File workDir, Options options,
+                                APKLogger logger, TransferControl control) throws Exception {
+        return inject(inputApk, workDir, options, logger, null, control);
+    }
+
+    public static Result inject(File inputApk, File workDir, Options options,
+                                APKLogger logger, ScanResult reusableScan,
+                                TransferControl control) throws Exception {
+        checkCancelled(control);
         if (workDir.exists() && !FileUtils.deleteTree(workDir, null)) {
             throw new IOException("Cannot clean work directory: " + workDir);
         }
@@ -323,6 +337,7 @@ public final class LogInjector {
             boolean helperEmitted = false;
             int dexIndex = 0;
             for (String entry : entries) {
+                checkCancelled(control);
                 dexIndex++;
                 byte[] origBytes = FastDexPatch.readDexBytes(inputApk, entry);
                 DexBackedDexFile dex = new DexBackedDexFile(Opcodes.getDefault(), origBytes);
@@ -360,6 +375,7 @@ public final class LogInjector {
                 int dexFields = 0;
                 int dexTouchedMethods = 0;
                 for (Map.Entry<String, File> file : smaliFiles.entrySet()) {
+                    checkCancelled(control);
                     try {
                         Patch patch = patchClass(file.getValue(), opts);
                         dexMethods += patch.methods;
@@ -391,6 +407,7 @@ public final class LogInjector {
                     writeBytes(helper, helperSmali(options).getBytes(StandardCharsets.UTF_8));
                 }
 
+                checkCancelled(control);
                 byte[] merged;
                 String serializationStage = "mini DEX";
                 try {
@@ -428,10 +445,16 @@ public final class LogInjector {
                         + result.methodsSkipped + " methods skipped by safety checks");
             }
 
+            checkCancelled(control);
             File base = new File(inputApk.getParentFile(),
                     FilenameUtils.getBaseName(inputApk.getName()) + "_logged.apk");
             File output = FileUtils.getUnusedFile(base);
             ApkZipAlignUtil.rebuildApk(inputApk, output, replacements, null, null, null);
+            if (isCancelled(control)) {
+                //noinspection ResultOfMethodCallIgnored
+                output.delete();
+                throw new TransferCancelledException();
+            }
             result.apk = output;
             log(logger, "wrote " + output.getName() + ": " + result.methodsPatched
                     + " methods in " + result.classesPatched + " classes; "
@@ -1246,5 +1269,13 @@ public final class LogInjector {
 
     private static void log(APKLogger logger, String message) {
         if (logger != null) logger.logMessage(message);
+    }
+
+    private static boolean isCancelled(TransferControl control) {
+        return (control != null && control.isCancelled()) || Thread.currentThread().isInterrupted();
+    }
+
+    private static void checkCancelled(TransferControl control) throws TransferCancelledException {
+        if (isCancelled(control)) throw new TransferCancelledException();
     }
 }

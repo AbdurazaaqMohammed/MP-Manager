@@ -107,10 +107,14 @@ public class ProgressManager {
     private final TransferControl control = new TransferControl();
     /** Whether the dialog offers pause and cancel. */
     private volatile boolean controllable;
+    /** Whether the dialog offers cancel (button + double-Back); true by default for all tasks. */
+    private volatile boolean cancellable = true;
     /** Whether clicking Cancel asks for confirmation first (default true). */
     private volatile boolean confirmCancel = true;
     /** Set while a cancel has been requested but the worker has not stopped yet. */
     private volatile boolean cancelling;
+    private volatile Thread workerThread;
+    private volatile Runnable onCancelCallback;
     private long lastBackPressMs;
 
     public AlertDialog dialog;
@@ -506,7 +510,36 @@ public class ProgressManager {
      */
     public ProgressManager setControllable(boolean controllable) {
         this.controllable = controllable;
+        if (controllable) this.cancellable = true;
         return this;
+    }
+
+    /** Controls whether the Cancel button and double-Back cancel are enabled. */
+    public ProgressManager setCancellable(boolean cancellable) {
+        this.cancellable = cancellable;
+        return this;
+    }
+
+    public boolean isCancellable() {
+        return controllable || cancellable;
+    }
+
+    /** Binds a worker thread to be interrupted when {@link #cancel()} is triggered. */
+    public ProgressManager bindWorkerThread(Thread thread) {
+        this.workerThread = thread;
+        return this;
+    }
+
+    /** Optional hook invoked when {@link #cancel()} is triggered. */
+    public ProgressManager onCancel(Runnable callback) {
+        this.onCancelCallback = callback;
+        return this;
+    }
+
+    private void captureWorkerThreadIfBackground() {
+        if (workerThread == null && Looper.myLooper() != Looper.getMainLooper()) {
+            workerThread = Thread.currentThread();
+        }
     }
 
     /** Controls whether the Cancel button asks for confirmation before cancelling. */
@@ -554,11 +587,28 @@ public class ProgressManager {
      * told "cancelled" while work is still running.
      */
     public void cancel() {
-        if (!controllable || dismissed || control.isCancelled()) return;
+        if (!isCancellable() || dismissed || control.isCancelled()) return;
         cancelling = true;
+        Runnable hook = onCancelCallback;
+        Thread worker = workerThread;
         // A shell-control listener can spawn su and wait. Never do that on the
         // main thread: hiding/restoring or tapping Stop must remain responsive.
-        notificationWorker.execute(() -> { control.cancel(); handler.post(this::render); });
+        notificationWorker.execute(() -> {
+            control.cancel();
+            if (worker != null) {
+                try {
+                    worker.interrupt();
+                } catch (SecurityException ignored) {
+                }
+            }
+            if (hook != null) {
+                try {
+                    hook.run();
+                } catch (RuntimeException ignored) {
+                }
+            }
+            handler.post(this::render);
+        });
         handler.post(this::render);
     }
 
@@ -619,13 +669,15 @@ public class ProgressManager {
             dialog.setCancelable(false);
         }
         View controlRow = contentView.findViewById(R.id.controlRow);
-        if (!controllable) {
+        if (!isCancellable()) {
             controlRow.setVisibility(View.GONE);
             return;
         }
         controlRow.setVisibility(View.VISIBLE);
-        contentView.findViewById(R.id.pauseButton).setOnClickListener(v -> {
-            if (control.isCancelled()) return;
+        View pauseBtn = contentView.findViewById(R.id.pauseButton);
+        pauseBtn.setVisibility(controllable ? View.VISIBLE : View.GONE);
+        pauseBtn.setOnClickListener(v -> {
+            if (!controllable || control.isCancelled()) return;
             if (control.isPaused()) resume();
             else pause();
             render();
@@ -637,7 +689,7 @@ public class ProgressManager {
         if (dialog != null) {
             dialog.setOnKeyListener((d, keyCode, event) -> {
                 if (keyCode == KeyEvent.KEYCODE_BACK && event.getAction() == KeyEvent.ACTION_UP) {
-                    if (!controllable || dismissed || control.isCancelled()) return true;
+                    if (!isCancellable() || dismissed || control.isCancelled()) return true;
                     long now = SystemClock.uptimeMillis();
                     if (now - lastBackPressMs <= BACK_CANCEL_WINDOW_MS) {
                         lastBackPressMs = 0L;
@@ -692,6 +744,7 @@ public class ProgressManager {
     }
 
     public ProgressManager setText(String text) {
+        captureWorkerThreadIfBackground();
         this.currentText = text;
         return this;
     }
@@ -859,6 +912,7 @@ public class ProgressManager {
     }
 
     public APKLogger getLogger() {
+        captureWorkerThreadIfBackground();
         boolean saveLog = PreferenceManager.getDefaultSharedPreferences(activity).getBoolean("logEnabled", false);
         FileWriter fw = null;
         if (saveLog) try {
@@ -1119,7 +1173,7 @@ public class ProgressManager {
      */
     private void bindControlState(DialogViews views) {
         View controlRow = views.controlRow;
-        if (!controllable) {
+        if (!isCancellable()) {
             setVisibilityIfChanged(controlRow, View.GONE);
             return;
         }
@@ -1128,6 +1182,7 @@ public class ProgressManager {
         TextView badge = views.pausedBadge;
         View pauseButton = views.pauseButton;
         View cancelButton = views.cancelButton;
+        setVisibilityIfChanged(pauseButton, controllable ? View.VISIBLE : View.GONE);
 
         boolean cancelled = control.isCancelled();
         boolean pausing = control.isPaused();
@@ -1336,10 +1391,12 @@ public class ProgressManager {
      * stop the work, so the notification carries the same two actions.
      */
     private void addControlActions(NotificationCompat.Builder b) {
-        if (!controllable || control.isCancelled()) return;
-        b.addAction(0,
-                activity.getString(control.isPaused() ? R.string.resume : R.string.progress_pause),
-                actionIntent(ProgressActionReceiver.ACTION_TOGGLE_PAUSE, 1));
+        if (!isCancellable() || control.isCancelled()) return;
+        if (controllable) {
+            b.addAction(0,
+                    activity.getString(control.isPaused() ? R.string.resume : R.string.progress_pause),
+                    actionIntent(ProgressActionReceiver.ACTION_TOGGLE_PAUSE, 1));
+        }
         b.addAction(0, activity.getString(R.string.cancel),
                 actionIntent(ProgressActionReceiver.ACTION_CANCEL, 2));
     }
