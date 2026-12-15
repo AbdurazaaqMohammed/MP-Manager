@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.re.arm64;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -38,6 +39,8 @@ import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
+import com.google.android.material.color.MaterialColors;
+
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -60,7 +63,10 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
  * review, crypto, pseudocode, and Ghidra dialogs share the migrated
  * construction and need loaded instruction/function state to reach.
  * The ELF toolbar overflow menu now shows via `PopupMenus` (its Exit
- * item routed through the migrated popup).
+ * item routed through the migrated popup). Secondary chrome labels
+ * (status/counts/hints/chevrons and translucent header/item
+ * backgrounds) resolve the `colorOnSurfaceVariant` token instead of
+ * gray literals; code-area syntax colors keep their literals.
  */
 @SdkSuppress(minSdkVersion = 29)
 public class Arm64DisassemblerDialogsInstrumentedTest {
@@ -228,6 +234,16 @@ public class Arm64DisassemblerDialogsInstrumentedTest {
         }
         assertNotNull(what, found);
         return found;
+    }
+
+    @Test public void secondaryLabelResolvesVariantToken() throws Exception {
+        TextView status = fieldValue("tvStatusInfo");
+        assertNotNull("Status label present", status);
+        instrumentation.runOnMainSync(() -> assertEquals(
+                "Status label uses colorOnSurfaceVariant token",
+                MaterialColors.getColor(host,
+                        com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF888888),
+                status.getCurrentTextColor()));
     }
 
     private void showAndCancel(String methodName, String title) throws Exception {
