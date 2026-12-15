@@ -19,6 +19,7 @@
 package com.reandroid.dex.smali;
 
 import com.reandroid.dex.key.TypeKey;
+import com.reandroid.utils.io.FileUtil;
 
 import java.io.File;
 import java.io.FileNotFoundException;
@@ -31,6 +32,7 @@ import java.nio.CharBuffer;
 import java.nio.IntBuffer;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -52,6 +54,7 @@ public class SmaliFileNameFactory {
     public SmaliFileNameFactory(File path, String fileExtension) {
         this.fileExtension = fileExtension;
         this.caseSensitivity = new CaseSensitivity();
+        this.caseSensitivity.setCaseSensitive(FileUtil.probeCaseSensitivity(path));
         this.top = new DirectoryEntry(caseSensitivity, path);
     }
 
@@ -208,13 +211,21 @@ public class SmaliFileNameFactory {
     }
 
     static class CaseSensitivity {
-        private boolean caseSensitivityTested;
-        private boolean caseSensitive;
+        private volatile boolean caseSensitivityTested;
+        private volatile boolean caseSensitive;
 
         private boolean modifyWindowsReservedFilenames;
 
         public CaseSensitivity() {
             this.modifyWindowsReservedFilenames = isWindows();
+        }
+
+        public boolean isTested() {
+            return caseSensitivityTested;
+        }
+
+        public boolean isCaseSensitiveCached() {
+            return caseSensitive;
         }
 
         public boolean isCaseSensitive(File file) {
@@ -229,8 +240,8 @@ public class SmaliFileNameFactory {
         }
 
         public void setCaseSensitive(boolean caseSensitive) {
-            this.caseSensitivityTested = true;
             this.caseSensitive = caseSensitive;
+            this.caseSensitivityTested = true;
         }
 
         public boolean isModifyWindowsReservedFilenames() {
@@ -245,14 +256,14 @@ public class SmaliFileNameFactory {
             File f;
             File f2;
             do {
-                f = new File(path, "evaluate." + num);
+                f = new File(path, "test." + num);
                 f2 = new File(path, "TEST." + num++);
             } while(f.exists() || f2.exists());
 
             try {
                 try {
                     FileWriter writer = new FileWriter(f);
-                    writer.write("evaluate");
+                    writer.write("test");
                     writer.flush();
                     writer.close();
                 } catch (IOException ex) {
@@ -274,7 +285,7 @@ public class SmaliFileNameFactory {
 
                     while (reader.read(buf) != -1 && buf.length() < 4);
 
-                    if (buf.length() == 4 && buf.toString().equals("evaluate")) {
+                    if (buf.length() == 4 && buf.toString().equals("test")) {
                         return false;
                     }
                     return false;
@@ -309,7 +320,7 @@ public class SmaliFileNameFactory {
         public String getNormalizedName(boolean preserveCase) {
             String elementName = logicalName;
             if (!preserveCase && parent != null && !parent.isCaseSensitive()) {
-                elementName = elementName.toLowerCase();
+                elementName = elementName.toLowerCase(Locale.ROOT);
             }
 
             if (caseSensitivity.isModifyWindowsReservedFilenames() && isReservedFileName(elementName)) {
@@ -387,12 +398,12 @@ public class SmaliFileNameFactory {
                 suffix++;
 
                 String entryPhysicalName = entry.getPhysicalNameWithSuffix(suffix);
-                String physicalKey = isCaseInsensitiveDirectory() ? entryPhysicalName.toLowerCase() : entryPhysicalName;
+                String physicalKey = isCaseInsensitiveDirectory() ? entryPhysicalName.toLowerCase(Locale.ROOT) : entryPhysicalName;
 
                 if (!this.physicalToEntry.containsKey(physicalKey)) {
                     entry.setSuffix(suffix);
                     lastSuffixMap.put(normalizedChildName, suffix);
-                    physicalToEntry.put(isCaseInsensitiveDirectory() ? entry.getPhysicalName().toLowerCase() : entry.getPhysicalName(), entry);
+                    physicalToEntry.put(isCaseInsensitiveDirectory() ? entry.getPhysicalName().toLowerCase(Locale.ROOT) : entry.getPhysicalName(), entry);
                     break;
                 }
             }
@@ -421,13 +432,16 @@ public class SmaliFileNameFactory {
             String physicalName = getPhysicalName();
             if (parent != null && physicalName != null) {
                 file = new File(parent.file, physicalName);
-                file.mkdirs();
+                FileUtil.ensureDirFast(file);
             }
         }
 
         protected boolean isCaseSensitive() {
             if (getPhysicalName() == null || file == null) {
                 throw new IllegalStateException("Must call setSuffix() first");
+            }
+            if (caseSensitivity.isTested()) {
+                return caseSensitivity.isCaseSensitiveCached();
             }
             File path = file;
             if (path.exists() && path.isFile()) {

@@ -67,19 +67,23 @@ public class ZipFileInput extends ZipInput {
         mCurrentInputStream = new FileChannelInputStream(fileChannel, length);
         return mCurrentInputStream;
     }
-    private InputStream getWorkerInputStream(Thread thread, long offset, long length) throws IOException {
+    private FileChannel getWorkerChannel(Thread thread) throws IOException {
         FileChannel channel;
-        synchronized (workerChannels){
-            if(workerLocal == null){
+        synchronized (workerChannels) {
+            if (workerLocal == null) {
                 workerLocal = new ThreadLocal<>();
             }
             channel = workerLocal.get();
-            if(channel == null){
+            if (channel == null) {
                 channel = FileUtil.openReadChannel(file);
                 workerChannels.add(new WorkerChannel(thread, channel));
                 workerLocal.set(channel);
             }
         }
+        return channel;
+    }
+    private InputStream getWorkerInputStream(Thread thread, long offset, long length) throws IOException {
+        FileChannel channel = getWorkerChannel(thread);
         channel.position(offset);
         return new FileChannelInputStream(channel, length, 32 * 1024);
     }
@@ -97,6 +101,10 @@ public class ZipFileInput extends ZipInput {
         return buffer.array();
     }
     public FileChannel getFileChannel() throws IOException {
+        Thread current = Thread.currentThread();
+        if (current instanceof ZipReadWorker) {
+            return getWorkerChannel(current);
+        }
         FileChannel fileChannel = this.fileChannel;
         if(fileChannel != null){
             return fileChannel;
@@ -111,6 +119,7 @@ public class ZipFileInput extends ZipInput {
     public void close() throws IOException {
         closeCurrentInputStream();
         closeChannel();
+        closeWorkers();
     }
     public void closeWorkers(){
         List<WorkerChannel> workers;

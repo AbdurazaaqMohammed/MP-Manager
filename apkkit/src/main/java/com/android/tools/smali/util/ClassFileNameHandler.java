@@ -29,6 +29,7 @@ package com.android.tools.smali.util;
 
 import com.google.common.collect.ArrayListMultimap;
 import com.google.common.collect.Multimap;
+import com.reandroid.utils.io.FileUtil;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -39,6 +40,7 @@ import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
 
@@ -70,6 +72,7 @@ public class ClassFileNameHandler {
     private final boolean modifyWindowsReservedFilenames;
 
     public ClassFileNameHandler(File path, String fileExtension) {
+        this.forcedCaseSensitivity = FileUtil.probeCaseSensitivity(path) ? CASE_SENSITIVE : CASE_INSENSITIVE;
         this.top = new DirectoryEntry(path);
         this.fileExtension = fileExtension;
         this.modifyWindowsReservedFilenames = isWindows();
@@ -78,9 +81,9 @@ public class ClassFileNameHandler {
     // for testing
     public ClassFileNameHandler(File path, String fileExtension, boolean caseSensitive,
                                 boolean modifyWindowsReservedFilenames) {
+        this.forcedCaseSensitivity = caseSensitive ? CASE_SENSITIVE : CASE_INSENSITIVE;
         this.top = new DirectoryEntry(path);
         this.fileExtension = fileExtension;
-        this.forcedCaseSensitivity = caseSensitive?CASE_SENSITIVE:CASE_INSENSITIVE;
         this.modifyWindowsReservedFilenames = modifyWindowsReservedFilenames;
     }
 
@@ -256,7 +259,7 @@ public class ClassFileNameHandler {
         @Nonnull public String getNormalizedName(boolean preserveCase) {
             String elementName = logicalName;
             if (!preserveCase && parent != null && !parent.isCaseSensitive()) {
-                elementName = elementName.toLowerCase();
+                elementName = elementName.toLowerCase(Locale.ROOT);
             }
 
             if (modifyWindowsReservedFilenames && isReservedFileName(elementName)) {
@@ -283,9 +286,7 @@ public class ClassFileNameHandler {
             if (this.physicalName != null) {
                 throw new IllegalStateException("The suffix can only be set once");
             }
-            String physicalName = getPhysicalNameWithSuffix(suffix);
-            File file = new File(parent.file, physicalName).getCanonicalFile();
-            this.physicalName = file.getName();
+            this.physicalName = getPhysicalNameWithSuffix(suffix);
             createIfNeeded();
         }
 
@@ -335,17 +336,19 @@ public class ClassFileNameHandler {
             }
 
             int suffix = lastSuffix;
+            boolean caseSensitive = isCaseSensitive();
             while (true) {
                 suffix++;
 
                 String entryPhysicalName = entry.getPhysicalNameWithSuffix(suffix);
-                File entryFile = new File(this.file, entryPhysicalName);
-                entryPhysicalName = entryFile.getCanonicalFile().getName();
+                String physicalKey = caseSensitive
+                        ? entryPhysicalName
+                        : entryPhysicalName.toLowerCase(Locale.ROOT);
 
-                if (!this.physicalToEntry.containsKey(entryPhysicalName)) {
+                if (!this.physicalToEntry.containsKey(physicalKey)) {
                     entry.setSuffix(suffix);
                     lastSuffixMap.put(normalizedChildName, suffix);
-                    physicalToEntry.put(entry.getPhysicalName(), entry);
+                    physicalToEntry.put(physicalKey, entry);
                     break;
                 }
             }
@@ -364,16 +367,8 @@ public class ClassFileNameHandler {
         @Override protected void createIfNeeded() throws IOException {
             String physicalName = getPhysicalName();
             if (parent != null && physicalName != null) {
-                file = new File(parent.file, physicalName).getCanonicalFile();
-
-                // If there are 2 non-existent files with different names that collide after filesystem
-                // canonicalization, getCanonicalPath() for each will return different values. But once one of the 2
-                // files gets created, the other will return the same name as the one that was created.
-                //
-                // In order to detect these collisions, we need to ensure that the same value would be returned for any
-                // future potential filename that would end up colliding. So we have to actually create the file here,
-                // to force the Schrodinger filename to collapse to this particular version.
-                file.mkdirs();
+                file = new File(parent.file, physicalName);
+                FileUtil.ensureDirFast(file);
             }
         }
 
@@ -423,19 +418,6 @@ public class ClassFileNameHandler {
         }
 
         @Override protected void createIfNeeded() throws IOException {
-            String physicalName = getPhysicalName();
-            if (parent != null && physicalName != null) {
-                File file = new File(parent.file, physicalName).getCanonicalFile();
-
-                // If there are 2 non-existent files with different names that collide after filesystem
-                // canonicalization, getCanonicalPath() for each will return different values. But once one of the 2
-                // files gets created, the other will return the same name as the one that was created.
-                //
-                // In order to detect these collisions, we need to ensure that the same value would be returned for any
-                // future potential filename that would end up colliding. So we have to actually create the file here,
-                // to force the Schrodinger filename to collapse to this particular version.
-                file.createNewFile();
-            }
         }
     }
 

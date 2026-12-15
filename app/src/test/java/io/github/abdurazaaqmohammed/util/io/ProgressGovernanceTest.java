@@ -489,4 +489,44 @@ public class ProgressGovernanceTest {
                 jfIdx > 0 && cacheIdx > jfIdx
                         && decompilerCode.substring(jfIdx, cacheIdx).contains("checkCancelled();"));
     }
+
+    @Test
+    public void apkkitFastIoAndParallelResDecodeInvariants() throws IOException {
+        Path root = repoRoot();
+
+        String cfnhCode = String.join("\n", readCodeLines(root.resolve(
+                "apkkit/src/main/java/com/android/tools/smali/util/ClassFileNameHandler.java")));
+        assertTrue("ClassFileNameHandler must probe case sensitivity via FileUtil.probeCaseSensitivity",
+                cfnhCode.contains("FileUtil.probeCaseSensitivity("));
+        assertTrue("ClassFileNameHandler must not call getCanonicalFile()",
+                !cfnhCode.contains(".getCanonicalFile()"));
+        assertTrue("ClassFileNameHandler must not call createNewFile()",
+                !cfnhCode.contains(".createNewFile()"));
+
+        String baksmaliCode = String.join("\n", readCodeLines(root.resolve(
+                "apkkit/src/main/java/com/android/tools/smali/baksmali/Baksmali.java")));
+        assertTrue("Baksmali must use DexTaskContext.computeIoThreads",
+                baksmaliCode.contains("DexTaskContext.computeIoThreads("));
+        assertTrue("Baksmali must open smali writers via FileUtil.openBufferedUtf8Writer",
+                baksmaliCode.contains("FileUtil.openBufferedUtf8Writer("));
+
+        String inputSourceCode = String.join("\n", readCodeLines(root.resolve(
+                "apkkit/src/main/java/com/reandroid/archive/InputSource.java")));
+        assertTrue("InputSource must reuse FileUtil.getIoBuffer()",
+                inputSourceCode.contains("FileUtil.getIoBuffer()"));
+        assertTrue("InputSource must not wrap FileOutputStream in an unclosed BufferedOutputStream",
+                !inputSourceCode.contains("new BufferedOutputStream("));
+
+        String zipInputCode = String.join("\n", readCodeLines(root.resolve(
+                "apkkit/src/main/java/com/reandroid/archive/io/ZipFileInput.java")));
+        assertTrue("ZipFileInput.getFileChannel must route ZipReadWorker threads to per-thread channels",
+                zipInputCode.contains("instanceof ZipReadWorker"));
+        assertTrue("ZipFileInput.close() must release worker channels via closeWorkers()",
+                zipInputCode.contains("closeWorkers();"));
+
+        String xmlDecoderCode = String.join("\n", readCodeLines(root.resolve(
+                "apkkit/src/main/java/com/reandroid/apk/ApkModuleXmlDecoder.java")));
+        assertTrue("ApkModuleXmlDecoder.decodeResFiles must parallelize via DexTaskContext.runZipWorkerRange",
+                xmlDecoderCode.contains("DexTaskContext.runZipWorkerRange("));
+    }
 }

@@ -137,14 +137,10 @@ public class SmaliDecompiler implements DexDecoder {
             SmaliWriterSetting setting = getSmaliWriterSetting(directory);
             warmUpComments(directory);
             checkCancelled();
-            int totalDex = Math.max(1, apkModule.listDexFiles().size());
-            final int[] dexDone = {0};
             DexTaskContext.Scope prevScope = DexTaskContext.pushScope(apkLogger, 45, 80);
             try {
                 directory.writeSmali(setting, smali, dexFile -> {
                     checkCancelled();
-                    dexDone[0]++;
-                    reportProgress(45 + (Math.min(dexDone[0], totalDex) * 35) / totalDex, 100);
                     return logBaksmaliDex(dexFile);
                 });
             } finally {
@@ -319,7 +315,7 @@ public class SmaliDecompiler implements DexDecoder {
     }
 
     private DexBackedDexFile getInputDexFile(DexFileInputSource inputSource, BaksmaliOptions options) throws IOException {
-        ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+        ByteArrayOutputStream outputStream = new ByteArrayOutputStream(512 * 1024);
         inputSource.write(outputStream);
         outputStream.close();
         byte[] bytes = outputStream.toByteArray();

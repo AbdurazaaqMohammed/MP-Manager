@@ -15,6 +15,9 @@
  */
 package com.reandroid.apk;
 
+import com.reandroid.archive.io.ZipReadWorker;
+
+import java.io.IOException;
 import java.util.List;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CountDownLatch;
@@ -390,5 +393,152 @@ public final class DexTaskContext {
         long headroom = Math.max(0L, maxMem - usedMem);
         long safeBudget = (headroom * 55L) / 100L;
         return (dexBytes * 28L) <= safeBudget;
+    }
+
+    /** Callback for indexed parallel worker tasks executed via {@link #runZipWorkerRange}. */
+    public interface IntTask {
+        void run(int index) throws Throwable;
+    }
+
+    /** Returns a FUSE-tuned worker thread count for DEX disassembly/assembly I/O. */
+    public static int computeIoThreads(int jobs) {
+        int base = jobs > 0 ? jobs : Runtime.getRuntime().availableProcessors();
+        return Math.max(4, Math.min(16, (base * 3 + 1) / 2));
+    }
+
+    /** Returns a bounded worker thread count for parallel ZIP resource decoding. */
+    public static int computeResThreads(int total) {
+        int cores = Math.max(1, Runtime.getRuntime().availableProcessors());
+        return Math.max(1, Math.min(total, Math.max(4, Math.min(12, cores))));
+    }
+
+    /**
+     * Runs {@code task} for indices {@code [0, total)} across a pool of {@link ZipReadWorker}
+     * threads, reporting monotonic progress in {@code [startPct..endPct]} with 100ms cancel polling.
+     */
+    public static void runZipWorkerRange(int total, int startPct, int endPct,
+                                         APKLogger logger, IntTask task) throws IOException {
+        if (total <= 0) {
+            return;
+        }
+        int numThreads = computeResThreads(total);
+        AtomicInteger next = new AtomicInteger(0);
+        AtomicInteger completed = new AtomicInteger(0);
+        AtomicInteger lastPct = new AtomicInteger(startPct);
+        AtomicBoolean aborted = new AtomicBoolean(false);
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        int safeEnd = Math.max(startPct, endPct);
+
+        Thread[] workers = new Thread[numThreads];
+        for (int wt = 0; wt < numThreads; wt++) {
+            workers[wt] = new ZipReadWorker(() -> {
+                while (!aborted.get() && failure.get() == null) {
+                    if (Thread.currentThread().isInterrupted()
+                            || (logger != null && logger.isCancelled())) {
+                        aborted.set(true);
+                        return;
+                    }
+                    int idx = next.getAndIncrement();
+                    if (idx >= total) {
+                        return;
+                    }
+                    try {
+                        task.run(idx);
+                        if (aborted.get()) {
+                            return;
+                        }
+                        int done = completed.incrementAndGet();
+                        if (logger != null) {
+                            int pct = startPct + ((done * (safeEnd - startPct)) / total);
+                            if (pct > safeEnd) {
+                                pct = safeEnd;
+                            }
+                            while (true) {
+                                int cur = lastPct.get();
+                                if (pct <= cur) {
+                                    break;
+                                }
+                                if (lastPct.compareAndSet(cur, pct)) {
+                                    try {
+                                        logger.onProgress(pct, 100);
+                                    } catch (Throwable pt) {
+                                        if (Thread.currentThread().isInterrupted() || logger.isCancelled()) {
+                                            aborted.set(true);
+                                        }
+                                    }
+                                    break;
+                                }
+                            }
+                        }
+                    } catch (Throwable err) {
+                        if (err instanceof CancellationException
+                                || Thread.currentThread().isInterrupted()
+                                || (logger != null && logger.isCancelled())) {
+                            aborted.set(true);
+                        } else {
+                            failure.compareAndSet(null, err);
+                            aborted.set(true);
+                        }
+                        return;
+                    }
+                }
+            });
+            workers[wt].setName("zip-res-worker-" + wt);
+        }
+
+        for (int st = 0; st < numThreads; st++) {
+            workers[st].start();
+        }
+
+        for (int jt = 0; jt < numThreads; jt++) {
+            Thread w = workers[jt];
+            if (w == null) {
+                continue;
+            }
+            while (w.isAlive()) {
+                if (Thread.currentThread().isInterrupted()
+                        || (logger != null && logger.isCancelled())) {
+                    aborted.set(true);
+                    interruptAndJoinBrief(workers);
+                    if (logger != null) {
+                        logger.checkCancelled();
+                    }
+                    throw new CancellationException("Operation cancelled");
+                }
+                try {
+                    w.join(100L);
+                } catch (InterruptedException ie) {
+                    aborted.set(true);
+                    interruptAndJoinBrief(workers);
+                    Thread.currentThread().interrupt();
+                    if (logger != null) {
+                        logger.checkCancelled();
+                    }
+                    throw new CancellationException("Operation cancelled");
+                }
+            }
+        }
+
+        if (Thread.currentThread().isInterrupted()
+                || (logger != null && logger.isCancelled())) {
+            if (logger != null) {
+                logger.checkCancelled();
+            }
+            throw new CancellationException("Operation cancelled");
+        }
+
+        Throwable workerErr = failure.get();
+        if (workerErr != null) {
+            if (workerErr instanceof Error) {
+                throw (Error) workerErr;
+            }
+            if (workerErr instanceof RuntimeException) {
+                throw (RuntimeException) workerErr;
+            }
+            if (workerErr instanceof IOException) {
+                throw (IOException) workerErr;
+            }
+            throw new IOException(workerErr);
+        }
     }
 }
