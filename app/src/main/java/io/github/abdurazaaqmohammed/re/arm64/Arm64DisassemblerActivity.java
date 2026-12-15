@@ -117,6 +117,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
     public static final String EXTRA_SO_PATH = "extra_so_path";
     public static final String EXTRA_ORIGINAL_PATH = "extra_original_path";
     private static final String KEY_EDIT_RESULT = "native_patch_result";
+    private static final String KEY_SELECTED_TAB = "arm64_selected_tab";
 
     private String soPath;
     private String originalPath;
@@ -269,6 +270,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         saveState = new ViewModelProvider(this).get(SaveState.class);
         if (savedInstanceState != null) {
             saveState.restoreResult(savedInstanceState.getParcelable(KEY_EDIT_RESULT));
+            parkedSelectedTab = savedInstanceState.getInt(KEY_SELECTED_TAB, 0);
         }
         if (saveState.result() != null) setEditorResult(757, saveState.result());
 
@@ -292,6 +294,13 @@ public class Arm64DisassemblerActivity extends BaseActivity {
             parkedSelectedTab = parked.selectedTab;
         }
         if (saveState.patches != null) pendingPatches.putAll(saveState.patches);
+        // Apply the restored/parked tab immediately (containers exist
+        // pre-load); the post-load apply below remains as a backstop.
+        if (parkedSelectedTab > 0 && tabLayout != null
+                && parkedSelectedTab < tabLayout.getTabCount()) {
+            TabLayout.Tab t = tabLayout.getTabAt(parkedSelectedTab);
+            if (t != null) t.select();
+        }
         setupBackHandler();
         loadAfterSave = saveState.patches != null;
         if (!loadAfterSave) loadElfData();
@@ -313,6 +322,8 @@ public class Arm64DisassemblerActivity extends BaseActivity {
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putParcelable(KEY_EDIT_RESULT, saveState.result());
+        outState.putInt(KEY_SELECTED_TAB,
+                tabLayout != null ? tabLayout.getSelectedTabPosition() : 0);
         saveState.detach(saveObserver);
     }
 

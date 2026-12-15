@@ -5,6 +5,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
+import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -40,6 +41,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 import com.google.android.material.color.MaterialColors;
+import com.google.android.material.tabs.TabLayout;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
@@ -66,7 +68,9 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
  * item routed through the migrated popup). Secondary chrome labels
  * (status/counts/hints/chevrons and translucent header/item
  * backgrounds) resolve the `colorOnSurfaceVariant` token instead of
- * gray literals; code-area syntax colors keep their literals.
+ * gray literals; code-area syntax colors keep their literals. The
+ * selected tab survives recreation via the saved-state bundle (the
+ * parked-minimize tab path shares the same apply point after load).
  */
 @SdkSuppress(minSdkVersion = 29)
 public class Arm64DisassemblerDialogsInstrumentedTest {
@@ -234,6 +238,39 @@ public class Arm64DisassemblerDialogsInstrumentedTest {
         }
         assertNotNull(what, found);
         return found;
+    }
+
+    @Test public void selectedTabRestoredAcrossRecreation() throws Exception {
+        instrumentation.runOnMainSync(() -> {
+            TabLayout tabs = fieldValue("tabLayout");
+            assertNotNull("Tab layout present", tabs);
+            tabs.getTabAt(2).select();
+        });
+        instrumentation.waitForIdleSync();
+        pollUntil(() -> {
+            TabLayout tabs = fieldValue("tabLayout");
+            return tabs != null && tabs.getSelectedTabPosition() == 2;
+        }, "HexView tab selected");
+
+        Instrumentation.ActivityMonitor monitor = instrumentation.addMonitor(
+                Arm64DisassemblerActivity.class.getName(), null, false);
+        try {
+            final Arm64DisassemblerActivity current = host;
+            instrumentation.runOnMainSync(current::recreate);
+            android.app.Activity restored =
+                    instrumentation.waitForMonitorWithTimeout(monitor, 15_000);
+            assertNotNull("Host recreated", restored);
+            assertTrue("Restored host type", restored instanceof Arm64DisassemblerActivity);
+            host = (Arm64DisassemblerActivity) restored;
+            launched.add(host);
+        } finally {
+            instrumentation.removeMonitor(monitor);
+        }
+        instrumentation.waitForIdleSync();
+        pollUntil(() -> {
+            TabLayout tabs = fieldValue("tabLayout");
+            return tabs != null && tabs.getSelectedTabPosition() == 2;
+        }, "HexView tab restored after recreation");
     }
 
     @Test public void secondaryLabelResolvesVariantToken() throws Exception {
