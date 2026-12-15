@@ -542,9 +542,13 @@ public class TextActionWindow extends EditorTextActionWindow implements View.OnL
 	private record ButtonConfig(int iconRes, int tooltipRes) {
 	}
 	
-	// Updated setTooltipText with null check
-	public void setTooltipText(View view, String tooltipText) {
-		if (view != null && Build.VERSION.SDK_INT >= 26) {
+	// Updated setTooltipText with null check. The content description is
+	// set explicitly on every API level: tooltips only exist on API 26+,
+	// so screen readers on API 23-25 would otherwise see unlabeled buttons.
+	public static void setTooltipText(View view, String tooltipText) {
+		if (view == null) return;
+		view.setContentDescription(tooltipText);
+		if (Build.VERSION.SDK_INT >= 26) {
 			TooltipCompat.setTooltipText(view, tooltipText);
 		}
 	}

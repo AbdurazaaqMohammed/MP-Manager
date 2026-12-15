@@ -1,5 +1,6 @@
 package modder.hub.dexeditor.views;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
@@ -8,6 +9,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.ParcelFileDescriptor;
+import android.view.View;
+import android.widget.ImageButton;
 
 import androidx.preference.PreferenceManager;
 import androidx.test.filters.SdkSuppress;
@@ -40,7 +43,9 @@ import io.github.abdurazaaqmohammed.ui.main.MainActivity;
  * The browser-fallback leg drives `openLinkInBrowser` over an
  * unresolvable scheme through its migrated feedback site (activity
  * unwrapped from the context; the Toast fallback remains for
- * non-activity contexts).
+ * non-activity contexts). The action-button tooltip helper also sets
+ * an explicit content description on every API level (tooltips alone
+ * left API 23-25 buttons unlabeled for screen readers).
  */
 @SdkSuppress(minSdkVersion = 29)
 public class TextActionWindowFeedbackInstrumentedTest {
@@ -123,6 +128,26 @@ public class TextActionWindowFeedbackInstrumentedTest {
             }
         });
         Thread.sleep(200);
+        assertTrue("Activity still alive", !host.isDestroyed());
+    }
+
+    @Test public void tooltipHelperSetsContentDescription() throws Exception {
+        Method tooltip = TextActionWindow.class.getDeclaredMethod(
+                "setTooltipText", View.class, String.class);
+        tooltip.setAccessible(true);
+        ImageButton[] holder = {null};
+        instrumentation.runOnMainSync(() -> {
+            ImageButton button = new ImageButton(host);
+            try {
+                tooltip.invoke(null, button, "probe-action");
+                tooltip.invoke(null, null, "probe-action");
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+            holder[0] = button;
+        });
+        assertEquals("Button carries the tooltip text as its description",
+                "probe-action", String.valueOf(holder[0].getContentDescription()));
         assertTrue("Activity still alive", !host.isDestroyed());
     }
 
