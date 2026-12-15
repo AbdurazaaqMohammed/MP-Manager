@@ -1598,7 +1598,6 @@
     <string name="playback_error">خطای پخش</string>
     <string name="player_settings">تنظیمات پخش‌کننده</string>
     <string name="plugin_create_shortcut">ایجاد میانبر</string>
-    <string name="plugin_expand">گسترش</string>
     <string name="plugin_info">اطلاعات افزونه</string>
     <string name="plugin_infos">افزونه‌ها در قالب برنامه‌های اندروید توسعه می‌یابند. با نصب هر یک از آن‌ها، نام آن در این فهرست ظاهر خواهد شد. در نخستین نوبت استفاده، از شما خواسته می‌شود تا اثر انگشت گواهی آن را با آنچه توسط توسعه‌دهنده منتشر شده است، تطبیق داده و تأیید کنید. در صورت تغییر این اثر انگشت، به شما هشدار داده خواهد شد. یک افزونه می‌تواند مواردی را به نوار کناری، بخش تنظیمات، فهرست پرونده، ویرایشگر متن یا جعبه گفتگوی APK اضافه کند. هر افزونه در پردازش اختصاصی خود و با دسترسی‌های مختص به خود اجرا می‌شود؛ بنابراین، تا زمانی که صراحتاً اجازه دسترسی به ذخیره‌سازی را به آن ندهید، افزونه نمی‌تواند پرونده‌های شما را بخواند. برای ساخت آن، ماژول samples/plugin-sample را رونوشت کنید، قلاب‌های (hooks) مورد استفاده خود را در پرونده manifest تعریف نمایید و از رشته‌های قرارداد موجود در PluginContracts پیروی کنید. سپس یک پرونده APK بسازید، آن را در هر مکانی میزبانی کنید و اثر انگشت آن را با کاربران خود به اشتراک بگذارید.</string>
     
@@ -2220,30 +2219,18 @@
     <string name="tools_hub_certificate">گواهی (SHA-256):</string>
     <string name="tools_hub_disable">غیرفعال</string>
     
-    <string name="tools_hub_get">دریافت</string>
 
-    <string name="tools_hub_installed_toast">‏%1$s نصب شد</string>
     <string name="tools_hub_loading">در حال بارگذاری</string>
 
-    <string name="tools_hub_not_apk">این یک پرونده apk نیست</string>
     <string name="tools_hub_not_trusted">مورد اعتماد نیست</string>
-    <string name="tools_hub_open">باز کردن</string>
 
-    <string name="tools_hub_pick_apk">انتخاب %1$s.apk</string>
-    <string name="tools_hub_refresh_failed">تازه‌سازی نشد، کارنمای ذخیره شده حفظ شد</string>
-    <string name="tools_hub_refresh_packs">تازه‌سازی بسته‌ها</string>
-    <string name="tools_hub_refreshing">در حال تازه‌سازی کارنمای بسته‌ها...</string>
     <string name="tools_hub_remove">حذف</string>
-    <string name="tools_hub_remove_msg">این بسته و %1$d ابزار آن حذف شود؟</string>
     
     <string name="tools_hub_status">وضعیت:</string>
     
     <string name="tools_hub_theme">طرح زمینه</string>
-    <string name="tools_hub_tool_packs">بسته‌های ابزار</string>
     <string name="tools_hub_trust">اعتماد</string>
     <string name="tools_hub_trusted">مورد اعتماد</string>
-    <string name="tools_hub_update">به‌روزرسانی</string>
-    <string name="tools_hub_updated">کارنما به‌روز شد</string>
     <string name="tools_section">ابزارها</string>
     <string name="top">بالا</string>
     <string name="top_to_bottom">بالا به پایین</string>

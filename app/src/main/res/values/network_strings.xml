@@ -119,7 +119,6 @@
     <string name="http_server_pin_invalid">Use a PIN of 4 to 12 digits</string>
     <string name="http_server_root_invalid">Choose an existing readable folder</string>
     <string name="http_server_root_writable_invalid">Choose an existing readable and writable folder</string>
-    <string name="http_server_notification_channel">HTTP file server</string>
     <string name="http_server_notification_permission">Allow notifications to keep the running server visible and easy to stop.</string>
     <string name="http_server_notification_text">Read-only HTTP access on port %1$d</string>
     <string name="http_server_notification_writable">HTTP access with changes allowed on port %1$d</string>

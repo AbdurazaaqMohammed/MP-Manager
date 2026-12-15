@@ -1039,7 +1039,6 @@
 <string name="show_plugin_groups_sidebar">サイドバーにプラグインを表示</string>
 
 <string name="plugin_create_shortcut">ショートカットを作成</string>
-<string name="plugin_expand">展開</string>
 <string name="plugin_shortcut_done">ショートカットのリクエストを送信しました</string>
 <string name="plugin_shortcut_unsupported">ランチャーがショートカットを許可していません</string>
 <string name="plugin_shortcut_old_android">ショートカットにはAndroid 8以降が必要です</string>
@@ -1104,25 +1103,13 @@
 <string name="translation_dict_dir_failed">辞書フォルダーを作成できませんでした</string>
 <string name="accent_follow_material">マテリアルカラーに従う</string>
 <string name="accent_custom_value">カスタム（%1$s）</string>
-<string name="tools_hub_refresh_packs">パックを更新</string>
-<string name="tools_hub_refreshing">パックカタログを更新しています…</string>
-<string name="tools_hub_updated">カタログを更新しました</string>
-<string name="tools_hub_refresh_failed">更新できませんでした。キャッシュ済みのカタログを使用します</string>
 <string name="tools_hub_status">状態:</string>
 <string name="tools_hub_trusted">信頼済み</string>
 <string name="tools_hub_not_trusted">未信頼</string>
 <string name="tools_hub_app_info">アプリ情報</string>
 <string name="tools_hub_disable">無効にする</string>
 <string name="tools_hub_trust">信頼する</string>
-<string name="tools_hub_tool_packs">ツールパック</string>
-<string name="tools_hub_remove_msg">このパックと%1$d個のツールを削除しますか？</string>
 <string name="tools_hub_remove">削除</string>
-<string name="tools_hub_update">更新</string>
-<string name="tools_hub_open">開く</string>
-<string name="tools_hub_get">入手</string>
-<string name="tools_hub_pick_apk">%1$s.apkを選択</string>
-<string name="tools_hub_not_apk">APKファイルではありません</string>
-<string name="tools_hub_installed_toast">%1$sをインストールしました</string>
 <string name="tools_hub_certificate">証明書（SHA-256）:</string>
 <string name="tools_hub_cert_unavailable">（利用不可）</string>
 <string name="tool_default_title">ツール</string>

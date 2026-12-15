@@ -1,15 +1,9 @@
 <resources>
     <string name="tools_hub_search">ツールとパックを検索</string>
     <string name="tools_hub_hint">すべてのツールを一か所に表示します。ツールを長押しするとホーム画面にショートカットを作成できます。</string>
-    <string name="tools_hub_summary_compact">%1$d個のツール · インストール済みパック%2$d個</string>
     <string name="tools_hub_no_results">一致するツールはありません</string>
     <string name="tools_hub_download_badge">ダウンロード</string>
-    <string name="tools_hub_pack_metadata">%1$d個のツール · v%2$s · %3$s</string>
-    <string name="tools_hub_pack_installed">インストール済み</string>
-    <string name="tools_hub_pack_available">任意のダウンロード</string>
-    <string name="tools_hub_pack_update_available">更新あり</string>
     <string name="tools_hub_min_sdk">Android API %1$d以降が必要です</string>
-    <string name="tools_hub_install_apk">APKからパックをインストール</string>
     <string name="tools_hub_advanced_plugins">高度なツールとプラグイン</string>
     <string name="tool_requires_root">このツールにはroot権限が必要です。</string>
     <string name="tool_extract_subtitle">アプリを閲覧してAPKファイルを抽出</string>

@@ -3,7 +3,6 @@
     <string name="http_file_server">HTTP 文件服务器</string>
     <string name="http_file_server_subtitle">在局域网内通过浏览器浏览和下载文件</string>
     <string name="http_server_allow_changes">允许上传、替换、删除和新建文件夹</string>
-    <string name="http_server_notification_channel">HTTP 文件服务器</string>
     <string name="http_server_notification_permission">允许通知以保持运行中的服务器可见且便于停止。</string>
     <string name="http_server_notification_stop">停止</string>
     <string name="http_server_notification_text">端口 %1$d 上的只读 HTTP 访问</string>

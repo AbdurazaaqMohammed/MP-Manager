@@ -1039,7 +1039,6 @@
 <string name="show_plugin_groups_sidebar">Afficher les extensions dans le panneau latéral</string>
 
 <string name="plugin_create_shortcut">Créer un raccourci</string>
-<string name="plugin_expand">Développer</string>
 <string name="plugin_shortcut_done">Demande de raccourci envoyée</string>
 <string name="plugin_shortcut_unsupported">Le lanceur n’autorise pas les raccourcis</string>
 <string name="plugin_shortcut_old_android">Les raccourcis nécessitent Android 8 ou ultérieur</string>
@@ -1110,25 +1109,13 @@ Les chaînes sont envoyées au service externe que vous avez configuré.</string
 <string name="translation_dict_dir_failed">Impossible de créer le dossier des dictionnaires</string>
 <string name="accent_follow_material">Suivre la couleur material</string>
 <string name="accent_custom_value">Personnalisée (%1$s)</string>
-<string name="tools_hub_refresh_packs">Actualiser les packs</string>
-<string name="tools_hub_refreshing">Actualisation du catalogue des packs…</string>
-<string name="tools_hub_updated">Catalogue actualisé</string>
-<string name="tools_hub_refresh_failed">Échec de l’actualisation, le catalogue en cache est conservé</string>
 <string name="tools_hub_status">État :</string>
 <string name="tools_hub_trusted">Approuvé</string>
 <string name="tools_hub_not_trusted">Non approuvé</string>
 <string name="tools_hub_app_info">Infos sur l’application</string>
 <string name="tools_hub_disable">Désactiver</string>
 <string name="tools_hub_trust">Approuver</string>
-<string name="tools_hub_tool_packs">Packs d’outils</string>
-<string name="tools_hub_remove_msg">Supprimer ce pack et ses %1$d outils ?</string>
 <string name="tools_hub_remove">Supprimer</string>
-<string name="tools_hub_update">Mettre à jour</string>
-<string name="tools_hub_open">Ouvrir</string>
-<string name="tools_hub_get">Obtenir</string>
-<string name="tools_hub_pick_apk">Choisir %1$s.apk</string>
-<string name="tools_hub_not_apk">Ce fichier n’est pas un APK</string>
-<string name="tools_hub_installed_toast">%1$s installé</string>
 <string name="tools_hub_certificate">Certificat (SHA-256) :</string>
 <string name="tools_hub_cert_unavailable">(indisponible)</string>
 <string name="tool_default_title">Outil</string>

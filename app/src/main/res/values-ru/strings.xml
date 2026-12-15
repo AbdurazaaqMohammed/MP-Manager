@@ -1336,7 +1336,6 @@
     <string name="me_perms_updated">%1$d разрешений обновлено</string>
     <string name="organize_sidebar">Организовать боковую панель</string>
     <string name="plugin_create_shortcut">Создать ярлык</string>
-    <string name="plugin_expand">Развернуть</string>
     <string name="plugin_info">Информация о плагине</string>
     <string name="plugin_infos">Плагины разрабатываются как приложения Android. Установите один, и он появится в этом списке. При первом использовании вас попросят подтвердить отпечаток его сертификата с опубликованным разработчиком. Если он когда-нибудь изменится, вы будете предупреждены.\n\nПлагин может добавлять записи в боковую панель, настройки, файловое меню, текстовый редактор или диалог APK. Каждый плагин работает в собственном процессе приложения со своими разрешениями, поэтому плагин не может читать ваши файлы, если вы явно не предоставите ему доступ к хранилищу.\n\nЧтобы создать свой, скопируйте модуль samples/plugin-sample, объявите используемые хуки в манифесте и следуйте строкам контракта в PluginContracts. Затем соберите APK, разместите его где угодно и поделитесь отпечатком с пользователями.</string>
     
@@ -1385,25 +1384,13 @@
     <string name="tools_hub_cert_unavailable">(недоступно)</string>
     <string name="tools_hub_certificate">Сертификат (SHA-256):</string>
     <string name="tools_hub_disable">Отключить</string>
-    <string name="tools_hub_get">Получить</string>
-    <string name="tools_hub_installed_toast">%1$s установлено</string>
     <string name="tools_hub_loading">Загрузка</string>
-    <string name="tools_hub_not_apk">Не APK-файл</string>
     <string name="tools_hub_not_trusted">Недоверенный</string>
-    <string name="tools_hub_open">Открыть</string>
-    <string name="tools_hub_pick_apk">Выберите %1$s.apk</string>
-    <string name="tools_hub_refresh_failed">Не удалось обновить, сохранён кэшированный каталог</string>
-    <string name="tools_hub_refresh_packs">Обновить пакеты</string>
-    <string name="tools_hub_refreshing">Обновление каталога пакетов…</string>
     <string name="tools_hub_remove">Удалить</string>
-    <string name="tools_hub_remove_msg">Удалить этот пакет и его инструменты (%1$d)?</string>
     <string name="tools_hub_status">Статус:</string>
     <string name="tools_hub_theme">Тема</string>
-    <string name="tools_hub_tool_packs">Пакеты инструментов</string>
     <string name="tools_hub_trust">Доверять</string>
     <string name="tools_hub_trusted">Доверенный</string>
-    <string name="tools_hub_update">Обновить</string>
-    <string name="tools_hub_updated">Каталог обновлён</string>
     <string name="tools_section">Инструменты</string>
     <string name="two_column_file_menu">Файловое меню в 2 колонки</string>
     <string name="unlock">Разблокировать</string>

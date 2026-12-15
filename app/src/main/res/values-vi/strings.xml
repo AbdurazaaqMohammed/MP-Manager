@@ -1030,7 +1030,6 @@
     <string name="show_plugin_groups_sidebar">Hiển thị plugin trong thanh bên</string>
     
     <string name="plugin_create_shortcut">Tạo lối tắt</string>
-    <string name="plugin_expand">Mở rộng</string>
     <string name="plugin_shortcut_done">Đã gửi yêu cầu lối tắt</string>
     <string name="plugin_shortcut_unsupported">Trình khởi chạy không cho phép lối tắt</string>
     <string name="plugin_shortcut_old_android">Lối tắt cần Android 8 trở lên</string>
@@ -1095,25 +1094,13 @@
     <string name="translation_dict_dir_failed">Không thể tạo thư mục từ điển</string>
     <string name="accent_follow_material">Theo màu Material</string>
     <string name="accent_custom_value">Tùy chỉnh (%1$s)</string>
-    <string name="tools_hub_refresh_packs">Làm mới gói</string>
-    <string name="tools_hub_refreshing">Đang làm mới danh mục gói…</string>
-    <string name="tools_hub_updated">Đã cập nhật danh mục</string>
-    <string name="tools_hub_refresh_failed">Không thể làm mới, giữ danh mục đã lưu tạm</string>
     <string name="tools_hub_status">Trạng thái:</string>
     <string name="tools_hub_trusted">Được tin cậy</string>
     <string name="tools_hub_not_trusted">Không được tin cậy</string>
     <string name="tools_hub_app_info">Thông tin ứng dụng</string>
     <string name="tools_hub_disable">Vô hiệu hóa</string>
     <string name="tools_hub_trust">Tin cậy</string>
-    <string name="tools_hub_tool_packs">Gói công cụ</string>
-    <string name="tools_hub_remove_msg">Xóa gói này cùng %1$d công cụ của nó?</string>
     <string name="tools_hub_remove">Xóa</string>
-    <string name="tools_hub_update">Cập nhật</string>
-    <string name="tools_hub_open">Mở</string>
-    <string name="tools_hub_get">Tải</string>
-    <string name="tools_hub_pick_apk">Chọn %1$s.apk</string>
-    <string name="tools_hub_not_apk">Không phải tệp APK</string>
-    <string name="tools_hub_installed_toast">%1$s đã được cài đặt</string>
     <string name="tools_hub_certificate">Chứng chỉ (SHA-256):</string>
     <string name="tools_hub_cert_unavailable">(không khả dụng)</string>
     <string name="tool_default_title">Công cụ</string>
