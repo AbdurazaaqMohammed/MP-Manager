@@ -1110,6 +1110,7 @@ final View.OnClickListener originalClickListener;
         }
         if (!isInZip && isSafTarget(multi, file)) {
             disabledIds.add(FileMenuOrder.BATCH_SIGN);
+            disabledIds.add(FileMenuOrder.SIGN_FILE);
             disabledIds.add(FileMenuOrder.BATCH_OPT);
             disabledIds.add(FileMenuOrder.BATCH_INSTALL);
             disabledIds.add(FileMenuOrder.BATCH_CROP);
@@ -1720,7 +1721,7 @@ final View.OnClickListener originalClickListener;
                     fileOps.extractArchive(file);
                     return;
                 case FileMenuOrder.SIGN_FILE:
-                    if (isInZip || multi || file == null || file.isDirectory()) return;
+                    if (isInZip || multi || file == null || file.isDirectory() || file instanceof SafFile) return;
                     String lowerSignName = file.getName().toLowerCase(Locale.ROOT);
                     boolean isSplitArchive = lowerSignName.endsWith(".xapk")
                             || lowerSignName.endsWith(".apks")
@@ -2481,6 +2482,9 @@ final View.OnClickListener originalClickListener;
         return null;
     }
 
+    // The sign dialog handles the APK family only.
+    // It renames output with an APK extension pattern.
+    // Plain zip and jar signing through apksig is not verified.
     private static boolean isSignableFile(String fileName) {
         if (fileName == null) return false;
         String lower = fileName.toLowerCase(Locale.ROOT);
@@ -2488,9 +2492,7 @@ final View.OnClickListener originalClickListener;
                 || lower.endsWith(".xapk")
                 || lower.endsWith(".apks")
                 || lower.endsWith(".apkm")
-                || lower.endsWith(".aspk")
-                || lower.endsWith(".zip")
-                || lower.endsWith(".jar");
+                || lower.endsWith(".aspk");
     }
 
     public void handleSwipe(int position) {

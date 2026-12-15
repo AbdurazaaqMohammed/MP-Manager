@@ -286,6 +286,7 @@
     <string name="quick_edit">تعديل سريع</string>
     <string name="compare_apks">مقارنة ملفات APK</string>
     <string name="batch_sign">توقيع جماعي لـ APK</string>
+    <string name="sign_file">توقيع الملف</string>
     <string name="batch_optimize">تحسين جماعي لـ APK</string>
     <string name="batch_install">تثبيت ملفات APK</string>
     <string name="batch_install_confirm_msg">هل تريد تثبيت %1$d ملف(ات) APK المحددة بالتتابع؟</string>

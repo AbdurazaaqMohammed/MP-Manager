@@ -316,6 +316,7 @@
     <string name="quick_edit">快速编辑</string>
     <string name="compare_apks">比较 APK</string>
     <string name="batch_sign">批量签名 APK</string>
+    <string name="sign_file">签名文件</string>
     <string name="batch_optimize">优化 APK</string>
     <string name="batch_install">安装 APK</string>
     <string name="unknown_sdk">\?</string>
@@ -3797,4 +3798,8 @@ Layout Inspector
     <string name="setedit_key_empty">密钥不能为空</string>
     <string name="editor_no_browser_available">无可用浏览器</string>
     <string name="dialog_enter_output_path_manually">请手动输入输出目录路径</string>
+    <string name="decompile_oom_tip">提示：将 DEX 引擎切换为“jf”（baksmali），或在反编译选项中启用“保留 DEX”。</string>
+    <string name="signing_key_file_missing">签名密钥文件不存在：%1$s。请在签名设置中更新路径。</string>
+    <string name="privacy_auditing">正在审计 APK 隐私…</string>
+    <string name="flutter_extracting_strings">正在提取字符串…</string>
 </resources>
