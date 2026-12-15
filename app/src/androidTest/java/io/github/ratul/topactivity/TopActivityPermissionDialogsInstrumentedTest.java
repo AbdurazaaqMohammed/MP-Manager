@@ -37,6 +37,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.ratul.topactivity.ui.SettingsActivity;
 import io.github.ratul.topactivity.utils.PermissionUtil;
 
 /**
@@ -50,6 +51,8 @@ import io.github.ratul.topactivity.utils.PermissionUtil;
  * SettingsActivity instance leg is not driven: that activity is not
  * declared in the manifest (pre-existing; its QS-tile launch path is
  * likewise unresolvable), so it cannot be launched by instrumentation.
+ * Its check-update feedback now calls `MpFeedback` directly; that leg
+ * is helper-covered reflectively on the MainActivity host.
  */
 @SdkSuppress(minSdkVersion = 29)
 public class TopActivityPermissionDialogsInstrumentedTest {
@@ -113,6 +116,21 @@ public class TopActivityPermissionDialogsInstrumentedTest {
         pollUntil(dismissed::get, "Dismiss callback ran");
         assertTrue("Settings action not run on cancel", !opened.get());
         assertTrue("Activity still alive", !host.isDestroyed());
+    }
+
+    @Test public void settingsActivityFeedbackHelperCompletes() throws Exception {
+        Method feedback = SettingsActivity.class.getDeclaredMethod(
+                "feedback", Activity.class, int.class);
+        feedback.setAccessible(true);
+        instrumentation.runOnMainSync(() -> {
+            try {
+                feedback.invoke(null, host, R.string.checking_for_update);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        Thread.sleep(400);
+        assertTrue("Activity still alive after feedback", !host.isDestroyed());
     }
 
     private View pollByTitle(String title, long timeoutMs) throws InterruptedException {

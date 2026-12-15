@@ -17,6 +17,7 @@
 package io.github.ratul.topactivity.ui;
 
 import android.Manifest;
+import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.ServiceConnection;
@@ -33,6 +34,7 @@ import androidx.coordinatorlayout.widget.CoordinatorLayout;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
@@ -139,9 +141,13 @@ public class SettingsActivity extends BaseActivity {
             return true;
         });
         fragment.checkUpdate.setOnPreferenceClickListener(preference -> {
-            ActivityExtensions.showMessage(this, R.string.checking_for_update);
+            feedback(this, R.string.checking_for_update);
             return true;
         });
+    }
+
+    private static void feedback(Activity activity, @StringRes int resId) {
+        MpFeedback.show(activity, activity.getString(resId), null);
     }
 
     private void onFabStartClicked() {
