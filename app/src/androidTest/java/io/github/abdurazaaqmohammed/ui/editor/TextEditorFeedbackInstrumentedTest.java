@@ -1,6 +1,8 @@
 package io.github.abdurazaaqmohammed.ui.editor;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -14,6 +16,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
 
+import androidx.appcompat.widget.Toolbar;
 import androidx.preference.PreferenceManager;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -36,6 +39,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 
@@ -147,6 +151,16 @@ public class TextEditorFeedbackInstrumentedTest {
         Thread.sleep(400);
         assertFalse("Feedback helper shows no dialog", hasDialogWindow());
         assertTrue("Activity still alive", !host.isDestroyed());
+    }
+
+    @Test public void toolbarNavigationIsLabeledOpenDrawer() throws Exception {
+        instrumentation.runOnMainSync(() -> {
+            Toolbar toolbar = host.findViewById(R.id.toolbar);
+            assertNotNull("Editor toolbar present", toolbar);
+            assertEquals("Menu icon labeled as open-drawer, not navigate-up",
+                    context.getString(R.string.navigation_drawer_open),
+                    String.valueOf(toolbar.getNavigationContentDescription()));
+        });
     }
 
     private boolean hasDialogWindow() {

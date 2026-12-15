@@ -484,6 +484,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         tabsRecyclerView.setAdapter(tabAdapter);
 
         Toolbar toolbar = findViewById(R.id.toolbar);
+        toolbar.setNavigationContentDescription(getString(R.string.navigation_drawer_open));
         toolbar.setNavigationOnClickListener(v -> drawerLayout.openDrawer(GravityCompat.START));
     }
 

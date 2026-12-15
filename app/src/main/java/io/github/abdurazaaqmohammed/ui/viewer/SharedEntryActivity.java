@@ -160,6 +160,7 @@ public class SharedEntryActivity extends BaseActivity {
         setContentView(R.layout.activity_shared_entry);
 
         MaterialToolbar toolbar = findViewById(R.id.sharedEntryToolbar);
+        toolbar.setNavigationContentDescription(getString(R.string.close));
         toolbar.setNavigationOnClickListener(v -> finish());
         iconView = findViewById(R.id.sharedEntryIcon);
         nameView = findViewById(R.id.sharedEntryName);
