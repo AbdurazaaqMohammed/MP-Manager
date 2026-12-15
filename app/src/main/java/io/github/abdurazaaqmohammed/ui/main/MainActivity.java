@@ -2278,6 +2278,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
     @Override
     public void openFile(File file, boolean pane1) {
+        // Restored history entries can hold a plain File with a saf: path.
+        // Wrap it so exists() and byte access go to the provider.
+        file = file == null ? null : SafFs.wrap(file);
         if (file == null || !file.exists()) {
             MpFeedback.show(this, getString(R.string.invalid_file_path), findViewById(R.id.bottomBar));
             return;

@@ -11,6 +11,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
+import io.github.abdurazaaqmohammed.util.io.SafFs;
+
 /**
  * Persists dual-pane navigation and opened-file history across app restarts.
  * The stored format uses percent-encoded text lines.
@@ -113,11 +115,14 @@ public final class NavigationHistoryStore {
         }
         int start = Math.max(0, list.size() - MAX_ENTRIES_PER_PANE);
         int origIdx = indexHolder[0];
-        int mappedIdx = origIdx < start ? 0 : origIdx - start;
+        int mappedIdx = origIdx < start ? 0 : Integer.MAX_VALUE;
         for (int i = start; i < list.size(); i++) {
+            if (i == origIdx) mappedIdx = out.size();
             NavigationHistoryEntry e = list.get(i);
             if (e == null || e.file() == null) continue;
-            String path = e.file().getAbsolutePath();
+            // getPath keeps synthetic saf: paths intact for SafFs.wrap.
+            // getAbsolutePath prepends a working directory and breaks them.
+            String path = e.file().getPath();
             if (path.isEmpty()) continue;
             StringBuilder flags = new StringBuilder();
             if (e.isZip()) flags.append('z');
@@ -141,7 +146,11 @@ public final class NavigationHistoryStore {
         boolean isFile = flags.indexOf('f') >= 0;
         String zipPath = parts.length > 2 ? percentDecode(parts[2]) : null;
         if (zipPath != null && zipPath.isEmpty()) zipPath = null;
-        return new NavigationHistoryEntry(new File(path), isZip, zipPath, isFile);
+        File file = new File(path);
+        // Restore provider documents as SafFile. Plain File breaks byte access.
+        // The prefix check avoids loading SafFs for ordinary paths in tests.
+        if (path.startsWith(SafFs.PREFIX)) file = SafFs.wrap(file);
+        return new NavigationHistoryEntry(file, isZip, zipPath, isFile);
     }
 
     private static int parseIndex(String text, List<?> list) {

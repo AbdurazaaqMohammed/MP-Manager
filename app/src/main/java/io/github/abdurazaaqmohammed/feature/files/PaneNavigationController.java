@@ -120,6 +120,9 @@ public class PaneNavigationController {
     public void jumpTo(NavigationHistoryEntry entry, boolean pane1) {
         if (entry == null) return;
         if (entry.isOpenedFile()) {
+            List<NavigationHistoryEntry> h = historyFor(pane1);
+            int idx = h.indexOf(entry);
+            if (idx >= 0) setIndex(pane1, idx);
             host.openFile(entry.file(), pane1);
             return;
         }
@@ -139,11 +142,26 @@ public class PaneNavigationController {
         if (historyIndex < -1) historyIndex = -1;
         if (historyIndex > history.size() - 1) historyIndex = history.size() - 1;
         if (entry.isOpenedFile()) {
-            if (!history.isEmpty() && history.get(history.size() - 1).equals(entry)) {
+            // Insert after the current folder. Forward folder entries stay.
+            // Append-at-end would orphan the forward stack behind the file.
+            int folderIdx = currentFolderIndex(history, historyIndex);
+            int insertPos = folderIdx + 1;
+            if (insertPos >= 0 && insertPos < history.size()
+                    && history.get(insertPos).equals(entry)) {
+                setIndex(pane1, insertPos);
+                refresh();
                 return;
             }
-            history.add(entry);
-            setIndex(pane1, history.size() - 1);
+            history.add(insertPos, entry);
+            setIndex(pane1, insertPos);
+            refresh();
+            return;
+        }
+        // Reload of the current folder (startup restore, refresh) must not
+        // duplicate it or truncate the restored forward entries.
+        int currentFolderIdx = currentFolderIndex(history, historyIndex);
+        if (currentFolderIdx >= 0 && history.get(currentFolderIdx).equals(entry)) {
+            setIndex(pane1, currentFolderIdx);
             refresh();
             return;
         }
