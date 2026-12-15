@@ -9,6 +9,9 @@ import androidx.annotation.StringRes;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -93,8 +96,19 @@ public class PermissionUtil {
         );
     }
 
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyDialogChrome(androidx.appcompat.app.AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL));
+    }
+
     public static void showPermissionDialog(@StringRes int titleRes, String message, Runnable onSettings, Runnable onDismiss, Context c) {
-        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(c)
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(c)
                 .setTitle(titleRes)
                 .setMessage(message)
                 .setPositiveButton(R.string.settings, (dialog, which) -> {
@@ -105,7 +119,7 @@ public class PermissionUtil {
         if (onDismiss != null) {
             builder.setOnDismissListener(dialog -> onDismiss.run());
         }
-        builder.show();
+        applyDialogChrome(DialogUtil.showHorizontal(builder));
     }
 
 }

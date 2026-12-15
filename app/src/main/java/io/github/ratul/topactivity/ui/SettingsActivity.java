@@ -32,6 +32,9 @@ import androidx.coordinatorlayout.widget.CoordinatorLayout;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
@@ -217,16 +220,26 @@ public class SettingsActivity extends BaseActivity {
         );
     }
 
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyDialogChrome(androidx.appcompat.app.AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL));
+    }
+
     private void showPermissionDialog(@StringRes int titleRes, String message, Runnable onSettings) {
-        new MaterialAlertDialogBuilder(this)
+        applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(titleRes)
                 .setMessage(message)
                 .setPositiveButton(R.string.settings, (dialog, which) -> {
                     dialog.dismiss();
                     onSettings.run();
                 })
-                .setNeutralButton(android.R.string.cancel, (dialog, which) -> dialog.dismiss())
-                .show();
+                .setNeutralButton(android.R.string.cancel, (dialog, which) -> dialog.dismiss())));
     }
 
     public static final String EXTRA_FROM_QS_TILE = "from_qs_tile";
