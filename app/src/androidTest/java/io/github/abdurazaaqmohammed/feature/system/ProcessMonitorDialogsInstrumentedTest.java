@@ -14,6 +14,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.TextView;
 
 import androidx.preference.PreferenceManager;
@@ -46,7 +47,8 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
  * `BaseDialog`/`showHorizontal` with shared chrome and `MpFeedback` routing
  * for the self-stop / stopped / app-info-unavailable messages. Driven
  * reflectively with fabricated entries; the destructive force-stop positive
- * action is never confirmed.
+ * action is never confirmed. An unsaved search draft survives
+ * recreation via the saved-state bundle.
  */
 @SdkSuppress(minSdkVersion = 29)
 public class ProcessMonitorDialogsInstrumentedTest {
@@ -105,6 +107,27 @@ public class ProcessMonitorDialogsInstrumentedTest {
             });
         }
         if (fontFile != null) fontFile.delete();
+    }
+
+    @Test public void searchDraftRestoredAcrossRecreation() throws Exception {
+        instrumentation.runOnMainSync(() -> {
+            EditText search = all(host.getWindow().getDecorView(), EditText.class)
+                    .stream().findFirst().orElseThrow();
+            search.setText("probe-query");
+        });
+        android.app.Instrumentation.ActivityMonitor monitor = instrumentation.addMonitor(
+                ProcessMonitorActivity.class.getName(), null, false);
+        try {
+            instrumentation.runOnMainSync(host::recreate);
+            ProcessMonitorActivity restored = (ProcessMonitorActivity)
+                    instrumentation.waitForMonitorWithTimeout(monitor, 15_000);
+            assertNotNull("Process monitor recreated", restored);
+            host = restored;
+        } finally {
+            instrumentation.removeMonitor(monitor);
+        }
+        instrumentation.waitForIdleSync();
+        pollUntil(() -> findTextInHost("probe-query") != null, "Search draft restored");
     }
 
     @Test public void selfStopShowsNoDialog() throws Exception {

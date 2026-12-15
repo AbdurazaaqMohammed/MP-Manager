@@ -63,6 +63,7 @@ import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 public class ProcessMonitorActivity extends BaseActivity {
 
     private static final long AUTO_REFRESH_MS = 2500L;
+    private static final String KEY_QUERY = "process_monitor_query";
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final List<ProcessMetricsReader.ProcessEntry> allEntries = new ArrayList<>();
@@ -75,6 +76,7 @@ public class ProcessMonitorActivity extends BaseActivity {
     private MaterialSwitch autoRefreshSwitch;
     private ProcessMetricsReader.ProcessFilter currentFilter = ProcessMetricsReader.ProcessFilter.ALL;
     private String currentQuery = "";
+    private String pendingQuery;
     private ProcessAdapter adapter;
     private final AtomicBoolean refreshing = new AtomicBoolean();
     private volatile PrivilegeManager.Backend cachedBackend = PrivilegeManager.Backend.NONE;
@@ -93,6 +95,9 @@ public class ProcessMonitorActivity extends BaseActivity {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (savedInstanceState != null) {
+            pendingQuery = savedInstanceState.getString(KEY_QUERY);
+        }
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -222,11 +227,22 @@ public class ProcessMonitorActivity extends BaseActivity {
         rvLp.topMargin = dp(6);
         content.addView(rv, rvLp);
 
+        if (pendingQuery != null && !pendingQuery.isEmpty()) {
+            searchInput.setText(pendingQuery);
+            pendingQuery = null;
+        }
+
         root.addView(content);
         setContentView(root);
 
         permissionChip.setText(R.string.process_priv_standard);
         refreshProcesses();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putString(KEY_QUERY, currentQuery);
     }
 
     @Override
