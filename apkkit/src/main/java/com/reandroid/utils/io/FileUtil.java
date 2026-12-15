@@ -292,7 +292,8 @@ public class FileUtil {
         }
         if (!dir.isDirectory()) {
             if (dir.isFile()) {
-                dir.delete();
+                // Never delete a caller-supplied file from a probe.
+                return false;
             }
             dir.mkdirs();
         }

@@ -507,7 +507,7 @@ public class DexLayout implements DexClassModule, Closeable,
         }
         AtomicInteger next = new AtomicInteger(0);
         AtomicInteger failure = new AtomicInteger(0);
-        IOException[] error = new IOException[1];
+        Throwable[] error = new Throwable[1];
         Thread[] workers = new Thread[threads];
         for (int t = 0; t < threads; t++) {
             workers[t] = new Thread(() -> {
@@ -530,7 +530,9 @@ public class DexLayout implements DexClassModule, Closeable,
                             }
                         }
                         DexTaskContext.reportProgress(index + 1, size);
-                    } catch (IOException ex) {
+                    } catch (Throwable ex) {
+                        // Record Error and RuntimeException too. A dead worker
+                        // must not look like a finished write to the caller.
                         if (failure.compareAndSet(0, 1)) {
                             error[0] = ex;
                         }
@@ -544,7 +546,17 @@ public class DexLayout implements DexClassModule, Closeable,
         }
         DexTaskContext.awaitThreads(workers, failure);
         if (error[0] != null) {
-            throw error[0];
+            Throwable failureError = error[0];
+            if (failureError instanceof IOException) {
+                throw (IOException) failureError;
+            }
+            if (failureError instanceof Error) {
+                throw (Error) failureError;
+            }
+            if (failureError instanceof RuntimeException) {
+                throw (RuntimeException) failureError;
+            }
+            throw new IOException(failureError);
         }
     }
     private void writeSmaliSequential(SmaliWriterSetting writerSetting, File root) throws IOException {

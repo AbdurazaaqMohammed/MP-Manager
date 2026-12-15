@@ -225,8 +225,13 @@ public class SmaliDecompiler implements DexDecoder {
         options.codeOffsets = decompileOptions.dexMarkers;
         //options.setCommentProvider(getComment());
         DexBackedDexFile dexFile = getInputDexFile(inputSource, options);
-        Baksmali.disassembleDexFile(dexFile, dir, Runtime.getRuntime().availableProcessors(), options);
+        boolean disassembled = Baksmali.disassembleDexFile(dexFile, dir,
+                Runtime.getRuntime().availableProcessors(), options);
         checkCancelled();
+        if (!disassembled) {
+            // Do not stamp a dex cache for partial output.
+            throw new IOException("Baksmali failed for " + inputSource.getAlias());
+        }
         writeDexCache(inputSource, mainDir);
     }
     private void disassembleWithInternalDexLib(DexFileInputSource inputSource, File mainDir) throws IOException {
@@ -476,6 +481,8 @@ public class SmaliDecompiler implements DexDecoder {
         this.apkLogger = apkLogger;
     }
     private void checkCancelled() {
+        // The task scope knows aborted state even without a PM logger.
+        DexTaskContext.checkCancelled();
         APKLogger apkLogger = this.apkLogger;
         if (apkLogger != null) {
             apkLogger.checkCancelled();
