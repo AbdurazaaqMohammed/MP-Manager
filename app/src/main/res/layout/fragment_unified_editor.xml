@@ -139,6 +139,7 @@
                 android:layout_width="48dp"
                 android:layout_height="48dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/find_and_replace"
                 android:src="@drawable/find_replace_24px" />
 
             <ImageButton
@@ -146,6 +147,7 @@
                 android:layout_width="48dp"
                 android:layout_height="48dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/more_options"
                 android:src="@drawable/baseline_more_vert_24" />
 
             <ImageButton
@@ -153,6 +155,7 @@
                 android:layout_width="48dp"
                 android:layout_height="48dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/close"
                 android:src="@drawable/close_24px" />
         </LinearLayout>
 

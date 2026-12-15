@@ -410,6 +410,19 @@ public class EditorStatusStripInstrumentedTest {
         assertNotNull("Initial search flags captured", initialFlags);
         View searchMenuBtn = pollView(R.id.btn_search_menu, 20_000);
         assertNotNull("Search menu button present", searchMenuBtn);
+        assertEquals("Search menu button labeled",
+                context.getString(R.string.more_options),
+                String.valueOf(searchMenuBtn.getContentDescription()));
+        View replaceToggleBtn = pollView(R.id.btn_replace_toggle, 20_000);
+        assertNotNull("Replace toggle button present", replaceToggleBtn);
+        assertEquals("Replace toggle button labeled",
+                context.getString(R.string.find_and_replace),
+                String.valueOf(replaceToggleBtn.getContentDescription()));
+        View stopSearchBtn = pollView(R.id.btn_stop_search, 20_000);
+        assertNotNull("Stop search button present", stopSearchBtn);
+        assertEquals("Stop search button labeled",
+                context.getString(R.string.close),
+                String.valueOf(stopSearchBtn.getContentDescription()));
         clickView(searchMenuBtn);
         String regexText = context.getString(R.string.regex);
         String wholeWordsText = context.getString(R.string.whole_words);
