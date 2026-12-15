@@ -78,18 +78,38 @@ public class PaneNavigationHistoryTest {
                 new NavigationHistoryEntry(new File("/sdcard/Download"), false, null)
         );
 
-        String json = NavigationHistoryStore.toJson(p1, 2, p2, 0);
-        NavigationHistoryStore.Snapshot snap = NavigationHistoryStore.fromJson(json);
+        String raw = NavigationHistoryStore.encode(p1, 2, p2, 0);
+        NavigationHistoryStore.Snapshot snap = NavigationHistoryStore.decode(raw);
 
         assertNotNull(snap);
         assertEquals(3, snap.pane1.size());
         assertEquals(2, snap.pane1Index);
         assertFalse(snap.pane1.get(0).isOpenedFile());
         assertTrue(snap.pane1.get(1).isOpenedFile());
-        assertEquals("/sdcard/readme.md", snap.pane1.get(1).file().getPath());
+        assertEquals(new File("/sdcard/readme.md").getAbsolutePath(),
+                snap.pane1.get(1).file().getPath());
         assertTrue(snap.pane1.get(2).isZip());
         assertEquals("res/", snap.pane1.get(2).zipPath());
         assertEquals(1, snap.pane2.size());
         assertEquals(0, snap.pane2Index);
+    }
+
+    @Test
+    public void storeRoundTripsSpecialCharactersInPaths() {
+        String weirdPath = "/sdcard/a b\"c\td\\e\u2603.txt";
+        List<NavigationHistoryEntry> p1 = List.of(
+                new NavigationHistoryEntry(new File("/sdcard/app.zip"), true, "res folder/")
+        );
+        List<NavigationHistoryEntry> p2 = List.of(
+                NavigationHistoryEntry.openedFile(new File(weirdPath))
+        );
+
+        String raw = NavigationHistoryStore.encode(p1, 0, p2, 0);
+        NavigationHistoryStore.Snapshot snap = NavigationHistoryStore.decode(raw);
+
+        assertNotNull(snap);
+        assertEquals("res folder/", snap.pane1.get(0).zipPath());
+        assertEquals(new File(weirdPath).getAbsolutePath(), snap.pane2.get(0).file().getPath());
+        assertTrue(snap.pane2.get(0).isOpenedFile());
     }
 }

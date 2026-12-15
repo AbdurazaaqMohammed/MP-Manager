@@ -3,20 +3,25 @@ package io.github.abdurazaaqmohammed.feature.files;
 import android.content.Context;
 import androidx.preference.PreferenceManager;
 
-import org.json.JSONArray;
-import org.json.JSONObject;
-
 import java.io.File;
+import java.io.UnsupportedEncodingException;
+import java.net.URLDecoder;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Persists dual-pane navigation & opened-file history across app restarts.
+ * Persists dual-pane navigation and opened-file history across app restarts.
+ * The stored format uses percent-encoded text lines.
+ * Unit tests do not mock the Android JSON classes.
+ * This format avoids those classes in the encode and decode paths.
  */
 public final class NavigationHistoryStore {
 
     static final String PREF_KEY = "pane_navigation_history_v1";
     static final int MAX_ENTRIES_PER_PANE = 100;
+    private static final String HEADER = "MPNAV1";
 
     private NavigationHistoryStore() {}
 
@@ -40,10 +45,10 @@ public final class NavigationHistoryStore {
                             List<NavigationHistoryEntry> pane2, int pane2Index) {
         if (context == null) return;
         try {
-            String json = toJson(pane1, pane1Index, pane2, pane2Index);
+            String raw = encode(pane1, pane1Index, pane2, pane2Index);
             PreferenceManager.getDefaultSharedPreferences(context)
                     .edit()
-                    .putString(PREF_KEY, json)
+                    .putString(PREF_KEY, raw)
                     .apply();
         } catch (Exception ignored) {
         }
@@ -55,85 +60,113 @@ public final class NavigationHistoryStore {
             String raw = PreferenceManager.getDefaultSharedPreferences(context)
                     .getString(PREF_KEY, null);
             if (raw == null || raw.isEmpty()) return null;
-            return fromJson(raw);
+            return decode(raw);
         } catch (Exception ignored) {
             return null;
         }
     }
 
-    static String toJson(List<NavigationHistoryEntry> pane1, int pane1Index,
+    static String encode(List<NavigationHistoryEntry> pane1, int pane1Index,
                          List<NavigationHistoryEntry> pane2, int pane2Index) {
-        JSONObject root = new JSONObject();
-        try {
-            int[] idx1 = {pane1Index};
-            JSONArray a1 = encodeList(pane1, idx1);
-            int[] idx2 = {pane2Index};
-            JSONArray a2 = encodeList(pane2, idx2);
-            root.put("p1", a1);
-            root.put("i1", idx1[0]);
-            root.put("p2", a2);
-            root.put("i2", idx2[0]);
-        } catch (Exception ignored) {
-        }
-        return root.toString();
+        StringBuilder out = new StringBuilder(HEADER);
+        int[] idx1 = {pane1Index};
+        List<String> lines1 = encodeList(pane1, idx1);
+        out.append("\nP1\t").append(idx1[0]);
+        for (String line : lines1) out.append('\n').append(line);
+        int[] idx2 = {pane2Index};
+        List<String> lines2 = encodeList(pane2, idx2);
+        out.append("\nP2\t").append(idx2[0]);
+        for (String line : lines2) out.append('\n').append(line);
+        return out.toString();
     }
 
-    static Snapshot fromJson(String raw) {
+    static Snapshot decode(String raw) {
         if (raw == null || raw.isEmpty()) return null;
-        try {
-            JSONObject root = new JSONObject(raw);
-            List<NavigationHistoryEntry> p1 = decodeList(root.optJSONArray("p1"));
-            List<NavigationHistoryEntry> p2 = decodeList(root.optJSONArray("p2"));
-            int i1 = clampIndex(root.optInt("i1", p1.size() - 1), p1.size());
-            int i2 = clampIndex(root.optInt("i2", p2.size() - 1), p2.size());
-            return new Snapshot(p1, i1, p2, i2);
-        } catch (Exception ignored) {
-            return null;
+        String[] lines = raw.split("\n", -1);
+        if (lines.length == 0 || !HEADER.equals(lines[0])) return null;
+        List<NavigationHistoryEntry> p1 = new ArrayList<>();
+        List<NavigationHistoryEntry> p2 = new ArrayList<>();
+        int i1 = -1;
+        int i2 = -1;
+        List<NavigationHistoryEntry> current = null;
+        for (int i = 1; i < lines.length; i++) {
+            String line = lines[i];
+            if (line.startsWith("P1\t")) {
+                current = p1;
+                i1 = parseIndex(line.substring(3), p1);
+            } else if (line.startsWith("P2\t")) {
+                current = p2;
+                i2 = parseIndex(line.substring(3), p2);
+            } else if (current != null) {
+                NavigationHistoryEntry entry = decodeEntry(line);
+                if (entry != null) current.add(entry);
+            }
         }
+        return new Snapshot(p1, clampIndex(i1, p1.size()), p2, clampIndex(i2, p2.size()));
     }
 
-    private static JSONArray encodeList(List<NavigationHistoryEntry> list, int[] indexHolder) {
-        JSONArray arr = new JSONArray();
+    private static List<String> encodeList(List<NavigationHistoryEntry> list, int[] indexHolder) {
+        List<String> out = new ArrayList<>();
         if (list == null || list.isEmpty()) {
             indexHolder[0] = -1;
-            return arr;
+            return out;
         }
         int start = Math.max(0, list.size() - MAX_ENTRIES_PER_PANE);
         int origIdx = indexHolder[0];
-        int mappedIdx = origIdx < start ? (list.isEmpty() ? -1 : 0) : (origIdx - start);
+        int mappedIdx = origIdx < start ? 0 : origIdx - start;
         for (int i = start; i < list.size(); i++) {
             NavigationHistoryEntry e = list.get(i);
             if (e == null || e.file() == null) continue;
             String path = e.file().getAbsolutePath();
             if (path.isEmpty()) continue;
-            try {
-                JSONObject o = new JSONObject();
-                o.put("path", path);
-                if (e.isZip()) o.put("zip", true);
-                if (e.zipPath() != null && !e.zipPath().isEmpty()) o.put("zp", e.zipPath());
-                if (e.isOpenedFile()) o.put("file", true);
-                arr.put(o);
-            } catch (Exception ignored) {
-            }
+            StringBuilder flags = new StringBuilder();
+            if (e.isZip()) flags.append('z');
+            if (e.isOpenedFile()) flags.append('f');
+            if (flags.length() == 0) flags.append('-');
+            String zipPath = e.zipPath() == null ? "" : e.zipPath();
+            out.add(percentEncode(path) + '\t' + flags + '\t' + percentEncode(zipPath));
         }
-        indexHolder[0] = clampIndex(mappedIdx, arr.length());
-        return arr;
+        indexHolder[0] = clampIndex(mappedIdx, out.size());
+        return out;
     }
 
-    private static List<NavigationHistoryEntry> decodeList(JSONArray arr) {
-        List<NavigationHistoryEntry> out = new ArrayList<>();
-        if (arr == null) return out;
-        for (int i = 0; i < arr.length(); i++) {
-            JSONObject o = arr.optJSONObject(i);
-            if (o == null) continue;
-            String path = o.optString("path", "");
-            if (path.isEmpty()) continue;
-            boolean isZip = o.optBoolean("zip", false);
-            String zp = o.has("zp") ? o.optString("zp", null) : null;
-            boolean isFile = o.optBoolean("file", false);
-            out.add(new NavigationHistoryEntry(new File(path), isZip, zp, isFile));
+    private static NavigationHistoryEntry decodeEntry(String line) {
+        if (line == null || line.isEmpty()) return null;
+        String[] parts = line.split("\t", -1);
+        if (parts.length == 0) return null;
+        String path = percentDecode(parts[0]);
+        if (path == null || path.isEmpty()) return null;
+        String flags = parts.length > 1 ? parts[1] : "";
+        boolean isZip = flags.indexOf('z') >= 0;
+        boolean isFile = flags.indexOf('f') >= 0;
+        String zipPath = parts.length > 2 ? percentDecode(parts[2]) : null;
+        if (zipPath != null && zipPath.isEmpty()) zipPath = null;
+        return new NavigationHistoryEntry(new File(path), isZip, zipPath, isFile);
+    }
+
+    private static int parseIndex(String text, List<?> list) {
+        try {
+            return Integer.parseInt(text.trim());
+        } catch (Exception ignored) {
+            // The clamp step maps this value to the last entry.
+            return Integer.MAX_VALUE;
         }
-        return out;
+    }
+
+    private static String percentEncode(String value) {
+        try {
+            return URLEncoder.encode(value, StandardCharsets.UTF_8.name());
+        } catch (UnsupportedEncodingException e) {
+            return value;
+        }
+    }
+
+    private static String percentDecode(String value) {
+        try {
+            return URLDecoder.decode(value, StandardCharsets.UTF_8.name());
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     private static int clampIndex(int idx, int size) {
