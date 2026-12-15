@@ -8,6 +8,7 @@ import android.graphics.Rect;
 import android.view.GestureDetector;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewParent;
 import android.view.animation.DecelerateInterpolator;
 import androidx.annotation.NonNull;
 import androidx.core.view.GestureDetectorCompat;
@@ -65,6 +66,7 @@ public class SwipeTouchListener implements View.OnTouchListener {
     private boolean gestureHandled;
 
     private boolean swipeDecided;
+    private float parentXSign = 1f;
     private final MainActivity context;
     /** Row view currently touched; needed for the long-press haptic feedback. */
     private View touchView;
@@ -195,6 +197,9 @@ public class SwipeTouchListener implements View.OnTouchListener {
 
             case MotionEvent.ACTION_DOWN:
                 touchView = v;
+                v.animate().cancel();
+                v.setTranslationX(0f);
+                parentXSign = resolveParentXSign(v);
                 // Rows route clicks through this listener and have no
                 // OnClickListener, so View.onTouchEvent never marks them
                 // pressed and the selectableItemBackground ripple would never
@@ -235,10 +240,11 @@ public class SwipeTouchListener implements View.OnTouchListener {
 
                 if (isSwiping) {
                     float clamped = clampSwipe(rubberBand(dx, swipeConfirmPx), maxSwipePx(v));
-                    // Follow the actual finger direction. Some row layouts are
-                    // mirrored, so relying on translationX's sign alone made
-                    // the row move opposite to the gesture.
-                    v.setTranslationX(dx < 0f ? -Math.abs(clamped) : Math.abs(clamped));
+                    // Convert screen-space drag direction into the parent's
+                    // coordinate space so mirrored/rotated ancestors still
+                    // translate the row in the finger's visual direction.
+                    float signed = dx < 0f ? -Math.abs(clamped) : Math.abs(clamped);
+                    v.setTranslationX(signed * parentXSign);
                     return true;
                 }
                 return false;
@@ -290,6 +296,20 @@ public class SwipeTouchListener implements View.OnTouchListener {
             }
         }
         return false;
+    }
+
+    private static float resolveParentXSign(View v) {
+        float[] vec = new float[]{1f, 0f};
+        ViewParent parent = v.getParent();
+        while (parent instanceof View anc) {
+            anc.getMatrix().mapVectors(vec);
+            float rotY = anc.getRotationY();
+            if (rotY != 0f) {
+                vec[0] *= (float) Math.cos(Math.toRadians(rotY));
+            }
+            parent = anc.getParent();
+        }
+        return vec[0] < 0f ? -1f : 1f;
     }
 
     private float maxSwipePx(View view) {
