@@ -267,6 +267,8 @@ public class ProgressGovernanceTest {
     public void legacyProgressClassesAndLayoutsStayDeleted() {
         Path root = repoRoot();
         List<String> legacyPaths = List.of(
+                "app/src/main/java/modder/hub/dexeditor/views/AlertProgress.java",
+                "app/src/main/java/modder/hub/dexeditor/views/AlertCircularProgress.java",
                 "app/src/main/java/io/github/abdurazaaqmohammed/re/dex/AlertProgress.java",
                 "app/src/main/java/io/github/abdurazaaqmohammed/re/dex/AlertCircularProgress.java",
                 "app/src/main/res/layout/progress_dlg.xml",
