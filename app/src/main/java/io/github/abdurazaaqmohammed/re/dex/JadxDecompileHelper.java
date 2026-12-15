@@ -21,7 +21,10 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.re.api.ReHost;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
@@ -48,6 +51,17 @@ public final class JadxDecompileHelper {
         MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
     }
 
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyDialogChrome(androidx.appcompat.app.AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL));
+    }
+
     private static void feedback(Activity activity, @StringRes int messageRes) {
         feedback(activity, activity.getString(messageRes));
     }
@@ -61,7 +75,7 @@ public final class JadxDecompileHelper {
                 activity.getString(R.string.export_to_directory)
         };
 
-        new MaterialAlertDialogBuilder(activity)
+        applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(activity)
                 .setTitle(activity.getString(R.string.decompile_to_java_jadx))
                 .setItems(options, (dialog, which) -> {
                     dialog.dismiss();
@@ -85,8 +99,7 @@ public final class JadxDecompileHelper {
                         exportDexFiles(activity, dexFiles, targetDir, false);
                     }
                 })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null)));
     }
 
     public interface ClassExportConsumer {
