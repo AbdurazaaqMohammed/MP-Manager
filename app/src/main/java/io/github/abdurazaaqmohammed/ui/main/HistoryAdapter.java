@@ -63,7 +63,11 @@ public class HistoryAdapter extends ArrayAdapter<NavigationHistoryEntry> {
         fileDateView.setContentDescription(context.rss.getString(R.string.filepath));
 
         fileIconView.setColorFilter(null);
-        fileIconView.setImageDrawable((entry.isZip() ? FileIconSpec.ARCHIVE : FileIconSpec.FOLDER).drawable(context));
+        if (entry.isOpenedFile()) {
+            fileIconView.setImageDrawable(FileIconSpec.forPath(fileName, false, context.theme).drawable(context));
+        } else {
+            fileIconView.setImageDrawable((entry.isZip() ? FileIconSpec.ARCHIVE : FileIconSpec.FOLDER).drawable(context));
+        }
         return convertView;
     }
 }
