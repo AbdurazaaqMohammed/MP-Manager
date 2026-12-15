@@ -14,7 +14,10 @@ import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
+import android.widget.EditText;
 import android.widget.TextView;
+
+import com.google.android.material.tabs.TabLayout;
 
 import androidx.preference.PreferenceManager;
 import androidx.test.filters.SdkSuppress;
@@ -90,6 +93,48 @@ public class SqliteSchemaFeedbackInstrumentedTest {
                                 | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         instrumentation.waitForIdleSync();
         pollUntil(() -> findTextInHost("probe") != null, "Schema list rendered");
+    }
+
+    @Test public void searchAndTabRestoredAcrossRecreation() throws Exception {
+        instrumentation.runOnMainSync(() -> {
+            try {
+                java.lang.reflect.Field tabsField =
+                        SqliteSchemaActivity.class.getDeclaredField("tabs");
+                tabsField.setAccessible(true);
+                ((TabLayout) tabsField.get(host)).getTabAt(1).select();
+                EditText search = all(host.getWindow().getDecorView(), EditText.class)
+                        .stream().findFirst().orElseThrow();
+                search.setText("probe");
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError(e);
+            }
+        });
+        Instrumentation.ActivityMonitor monitor = instrumentation.addMonitor(
+                SqliteSchemaActivity.class.getName(), null, false);
+        try {
+            instrumentation.runOnMainSync(host::recreate);
+            SqliteSchemaActivity restored = (SqliteSchemaActivity)
+                    instrumentation.waitForMonitorWithTimeout(monitor, 15_000);
+            assertNotNull("Schema activity recreated", restored);
+            host = restored;
+        } finally {
+            instrumentation.removeMonitor(monitor);
+        }
+        instrumentation.waitForIdleSync();
+        pollUntil(() -> all(host.getWindow().getDecorView(), EditText.class).stream()
+                        .anyMatch(input -> input.getText() != null
+                                && "probe".contentEquals(input.getText())),
+                "Search draft restored");
+        pollUntil(() -> {
+            try {
+                java.lang.reflect.Field tabsField =
+                        SqliteSchemaActivity.class.getDeclaredField("tabs");
+                tabsField.setAccessible(true);
+                return ((TabLayout) tabsField.get(host)).getSelectedTabPosition() == 1;
+            } catch (ReflectiveOperationException e) {
+                return false;
+            }
+        }, "Views tab restored");
     }
 
     @After public void tearDown() throws Exception {

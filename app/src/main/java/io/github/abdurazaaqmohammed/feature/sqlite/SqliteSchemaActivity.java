@@ -61,6 +61,9 @@ public class SqliteSchemaActivity extends BaseActivity {
     /** Name of the table or view the user asked to open, returned as a result. */
     public static final String EXTRA_OPEN_OBJECT = "extra_open_object";
 
+    private static final String KEY_QUERY = "sqlite_schema_query";
+    private static final String KEY_TAB = "sqlite_schema_tab";
+
     private static final String[] TYPES = {"table", "view", "index", "trigger"};
     private static final int[] LABELS = {
             R.string.sqlite_schema_tables, R.string.sqlite_schema_views,
@@ -88,10 +91,16 @@ public class SqliteSchemaActivity extends BaseActivity {
     private TextView status;
 
     private String query = "";
+    private String pendingQuery;
+    private int pendingTab = -1;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (savedInstanceState != null) {
+            pendingQuery = savedInstanceState.getString(KEY_QUERY);
+            pendingTab = savedInstanceState.getInt(KEY_TAB, -1);
+        }
 
         dbPath = getIntent().getStringExtra(EXTRA_DB_PATH);
         passphrase = getIntent().getStringExtra(EXTRA_PASSPHRASE);
@@ -154,6 +163,10 @@ public class SqliteSchemaActivity extends BaseActivity {
             }
         });
         root.addView(tabs, matchWrap());
+        if (pendingTab > 0 && pendingTab < tabs.getTabCount()) {
+            tabs.getTabAt(pendingTab).select();
+            pendingTab = -1;
+        }
 
         searchLayout = MpFields.outlinedText(this,
                 getString(R.string.sqlite_schema_search), null, false);
@@ -181,6 +194,10 @@ public class SqliteSchemaActivity extends BaseActivity {
                 render();
             }
         });
+        if (pendingQuery != null && !pendingQuery.isEmpty()) {
+            searchInput.setText(pendingQuery);
+            pendingQuery = null;
+        }
         status = new TextView(this);
         status.setText(R.string.sqlite_schema_loading);
         status.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
@@ -196,6 +213,13 @@ public class SqliteSchemaActivity extends BaseActivity {
         scroll.addView(list, matchWrap());
         root.addView(scroll, new LinearLayout.LayoutParams(match(), 0, 1f));
         return root;
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putString(KEY_QUERY, query);
+        outState.putInt(KEY_TAB, tabs != null ? tabs.getSelectedTabPosition() : 0);
     }
 
     private void load() {
