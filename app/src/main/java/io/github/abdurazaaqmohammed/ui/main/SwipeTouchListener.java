@@ -251,8 +251,7 @@ public class SwipeTouchListener implements View.OnTouchListener {
                     v.onTouchEvent(event);
                     float translation = Math.abs(v.getTranslationX());
                     float maxSwipe = maxSwipePx(v);
-                    boolean confirmed = translation
-                            >= Math.min(swipeConfirmPx * 0.75f, maxSwipe * 0.8f);
+                    boolean confirmed = translation >= maxSwipe * 0.8f;
 
                     if (confirmed && event.getActionMasked() == MotionEvent.ACTION_UP) {
                         float direction = v.getTranslationX() > 0 ? 1f : -1f;
