@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.re.compare;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -7,6 +8,7 @@ import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Color;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
@@ -36,6 +38,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import com.google.android.material.color.MaterialColors;
+
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -48,7 +52,8 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
  * (or a Snackbar above a visible IME); legs assert the observable
  * contracts — both helper overloads completing with the activity
  * alive, and the real goto dialog's invalid-offset OK click
- * completing through its feedback site.
+ * completing through its feedback site. Summary/empty labels resolve
+ * the `colorOnSurfaceVariant` token.
  */
 @SdkSuppress(minSdkVersion = 29)
 public class CompareHexFeedbackInstrumentedTest {
@@ -103,6 +108,21 @@ public class CompareHexFeedbackInstrumentedTest {
                 return false;
             }
         }, "Hex comparison loaded");
+    }
+
+    @Test public void summaryLabelsUseOnSurfaceVariantToken() throws Exception {
+        instrumentation.runOnMainSync(() -> {
+            int token = MaterialColors.getColor(host,
+                    com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY);
+            TextView detail = host.findViewById(R.id.hex_diff_detail);
+            assertNotNull("Hex detail present", detail);
+            assertEquals("Detail uses colorOnSurfaceVariant token",
+                    token, detail.getCurrentTextColor());
+            TextView empty = host.findViewById(R.id.hex_diff_empty);
+            assertNotNull("Hex empty label present", empty);
+            assertEquals("Empty label uses colorOnSurfaceVariant token",
+                    token, empty.getCurrentTextColor());
+        });
     }
 
     @After public void tearDown() {

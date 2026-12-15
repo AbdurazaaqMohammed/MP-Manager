@@ -8,6 +8,7 @@ import static org.junit.Assert.assertTrue;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Color;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
@@ -34,6 +35,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+
+import com.google.android.material.color.MaterialColors;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
@@ -106,7 +109,13 @@ public class AboutDialogInstrumentedTest {
                 assertTrue("Body stays within the 55% cap (" + scrolls.get(0).getHeight()
                         + " <= " + cap55 + ")", scrolls.get(0).getHeight() <= cap55);
 
-                assertAppFont(dialog.findViewById(R.id.aboutVersion), "version label");
+                TextView version = dialog.findViewById(R.id.aboutVersion);
+                assertAppFont(version, "version label");
+                assertEquals("Version label uses colorOnSurfaceVariant token",
+                        MaterialColors.getColor(version.getContext(),
+                                com.google.android.material.R.attr.colorOnSurfaceVariant,
+                                Color.GRAY),
+                        version.getCurrentTextColor());
                 for (int id : new int[]{R.id.aboutGithub, R.id.aboutTg, R.id.donate,
                         R.id.aboutSettings}) {
                     View button = dialog.findViewById(id);
@@ -123,7 +132,26 @@ public class AboutDialogInstrumentedTest {
                 TextView name = firstRow.findViewById(R.id.aboutLibName);
                 assertEquals("DEX Editor", name.getText().toString());
                 assertAppFont(name, "library name");
-                assertAppFont(firstRow.findViewById(R.id.aboutLibAuthor), "library author");
+                TextView author = firstRow.findViewById(R.id.aboutLibAuthor);
+                assertAppFont(author, "library author");
+                assertEquals("Library author uses colorOnSurfaceVariant token",
+                        MaterialColors.getColor(author.getContext(),
+                                com.google.android.material.R.attr.colorOnSurfaceVariant,
+                                Color.GRAY),
+                        author.getCurrentTextColor());
+                TextView licenseHint = null;
+                for (TextView candidate : all(dialog, TextView.class)) {
+                    if (candidate.getText() != null && context.getString(
+                            R.string.about_tap_for_license).contentEquals(candidate.getText())) {
+                        licenseHint = candidate;
+                    }
+                }
+                assertNotNull("License hint present", licenseHint);
+                assertEquals("License hint uses colorOnSurfaceVariant token",
+                        MaterialColors.getColor(licenseHint.getContext(),
+                                com.google.android.material.R.attr.colorOnSurfaceVariant,
+                                Color.GRAY),
+                        licenseHint.getCurrentTextColor());
                 assertAppFont(firstRow.findViewById(R.id.aboutLibLicense), "license chip");
             });
             assertButton48(dialog, android.R.id.button1);
