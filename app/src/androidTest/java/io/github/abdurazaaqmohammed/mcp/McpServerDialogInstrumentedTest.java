@@ -14,6 +14,7 @@ import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
 import android.widget.EditText;
 import android.widget.ListView;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.preference.PreferenceManager;
@@ -28,6 +29,7 @@ import org.junit.Test;
 
 import java.io.File;
 import java.io.InputStream;
+import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -48,7 +50,10 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
  * no keyboard in these legs, so feedback text itself is not asserted).
  * Drives the real add-rule flow (path field -> mode chooser -> rule row)
  * and the delete confirmation (cancel keeps, OK removes) over seeded
- * prefs, across light/dark/black for the page chrome leg.
+ * prefs, across light/dark/black for the page chrome leg. Unsaved
+ * port/home edits and the page scroll survive plain recreation (the
+ * rule rows are re-rendered on the recreated instance as the running
+ * service's refresh would).
  */
 @SdkSuppress(minSdkVersion = 29)
 public class McpServerDialogInstrumentedTest {
@@ -252,6 +257,100 @@ public class McpServerDialogInstrumentedTest {
         pollUntil(() -> !McpPrefs.getRulesJson(context).contains("/sdcard/seeded")
                 && McpPrefs.getRulesJson(context).contains("/sdcard/second"),
                 "Seeded rule removed, second kept");
+    }
+
+    @Test public void unsavedInputsAndScrollRestoredAcrossRecreation() throws Exception {
+        StringBuilder rules = new StringBuilder("[");
+        for (int i = 0; i < 40; i++) {
+            if (i > 0) rules.append(',');
+            rules.append("{\"path\":\"/probe/path").append(i).append("\",\"mode\":\"ro\"}");
+        }
+        rules.append(']');
+        final String rulesJson = rules.toString();
+        instrumentation.runOnMainSync(() -> McpPrefs.setRulesJson(context, rulesJson));
+        openHost(BuiltInThemes.LIGHT_ID);
+        pollPageReady();
+        invokeRenderRules();
+        pollUntil(() -> ((ViewGroup) host.findViewById(R.id.mcpRulesContainer))
+                        .getChildCount() == 41,
+                "Seeded rule rows rendered");
+        instrumentation.runOnMainSync(() -> {
+            ((EditText) host.findViewById(R.id.mcpPort)).setText("12345");
+            ((EditText) host.findViewById(R.id.mcpHome)).setText("/probe/home");
+        });
+        pollUntil(() -> {
+            ScrollView scroll = pageScroll();
+            return scroll.getHeight() > 0 && scroll.getChildCount() > 0
+                    && scroll.getChildAt(0).getHeight() > scroll.getHeight();
+        }, "Page content taller than viewport");
+        instrumentation.runOnMainSync(() -> {
+            ScrollView scroll = pageScroll();
+            scroll.scrollBy(0, scroll.getHeight() / 2);
+        });
+        int[] before = {-1};
+        pollUntil(() -> {
+            before[0] = pageScroll().getScrollY();
+            return before[0] > 0;
+        }, "Page scrolled");
+        final int expectedScrollY = before[0];
+
+        android.app.Instrumentation.ActivityMonitor monitor = instrumentation.addMonitor(
+                McpServerActivity.class.getName(), null, false);
+        try {
+            instrumentation.runOnMainSync(host::recreate);
+            McpServerActivity restored = (McpServerActivity)
+                    instrumentation.waitForMonitorWithTimeout(monitor, 15_000);
+            assertNotNull("MCP panel recreated", restored);
+            host = restored;
+        } finally {
+            instrumentation.removeMonitor(monitor);
+        }
+        instrumentation.waitForIdleSync();
+
+        String[] texts = {null, null};
+        boolean[] inputsOk = {false};
+        long inputsDeadline = SystemClock.uptimeMillis() + 15_000;
+        while (SystemClock.uptimeMillis() < inputsDeadline && !inputsOk[0]) {
+            instrumentation.runOnMainSync(() -> {
+                texts[0] = ((EditText) host.findViewById(R.id.mcpPort)).getText().toString();
+                texts[1] = ((EditText) host.findViewById(R.id.mcpHome)).getText().toString();
+                inputsOk[0] = "12345".equals(texts[0]) && "/probe/home".equals(texts[1]);
+            });
+            if (!inputsOk[0]) Thread.sleep(200);
+        }
+        assertTrue("Unsaved port/home restored (port=" + texts[0] + " home=" + texts[1] + ")",
+                inputsOk[0]);
+
+        invokeRenderRules();
+        int[] diag = {-1};
+        long deadline = SystemClock.uptimeMillis() + 15_000;
+        while (SystemClock.uptimeMillis() < deadline
+                && Math.abs(diag[0] - expectedScrollY) > 2) {
+            instrumentation.runOnMainSync(() -> diag[0] = pageScroll().getScrollY());
+            if (Math.abs(diag[0] - expectedScrollY) > 2) Thread.sleep(200);
+        }
+        assertTrue("Page scroll restored (scrollY=" + diag[0]
+                + " expected=" + expectedScrollY + ")",
+                Math.abs(diag[0] - expectedScrollY) <= 2);
+    }
+
+    private void invokeRenderRules() throws Exception {
+        Method renderRules = McpServerActivity.class.getDeclaredMethod("renderRules");
+        renderRules.setAccessible(true);
+        instrumentation.runOnMainSync(() -> {
+            try {
+                renderRules.invoke(host);
+            } catch (Exception e) {
+                throw new AssertionError(e);
+            }
+        });
+        instrumentation.waitForIdleSync();
+    }
+
+    private ScrollView pageScroll() {
+        List<ScrollView> scrolls = all(host.getWindow().getDecorView(), ScrollView.class);
+        assertFalse("Page ScrollView present", scrolls.isEmpty());
+        return scrolls.get(0);
     }
 
     private void openHost(String theme) throws Exception {

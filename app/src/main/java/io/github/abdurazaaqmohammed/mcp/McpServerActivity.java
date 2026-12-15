@@ -13,6 +13,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
@@ -43,6 +44,8 @@ import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
  */
 public class McpServerActivity extends BaseActivity {
 
+    private static final String KEY_SCROLL_Y = "mcp_scroll_y";
+
     private TextView status;
     private TextView url;
     private TextView requestCount;
@@ -52,6 +55,8 @@ public class McpServerActivity extends BaseActivity {
     private MaterialSwitch authSwitch;
     private TextView tokenView;
     private LinearLayout rulesContainer;
+    private ScrollView pageScroll;
+    private int pendingScrollY = -1;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable refresh = new Runnable() {
@@ -65,6 +70,13 @@ public class McpServerActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (savedInstanceState != null) {
+            // Port/home texts ride framework view state (both have ids and
+            // restore after the prefs setText above them); the page
+            // ScrollView has no id, so its offset round-trips here and
+            // reapplies when the rule rows next render.
+            pendingScrollY = savedInstanceState.getInt(KEY_SCROLL_Y, -1);
+        }
         setContentView(R.layout.activity_mcp_server);
         MaterialToolbar toolbar = findViewById(R.id.mcp_toolbar);
         toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
@@ -84,6 +96,7 @@ public class McpServerActivity extends BaseActivity {
         authSwitch = findViewById(R.id.mcpAuthSwitch);
         tokenView = findViewById(R.id.mcpToken);
         rulesContainer = findViewById(R.id.mcpRulesContainer);
+        pageScroll = findScrollView(getWindow().getDecorView());
         MaterialButton addRule = findViewById(R.id.mcpAddRule);
         MaterialButton apply = findViewById(R.id.mcpApply);
 
@@ -203,6 +216,40 @@ public class McpServerActivity extends BaseActivity {
         home.setGravity(Gravity.CENTER_VERTICAL);
         AppFont.applyTo(home);
         rulesContainer.addView(home, 0);
+        if (pendingScrollY > 0 && pageScroll != null) {
+            int restoreY = pendingScrollY;
+            pendingScrollY = -1;
+            // The re-rendered rows have no height until the next layout,
+            // so the offset can only land after that pass.
+            pageScroll.getViewTreeObserver().addOnGlobalLayoutListener(
+                    new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
+                        @Override
+                        public void onGlobalLayout() {
+                            pageScroll.getViewTreeObserver()
+                                    .removeOnGlobalLayoutListener(this);
+                            pageScroll.scrollTo(0, restoreY);
+                        }
+                    });
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (pageScroll != null) {
+            outState.putInt(KEY_SCROLL_Y, pageScroll.getScrollY());
+        }
+    }
+
+    private static ScrollView findScrollView(View root) {
+        if (root instanceof ScrollView scroll) return scroll;
+        if (root instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                ScrollView found = findScrollView(group.getChildAt(i));
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 
     private void confirmDeleteRule(int index) {
