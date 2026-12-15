@@ -541,6 +541,61 @@ public class StorageManagerPageInstrumentedTest {
         }
     }
 
+    @Test public void typeFilterRestoredAcrossRecreation() throws Exception {
+        launchHost();
+        instrumentation.runOnMainSync(() -> {
+            try {
+                @SuppressWarnings("unchecked") Map<String, Long> buckets =
+                        (Map<String, Long>) activityField("lastBuckets").get(host);
+                buckets.clear();
+                buckets.put("Images", 3000L);
+                buckets.put("Videos", 3000L);
+                activityField("lastGrand").setLong(host, 6000L);
+                activityField("typeFilter").set(host, "Images");
+                invokePrivate("rebuildTypeRows");
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError(e);
+            }
+        });
+        ViewGroup typeBox = getFieldViewGroup("typeBox");
+        await("Bucket rows built", () -> typeBox.getChildCount() == 7);
+        assertTrue("Images bucket selected before recreation",
+                typeBox.getChildAt(0).isSelected());
+
+        Instrumentation.ActivityMonitor monitor = instrumentation.addMonitor(
+                StorageManagerActivity.class.getName(), null, false);
+        try {
+            instrumentation.runOnMainSync(host::recreate);
+            StorageManagerActivity restored = (StorageManagerActivity)
+                    instrumentation.waitForMonitorWithTimeout(monitor, 15_000);
+            assertNotNull("Storage manager recreated", restored);
+            host = restored;
+        } finally {
+            instrumentation.removeMonitor(monitor);
+        }
+        instrumentation.waitForIdleSync();
+        assertEquals("Type filter restored from bundle", "Images",
+                activityField("typeFilter").get(host));
+
+        instrumentation.runOnMainSync(() -> {
+            try {
+                @SuppressWarnings("unchecked") Map<String, Long> buckets =
+                        (Map<String, Long>) activityField("lastBuckets").get(host);
+                buckets.clear();
+                buckets.put("Images", 3000L);
+                buckets.put("Videos", 3000L);
+                activityField("lastGrand").setLong(host, 6000L);
+                invokePrivate("rebuildTypeRows");
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError(e);
+            }
+        });
+        ViewGroup restoredBox = getFieldViewGroup("typeBox");
+        await("Bucket rows rebuilt", () -> restoredBox.getChildCount() == 7);
+        assertTrue("Images bucket selected after recreation",
+                restoredBox.getChildAt(0).isSelected());
+    }
+
     // ---------- bucket / cache / file rows ----------
 
     private void assertBucketRows() throws Exception {

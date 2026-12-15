@@ -86,6 +86,8 @@ import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 public class StorageManagerActivity extends BaseActivity {
+    private static final String KEY_TYPE_FILTER = "storage_type_filter";
+
     private final Handler handler = new Handler(Looper.getMainLooper());
     private LinearLayout volumeBox;
     private LinearLayout typeBox;
@@ -142,6 +144,9 @@ public class StorageManagerActivity extends BaseActivity {
 
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (savedInstanceState != null) {
+            typeFilter = savedInstanceState.getString(KEY_TYPE_FILTER);
+        }
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface, Color.WHITE));
@@ -726,6 +731,12 @@ public class StorageManagerActivity extends BaseActivity {
         }
         deleteSelectedBtn.setText(count == 0 ? getString(R.string.storage_delete_selected) : getString(R.string.storage_delete_selected_n, count));
         deleteSelectedBtn.setEnabled(count > 0);
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putString(KEY_TYPE_FILTER, typeFilter);
     }
 
     private String bucketLabel(String bucket) {
