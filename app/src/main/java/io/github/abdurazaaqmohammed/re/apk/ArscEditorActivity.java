@@ -31,6 +31,9 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
 
@@ -449,6 +452,17 @@ public class ArscEditorActivity extends BaseActivity {
     }
 
 
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyDialogChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
+    }
+
     private void showEntryDetail(Entry e, ResourceEntry re) {
         String title;
         try {
@@ -468,21 +482,22 @@ public class ArscEditorActivity extends BaseActivity {
         } catch (Exception ex) {
             typeName = "?";
         }
-        TextView preview = new TextView(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        android.content.Context dialogContext = builder.getContext();
+        TextView preview = new TextView(dialogContext);
         preview.setText(hex + "  " + typeName + "\n" + ArscData.entryValue(e));
         preview.setTypeface(Typeface.MONOSPACE);
         preview.setTextSize(13);
         preview.setTextIsSelectable(true);
         int pad = dp(12);
         preview.setPadding(pad, pad, pad, pad);
-        ScrollView scroll = new ScrollView(this);
+        ScrollView scroll = new ScrollView(dialogContext);
         scroll.addView(preview);
-        new MaterialAlertDialogBuilder(this)
+        applyDialogChrome(DialogUtil.showHorizontal(builder
                 .setTitle(title)
                 .setView(scroll)
                 .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(getString(R.string.edit), (d, w) -> showEditEntry(e, re))
-                .show();
+                .setPositiveButton(getString(R.string.edit), (d, w) -> showEditEntry(e, re))));
     }
 
     void showEditEntry(Entry e, ResourceEntry re) {
@@ -498,11 +513,14 @@ public class ArscEditorActivity extends BaseActivity {
             feedback(getString(R.string.arsc_unknown_type));
             return;
         }
-        LinearLayout root = new LinearLayout(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        android.content.Context dialogContext = builder.getContext();
+        LinearLayout root = new LinearLayout(dialogContext);
         root.setOrientation(LinearLayout.VERTICAL);
         int pad = dp(16);
         root.setPadding(pad, pad, pad, 0);
-        TextView info = new TextView(this);
+        TextView info = new TextView(dialogContext);
+        AppFont.applyTo(info);
         try {
             info.setText(String.format(Locale.US, "0x%08X", e.getResourceId()) + "  " + type.name());
         } catch (Exception ignored) {
@@ -512,10 +530,10 @@ public class ArscEditorActivity extends BaseActivity {
         root.addView(info);
         EditText input;
         if (type == ValueType.BOOLEAN) {
-            TextInputLayout boolBox = UiFields.dropdownBox(this, "Value");
+            TextInputLayout boolBox = UiFields.dropdownBox(dialogContext, "Value");
             MaterialAutoCompleteTextView boolTv = new MaterialAutoCompleteTextView(boolBox.getContext());
             UiFields.ensureInputPadding(boolTv);
-            boolTv.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, new String[]{"true", "false"}));
+            boolTv.setAdapter(new ArrayAdapter<>(dialogContext, android.R.layout.simple_dropdown_item_1line, new String[]{"true", "false"}));
             boolean current = false;
             try {
                 current = e.getValueAsBoolean();
@@ -527,7 +545,7 @@ public class ArscEditorActivity extends BaseActivity {
             root.addView(boolBox);
             input = boolTv;
         } else {
-            TextInputLayout box = UiFields.box(this, "Value");
+            TextInputLayout box = UiFields.box(dialogContext, "Value");
             EditText field = UiFields.field(box,
                     type == ValueType.STRING ? InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE : InputType.TYPE_CLASS_TEXT);
             String current = "";
@@ -547,7 +565,7 @@ public class ArscEditorActivity extends BaseActivity {
             resolvedName = "entry";
         }
         final String entryName = resolvedName;
-        new MaterialAlertDialogBuilder(this)
+        applyDialogChrome(DialogUtil.showHorizontal(builder
                 .setTitle(getString(R.string.arsc_edit_x, entryName))
                 .setView(root)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -564,16 +582,18 @@ public class ArscEditorActivity extends BaseActivity {
                     } else {
                         feedback(getString(R.string.arsc_invalid_value, type.name()));
                     }
-                }).show();
+                })));
     }
 
     private void showPoolEdit(ArscData.PoolString ps) {
-        EditText input = new EditText(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        android.content.Context dialogContext = builder.getContext();
+        EditText input = new EditText(dialogContext);
         input.setText(ps.text);
         input.setSingleLine(false);
-        new MaterialAlertDialogBuilder(this)
+        applyDialogChrome(DialogUtil.showHorizontal(builder
                 .setTitle(String.format(Locale.US, "String %04X", ps.index & 0xFFFF))
-                .setView(UiFields.wrap(this, input, "Value", 16))
+                .setView(UiFields.wrap(dialogContext, input, "Value", 16))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                     String text = input.getText() == null ? "" : input.getText().toString();
@@ -584,18 +604,20 @@ public class ArscEditorActivity extends BaseActivity {
                     } else {
                         feedback(getString(R.string.arsc_update_failed));
                     }
-                }).show();
+                })));
     }
 
     private void showSearchValueDialog() {
-        LinearLayout root = new LinearLayout(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        android.content.Context dialogContext = builder.getContext();
+        LinearLayout root = new LinearLayout(dialogContext);
         root.setOrientation(LinearLayout.VERTICAL);
         int pad = dp(16);
         root.setPadding(pad, pad / 2, pad, 0);
 
-        TextInputLayout box = UiFields.box(this, "Search");
-        MaterialAutoCompleteTextView query = new MaterialAutoCompleteTextView(this);
-        query.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, loadHistory()));
+        TextInputLayout box = UiFields.box(dialogContext, "Search");
+        MaterialAutoCompleteTextView query = new MaterialAutoCompleteTextView(dialogContext);
+        query.setAdapter(new ArrayAdapter<>(dialogContext, android.R.layout.simple_dropdown_item_1line, loadHistory()));
         query.setThreshold(1);
         query.setInputType(InputType.TYPE_CLASS_TEXT);
         box.addView(query, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
@@ -610,14 +632,14 @@ public class ArscEditorActivity extends BaseActivity {
             query.setText(prev.get(0));
         }
 
-        RadioGroup group = new RadioGroup(this);
+        RadioGroup group = new RadioGroup(dialogContext);
         group.setOrientation(LinearLayout.HORIZONTAL);
-        RadioButton rbString = new RadioButton(this);
+        RadioButton rbString = new RadioButton(dialogContext);
         rbString.setText(R.string.string);
         rbString.setChecked(true);
-        RadioButton rbInt = new RadioButton(this);
+        RadioButton rbInt = new RadioButton(dialogContext);
         rbInt.setText(R.string.integer);
-        RadioButton rbHex = new RadioButton(this);
+        RadioButton rbHex = new RadioButton(dialogContext);
         rbHex.setText(R.string.hex);
         group.addView(rbString);
         group.addView(rbInt);
@@ -626,7 +648,7 @@ public class ArscEditorActivity extends BaseActivity {
         groupParams.topMargin = dp(8);
         root.addView(group, groupParams);
 
-        AlertDialog valueDialog = new MaterialAlertDialogBuilder(this)
+        AlertDialog valueDialog = builder
                 .setTitle(getString(R.string.arsc_search_value))
                 .setView(root)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -642,16 +664,20 @@ public class ArscEditorActivity extends BaseActivity {
                 }).create();
         KeyboardUtil.focusOnShow(valueDialog, query, true);
         valueDialog.show();
+        DialogUtil.keepButtonsHorizontal(valueDialog);
+        applyDialogChrome(valueDialog);
     }
 
     private void showSearchIdDialog() {
-        EditText input = new EditText(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        android.content.Context dialogContext = builder.getContext();
+        EditText input = new EditText(dialogContext);
         input.setHint(getString(R.string.arsc_hex_hint));
         input.setInputType(InputType.TYPE_CLASS_TEXT);
         input.setSingleLine(true);
-        AlertDialog idDialog = new MaterialAlertDialogBuilder(this)
+        AlertDialog idDialog = builder
                 .setTitle(getString(R.string.arsc_search_id))
-                .setView(UiFields.wrap(this, input, "Hex ID", 16))
+                .setView(UiFields.wrap(dialogContext, input, "Hex ID", 16))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(getString(R.string.go), (d, w) -> {
                     String hex = input.getText() == null ? "" : input.getText().toString();
@@ -680,6 +706,8 @@ public class ArscEditorActivity extends BaseActivity {
                 }).create();
         KeyboardUtil.focusOnShow(idDialog, input, false);
         idDialog.show();
+        DialogUtil.keepButtonsHorizontal(idDialog);
+        applyDialogChrome(idDialog);
     }
 
     private void runSimpleSearch(String query, int kind) {
@@ -825,13 +853,12 @@ public class ArscEditorActivity extends BaseActivity {
             finishWithApkResult();
             return;
         }
-        new MaterialAlertDialogBuilder(this)
+        applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(getString(R.string.unsaved_changes))
                 .setMessage(getString(R.string.save_before_exit))
                 .setPositiveButton(getString(R.string.save), (d, w) -> saveNow(this::finishWithApkResult))
                 .setNegativeButton(getString(R.string.discard), (d, w) -> finishWithApkResult())
-                .setNeutralButton(R.string.minimize, (d, w) -> minimizeThis())
-                .show();
+                .setNeutralButton(R.string.minimize, (d, w) -> minimizeThis())));
     }
 
     @Override
