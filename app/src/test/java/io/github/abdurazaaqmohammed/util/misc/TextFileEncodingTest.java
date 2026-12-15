@@ -164,6 +164,27 @@ public class TextFileEncodingTest {
         assertTrue(TextFileEncoding.choices().contains(TextFileEncoding.UTF8));
     }
 
+    @Test public void selectableEncodingsCoverBroadCharsetFamiliesWithoutDuplicates() {
+        java.util.List<TextFileEncoding> choices = TextFileEncoding.choices();
+        // Families beyond the original short list, where the host JVM/ICU
+        // supports them (assertions are conditional like the code itself).
+        for (String name : new String[]{"ISO-8859-15", "windows-1256", "windows-874",
+                "KOI8-U", "GB2312", "Big5-HKSCS", "windows-949", "IBM850"}) {
+            if (Charset.isSupported(name)) {
+                assertTrue(name + " should be offered when supported",
+                        choices.contains(new TextFileEncoding(name, false)));
+            }
+        }
+        java.util.Set<String> noBomNames = new java.util.HashSet<>();
+        for (TextFileEncoding choice : choices) {
+            if (!choice.hasBom()) {
+                assertTrue("duplicate charset row: " + choice.charsetName(),
+                        noBomNames.add(choice.charsetName()));
+            }
+        }
+        assertTrue("expected a broad list, got " + choices.size(), choices.size() >= 28);
+    }
+
     @Test public void lenientReaderDecodesMalformedBytesPastSampleWhileStrictRejects() throws Exception {
         byte[] prefix = new byte[70000];
         Arrays.fill(prefix, (byte) 'a');

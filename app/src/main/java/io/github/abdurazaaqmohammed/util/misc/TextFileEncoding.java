@@ -39,17 +39,47 @@ public final class TextFileEncoding {
         return charset.name() + (signature(charset.name()).length > 0 ? (bom ? " (BOM)" : " (no BOM)") : "");
     }
 
+    // Broad zArchiver-style list. Availability is runtime/provider dependent
+    // (Android uses ICU), so every name is filtered below: unsupported names
+    // and decode-only charsets (no usable encoder for saving) are skipped,
+    // and aliases are deduplicated by canonical charset name.
+    private static final String[] CHOICE_NAMES = {
+            "UTF-8", "UTF-16LE", "UTF-16BE", "UTF-32LE", "UTF-32BE",
+            "US-ASCII",
+            "ISO-8859-1", "ISO-8859-2", "ISO-8859-3", "ISO-8859-4", "ISO-8859-5",
+            "ISO-8859-6", "ISO-8859-7", "ISO-8859-8", "ISO-8859-9", "ISO-8859-10",
+            "ISO-8859-13", "ISO-8859-14", "ISO-8859-15", "ISO-8859-16",
+            "windows-1250", "windows-1251", "windows-1252", "windows-1253", "windows-1254",
+            "windows-1255", "windows-1256", "windows-1257", "windows-1258", "windows-874",
+            "KOI8-R", "KOI8-U", "IBM866",
+            "IBM437", "IBM775", "IBM850", "IBM852", "IBM855", "IBM857", "IBM862",
+            "IBM863", "IBM864", "IBM865", "IBM869",
+            "GB2312", "GBK", "GB18030", "Big5", "Big5-HKSCS", "EUC-TW",
+            "Shift_JIS", "windows-31j", "EUC-JP", "ISO-2022-JP", "ISO-2022-JP-2",
+            "EUC-KR", "windows-949", "ISO-2022-KR", "ISO-2022-CN",
+            "TIS-620", "x-MacCyrillic"
+    };
+
     public static List<TextFileEncoding> choices() {
         List<TextFileEncoding> result = new ArrayList<>();
-        for (String name : new String[]{"UTF-8", "UTF-16LE", "UTF-16BE", "UTF-32LE", "UTF-32BE",
-                "windows-1252", "windows-1251", "US-ASCII", "ISO-8859-1", "ISO-8859-2",
-                "windows-1250", "windows-1253", "windows-1254", "windows-1255", "windows-1256",
-                "KOI8-R", "IBM866", "GB18030", "GBK", "Big5", "Shift_JIS", "EUC-JP", "EUC-KR"}) {
+        java.util.Set<String> seen = new java.util.LinkedHashSet<>();
+        for (String name : CHOICE_NAMES) {
             if (!Charset.isSupported(name)) continue;
-            result.add(new TextFileEncoding(name, false));
-            if (signature(Charset.forName(name).name()).length > 0) result.add(new TextFileEncoding(name, true));
+            Charset charset = Charset.forName(name);
+            if (!seen.add(charset.name())) continue;
+            if (!canEncode(charset)) continue;
+            result.add(new TextFileEncoding(charset.name(), false));
+            if (signature(charset.name()).length > 0) result.add(new TextFileEncoding(charset.name(), true));
         }
         return result;
+    }
+
+    private static boolean canEncode(Charset charset) {
+        try {
+            return charset.newEncoder().canEncode('a');
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     /** Bounded sampling, with reset so pipes/content-provider streams work too. */
