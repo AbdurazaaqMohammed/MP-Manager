@@ -10,6 +10,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.os.ParcelFileDescriptor;
+import android.view.LayoutInflater;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
@@ -111,6 +112,32 @@ public class CompareDexDialogsInstrumentedTest {
         }
         if (leftDex != null) leftDex.delete();
         if (rightDex != null) rightDex.delete();
+    }
+
+    @Test public void unifiedRowLabelsUseThemeTokens() throws Exception {
+        instrumentation.runOnMainSync(() -> {
+            int variant = MaterialColors.getColor(host,
+                    com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY);
+            int onSurface = MaterialColors.getColor(host,
+                    com.google.android.material.R.attr.colorOnSurface, Color.BLACK);
+            View row = LayoutInflater.from(host).inflate(R.layout.item_dex_diff_unified, null);
+            TextView numOld = row.findViewById(R.id.unified_num_old);
+            assertNotNull("Old line number present", numOld);
+            assertEquals("Line number uses colorOnSurfaceVariant token",
+                    variant, numOld.getCurrentTextColor());
+            TextView textOld = row.findViewById(R.id.unified_text_old);
+            assertNotNull("Old text present", textOld);
+            assertEquals("Diff text uses colorOnSurface token",
+                    onSurface, textOld.getCurrentTextColor());
+            TextView numNew = row.findViewById(R.id.unified_num_new);
+            assertNotNull("New line number present", numNew);
+            assertEquals("Line number uses colorOnSurfaceVariant token",
+                    variant, numNew.getCurrentTextColor());
+            TextView textNew = row.findViewById(R.id.unified_text_new);
+            assertNotNull("New text present", textNew);
+            assertEquals("Diff text uses colorOnSurface token",
+                    onSurface, textNew.getCurrentTextColor());
+        });
     }
 
     @Test public void summaryLabelUsesOnSurfaceVariantToken() throws Exception {

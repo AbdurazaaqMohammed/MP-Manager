@@ -11,6 +11,7 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Color;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
@@ -20,6 +21,8 @@ import android.widget.Button;
 import android.widget.TextView;
 
 import androidx.core.widget.NestedScrollView;
+
+import com.google.android.material.color.MaterialColors;
 import androidx.preference.PreferenceManager;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -128,8 +131,18 @@ public class DrawablePreviewDialogInstrumentedTest {
 
         instrumentation.runOnMainSync(() -> {
             assertAppFont(dialog.findViewById(androidx.appcompat.R.id.alertTitle), "preview title");
-            assertAppFont(dialog.findViewById(R.id.drawablePreviewInfo), "info line");
-            assertAppFont(dialog.findViewById(R.id.drawablePreviewError), "error line");
+            TextView infoLine = dialog.findViewById(R.id.drawablePreviewInfo);
+            assertAppFont(infoLine, "info line");
+            assertEquals("Info line uses colorOnSurfaceVariant token",
+                    MaterialColors.getColor(infoLine.getContext(),
+                            com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY),
+                    infoLine.getCurrentTextColor());
+            TextView errorLine = dialog.findViewById(R.id.drawablePreviewError);
+            assertAppFont(errorLine, "error line");
+            assertEquals("Error line uses colorOnSurface token",
+                    MaterialColors.getColor(errorLine.getContext(),
+                            com.google.android.material.R.attr.colorOnSurface, Color.BLACK),
+                    errorLine.getCurrentTextColor());
             assertAppFont(dialog.findViewById(R.id.drawableBackgroundBtn), "background button");
             assertAppFont(dialog.findViewById(R.id.drawableXmlBtn), "XML button");
             assertAppFont(dialog.findViewById(R.id.drawableShareBtn), "share button");

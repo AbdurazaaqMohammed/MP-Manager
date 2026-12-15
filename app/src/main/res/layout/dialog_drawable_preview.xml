@@ -46,7 +46,7 @@
             android:layout_gravity="center"
             android:gravity="center"
             android:padding="16dp"
-            android:textColor="?android:attr/textColorPrimary"
+            android:textColor="?attr/colorOnSurface"
             android:textSize="13sp"
             android:visibility="gone" />
     </FrameLayout>
@@ -58,7 +58,7 @@
         android:paddingStart="16dp"
         android:paddingEnd="16dp"
         android:paddingTop="8dp"
-        android:textColor="?android:attr/textColorSecondary"
+        android:textColor="?attr/colorOnSurfaceVariant"
         android:textSize="12sp" />
 
     <io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar

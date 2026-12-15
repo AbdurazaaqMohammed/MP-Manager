@@ -11,6 +11,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
+import android.graphics.Color;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
@@ -21,6 +22,8 @@ import android.widget.RadioButton;
 import android.widget.TextView;
 
 import androidx.core.widget.NestedScrollView;
+
+import com.google.android.material.color.MaterialColors;
 import androidx.preference.PreferenceManager;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -143,6 +146,13 @@ public class FilePickerDialogInstrumentedTest {
             assertEquals("Picker opens at the fixture root",
                     fixtureDir.getAbsolutePath(),
                     ((TextView) dialog.findViewById(R.id.file_picker_path)).getText().toString());
+            TextView date = dialog.findViewById(R.id.fileDate);
+            assertNotNull("Row date present", date);
+            assertEquals("Row date uses colorOnSurfaceVariant token",
+                    MaterialColors.getColor(date.getContext(),
+                            com.google.android.material.R.attr.colorOnSurfaceVariant,
+                            Color.GRAY),
+                    date.getCurrentTextColor());
         });
         pollUntil(() -> {
             ImageButton refresh = dialog.findViewById(R.id.file_picker_refresh);
