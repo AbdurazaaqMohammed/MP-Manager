@@ -1006,7 +1006,7 @@ public final class ThemeEditorDialog {
                 LinearLayout text = new LinearLayout(subContext);
                 text.setOrientation(LinearLayout.VERTICAL);
                 int textPad = dp(subContext, 10);
-                text.setPadding(textPad, 0, 0, 0);
+                text.setPaddingRelative(textPad, 0, 0, 0);
                 TextView label = new TextView(subContext);
                 label.setTextSize(15);
                 AppFont.applyTo(label);
@@ -1461,7 +1461,7 @@ public final class ThemeEditorDialog {
                 LinearLayout text = new LinearLayout(context);
                 text.setOrientation(LinearLayout.VERTICAL);
                 int textPad = dp(context, 12);
-                text.setPadding(textPad, 0, 0, 0);
+                text.setPaddingRelative(textPad, 0, 0, 0);
                 title = new TextView(context);
                 title.setTextSize(16);
                 AppFont.applyTo(title);

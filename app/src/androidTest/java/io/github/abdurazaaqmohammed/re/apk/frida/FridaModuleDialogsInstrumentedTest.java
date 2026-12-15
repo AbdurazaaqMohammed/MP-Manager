@@ -44,6 +44,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -147,6 +148,43 @@ public class FridaModuleDialogsInstrumentedTest {
         if (failure instanceof Exception exception) throw exception;
         if (failure instanceof Error error) throw error;
         if (failure != null) throw new AssertionError("Cleanup failed", failure);
+    }
+
+    @Test public void moduleRowChevronPaddingIsRelative() throws Exception {
+        launch();
+        FridaConfig config = FridaConfig.load(host);
+        FridaConfig.Module module = new FridaConfig.Module("probeFlag",
+                R.string.frida_mod_ssl, R.string.frida_mod_ssl_desc, null,
+                FridaConfig.Editor.LIST);
+        Method moduleRow = FridaModuleDialog.class.getDeclaredMethod("moduleRow",
+                Context.class, int.class, int.class, FridaConfig.class,
+                FridaConfig.Module.class, Runnable.class);
+        moduleRow.setAccessible(true);
+        View[] rowHolder = {null};
+        Runnable onChanged = () -> { };
+        instrumentation.runOnMainSync(() -> {
+            try {
+                rowHolder[0] = (View) moduleRow.invoke(null, host, 10, 6, config, module,
+                        onChanged);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        TextView chevron = findTextView(rowHolder[0], "\u22EF");
+        assertNotNull("Chevron present", chevron);
+        instrumentation.runOnMainSync(() -> {
+            assertEquals("LTR chevron start padding", 6, chevron.getPaddingLeft());
+            assertEquals("LTR chevron end padding", 0, chevron.getPaddingRight());
+            chevron.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            chevron.forceLayout();
+        });
+        instrumentation.waitForIdleSync();
+        instrumentation.runOnMainSync(() -> {
+            assertEquals("RTL chevron start padding moves to the right", 0,
+                    chevron.getPaddingLeft());
+            assertEquals("RTL chevron padsmall now on the right", 6,
+                    chevron.getPaddingRight());
+        });
     }
 
     @Test public void mainDialogAcrossThemesAndFonts() throws Exception {

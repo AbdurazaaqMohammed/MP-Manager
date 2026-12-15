@@ -202,7 +202,7 @@ public final class FridaModuleDialog {
             chevron.setText("⋯");
             chevron.setTextSize(18f);
             chevron.setAlpha(0.6f);
-            chevron.setPadding(padSmall, 0, 0, 0);
+            chevron.setPaddingRelative(padSmall, 0, 0, 0);
             row.addView(chevron);
         }
         return row;

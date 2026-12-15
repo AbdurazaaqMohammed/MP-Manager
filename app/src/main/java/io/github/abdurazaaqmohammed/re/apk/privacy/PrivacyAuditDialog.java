@@ -174,7 +174,7 @@ public final class PrivacyAuditDialog {
                 context.getString(R.string.privacy_mode_standard_title),
                 context.getString(R.string.privacy_mode_standard_desc)
         ));
-        rbStandard.setPadding(padSmall, padSmall / 2, 0, padSmall / 2);
+        rbStandard.setPaddingRelative(padSmall, padSmall / 2, 0, padSmall / 2);
         AppFont.applyTo(rbStandard);
 
         MaterialRadioButton rbAggressive = new MaterialRadioButton(dialogContext);
@@ -184,7 +184,7 @@ public final class PrivacyAuditDialog {
                 context.getString(R.string.privacy_mode_aggressive_title),
                 context.getString(R.string.privacy_mode_aggressive_desc)
         ));
-        rbAggressive.setPadding(padSmall, padSmall / 2, 0, padSmall / 2);
+        rbAggressive.setPaddingRelative(padSmall, padSmall / 2, 0, padSmall / 2);
         AppFont.applyTo(rbAggressive);
 
         modeGroup.addView(rbStandard);

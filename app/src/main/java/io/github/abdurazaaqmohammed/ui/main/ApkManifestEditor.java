@@ -1215,7 +1215,7 @@ public class ApkManifestEditor {
 
                     disableChk = new CheckBox(context);
                     disableChk.setTag("chk");
-                    disableChk.setPadding(0, 0, 8, 0);
+                    disableChk.setPaddingRelative(0, 0, 8, 0);
 
                     label = new TextView(context);
                     label.setTag("lbl");
@@ -1229,7 +1229,7 @@ public class ApkManifestEditor {
                     editBtn = new ImageView(context);
                     editBtn.setTag("btn");
                     editBtn.setImageResource(android.R.drawable.ic_menu_edit);
-                    editBtn.setPadding(8, 0, 0, 0);
+                    editBtn.setPaddingRelative(8, 0, 0, 0);
 
                     row.addView(disableChk);
                     row.addView(label);
