@@ -439,6 +439,7 @@
     <string name="quick_edit">Quick edit</string>
     <string name="compare_apks">Compare APKs</string>
     <string name="batch_sign">Batch sign APKs</string>
+    <string name="sign_file">Sign file</string>
     <string name="batch_optimize">Optimize APKs</string>
     <string name="batch_install">Install APKs</string>
     <string name="batch_install_confirm_msg">Install %1$d selected APK(s) sequentially?</string>

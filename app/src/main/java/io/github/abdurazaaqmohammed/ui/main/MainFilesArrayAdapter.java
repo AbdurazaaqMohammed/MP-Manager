@@ -1237,6 +1237,9 @@ final View.OnClickListener originalClickListener;
         if (!multi && !isInZip && file != null && !file.isDirectory() && (ArchiveUtil.isSupportedArchive(fileName) || ArchiveBrowseUtil.isBrowsable(file) || ArchiveUtil.isMiuiOrAndroidBackup(file))) {
             visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.EXTRACT, FileMenuOrder.labelFor(context, FileMenuOrder.EXTRACT, direction)));
         }
+        if (!multi && !isInZip && file != null && !file.isDirectory() && isSignableFile(fileName)) {
+            visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.SIGN_FILE, FileMenuOrder.labelFor(context, FileMenuOrder.SIGN_FILE, direction)));
+        }
 
         RecyclerView.Adapter a = ((RecyclerView) context.findViewById(pane1 ? R.id.listViewPane2 : R.id.listViewPane1)).getAdapter();
         Object compareFile1 = null;
@@ -1715,6 +1718,15 @@ final View.OnClickListener originalClickListener;
                 case FileMenuOrder.EXTRACT:
                     if (isInZip || multi) return;
                     fileOps.extractArchive(file);
+                    return;
+                case FileMenuOrder.SIGN_FILE:
+                    if (isInZip || multi || file == null || file.isDirectory()) return;
+                    String lowerSignName = file.getName().toLowerCase(Locale.ROOT);
+                    boolean isSplitArchive = lowerSignName.endsWith(".xapk")
+                            || lowerSignName.endsWith(".apks")
+                            || lowerSignName.endsWith(".apkm")
+                            || lowerSignName.endsWith(".aspk");
+                    SignatureKeyDialog.show(context, file, isSplitArchive);
                     return;
                 case FileMenuOrder.SPLIT:
                     if (isInZip || multi || file == null || !isPlainLocal(file)) return;
@@ -2467,6 +2479,18 @@ final View.OnClickListener originalClickListener;
             }
         } catch (Exception ignored) {}
         return null;
+    }
+
+    private static boolean isSignableFile(String fileName) {
+        if (fileName == null) return false;
+        String lower = fileName.toLowerCase(Locale.ROOT);
+        return lower.endsWith(".apk")
+                || lower.endsWith(".xapk")
+                || lower.endsWith(".apks")
+                || lower.endsWith(".apkm")
+                || lower.endsWith(".aspk")
+                || lower.endsWith(".zip")
+                || lower.endsWith(".jar");
     }
 
     public void handleSwipe(int position) {

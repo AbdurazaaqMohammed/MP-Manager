@@ -37,6 +37,7 @@ public final class FileMenuOrder {
     public static final String CHECK = "check";
     public static final String VERIFY_ARCHIVE = "verify_archive";
     public static final String BATCH_SIGN = "batch_sign";
+    public static final String SIGN_FILE = "sign_file";
     public static final String BATCH_OPT = "batch_opt";
     public static final String BATCH_INSTALL = "batch_install";
     public static final String EXTRACT = "extract";
@@ -62,9 +63,9 @@ public final class FileMenuOrder {
     public static final String WEB_PREVIEW_REFRESH = "web_preview_refresh";
 
     public static final String[] DEFAULT_ORDER = {
-            COPY, MOVE, DELETE, RENAME, TOOLS, COMPRESS, PROPERTIES, SHARE, OPEN_WITH, BOOKMARK,
-            PIN_FOLDER, SYMLINK, SPLIT, MERGE_SPLIT, BATCH_CHMOD,
-            OPEN_DATABASE, EXTRACT, CHECK, VERIFY_ARCHIVE, RESTORE, CMD, HIDE,
+            COPY, MOVE, DELETE, RENAME, TOOLS, COMPRESS, PROPERTIES, SHARE, EXTRACT, SIGN_FILE,
+            OPEN_WITH, BOOKMARK, PIN_FOLDER, SYMLINK, SPLIT, MERGE_SPLIT, BATCH_CHMOD,
+            OPEN_DATABASE, CHECK, VERIFY_ARCHIVE, RESTORE, CMD, HIDE,
             BATCH_SIGN, BATCH_OPT, BATCH_INSTALL,
             WEB_PREVIEW_OPEN, WEB_PREVIEW_PROJECT, WEB_PREVIEW_ADD_LIBRARY,
             WEB_PREVIEW_INSPECT, WEB_PREVIEW_REFRESH,
@@ -107,7 +108,10 @@ public final class FileMenuOrder {
         // Saved menus predate Tools, so the slot has to be reserved before the
         // defaults are appended; appending defaults first would put Tools at
         // the very bottom of every upgraded user's menu instead of after Rename.
-        if (!order.isEmpty()) ensureToolsSlot(order);
+        if (!order.isEmpty()) {
+            ensureToolsSlot(order);
+            ensureExtractAndSignSlot(order);
+        }
         for (String id : DEFAULT_ORDER) {
             if (!order.contains(id)) order.add(id);
         }
@@ -157,6 +161,26 @@ public final class FileMenuOrder {
             if (index >= 0 && index + 1 > insert) insert = index + 1;
         }
         order.add(Math.min(insert, order.size()), TOOLS);
+    }
+
+    /**
+     * Saved menus that predate Sign file keep their user arrangement while
+     * placing Extract and Sign file together in Row 5 directly beneath
+     * Properties | Share, shifting Open with | Bookmark and later rows down.
+     */
+    // Package-private for FileMenuOrderSignSlotTest.
+    static void ensureExtractAndSignSlot(List<String> order) {
+        if (order.contains(SIGN_FILE)) return;
+        order.remove(EXTRACT);
+        int insert = 0;
+        String[] group = {COPY, MOVE, DELETE, RENAME, TOOLS, COMPRESS, PROPERTIES, SHARE};
+        for (String id : group) {
+            int index = order.indexOf(id);
+            if (index >= 0 && index + 1 > insert) insert = index + 1;
+        }
+        insert = Math.min(insert, order.size());
+        order.add(insert, EXTRACT);
+        order.add(insert + 1, SIGN_FILE);
     }
 
     private static final String LONG_PRESS_HINT_PREF = "filemenu_long_press_hint_dismissed";
@@ -271,6 +295,7 @@ public final class FileMenuOrder {
             case CHECK -> context.getString(R.string.checksums);
             case VERIFY_ARCHIVE -> context.getString(R.string.archive_integrity_title);
             case BATCH_SIGN -> context.getString(R.string.batch_sign);
+            case SIGN_FILE -> context.getString(R.string.sign_file);
             case BATCH_OPT -> context.getString(R.string.batch_optimize);
             case BATCH_INSTALL -> context.getString(R.string.batch_install);
             case EXTRACT -> context.getString(R.string.extract);
@@ -332,7 +357,7 @@ public final class FileMenuOrder {
             case CMD -> R.drawable.terminal_24px;
             case CHECK -> R.drawable.tag_24px;
             case VERIFY_ARCHIVE -> R.drawable.baseline_check_circle_24;
-            case BATCH_SIGN, BATCH_OPT, BATCH_INSTALL -> R.drawable.apk_document_24px;
+            case BATCH_SIGN, SIGN_FILE, BATCH_OPT, BATCH_INSTALL -> R.drawable.apk_document_24px;
             case EXTRACT -> R.drawable.baseline_compress_24;
             case SPLIT -> R.drawable.call_split_24px;
             case MERGE_SPLIT -> R.drawable.baseline_compress_24;
