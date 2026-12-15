@@ -40,6 +40,7 @@ import androidx.preference.PreferenceManager;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.reandroid.apk.APKLogger;
 
+import java.io.Closeable;
 import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
@@ -48,6 +49,7 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
@@ -97,16 +99,28 @@ public class ProgressManager {
     /** True when the caller has no idea about sizes yet (spinner until proven otherwise). */
     private final boolean indeterminate;
 
+    /** Explicit control capability for a progress operation. */
+    public enum ControlMode {
+        NONE,
+        CANCEL_ONLY,
+        PAUSE_AND_CANCEL
+    }
+
     /**
      * Pause / resume / cancel token for this operation.
      *
      * <p>It exists for every instance, but only operations that opt in via
-     * {@link #setControllable(boolean)} show the buttons and consult it, so a
-     * job that cannot be stopped safely never offers a Stop button.
+     * {@link #setControllable(boolean)} or {@link #setCancellable(boolean)}
+     * show controls and consult it, so a job that cannot be stopped safely
+     * never offers a broken Stop button.
      */
     private final TransferControl control = new TransferControl();
-    /** Whether the dialog offers pause and cancel. */
-    private volatile boolean controllable;
+    /** Control buttons exposed for this operation. */
+    private volatile ControlMode controlMode = ControlMode.NONE;
+    /** Whether the dialog shows the Hide-to-background button. */
+    private volatile boolean hideable = true;
+    /** Optional documented reason when explicitly marked non-cancellable. */
+    private volatile String nonCancellableReason;
     /** Whether clicking Cancel asks for confirmation first (default true). */
     private volatile boolean confirmCancel = true;
     /** Set while a cancel has been requested but the worker has not stopped yet. */
@@ -444,7 +458,7 @@ public class ProgressManager {
     /** The controllable operation that is still running, or null. */
     private static ProgressManager activeOperation() {
         for (ProgressManager pm : activeInstances) {
-            if (!pm.dismissed && pm.controllable && !pm.control.isCancelled()) return pm;
+            if (!pm.dismissed && pm.isCancellable() && !pm.control.isCancelled()) return pm;
         }
         return null;
     }
@@ -505,7 +519,30 @@ public class ProgressManager {
      * the buttons would be a lie.
      */
     public ProgressManager setControllable(boolean controllable) {
-        this.controllable = controllable;
+        this.controlMode = controllable ? ControlMode.PAUSE_AND_CANCEL : ControlMode.NONE;
+        return this;
+    }
+
+    /**
+     * Offers an immediate Cancel button without Pause for operations that can abort
+     * safely but do not support mid-operation Pause.
+     */
+    public ProgressManager setCancellable(boolean cancellable) {
+        this.controlMode = cancellable ? ControlMode.CANCEL_ONLY : ControlMode.NONE;
+        if (cancellable) this.confirmCancel = false;
+        return this;
+    }
+
+    /** Explicitly documents why an operation cannot safely offer cancellation. */
+    public ProgressManager setNonCancellable(String reason) {
+        this.controlMode = ControlMode.NONE;
+        this.nonCancellableReason = reason;
+        return this;
+    }
+
+    /** Controls whether the Hide-to-background button is shown on the dialog. */
+    public ProgressManager setHideable(boolean hideable) {
+        this.hideable = hideable;
         return this;
     }
 
@@ -515,8 +552,69 @@ public class ProgressManager {
         return this;
     }
 
+    public ControlMode getControlMode() {
+        return controlMode;
+    }
+
+    public String getNonCancellableReason() {
+        return nonCancellableReason;
+    }
+
+    public boolean isCancellable() {
+        return controlMode != ControlMode.NONE;
+    }
+
+    public boolean isPausable() {
+        return controlMode == ControlMode.PAUSE_AND_CANCEL;
+    }
+
     public boolean isControllable() {
-        return controllable;
+        return isCancellable();
+    }
+
+    /** Registers a callback invoked immediately when this operation is cancelled. */
+    public ProgressManager onCancel(Runnable action) {
+        if (action == null) return this;
+        control.addListener(new TransferControl.Listener() {
+            @Override
+            public void onCancel() {
+                action.run();
+            }
+        });
+        return this;
+    }
+
+    /** Interrupts and cancels the given {@link Future} when this operation is cancelled. */
+    public ProgressManager bindFuture(Future<?> future) {
+        return onCancel(() -> {
+            if (future != null) future.cancel(true);
+        });
+    }
+
+    /** Interrupts the given worker {@link Thread} when this operation is cancelled. */
+    public ProgressManager bindThread(Thread thread) {
+        return onCancel(() -> {
+            if (thread != null) thread.interrupt();
+        });
+    }
+
+    /** Terminates the given native {@link Process} forcibly when this operation is cancelled. */
+    public ProgressManager bindProcess(Process process) {
+        return onCancel(() -> {
+            if (process != null) process.destroyForcibly();
+        });
+    }
+
+    /** Closes the given {@link Closeable} (stream/socket) when this operation is cancelled. */
+    public ProgressManager bindCloseable(Closeable closeable) {
+        return onCancel(() -> {
+            if (closeable != null) {
+                try {
+                    closeable.close();
+                } catch (Exception ignored) {
+                }
+            }
+        });
     }
 
     /** True while the operation is paused and waiting for the user. */
@@ -534,14 +632,14 @@ public class ProgressManager {
      * work continues in the background.
      */
     public void pause() {
-        if (!controllable || dismissed || control.isCancelled()) return;
+        if (!isPausable() || dismissed || control.isCancelled()) return;
         notificationWorker.execute(() -> { control.pause(); handler.post(this::render); });
         handler.post(this::render);
     }
 
     /** Resumes a paused operation; the worker continues where it stopped. */
     public void resume() {
-        if (!controllable || dismissed) return;
+        if (!isPausable() || dismissed) return;
         notificationWorker.execute(() -> { control.resume(); handler.post(this::render); });
         handler.post(this::render);
     }
@@ -554,7 +652,7 @@ public class ProgressManager {
      * told "cancelled" while work is still running.
      */
     public void cancel() {
-        if (!controllable || dismissed || control.isCancelled()) return;
+        if (!isCancellable() || dismissed || control.isCancelled()) return;
         cancelling = true;
         // A shell-control listener can spawn su and wait. Never do that on the
         // main thread: hiding/restoring or tapping Stop must remain responsive.
@@ -596,7 +694,9 @@ public class ProgressManager {
         contentView = LayoutInflater.from(builder.getContext())
                 .inflate(R.layout.progress_dialog, null, false);
         dialogViews = new DialogViews(contentView);
-        contentView.findViewById(R.id.hideButton).setOnClickListener(v1 -> hide());
+        View hideBtn = contentView.findViewById(R.id.hideButton);
+        hideBtn.setVisibility(hideable ? View.VISIBLE : View.GONE);
+        hideBtn.setOnClickListener(v1 -> hide());
         dialogViews.progressBar.setIndeterminate(indeterminate);
         dialog = builder.setView(contentView).show();
         setupControls();
@@ -619,17 +719,23 @@ public class ProgressManager {
             dialog.setCancelable(false);
         }
         View controlRow = contentView.findViewById(R.id.controlRow);
-        if (!controllable) {
+        if (!isCancellable()) {
             controlRow.setVisibility(View.GONE);
             return;
         }
         controlRow.setVisibility(View.VISIBLE);
-        contentView.findViewById(R.id.pauseButton).setOnClickListener(v -> {
-            if (control.isCancelled()) return;
-            if (control.isPaused()) resume();
-            else pause();
-            render();
-        });
+        View pauseBtn = contentView.findViewById(R.id.pauseButton);
+        if (isPausable()) {
+            pauseBtn.setVisibility(View.VISIBLE);
+            pauseBtn.setOnClickListener(v -> {
+                if (control.isCancelled()) return;
+                if (control.isPaused()) resume();
+                else pause();
+                render();
+            });
+        } else {
+            pauseBtn.setVisibility(View.GONE);
+        }
         contentView.findViewById(R.id.cancelButton).setOnClickListener(v -> {
             if (confirmCancel) confirmCancel();
             else cancel();
@@ -637,7 +743,7 @@ public class ProgressManager {
         if (dialog != null) {
             dialog.setOnKeyListener((d, keyCode, event) -> {
                 if (keyCode == KeyEvent.KEYCODE_BACK && event.getAction() == KeyEvent.ACTION_UP) {
-                    if (!controllable || dismissed || control.isCancelled()) return true;
+                    if (!isCancellable() || dismissed || control.isCancelled()) return true;
                     long now = SystemClock.uptimeMillis();
                     if (now - lastBackPressMs <= BACK_CANCEL_WINDOW_MS) {
                         lastBackPressMs = 0L;
@@ -762,6 +868,14 @@ public class ProgressManager {
         return this;
     }
 
+    /** Scales {@code done / total} into {@code [startPct..endPct]} out of 100. */
+    public ProgressManager setScaledProgress(int done, int total, int startPct, int endPct) {
+        int clampedTotal = Math.max(1, total);
+        int clampedDone = Math.max(0, Math.min(done, clampedTotal));
+        int pct = startPct + (int) (((long) clampedDone * (endPct - startPct)) / clampedTotal);
+        return setProgress(pct, 100);
+    }
+
     /** Declares the work size up front so the dialog opens already determinate. */
     public ProgressManager setTotal(int total) {
         return setProgress(progressVal, total);
@@ -859,6 +973,11 @@ public class ProgressManager {
     }
 
     public APKLogger getLogger() {
+        return getLogger(0, 100);
+    }
+
+    /** Returns an {@link APKLogger} whose {@code onProgress} scales into {@code [startPct..endPct]} of 100. */
+    public APKLogger getLogger(int startPct, int endPct) {
         boolean saveLog = PreferenceManager.getDefaultSharedPreferences(activity).getBoolean("logEnabled", false);
         FileWriter fw = null;
         if (saveLog) try {
@@ -866,9 +985,32 @@ public class ProgressManager {
         } catch (IOException ignored) {}
         FileWriter logFw = fw;
         return new APKLogger() {
-            @Override public void logMessage(String s) { setText(s); if (logFw != null) try { logFw.write(s + "\n"); } catch (IOException ignored) {} }
-            @Override public void logError(String s, Throwable t) { try { AppLogs.writeCrash(t, activity); } catch (Exception ignored) {} new ErrorUtil(activity).showError(t); if (logFw != null) try { logFw.write(s + "\n"); for (StackTraceElement e : t.getStackTrace()) logFw.write(e.toString() + "\n"); } catch (IOException ignored) {} }
-            @Override public void logVerbose(String s) { setText((s)); if (logFw != null) try { logFw.write(s + "\n"); } catch (IOException ignored) {} }
+            @Override public void logMessage(String s) {
+                if (isCancellable()) control.checkpoint();
+                setText(s);
+                if (logFw != null) try { logFw.write(s + "\n"); } catch (IOException ignored) {}
+            }
+            @Override public void logError(String s, Throwable t) {
+                if (TransferCancelledException.isCancellation(t) || isCancelling()) return;
+                try { AppLogs.writeCrash(t, activity); } catch (Exception ignored) {}
+                new ErrorUtil(activity).showError(t);
+                if (logFw != null) try { logFw.write(s + "\n"); for (StackTraceElement e : t.getStackTrace()) logFw.write(e.toString() + "\n"); } catch (IOException ignored) {}
+            }
+            @Override public void logVerbose(String s) {
+                if (isCancellable()) control.checkpoint();
+                setText(s);
+                if (logFw != null) try { logFw.write(s + "\n"); } catch (IOException ignored) {}
+            }
+            @Override public void onProgress(int done, int total) {
+                if (isCancellable()) control.checkpoint();
+                setScaledProgress(done, total, startPct, endPct);
+            }
+            @Override public void checkCancelled() {
+                if (isCancellable()) control.checkpoint();
+            }
+            @Override public boolean isCancelled() {
+                return isCancellable() && isCancelling();
+            }
             @Override public void close() { if (logFw != null) try { logFw.close(); } catch (IOException ignored) {} }
         };
     }
@@ -1119,7 +1261,7 @@ public class ProgressManager {
      */
     private void bindControlState(DialogViews views) {
         View controlRow = views.controlRow;
-        if (!controllable) {
+        if (!isCancellable()) {
             setVisibilityIfChanged(controlRow, View.GONE);
             return;
         }
@@ -1144,7 +1286,9 @@ public class ProgressManager {
 
         float targetAlpha = cancelled ? 0.4f : 1f;
         boolean targetEnabled = !cancelled;
-        if (pauseButton instanceof TextView) {
+        boolean pausable = isPausable();
+        setVisibilityIfChanged(pauseButton, pausable ? View.VISIBLE : View.GONE);
+        if (pausable && pauseButton instanceof TextView) {
             TextView p = (TextView) pauseButton;
             setTextIfChanged(p, activity.getString(pausing ? R.string.resume : R.string.progress_pause));
             if (p.isEnabled() != targetEnabled) p.setEnabled(targetEnabled);
@@ -1336,10 +1480,12 @@ public class ProgressManager {
      * stop the work, so the notification carries the same two actions.
      */
     private void addControlActions(NotificationCompat.Builder b) {
-        if (!controllable || control.isCancelled()) return;
-        b.addAction(0,
-                activity.getString(control.isPaused() ? R.string.resume : R.string.progress_pause),
-                actionIntent(ProgressActionReceiver.ACTION_TOGGLE_PAUSE, 1));
+        if (!isCancellable() || control.isCancelled()) return;
+        if (isPausable()) {
+            b.addAction(0,
+                    activity.getString(control.isPaused() ? R.string.resume : R.string.progress_pause),
+                    actionIntent(ProgressActionReceiver.ACTION_TOGGLE_PAUSE, 1));
+        }
         b.addAction(0, activity.getString(R.string.cancel),
                 actionIntent(ProgressActionReceiver.ACTION_CANCEL, 2));
     }
