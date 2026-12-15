@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.viewer;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -155,6 +156,33 @@ public class EpubReaderLifecycleInstrumentedTest {
         await(() -> sessionCount(cache) == sessions, "Unclaimed open cleanup");
         assertNull(onMain(() -> field(activity, "book")));
         assertNull(onMain(() -> field(activity, "webView")));
+    }
+
+    @Test public void scrollPositionRestoredAcrossRecreation() throws Exception {
+        EpubReaderActivity activity = launch();
+        awaitTitle(activity, "Fixture first");
+        instrumentation.runOnMainSync(() ->
+                ((WebView) field(activity, "webView")).scrollTo(0, 300));
+        await(() -> onMain(() -> ((WebView) field(activity, "webView")).getScrollY()) > 0,
+                "Scrolled into chapter");
+        int savedY = onMain(() -> ((WebView) field(activity, "webView")).getScrollY());
+
+        Instrumentation.ActivityMonitor monitor = instrumentation.addMonitor(
+                EpubReaderActivity.class.getName(), null, false);
+        EpubReaderActivity restored;
+        try {
+            instrumentation.runOnMainSync(activity::recreate);
+            restored = (EpubReaderActivity) instrumentation.waitForMonitorWithTimeout(monitor, 15_000);
+            assertNotNull("Reader recreated", restored);
+            activities.add(restored);
+        } finally {
+            instrumentation.removeMonitor(monitor);
+        }
+        awaitTitle(restored, "Fixture first");
+        await(() -> onMain(() -> ((WebView) field(restored, "webView")).getScrollY()) > 0,
+                "Scroll restored");
+        assertEquals("Scroll offset restored after recreation", savedY,
+                onMain(() -> ((WebView) field(restored, "webView")).getScrollY()).intValue());
     }
 
     private EpubReaderActivity launch() throws Exception {
