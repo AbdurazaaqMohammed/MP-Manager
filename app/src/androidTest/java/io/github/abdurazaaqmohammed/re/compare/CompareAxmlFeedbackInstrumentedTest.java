@@ -1,11 +1,17 @@
 package io.github.abdurazaaqmohammed.re.compare;
 
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Color;
 import android.os.SystemClock;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.widget.TextView;
 
 import androidx.preference.PreferenceManager;
 import androidx.test.filters.SdkSuppress;
@@ -21,6 +27,8 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
+import com.google.android.material.color.MaterialColors;
+
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -32,7 +40,8 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
  * presentation falls back to Toast; legs assert the observable
  * contracts — both helper overloads completing on the real launched
  * comparator. The copy leg needs a loaded comparison result and is
- * not driven here.
+ * not driven here. Summary/empty labels in both axml layouts resolve
+ * the `colorOnSurfaceVariant` token.
  */
 @SdkSuppress(minSdkVersion = 29)
 public class CompareAxmlFeedbackInstrumentedTest {
@@ -98,6 +107,31 @@ public class CompareAxmlFeedbackInstrumentedTest {
         });
         Thread.sleep(400);
         assertTrue("Activity still alive", !host.isDestroyed());
+    }
+
+    @Test public void summaryLabelsUseOnSurfaceVariantToken() throws Exception {
+        instrumentation.runOnMainSync(() -> {
+            int token = MaterialColors.getColor(host,
+                    com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY);
+            TextView summary = host.findViewById(R.id.axml_summary);
+            assertNotNull("Axml summary present", summary);
+            assertEquals("Summary uses colorOnSurfaceVariant token",
+                    token, summary.getCurrentTextColor());
+            TextView empty = host.findViewById(R.id.axml_empty);
+            assertNotNull("Axml empty label present", empty);
+            assertEquals("Empty label uses colorOnSurfaceVariant token",
+                    token, empty.getCurrentTextColor());
+            View files = LayoutInflater.from(host).inflate(
+                    R.layout.activity_compare_axml_files, null);
+            TextView detail = files.findViewById(R.id.axml_summary_detail);
+            assertNotNull("Files summary detail present", detail);
+            assertEquals("Files detail uses colorOnSurfaceVariant token",
+                    token, detail.getCurrentTextColor());
+            TextView filesEmpty = files.findViewById(R.id.axml_empty);
+            assertNotNull("Files empty label present", filesEmpty);
+            assertEquals("Files empty label uses colorOnSurfaceVariant token",
+                    token, filesEmpty.getCurrentTextColor());
+        });
     }
 
     private void pollUntil(java.util.function.BooleanSupplier condition, String what)

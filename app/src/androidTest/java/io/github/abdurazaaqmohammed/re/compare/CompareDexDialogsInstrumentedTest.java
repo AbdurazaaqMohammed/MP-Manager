@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.re.compare;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -7,6 +8,7 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Color;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
@@ -19,6 +21,7 @@ import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.github.difflib.text.DiffRow;
+import com.google.android.material.color.MaterialColors;
 
 import org.junit.After;
 import org.junit.Before;
@@ -53,7 +56,8 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
  * keepButtonsHorizontal pass; the monospace diff body and its
  * select-all/copy contracts are preserved. Driven leg on the real
  * loaded comparator: a seeded diff line shows in the migrated
- * viewer and Close dismisses it.
+ * viewer and Close dismisses it. The class-list summary label
+ * resolves the `colorOnSurfaceVariant` token.
  */
 @SdkSuppress(minSdkVersion = 29)
 public class CompareDexDialogsInstrumentedTest {
@@ -107,6 +111,17 @@ public class CompareDexDialogsInstrumentedTest {
         }
         if (leftDex != null) leftDex.delete();
         if (rightDex != null) rightDex.delete();
+    }
+
+    @Test public void summaryLabelUsesOnSurfaceVariantToken() throws Exception {
+        instrumentation.runOnMainSync(() -> {
+            TextView summary = host.findViewById(R.id.dex_list_summary);
+            assertNotNull("Dex summary present", summary);
+            assertEquals("Summary uses colorOnSurfaceVariant token",
+                    MaterialColors.getColor(host,
+                            com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY),
+                    summary.getCurrentTextColor());
+        });
     }
 
     @Test public void selectableDiffDialogShowsAndCloses() throws Exception {
