@@ -24,6 +24,7 @@ import androidx.annotation.Nullable;
 import androidx.core.widget.NestedScrollView;
 
 import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.textfield.TextInputEditText;
@@ -42,6 +43,19 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 
 public class AppOpsDetailActivity extends BaseActivity {
+
+    private int secondaryLabelColorCache;
+
+    // Secondary labels (empty-state note, op descriptions, info titles,
+    // default mode badge) resolve the on-surface-variant token; the
+    // gray literal is only the fallback when a theme omits the attr.
+    private int secondaryLabelColor() {
+        if (secondaryLabelColorCache == 0) {
+            secondaryLabelColorCache = MaterialColors.getColor(this,
+                    com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY);
+        }
+        return secondaryLabelColorCache;
+    }
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
@@ -433,7 +447,7 @@ public class AppOpsDetailActivity extends BaseActivity {
             TextView none = new TextView(this);
             none.setPadding(30, 24, 30, 24);
             none.setText(R.string.app_ops_no_runtime_perms);
-            none.setTextColor(Color.GRAY);
+            none.setTextColor(secondaryLabelColor());
             containerRuntimePerms.addView(none);
         } else {
             for (AppOpsDetailData.PermissionEntry p : data.runtimePermissions) {
@@ -607,7 +621,7 @@ public class AppOpsDetailActivity extends BaseActivity {
             TextView tvDesc = new TextView(this);
             tvDesc.setText(op.description);
             tvDesc.setTextSize(12f);
-            tvDesc.setTextColor(Color.GRAY);
+            tvDesc.setTextColor(secondaryLabelColor());
             tvDesc.setPadding(0, 2, 0, 0);
             textCol.addView(tvDesc);
         }
@@ -755,7 +769,7 @@ public class AppOpsDetailActivity extends BaseActivity {
         TextView t = new TextView(this);
         t.setText(title);
         t.setTextSize(12f);
-        t.setTextColor(Color.GRAY);
+        t.setTextColor(secondaryLabelColor());
         row.addView(t);
 
         TextView v = new TextView(this);
@@ -780,7 +794,7 @@ public class AppOpsDetailActivity extends BaseActivity {
         if ("allow".equalsIgnoreCase(mode)) return Color.parseColor("#4CAF50");
         if ("ignore".equalsIgnoreCase(mode)) return Color.parseColor("#FF9800");
         if ("deny".equalsIgnoreCase(mode)) return Color.parseColor("#F44336");
-        return Color.GRAY;
+        return secondaryLabelColor();
     }
 
     @Override

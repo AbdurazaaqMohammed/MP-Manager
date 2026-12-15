@@ -8,6 +8,7 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Color;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
@@ -36,6 +37,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import com.google.android.material.color.MaterialColors;
+
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -46,7 +49,9 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
  * single-choice pickers on `BaseDialog` with shared chrome; feedback routes
  * through `MpFeedback`. Destructive positive actions are never confirmed —
  * only construction, chrome and cancel contracts are driven. The kernel/op
- * pickers are reached reflectively with fabricated entries.
+ * pickers are reached reflectively with fabricated entries. Secondary
+ * labels (info titles, default mode badge) resolve the
+ * `colorOnSurfaceVariant` token; semantic mode colors stay literal.
  */
 @SdkSuppress(minSdkVersion = 29)
 public class AppOpsDetailDialogsInstrumentedTest {
@@ -210,6 +215,29 @@ public class AppOpsDetailDialogsInstrumentedTest {
             return ok != null && cancel != null && ok.isLaidOut() && cancel.isLaidOut()
                     && ok.getHeight() >= dp48() && cancel.getHeight() >= dp48();
         }, role + " buttons at least 48dp");
+    }
+
+    @Test public void secondaryLabelsResolveVariantToken() throws Exception {
+        invokeHost("addInfoRow", new Class<?>[]{String.class, String.class},
+                "Probe title", "Probe value");
+        View containerInfo = fieldValue("containerInfo");
+        assertNotNull("Info container present", containerInfo);
+        TextView title = findTextExact(containerInfo, "Probe title");
+        assertNotNull("Probe info row added", title);
+        int expected = MaterialColors.getColor(host,
+                com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY);
+        instrumentation.runOnMainSync(() -> assertEquals(
+                "Info title uses colorOnSurfaceVariant token",
+                expected, title.getCurrentTextColor()));
+
+        Method getModeColor = AppOpsDetailActivity.class.getDeclaredMethod(
+                "getModeColor", String.class);
+        getModeColor.setAccessible(true);
+        assertEquals("Default mode badge uses secondary token",
+                expected, ((Integer) getModeColor.invoke(host, "default")).intValue());
+        assertEquals("Allow mode keeps its semantic green",
+                Color.parseColor("#4CAF50"),
+                ((Integer) getModeColor.invoke(host, "allow")).intValue());
     }
 
     private void invokeHost(String name, Class<?>[] types, Object... args) throws Exception {
