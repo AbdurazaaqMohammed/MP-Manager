@@ -13,7 +13,10 @@ import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.util.misc.RunUtil;
 
 
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 
 import com.google.android.material.textfield.TextInputLayout;
 import com.reandroid.apk.APKLogger;
@@ -75,6 +78,17 @@ public class MergeUtil {
     private static void feedback(MainActivity activity, CharSequence message) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    }
+
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyDialogChrome(androidx.appcompat.app.AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL));
     }
 
     private static void feedback(MainActivity activity, @androidx.annotation.StringRes int resId) {
@@ -212,14 +226,13 @@ public class MergeUtil {
             io.github.abdurazaaqmohammed.re.apk.ApkProtectionDetector.Result prot = io.github.abdurazaaqmohammed.re.apk.ApkProtectionDetector.detect(file);
             context.handler.post(() -> {
                 if (prot.isProtected) {
-                    new MaterialAlertDialogBuilder(context)
+                    applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(context)
                             .setTitle(R.string.protected_app_warning_title)
                             .setMessage(context.getString(R.string.antisplit_protected_warning_msg, prot.getSummary()))
                             .setIcon(R.drawable.ic_circle_exclamation_24)
                             .setNegativeButton(R.string.cancel, null)
                             .setPositiveButton(R.string.proceed_anyway, (dialog, which) ->
-                                    showAntisplitDialogInner(file, context, splits, baseName, prot.getSummary()))
-                            .show();
+                                    showAntisplitDialogInner(file, context, splits, baseName, prot.getSummary()))));
                 } else {
                     showAntisplitDialogInner(file, context, splits, baseName, null);
                 }
@@ -305,25 +318,29 @@ public class MergeUtil {
     private static void showAntisplitDialogInner(File file, MainActivity context, List<FileHeader> splits, String baseName, String protectionSummary) {
         float density = context.getResources().getDisplayMetrics().density;
         int pad = (int) (16 * density);
-        LinearLayout root = new LinearLayout(context);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
+        android.content.Context dialogContext = builder.getContext();
+        LinearLayout root = new LinearLayout(dialogContext);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(pad, pad, pad, 0);
 
         if (protectionSummary != null) {
-            TextView warningView = new TextView(context);
+            TextView warningView = new TextView(dialogContext);
             warningView.setText(context.getString(R.string.protected_banner, protectionSummary));
             warningView.setTextColor(0xFFFF9800);
             warningView.setTypeface(null, Typeface.BOLD);
+            AppFont.applyTo(warningView);
             warningView.setPadding(0, 0, 0, (int) (8 * density));
             root.addView(warningView);
         }
 
-        TextView splitsTitle = new TextView(context);
+        TextView splitsTitle = new TextView(dialogContext);
         splitsTitle.setText(context.getString(R.string.antisplit_splits, splits.size()));
         splitsTitle.setTypeface(null, Typeface.BOLD);
+        AppFont.applyTo(splitsTitle);
         root.addView(splitsTitle);
 
-        LinearLayout checkBoxHolder = new LinearLayout(context);
+        LinearLayout checkBoxHolder = new LinearLayout(dialogContext);
         checkBoxHolder.setOrientation(LinearLayout.VERTICAL);
         List<CheckBox> boxes = new ArrayList<>();
         List<String> names = new ArrayList<>();
@@ -331,7 +348,7 @@ public class MergeUtil {
             String fullName = fh.getFileName();
             String shortName = new File(fullName).getName();
             names.add(fullName);
-            CheckBox cb = new MaterialCheckBox(context);
+            CheckBox cb = new MaterialCheckBox(dialogContext);
             boolean isBase = fullName.equals(baseName);
             cb.setText(isBase ? context.getString(R.string.antisplit_base_suffix, shortName) : shortName);
             cb.setChecked(true);
@@ -340,7 +357,7 @@ public class MergeUtil {
             checkBoxHolder.addView(cb);
             boxes.add(cb);
         }
-        ScrollView scroll = new ScrollView(context);
+        ScrollView scroll = new ScrollView(dialogContext);
         scroll.addView(checkBoxHolder);
         root.addView(scroll, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, (int) (200 * density)));
@@ -366,28 +383,28 @@ public class MergeUtil {
             }
         };
 
-        MaterialSwitch deviceOnlySwitch = new MaterialSwitch(context);
+        MaterialSwitch deviceOnlySwitch = new MaterialSwitch(dialogContext);
         deviceOnlySwitch.setText(context.getString(R.string.antisplit_device_only));
         deviceOnlySwitch.setChecked(deviceOnlySaved);
         root.addView(deviceOnlySwitch);
 
-        MaterialSwitch extractSwitch = new MaterialSwitch(context);
+        MaterialSwitch extractSwitch = new MaterialSwitch(dialogContext);
         extractSwitch.setText(context.getString(R.string.set_extract_native_libs));
         extractSwitch.setChecked(extractSaved);
         root.addView(extractSwitch);
 
         root.addView(createCompressionDropdownLayout(context));
 
-        LinearLayout signRow = new LinearLayout(context);
+        LinearLayout signRow = new LinearLayout(dialogContext);
         signRow.setOrientation(LinearLayout.HORIZONTAL);
         signRow.setGravity(Gravity.CENTER_VERTICAL);
-        CheckBox autosignBox = new MaterialCheckBox(context);
+        CheckBox autosignBox = new MaterialCheckBox(dialogContext);
         autosignBox.setText(R.string.auto_sign);
         autosignBox.setChecked(autosignSaved);
         LinearLayout.LayoutParams signParams = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         signRow.addView(autosignBox, signParams);
         MaterialButton signSettings = UiButtons.create(
-                context, R.string.sign_set, R.drawable.baseline_settings_24, UiButtons.Variant.OUTLINED);
+                dialogContext, R.string.sign_set, R.drawable.baseline_settings_24, UiButtons.Variant.OUTLINED);
         signSettings.setOnClickListener(context.uiHelper.showSignSettingsDialog());
         signRow.addView(signSettings);
         root.addView(signRow);
@@ -398,7 +415,7 @@ public class MergeUtil {
             else for (CheckBox cb : boxes) cb.setChecked(true);
         });
 
-        new MaterialAlertDialogBuilder(context)
+        applyDialogChrome(DialogUtil.showHorizontal(builder
                 .setTitle("AntiSplit")
                 .setView(root)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -432,7 +449,7 @@ public class MergeUtil {
                     if (!selected.contains(baseName)) selected.add(0, baseName);
                     opts.splitNames = selected;
                     mergeSplitApk(file, context, opts);
-                }).show();
+                })));
     }
 
     public static void mergeSplitApk(File file, MainActivity context, Options opts) {
