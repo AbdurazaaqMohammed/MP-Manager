@@ -85,15 +85,20 @@ public final class FastDexPatch {
                                                        File outDir, BaksmaliOptions options,
                                                        APKLogger logger) throws IOException {
         Map<String, File> result = new LinkedHashMap<>();
+        File lastParent = null;
         for (ClassDef classDef : dex.getClasses()) {
             if (!descriptors.contains(classDef.getType())) continue;
             ClassDefinition def = new ClassDefinition(options, classDef);
             String relPath = classDef.getType().substring(1, classDef.getType().length() - 1) + ".smali";
             File out = new File(outDir, relPath);
             File parent = out.getParentFile();
-            if (parent != null) parent.mkdirs();
+            if (parent != null && !parent.equals(lastParent)) {
+                parent.mkdirs();
+                lastParent = parent;
+            }
             try (OutputStreamWriter writer = new OutputStreamWriter(
-                    new FileOutputStream(out), StandardCharsets.UTF_8)) {
+                    new java.io.BufferedOutputStream(new FileOutputStream(out), 65536),
+                    StandardCharsets.UTF_8)) {
                 BaksmaliWriter bw = new BaksmaliWriter(writer);
                 def.writeTo(bw);
                 bw.close();
@@ -115,7 +120,9 @@ public final class FastDexPatch {
         File outDex = new File(smaliDir.getParentFile(), smaliDir.getName() + ".mini.dex");
         SmaliOptions options = new SmaliOptions();
         options.outputDexFile = outDex.getPath();
-        options.jobs = 1;
+        // Smali assembly is the dominant cost of dex patching; let it parse
+        // files in parallel (capped: each job holds parsed files in memory).
+        options.jobs = Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors()));
         options.apiLevel = api;
         if (logger != null) {
             if (context != null) logger.logMessage(context.getString(R.string.logger_assembling));
@@ -235,12 +242,21 @@ public final class FastDexPatch {
                     if (n < 0) break;
                     read += n;
                 }
-                String m = new String(magic, 0, read, StandardCharsets.US_ASCII);
-                if (m.startsWith("dex\n") && m.length() >= 7) {
-                    int ver = Integer.parseInt(m.substring(4, 7));
-                    int api = VersionMap.mapDexVersionToApi(ver);
-                    if (api > 0) return api;
-                }
+                return detectDexApi(magic, read);
+            }
+        } catch (Exception ignored) {
+        }
+        return 28;
+    }
+
+    /** API level from dex magic bytes already in memory (avoids reopening the APK). */
+    public static int detectDexApi(byte[] magic, int length) {
+        try {
+            String m = new String(magic, 0, Math.min(length, magic.length), StandardCharsets.US_ASCII);
+            if (m.startsWith("dex\n") && m.length() >= 7) {
+                int ver = Integer.parseInt(m.substring(4, 7));
+                int api = VersionMap.mapDexVersionToApi(ver);
+                if (api > 0) return api;
             }
         } catch (Exception ignored) {
         }

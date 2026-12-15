@@ -184,13 +184,14 @@ public final class LogInjectionDialog {
                     options.logLevel = LOG_LEVELS[Math.max(0,
                             Math.min(LOG_LEVELS.length - 1, selectedLevel[0]))];
                     saveOptions(context, options);
-                    run(context, file, options);
+                    run(context, file, options, scan);
                 });
         AlertDialog dialog = DialogUtil.showHorizontal(builder);
         scroll.setDialogWindow(dialog.getWindow());
     }
 
-    private static void run(MainActivity context, File file, LogInjector.Options options) {
+    private static void run(MainActivity context, File file, LogInjector.Options options,
+                            LogInjector.ScanResult scan) {
         ProgressManager pm = new ProgressManager(context, true)
                 .setText(context.getString(R.string.log_inject_running, file.getName()))
                 .show();
@@ -199,7 +200,7 @@ public final class LogInjectionDialog {
                 File workDir = new File(context.getCacheDir(),
                         "log_inject_" + System.currentTimeMillis());
                 LogInjector.Result result = LogInjector.inject(file, workDir, options,
-                        pm.getLogger());
+                        pm.getLogger(), scan);
                 pm.dismiss();
                 boolean autosign = PreferenceManager.getDefaultSharedPreferences(context)
                         .getBoolean("autosign", true);

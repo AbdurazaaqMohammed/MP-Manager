@@ -235,10 +235,22 @@ public final class LogInjector {
         public int dexFiles;
         public int classes;
         public int methods;
+        /** Candidate class descriptors per dex entry, from the scan pass. */
+        public final Map<String, Set<String>> descriptorsByEntry = new LinkedHashMap<>();
+        /** Options the scan selection was computed with (selection fields). */
+        public Options scanOptions;
 
         public boolean isEmpty() {
             return methods == 0;
         }
+    }
+
+    /** True when both option sets select the same candidate classes. */
+    private static boolean sameSelection(Options a, Options b) {
+        return a.includeConstructors == b.includeConstructors
+                && a.includeStaticInitializers == b.includeStaticInitializers
+                && a.skipLibraries == b.skipLibraries
+                && a.includeSynthetic == b.includeSynthetic;
     }
 
     public static final class Result {
@@ -257,19 +269,23 @@ public final class LogInjector {
     /** Counts candidates without writing; patch-time safety checks can reduce these counts. */
     public static ScanResult scan(File apk, Options options) throws IOException {
         ScanResult result = new ScanResult();
+        result.scanOptions = options == null ? new Options() : options.copy();
         List<String> entries = dexEntries(apk);
         result.dexFiles = entries.size();
         for (String entry : entries) {
             byte[] bytes = FastDexPatch.readDexBytes(apk, entry);
             DexBackedDexFile dex = new DexBackedDexFile(Opcodes.getDefault(), bytes);
+            Set<String> descriptors = new LinkedHashSet<>();
             for (ClassDef classDef : dex.getClasses()) {
                 if (!shouldConsiderClass(classDef, options)) continue;
                 int count = countEligibleMethods(classDef, options);
                 if (count > 0) {
                     result.classes++;
                     result.methods += count;
+                    descriptors.add(classDef.getType());
                 }
             }
+            result.descriptorsByEntry.put(entry, descriptors);
         }
         return result;
     }
@@ -281,6 +297,17 @@ public final class LogInjector {
      */
     public static Result inject(File inputApk, File workDir, Options options,
                                 APKLogger logger) throws Exception {
+        return inject(inputApk, workDir, options, logger, null);
+    }
+
+    /**
+     * @param reusableScan a prior {@link #scan} of the same APK whose class
+     *                     selection is reused when the selection-relevant
+     *                     options are unchanged (the dialog's common case);
+     *                     {@code null} recomputes the selection.
+     */
+    public static Result inject(File inputApk, File workDir, Options options,
+                                APKLogger logger, ScanResult reusableScan) throws Exception {
         if (workDir.exists() && !FileUtils.deleteTree(workDir, null)) {
             throw new IOException("Cannot clean work directory: " + workDir);
         }
@@ -299,13 +326,23 @@ public final class LogInjector {
                 dexIndex++;
                 byte[] origBytes = FastDexPatch.readDexBytes(inputApk, entry);
                 DexBackedDexFile dex = new DexBackedDexFile(Opcodes.getDefault(), origBytes);
-                int api = FastDexPatch.detectDexApi(inputApk, entry);
+                int api = FastDexPatch.detectDexApi(origBytes, Math.min(8, origBytes.length));
 
-                Set<String> descriptors = new LinkedHashSet<>();
-                for (ClassDef classDef : dex.getClasses()) {
-                    if (!shouldConsiderClass(classDef, opts)) continue;
-                    if (countEligibleMethods(classDef, opts) > 0) {
-                        descriptors.add(classDef.getType());
+                Set<String> descriptors = null;
+                if (reusableScan != null && reusableScan.scanOptions != null
+                        && sameSelection(reusableScan.scanOptions, opts)) {
+                    // The scan pass already decoded every instruction to test
+                    // for a prior helper reference; reuse its selection
+                    // instead of paying that decode a second time.
+                    descriptors = reusableScan.descriptorsByEntry.get(entry);
+                }
+                if (descriptors == null) {
+                    descriptors = new LinkedHashSet<>();
+                    for (ClassDef classDef : dex.getClasses()) {
+                        if (!shouldConsiderClass(classDef, opts)) continue;
+                        if (countEligibleMethods(classDef, opts) > 0) {
+                            descriptors.add(classDef.getType());
+                        }
                     }
                 }
                 if (descriptors.isEmpty()) continue;
@@ -613,7 +650,10 @@ public final class LogInjector {
                 if (entryAt < 0) entryAt = i;
                 boolean handlerEntry = !Collections.disjoint(labels, handlerLabels);
                 if (isReturn(code) && !handlerEntry) returns.add(i);
-                FieldAccess access = parseFieldAccess(trimmed, i);
+                // Parsing a field access per instruction is wasted work when
+                // both field logging switches are off (the default).
+                FieldAccess access = (options.logFieldReads || options.logFieldWrites)
+                        ? parseFieldAccess(trimmed, i) : null;
                 if (access != null && (access.read ? options.logFieldReads : options.logFieldWrites)) {
                     fields.add(access);
                 }

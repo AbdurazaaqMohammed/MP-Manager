@@ -100,6 +100,25 @@ public class LogInjectorTest {
     }
 
     @Test
+    public void injectWithReusedScanMatchesFreshInject() throws Exception {
+        File apk = buildFixtureApk();
+        LogInjector.ScanResult scan = LogInjector.scan(apk, new LogInjector.Options());
+        assertTrue(scan.descriptorsByEntry.get("classes.dex").contains("Lcom/example/Sample;"));
+
+        LogInjector.Result reused = LogInjector.inject(apk, new File(dir, "work-reused"),
+                new LogInjector.Options(), null, scan);
+        assertEquals(2, reused.classesPatched);
+        assertEquals(5, reused.methodsPatched);
+
+        // Changed selection options must not reuse the stale scan selection.
+        LogInjector.Options noConstructors = new LogInjector.Options();
+        noConstructors.includeConstructors = false;
+        LogInjector.Result fresh = LogInjector.inject(apk, new File(dir, "work-fresh"),
+                noConstructors, null, scan);
+        assertTrue(fresh.methodsPatched < reused.methodsPatched);
+    }
+
+    @Test
     public void injectsEntryLoggingWithParametersAndConstructorAfterSuper() throws Exception {
         File apk = buildFixtureApk();
         File work = new File(dir, "work");
