@@ -47,14 +47,28 @@ public class AppOpsActivity extends BaseActivity {
     private RecyclerView recyclerView;
     private AppAdapter adapter;
 
+    private static final String KEY_SCROLL_STATE = "app_ops_scroll_state";
+    private static final String KEY_SCROLL_POS = "app_ops_scroll_pos";
+
     private final List<AppItem> masterList = new ArrayList<>();
     private final List<AppItem> filteredList = new ArrayList<>();
     private String currentQuery = "";
     private int currentFilterId = R.id.chip_all;
+    private android.os.Parcelable pendingScrollState;
+    private int pendingScrollPosition = -1;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (savedInstanceState != null) {
+            // Search text and chip selection ride framework view state
+            // (both views have ids and their listeners re-fire on
+            // restore); the list scroll does not survive the async
+            // package scan repopulating an empty adapter, so it
+            // round-trips explicitly below.
+            pendingScrollState = savedInstanceState.getParcelable(KEY_SCROLL_STATE);
+            pendingScrollPosition = savedInstanceState.getInt(KEY_SCROLL_POS, -1);
+        }
         setContentView(R.layout.activity_app_ops);
 
         toolbar = findViewById(R.id.app_ops_toolbar);
@@ -175,6 +189,28 @@ public class AppOpsActivity extends BaseActivity {
 
         adapter.notifyDataSetChanged();
         emptyText.setVisibility(filteredList.isEmpty() ? View.VISIBLE : View.GONE);
+        if (pendingScrollState != null && pendingScrollPosition >= 0
+                && filteredList.size() > pendingScrollPosition
+                && recyclerView != null && recyclerView.getLayoutManager() != null) {
+            // Restore through the LayoutManager saved-state path once a
+            // populate can reach the saved position; shorter interim
+            // lists (e.g. a user-chip scan landing a handful of rows)
+            // keep the pending state intact.
+            recyclerView.getLayoutManager().onRestoreInstanceState(pendingScrollState);
+            pendingScrollState = null;
+            pendingScrollPosition = -1;
+            recyclerView.requestLayout();
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (recyclerView != null
+                && recyclerView.getLayoutManager() instanceof LinearLayoutManager manager) {
+            outState.putParcelable(KEY_SCROLL_STATE, manager.onSaveInstanceState());
+            outState.putInt(KEY_SCROLL_POS, manager.findFirstVisibleItemPosition());
+        }
     }
 
     @Override
