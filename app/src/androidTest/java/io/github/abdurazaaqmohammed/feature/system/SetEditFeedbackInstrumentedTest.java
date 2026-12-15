@@ -16,6 +16,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
+import android.widget.EditText;
 import android.widget.TextView;
 
 import androidx.preference.PreferenceManager;
@@ -30,6 +31,7 @@ import org.junit.Test;
 
 import java.io.File;
 import java.io.InputStream;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -196,6 +198,45 @@ public class SetEditFeedbackInstrumentedTest {
             }
         }
         return null;
+    }
+
+    @Test public void searchTextRestoredAcrossRecreation() throws Exception {
+        Field etSearchField = SetEditActivity.class.getDeclaredField("etSearch");
+        etSearchField.setAccessible(true);
+        instrumentation.runOnMainSync(() -> {
+            try {
+                ((EditText) etSearchField.get(host)).setText("probe-search");
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError(e);
+            }
+        });
+        android.app.Instrumentation.ActivityMonitor monitor = instrumentation.addMonitor(
+                SetEditActivity.class.getName(), null, false);
+        try {
+            instrumentation.runOnMainSync(host::recreate);
+            SetEditActivity restored = (SetEditActivity)
+                    instrumentation.waitForMonitorWithTimeout(monitor, 15_000);
+            assertNotNull("SetEdit recreated", restored);
+            host = restored;
+        } finally {
+            instrumentation.removeMonitor(monitor);
+        }
+        instrumentation.waitForIdleSync();
+        long deadline = SystemClock.uptimeMillis() + 15_000;
+        boolean[] restoredOk = {false};
+        while (SystemClock.uptimeMillis() < deadline && !restoredOk[0]) {
+            instrumentation.runOnMainSync(() -> {
+                try {
+                    EditText search = (EditText) etSearchField.get(host);
+                    restoredOk[0] = search != null && search.getText() != null
+                            && "probe-search".contentEquals(search.getText());
+                } catch (ReflectiveOperationException e) {
+                    throw new AssertionError(e);
+                }
+            });
+            if (!restoredOk[0]) Thread.sleep(200);
+        }
+        assertTrue("Search text restored across recreation", restoredOk[0]);
     }
 
     private void pollUntil(java.util.function.BooleanSupplier condition, String what)
