@@ -9,7 +9,9 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Color;
 import android.os.ParcelFileDescriptor;
+import android.widget.TextView;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
@@ -18,6 +20,7 @@ import android.view.inspector.WindowInspector;
 import androidx.preference.PreferenceManager;
 
 import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.color.MaterialColors;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 
@@ -140,6 +143,23 @@ public class SharedEntryFeedbackInstrumentedTest {
             assertEquals("Close icon labeled as close, not navigate-up",
                     context.getString(R.string.close),
                     String.valueOf(toolbar.getNavigationContentDescription()));
+        });
+    }
+
+    @Test public void hintLabelsUseOnSurfaceVariantToken() throws Exception {
+        instrumentation.runOnMainSync(() -> {
+            TextView hint = host.findViewById(R.id.sharedEntryPathHint);
+            assertNotNull("Path hint present", hint);
+            assertEquals("Hint uses colorOnSurfaceVariant token",
+                    MaterialColors.getColor(host,
+                            com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY),
+                    hint.getCurrentTextColor());
+            TextView meta = host.findViewById(R.id.sharedEntryMeta);
+            assertNotNull("Meta label present", meta);
+            assertEquals("Meta uses colorOnSurfaceVariant token",
+                    MaterialColors.getColor(host,
+                            com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY),
+                    meta.getCurrentTextColor());
         });
     }
 
