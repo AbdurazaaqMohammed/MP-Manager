@@ -10,6 +10,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.database.sqlite.SQLiteDatabase;
 import android.os.ParcelFileDescriptor;
+import android.widget.EditText;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
@@ -46,7 +47,8 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
  * Toast; legs assert the observable contracts — both helper overloads
  * completing with the activity alive, the empty-history guard returning
  * without a dialog, and the missing-file guard finishing through its
- * feedback call.
+ * feedback call. An unsaved query draft survives recreation via the
+ * saved-state bundle.
  */
 @SdkSuppress(minSdkVersion = 29)
 public class SqliteQueryFeedbackInstrumentedTest {
@@ -161,6 +163,31 @@ public class SqliteQueryFeedbackInstrumentedTest {
         assertNotNull("Missing-file activity launched", opened);
         pollUntil(() -> opened.isFinishing() || opened.isDestroyed(),
                 "Missing-file launch finishes through its guard");
+    }
+
+    @Test public void queryDraftRestoredAcrossRecreation() throws Exception {
+        instrumentation.runOnMainSync(() -> {
+            EditText input = all(host.getWindow().getDecorView(), EditText.class)
+                    .stream().findFirst().orElseThrow();
+            input.setText("SELECT probe-draft");
+            input.setSelection(input.getText().length());
+        });
+        Instrumentation.ActivityMonitor monitor = instrumentation.addMonitor(
+                SqliteQueryActivity.class.getName(), null, false);
+        try {
+            instrumentation.runOnMainSync(host::recreate);
+            SqliteQueryActivity restored = (SqliteQueryActivity)
+                    instrumentation.waitForMonitorWithTimeout(monitor, 15_000);
+            assertNotNull("Query activity recreated", restored);
+            host = restored;
+        } finally {
+            instrumentation.removeMonitor(monitor);
+        }
+        instrumentation.waitForIdleSync();
+        pollUntil(() -> all(host.getWindow().getDecorView(), EditText.class).stream()
+                        .anyMatch(input -> input.getText() != null
+                                && "SELECT probe-draft".contentEquals(input.getText())),
+                "Draft restored");
     }
 
     private boolean hasDialogWindow() {

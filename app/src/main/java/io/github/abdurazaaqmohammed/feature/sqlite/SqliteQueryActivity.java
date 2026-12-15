@@ -57,12 +57,14 @@ public class SqliteQueryActivity extends BaseActivity {
     public static final String EXTRA_PASSPHRASE = "extra_passphrase";
 
     private static final String PREFS = "sqlite_query_history";
+    private static final String KEY_QUERY_DRAFT = "sqlite_query_draft";
     private static final int MAX_HISTORY = 40;
     private static final int MAX_CELL_WIDTH_DP = 220;
 
     private final ExecutorService dbExecutor = Executors.newSingleThreadExecutor();
 
     private File dbFile;
+    private String pendingQueryDraft;
     private String historyKey = "history";
     private volatile SqliteEditor editor;
     private boolean changed;
@@ -80,6 +82,9 @@ public class SqliteQueryActivity extends BaseActivity {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (savedInstanceState != null) {
+            pendingQueryDraft = savedInstanceState.getString(KEY_QUERY_DRAFT);
+        }
 
         String path = getIntent().getStringExtra(EXTRA_DB_PATH);
         if (TextUtils.isEmpty(path) || !new File(path).isFile()) {
@@ -116,6 +121,14 @@ public class SqliteQueryActivity extends BaseActivity {
                 });
             }
         });
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (input != null && input.getText() != null) {
+            outState.putString(KEY_QUERY_DRAFT, input.getText().toString());
+        }
     }
 
     private View buildUi() {
@@ -157,6 +170,11 @@ public class SqliteQueryActivity extends BaseActivity {
                 | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
                 | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         input.setText(mostRecentHistory());
+        if (pendingQueryDraft != null) {
+            input.setText(pendingQueryDraft);
+            input.setSelection(pendingQueryDraft.length());
+            pendingQueryDraft = null;
+        }
 
         LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.HORIZONTAL);
