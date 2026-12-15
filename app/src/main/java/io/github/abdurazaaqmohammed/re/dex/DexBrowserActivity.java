@@ -34,6 +34,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
@@ -176,14 +178,15 @@ public class DexBrowserActivity extends BaseActivity {
             AppExecutors.runOnUiIfAlive(this, () -> {
                 progress.setVisibility(View.GONE);
                 if (detail == null) {
-                    new MaterialAlertDialogBuilder(this)
+                    applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
                             .setTitle(info.type)
                             .setMessage(R.string.dex_browser_detail_error)
-                            .setPositiveButton(R.string.close, null)
-                            .show();
+                            .setPositiveButton(R.string.close, null)));
                     return;
                 }
-                TextView body = new TextView(this);
+                MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+                android.content.Context dialogContext = builder.getContext();
+                TextView body = new TextView(dialogContext);
                 body.setTextSize(13f);
                 body.setTextIsSelectable(true);
                 body.setPadding(dp(18), dp(8), dp(18), dp(8));
@@ -203,9 +206,9 @@ public class DexBrowserActivity extends BaseActivity {
                 for (int i = 0; i < fieldLimit; i++) sb.append("  ").append(detail.fields.get(i)).append('\n');
                 if (detail.fields.size() > fieldLimit) sb.append("  …\n");
                 body.setText(sb.toString());
-                ScrollView scroll = new ScrollView(this);
+                ScrollView scroll = new ScrollView(dialogContext);
                 scroll.addView(body);
-                AlertDialog detailDialog = new MaterialAlertDialogBuilder(this)
+                AlertDialog detailDialog = builder
                         .setTitle(info.type)
                         .setView(scroll)
                         .setPositiveButton(R.string.decompile_to_java_jadx, (d, w) -> decompileClassToJava(info.type, detail.dex))
@@ -214,6 +217,7 @@ public class DexBrowserActivity extends BaseActivity {
                         .create();
                 detailDialog.show();
                 DialogUtil.keepButtonsHorizontal(detailDialog);
+                applyDialogChrome(detailDialog);
             });
         });
     }
@@ -221,14 +225,16 @@ public class DexBrowserActivity extends BaseActivity {
     private void decompileClassToJava(String classType, String dexEntryName) {
         if (source == null || classType == null || classType.isEmpty()) return;
         AtomicBoolean cancelled = new AtomicBoolean(false);
-        ProgressBar loadingBar = new ProgressBar(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        android.content.Context dialogContext = builder.getContext();
+        ProgressBar loadingBar = new ProgressBar(dialogContext);
         loadingBar.setIndeterminate(true);
-        LinearLayout box = new LinearLayout(this);
+        LinearLayout box = new LinearLayout(dialogContext);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(24), dp(20), dp(24), dp(8));
         box.addView(loadingBar);
 
-        AlertDialog progressDialog = new MaterialAlertDialogBuilder(this)
+        AlertDialog progressDialog = builder
                 .setTitle(R.string.decompiling)
                 .setMessage(DexBrowserDecompiler.descriptorToDotName(classType))
                 .setView(box)
@@ -237,6 +243,8 @@ public class DexBrowserActivity extends BaseActivity {
                 .create();
         progressDialog.setOnCancelListener(d -> cancelled.set(true));
         progressDialog.show();
+        DialogUtil.keepButtonsHorizontal(progressDialog);
+        applyDialogChrome(progressDialog);
 
         AppExecutors.io().execute(() -> {
             try {
@@ -258,7 +266,9 @@ public class DexBrowserActivity extends BaseActivity {
 
     private void showDecompiledJavaDialog(String classType, String javaCode) {
         String dotName = DexBrowserDecompiler.descriptorToDotName(classType);
-        TextView codeView = new TextView(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        android.content.Context dialogContext = builder.getContext();
+        TextView codeView = new TextView(dialogContext);
         codeView.setTypeface(Typeface.MONOSPACE);
         codeView.setTextSize(12f);
         codeView.setTextIsSelectable(true);
@@ -267,14 +277,14 @@ public class DexBrowserActivity extends BaseActivity {
                 javaCode, DexBrowserDecompiler.MAX_PREVIEW_CHARS);
         codeView.setText(previewCode);
 
-        HorizontalScrollView hScroll = new HorizontalScrollView(this);
+        HorizontalScrollView hScroll = new HorizontalScrollView(dialogContext);
         hScroll.setFillViewport(true);
         hScroll.addView(codeView);
 
-        ScrollView vScroll = new ScrollView(this);
+        ScrollView vScroll = new ScrollView(dialogContext);
         vScroll.addView(hScroll);
 
-        AlertDialog viewerDialog = new MaterialAlertDialogBuilder(this)
+        AlertDialog viewerDialog = builder
                 .setTitle(dotName)
                 .setView(vScroll)
                 .setPositiveButton(R.string.close, null)
@@ -283,6 +293,18 @@ public class DexBrowserActivity extends BaseActivity {
                 .create();
         viewerDialog.show();
         DialogUtil.keepButtonsHorizontal(viewerDialog);
+        applyDialogChrome(viewerDialog);
+    }
+
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyDialogChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
 
     // This programmatic layout has no bottom bar, so feedback is unanchored.
