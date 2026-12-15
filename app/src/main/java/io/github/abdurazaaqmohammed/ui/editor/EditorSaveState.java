@@ -5,6 +5,8 @@ import android.content.Intent;
 import androidx.lifecycle.ViewModel;
 
 import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -40,6 +42,8 @@ public class EditorSaveState extends ViewModel {
     private boolean saving;
     private Completion completion;
     private Runnable observer;
+    private volatile Future<?> inFlight;
+    private volatile boolean cancelled;
 
     public Intent result() {
         return result;
@@ -69,11 +73,23 @@ public class EditorSaveState extends ViewModel {
         return ready;
     }
 
+    public boolean isCancelled() {
+        return cancelled;
+    }
+
+    public void cancel() {
+        cancelled = true;
+        Future<?> future = inFlight;
+        if (future != null) future.cancel(true);
+    }
+
     public void start(Work work, Runnable onSaved, boolean finishAfterSave) {
         if (saving) return;
         saving = true;
+        cancelled = false;
+        inFlight = null;
         if (observer != null) observer.run();
-        executor.execute(() -> {
+        Runnable task = () -> {
             Intent saved = null;
             Exception failure = null;
             try {
@@ -81,6 +97,7 @@ public class EditorSaveState extends ViewModel {
             } catch (Exception error) {
                 failure = error;
             }
+            inFlight = null;
             Intent savedResult = saved;
             Exception saveError = failure;
             AppExecutors.mainHandler().post(() -> {
@@ -89,11 +106,17 @@ public class EditorSaveState extends ViewModel {
                 completion = new Completion(saveError, finishAfterSave, onSaved);
                 if (observer != null) observer.run();
             });
-        });
+        };
+        if (executor instanceof ExecutorService) {
+            inFlight = ((ExecutorService) executor).submit(task);
+        } else {
+            executor.execute(task);
+        }
     }
 
     @Override
     protected void onCleared() {
         observer = null;
+        cancel();
     }
 }

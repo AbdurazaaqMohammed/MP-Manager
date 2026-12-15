@@ -9,11 +9,9 @@ import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.SystemClock;
-import android.widget.ProgressBar;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -42,6 +40,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.data.prefs.SidebarPins;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.util.io.SafFile;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
@@ -368,26 +367,28 @@ public final class NetworkController {
 
     public void runOperation(String title, Operation operation, Runnable onSuccess) {
         if (closed) return;
-        Future<?>[] task = {null};
-        AlertDialog progress = activity.dialogUtil.getDialogBuilder().setTitle(title)
-                .setMessage(R.string.network_transfer_safety).setView(new ProgressBar(activity))
-                .setNegativeButton(android.R.string.cancel, (d, w) -> { if (task[0] != null) task[0].cancel(true); })
-                .create();
-        progress.setOnCancelListener(d -> { if (task[0] != null) task[0].cancel(true); });
-        progress.show();
-        task[0] = workers.submit(() -> {
+        final ProgressManager pm = new ProgressManager(activity, true)
+                .setOperation(title)
+                .setText(activity.getString(R.string.network_transfer_safety))
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
+        Future<?> task = workers.submit(() -> {
             Exception failure = null;
             try { checkpoint(); operation.run(); checkpoint(); }
             catch (Exception e) { failure = e; }
             final Exception error = failure;
+            final boolean cancelled = pm.isCancelling() || Thread.currentThread().isInterrupted();
+            pm.onFinished();
+            pm.dismiss();
             activity.handler.post(() -> {
                 if (closed || activity.isDestroyed()) return;
-                progress.dismiss();
-                if (task[0].isCancelled()) return;
+                if (cancelled) return;
                 if (error != null) showError(error);
                 else if (onSuccess != null) onSuccess.run();
             });
         });
+        pm.bindFuture(task);
     }
 
     private void showError(Exception error) {

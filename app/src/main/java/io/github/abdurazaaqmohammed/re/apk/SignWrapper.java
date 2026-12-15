@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.re.apk;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
 
 import io.github.abdurazaaqmohammed.util.hash.PasswordEncryptor;
@@ -198,7 +199,13 @@ public class SignWrapper {
         String signedBy = prefs.getString("signedBy", DEFAULT_SIGNED_BY);
         String keyAlias = prefs.getString("keyAlias", null);
 
-        if (keyPath.toLowerCase(Locale.ROOT).endsWith("debug.keystore")) {
+        boolean isDebugKey = keyPath.toLowerCase(Locale.ROOT).endsWith("debug.keystore");
+        if (!isDebugKey && !keyFile.isFile()) {
+            feedback(activity, activity.getString(R.string.signing_key_file_missing, keyFile.getAbsolutePath()));
+            onAbandoned.run();
+            return;
+        }
+        if (isDebugKey) {
             callback.onAuthenticated(new SignWrapper(keyFile, "android", v1, v2, v3, v4, signedBy, zipalign, keyAlias));
         } else if (isPk8OrPemPath(keyPath) && !requiresPassword(keyFile)) {
             callback.onAuthenticated(new SignWrapper(keyFile, null, v1, v2, v3, v4, signedBy, zipalign, keyAlias));
@@ -270,6 +277,12 @@ public class SignWrapper {
                     if (TextUtils.isEmpty(password)) {
                         pwInput.setError(activity.getString(R.string.no_password_entered));
                         feedback(activity, R.string.no_password_entered);
+                        return;
+                    }
+                    if (!keyFile.isFile()) {
+                        feedback(activity, activity.getString(R.string.signing_key_file_missing, keyFile.getAbsolutePath()));
+                        abandonOnce.run();
+                        dialog.dismiss();
                         return;
                     }
                     String verified = resolveVerifiedPassword(keyFile, password);
@@ -357,9 +370,21 @@ public class SignWrapper {
     }
 
     public void signApk(File inputApk, File output, boolean v1, boolean v2, boolean v3, boolean v4) throws Exception {
+        signApk(inputApk, output, v1, v2, v3, v4, null, 0, 100);
+    }
+
+    public void signApk(File inputApk, File output, boolean v1, boolean v2, boolean v3, boolean v4,
+                        ProgressManager pm) throws Exception {
+        signApk(inputApk, output, v1, v2, v3, v4, pm, 0, 100);
+    }
+
+    public void signApk(File inputApk, File output, boolean v1, boolean v2, boolean v3, boolean v4,
+                        ProgressManager pm, int startPct, int endPct) throws Exception {
         checkpoint();
+        if (pm != null) pm.control().checkpoint();
         boolean inPlace = inputApk.equals(output);
         File actualOutput = inPlace ? resolveSibling(output, output.getName() + ".tmp") : output;
+        boolean outputPreExisted = !inPlace && actualOutput.exists();
 
         File actualInput = inputApk;
         File alignedCopy = null;
@@ -367,8 +392,11 @@ public class SignWrapper {
             alignedCopy = alignedCopyOf(inputApk, actualOutput);
             if (alignedCopy != null) actualInput = alignedCopy;
         }
+        File v4File = v4 ? getV4SignatureOutputFile(inputApk, actualOutput) : null;
 
         try {
+            checkpoint();
+            if (pm != null) pm.control().checkpoint();
             ApkSigner.Builder builder = new ApkSigner.Builder(Collections.singletonList(createSignerConfig()))
                     .setInputApk(actualInput)
                     .setOutputApk(actualOutput)
@@ -377,14 +405,38 @@ public class SignWrapper {
                     .setV2SigningEnabled(v2)
                     .setV3SigningEnabled(v3)
                     .setV4SigningEnabled(v4);
-            if (v4) {
-                builder.setV4SignatureOutputFile(getV4SignatureOutputFile(inputApk, actualOutput));
+            if (pm != null) {
+                builder.setProgressCallback((done, total) -> {
+                    checkpoint();
+                    pm.control().checkpoint();
+                    pm.setScaledProgress(done, Math.max(1, total), startPct, endPct);
+                });
+            }
+            if (v4File != null) {
+                builder.setV4SignatureOutputFile(v4File);
             }
             // apksig uses RandomAccessFile directly, so repair a previously
             // root-deleted destination before handing it to the signer.
             FileUtils.createNewFile(actualOutput);
             checkpoint();
             builder.build().sign();
+            if (pm != null) pm.control().checkpoint();
+        } catch (Throwable t) {
+            if (inPlace || !outputPreExisted) {
+                try {
+                    //noinspection ResultOfMethodCallIgnored
+                    actualOutput.delete();
+                } catch (Exception ignored) {
+                }
+            }
+            if (v4File != null) {
+                try {
+                    //noinspection ResultOfMethodCallIgnored
+                    v4File.delete();
+                } catch (Exception ignored) {
+                }
+            }
+            throw t;
         } finally {
             if (alignedCopy != null) {
                 try {
@@ -462,11 +514,27 @@ public class SignWrapper {
     }
 
     public void signApk(File inputApk, File output) throws Exception {
-        signApk(inputApk, output, v1, v2, v3, v4);
+        signApk(inputApk, output, v1, v2, v3, v4, null, 0, 100);
+    }
+
+    public void signApk(File inputApk, File output, ProgressManager pm) throws Exception {
+        signApk(inputApk, output, v1, v2, v3, v4, pm, 0, 100);
+    }
+
+    public void signApk(File inputApk, File output, ProgressManager pm, int startPct, int endPct) throws Exception {
+        signApk(inputApk, output, v1, v2, v3, v4, pm, startPct, endPct);
     }
 
     public void signApk(File inputApk) throws Exception {
-        signApk(inputApk, inputApk, v1, v2, v3, v4);
+        signApk(inputApk, inputApk, v1, v2, v3, v4, null, 0, 100);
+    }
+
+    public void signApk(File inputApk, ProgressManager pm) throws Exception {
+        signApk(inputApk, inputApk, v1, v2, v3, v4, pm, 0, 100);
+    }
+
+    public void signApk(File inputApk, ProgressManager pm, int startPct, int endPct) throws Exception {
+        signApk(inputApk, inputApk, v1, v2, v3, v4, pm, startPct, endPct);
     }
 
     private ApkSigner.SignerConfig createSignerConfig() throws Exception {

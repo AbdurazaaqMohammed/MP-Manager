@@ -106,88 +106,115 @@ public final class SplitDialog {
         }
 
         showSplit(context, target.getName(), totalLength, (partSizeBytes, namingStyle, del) -> {
-            ProgressManager pm = new ProgressManager(context, true).setControllable(true).show();
+            ProgressManager pm = new ProgressManager(context, false).setControllable(true).show();
             pm.setText(context.getString(R.string.split_in_progress, target.getName()));
+            pm.setBytes(0, totalLength);
 
-            AppExecutors.io().execute(() -> {
+            java.util.concurrent.Future<?> future = AppExecutors.io().submit(() -> {
                 try {
                     List<File> result = SplitArchiveUtil.splitFile(target, target.getParentFile(), partSizeBytes, namingStyle, pm.listener());
                     if (del && target.exists()) {
                         target.delete();
                     }
                     AppExecutors.runOnUiIfAlive(context, () -> {
-                        pm.dismiss();
                         feedback(context, context.getString(R.string.split_success, result.size()));
                         context.reloadCurrentFolder();
                     });
                 } catch (Exception e) {
-                    AppExecutors.runOnUiIfAlive(context, () -> {
-                        pm.dismiss();
-                        if (!TransferCancelledException.isCancellation(e)) {
-                            feedback(context, context.getString(R.string.split_failed, e.getMessage()));
-                        }
-                    });
+                    if (!TransferCancelledException.isCancellation(e) && !pm.isCancelling()) {
+                        AppExecutors.runOnUiIfAlive(context, () ->
+                                feedback(context, context.getString(R.string.split_failed, e.getMessage())));
+                    } else {
+                        AppExecutors.runOnUiIfAlive(context, () ->
+                                feedback(context, context.getString(R.string.cancelled)));
+                    }
+                } finally {
+                    pm.onFinished();
+                    pm.dismiss();
                 }
             });
+            pm.bindFuture(future);
         });
+    }
+
+    private static long folderByteSize(File root, ProgressManager pm) {
+        long total = 0L;
+        if (root == null) return 0L;
+        java.util.ArrayDeque<File> stack = new java.util.ArrayDeque<>();
+        stack.push(root);
+        while (!stack.isEmpty()) {
+            pm.control().checkpoint();
+            File cur = stack.pop();
+            if (cur.isFile()) {
+                total += cur.length();
+            } else if (cur.isDirectory()) {
+                File[] children = cur.listFiles();
+                if (children != null) {
+                    for (File child : children) stack.push(child);
+                }
+            }
+        }
+        return total;
     }
 
     private static void showSplitFolder(MainActivity context, File folder) {
         File parentDir = folder.getParentFile();
         if (parentDir == null) return;
-        ProgressManager pm = new ProgressManager(context, true).setControllable(true).show();
+        ProgressManager pm = new ProgressManager(context, false).setControllable(true).show();
         pm.setText(context.getString(R.string.split_compressing_folder, folder.getName()));
 
         File tempDir = new File(context.getCacheDir(), "split_folder_" + System.nanoTime());
         File cacheZip = new File(tempDir, folder.getName() + ".zip");
 
-        AppExecutors.io().execute(() -> {
+        java.util.concurrent.Future<?> future = AppExecutors.io().submit(() -> {
             try {
+                long folderBytes = folderByteSize(folder, pm);
+                pm.setBytes(0, Math.max(1L, folderBytes));
                 SplitArchiveUtil.zipDirectory(folder, cacheZip, pm.listener());
                 long zipLen = cacheZip.length();
                 if (zipLen <= 1024) {
                     FileUtils.deleteTree(tempDir, null);
-                    AppExecutors.runOnUiIfAlive(context, () -> {
-                        pm.dismiss();
-                        feedback(context, context.getString(R.string.split_folder_empty));
-                    });
+                    AppExecutors.runOnUiIfAlive(context, () ->
+                            feedback(context, context.getString(R.string.split_folder_empty)));
                     return;
                 }
                 Runnable showOnUi = () -> {
                     if (context.isFinishing() || context.isDestroyed()) {
-                        pm.dismiss();
                         AppExecutors.io().execute(() -> FileUtils.deleteTree(tempDir, null));
                         return;
                     }
-                    pm.dismiss();
                     final boolean[] confirmed = {false};
                     AlertDialog dlg = showSplit(context, cacheZip.getName(), zipLen, (partSizeBytes, namingStyle, del) -> {
                         confirmed[0] = true;
-                        ProgressManager splitPm = new ProgressManager(context, true).setControllable(true).show();
+                        ProgressManager splitPm = new ProgressManager(context, false).setControllable(true).show();
                         splitPm.setText(context.getString(R.string.split_in_progress, cacheZip.getName()));
+                        splitPm.setBytes(0, zipLen);
 
-                        AppExecutors.io().execute(() -> {
+                        java.util.concurrent.Future<?> splitFuture = AppExecutors.io().submit(() -> {
                             try {
                                 List<File> result = SplitArchiveUtil.splitFile(cacheZip, parentDir, partSizeBytes, namingStyle, splitPm.listener());
                                 if (del && folder.exists()) {
                                     FileUtils.deleteTree(folder, null);
                                 }
                                 AppExecutors.runOnUiIfAlive(context, () -> {
-                                    splitPm.dismiss();
                                     feedback(context, context.getString(R.string.split_success, result.size()));
                                     context.reloadCurrentFolder();
                                 });
                             } catch (Exception e) {
-                                AppExecutors.runOnUiIfAlive(context, () -> {
-                                    splitPm.dismiss();
-                                    if (!TransferCancelledException.isCancellation(e)) {
-                                        feedback(context, context.getString(R.string.split_failed, e.getMessage()));
-                                    }
-                                });
+                                if (!TransferCancelledException.isCancellation(e) && !splitPm.isCancelling()) {
+                                    AppExecutors.runOnUiIfAlive(context, () ->
+                                            feedback(context, context.getString(R.string.split_failed, e.getMessage())));
+                                } else {
+                                    AppExecutors.runOnUiIfAlive(context, () ->
+                                            feedback(context, context.getString(R.string.cancelled)));
+                                }
                             } finally {
                                 FileUtils.deleteTree(tempDir, null);
+                                splitPm.onFinished();
+                                splitPm.dismiss();
                             }
                         });
+                        splitPm.bindFuture(splitFuture);
                     });
                     if (dlg != null) {
                         dlg.setOnDismissListener(d -> {
@@ -204,14 +231,19 @@ public final class SplitDialog {
                 }
             } catch (Exception e) {
                 FileUtils.deleteTree(tempDir, null);
-                AppExecutors.runOnUiIfAlive(context, () -> {
-                    pm.dismiss();
-                    if (!TransferCancelledException.isCancellation(e)) {
-                        feedback(context, context.getString(R.string.split_failed, e.getMessage()));
-                    }
-                });
+                if (!TransferCancelledException.isCancellation(e) && !pm.isCancelling()) {
+                    AppExecutors.runOnUiIfAlive(context, () ->
+                            feedback(context, context.getString(R.string.split_failed, e.getMessage())));
+                } else {
+                    AppExecutors.runOnUiIfAlive(context, () ->
+                            feedback(context, context.getString(R.string.cancelled)));
+                }
+            } finally {
+                pm.onFinished();
+                pm.dismiss();
             }
         });
+        pm.bindFuture(future);
     }
 
     /** Builds the same form from file metadata; the caller owns the confirmed operation. */
@@ -448,10 +480,13 @@ public final class SplitDialog {
         String suggestedOutput = SplitArchiveUtil.getMergedFileName(parts.get(0));
 
         showMerge(context, parts, partLengths, suggestedOutput, (toMerge, outFile, del) -> {
-            ProgressManager pm = new ProgressManager(context, true).setControllable(true).show();
+            ProgressManager pm = new ProgressManager(context, false).setControllable(true).show();
             pm.setText(context.getString(R.string.merge_in_progress));
+            long mergeTotal = 0L;
+            for (File p : toMerge) mergeTotal += p.length();
+            pm.setBytes(0, Math.max(1L, mergeTotal));
 
-            AppExecutors.io().execute(() -> {
+            java.util.concurrent.Future<?> future = AppExecutors.io().submit(() -> {
                 try {
                     SplitArchiveUtil.mergeParts(toMerge, outFile, pm.listener());
                     if (del) {
@@ -460,19 +495,23 @@ public final class SplitDialog {
                         }
                     }
                     AppExecutors.runOnUiIfAlive(context, () -> {
-                        pm.dismiss();
                         feedback(context, context.getString(R.string.merge_success, outFile.getName()));
                         context.reloadCurrentFolder();
                     });
                 } catch (Exception e) {
-                    AppExecutors.runOnUiIfAlive(context, () -> {
-                        pm.dismiss();
-                        if (!TransferCancelledException.isCancellation(e)) {
-                            feedback(context, context.getString(R.string.merge_failed, e.getMessage()));
-                        }
-                    });
+                    if (!TransferCancelledException.isCancellation(e) && !pm.isCancelling()) {
+                        AppExecutors.runOnUiIfAlive(context, () ->
+                                feedback(context, context.getString(R.string.merge_failed, e.getMessage())));
+                    } else {
+                        AppExecutors.runOnUiIfAlive(context, () ->
+                                feedback(context, context.getString(R.string.cancelled)));
+                    }
+                } finally {
+                    pm.onFinished();
+                    pm.dismiss();
                 }
             });
+            pm.bindFuture(future);
         });
     }
 

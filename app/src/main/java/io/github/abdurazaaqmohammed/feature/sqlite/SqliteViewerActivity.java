@@ -48,6 +48,9 @@ import com.google.android.material.textfield.TextInputLayout;
 
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
+import io.github.abdurazaaqmohammed.util.io.TransferControl;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 
@@ -837,10 +840,16 @@ public class SqliteViewerActivity extends BaseActivity {
                     });
                     return;
                 }
+                final TransferControl cipherControl = new TransferControl();
+                activeCipherControl = cipherControl;
                 SqliteEditor opened = new SqliteEditor(this, workingFile,
-                        plain ? null : passphrase, dependencyProgress());
-                opened.open();
-                hideDependencyProgress();
+                        plain ? null : passphrase, dependencyProgress(cipherControl), cipherControl);
+                try {
+                    opened.open();
+                } finally {
+                    activeCipherControl = null;
+                    hideDependencyProgress();
+                }
                 List<TableInfo> loaded;
                 try {
                     loaded = opened.loadTables();
@@ -852,6 +861,14 @@ public class SqliteViewerActivity extends BaseActivity {
                 boolean ro = opened.isReadOnly();
                 AppExecutors.runOnUiIfAlive(this, () -> onDatabaseReady(loaded, ro, restored));
             } catch (Exception e) {
+                if (TransferCancelledException.isCancellation(e)) {
+                    AppExecutors.runOnUiIfAlive(this, () -> {
+                        setBusy(false);
+                        hideDependencyProgress();
+                        finish();
+                    });
+                    return;
+                }
                 String message = messageOf(e);
                 final boolean dependency = causeOf(e) instanceof SqlCipherLibraries.UnavailableException;
                 AppExecutors.runOnUiIfAlive(this, () -> {
@@ -941,78 +958,56 @@ public class SqliteViewerActivity extends BaseActivity {
 
     // --------------------------------------------------- dependency provisioning
 
-    private AlertDialog dependencyDialog;
-    private ProgressBar dependencyBar;
-    private TextView dependencyLabel;
-    private String dependencyStatus;
+    private final Object dependencyProgressLock = new Object();
+    private volatile ProgressManager dependencyProgressPm;
+    private volatile TransferControl activeCipherControl;
 
     /**
      * Progress sink for the SQLCipher download. Callbacks arrive on the
-     * database worker thread; the dialog is created and updated on the UI one.
+     * database worker thread; {@link ProgressManager} renders on the main one.
      */
-    private SqlCipherLibraries.Progress dependencyProgress() {
+    private SqlCipherLibraries.Progress dependencyProgress(TransferControl cipherControl) {
         return new SqlCipherLibraries.Progress() {
             @Override
             public void onStatus(String status) {
-                dependencyStatus = status;
-                AppExecutors.runOnUiIfAlive(SqliteViewerActivity.this,
-                        () -> showDependencyProgress(status, 0, 0));
+                ProgressManager pm = ensureDependencyProgress(cipherControl);
+                if (pm != null) pm.setText(status);
             }
 
             @Override
             public void onProgress(long bytes, long total) {
-                AppExecutors.runOnUiIfAlive(SqliteViewerActivity.this,
-                        () -> showDependencyProgress(dependencyStatus, bytes, total));
+                ProgressManager pm = ensureDependencyProgress(cipherControl);
+                if (pm != null) pm.setBytes(bytes, total);
             }
         };
     }
 
-    private void showDependencyProgress(String status, long bytes, long total) {
-        if (isFinishing() || isDestroyed()) return;
-        if (dependencyDialog == null) {
-            MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
-            Context dialogContext = builder.getContext();
-            LinearLayout box = new LinearLayout(dialogContext);
-            box.setOrientation(LinearLayout.VERTICAL);
-            int pad = dp(24);
-            box.setPadding(pad, dp(8), pad, 0);
-            dependencyLabel = new TextView(dialogContext);
-            dependencyLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-            AppFont.applyTo(dependencyLabel);
-            box.addView(dependencyLabel, matchWrap());
-            dependencyBar = new ProgressBar(dialogContext, null, android.R.attr.progressBarStyleHorizontal);
-            dependencyBar.setIndeterminate(true);
-            LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            barParams.topMargin = dp(16);
-            box.addView(dependencyBar, barParams);
-            dependencyDialog = builder
-                    .setTitle(R.string.sqlite_cipher_title)
-                    .setView(box)
-                    .setCancelable(false)
-                    .create();
-            dependencyDialog.show();
-            DialogUtil.keepButtonsHorizontal(dependencyDialog);
-            applyDialogChrome(dependencyDialog);
-        }
-        if (dependencyLabel != null && status != null) dependencyLabel.setText(status);
-        if (dependencyBar != null) {
-            if (total > 0) {
-                dependencyBar.setIndeterminate(false);
-                dependencyBar.setMax((int) Math.min(Integer.MAX_VALUE, total));
-                dependencyBar.setProgress((int) Math.min(Integer.MAX_VALUE, bytes));
-            } else {
-                dependencyBar.setIndeterminate(true);
-            }
+    private ProgressManager ensureDependencyProgress(TransferControl cipherControl) {
+        synchronized (dependencyProgressLock) {
+            ProgressManager pm = dependencyProgressPm;
+            if (pm != null || isFinishing() || isDestroyed()) return pm;
+            pm = new ProgressManager(this, true)
+                    .setOperation(R.string.sqlite_cipher_title)
+                    .setCancellable(true)
+                    .setHideable(false);
+            pm.onCancel(() -> {
+                if (cipherControl != null) cipherControl.cancel();
+            });
+            dependencyProgressPm = pm;
+            pm.show();
+            return pm;
         }
     }
 
     private void hideDependencyProgress() {
-        if (dependencyDialog != null) {
-            dependencyDialog.dismiss();
-            dependencyDialog = null;
-            dependencyBar = null;
-            dependencyLabel = null;
+        ProgressManager pm;
+        synchronized (dependencyProgressLock) {
+            pm = dependencyProgressPm;
+            dependencyProgressPm = null;
+        }
+        if (pm != null) {
+            pm.onFinished();
+            pm.dismiss();
         }
     }
 
@@ -2742,6 +2737,9 @@ public class SqliteViewerActivity extends BaseActivity {
 
     @Override
     protected void onDestroy() {
+        TransferControl ctrl = activeCipherControl;
+        activeCipherControl = null;
+        if (ctrl != null) ctrl.cancel();
         hideDependencyProgress();
         mainHandler.removeCallbacksAndMessages(null);
         final SqliteEditor active = editor;

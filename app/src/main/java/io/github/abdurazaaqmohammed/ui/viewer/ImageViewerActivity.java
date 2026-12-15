@@ -60,6 +60,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
@@ -180,21 +181,41 @@ public class ImageViewerActivity extends BaseActivity {
                     .setMessage(getString(R.string.confirm_delete_f, sb))
                     .setNegativeButton(android.R.string.cancel, null)
                     .setPositiveButton(R.string.delete, (dialog, which) -> {
-                        ProgressManager pm = new ProgressManager(this, true).show();
-                        AppExecutors.io().execute(() -> {
-                            if (multi) for (int p : checkedPositions) {
-                                String pathname = imagePaths.get(p);
-                                int size = checkedPositions.size();
-                                pm.setText(getString(R.string.deleting, pathname.substring(pathname.lastIndexOf(File.separatorChar) + 1)));
-                                pm.setProgress(p, size);
-                                new File(pathname).delete();
-                            } else {
-                                pm.setText(getString(R.string.deleting, currName));
-                                pm.setProgress(0, 1);
-                                new File(currPath).delete();
+                        ProgressManager pm = new ProgressManager(this, false)
+                                .setOperation(R.string.delete)
+                                .setCancellable(true)
+                                .setHideable(false)
+                                .show();
+                        Future<?> future = AppExecutors.io().submit(() -> {
+                            try {
+                                if (multi) {
+                                    int size = checkedPositions.size();
+                                    int idx = 0;
+                                    for (int p : checkedPositions) {
+                                        if (pm.isCancelling() || Thread.currentThread().isInterrupted()) break;
+                                        String pathname = imagePaths.get(p);
+                                        pm.setText(getString(R.string.deleting, pathname.substring(pathname.lastIndexOf(File.separatorChar) + 1)));
+                                        pm.setProgress(idx, size);
+                                        pm.setItems(idx, size);
+                                        //noinspection ResultOfMethodCallIgnored
+                                        new File(pathname).delete();
+                                        idx++;
+                                        pm.setProgress(idx, size);
+                                        pm.setItems(idx, size);
+                                    }
+                                } else if (!pm.isCancelling() && !Thread.currentThread().isInterrupted()) {
+                                    pm.setText(getString(R.string.deleting, currName));
+                                    pm.setProgress(0, 1);
+                                    //noinspection ResultOfMethodCallIgnored
+                                    new File(currPath).delete();
+                                    pm.setProgress(1, 1);
+                                }
+                            } finally {
+                                pm.onFinished();
+                                pm.dismiss();
                             }
-                            pm.dismiss();
                         });
+                        pm.bindFuture(future);
                     }));
             applyChrome(confirmDialog);
         });
@@ -909,9 +930,15 @@ public class ImageViewerActivity extends BaseActivity {
     }
 
     private void checkNativeTools() {
-        ProgressManager pm = new ProgressManager(this, true).show();
-        AppExecutors.io().execute(() -> {
-            StringBuilder sb = new StringBuilder();
+        ProgressManager pm = new ProgressManager(this, true)
+                .setOperation(R.string.native_required)
+                .setText(getString(R.string.loading))
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
+        Future<?> future = AppExecutors.io().submit(() -> {
+            try {
+                StringBuilder sb = new StringBuilder();
             sb.append(PrivilegeManager.Native.diagnoseExec(ImageViewerActivity.this));
             sb.append("ABI: ").append(PrivilegeManager.Native.deviceAbi()).append("\n");
             File pack = new File(getFilesDir(), "native/native-" + PrivilegeManager.Native.deviceAbi());
@@ -947,6 +974,7 @@ public class ImageViewerActivity extends BaseActivity {
                     List<String> cmd = new ArrayList<>();
                     cmd.add(jpegtran.getAbsolutePath());
                     Process process = new ProcessBuilder(cmd).redirectErrorStream(true).start();
+                    pm.bindProcess(process);
                     StringBuilder out = new StringBuilder();
                     try (BufferedReader br = new BufferedReader(
                             new InputStreamReader(process.getInputStream()))) {
@@ -974,29 +1002,35 @@ public class ImageViewerActivity extends BaseActivity {
                     sb.append("JNI load probe: FAILED ").append(t.getMessage()).append("\n");
                 }
             }
-            pm.dismiss();
-            String report = sb.toString();
-            AppExecutors.runOnUiIfAlive(ImageViewerActivity.this, () -> {
-                MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
-                Context dialogContext = builder.getContext();
-                // Monospace stays intentional: this is probe report data.
-                TextView text = new TextView(dialogContext);
-                text.setTextSize(13);
-                text.setTypeface(Typeface.MONOSPACE);
-                text.setTextIsSelectable(true);
-                int pad = dp(12);
-                text.setPadding(pad, pad, pad, pad);
-                text.setText(report.trim());
-                int backgroundInset = Extensions.dp2px(dialogContext, 24);
-                builder.setBackgroundInsetTop(backgroundInset)
-                        .setBackgroundInsetBottom(backgroundInset);
-                AlertDialog reportDialog = DialogUtil.showHorizontal(builder
-                        .setTitle(getString(R.string.native_required))
-                        .setView(boundedScroll(dialogContext, text))
-                        .setPositiveButton(android.R.string.ok, null));
-                applyChrome(reportDialog);
-            });
+                String report = sb.toString();
+                if (pm.isCancelling() || Thread.currentThread().isInterrupted()) return;
+                AppExecutors.runOnUiIfAlive(ImageViewerActivity.this, () -> {
+                    if (pm.isCancelling()) return;
+                    MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+                    Context dialogContext = builder.getContext();
+                    // Monospace stays intentional: this is probe report data.
+                    TextView text = new TextView(dialogContext);
+                    text.setTextSize(13);
+                    text.setTypeface(Typeface.MONOSPACE);
+                    text.setTextIsSelectable(true);
+                    int pad = dp(12);
+                    text.setPadding(pad, pad, pad, pad);
+                    text.setText(report.trim());
+                    int backgroundInset = Extensions.dp2px(dialogContext, 24);
+                    builder.setBackgroundInsetTop(backgroundInset)
+                            .setBackgroundInsetBottom(backgroundInset);
+                    AlertDialog reportDialog = DialogUtil.showHorizontal(builder
+                            .setTitle(getString(R.string.native_required))
+                            .setView(boundedScroll(dialogContext, text))
+                            .setPositiveButton(android.R.string.ok, null));
+                    applyChrome(reportDialog);
+                });
+            } finally {
+                pm.onFinished();
+                pm.dismiss();
+            }
         });
+        pm.bindFuture(future);
     }
 
 

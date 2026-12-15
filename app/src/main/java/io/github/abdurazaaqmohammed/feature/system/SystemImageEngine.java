@@ -14,6 +14,8 @@ import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
 
 import io.github.abdurazaaqmohammed.feature.dumper.PartitionItem;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
+import io.github.abdurazaaqmohammed.util.io.TransferControl;
 
 /**
  * Direct file and image engine for Android partitions (.img files).
@@ -474,6 +476,11 @@ public final class SystemImageEngine {
     }
 
     public static void unsparseToStream(File sparseFile, OutputStream os, ProgressCallback cb) throws IOException {
+        unsparseToStream(sparseFile, os, cb, null);
+    }
+
+    public static void unsparseToStream(File sparseFile, OutputStream os, ProgressCallback cb,
+                                        TransferControl control) throws IOException {
         validateSparseImage(sparseFile);
         try (BufferedInputStream bis = new BufferedInputStream(new FileInputStream(sparseFile), 1024 * 1024)) {
             byte[] h = new byte[28];
@@ -505,6 +512,7 @@ public final class SystemImageEngine {
             byte[] zeroBuf = new byte[64 * 1024];
 
             for (int chunk = 0; chunk < totalChunks; chunk++) {
+                if (control != null) control.checkpoint();
                 int rHdr = bis.read(chunkHdr);
                 if (rHdr < 12) throw new IOException("Unexpected EOF reading sparse chunk header");
 
@@ -525,6 +533,7 @@ public final class SystemImageEngine {
                 if (chunkType == 0xCAC1) { // CHUNK_TYPE_RAW
                     long toRead = outBytes;
                     while (toRead > 0) {
+                        if (control != null) control.checkpoint();
                         int want = (int) Math.min(buffer.length, toRead);
                         int r = bis.read(buffer, 0, want);
                         if (r == -1) throw new IOException("Unexpected EOF reading RAW chunk");
@@ -544,6 +553,7 @@ public final class SystemImageEngine {
 
                     long toWrite = outBytes;
                     while (toWrite > 0) {
+                        if (control != null) control.checkpoint();
                         int want = (int) Math.min(fillPattern.length, toWrite);
                         os.write(fillPattern, 0, want);
                         toWrite -= want;
@@ -552,6 +562,7 @@ public final class SystemImageEngine {
                 } else if (chunkType == 0xCAC3) { // CHUNK_TYPE_DONT_CARE
                     long toWrite = outBytes;
                     while (toWrite > 0) {
+                        if (control != null) control.checkpoint();
                         int want = (int) Math.min(zeroBuf.length, toWrite);
                         os.write(zeroBuf, 0, want);
                         toWrite -= want;
@@ -575,13 +586,21 @@ public final class SystemImageEngine {
     }
 
     public static void unsparseToFile(File sparseFile, File outputFile, ProgressCallback cb) throws IOException {
+        unsparseToFile(sparseFile, outputFile, cb, null);
+    }
+
+    public static void unsparseToFile(File sparseFile, File outputFile, ProgressCallback cb,
+                                      TransferControl control) throws IOException {
         try (BufferedOutputStream bos = new BufferedOutputStream(new FileOutputStream(outputFile), 1024 * 1024)) {
-            unsparseToStream(sparseFile, bos, cb);
+            unsparseToStream(sparseFile, bos, cb, control);
             if (cb != null) {
                 cb.onSuccess(outputFile);
             }
         } catch (Exception e) {
             outputFile.delete();
+            if (TransferCancelledException.isCancellation(e)) {
+                throw (e instanceof TransferCancelledException tce) ? tce : new TransferCancelledException("Unsparse cancelled");
+            }
             if (cb != null) {
                 cb.onError(e.getMessage());
             }

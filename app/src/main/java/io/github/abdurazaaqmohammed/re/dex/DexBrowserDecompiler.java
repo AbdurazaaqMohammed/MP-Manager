@@ -34,6 +34,8 @@ import java.util.Locale;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
+
 import jadx.api.JadxArgs;
 import jadx.api.JadxDecompiler;
 import jadx.api.JavaClass;
@@ -71,22 +73,32 @@ public final class DexBrowserDecompiler {
     public static String decompileDexBytesClass(@NonNull byte[] dexBytes,
                                                 @NonNull String entryLabel,
                                                 @NonNull String classDescriptorOrDotName) throws IOException {
+        checkNotInterrupted();
         Throwable jadxFailure = null;
         try {
             ILoadResult directLoad = new DexInputPlugin().loadDex(dexBytes, entryLabel);
             JadxArgs args = JadxLoader.createAndroidSafeArgs(Collections.emptyList());
             try (JadxDecompiler decompiler = new JadxDecompiler(args)) {
                 decompiler.addCustomLoad(directLoad);
+                checkNotInterrupted();
                 decompiler.load();
+                checkNotInterrupted();
                 JavaClass match = findClass(decompiler, classDescriptorOrDotName);
                 if (match != null) {
+                    checkNotInterrupted();
                     return JadxLoader.decompileSource(match);
                 }
             }
+        } catch (TransferCancelledException cancelled) {
+            throw cancelled;
         } catch (Throwable t) {
+            if (Thread.currentThread().isInterrupted() || TransferCancelledException.isCancellation(t)) {
+                throw new TransferCancelledException("Decompilation cancelled");
+            }
             jadxFailure = t;
         }
 
+        checkNotInterrupted();
         File tmp = File.createTempFile("mp_dex_entry_", ".dex");
         try {
             Files.write(tmp.toPath(), dexBytes);
@@ -94,6 +106,12 @@ public final class DexBrowserDecompiler {
         } finally {
             //noinspection ResultOfMethodCallIgnored
             tmp.delete();
+        }
+    }
+
+    private static void checkNotInterrupted() {
+        if (Thread.currentThread().isInterrupted()) {
+            throw new TransferCancelledException("Decompilation interrupted");
         }
     }
 

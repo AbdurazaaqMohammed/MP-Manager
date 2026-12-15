@@ -85,6 +85,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Pattern;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -934,7 +935,7 @@ public class FileSearchController {
             final String needle = q;
             final boolean fCase = matchCase;
             final boolean fRegex = regex;
-            AppExecutors.io().execute(() -> {
+            Future<?> future = AppExecutors.io().submit(() -> {
                 Map<File, String> matched;
                 try {
                     matched = FileSearch.refineByContent(scope, needle, fCase, fRegex,
@@ -969,6 +970,7 @@ public class FileSearchController {
                     dialog.dismiss();
                 });
             });
+            pm.bindFuture(future);
         });
     }
 
@@ -1468,17 +1470,35 @@ public class FileSearchController {
                 return;
             }
         }
-        ProgressManager pm = new ProgressManager(activity, true).show();
-        pm.setText(activity.rss.getString(R.string.searching));
-        AppExecutors.io().execute(() -> {
-            List<ContentHit> hits = FileSearch.findInFiles(startDir, query, subfolders, matchCase, regex,
-                    scanned -> {
-                        if (scanned % 50 == 0) {
-                            pm.setText(scanned + " files…");
-                        }
-                    });
-            pm.dismiss();
+        ProgressManager pm = new ProgressManager(activity, true)
+                .setOperation(R.string.find_in_files)
+                .setText(activity.rss.getString(R.string.searching))
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
+        Future<?> future = AppExecutors.io().submit(() -> {
+            List<ContentHit> hits;
+            try {
+                hits = FileSearch.findInFiles(startDir, query, subfolders, matchCase, regex,
+                        new FileSearch.Progress() {
+                            @Override
+                            public void onProgress(int scanned) {
+                                if (scanned % 50 == 0) {
+                                    pm.setText(scanned + " files…");
+                                }
+                            }
+
+                            @Override
+                            public boolean isCancelled() {
+                                return pm.isCancelling() || Thread.currentThread().isInterrupted();
+                            }
+                        });
+            } finally {
+                pm.onFinished();
+                pm.dismiss();
+            }
             activity.handler.post(() -> {
+                if (pm.isCancelling() || activity.isFinishing() || activity.isDestroyed()) return;
                 if (hits.isEmpty()) {
                     feedback(R.string.no_files_found);
                     return;
@@ -1486,6 +1506,7 @@ public class FileSearchController {
                 showContentHitsDialog(hits, query, regex, matchCase);
             });
         });
+        pm.bindFuture(future);
     }
 
     public void showXmlSearchDialog() {
@@ -1638,7 +1659,7 @@ public class FileSearchController {
         pm.setText(activity.rss.getString(R.string.searching));
         final TransferControl control = pm.control();
         final AtomicInteger totalXml = new AtomicInteger(-1);
-        AppExecutors.io().execute(() -> {
+        Future<?> future = AppExecutors.io().submit(() -> {
             List<ContentHit> hits;
             try {
                 hits = FileSearch.searchInXmlFiles(searchTarget, query, options,
@@ -1692,6 +1713,7 @@ public class FileSearchController {
                 showContentHitsDialog(hits, query, options.regex, options.matchCase);
             });
         });
+        pm.bindFuture(future);
     }
 
     private static class XmlFileGroup {

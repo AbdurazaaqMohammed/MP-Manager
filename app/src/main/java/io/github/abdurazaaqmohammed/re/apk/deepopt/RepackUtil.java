@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.re.apk.deepopt;
 
 import com.reandroid.apk.APKLogger;
 
+import io.github.abdurazaaqmohammed.util.io.TransferControl;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 
 import java.io.File;
@@ -29,18 +30,40 @@ public final class RepackUtil {
 
     public static void repack(File inputApk, File outFile, Set<String> filesToDelete,
                               APKLogger logger) throws IOException {
-        Set<String> skip = computeSkip(inputApk, filesToDelete);
-        if (logger != null && !skip.isEmpty())
-            logger.logMessage("Repack: dropping " + skip.size() + " entries");
-        ApkZipAlignUtil.rebuildApk(inputApk, outFile, null, null, null, skip);
+        repack(inputApk, outFile, filesToDelete, logger, null, null);
     }
 
-    private static Set<String> computeSkip(File inputApk, Set<String> filesToDelete) throws IOException {
+    public static void repack(File inputApk, File outFile, Set<String> filesToDelete,
+                              APKLogger logger, TransferControl control,
+                              ApkZipAlignUtil.ProgressCallback progress) throws IOException {
+        Set<String> skip = computeSkip(inputApk, filesToDelete, control);
+        if (logger != null && !skip.isEmpty())
+            logger.logMessage("Repack: dropping " + skip.size() + " entries");
+        boolean ok = false;
+        try {
+            ApkZipAlignUtil.rebuildApk(inputApk, outFile, null, null, null, skip,
+                    (done, total, name) -> {
+                        if (control != null) control.checkpoint();
+                        if (progress != null) progress.onEntry(done, total, name);
+                    });
+            if (control != null) control.checkpoint();
+            ok = true;
+        } finally {
+            if (!ok && outFile != null && outFile.exists()) {
+                //noinspection ResultOfMethodCallIgnored
+                outFile.delete();
+            }
+        }
+    }
+
+    private static Set<String> computeSkip(File inputApk, Set<String> filesToDelete,
+                                           TransferControl control) throws IOException {
         Set<String> skip = new HashSet<>();
         List<Pattern> rules = compileRules(filesToDelete);
         try (ZipFile zip = new ZipFile(inputApk)) {
             Enumeration<? extends ZipEntry> entries = zip.entries();
             while (entries.hasMoreElements()) {
+                if (control != null) control.checkpoint();
                 String name = entries.nextElement().getName();
                 if (isSignatureFile(name)
                         || isExplicitAssetRule(name, filesToDelete)

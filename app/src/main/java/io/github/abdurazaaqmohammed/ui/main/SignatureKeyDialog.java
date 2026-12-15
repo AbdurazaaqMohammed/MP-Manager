@@ -17,6 +17,7 @@ import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import java.util.concurrent.Future;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.util.security.Credential;
 import io.github.abdurazaaqmohammed.util.security.SigningKeyStore;
@@ -344,6 +345,10 @@ public class SignatureKeyDialog {
             return false;
         }
         File selectedFile = new File(selectedPath);
+        if (!selectedPath.toLowerCase(Locale.ROOT).endsWith("debug.keystore") && !selectedFile.isFile()) {
+            feedback(activity, activity.getString(R.string.signing_key_file_missing, selectedFile.getAbsolutePath()));
+            return false;
+        }
         if (!selectedFile.exists()) {
             feedback(activity, R.string.invalid_file_path);
             return false;
@@ -402,16 +407,128 @@ public class SignatureKeyDialog {
         prefs.edit().putString("keyPath", selectedPath).putBoolean("v1", v1).putBoolean("v2", v2).putBoolean("v3", v3).putBoolean("v4", v4).putBoolean("zipalign", zipalign).putString("signedBy", signedByS).apply();
         final String signPassword = resolvedPassword;
 
-        if(file != null) {
-            ProgressManager pm = new ProgressManager(activity, true).setControllable(true).show();
-            if(useBiometrics && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        if (file != null) {
+            Runnable startSigningTask = () -> {
+                String storedPass = PasswordEncryptor.tryDecryptString(prefs.getString("keyPass", ""));
+                String signingPass = useBiometrics && !TextUtils.isEmpty(storedPass)
+                        ? storedPass
+                        : signPassword;
+                ProgressManager pm = new ProgressManager(activity, false)
+                        .setCancellable(true)
+                        .setHideable(true)
+                        .setProgress(0, 100)
+                        .setOperation(activity.getString(R.string.signing_card))
+                        .setFile(file.getName())
+                        .show();
+                Future<?> future = AppExecutors.io().submit(() -> {
+                    File cacheDir = new File(activity.getCacheDir(), UUID.randomUUID().toString());
+                    File signedSplitApk = null;
+                    File singleSignedOut = null;
+                    try {
+                        pm.control().checkpoint();
+                        SignWrapper signWrapper = new SignWrapper(
+                                new File(prefs.getString("keyPath", FileUtils.getDebugKeystore(activity).getPath())),
+                                signingPass, v1, v2, v3, v4, signedByS, zipalign, prefs.getString("keyAlias", null));
+                        signWrapper.setControl(pm.control());
+                        String sigFileName = file.getName();
+                        File file2 = new File(file.getParentFile(),
+                                sigFileName.replaceFirst("(?i)\\.(xapk|aspk|apk[sm]|apk)$", "_signed.$1"));
+                        if (isSplitApk) {
+                            try (ArchiveFile archiveFile = new ArchiveFile(file)) {
+                                List<InputSource> entries = new ArrayList<>();
+                                for (InputSource s : archiveFile.getInputSources(archiveEntry -> archiveEntry.getName().endsWith(".apk"))) {
+                                    entries.add(s);
+                                }
+                                int totalSplits = Math.max(1, entries.size());
+                                int doneSplits = 0;
+                                for (InputSource inputSource : entries) {
+                                    pm.control().checkpoint();
+                                    pm.setText(activity.getString(R.string.signing_, inputSource.getAlias()));
+                                    int splitStart = (doneSplits * 85) / totalSplits;
+                                    int splitEnd = ((doneSplits + 1) * 85) / totalSplits;
+                                    pm.setProgress(splitStart, 100);
+                                    File inputApk = inputSource.toFile(cacheDir);
+                                    try (InputStream is = inputSource.openStream()) {
+                                        FileUtils.copyFile(is, inputApk);
+                                    }
+                                    signWrapper.signApk(inputApk,
+                                            new File(cacheDir, inputSource.getName().replace(".apk", "_signed.apk")),
+                                            pm, splitStart, splitEnd);
+                                    doneSplits++;
+                                    pm.setProgress(splitEnd, 100);
+                                }
+                            }
+                            pm.control().checkpoint();
+                            pm.setProgress(90, 100);
+                            File[] cached = cacheDir.listFiles();
+                            if (cached != null) {
+                                for (File file1 : cached) {
+                                    pm.control().checkpoint();
+                                    if (file1.getName().endsWith("_signed.apk")) {
+                                        File dest = new File(file1.getPath().replace("_signed.apk", ".apk"));
+                                        if (dest.exists()) //noinspection ResultOfMethodCallIgnored
+                                            dest.delete();
+                                        //noinspection ResultOfMethodCallIgnored
+                                        file1.renameTo(dest);
+                                    } else {
+                                        //noinspection ResultOfMethodCallIgnored
+                                        file1.delete();
+                                    }
+                                }
+                            }
+                            signedSplitApk = FileUtils.getUnusedFile(file2);
+                            File[] toZip = cacheDir.listFiles();
+                            try (ZipFile zf = new ZipFile(signedSplitApk)) {
+                                if (toZip != null && toZip.length > 0) {
+                                    zf.addFiles(Arrays.asList(toZip));
+                                }
+                            }
+                            pm.setProgress(100, 100);
+                            pm.control().checkpoint();
+                        } else {
+                            singleSignedOut = FileUtils.getUnusedFile(file2);
+                            signWrapper.signApk(file, singleSignedOut, pm);
+                        }
+                        AppExecutors.runOnUiIfAlive(activity, () -> {
+                            feedback(activity, activity.getString(R.string.signed, sigFileName));
+                            if (activity instanceof MainActivity) ((MainActivity) activity).reloadCurrentFolder();
+                        });
+                    } catch (OutOfMemoryError oom) {
+                        if (signedSplitApk != null) //noinspection ResultOfMethodCallIgnored
+                            signedSplitApk.delete();
+                        if (singleSignedOut != null) //noinspection ResultOfMethodCallIgnored
+                            singleSignedOut.delete();
+                        System.gc();
+                        AppExecutors.runOnUiIfAlive(activity, () ->
+                                new ErrorUtil(activity).showError(new OutOfMemoryError(activity.getString(R.string.out_of_memory_operation))));
+                    } catch (Exception e) {
+                        if (signedSplitApk != null) //noinspection ResultOfMethodCallIgnored
+                            signedSplitApk.delete();
+                        if (singleSignedOut != null) //noinspection ResultOfMethodCallIgnored
+                            singleSignedOut.delete();
+                        if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
+                            AppExecutors.runOnUiIfAlive(activity, () ->
+                                    feedback(activity, activity.getString(R.string.cancelled)));
+                            return;
+                        }
+                        AppExecutors.runOnUiIfAlive(activity, () ->
+                                new ErrorUtil(activity).showError(e));
+                    } finally {
+                        com.reandroid.apkeditor.Util.deleteDir(cacheDir);
+                        pm.onFinished();
+                        pm.dismiss();
+                    }
+                });
+                pm.bindFuture(future);
+            };
+
+            if (useBiometrics && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 Executor executor = ContextCompat.getMainExecutor(activity);
                 BiometricPrompt biometricPrompt = new BiometricPrompt(activity, executor, new BiometricPrompt.AuthenticationCallback() {
                     @Override
                     public void onAuthenticationError(int errorCode,
                                                       @NonNull CharSequence errString) {
                         super.onAuthenticationError(errorCode, errString);
-                        pm.dismiss();
                         feedback(activity, activity.getString(R.string.sig_auth_error, errString));
                     }
 
@@ -420,48 +537,8 @@ public class SignatureKeyDialog {
                             @NonNull BiometricPrompt.AuthenticationResult result) {
                         super.onAuthenticationSucceeded(result);
                         feedback(activity, activity.getString(R.string.sig_auth_ok));
-                        AppExecutors.io().execute(() -> {
-                            try {
-                                String storedPass = PasswordEncryptor.tryDecryptString(prefs.getString("keyPass", ""));
-                                if (TextUtils.isEmpty(storedPass)) storedPass = signPassword;
-                                SignWrapper signWrapper = new SignWrapper(new File(prefs.getString("keyPath", FileUtils.getDebugKeystore(activity).getPath())),
-                                        storedPass, v1, v2, v3, v4, signedByS, zipalign, prefs.getString("keyAlias", null));
-                                signWrapper.setControl(pm.control());
-                                File cacheDir = new File(activity.getCacheDir(), UUID.randomUUID().toString());
-                                String sigFileName = file.getName();
-                                File file2 = new File(file.getParentFile(), sigFileName.replaceFirst("(?i)\\.(xapk|aspk|apk[sm]|apk)$", "_signed.$1"));
-                                if (isSplitApk) try (ArchiveFile archiveFile = new ArchiveFile(file)) {
-                                    for (InputSource inputSource : archiveFile.getInputSources(archiveEntry -> archiveEntry.getName().endsWith(".apk"))) {
-                                        pm.setText(activity.getString(R.string.signing_, inputSource.getAlias()));
-                                        File inputApk = inputSource.toFile(cacheDir);
-                                        try(InputStream is = inputSource.openStream()) { FileUtils.copyFile(is, inputApk); }
-                                        signWrapper.signApk(inputApk, new File(cacheDir, inputSource.getName().replace(".apk", "_signed.apk")));
-                                    }
-                                    for (File file1 : cacheDir.listFiles()) {
-                                        if (file1.getName().endsWith("_signed.apk")) {
-                                            File dest = new File(file1.getPath().replace("_signed.apk", ".apk"));
-                                            if (dest.exists()) dest.delete();
-                                            file1.renameTo(dest);
-                                        } else file1.delete();
-                                    }
-                                    File signedSplitApk = FileUtils.getUnusedFile(file2);
-                                    try (ZipFile zf = new ZipFile(signedSplitApk)) {
-                                        zf.addFiles(Arrays.asList(cacheDir.listFiles()));
-                                    }
-                                } else signWrapper.signApk(file, FileUtils.getUnusedFile(file2));
-                                pm.dismiss();
-                                AppExecutors.runOnUiIfAlive(activity, () -> {
-                                    feedback(activity, activity.getString(R.string.signed, sigFileName));
-                                    if (activity instanceof MainActivity) ((MainActivity) activity).reloadCurrentFolder();
-                                });
-                            } catch (TransferCancelledException e) {
-                                pm.dismiss();
-                                AppExecutors.runOnUiIfAlive(activity, () -> feedback(activity, activity.getString(R.string.cancelled)));
-                            } catch (Exception e) {
-                                pm.dismiss();
-                                new ErrorUtil(activity).showError(e);
-                            }
-                        });  }
+                        startSigningTask.run();
+                    }
 
                     @Override
                     public void onAuthenticationFailed() {
@@ -476,46 +553,9 @@ public class SignatureKeyDialog {
                     auth.setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG | BiometricManager.Authenticators.DEVICE_CREDENTIAL);
                 } else auth.setDeviceCredentialAllowed(true);
                 biometricPrompt.authenticate(auth.build());
-            } else AppExecutors.io().execute(() -> {
-                try {
-                    SignWrapper signWrapper = new SignWrapper(new File(prefs.getString("keyPath", FileUtils.getDebugKeystore(activity).getPath())),
-                            signPassword, v1, v2, v3, v4, signedByS, zipalign, prefs.getString("keyAlias", null));
-                    signWrapper.setControl(pm.control());
-                    File cacheDir = new File(activity.getCacheDir(), UUID.randomUUID().toString());
-                    String sigFileName = file.getName();
-                    File file2 = new File(file.getParentFile(), sigFileName.replaceFirst("(?i)\\.(xapk|aspk|apk[sm]|apk)$", "_signed.$1"));
-                    if (isSplitApk) try (ArchiveFile archiveFile = new ArchiveFile(file)) {
-                        for (InputSource inputSource : archiveFile.getInputSources(archiveEntry -> archiveEntry.getName().endsWith(".apk"))) {
-                            pm.setText(activity.getString(R.string.signing_, inputSource.getAlias()));
-                            File inputApk = inputSource.toFile(cacheDir);
-                            try(InputStream is = inputSource.openStream()) { FileUtils.copyFile(is, inputApk); }
-                            signWrapper.signApk(inputApk, new File(cacheDir, inputSource.getName().replace(".apk", "_signed.apk")));
-                        }
-                        for (File file1 : cacheDir.listFiles()) {
-                            if (file1.getName().endsWith("_signed.apk")) {
-                                File dest = new File(file1.getPath().replace("_signed.apk", ".apk"));
-                                if (dest.exists()) dest.delete();
-                                file1.renameTo(dest);
-                            } else file1.delete();
-                        }
-                        File signedSplitApk = FileUtils.getUnusedFile(file2);
-                        try (ZipFile zf = new ZipFile(signedSplitApk)) {
-                            zf.addFiles(Arrays.asList(cacheDir.listFiles()));
-                        }
-                    } else signWrapper.signApk(file, FileUtils.getUnusedFile(file2));
-                    pm.dismiss();
-                    AppExecutors.runOnUiIfAlive(activity, () -> {
-                        feedback(activity, activity.getString(R.string.signed, sigFileName));
-                        if (activity instanceof MainActivity) ((MainActivity) activity).reloadCurrentFolder();
-                    });
-                } catch (TransferCancelledException e) {
-                    pm.dismiss();
-                    AppExecutors.runOnUiIfAlive(activity, () -> feedback(activity, activity.getString(R.string.cancelled)));
-                } catch (Exception e) {
-                    pm.dismiss();
-                    new ErrorUtil(activity).showError(e);
-                }
-            });
+            } else {
+                startSigningTask.run();
+            }
         }
         return true;
     }

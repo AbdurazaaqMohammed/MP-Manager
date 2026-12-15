@@ -88,6 +88,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
@@ -1507,27 +1508,35 @@ final View.OnClickListener originalClickListener;
                         new CompareZipDialog(context, f1, f2, label1, label2).show();
                         return;
                     }
-                    ProgressManager zipStageProgress = new ProgressManager(context, true).show();
+                    ProgressManager zipStageProgress = new ProgressManager(context, true)
+                            .setCancellable(true)
+                            .setOperation(context.getString(R.string.loading))
+                            .show();
                     zipStageProgress.setText(context.getString(R.string.loading));
-                    AppExecutors.io().execute(() -> {
+                    Future<?> stageFuture = AppExecutors.io().submit(() -> {
                         try {
                             File f1 = resolveCompareFile(zipObj1);
+                            if (zipStageProgress.isCancelling() || Thread.currentThread().isInterrupted()) return;
                             File f2 = resolveCompareFile(zipObj2);
+                            if (zipStageProgress.isCancelling() || Thread.currentThread().isInterrupted()) return;
                             AppExecutors.runOnUiIfAlive(context, () -> {
-                                zipStageProgress.dismiss();
-                                if (f1 != null && f2 != null) {
+                                if (!zipStageProgress.isCancelling() && f1 != null && f2 != null) {
                                     new CompareZipDialog(context, f1, f2, label1, label2).show();
                                 }
                             });
                         } catch (Exception e) {
-                            AppExecutors.runOnUiIfAlive(context, () -> {
-                                zipStageProgress.dismiss();
-                                if (!io.github.abdurazaaqmohammed.util.io.TransferCancelledException.isCancellation(e)) {
-                                    new ErrorUtil(context).showError(e);
-                                }
-                            });
+                            if (io.github.abdurazaaqmohammed.util.io.TransferCancelledException.isCancellation(e)
+                                    || zipStageProgress.isCancelling()
+                                    || Thread.currentThread().isInterrupted()) {
+                                return;
+                            }
+                            AppExecutors.runOnUiIfAlive(context, () -> new ErrorUtil(context).showError(e));
+                        } finally {
+                            zipStageProgress.onFinished();
+                            zipStageProgress.dismiss();
                         }
                     });
+                    zipStageProgress.bindFuture(stageFuture);
                     return;
                 }
                 case FileMenuOrder.CMP_ARSC: {

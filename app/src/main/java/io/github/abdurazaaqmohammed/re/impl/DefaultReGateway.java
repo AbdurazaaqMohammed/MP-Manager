@@ -118,6 +118,21 @@ public final class DefaultReGateway implements ReGateway {
             }
 
             @Override
+            public boolean await(long timeout, java.util.concurrent.TimeUnit unit) throws InterruptedException {
+                return pre.done.await(timeout, unit);
+            }
+
+            @Override
+            public int extracted() {
+                return pre.extracted;
+            }
+
+            @Override
+            public int total() {
+                return pre.total;
+            }
+
+            @Override
             @Nullable
             public String error() {
                 return pre.error;

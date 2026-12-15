@@ -68,6 +68,7 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
@@ -77,6 +78,7 @@ import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.util.archive.JpegMetaStrip;
 import io.github.abdurazaaqmohammed.utils.JpegtranJni;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
@@ -179,9 +181,16 @@ public class ImageEditActivity extends BaseActivity {
             initEditor();
             return;
         }
-        ProgressManager pm = new ProgressManager(this, true).show();
-        AppExecutors.io().execute(() -> {
+        ProgressManager pm = new ProgressManager(this, true)
+                .setOperation(R.string.loading)
+                .setText(getString(R.string.loading))
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
+        Future<?> future = AppExecutors.io().submit(() -> {
+            File dest = null;
             try {
+                pm.control().checkpoint();
                 String name = "shared_image";
                 try (Cursor cursor = getContentResolver().query(uri, null, null, null, null)) {
                     if (cursor != null && cursor.moveToFirst()) {
@@ -195,26 +204,37 @@ public class ImageEditActivity extends BaseActivity {
                 }
                 if (!name.contains(".")) name += ".jpg";
                 sharedName = name;
-                File dest = new File(getCacheDir(), "shared_" + System.currentTimeMillis() + "_" + name.replaceAll("[^a-zA-Z0-9._-]", "_"));
+                dest = new File(getCacheDir(), "shared_" + System.currentTimeMillis() + "_" + name.replaceAll("[^a-zA-Z0-9._-]", "_"));
                 try (InputStream in = getContentResolver().openInputStream(uri);
                      OutputStream os = new FileOutputStream(dest)) {
                     if (in == null) throw new Exception("Cannot open shared file");
                     byte[] buf = new byte[65536];
                     int n;
-                    while ((n = in.read(buf)) != -1) os.write(buf, 0, n);
+                    while ((n = in.read(buf)) != -1) {
+                        pm.control().checkpoint();
+                        os.write(buf, 0, n);
+                    }
                 }
                 originalPath = dest.getAbsolutePath();
                 fromShared = true;
-                pm.dismiss();
                 AppExecutors.runOnUiIfAlive(ImageEditActivity.this, this::initEditor);
+            } catch (TransferCancelledException ignored) {
+                if (dest != null) dest.delete();
+                AppExecutors.runOnUiIfAlive(ImageEditActivity.this, this::finish);
             } catch (Exception e) {
-                pm.dismiss();
+                if (dest != null && pm.isCancelling()) dest.delete();
                 AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> {
-                    showError(e.getMessage() != null ? e.getMessage() : e.toString());
+                    if (!pm.isCancelling()) {
+                        showError(e.getMessage() != null ? e.getMessage() : e.toString());
+                    }
                     finish();
                 });
+            } finally {
+                pm.onFinished();
+                pm.dismiss();
             }
         });
+        pm.bindFuture(future);
     }
 
     private void initEditor() {
@@ -557,14 +577,21 @@ public class ImageEditActivity extends BaseActivity {
     }
 
     private void showResizePreview(int targetW, int targetH, int cropX, int cropY, int cropW, int cropH) {
-        ProgressManager pm = new ProgressManager(this, true).show();
-        AppExecutors.io().execute(() -> {
+        ProgressManager pm = new ProgressManager(this, true)
+                .setOperation(R.string.image_editor)
+                .setText(getString(R.string.loading))
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
+        Future<?> future = AppExecutors.io().submit(() -> {
             try {
+                pm.control().checkpoint();
                 BitmapFactory.Options opts = new BitmapFactory.Options();
                 opts.inPreferredConfig = Bitmap.Config.ARGB_8888;
                 Bitmap src = BitmapFactory.decodeFile(workingFile.getAbsolutePath(), opts);
                 if (src == null) throw new Exception("Cannot decode image");
 
+                pm.control().checkpoint();
                 int cx = Math.max(0, Math.min(cropX, src.getWidth() - 1));
                 int cy = Math.max(0, Math.min(cropY, src.getHeight() - 1));
                 int cw = Math.max(1, Math.min(cropW, src.getWidth() - cx));
@@ -589,8 +616,15 @@ public class ImageEditActivity extends BaseActivity {
                 Bitmap previewBitmap = Bitmap.createScaledBitmap(cropped, pw, ph, true);
                 if (previewBitmap != cropped) cropped.recycle();
 
+                if (pm.isCancelling()) {
+                    previewBitmap.recycle();
+                    return;
+                }
                 AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> {
-                    pm.dismiss();
+                    if (pm.isCancelling()) {
+                        previewBitmap.recycle();
+                        return;
+                    }
                     MaterialAlertDialogBuilder previewBuilder = BaseDialog.builder(this);
                     Context previewContext = previewBuilder.getContext();
                     ImageView iv = new ImageView(previewContext);
@@ -606,22 +640,34 @@ public class ImageEditActivity extends BaseActivity {
                             .setPositiveButton(android.R.string.ok, null));
                     applyChrome(previewDialog);
                 });
+            } catch (TransferCancelledException ignored) {
             } catch (Throwable e) {
-                pm.dismiss();
                 AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> showError(e.getMessage() != null ? e.getMessage() : e.toString()));
+            } finally {
+                pm.onFinished();
+                pm.dismiss();
             }
         });
+        pm.bindFuture(future);
     }
 
     private void applyResizeAndCrop(int targetW, int targetH, int cropX, int cropY, int cropW, int cropH) {
-        ProgressManager pm = new ProgressManager(this, true).show();
-        AppExecutors.io().execute(() -> {
+        ProgressManager pm = new ProgressManager(this, true)
+                .setOperation(R.string.saving)
+                .setText(getString(R.string.saving))
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
+        Future<?> future = AppExecutors.io().submit(() -> {
+            File tmp = null;
             try {
+                pm.control().checkpoint();
                 BitmapFactory.Options opts = new BitmapFactory.Options();
                 opts.inPreferredConfig = Bitmap.Config.ARGB_8888;
                 Bitmap src = BitmapFactory.decodeFile(workingFile.getAbsolutePath(), opts);
                 if (src == null) throw new Exception("Cannot decode image");
 
+                pm.control().checkpoint();
                 int cx = Math.max(0, Math.min(cropX, src.getWidth() - 1));
                 int cy = Math.max(0, Math.min(cropY, src.getHeight() - 1));
                 int cw = Math.max(1, Math.min(cropW, src.getWidth() - cx));
@@ -630,10 +676,12 @@ public class ImageEditActivity extends BaseActivity {
                 Bitmap cropped = Bitmap.createBitmap(src, cx, cy, cw, ch);
                 if (cropped != src) src.recycle();
 
+                pm.control().checkpoint();
                 Bitmap scaled = Bitmap.createScaledBitmap(cropped, targetW, targetH, true);
                 if (scaled != cropped) cropped.recycle();
 
-                try (FileOutputStream fos = new FileOutputStream(workingFile)) {
+                tmp = File.createTempFile("resize-", isJpeg ? ".jpg" : ".png", getCacheDir());
+                try (FileOutputStream fos = new FileOutputStream(tmp)) {
                     if (isJpeg) {
                         scaled.compress(Bitmap.CompressFormat.JPEG, 95, fos);
                     } else {
@@ -641,6 +689,9 @@ public class ImageEditActivity extends BaseActivity {
                     }
                 }
                 scaled.recycle();
+
+                pm.control().checkpoint();
+                copyFile(tmp, workingFile);
 
                 // The re-encode dropped EXIF: restore the original's tags
                 // (minus orientation, which the pixels now encode).
@@ -652,6 +703,7 @@ public class ImageEditActivity extends BaseActivity {
 
                 // "Resize and save": persist immediately so closing the editor
                 // never loses the stretched image (it lived only in cache).
+                pm.control().checkpoint();
                 Exception persistError = null;
                 if (!fromShared) {
                     try {
@@ -661,7 +713,6 @@ public class ImageEditActivity extends BaseActivity {
                     }
                 }
                 final Exception finalPersistError = persistError;
-                pm.dismiss();
                 AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> {
                     if (finalPersistError != null) {
                         showError(finalPersistError.getMessage() != null
@@ -672,10 +723,18 @@ public class ImageEditActivity extends BaseActivity {
                     updateInfo();
                 });
             } catch (Throwable e) {
+                if (e instanceof OutOfMemoryError) System.gc();
+                if (!TransferCancelledException.isCancellation(e) && !pm.isCancelling()) {
+                    AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> showError(e.getMessage() != null ? e.getMessage() : e.toString()));
+                }
+            } finally {
+                if (tmp != null) //noinspection ResultOfMethodCallIgnored
+                    tmp.delete();
+                pm.onFinished();
                 pm.dismiss();
-                AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> showError(e.getMessage() != null ? e.getMessage() : e.toString()));
             }
         });
+        pm.bindFuture(future);
     }
 
     @Override
@@ -765,17 +824,24 @@ public class ImageEditActivity extends BaseActivity {
             });
             return;
         }
-        ProgressManager pm = new ProgressManager(this, true).show();
-        AppExecutors.io().execute(() -> {
+        ProgressManager pm = new ProgressManager(this, true)
+                .setOperation(R.string.loading)
+                .setText(getString(R.string.loading))
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
+        Future<?> future = AppExecutors.io().submit(() -> {
             try {
+                pm.control().checkpoint();
                 File src = new File(originalPath);
                 workingFile = new File(getCacheDir(), "imageedit_" + System.currentTimeMillis()
                         + (isJpeg ? ".jpg" : ".png"));
                 copyFile(src, workingFile);
+                pm.control().checkpoint();
                 if (isJpeg) normalizeOrientation();
+                pm.control().checkpoint();
                 readDims();
                 AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> {
-                    pm.dismiss();
                     reloadPreview();
                     resetCropToFull();
                     updateInfo();
@@ -783,13 +849,22 @@ public class ImageEditActivity extends BaseActivity {
                             ImageEditActivity.this, "image_editor", R.string.image_editor);
                 });
             } catch (Exception e) {
+                if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
+                    if (workingFile != null) //noinspection ResultOfMethodCallIgnored
+                        workingFile.delete();
+                    AppExecutors.runOnUiIfAlive(ImageEditActivity.this, this::finish);
+                } else {
+                    AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> {
+                        showError(e.getMessage() != null ? e.getMessage() : e.toString());
+                        finish();
+                    });
+                }
+            } finally {
+                pm.onFinished();
                 pm.dismiss();
-                AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> {
-                    showError(e.getMessage() != null ? e.getMessage() : e.toString());
-                    finish();
-                });
             }
         });
+        pm.bindFuture(future);
     }
 
     private void normalizeOrientation() {
@@ -934,36 +1009,52 @@ public class ImageEditActivity extends BaseActivity {
     }
 
     private void applyOp(String op) {
-        ProgressManager pm = new ProgressManager(this, true).show();
-        AppExecutors.io().execute(() -> {
+        ProgressManager pm = new ProgressManager(this, true)
+                .setOperation(R.string.image_editor)
+                .setText(getString(R.string.image_editor))
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
+        Future<?> future = AppExecutors.io().submit(() -> {
+            File tmp = null;
             try {
+                pm.control().checkpoint();
                 ensureJniBlocking();
+                pm.control().checkpoint();
                 if (isJpeg) {
                     int jop = op.equals("left") ? JpegtranJni.OP_ROT_270
                             : op.equals("right") ? JpegtranJni.OP_ROT_90
                             : op.equals("flipH") ? JpegtranJni.OP_FLIP_H
                             : JpegtranJni.OP_FLIP_V;
-                    File tmp = new File(getCacheDir(), "op_" + System.currentTimeMillis() + ".jpg");
+                    tmp = new File(getCacheDir(), "op_" + System.currentTimeMillis() + ".jpg");
                     PrivilegeManager.Native.runJpegtranJni(this, jop, workingFile.getAbsolutePath(), tmp.getAbsolutePath(), 0, 0, 0, 0);
+                    pm.control().checkpoint();
                     copyFile(tmp, workingFile);
-                    tmp.delete();
                     resetOrientationTag();
                 } else {
                     applyBitmapOp(op, null);
                 }
+                pm.control().checkpoint();
                 readDims();
                 dirty = true;
                 hasPixelEdits = true;
-                pm.dismiss();
                 AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> {
                     reloadPreview();
                     resetCropToFull();
                 });
-            } catch (Exception e) {
+            } catch (Throwable e) {
+                if (e instanceof OutOfMemoryError) System.gc();
+                if (!TransferCancelledException.isCancellation(e) && !pm.isCancelling()) {
+                    AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> showError(e.getMessage() != null ? e.getMessage() : e.toString()));
+                }
+            } finally {
+                if (tmp != null) //noinspection ResultOfMethodCallIgnored
+                    tmp.delete();
+                pm.onFinished();
                 pm.dismiss();
-                AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> showError(e.getMessage() != null ? e.getMessage() : e.toString()));
             }
         });
+        pm.bindFuture(future);
     }
 
     private void applyBitmapOp(String op, int[] crop) throws Exception {
@@ -1318,23 +1409,41 @@ public class ImageEditActivity extends BaseActivity {
                 .setMessage(getString(R.string.img_strip_msg))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(getString(R.string.img_strip), (d, w) -> {
-                    ProgressManager pm = new ProgressManager(this, true).show();
-                    AppExecutors.io().execute(() -> {
+                    ProgressManager pm = new ProgressManager(this, true)
+                            .setOperation(R.string.remove_metadata)
+                            .setText(getString(R.string.remove_metadata))
+                            .setCancellable(true)
+                            .setHideable(false)
+                            .show();
+                    Future<?> future = AppExecutors.io().submit(() -> {
+                        File tmp = null;
                         try {
-                            JpegMetaStrip.stripFile(workingFile);
+                            pm.control().checkpoint();
+                            tmp = File.createTempFile("strip-", ".jpg", getCacheDir());
+                            copyFile(workingFile, tmp);
+                            pm.control().checkpoint();
+                            JpegMetaStrip.stripFile(tmp);
+                            pm.control().checkpoint();
+                            copyFile(tmp, workingFile);
                             readDims();
                             dirty = true;
-                            pm.dismiss();
                             AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> {
                                 reloadPreview();
                                 updateInfo();
                                 showError(getString(R.string.img_meta_stripped));
                             });
                         } catch (Exception e) {
+                            if (!TransferCancelledException.isCancellation(e) && !pm.isCancelling()) {
+                                AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> showError(e.getMessage() != null ? e.getMessage() : e.toString()));
+                            }
+                        } finally {
+                            if (tmp != null) //noinspection ResultOfMethodCallIgnored
+                                tmp.delete();
+                            pm.onFinished();
                             pm.dismiss();
-                            AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> showError(e.getMessage() != null ? e.getMessage() : e.toString()));
                         }
                     });
+                    pm.bindFuture(future);
                 }));
         applyChrome(stripDialog);
     }
@@ -1406,9 +1515,15 @@ public class ImageEditActivity extends BaseActivity {
         final boolean lossy = allowLossyCrop;
         allowLossyCrop = false;
         boolean hasCrop = hasCrop();
-        ProgressManager pm = new ProgressManager(this, true).show();
-        AppExecutors.io().execute(() -> {
+        ProgressManager pm = new ProgressManager(this, true)
+                .setOperation(R.string.saving)
+                .setText(getString(R.string.saving))
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
+        Future<?> future = AppExecutors.io().submit(() -> {
             try {
+                pm.control().checkpoint();
                 if (hasCrop) {
                     RectF crop = cropImageRect;
                     int x = Math.round(crop.left);
@@ -1418,6 +1533,7 @@ public class ImageEditActivity extends BaseActivity {
                     boolean cropped = false;
                     if (isJpeg && !lossy) {
                         ensureJniBlocking();
+                        pm.control().checkpoint();
                         int lx = x - x % 16;
                         int ly = y - y % 16;
                         int lw = w - w % 16;
@@ -1428,9 +1544,11 @@ public class ImageEditActivity extends BaseActivity {
                                 tmp = File.createTempFile("crop-", ".jpg", getCacheDir());
                                 PrivilegeManager.Native.runJpegtranJni(this, JpegtranJni.OP_CROP,
                                         workingFile.getAbsolutePath(), tmp.getAbsolutePath(), lw, lh, lx, ly);
+                                pm.control().checkpoint();
                                 copyFile(tmp, workingFile);
                                 cropped = true;
                             } catch (Throwable ignored) {
+                                if (TransferCancelledException.isCancellation(ignored)) throw ignored;
                                 // Keep the original and use the standard crop below.
                             } finally {
                                 if (tmp != null) tmp.delete();
@@ -1438,6 +1556,7 @@ public class ImageEditActivity extends BaseActivity {
                         }
                     }
                     if (!cropped) {
+                        pm.control().checkpoint();
                         if (isJpeg) {
                             applyLossyCrop(workingFile, x, y, w, h);
                         } else {
@@ -1446,8 +1565,8 @@ public class ImageEditActivity extends BaseActivity {
                     }
                     resetOrientationTag();
                 }
+                pm.control().checkpoint();
                 if (fromShared) {
-                    pm.dismiss();
                     AppExecutors.runOnUiIfAlive(ImageEditActivity.this, this::promptSharedSaveLocation);
                     return;
                 }
@@ -1462,6 +1581,7 @@ public class ImageEditActivity extends BaseActivity {
                     } catch (Exception ignored) {
                     }
                 }
+                pm.control().checkpoint();
                 copyFile(workingFile, original);
                 if (mtimeToPreserve > 0) {
                     try {
@@ -1471,16 +1591,21 @@ public class ImageEditActivity extends BaseActivity {
                     }
                 }
                 scanMediaFile(originalPath);
-                pm.dismiss();
                 AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> {
                     setResult(RESULT_OK);
                     finish();
                 });
-            } catch (Exception e) {
+            } catch (Throwable e) {
+                if (e instanceof OutOfMemoryError) System.gc();
+                if (!TransferCancelledException.isCancellation(e) && !pm.isCancelling()) {
+                    AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> showError(e.getMessage() != null ? e.getMessage() : e.toString()));
+                }
+            } finally {
+                pm.onFinished();
                 pm.dismiss();
-                AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> showError(e.getMessage() != null ? e.getMessage() : e.toString()));
             }
         });
+        pm.bindFuture(future);
     }
 
     private void promptSharedSaveLocation() {
@@ -1504,11 +1629,18 @@ public class ImageEditActivity extends BaseActivity {
     }
 
     private void saveSharedToFolder(File dir) {
-        ProgressManager pm = new ProgressManager(this, true).show();
-        AppExecutors.io().execute(() -> {
+        ProgressManager pm = new ProgressManager(this, true)
+                .setOperation(R.string.saving)
+                .setText(getString(R.string.saving))
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
+        Future<?> future = AppExecutors.io().submit(() -> {
+            File dest = null;
             try {
+                pm.control().checkpoint();
                 String name = sharedName != null ? sharedName : new File(originalPath).getName();
-                File dest = new File(dir, name);
+                dest = new File(dir, name);
                 int copy = 1;
                 while (dest.exists()) {
                     int dot = name.lastIndexOf('.');
@@ -1516,19 +1648,28 @@ public class ImageEditActivity extends BaseActivity {
                     String ext = dot > 0 ? name.substring(dot) : "";
                     dest = new File(dir, base + " (" + (++copy) + ")" + ext);
                 }
+                pm.control().checkpoint();
                 copyFile(workingFile, dest);
+                pm.control().checkpoint();
                 final String savedPath = dest.getAbsolutePath();
                 scanMediaFile(savedPath);
-                pm.dismiss();
                 AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> {
                     showError(getString(R.string.logger_saved_to, savedPath));
                     finish();
                 });
             } catch (Exception e) {
+                if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
+                    if (dest != null && dest.exists()) //noinspection ResultOfMethodCallIgnored
+                        dest.delete();
+                } else {
+                    AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> showError(e.getMessage() != null ? e.getMessage() : e.toString()));
+                }
+            } finally {
+                pm.onFinished();
                 pm.dismiss();
-                AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> showError(e.getMessage() != null ? e.getMessage() : e.toString()));
             }
         });
+        pm.bindFuture(future);
     }
 
     private void scanMediaFile(String path) {

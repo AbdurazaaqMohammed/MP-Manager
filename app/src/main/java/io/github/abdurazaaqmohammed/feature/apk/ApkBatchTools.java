@@ -15,6 +15,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import java.io.File;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.re.compare.CompareArscDialog;
@@ -28,6 +29,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
 import io.github.abdurazaaqmohammed.util.io.CopyUtil;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
@@ -50,22 +52,33 @@ public class ApkBatchTools {
 
     public void showCompareApksDialog(File f1, File f2) {
         if (f1 == null || f2 == null || context.isFinishing() || context.isDestroyed()) return;
-        ProgressManager pm = new ProgressManager(context, true).show();
+        ProgressManager pm = new ProgressManager(context, true)
+                .setCancellable(true)
+                .setOperation(context.getString(R.string.loading))
+                .setFile(f1.getName())
+                .show();
         pm.setText(context.getString(R.string.loading));
-        AppExecutors.io().execute(() -> {
+        Future<?> future = AppExecutors.io().submit(() -> {
             try {
                 ApkCompareUtil.Result result = ApkCompareUtil.analyze(context, f1, f2);
+                if (pm.isCancelling() || Thread.currentThread().isInterrupted()) return;
                 AppExecutors.runOnUiIfAlive(context, () -> {
-                    pm.dismiss();
-                    showCompareResult(f1, f2, result);
+                    if (!pm.isCancelling()) showCompareResult(f1, f2, result);
                 });
             } catch (Exception e) {
-                AppExecutors.runOnUiIfAlive(context, () -> {
-                    pm.dismiss();
-                    new ErrorUtil(context).showError(e);
-                });
+                if (TransferCancelledException.isCancellation(e)
+                        || pm.isCancelling()
+                        || Thread.currentThread().isInterrupted()) {
+                    return;
+                }
+                AppExecutors.runOnUiIfAlive(context, () ->
+                        new ErrorUtil(context).showError(e));
+            } finally {
+                pm.onFinished();
+                pm.dismiss();
             }
         });
+        pm.bindFuture(future);
     }
 
     private void showCompareResult(File f1, File f2, ApkCompareUtil.Result result) {

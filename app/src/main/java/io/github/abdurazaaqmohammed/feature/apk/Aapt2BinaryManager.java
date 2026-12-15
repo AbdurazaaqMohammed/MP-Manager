@@ -17,13 +17,13 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.RandomAccessFile;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.security.MessageDigest;
 import java.util.Locale;
 
 import io.github.abdurazaaqmohammed.privilege.internal.NativeToolManager;
 import io.github.abdurazaaqmohammed.util.archive.Aapt2Jni;
+import io.github.abdurazaaqmohammed.util.io.CancellableHttp;
+import io.github.abdurazaaqmohammed.util.io.TransferControl;
 
 /**
  * Downloads the Android AAPT2 binary on first use instead of shipping it in
@@ -152,6 +152,11 @@ public final class Aapt2BinaryManager {
     }
 
     public static synchronized void download(Context context, Progress progress) throws Exception {
+        download(context, progress, null);
+    }
+
+    public static synchronized void download(Context context, Progress progress,
+                                             TransferControl control) throws Exception {
         Abi abi = currentAbi();
         if (abi == null) throw new IOException("No AAPT2 build for this device architecture");
         if (!Aapt2Jni.isAvailable()) throw new IOException("AAPT2 runner is unavailable in this build");
@@ -169,9 +174,13 @@ public final class Aapt2BinaryManager {
         File archive = File.createTempFile("aapt2-", ".tar.xz", context.getCacheDir());
         File extracted = File.createTempFile("aapt2-bin-", ".part", context.getCacheDir());
         try {
-            downloadFile(baseUrl(context), archive, progress);
+            CancellableHttp.download(baseUrl(context), archive, MAX_ARCHIVE, control,
+                    progress == null ? null : progress::onProgress);
+            if (archive.length() > MAX_ARCHIVE) throw new IOException("Downloaded archive is too large");
+            if (control != null) control.checkpoint();
 
             extract(archive, abi.entryPath(), extracted);
+            if (control != null) control.checkpoint();
             if (extracted.length() != abi.rawSize) {
                 throw new IOException("Unexpected AAPT2 size (" + extracted.length() + " bytes)");
             }
@@ -196,35 +205,6 @@ public final class Aapt2BinaryManager {
         } finally {
             if (archive.exists()) archive.delete();
             if (extracted.exists()) extracted.delete();
-        }
-    }
-
-    private static void downloadFile(String url, File destination, Progress progress) throws Exception {
-        HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
-        connection.setConnectTimeout(20000);
-        connection.setReadTimeout(60000);
-        connection.setInstanceFollowRedirects(true);
-        int code = connection.getResponseCode();
-        if (code < 200 || code >= 300) throw new IOException("HTTP " + code);
-        long total = connection.getContentLengthLong();
-        try (InputStream in = new BufferedInputStream(connection.getInputStream());
-             OutputStream out = new FileOutputStream(destination)) {
-            byte[] buffer = new byte[65536];
-            long done = 0;
-            int count;
-            long lastReport = 0;
-            while ((count = in.read(buffer)) != -1) {
-                done += count;
-                if (done > MAX_ARCHIVE) throw new IOException("Downloaded archive is too large");
-                out.write(buffer, 0, count);
-                if (progress != null && done - lastReport >= 256 * 1024) {
-                    lastReport = done;
-                    progress.onProgress(done, total);
-                }
-            }
-            if (progress != null) progress.onProgress(done, total);
-        } finally {
-            connection.disconnect();
         }
     }
 

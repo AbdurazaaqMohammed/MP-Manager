@@ -54,6 +54,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.Future;
 import java.util.function.Consumer;
 
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
@@ -68,6 +69,7 @@ import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
 import io.github.abdurazaaqmohammed.util.text.FileSize;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -141,26 +143,32 @@ public final class PartitionDumperDialog {
     }
 
     private static void load(AppCompatActivity activity) {
-        ProgressManager progress = new ProgressManager(activity, false).show();
-        progress.setText(activity.getString(R.string.tools_hub_loading));
-        AppExecutors.io().execute(() -> {
+        ProgressManager progress = new ProgressManager(activity, true)
+                .setOperation(R.string.tools_hub_loading)
+                .setText(activity.getString(R.string.tools_hub_loading))
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
+        Future<?> future = AppExecutors.io().submit(() -> {
             try {
                 List<PartitionItem> partitions = PartitionResolver.queryPartitions(activity);
                 String slot = PartitionResolver.getActiveSlot();
                 AppExecutors.runOnUiIfAlive(activity, () -> {
-                    progress.dismiss();
-                    if (!alive(activity)) return;
+                    if (progress.isCancelling() || !alive(activity)) return;
                     if (partitions.isEmpty()) feedback(activity, R.string.partition_root_required);
                     else browse(activity, partitions, slot);
                 });
             } catch (Exception error) {
                 AppExecutors.runOnUiIfAlive(activity, () -> {
-                    progress.dismiss();
-                    if (alive(activity)) feedback(activity,
-                            activity.getString(R.string.partition_discovery_failed, error.getMessage()));
+                    if (progress.isCancelling() || !alive(activity)) return;
+                    feedback(activity, activity.getString(R.string.partition_discovery_failed, error.getMessage()));
                 });
+            } finally {
+                progress.onFinished();
+                progress.dismiss();
             }
         });
+        progress.bindFuture(future);
     }
 
     private static LinearLayout column(Context context) {
@@ -587,61 +595,89 @@ public final class PartitionDumperDialog {
     }
 
     private static void dump(AppCompatActivity activity, List<PartitionItem> items, File directory, String filename) {
-        ProgressManager progress = new ProgressManager(activity, true).show();
-        progress.setText(activity.getString(R.string.partition_batch_start));
+        ProgressManager progress = new ProgressManager(activity, false)
+                .setOperation(R.string.partition_batch_start)
+                .setText(activity.getString(R.string.partition_batch_start))
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
+        long sum = 0;
+        boolean known = !items.isEmpty();
+        for (PartitionItem item : items) {
+            if (item.sizeBytes > 0) sum += item.sizeBytes;
+            else known = false;
+        }
+        final long totalBytes = Math.max(1L, sum);
+        final boolean allKnown = known;
+        progress.setItems(0, items.size());
         AppExecutors.io().execute(() -> {
             int completed = 0;
             String failure = "";
-            for (PartitionItem item : items) {
-                if (progress.isCancelling()) break;
-                File output = null;
-                boolean reserved = false;
-                Process process = null;
-                try {
-                    if (!directory.isDirectory()) throw new IOException(activity.getString(R.string.partition_invalid_directory));
-                    if (item.sizeBytes > 0 && new StatFs(directory.getAbsolutePath()).getAvailableBytes() < item.sizeBytes)
-                        throw new IOException(activity.getString(R.string.partition_insufficient_space));
-                    output = FileUtils.getUnusedFile(new File(directory, filename != null ? filename : item.outputFileName));
-                    while (!output.createNewFile()) output = FileUtils.getUnusedFile(output);
-                    reserved = true;
-                    process = root("cat " + ShellQuote.escapeShellArg(item.blockPath));
-                    StringBuilder errors = new StringBuilder();
-                    Thread drain = drainErrors(process, errors);
-                    long copied = 0;
-                    long lastUpdate = 0;
-                    try (InputStream input = new BufferedInputStream(process.getInputStream(), 1024 * 1024);
-                         OutputStream out = new BufferedOutputStream(new FileOutputStream(output), 1024 * 1024)) {
-                        byte[] buffer = new byte[1024 * 1024];
-                        int count;
-                        while ((count = input.read(buffer)) != -1) {
-                            if (progress.isCancelling()) throw new IOException(activity.getString(R.string.partition_operation_cancelled));
-                            out.write(buffer, 0, count);
-                            copied += count;
-                            if (System.currentTimeMillis() - lastUpdate > 250) {
-                                lastUpdate = System.currentTimeMillis();
-                                long bytes = copied;
-                                AppExecutors.runOnUiIfAlive(activity, () -> progress.setText(activity.getString(R.string.partition_dumping_progress,
-                                        item.rawName, FileSize.getHumanReadableFileSize(bytes),
-                                        FileSize.getHumanReadableFileSize(item.sizeBytes), "")));
+            long bytesBefore = 0;
+            int itemIdx = 0;
+            try {
+                for (PartitionItem item : items) {
+                    if (progress.isCancelling() || Thread.currentThread().isInterrupted()) break;
+                    progress.setItems(itemIdx, items.size());
+                    File output = null;
+                    boolean reserved = false;
+                    Process process = null;
+                    try {
+                        if (!directory.isDirectory()) throw new IOException(activity.getString(R.string.partition_invalid_directory));
+                        if (item.sizeBytes > 0 && new StatFs(directory.getAbsolutePath()).getAvailableBytes() < item.sizeBytes)
+                            throw new IOException(activity.getString(R.string.partition_insufficient_space));
+                        output = FileUtils.getUnusedFile(new File(directory, filename != null ? filename : item.outputFileName));
+                        while (!output.createNewFile()) output = FileUtils.getUnusedFile(output);
+                        reserved = true;
+                        process = root("cat " + ShellQuote.escapeShellArg(item.blockPath));
+                        progress.bindProcess(process);
+                        StringBuilder errors = new StringBuilder();
+                        Thread drain = drainErrors(process, errors);
+                        long copied = 0;
+                        long lastUpdate = 0;
+                        try (InputStream input = new BufferedInputStream(process.getInputStream(), 1024 * 1024);
+                             OutputStream out = new BufferedOutputStream(new FileOutputStream(output), 1024 * 1024)) {
+                            byte[] buffer = new byte[1024 * 1024];
+                            int count;
+                            while ((count = input.read(buffer)) != -1) {
+                                if (progress.isCancelling() || Thread.currentThread().isInterrupted()) {
+                                    throw new IOException(activity.getString(R.string.partition_operation_cancelled));
+                                }
+                                out.write(buffer, 0, count);
+                                copied += count;
+                                if (allKnown) progress.setBytes(bytesBefore + copied, totalBytes);
+                                else if (item.sizeBytes > 0) progress.setBytes(copied, item.sizeBytes);
+                                if (System.currentTimeMillis() - lastUpdate > 250) {
+                                    lastUpdate = System.currentTimeMillis();
+                                    progress.setText(activity.getString(R.string.partition_dumping_progress,
+                                            item.rawName, FileSize.getHumanReadableFileSize(copied),
+                                            FileSize.getHumanReadableFileSize(item.sizeBytes), ""));
+                                }
                             }
                         }
+                        int code = process.waitFor();
+                        drain.join();
+                        if (code != 0 || copied == 0 || (item.sizeBytes > 0 && copied != item.sizeBytes))
+                            throw new IOException(activity.getString(R.string.partition_incomplete_dump, item.rawName, errors.toString()));
+                        completed++;
+                        if (item.sizeBytes > 0) bytesBefore += item.sizeBytes;
+                        itemIdx++;
+                        progress.setItems(itemIdx, items.size());
+                        if (!allKnown) progress.setProgress(itemIdx, Math.max(1, items.size()));
+                    } catch (Exception error) {
+                        if (process != null) process.destroy();
+                        if (reserved && output != null) output.delete(); // only the newly created, incomplete backup
+                        failure = error.getMessage();
+                        break;
                     }
-                    int code = process.waitFor();
-                    drain.join();
-                    if (code != 0 || copied == 0 || (item.sizeBytes > 0 && copied != item.sizeBytes))
-                        throw new IOException(activity.getString(R.string.partition_incomplete_dump, item.rawName, errors.toString()));
-                    completed++;
-                } catch (Exception error) {
-                    if (process != null) process.destroy();
-                    if (reserved) output.delete(); // only the newly created, incomplete backup
-                    failure = error.getMessage();
-                    break;
                 }
+            } finally {
+                progress.onFinished();
+                progress.dismiss();
             }
             int count = completed;
             String error = failure;
             AppExecutors.runOnUiIfAlive(activity, () -> {
-                progress.dismiss();
                 if (!alive(activity)) return;
                 if (activity instanceof MainActivity main) main.refreshPane(true);
                 showDialog(BaseDialog.builder(activity).setTitle(R.string.partition_backup_result_title)
@@ -666,9 +702,13 @@ public final class PartitionDumperDialog {
     }
 
     private static void inspectFlash(AppCompatActivity activity, List<PartitionItem> targets, File image) {
-        ProgressManager progress = new ProgressManager(activity, false).show();
-        progress.setText(activity.getString(R.string.partition_inspecting));
-        AppExecutors.io().execute(() -> {
+        ProgressManager progress = new ProgressManager(activity, true)
+                .setOperation(R.string.partition_inspecting)
+                .setText(activity.getString(R.string.partition_inspecting))
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
+        Future<?> future = AppExecutors.io().submit(() -> {
             try {
                 if (!image.isFile() || image.length() == 0) throw new IOException(activity.getString(R.string.partition_flash_empty_file));
                 var identity = SystemImageEngine.identifyImage(image);
@@ -680,6 +720,7 @@ public final class PartitionDumperDialog {
                 StringBuilder targetNames = new StringBuilder();
                 boolean risk = false;
                 for (PartitionItem item : targets) {
+                    if (progress.isCancelling() || Thread.currentThread().isInterrupted()) return;
                     if (item.sizeBytes > 0 && effectiveSize > item.sizeBytes)
                         throw new IOException(activity.getString(R.string.partition_flash_size_exceeded,
                                 FileSize.getHumanReadableFileSize(effectiveSize), FileSize.getHumanReadableFileSize(item.sizeBytes)));
@@ -696,8 +737,7 @@ public final class PartitionDumperDialog {
                 if (risk) message += "\n\n" + activity.getString(R.string.partition_compatibility_warning);
                 String review = message;
                 AppExecutors.runOnUiIfAlive(activity, () -> {
-                    progress.dismiss();
-                    if (!alive(activity)) return;
+                    if (progress.isCancelling() || !alive(activity)) return;
                     MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
                     Context dialogContext = builder.getContext();
                     LinearLayout content = column(dialogContext);
@@ -723,11 +763,15 @@ public final class PartitionDumperDialog {
                 });
             } catch (Exception error) {
                 AppExecutors.runOnUiIfAlive(activity, () -> {
-                    progress.dismiss();
-                    if (alive(activity)) feedback(activity, activity.getString(R.string.partition_flash_failed, error.getMessage()));
+                    if (progress.isCancelling() || !alive(activity)) return;
+                    feedback(activity, activity.getString(R.string.partition_flash_failed, error.getMessage()));
                 });
+            } finally {
+                progress.onFinished();
+                progress.dismiss();
             }
         });
+        progress.bindFuture(future);
     }
 
     private static String imageType(Context context, String key) {
@@ -749,16 +793,24 @@ public final class PartitionDumperDialog {
     private static void flash(AppCompatActivity activity, List<PartitionItem> targets, File image,
                                boolean sparse, long length, long modified) {
         if (!alive(activity)) return;
-        ProgressManager progress = new ProgressManager(activity, false).show();
-        progress.setText(activity.getString(R.string.partition_flash_start));
+        ProgressManager progress = new ProgressManager(activity, false)
+                .setOperation(R.string.partition_flash_start)
+                .setText(activity.getString(R.string.partition_flash_start))
+                .setNonCancellable("Raw block device flash via dd; aborting mid-write can brick the partition")
+                .setHideable(false)
+                .show();
+        final long totalBytes = Math.max(1L, length * (long) Math.max(1, targets.size()));
         AppExecutors.io().execute(() -> {
             String error = null;
             int completed = 0;
+            long bytesBefore = 0;
             try {
                 if (image.length() != length || image.lastModified() != modified)
                     throw new IOException(activity.getString(R.string.partition_image_changed));
-                for (PartitionItem target : targets) {
-                    if (!alive(activity)) return;
+                for (int i = 0; i < targets.size(); i++) {
+                    PartitionItem target = targets.get(i);
+                    final int targetIdx = i;
+                    progress.setItems(targetIdx, targets.size());
                     Process process = root("dd of=" + ShellQuote.escapeShellArg(target.blockPath) + " bs=1048576 conv=fsync");
                     try {
                         StringBuilder errors = new StringBuilder();
@@ -766,7 +818,7 @@ public final class PartitionDumperDialog {
                         try (OutputStream out = new BufferedOutputStream(process.getOutputStream(), 1024 * 1024)) {
                             if (sparse) SystemImageEngine.unsparseToStream(image, out, new SystemImageEngine.ProgressCallback() {
                                 @Override public void onProgress(String message, int percent) {
-                                    AppExecutors.runOnUiIfAlive(activity, () -> progress.setProgress(percent, 100));
+                                    progress.setProgress(targetIdx * 100 + percent, targets.size() * 100);
                                 }
                                 @Override public void onError(String message) {}
                                 @Override public void onSuccess(File result) {}
@@ -774,8 +826,13 @@ public final class PartitionDumperDialog {
                             else {
                                 try (InputStream input = new FileInputStream(image)) {
                                     byte[] buffer = new byte[1024 * 1024];
+                                    long written = 0;
                                     int count;
-                                    while ((count = input.read(buffer)) != -1) out.write(buffer, 0, count);
+                                    while ((count = input.read(buffer)) != -1) {
+                                        out.write(buffer, 0, count);
+                                        written += count;
+                                        progress.setBytes(bytesBefore + written, totalBytes);
+                                    }
                                 }
                             }
                         }
@@ -783,13 +840,19 @@ public final class PartitionDumperDialog {
                         drain.join();
                         if (code != 0) throw new IOException(activity.getString(R.string.partition_write_failed, target.rawName, errors.toString()));
                         completed++;
+                        bytesBefore += length;
+                        progress.setItems(completed, targets.size());
                     } finally { process.destroy(); }
                 }
-            } catch (Exception failure) { error = failure.getMessage(); }
+            } catch (Exception failure) {
+                error = failure.getMessage();
+            } finally {
+                progress.onFinished();
+                progress.dismiss();
+            }
             String failure = error;
             int count = completed;
             AppExecutors.runOnUiIfAlive(activity, () -> {
-                progress.dismiss();
                 if (!alive(activity)) return;
                 showDialog(BaseDialog.builder(activity)
                         .setTitle(failure == null ? R.string.title_success : R.string.error)
@@ -820,26 +883,42 @@ public final class PartitionDumperDialog {
     }
 
     private static void unsparse(AppCompatActivity activity, File image) {
-        ProgressManager progress = new ProgressManager(activity, false).show();
-        progress.setText(activity.getString(R.string.partition_inspecting));
-        AppExecutors.io().execute(() -> {
+        ProgressManager progress = new ProgressManager(activity, false)
+                .setOperation(R.string.partition_inspecting)
+                .setText(activity.getString(R.string.partition_inspecting))
+                .setControllable(true)
+                .setHideable(false)
+                .show();
+        Future<?> future = AppExecutors.io().submit(() -> {
             File output = null;
             try {
                 output = FileUtils.getUnusedFile(new File(image.getParentFile(), image.getName() + "_raw.img"));
-                SystemImageEngine.unsparseToFile(image, output, null);
+                SystemImageEngine.unsparseToFile(image, output, new SystemImageEngine.ProgressCallback() {
+                    @Override public void onProgress(String message, int percent) {
+                        progress.setText(message);
+                        progress.setProgress(percent, 100);
+                    }
+                    @Override public void onError(String message) {}
+                    @Override public void onSuccess(File result) {}
+                }, progress.control());
                 File result = output;
                 AppExecutors.runOnUiIfAlive(activity, () -> {
-                    progress.dismiss();
                     if (alive(activity)) feedback(activity,
                             activity.getString(R.string.partition_unsparse_success, result.getAbsolutePath(), FileSize.getHumanReadableFileSize(result.length())));
                 });
+            } catch (TransferCancelledException ignored) {
+                if (output != null) output.delete();
+                AppExecutors.runOnUiIfAlive(activity, () -> feedback(activity, R.string.op_cancelled));
             } catch (Exception error) {
                 if (output != null) output.delete();
                 AppExecutors.runOnUiIfAlive(activity, () -> {
-                    progress.dismiss();
                     if (alive(activity)) feedback(activity, activity.getString(R.string.partition_unsparse_failed, error.getMessage()));
                 });
+            } finally {
+                progress.onFinished();
+                progress.dismiss();
             }
         });
+        progress.bindFuture(future);
     }
 }

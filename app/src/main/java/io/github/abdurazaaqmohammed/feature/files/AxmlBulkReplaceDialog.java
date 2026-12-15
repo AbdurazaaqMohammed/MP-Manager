@@ -247,13 +247,13 @@ public final class AxmlBulkReplaceDialog {
             AxmlBulkReplaceEngine.Options options = new AxmlBulkReplaceEngine.Options(
                     selected, find, replacement, regex, matchCase);
 
-            ProgressManager pm = new ProgressManager(activity, true)
+            ProgressManager pm = new ProgressManager(activity, false)
                     .setOperation(R.string.axml_replace_scanning)
                     .setControllable(true)
                     .setConfirmCancel(false)
                     .show();
             TransferControl control = pm.control();
-            AppExecutors.io().execute(() -> {
+            java.util.concurrent.Future<?> future = AppExecutors.io().submit(() -> {
                 AxmlBulkReplaceEngine.Outcome outcome;
                 try {
                     outcome = AxmlBulkReplaceEngine.run(targetArchive, activity,
@@ -299,19 +299,20 @@ public final class AxmlBulkReplaceDialog {
                     applyChrome(confirmation);
                 });
             });
+            pm.bindFuture(future);
         });
     }
 
     private static void runApply(MainActivity activity, File archive,
             AxmlBulkReplaceEngine.Options options, boolean isPane1) {
-        ProgressManager pm = new ProgressManager(activity, true)
+        ProgressManager pm = new ProgressManager(activity, false)
                 .setOperation(R.string.axml_replace)
                 .setControllable(true)
                 .setConfirmCancel(false)
                 .show();
         TransferControl control = pm.control();
         final boolean deferStage = archive != null && ArchiveStagingStore.shouldStage(activity, archive);
-        AppExecutors.io().execute(() -> {
+        java.util.concurrent.Future<?> future = AppExecutors.io().submit(() -> {
             AxmlBulkReplaceEngine.Outcome outcome;
             ArchiveStagingSession stagingSession = null;
             try {
@@ -361,6 +362,7 @@ public final class AxmlBulkReplaceDialog {
                 }
             });
         });
+        pm.bindFuture(future);
     }
 
     private static void showFailed(MainActivity activity, AxmlBulkReplaceEngine.Outcome outcome) {
@@ -375,7 +377,17 @@ public final class AxmlBulkReplaceDialog {
             @Override
             public void onFile(String entryName, int scanned) {
                 pm.setText(entryName);
-                pm.setItems(scanned, 0);
+            }
+
+            @Override
+            public void onProgress(String entryName, int done, int total) {
+                pm.setText(entryName);
+                if (total > 0) {
+                    pm.setProgress(Math.min(done, total), total);
+                    pm.setItems(done, total);
+                } else {
+                    pm.setItems(done, 0);
+                }
             }
 
             @Override

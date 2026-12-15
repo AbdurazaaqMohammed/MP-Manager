@@ -90,6 +90,9 @@ public final class AxmlBulkReplaceEngine {
     public interface Progress {
         void onFile(String entryName, int scanned);
 
+        default void onProgress(String entryName, int done, int total) {
+        }
+
         default boolean isCancelled() {
             return false;
         }
@@ -161,6 +164,14 @@ public final class AxmlBulkReplaceEngine {
         }
 
         boolean isApk = hasApkExtension(archive.getName());
+        int totalXml = 0;
+        for (FileHeader header : headers) {
+            String name = header.getFileName().replace('\\', '/');
+            if (header.isDirectory() || name.endsWith("/")) continue;
+            if (isApk && isApkSignatureEntry(name)) continue;
+            if (name.toLowerCase(Locale.ROOT).endsWith(".xml")) totalXml++;
+        }
+        int processedXml = 0;
         Map<Integer, ChangedEntry> changedByIndex = new LinkedHashMap<>();
         List<String> signatureEntries = new ArrayList<>();
         try {
@@ -184,6 +195,8 @@ public final class AxmlBulkReplaceEngine {
                         continue;
                     }
                     if (!name.toLowerCase(Locale.ROOT).endsWith(".xml")) continue;
+                    processedXml++;
+                    if (progress != null) progress.onProgress(name, processedXml, totalXml);
                     // Cap by the declared size before loading anything: the
                     // patcher rejects documents over its own cap, so there
                     // is no reason to inflate an oversize entry first.
@@ -365,6 +378,14 @@ public final class AxmlBulkReplaceEngine {
             List<ArchiveBrowseUtil.RawEntry> baseEntries = ArchiveBrowseUtil.listEntries(
                     archive, ArchiveBrowseUtil.getCachedPassword(archive));
             List<ArchiveBrowseUtil.RawEntry> overlay = ArchiveStagingStore.applyOverlay(stagingSession, baseEntries);
+            int totalXml = 0;
+            for (ArchiveBrowseUtil.RawEntry re : overlay) {
+                if (re.isDirectory() || re.path().endsWith("/")) continue;
+                String name = re.path().replace('\\', '/');
+                if (isApk && isApkSignatureEntry(name)) continue;
+                if (name.toLowerCase(Locale.ROOT).endsWith(".xml")) totalXml++;
+            }
+            int processedXml = 0;
             try (ZipCompat.ArchiveReader reader = ZipCompat.openReader(archive)) {
                 for (ArchiveBrowseUtil.RawEntry re : overlay) {
                     if (counting.cancelled || counting.failed) break;
@@ -373,6 +394,8 @@ public final class AxmlBulkReplaceEngine {
                     String name = re.path().replace('\\', '/');
                     if (isApk && isApkSignatureEntry(name)) continue;
                     if (!name.toLowerCase(Locale.ROOT).endsWith(".xml")) continue;
+                    processedXml++;
+                    if (progress != null) progress.onProgress(name, processedXml, totalXml);
                     if (re.size() > maxEntryBytes) {
                         counting.skipped++;
                         continue;

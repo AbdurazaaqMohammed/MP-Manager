@@ -28,6 +28,7 @@ import com.google.android.material.textfield.TextInputLayout;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
@@ -37,6 +38,8 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
@@ -162,6 +165,14 @@ public final class JiaguDumpDialog {
             final int waitSec = waitSecTmp;
             final String apkPath = apkInput.getText() == null ? "" : apkInput.getText().toString().trim();
             dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setEnabled(false);
+            Runnable finishUi = () -> {
+                busy.set(false);
+                AppExecutors.runOnUiIfAlive(activity, () -> {
+                    try {
+                        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setEnabled(true);
+                    } catch (Exception ignored) {}
+                });
+            };
             AppExecutors.io().execute(() -> {
                 try {
                     File outDir = JiaguDumpEngine.dump(activity, pkg, waitSec, sink);
@@ -176,16 +187,31 @@ public final class JiaguDumpDialog {
                             if (PreferenceManager.getDefaultSharedPreferences(activity)
                                     .getBoolean("autosign", true)) {
                                 AppExecutors.runOnUiIfAlive(activity, () -> SignWrapper.requireAuth(activity, wrapper -> {
-                                    AppExecutors.io().execute(() -> {
+                                    ProgressManager pm = new ProgressManager(activity, false)
+                                            .setOperation(R.string.signing_card)
+                                            .setFile(rebuilt.getName())
+                                            .setText(activity.getString(R.string.signing, rebuilt.getName()))
+                                            .setCancellable(true)
+                                            .setHideable(false)
+                                            .show();
+                                    Future<?> signFuture = AppExecutors.io().submit(() -> {
                                         try {
-                                            wrapper.signApk(rebuilt);
+                                            wrapper.signApk(rebuilt, pm, 0, 100);
                                             sink.log("Signed " + rebuilt.getName());
                                         } catch (Exception e) {
-                                            sink.log("Signing failed: " + e.getMessage());
+                                            if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
+                                                sink.log("Signing cancelled");
+                                            } else {
+                                                sink.log("Signing failed: " + e.getMessage());
+                                            }
+                                        } finally {
+                                            pm.onFinished();
+                                            pm.dismiss();
+                                            finishUi.run();
                                         }
-                                        busy.set(false);
                                     });
-                                }));
+                                    pm.bindFuture(signFuture);
+                                }, finishUi));
                                 return;
                             }
                         }
@@ -193,12 +219,7 @@ public final class JiaguDumpDialog {
                 } catch (Exception e) {
                     sink.log("FAILED: " + e.getMessage());
                 }
-                busy.set(false);
-                AppExecutors.runOnUiIfAlive(activity, () -> {
-                    try {
-                        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setEnabled(true);
-                    } catch (Exception ignored) {}
-                });
+                finishUi.run();
             });
         });
     }

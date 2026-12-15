@@ -30,7 +30,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
@@ -39,6 +38,8 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
+import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 
@@ -224,44 +225,27 @@ public class DexBrowserActivity extends BaseActivity {
 
     private void decompileClassToJava(String classType, String dexEntryName) {
         if (source == null || classType == null || classType.isEmpty()) return;
-        AtomicBoolean cancelled = new AtomicBoolean(false);
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
-        android.content.Context dialogContext = builder.getContext();
-        ProgressBar loadingBar = new ProgressBar(dialogContext);
-        loadingBar.setIndeterminate(true);
-        LinearLayout box = new LinearLayout(dialogContext);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(24), dp(20), dp(24), dp(8));
-        box.addView(loadingBar);
+        final ProgressManager pm = new ProgressManager(this, true)
+                .setOperation(R.string.decompiling)
+                .setText(DexBrowserDecompiler.descriptorToDotName(classType))
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
 
-        AlertDialog progressDialog = builder
-                .setTitle(R.string.decompiling)
-                .setMessage(DexBrowserDecompiler.descriptorToDotName(classType))
-                .setView(box)
-                .setCancelable(true)
-                .setNegativeButton(android.R.string.cancel, (d, w) -> cancelled.set(true))
-                .create();
-        progressDialog.setOnCancelListener(d -> cancelled.set(true));
-        progressDialog.show();
-        DialogUtil.keepButtonsHorizontal(progressDialog);
-        applyDialogChrome(progressDialog);
-
-        AppExecutors.io().execute(() -> {
+        java.util.concurrent.Future<?> task = AppExecutors.io().submit(() -> {
             try {
                 String javaCode = DexBrowserDecompiler.decompileDexEntryClass(source, dexEntryName, classType);
-                if (cancelled.get()) return;
-                AppExecutors.runOnUiIfAlive(this, () -> {
-                    if (progressDialog.isShowing()) progressDialog.dismiss();
-                    showDecompiledJavaDialog(classType, javaCode);
-                });
+                if (pm.isCancelling()) return;
+                AppExecutors.runOnUiIfAlive(this, () -> showDecompiledJavaDialog(classType, javaCode));
             } catch (Exception | LinkageError e) {
-                if (cancelled.get()) return;
-                AppExecutors.runOnUiIfAlive(this, () -> {
-                    if (progressDialog.isShowing()) progressDialog.dismiss();
-                    new ErrorUtil(this).showError(e);
-                });
+                if (pm.isCancelling() || TransferCancelledException.isCancellation(e)) return;
+                AppExecutors.runOnUiIfAlive(this, () -> new ErrorUtil(this).showError(e));
+            } finally {
+                pm.onFinished();
+                pm.dismiss();
             }
         });
+        pm.bindFuture(task);
     }
 
     private void showDecompiledJavaDialog(String classType, String javaCode) {

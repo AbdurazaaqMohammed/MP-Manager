@@ -50,13 +50,12 @@ import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.ListPrefs;
 import io.github.abdurazaaqmohammed.domain.files.FileSorting;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
+import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -93,9 +92,9 @@ public class MediaPlayerActivity extends BaseActivity implements
     private boolean pausedForBackground;
     private boolean codecBusy;
     private MediaItem codecPromptedItem;
-    private AlertDialog codecProgressDialog;
-    private java.util.concurrent.Future<?> codecTask;
-    private int codecGeneration;
+    private ProgressManager codecProgressDialog;
+    private volatile java.util.concurrent.Future<?> codecTask;
+    private volatile int codecGeneration;
     private MediaItem pendingSoftwareItem;
     private int videoW;
     private int videoH;
@@ -1204,40 +1203,50 @@ public class MediaPlayerActivity extends BaseActivity implements
         if (requested == null) return;
         codecBusy = true;
         final int generation = ++codecGeneration;
-        codecProgressDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
-                .setTitle(R.string.codec_use_software)
-                .setMessage(allowDownload ? R.string.codec_downloading : R.string.codec_loading)
-                .setNegativeButton(android.R.string.cancel, (dialog, which) -> {
+        ProgressManager pm = new ProgressManager(this, !allowDownload);
+        pm.setOperation(R.string.codec_use_software)
+                .setText(getString(allowDownload ? R.string.codec_downloading : R.string.codec_loading))
+                .setCancellable(true)
+                .setHideable(false);
+        pm.onCancel(() -> {
+            java.util.concurrent.Future<?> task = codecTask;
+            if (task != null) task.cancel(true);
+            pm.onFinished();
+            pm.dismiss();
+            AppExecutors.runOnUiIfAlive(this, () -> {
+                if (generation == codecGeneration) {
                     codecGeneration++;
-                    if (codecTask != null) codecTask.cancel(true);
                     codecBusy = false;
-                    codecProgressDialog = null;
-                }).setCancelable(false));
-        applyChrome(codecProgressDialog);
+                    if (codecProgressDialog == pm) codecProgressDialog = null;
+                }
+            });
+        });
+        codecProgressDialog = pm;
+        pm.show();
         android.content.Context app = getApplicationContext();
-        java.util.concurrent.atomic.AtomicInteger lastPercent = new java.util.concurrent.atomic.AtomicInteger(-1);
         codecTask = AppExecutors.io().submit(() -> {
             String failure = null;
             try {
                 CodecPackManager.ensureLoaded(app, allowDownload, (done, total) -> {
-                    int percent = (int) (done * 100 / total);
-                    if (lastPercent.getAndSet(percent) != percent) {
-                        AppExecutors.runOnUiIfAlive(this, () -> {
-                            if (generation == codecGeneration && codecProgressDialog != null) {
-                                codecProgressDialog.setMessage(percent == 100 ? getString(R.string.codec_loading)
-                                        : getString(R.string.codec_download_progress, percent));
-                            }
-                        });
+                    if (generation == codecGeneration) {
+                        pm.setBytes(done, total);
+                        if (total > 0) {
+                            int percent = (int) (done * 100 / total);
+                            pm.setText(percent >= 100
+                                    ? getString(R.string.codec_loading)
+                                    : getString(R.string.codec_download_progress, percent));
+                        }
                     }
                 });
             } catch (Exception | LinkageError e) { failure = e.getMessage() != null ? e.getMessage() : e.toString(); }
             final String error = failure;
-            final boolean cancelled = Thread.currentThread().isInterrupted();
+            final boolean cancelled = Thread.currentThread().isInterrupted() || pm.isCancelling();
+            pm.onFinished();
+            pm.dismiss();
             AppExecutors.runOnUiIfAlive(this, () -> {
                 if (generation != codecGeneration) return;
                 codecBusy = false;
-                if (codecProgressDialog != null) codecProgressDialog.dismiss();
-                codecProgressDialog = null;
+                if (codecProgressDialog == pm) codecProgressDialog = null;
                 if (cancelled) return;
                 if (error == null) {
                     // A download may outlive a queue change; never restart a different item.

@@ -165,8 +165,12 @@ public final class HexDiffEngine {
         }
     }
 
+    public interface ProgressListener {
+        void onProgress(long done, long total);
+    }
+
     public static Result compare(HexSource left, HexSource right) throws IOException {
-        return compare(left, right, null);
+        return compare(left, right, null, null);
     }
 
     /**
@@ -175,12 +179,22 @@ public final class HexDiffEngine {
      * promptly instead of running to completion.
      */
     public static Result compare(HexSource left, HexSource right, TransferControl control) throws IOException {
+        return compare(left, right, control, null);
+    }
+
+    /** Compares with optional pause/cancel control and byte-level progress updates. */
+    public static Result compare(HexSource left, HexSource right, TransferControl control,
+                                 ProgressListener progress) throws IOException {
         checkpoint(control);
         long leftSize = left.size();
         long rightSize = right.size();
-        long prefix = commonPrefix(left, right, Math.min(leftSize, rightSize), control);
+        long totalBytes = Math.max(1L, leftSize + rightSize);
+        long[] accounted = {0L};
+        long prefix = commonPrefix(left, right, Math.min(leftSize, rightSize), control,
+                delta -> reportBytes(accounted, totalBytes, delta, progress));
         long suffixLimit = Math.min(leftSize, rightSize) - prefix;
-        long suffix = commonSuffix(left, leftSize, right, rightSize, suffixLimit, control);
+        long suffix = commonSuffix(left, leftSize, right, rightSize, suffixLimit, control,
+                delta -> reportBytes(accounted, totalBytes, delta, progress));
         long leftMidEnd = leftSize - suffix;
         long rightMidEnd = rightSize - suffix;
 
@@ -194,7 +208,8 @@ public final class HexDiffEngine {
         long cursorLeft = prefix;
         long cursorRight = prefix;
         if (leftMidEnd > prefix && rightMidEnd > prefix) {
-            List<long[]> anchors = findAnchors(left, right, prefix, leftMidEnd, rightMidEnd, control);
+            List<long[]> anchors = findAnchors(left, right, prefix, leftMidEnd, rightMidEnd, control,
+                    delta -> reportBytes(accounted, totalBytes, delta, progress));
             for (long[] anchor : anchors) {
                 checkpoint(control);
                 long aOff = anchor[0];
@@ -208,8 +223,19 @@ public final class HexDiffEngine {
         }
         appendGap(left, right, runs, cursorLeft, leftMidEnd, cursorRight, rightMidEnd, budget, control);
         if (suffix > 0) addEqual(runs, leftMidEnd, rightMidEnd, suffix);
+        if (progress != null) progress.onProgress(totalBytes, totalBytes);
 
         return new Result(leftSize, rightSize, runs);
+    }
+
+    private interface DeltaSink {
+        void add(long bytes);
+    }
+
+    private static void reportBytes(long[] accounted, long totalBytes, long delta, ProgressListener progress) {
+        if (progress == null || delta <= 0) return;
+        accounted[0] = Math.min(totalBytes, accounted[0] + delta);
+        progress.onProgress(accounted[0], totalBytes);
     }
 
     private static void checkpoint(TransferControl control) {
@@ -218,7 +244,8 @@ public final class HexDiffEngine {
 
     // ------------------------------------------------------------------ prefix
 
-    private static long commonPrefix(HexSource a, HexSource b, long limit, TransferControl control) throws IOException {
+    private static long commonPrefix(HexSource a, HexSource b, long limit, TransferControl control,
+                                     DeltaSink sink) throws IOException {
         if (limit <= 0) return 0;
         byte[] bufA = new byte[BLOCK];
         byte[] bufB = new byte[BLOCK];
@@ -230,6 +257,7 @@ public final class HexDiffEngine {
             int readB = readFully(b, position, bufB, want);
             int count = Math.min(readA, readB);
             if (count <= 0) break;
+            if (sink != null) sink.add(count * 2L);
             for (int i = 0; i < count; i++) {
                 if (bufA[i] != bufB[i]) return position + i;
             }
@@ -240,7 +268,7 @@ public final class HexDiffEngine {
     }
 
     private static long commonSuffix(HexSource a, long aSize, HexSource b, long bSize, long limit,
-                                     TransferControl control) throws IOException {
+                                     TransferControl control, DeltaSink sink) throws IOException {
         if (limit <= 0) return 0;
         byte[] bufA = new byte[BLOCK];
         byte[] bufB = new byte[BLOCK];
@@ -254,6 +282,7 @@ public final class HexDiffEngine {
             int readB = readFully(b, bPosition, bufB, want);
             int count = Math.min(readA, readB);
             if (count < want) return matched;
+            if (sink != null) sink.add(count * 2L);
             for (int i = count - 1; i >= 0; i--) {
                 if (bufA[i] != bufB[i]) return matched + (count - 1 - i);
             }
@@ -306,16 +335,16 @@ public final class HexDiffEngine {
 
     private static List<long[]> findAnchors(HexSource left, HexSource right,
                                             long from, long leftTo, long rightTo,
-                                            TransferControl control) throws IOException {
+                                            TransferControl control, DeltaSink sink) throws IOException {
         final ChunkIndex index = new ChunkIndex();
-        scanChunks(left, from, leftTo, control, (offset, length, hash) -> {
+        scanChunks(left, from, leftTo, control, sink, (offset, length, hash) -> {
             index.add(hash, offset, length);
             return true;
         });
 
         final List<long[]> anchors = new ArrayList<>();
         final long[] lastEnd = {from};
-        scanChunks(right, from, rightTo, control, (offset, length, hash) -> {
+        scanChunks(right, from, rightTo, control, sink, (offset, length, hash) -> {
             if (anchors.size() >= MAX_ANCHORS) return false;
             int match = index.find(hash);
             if (match < 0) return true;
@@ -330,7 +359,8 @@ public final class HexDiffEngine {
         return anchors;
     }
 
-    private static void scanChunks(HexSource source, long from, long to, TransferControl control, ChunkSink sink)
+    private static void scanChunks(HexSource source, long from, long to, TransferControl control,
+                                   DeltaSink sinkProgress, ChunkSink sink)
             throws IOException {
         byte[] buffer = new byte[BLOCK];
         long position = from;
@@ -343,6 +373,7 @@ public final class HexDiffEngine {
             int want = (int) Math.min(buffer.length, to - position);
             int read = source.read(position, buffer, want);
             if (read <= 0) break;
+            if (sinkProgress != null) sinkProgress.add(read);
             for (int i = 0; i < read; i++) {
                 int value = buffer[i] & 0xFF;
                 gear = (gear << 1) + GEAR[value];

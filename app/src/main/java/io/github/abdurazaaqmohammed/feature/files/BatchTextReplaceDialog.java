@@ -170,13 +170,13 @@ public final class BatchTextReplaceDialog {
             boolean matchCase = caseCheck.isChecked();
             boolean subfolders = subfoldersCheck.isChecked();
 
-            ProgressManager pm = new ProgressManager(activity, true)
+            ProgressManager pm = new ProgressManager(activity, false)
                     .setOperation(R.string.batch_replace_scanning)
                     .setControllable(true)
                     .setConfirmCancel(false)
                     .show();
             TransferControl control = pm.control();
-            AppExecutors.io().execute(() -> {
+            java.util.concurrent.Future<?> future = AppExecutors.io().submit(() -> {
                 BatchTextReplaceEngine.Outcome outcome;
                 try {
                     outcome = scan(targetArchive, targetFolder, find, replacement, regex,
@@ -222,23 +222,42 @@ public final class BatchTextReplaceDialog {
                     applyChrome(confirmation);
                 });
             });
+            pm.bindFuture(future);
         });
     }
 
     private static BatchTextReplaceEngine.Outcome scan(File archive, File folder, String find,
             String replacement, boolean regex, boolean matchCase, boolean subfolders,
             TransferControl control, ProgressManager pm) {
-        BatchTextReplaceEngine.Progress progress = new BatchTextReplaceEngine.Progress() {
+        BatchTextReplaceEngine.Progress progress = progress(pm, control);
+        return archive != null
+                ? BatchTextReplaceEngine.runArchive(archive, ArchiveStagingStore.getSession(archive),
+                        find, replacement, regex, matchCase, subfolders, false, progress)
+                : BatchTextReplaceEngine.runFolder(folder, find, replacement, regex,
+                        matchCase, subfolders, false, progress);
+    }
+
+    private static BatchTextReplaceEngine.Progress progress(ProgressManager pm, TransferControl control) {
+        return new BatchTextReplaceEngine.Progress() {
             @Override
             public void onFile(File file, int scanned) {
                 pm.setText(file.getAbsolutePath());
-                pm.setItems(scanned, 0);
             }
 
             @Override
             public void onEntry(File archiveFile, String entryName, int scanned) {
                 pm.setText(entryName);
-                pm.setItems(scanned, 0);
+            }
+
+            @Override
+            public void onProgress(String label, int done, int total) {
+                pm.setText(label);
+                if (total > 0) {
+                    pm.setProgress(Math.min(done, total), total);
+                    pm.setItems(done, total);
+                } else {
+                    pm.setItems(done, 0);
+                }
             }
 
             @Override
@@ -251,50 +270,23 @@ public final class BatchTextReplaceDialog {
                 control.checkpoint();
             }
         };
-        return archive != null
-                ? BatchTextReplaceEngine.runArchive(archive, ArchiveStagingStore.getSession(archive),
-                        find, replacement, regex, matchCase, subfolders, false, progress)
-                : BatchTextReplaceEngine.runFolder(folder, find, replacement, regex,
-                        matchCase, subfolders, false, progress);
     }
 
     private static void runApply(MainActivity activity, File archive, File folder, String find,
             String replacement, boolean regex, boolean matchCase, boolean subfolders,
             boolean isPane1) {
-        ProgressManager pm = new ProgressManager(activity, true)
+        ProgressManager pm = new ProgressManager(activity, false)
                 .setOperation(R.string.batch_replace)
                 .setControllable(true)
                 .setConfirmCancel(false)
                 .show();
         TransferControl control = pm.control();
         final boolean deferStage = archive != null && ArchiveStagingStore.shouldStage(activity, archive);
-        AppExecutors.io().execute(() -> {
+        java.util.concurrent.Future<?> future = AppExecutors.io().submit(() -> {
             BatchTextReplaceEngine.Outcome outcome;
             ArchiveStagingSession stagingSession = null;
             try {
-                BatchTextReplaceEngine.Progress progress = new BatchTextReplaceEngine.Progress() {
-                    @Override
-                    public void onFile(File file, int scanned) {
-                        pm.setText(file.getAbsolutePath());
-                        pm.setItems(scanned, 0);
-                    }
-
-                    @Override
-                    public void onEntry(File archiveFile, String entryName, int scanned) {
-                        pm.setText(entryName);
-                        pm.setItems(scanned, 0);
-                    }
-
-                    @Override
-                    public boolean isCancelled() {
-                        return control.isCancelled();
-                    }
-
-                    @Override
-                    public void checkpoint() {
-                        control.checkpoint();
-                    }
-                };
+                BatchTextReplaceEngine.Progress progress = progress(pm, control);
                 if (deferStage) {
                     MainActivity.ArchiveParent parent = activity.archiveParentOf(archive.getAbsolutePath());
                     stagingSession = ArchiveStagingStore.getOrCreateSession(
@@ -344,6 +336,7 @@ public final class BatchTextReplaceDialog {
                 }
             });
         });
+        pm.bindFuture(future);
     }
 
     private static void showFailed(MainActivity activity, BatchTextReplaceEngine.Outcome outcome) {

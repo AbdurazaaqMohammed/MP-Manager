@@ -17,6 +17,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CancellationException;
+import java.util.concurrent.Future;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -143,9 +144,10 @@ public final class JadxDecompileHelper {
             pm.setText(activity.getString(R.string.decompiling));
         }
 
-        AppExecutors.io().execute(() -> {
+        Future<?> future = AppExecutors.io().submit(() -> {
             try {
                 CancellationCheck cancelled = () -> pm != null && pm.isCancelling();
+                Runnable checkpoint = pm != null ? pm.control()::checkpoint : null;
                 BatchResult result;
                 if (asZip) {
                     File parent = target.getParentFile();
@@ -167,7 +169,7 @@ public final class JadxDecompileHelper {
                             if (pm != null && (completed % 15 == 0 || completed == total)) {
                                 pm.setProgress(completed, total);
                             }
-                        }, cancelled);
+                        }, cancelled, checkpoint);
                     }
                     if (result.cancelled || result.totalClasses == 0 || result.exportedCount == 0) {
                         //noinspection ResultOfMethodCallIgnored
@@ -185,24 +187,18 @@ public final class JadxDecompileHelper {
                         if (pm != null && (completed % 15 == 0 || completed == total)) {
                             pm.setProgress(completed, total);
                         }
-                    }, cancelled);
+                    }, cancelled, checkpoint);
                     if (result.cancelled || result.totalClasses == 0 || result.exportedCount == 0) {
                         deleteRecursively(target);
                     }
                 }
 
                 if (result.cancelled) {
-                    AppExecutors.runOnUiIfAlive(activity, () -> {
-                        if (pm != null) pm.dismiss();
-                        feedback(activity, R.string.cancelled);
-                    });
+                    AppExecutors.runOnUiIfAlive(activity, () -> feedback(activity, R.string.cancelled));
                     return;
                 }
                 if (result.totalClasses == 0) {
-                    AppExecutors.runOnUiIfAlive(activity, () -> {
-                        if (pm != null) pm.dismiss();
-                        feedback(activity, R.string.dex_browser_no_classes);
-                    });
+                    AppExecutors.runOnUiIfAlive(activity, () -> feedback(activity, R.string.dex_browser_no_classes));
                     return;
                 }
                 if (result.exportedCount == 0) {
@@ -210,7 +206,6 @@ public final class JadxDecompileHelper {
                 }
 
                 AppExecutors.runOnUiIfAlive(activity, () -> {
-                    if (pm != null) pm.dismiss();
                     feedback(activity, activity.getString(R.string.java_saved_to, target.getName()));
                     if (activity instanceof ReHost) {
                         ((ReHost) activity).refreshPane(true);
@@ -218,17 +213,27 @@ public final class JadxDecompileHelper {
                 });
             } catch (Exception | LinkageError e) {
                 deleteRecursively(target);
-                AppExecutors.runOnUiIfAlive(activity, () -> {
-                    if (pm != null) pm.dismiss();
-                    new ErrorUtil(activity).showError(e);
-                });
+                AppExecutors.runOnUiIfAlive(activity, () -> new ErrorUtil(activity).showError(e));
+            } finally {
+                if (pm != null) {
+                    pm.onFinished();
+                    pm.dismiss();
+                }
             }
         });
+        if (pm != null) pm.bindFuture(future);
     }
 
     public static BatchResult decompileAllTo(List<File> inputFiles,
                                              ClassExportConsumer consumer,
                                              CancellationCheck cancellation) throws IOException {
+        return decompileAllTo(inputFiles, consumer, cancellation, null);
+    }
+
+    public static BatchResult decompileAllTo(List<File> inputFiles,
+                                             ClassExportConsumer consumer,
+                                             CancellationCheck cancellation,
+                                             Runnable checkpoint) throws IOException {
         if (inputFiles == null || inputFiles.isEmpty()) {
             return new BatchResult(0, 0, false);
         }
@@ -239,6 +244,16 @@ public final class JadxDecompileHelper {
             int failed = 0;
             Throwable firstError = null;
             for (int i = 0; i < total; i++) {
+                if (cancellation != null && cancellation.isCancelled()) {
+                    return new BatchResult(total, exported, failed, true, firstError);
+                }
+                if (checkpoint != null) {
+                    try {
+                        checkpoint.run();
+                    } catch (CancellationException | io.github.abdurazaaqmohammed.util.io.TransferCancelledException e) {
+                        return new BatchResult(total, exported, failed, true, firstError);
+                    }
+                }
                 if (cancellation != null && cancellation.isCancelled()) {
                     return new BatchResult(total, exported, failed, true, firstError);
                 }

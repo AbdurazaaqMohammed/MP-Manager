@@ -10,6 +10,12 @@ public final class BytePatternSearch {
 
     public static long find(Source source, long size, byte[] pattern, long start,
                             boolean forward, BooleanSupplier cancelled) {
+        return find(source, size, pattern, start, forward, cancelled, null);
+    }
+
+    public static long find(Source source, long size, byte[] pattern, long start,
+                            boolean forward, BooleanSupplier cancelled,
+                            java.util.function.LongConsumer onBytesScanned) {
         if (pattern.length == 0 || pattern.length > size) return -1;
         byte[] needle = pattern;
         if (!forward) {
@@ -23,6 +29,7 @@ public final class BytePatternSearch {
             prefix[i] = j;
         }
         int matched = 0;
+        long scanned = 0L;
         long position = forward ? Math.max(0, start) : Math.min(start, size - needle.length) + needle.length;
         while (forward ? position < size : position > 0) {
             if (cancelled.getAsBoolean()) return -1;
@@ -37,6 +44,8 @@ public final class BytePatternSearch {
                 if (bytes[i] == needle[matched]) matched++;
                 if (matched == needle.length) return forward ? from + i - needle.length + 1 : from + i;
             }
+            scanned += bytes.length;
+            if (onBytesScanned != null) onBytesScanned.accept(scanned);
             position = forward ? to : from;
         }
         return -1;

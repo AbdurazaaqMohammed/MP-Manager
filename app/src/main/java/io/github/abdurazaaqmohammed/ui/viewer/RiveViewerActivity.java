@@ -35,7 +35,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Future;
-import java.util.concurrent.atomic.AtomicInteger;
 
 import app.rive.runtime.kotlin.RiveAnimationView;
 import app.rive.runtime.kotlin.core.Alignment;
@@ -54,6 +53,7 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 
@@ -101,9 +101,9 @@ public class RiveViewerActivity extends BaseActivity {
     private boolean loading;
     private boolean bindingSpinners;
     private boolean riveDownloadBusy;
-    private AlertDialog riveDownloadDialog;
-    private Future<?> riveDownloadTask;
-    private int riveDownloadGeneration;
+    private ProgressManager riveDownloadDialog;
+    private volatile Future<?> riveDownloadTask;
+    private volatile int riveDownloadGeneration;
 
     private String pendingArtboard;
     private String pendingContent;
@@ -274,20 +274,29 @@ public class RiveViewerActivity extends BaseActivity {
         if (riveDownloadBusy || isFinishing() || isDestroyed()) return;
         riveDownloadBusy = true;
         final int generation = ++riveDownloadGeneration;
-        riveDownloadDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
-                .setTitle(R.string.rive_download_title)
-                .setMessage(getString(R.string.rive_download_progress, 0))
-                .setNegativeButton(android.R.string.cancel, (dialog, which) -> {
+        ProgressManager pm = new ProgressManager(this, false);
+        pm.setOperation(R.string.rive_download_title)
+                .setText(getString(R.string.rive_download_title))
+                .setCancellable(true)
+                .setHideable(false);
+        pm.onCancel(() -> {
+            Future<?> task = riveDownloadTask;
+            if (task != null) task.cancel(true);
+            pm.onFinished();
+            pm.dismiss();
+            AppExecutors.runOnUiIfAlive(this, () -> {
+                if (generation == riveDownloadGeneration) {
                     riveDownloadGeneration++;
-                    if (riveDownloadTask != null) riveDownloadTask.cancel(true);
                     riveDownloadBusy = false;
-                    riveDownloadDialog = null;
+                    if (riveDownloadDialog == pm) riveDownloadDialog = null;
                     riveDownloadTask = null;
                     showFailure(getString(R.string.rive_not_downloaded));
-                }).setCancelable(false));
-        applyChrome(riveDownloadDialog);
+                }
+            });
+        });
+        riveDownloadDialog = pm;
+        pm.show();
         Context app = getApplicationContext();
-        AtomicInteger lastPercent = new AtomicInteger(-1);
         riveDownloadTask = AppExecutors.io().submit(() -> {
             boolean cancelled = false;
             boolean failed = false;
@@ -295,29 +304,28 @@ public class RiveViewerActivity extends BaseActivity {
                 // Sole init entry: delegates to RiveRuntimeLibs.ensureLoaded(true).
                 // Interrupting this thread cancels between download chunks.
                 RiveRuntime.ensureInitialized(app, true, (done, total) -> {
-                    int percent = total > 0 ? (int) (done * 100 / total) : 0;
-                    if (lastPercent.getAndSet(percent) != percent) {
-                        AppExecutors.runOnUiIfAlive(this, () -> {
-                            if (generation == riveDownloadGeneration
-                                    && riveDownloadDialog != null) {
-                                riveDownloadDialog.setMessage(
-                                        getString(R.string.rive_download_progress, percent));
-                            }
-                        });
+                    if (generation == riveDownloadGeneration) {
+                        pm.setBytes(done, total);
+                        if (total > 0) {
+                            int percent = (int) (done * 100 / total);
+                            pm.setText(getString(R.string.rive_download_progress, percent));
+                        }
                     }
                 });
             } catch (Exception | LinkageError e) {
                 cancelled = e instanceof InterruptedIOException
-                        || Thread.currentThread().isInterrupted();
+                        || Thread.currentThread().isInterrupted()
+                        || pm.isCancelling();
                 if (!cancelled) failed = true;
             }
             final boolean wasCancelled = cancelled;
             final boolean downloadFailed = failed;
+            pm.onFinished();
+            pm.dismiss();
             AppExecutors.runOnUiIfAlive(this, () -> {
                 if (generation != riveDownloadGeneration) return;
                 riveDownloadBusy = false;
-                if (riveDownloadDialog != null) riveDownloadDialog.dismiss();
-                riveDownloadDialog = null;
+                if (riveDownloadDialog == pm) riveDownloadDialog = null;
                 riveDownloadTask = null;
                 if (wasCancelled) {
                     showFailure(getString(R.string.rive_not_downloaded));

@@ -9,12 +9,14 @@ import java.security.MessageDigest;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.files.FileOpener;
 import io.github.abdurazaaqmohammed.feature.dumper.PartitionSafetyGuard;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
@@ -107,14 +109,19 @@ public final class SystemImageMountManager {
                                                    File imageFile,
                                                    SystemImageEngine.ImageIdentity id,
                                                    boolean pane1) {
-        ProgressManager pm = new ProgressManager(context, true);
+        ProgressManager pm = new ProgressManager(context, true)
+                .setCancellable(true)
+                .setFile(imageFile.getName());
         pm.setText(context.getString(R.string.mounting_image, imageFile.getName()));
         pm.show();
 
-        AppExecutors.io().execute(() -> {
+        Future<?> future = AppExecutors.io().submit(() -> {
+            File mountPoint = null;
+            boolean mounted = false;
             try {
+                pm.control().checkpoint();
                 String hash = hashPath(imageFile.getAbsolutePath());
-                File mountPoint = new File(MOUNT_BASE_DIR, hash + "_" + sanitizeName(imageFile.getName()));
+                mountPoint = new File(MOUNT_BASE_DIR, hash + "_" + sanitizeName(imageFile.getName()));
 
                 boolean isBlockDev = imageFile.getAbsolutePath().startsWith("/dev/block/");
                 String fsType = id.typeKey;
@@ -137,13 +144,16 @@ public final class SystemImageMountManager {
 
                 // Execute mount via executeFs (which uses global ns if preferred) and try executeGlobalNs explicitly
                 ShellSession.ShellResult res = PrivilegeManager.Root.executeFs(context, mntCmd, 15);
+                pm.control().checkpoint();
                 if (!res.isSuccess()) {
                     res = PrivilegeManager.Root.executeGlobalNs(context, mntCmd, 15);
+                    pm.control().checkpoint();
                 }
                 if (!res.isSuccess()) {
                     // Try generic loop mount without explicit -t if specific fs failed
                     String fallbackCmd = buildFallbackMountCommand(imageFile.getAbsolutePath(), mountPoint.getAbsolutePath());
                     res = PrivilegeManager.Root.executeFs(context, fallbackCmd, 15);
+                    pm.control().checkpoint();
                     if (!res.isSuccess()) {
                         res = PrivilegeManager.Root.executeGlobalNs(context, fallbackCmd, 15);
                     }
@@ -152,21 +162,34 @@ public final class SystemImageMountManager {
                 if (!res.isSuccess()) {
                     throw new Exception(res.error() != null && !res.error().isEmpty() ? res.error() : "Mount returned non-zero exit code");
                 }
+                mounted = true;
+                pm.control().checkpoint();
 
                 MountSession session = new MountSession(imageFile, mountPoint, fsType, isBlockDev);
                 activeSessions.put(mountPoint.getAbsolutePath(), session);
 
-                AppExecutors.runOnUiIfAlive(context, () -> {
-                    pm.dismiss();
-                    context.loadFolderInPaneAsync(mountPoint, pane1, true);
-                });
+                File targetDir = mountPoint;
+                AppExecutors.runOnUiIfAlive(context, () ->
+                        context.loadFolderInPaneAsync(targetDir, pane1, true));
             } catch (Exception e) {
-                AppExecutors.runOnUiIfAlive(context, () -> {
-                    pm.dismiss();
-                    new ErrorUtil(context).showError(e);
-                });
+                if (mounted && mountPoint != null) {
+                    String ucmd = buildUnmountCommand(mountPoint.getAbsolutePath());
+                    try { PrivilegeManager.Root.executeFs(context, ucmd, 10); } catch (Exception ignored) {}
+                    try { PrivilegeManager.Root.executeGlobalNs(context, ucmd, 10); } catch (Exception ignored) {}
+                }
+                if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
+                    AppExecutors.runOnUiIfAlive(context, () ->
+                            feedback(context, context.getString(R.string.cancelled)));
+                    return;
+                }
+                AppExecutors.runOnUiIfAlive(context, () ->
+                        new ErrorUtil(context).showError(e));
+            } finally {
+                pm.onFinished();
+                pm.dismiss();
             }
         });
+        pm.bindFuture(future);
     }
 
     /**

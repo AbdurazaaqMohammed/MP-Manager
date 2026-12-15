@@ -10,6 +10,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+
 /**
  * APK data multiplexing, MP-Manager's own implementation.
  *
@@ -105,9 +107,14 @@ final class ApkDataMultiplexer {
      * {@code hostEntryName}. Returns bytes saved.
      */
     static long multiplex(File input, File output, String hostEntryName) throws IOException {
+        return multiplex(input, output, hostEntryName, null);
+    }
+
+    static long multiplex(File input, File output, String hostEntryName, ProgressManager pm) throws IOException {
         try (RandomAccessFile in = new RandomAccessFile(input, "r");
              RandomAccessFile out = new RandomAccessFile(output, "rw")) {
             out.setLength(0);
+            if (pm != null) pm.control().checkpoint();
 
             List<Entry> entries = parseCentralDirectory(in);
             Entry host = null;
@@ -121,6 +128,7 @@ final class ApkDataMultiplexer {
                 throw new IOException("Host entry not found or not stored: " + hostEntryName);
             }
             Map<String, List<Entry>> inner = indexBlob(in, host);
+            if (pm != null) pm.control().checkpoint();
 
             // Decide which outer entries can be redirected: an identical inner
             // entry must exist (same name, method, sizes, crc), and the entry
@@ -141,10 +149,17 @@ final class ApkDataMultiplexer {
                 }
             }
 
+            int totalSteps = Math.max(1, entries.size() * 2);
+            int step = 0;
+
             // Pass 1: copy non-redirected local headers + data in original CD
             // order, then the host blob verbatim (re-aligning its data start).
             long blobDataStart = -1;
             for (Entry e : entries) {
+                if (pm != null) {
+                    pm.control().checkpoint();
+                    pm.setProgress(++step, totalSteps);
+                }
                 if (e.redirected) continue;
                 e.newLfhOffset = out.getFilePointer();
                 boolean alignable = e.method == 0 && needsAlignment(e.name);
@@ -152,7 +167,7 @@ final class ApkDataMultiplexer {
                 long pad = alignable ? (ALIGN - (dataStart % ALIGN)) % ALIGN : 0;
                 if (pad != 0 && e.lfhExtraLen + pad > 0xFFFF) pad = 0; // cannot express padding
                 // write header (with alignment padding when needed) + data in one pass
-                dataStart = writeRealignedLocalHeader(in, out, e, (int) pad);
+                dataStart = writeRealignedLocalHeader(in, out, e, (int) pad, pm);
                 if (e == host) blobDataStart = dataStart;
             }
             if (blobDataStart < 0) throw new IOException("Host entry missing from output");
@@ -169,8 +184,12 @@ final class ApkDataMultiplexer {
             long cdStart = out.getFilePointer();
             long cdSize = 0;
             for (Entry e : entries) {
+                if (pm != null) {
+                    pm.control().checkpoint();
+                    pm.setProgress(++step, totalSteps);
+                }
                 long recordStart = out.getFilePointer();
-                copy(in, out, e.cdOffset, e.cdRecordLen);
+                copy(in, out, e.cdOffset, e.cdRecordLen, pm);
                 long target = e.redirected
                         ? blobDataStart + e.redirectTarget
                         : e.newLfhOffset;
@@ -335,20 +354,20 @@ final class ApkDataMultiplexer {
      *  {@code pad} alignment bytes, then copies the host data verbatim.
      *  Returns the new data start offset. */
     private static long writeRealignedLocalHeader(RandomAccessFile in, RandomAccessFile out,
-                                                  Entry host, int pad) throws IOException {
+                                                  Entry host, int pad, ProgressManager pm) throws IOException {
         if (pad > 0 && pad < 4) pad += ALIGN; // the padding record needs 4 bytes minimum
         long newLfh = out.getFilePointer();
         out.writeInt(LFH_SIG);
-        copy(in, out, host.lfhOffset + 4, 2);  // version needed
-        copy(in, out, host.lfhOffset + 6, 2);  // GP flags
+        copy(in, out, host.lfhOffset + 4, 2, pm);  // version needed
+        copy(in, out, host.lfhOffset + 6, 2, pm);  // GP flags
         writeShortLe(out, host.method);
-        copy(in, out, host.lfhOffset + 10, 4); // time + date
+        copy(in, out, host.lfhOffset + 10, 4, pm); // time + date
         writeIntLe(out, host.crc);
         writeIntLe(out, host.csize);
         writeIntLe(out, host.usize);
         writeShortLe(out, host.lfhNameLen);
         writeShortLe(out, host.lfhExtraLen + pad);
-        copy(in, out, host.lfhOffset + 30, host.lfhNameLen + host.lfhExtraLen);
+        copy(in, out, host.lfhOffset + 30, host.lfhNameLen + host.lfhExtraLen, pm);
         if (pad >= 4) {
             // zipalign-style alignment padding: header id + size + zeros
             int payload = pad - 4;
@@ -356,7 +375,7 @@ final class ApkDataMultiplexer {
             writeShortLe(out, payload);
             for (int i = 0; i < payload; i++) out.write(0);
         }
-        copy(in, out, host.dataOffset, host.csize);
+        copy(in, out, host.dataOffset, host.csize, pm);
         return newLfh + 30 + host.lfhNameLen + host.lfhExtraLen + pad;
     }
 
@@ -396,11 +415,13 @@ final class ApkDataMultiplexer {
         out.write((int) ((v >> 24) & 0xFF));
     }
 
-    private static void copy(RandomAccessFile in, RandomAccessFile out, long srcPos, long length) throws IOException {
+    private static void copy(RandomAccessFile in, RandomAccessFile out, long srcPos, long length,
+                             ProgressManager pm) throws IOException {
         byte[] buf = new byte[65536];
         in.seek(srcPos);
         long remaining = length;
         while (remaining > 0) {
+            if (pm != null) pm.control().checkpoint();
             int n = in.read(buf, 0, (int) Math.min(buf.length, remaining));
             if (n < 0) throw new EOFException();
             out.write(buf, 0, n);

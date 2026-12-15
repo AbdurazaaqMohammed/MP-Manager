@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.feature.boot;
 
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 
 
@@ -25,6 +26,7 @@ import java.security.MessageDigest;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Future;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
@@ -147,19 +149,26 @@ public class BootInspectManager {
 
     public static void openBootImage(MainActivity context, File imageFile, boolean pane1) {
         if (imageFile == null || !imageFile.exists()) return;
-        ProgressManager pm =
-                new ProgressManager(context, true);
+        ProgressManager pm = new ProgressManager(context, true)
+                .setCancellable(true)
+                .setOperation(context.getString(R.string.extracting))
+                .setFile(imageFile.getName());
         pm.setText(context.getString(R.string.extracting));
         pm.show();
 
-        AppExecutors.io().execute(() -> {
+        Future<?> future = AppExecutors.io().submit(() -> {
+            File cacheDir = null;
             try {
                 String hash = hashPath(imageFile.getAbsolutePath());
-                File cacheDir = new File(context.getCacheDir(), "boot_inspect_" + hash);
+                cacheDir = new File(context.getCacheDir(), "boot_inspect_" + hash);
                 cleanDirectory(cacheDir);
                 cacheDir.mkdirs();
                 // Unpack
                 BootImageEngine.unpack(imageFile, cacheDir, null);
+                if (pm.isCancelling() || Thread.currentThread().isInterrupted()) {
+                    cleanDirectory(cacheDir);
+                    return;
+                }
 
                 File ramdiskDir = new File(cacheDir, "ramdisk");
                 File openTarget = ramdiskDir.exists() ? ramdiskDir : cacheDir;
@@ -169,16 +178,26 @@ public class BootInspectManager {
                 activeSessions.put(openTarget.getAbsolutePath(), session);
 
                 new Handler(Looper.getMainLooper()).post(() -> {
-                    pm.dismiss();
-                    context.loadFolderInPane(openTarget, pane1, true);
+                    if (!pm.isCancelling()) context.loadFolderInPane(openTarget, pane1, true);
                 });
             } catch (Exception e) {
-                new Handler(Looper.getMainLooper()).post(() -> {
-                    pm.dismiss();
-                    new ErrorUtil(context).showError(e);
-                });
+                if (cacheDir != null && (pm.isCancelling() || Thread.currentThread().isInterrupted()
+                        || TransferCancelledException.isCancellation(e))) {
+                    cleanDirectory(cacheDir);
+                    return;
+                }
+                if (pm.isCancelling() || Thread.currentThread().isInterrupted()
+                        || TransferCancelledException.isCancellation(e)) {
+                    return;
+                }
+                new Handler(Looper.getMainLooper()).post(() ->
+                        new ErrorUtil(context).showError(e));
+            } finally {
+                pm.onFinished();
+                pm.dismiss();
             }
         });
+        pm.bindFuture(future);
     }
 
     public static void checkAndRepackIfNeeded(MainActivity context, File folder, boolean pane1) {
@@ -208,15 +227,33 @@ public class BootInspectManager {
     }
 
     private static void executeRepack(MainActivity context, Session session) {
-        ProgressManager pm =
-                new ProgressManager(context, true);
+        ProgressManager pm = new ProgressManager(context, false)
+                .setCancellable(true)
+                .setHideable(true)
+                .setProgress(0, 100)
+                .setOperation(context.getString(R.string.compressing))
+                .setFile(session.originalImg.getName());
         pm.setText(context.getString(R.string.compressing));
         pm.show();
 
-        AppExecutors.io().execute(() -> {
+        Future<?> future = AppExecutors.io().submit(() -> {
+            File tempOut = new File(context.getCacheDir(), "repack_" + System.currentTimeMillis() + ".img");
             try {
-                File tempOut = new File(context.getCacheDir(), "repack_" + System.currentTimeMillis() + ".img");
-                BootImageEngine.repack(session.inspectDir, tempOut, null);
+                pm.control().checkpoint();
+                BootImageEngine.repack(session.inspectDir, tempOut, new BootImageEngine.EngineCallback() {
+                    @Override
+                    public void onProgress(String status, int percent) {
+                        pm.control().checkpoint();
+                        pm.setText(status);
+                        pm.setProgress(percent, 100);
+                    }
+
+                    @Override
+                    public void onLog(String log) {
+                        pm.control().checkpoint();
+                    }
+                });
+                pm.control().checkpoint();
                 if (tempOut.exists() && tempOut.length() > 0) {
                     // Create .bak backup file if not already present by renaming original file to keep last modified time
                     File bakFile = new File(session.originalImg.getParentFile(), session.originalImg.getName() + ".bak");
@@ -244,24 +281,31 @@ public class BootInspectManager {
                             int r;
                             while ((r = fis.read(buf)) > 0) fos.write(buf, 0, r);
                         }
+                        //noinspection ResultOfMethodCallIgnored
                         tempOut.delete();
                     }
                     session.takeSnapshot();
                     new Handler(Looper.getMainLooper()).post(() -> {
-                        pm.dismiss();
                         feedback(context, R.string.boot_repacked_successfully);
                         context.refreshAllPanes();
                     });
-                } else {
-                    new Handler(Looper.getMainLooper()).post(pm::dismiss);
                 }
             } catch (Exception e) {
-                new Handler(Looper.getMainLooper()).post(() -> {
-                    pm.dismiss();
-                    new ErrorUtil(context).showError(e);
-                });
+                if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
+                    new Handler(Looper.getMainLooper()).post(() ->
+                            feedback(context, R.string.cancelled));
+                    return;
+                }
+                new Handler(Looper.getMainLooper()).post(() ->
+                        new ErrorUtil(context).showError(e));
+            } finally {
+                if (tempOut.exists()) //noinspection ResultOfMethodCallIgnored
+                    tempOut.delete();
+                pm.onFinished();
+                pm.dismiss();
             }
         });
+        pm.bindFuture(future);
     }
 
     private static String hashPath(String path) {

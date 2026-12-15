@@ -31,12 +31,14 @@ import com.reandroid.apk.APKLogger;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.main.UIHelper;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
@@ -63,20 +65,29 @@ public final class FridaGadgetDialog {
     public static void showForApk(MainActivity context, File apkFile, String fileName) {
         if (apkFile == null || !apkFile.isFile()) return;
 
-        ProgressManager pm = new ProgressManager(context, true).show();
+        ProgressManager pm = new ProgressManager(context, true)
+                .setCancellable(true)
+                .setOperation(context.getString(R.string.loading))
+                .setFile(apkFile.getName())
+                .show();
         pm.setText("Analyzing APK…");
-        AppExecutors.io().execute(() -> {
+        Future<?> future = AppExecutors.io().submit(() -> {
             List<String> abis = new ArrayList<>();
             List<Il2CppDumperUtil.Target> targets = new ArrayList<>();
             try {
                 abis = FridaGadgetPatcher.gadgetAbis(apkFile);
+                if (pm.isCancelling() || Thread.currentThread().isInterrupted()) return;
                 targets = Il2CppDumperUtil.listTargets(context, apkFile);
             } catch (Exception ignored) {
+            } finally {
+                pm.onFinished();
+                pm.dismiss();
             }
+            if (pm.isCancelling() || Thread.currentThread().isInterrupted()) return;
             List<String> fAbis = abis;
             List<Il2CppDumperUtil.Target> fTargets = targets;
             AppExecutors.runOnUiIfAlive(context, () -> {
-                pm.dismiss();
+                if (pm.isCancelling()) return;
                 if (fAbis.isEmpty()) {
                     feedback(context, R.string.frida_no_abi);
                     return;
@@ -84,6 +95,7 @@ public final class FridaGadgetDialog {
                 displayDialog(context, apkFile, fAbis, fTargets);
             });
         });
+        pm.bindFuture(future);
     }
 
     private static void displayDialog(MainActivity context, File apkFile,
@@ -225,27 +237,57 @@ public final class FridaGadgetDialog {
                               String targetClass, FridaConfig config, boolean doSign) {
         SignWrapper[] wrapper = new SignWrapper[1];
         Runnable doPatch = () -> FridaGadgetPatcher.ensureBundle(context, () -> {
-            ProgressManager pm = new ProgressManager(context, true).show();
+            ProgressManager pm = new ProgressManager(context, false)
+                    .setCancellable(true)
+                    .setHideable(true)
+                    .setProgress(0, 100)
+                    .setFile(apkFile.getName())
+                    .show();
             APKLogger logger = pm.getLogger();
-            AppExecutors.io().execute(() -> {
+            Future<?> future = AppExecutors.io().submit(() -> {
+                File out = null;
                 try {
-                    File out = FridaGadgetPatcher.patchApk(context, apkFile, abis,
+                    pm.control().checkpoint();
+                    pm.setProgress(15, 100);
+                    out = FridaGadgetPatcher.patchApk(context, apkFile, abis,
                             targetClass, config, logger);
-                    if (doSign && wrapper[0] != null) {
+                    pm.control().checkpoint();
+                    boolean willSign = doSign && wrapper[0] != null;
+                    pm.setProgress(willSign ? 65 : 100, 100);
+                    if (willSign) {
                         pm.setText(context.getString(R.string.signing, out.getName()));
-                        wrapper[0].signApk(out);
+                        wrapper[0].signApk(out, pm, 65, 100);
                     }
-                    pm.dismiss();
+                    File finalOut = out;
                     AppExecutors.runOnUiIfAlive(context, () -> {
                         feedback(context, context.getString(
-                                R.string.frida_done, out.getName()));
+                                R.string.frida_done, finalOut.getName()));
                         context.refreshAllPanes();
                     });
+                } catch (OutOfMemoryError oom) {
+                    if (out != null) //noinspection ResultOfMethodCallIgnored
+                        out.delete();
+                    System.gc();
+                    AppExecutors.runOnUiIfAlive(context, () -> new ErrorUtil(context).showError(
+                            new OutOfMemoryError(context.getString(R.string.out_of_memory_operation))));
                 } catch (Exception e) {
-                    pm.dismiss();
+                    if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
+                        if (out != null) //noinspection ResultOfMethodCallIgnored
+                            out.delete();
+                        AppExecutors.runOnUiIfAlive(context, () -> feedback(context, R.string.cancelled));
+                        return;
+                    }
                     new ErrorUtil(context).showError(e);
+                } finally {
+                    try {
+                        logger.close();
+                    } catch (Exception ignored) {
+                    }
+                    pm.onFinished();
+                    pm.dismiss();
                 }
             });
+            pm.bindFuture(future);
         });
         if (doSign) SignWrapper.requireAuth(context, sw -> {
             wrapper[0] = sw;

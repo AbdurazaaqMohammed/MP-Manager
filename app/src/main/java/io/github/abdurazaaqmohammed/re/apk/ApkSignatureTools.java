@@ -29,6 +29,7 @@ import java.io.File;
 import java.security.cert.X509Certificate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Future;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
@@ -65,35 +66,71 @@ public class ApkSignatureTools {
 
     public void batchSignApks(List<File> apks) {
         SignWrapper.requireAuth(context, sw -> {
-            ProgressManager pm = new ProgressManager(context, true).setControllable(true).show();
+            ProgressManager pm = new ProgressManager(context, false)
+                    .setOperation(R.string.signing_card)
+                    .setCancellable(true)
+                    .setHideable(false)
+                    .show();
             sw.setControl(pm.control());
+            int total = apks.size();
+            int denom = Math.max(1, total);
+            pm.setProgress(0, 100);
+            pm.setItems(0, total);
             APKLogger logger = pm.getLogger();
-            AppExecutors.io().execute(() -> {
+            Future<?> future = AppExecutors.io().submit(() -> {
+                List<File> signed = new ArrayList<>();
                 try {
-                    List<File> signed = new ArrayList<>();
-                    for (int i = 0; i < apks.size(); i++) {
+                    for (int i = 0; i < total; i++) {
                         pm.control().checkpoint();
+                        if (pm.isCancelling() || Thread.currentThread().isInterrupted()) break;
                         File apk = apks.get(i);
                         String msg = context.rss.getString(R.string.signing, apk.getName());
+                        pm.setFile(apk.getName());
                         pm.setText(msg);
                         logger.logMessage(msg);
+                        int startPct = (i * 100) / denom;
+                        int endPct = ((i + 1) * 100) / denom;
                         File out = signedOutputFor(apk);
-                        sw.signApk(apk, out);
+                        try {
+                            sw.signApk(apk, out, pm, startPct, endPct);
+                        } catch (Exception ex) {
+                            if (TransferCancelledException.isCancellation(ex) || pm.isCancelling()) {
+                                if (out.exists()) //noinspection ResultOfMethodCallIgnored
+                                    out.delete();
+                                break;
+                            }
+                            throw ex;
+                        }
                         signed.add(out);
+                        pm.setProgress(endPct, 100);
+                        pm.setItems(i + 1, total);
                     }
-                    pm.dismiss();
+                    int signedCount = signed.size();
+                    boolean cancelled = pm.isCancelling() || Thread.currentThread().isInterrupted();
                     context.handler.post(() -> {
-                        feedback(context.rss.getString(R.string.signed, apks.size() + " APKs"));
+                        if (cancelled) {
+                            if (signedCount > 0) {
+                                feedback(context.rss.getString(R.string.signed, signedCount + " APKs"));
+                                context.refreshAllPanes();
+                            } else {
+                                feedback(context.rss.getString(R.string.op_cancelled));
+                            }
+                            return;
+                        }
+                        feedback(context.rss.getString(R.string.signed, total + " APKs"));
                         context.refreshAllPanes();
                     });
                 } catch (TransferCancelledException e) {
-                    pm.dismiss();
                     context.handler.post(() -> feedback(R.string.cancelled));
                 } catch (Exception e) {
+                    AppExecutors.runOnUiIfAlive(context, () -> new ErrorUtil(context).showError(e));
+                } finally {
+                    logger.close();
+                    pm.onFinished();
                     pm.dismiss();
-                    new ErrorUtil(context).showError(e);
                 }
             });
+            pm.bindFuture(future);
         });
     }
 
@@ -106,63 +143,136 @@ public class ApkSignatureTools {
     }
 
     public void removeSignature(File apk) {
-        ProgressManager pm = new ProgressManager(context, true).show();
-        AppExecutors.io().execute(() -> {
-            boolean ok = SignatureStripUtil.strip(apk);
-            boolean stillSigned = ok && SignatureStripUtil.hasSignature(apk);
-            boolean done = ok && !stillSigned;
-            pm.dismiss();
-            context.handler.post(() -> {
-                feedback(context.rss.getString(done ? R.string.signature_removed : R.string.failed_to_remove_signature));
-                if (done) context.refreshAllPanes();
-            });
+        ProgressManager pm = new ProgressManager(context, false)
+                .setOperation(R.string.signature)
+                .setText(context.rss.getString(R.string.loading))
+                .setProgress(0, 3)
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
+        Future<?> future = AppExecutors.io().submit(() -> {
+            File stageDir = new File(context.getCacheDir(), "strip_sig_" + System.nanoTime());
+            try {
+                pm.control().checkpoint();
+                if (!stageDir.isDirectory() && !stageDir.mkdirs()) {
+                    throw new java.io.IOException("Cannot create temp workspace");
+                }
+                File tempApk = new File(stageDir, apk.getName());
+                FileUtils.copyFile(apk, tempApk);
+                pm.setProgress(1, 3);
+                pm.control().checkpoint();
+                boolean ok = SignatureStripUtil.strip(tempApk);
+                boolean stillSigned = ok && SignatureStripUtil.hasSignature(tempApk);
+                boolean done = ok && !stillSigned;
+                pm.setProgress(2, 3);
+                pm.control().checkpoint();
+                if (done) {
+                    File bak = new File(apk.getParentFile(), apk.getName() + ".bak");
+                    if (!bak.exists()) FileUtils.backupCopy(apk, bak);
+                    FileUtils.copyFile(tempApk, apk);
+                }
+                pm.setProgress(3, 3);
+                context.handler.post(() -> {
+                    feedback(context.rss.getString(done ? R.string.signature_removed : R.string.failed_to_remove_signature));
+                    if (done) context.refreshAllPanes();
+                });
+            } catch (Exception e) {
+                if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
+                    context.handler.post(() -> feedback(R.string.cancelled));
+                    return;
+                }
+                context.handler.post(() -> new ErrorUtil(context).showError(e));
+            } finally {
+                com.reandroid.apkeditor.Util.deleteDir(stageDir);
+                pm.onFinished();
+                pm.dismiss();
+            }
         });
+        pm.bindFuture(future);
     }
 
     public void showSignatureHealthDialog(File apk) {
-        ProgressManager pm = new ProgressManager(context, true).show();
-        AppExecutors.io().execute(() -> {
-            String report = buildSignatureHealthReport(apk);
-            pm.dismiss();
-            context.handler.post(() -> {
-                TextView tv = new TextView(context);
-                tv.setText(report);
-                tv.setTextIsSelectable(true);
-                tv.setTextSize(13);
-                tv.setTypeface(Typeface.MONOSPACE);
-                int pad = dp(16);
-                tv.setPadding(pad, pad, pad, pad);
-                ScrollView scroll = new ScrollView(context);
-                scroll.addView(tv);
-                dialogUtil.styleAlertDialog(dialogUtil.getDialogBuilder()
-                        .setTitle(R.string.signature_health)
-                        .setView(scroll)
-                        .setNegativeButton(android.R.string.ok, null)
-                        .setNeutralButton(R.string.re_sign, (d, w) -> SignatureKeyDialog.show(context, apk, false))
-                        .setPositiveButton(R.string.fix_alignment, (d, w) -> {
-                            ProgressManager pm2 = new ProgressManager(context, true).show();
-                            AppExecutors.io().execute(() -> {
-                                try {
-                                    boolean hadSig = SignatureStripUtil.hasSignature(apk);
-                                    boolean changed = ApkZipAlignUtil.ensureInstallable(apk);
-                                    pm2.dismiss();
-                                    context.handler.post(() -> {
-                                        if (changed && hadSig) {
-                                            feedback(context.rss.getString(R.string.sig_aligned_resign_required));
-                                            SignatureKeyDialog.show(context, apk, false);
-                                        } else {
-                                            showSignatureHealthDialog(apk);
+        ProgressManager pm = new ProgressManager(context, true)
+                .setOperation(R.string.signature_health)
+                .setText(context.rss.getString(R.string.loading))
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
+        Future<?> future = AppExecutors.io().submit(() -> {
+            try {
+                String report = buildSignatureHealthReport(apk);
+                context.handler.post(() -> {
+                    if (pm.isCancelling() || context.isFinishing() || context.isDestroyed()) return;
+                    TextView tv = new TextView(context);
+                    tv.setText(report);
+                    tv.setTextIsSelectable(true);
+                    tv.setTextSize(13);
+                    tv.setTypeface(Typeface.MONOSPACE);
+                    int pad = dp(16);
+                    tv.setPadding(pad, pad, pad, pad);
+                    ScrollView scroll = new ScrollView(context);
+                    scroll.addView(tv);
+                    dialogUtil.styleAlertDialog(dialogUtil.getDialogBuilder()
+                            .setTitle(R.string.signature_health)
+                            .setView(scroll)
+                            .setNegativeButton(android.R.string.ok, null)
+                            .setNeutralButton(R.string.re_sign, (d, w) -> SignatureKeyDialog.show(context, apk, false))
+                            .setPositiveButton(R.string.fix_alignment, (d, w) -> {
+                                ProgressManager pm2 = new ProgressManager(context, false)
+                                        .setOperation(R.string.fix_alignment)
+                                        .setText(context.rss.getString(R.string.loading))
+                                        .setProgress(0, 2)
+                                        .setCancellable(true)
+                                        .setHideable(false)
+                                        .show();
+                                Future<?> alignFuture = AppExecutors.io().submit(() -> {
+                                    File stageDir = new File(context.getCacheDir(), "align_apk_" + System.nanoTime());
+                                    try {
+                                        pm2.control().checkpoint();
+                                        if (!stageDir.isDirectory() && !stageDir.mkdirs()) {
+                                            throw new java.io.IOException("Cannot create temp workspace");
                                         }
-                                    });
-                                } catch (Exception e) {
-                                    pm2.dismiss();
-                                    context.handler.post(() -> new ErrorUtil(context).showError(e));
-                                }
-                            });
-                        })
-                        .show());
-            });
+                                        File tempApk = new File(stageDir, apk.getName());
+                                        FileUtils.copyFile(apk, tempApk);
+                                        pm2.setProgress(1, 2);
+                                        pm2.control().checkpoint();
+                                        boolean hadSig = SignatureStripUtil.hasSignature(tempApk);
+                                        boolean changed = ApkZipAlignUtil.ensureInstallable(tempApk);
+                                        pm2.control().checkpoint();
+                                        if (changed) {
+                                            FileUtils.copyFile(tempApk, apk);
+                                        }
+                                        pm2.setProgress(2, 2);
+                                        context.handler.post(() -> {
+                                            if (changed && hadSig) {
+                                                feedback(context.rss.getString(R.string.sig_aligned_resign_required));
+                                                SignatureKeyDialog.show(context, apk, false);
+                                            } else {
+                                                showSignatureHealthDialog(apk);
+                                            }
+                                        });
+                                    } catch (Exception e) {
+                                        if (TransferCancelledException.isCancellation(e) || pm2.isCancelling()) {
+                                            context.handler.post(() -> feedback(R.string.cancelled));
+                                            return;
+                                        }
+                                        context.handler.post(() -> new ErrorUtil(context).showError(e));
+                                    } finally {
+                                        com.reandroid.apkeditor.Util.deleteDir(stageDir);
+                                        pm2.onFinished();
+                                        pm2.dismiss();
+                                    }
+                                });
+                                pm2.bindFuture(alignFuture);
+                            })
+                            .show());
+                });
+            } finally {
+                pm.onFinished();
+                pm.dismiss();
+            }
         });
+        pm.bindFuture(future);
     }
 
     private String buildSignatureHealthReport(File apk) {

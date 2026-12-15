@@ -34,7 +34,9 @@ import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
+import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 
 import android.content.Context;
@@ -693,27 +695,38 @@ public class DexTools {
             }
             return;
         }
-        ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), false);
-        pm.show();
+        ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), false)
+                .setOperation(R.string.loading)
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
         int total = Math.max(1, selectedNames.size());
         pm.setProgress(0, total);
+        pm.setItems(0, selectedNames.size());
         pm.setText(context.context().getString(R.string.extracting, selectedNames.get(0)));
-        AppExecutors.io().execute(() -> {
-            while (waitSession.done.getCount() > 0) {
-                int done = Math.min(waitSession.extracted, total);
-                context.uiHandler().post(() -> {
+        Future<?> future = AppExecutors.io().submit(() -> {
+            try {
+                while (waitSession.done.getCount() > 0 && !pm.isCancelling()) {
+                    int done = Math.min(waitSession.extracted, total);
                     pm.setProgress(done, total);
+                    pm.setItems(done, selectedNames.size());
                     pm.setText(context.context().getString(R.string.extracting, done + "/" + total));
-                });
-                try {
-                    Thread.sleep(150);
-                } catch (InterruptedException ignored) {
-                    break;
+                    try {
+                        Thread.sleep(150);
+                    } catch (InterruptedException ignored) {
+                        break;
+                    }
                 }
+            } finally {
+                pm.onFinished();
+                pm.dismiss();
             }
             context.uiHandler().post(() -> {
-                pm.dismiss();
                 try {
+                    if (pm.isCancelling()) {
+                        feedback(context.context().getString(R.string.op_cancelled));
+                        return;
+                    }
                     if (waitSession.error != null) {
                         new ErrorUtil((android.app.Activity) context.context()).showError(new Exception(waitSession.error));
                         return;
@@ -724,6 +737,7 @@ public class DexTools {
                 }
             });
         });
+        pm.bindFuture(future);
     }
 
     private void openExtractedDex(DexPreExtract session, List<String> selectedNames) {
@@ -767,10 +781,15 @@ public class DexTools {
     }
 
     private void repairDex(File dexFile, File zipFile) {
-        ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), true);
-        pm.show();
+        ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), false)
+                .setOperation(R.string.loading)
+                .setText(context.context().getString(R.string.loading))
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
         AppExecutors.io().execute(() -> {
             try {
+                pm.control().checkpoint();
                 if (zipFile == null) {
                     if (UiPrefs.genBackup(context.context())) FileUtils.backupOnce(dexFile);
                 }
@@ -778,15 +797,28 @@ public class DexTools {
                 DexRepairEngine.repairHeader(dexFile);
                 DexBackedDexFile dex = DexFileFactory.loadDexFile(dexFile, null);
                 DexPool pool = new DexPool(dex.getOpcodes());
-                for (ClassDef cd : dex.getClasses()) {
+                List<? extends ClassDef> classes = new ArrayList<>(dex.getClasses());
+                int classCount = classes.size();
+                int total = Math.max(1, classCount);
+                int done = 0;
+                pm.setProgress(0, total);
+                pm.setItems(0, classCount);
+                for (ClassDef cd : classes) {
+                    pm.control().checkpoint();
                     pool.internClass(DexDebugStripper.strip(cd));
+                    done++;
+                    if (done % 32 == 0 || done == classCount) {
+                        pm.setProgress(done, total);
+                        pm.setItems(done, classCount);
+                    }
                 }
+                pm.control().checkpoint();
                 MemoryDataStore store = new MemoryDataStore();
                 pool.writeTo(store);
+                pm.control().checkpoint();
                 try (OutputStream os = new FileOutputStream(dexFile)) {
                     os.write(store.getData(), 0, store.getSize());
                 }
-                pm.dismiss();
                 if (zipFile != null) {
                     context.uiHandler().post(() -> context.handleModifiedFileResult(Uri.fromFile(dexFile)));
                 } else {
@@ -795,18 +827,27 @@ public class DexTools {
                         context.loadFolderInPane(dexFile.getParentFile(), pane1);
                     });
                 }
+            } catch (TransferCancelledException ignored) {
+                context.uiHandler().post(() -> feedback(context.context().getString(R.string.op_cancelled)));
             } catch (Exception e) {
-                pm.dismiss();
                 new ErrorUtil((android.app.Activity) context.context()).showError(e);
+            } finally {
+                pm.onFinished();
+                pm.dismiss();
             }
         });
     }
 
     private void showDexProperties(File dexFile) {
-        ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), true);
-        pm.show();
-        AppExecutors.io().execute(() -> {
+        ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), false)
+                .setOperation(R.string.loading)
+                .setText(context.context().getString(R.string.loading))
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
+        Future<?> future = AppExecutors.io().submit(() -> {
             try {
+                pm.control().checkpoint();
                 byte[] head = new byte[64];
                 try (FileInputStream fis = new FileInputStream(dexFile)) {
                     int n = fis.read(head);
@@ -826,12 +867,22 @@ public class DexTools {
                 int strings = dex.getStringReferences().size();
                 int types = dex.getTypeReferences().size();
                 int classes = dex.getClasses().size();
+                int total = Math.max(1, classes);
+                pm.setProgress(0, total);
+                pm.setItems(0, classes);
                 int methods = 0;
                 int fields = 0;
+                int done = 0;
                 for (ClassDef c : dex.getClasses()) {
+                    pm.control().checkpoint();
                     if (c instanceof DexBackedClassDef bc) {
                         for (Object ignored : bc.getMethods()) methods++;
                         for (Object ignored : bc.getFields()) fields++;
+                    }
+                    done++;
+                    if (done % 64 == 0 || done == classes) {
+                        pm.setProgress(done, total);
+                        pm.setItems(done, classes);
                     }
                 }
                 String info = "Version: dex " + version + (api > 0 ? " (API " + api + ")" : "")
@@ -843,27 +894,45 @@ public class DexTools {
                         + "\nClasses: " + classes
                         + "\nMethods: " + methods
                         + "\nFields: " + fields;
-                pm.dismiss();
                 String title = dexFile.getName();
                 context.uiHandler().post(() -> showDialog(BaseDialog.builder(context.context())
                         .setTitle(title)
                         .setMessage(info)
                         .setPositiveButton(android.R.string.ok, null)));
+            } catch (TransferCancelledException ignored) {
             } catch (Exception e) {
-                pm.dismiss();
                 new ErrorUtil((android.app.Activity) context.context()).showError(e);
+            } finally {
+                pm.onFinished();
+                pm.dismiss();
             }
         });
+        pm.bindFuture(future);
     }
 
     private void dexToSmali(File dexFile, File zipFile) {
         File base = zipFile != null ? zipFile.getParentFile() : dexFile.getParentFile();
         String dexBaseName = dexFile.getName().replaceFirst("\\.[^.]+$", "");
         File outZip = FileUtils.getUnusedFile(new File(base, dexBaseName + "_smali.zip"));
-        ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), true);
-        pm.show();
-        AppExecutors.io().execute(() -> {
+        ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), false)
+                .setOperation(R.string.loading)
+                .setText(context.context().getString(R.string.loading))
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
+        final java.util.concurrent.atomic.AtomicReference<ExecutorService> execRef = new java.util.concurrent.atomic.AtomicReference<>();
+        final java.util.concurrent.atomic.AtomicReference<Thread> writerRef = new java.util.concurrent.atomic.AtomicReference<>();
+        pm.onCancel(() -> {
+            ExecutorService ex = execRef.get();
+            if (ex != null) ex.shutdownNow();
+            Thread wt = writerRef.get();
+            if (wt != null) wt.interrupt();
+        });
+        Future<?> future = AppExecutors.io().submit(() -> {
+            ExecutorService executor = null;
+            Thread writerThread = null;
             try {
+                pm.control().checkpoint();
                 byte[] bytes = java.nio.file.Files.readAllBytes(dexFile.toPath());
                 int version = HeaderItem.getVersion(bytes, 0);
                 int api = VersionMap.mapDexVersionToApi(version);
@@ -873,15 +942,21 @@ public class DexTools {
 
                 List<? extends ClassDef> classDefs = new ArrayList<>(dex.getClasses());
                 int totalClasses = classDefs.size();
+                int total = Math.max(1, totalClasses);
+                pm.setProgress(0, total);
+                pm.setItems(0, totalClasses);
+                AtomicInteger written = new AtomicInteger(0);
                 int jobs = Math.max(1, Runtime.getRuntime().availableProcessors());
-                ExecutorService executor = Executors.newFixedThreadPool(jobs);
+                executor = Executors.newFixedThreadPool(jobs);
+                execRef.set(executor);
                 BlockingQueue<FastSmaliEntry> queue = new LinkedBlockingQueue<>(512);
 
-                Thread writerThread = new Thread(() -> {
+                writerThread = new Thread(() -> {
                     try (ZipOutputStream zos = new ZipOutputStream(
                             new BufferedOutputStream(new FileOutputStream(outZip), 131072))) {
                         zos.setLevel(1);
                         while (true) {
+                            if (pm.isCancelling() || Thread.currentThread().isInterrupted()) break;
                             FastSmaliEntry entry = queue.take();
                             if (entry == FastSmaliEntry.POISON) break;
                             ZipEntry ze = new ZipEntry(entry.path);
@@ -889,15 +964,26 @@ public class DexTools {
                             zos.putNextEntry(ze);
                             zos.write(entry.bytes);
                             zos.closeEntry();
+                            int c = written.incrementAndGet();
+                            if (c % 32 == 0 || c == totalClasses) {
+                                pm.setProgress(c, total);
+                                pm.setItems(c, totalClasses);
+                            }
                         }
+                    } catch (InterruptedException ignored) {
                     } catch (Exception e) {
-                        new ErrorUtil((android.app.Activity) context.context()).showError(e);
+                        if (!pm.isCancelling()) {
+                            new ErrorUtil((android.app.Activity) context.context()).showError(e);
+                        }
                     }
                 });
+                writerRef.set(writerThread);
                 writerThread.start();
 
                 for (ClassDef cd : classDefs) {
+                    if (pm.isCancelling() || Thread.currentThread().isInterrupted()) break;
                     executor.submit(() -> {
+                        if (pm.isCancelling() || Thread.currentThread().isInterrupted()) return;
                         try {
                             String desc = cd.getType();
                             if (desc.charAt(0) != 'L' || desc.charAt(desc.length() - 1) != ';') return;
@@ -908,18 +994,31 @@ public class DexTools {
                                     new BaksmaliWriter(bw, options.implicitReferences ? cd.getType() : null);
                             new ClassDefinition(options, cd).writeTo(bwWriter);
                             bwWriter.close();
-                            queue.put(new FastSmaliEntry(path, bos.toByteArray()));
+                            if (!pm.isCancelling() && !Thread.currentThread().isInterrupted()) {
+                                queue.put(new FastSmaliEntry(path, bos.toByteArray()));
+                            }
                         } catch (Exception ignored) {
                         }
                     });
                 }
 
                 executor.shutdown();
-                executor.awaitTermination(1, TimeUnit.HOURS);
-                queue.put(FastSmaliEntry.POISON);
-                writerThread.join();
+                if (!pm.isCancelling()) {
+                    executor.awaitTermination(1, TimeUnit.HOURS);
+                    if (!pm.isCancelling()) {
+                        queue.put(FastSmaliEntry.POISON);
+                        writerThread.join();
+                    }
+                }
+                if (pm.isCancelling() || Thread.currentThread().isInterrupted()) {
+                    executor.shutdownNow();
+                    writerThread.interrupt();
+                    writerThread.join(2000);
+                    outZip.delete();
+                    context.uiHandler().post(() -> feedback(context.context().getString(R.string.op_cancelled)));
+                    return;
+                }
 
-                pm.dismiss();
                 context.uiHandler().post(() -> {
                     feedback(context.context().getString(R.string.smali_saved_to, outZip.getName()));
                     context.loadFolderInPane(outZip.getParentFile(), pane1);
@@ -927,11 +1026,23 @@ public class DexTools {
                         context.loadFolderInPane(outZip.getParentFile(), !pane1);
                     }
                 });
+            } catch (TransferCancelledException | InterruptedException ignored) {
+                outZip.delete();
+                context.uiHandler().post(() -> feedback(context.context().getString(R.string.op_cancelled)));
             } catch (Exception e) {
+                if (pm.isCancelling()) {
+                    outZip.delete();
+                } else {
+                    new ErrorUtil((android.app.Activity) context.context()).showError(e);
+                }
+            } finally {
+                if (executor != null && !executor.isShutdown()) executor.shutdownNow();
+                if (writerThread != null && writerThread.isAlive()) writerThread.interrupt();
+                pm.onFinished();
                 pm.dismiss();
-                new ErrorUtil((android.app.Activity) context.context()).showError(e);
             }
         });
+        pm.bindFuture(future);
     }
 
     private static class FastSmaliEntry {
@@ -1139,49 +1250,84 @@ public class DexTools {
     }
 
     private void runDexStringReplace(File dexFile, File zipFileOrNull, String find, String replacement, boolean matchCase) {
-        ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), true);
-        pm.show();
-        AppExecutors.io().execute(() -> {
+        ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), true)
+                .setOperation(R.string.loading)
+                .setText(context.context().getString(R.string.loading))
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
+        Future<?> future = AppExecutors.io().submit(() -> {
+            File tmpOut = null;
             try {
-                File tmpOut = File.createTempFile("dexstr", ".dex", context.context().getCacheDir());
+                tmpOut = File.createTempFile("dexstr", ".dex", context.context().getCacheDir());
                 int count = DexStringUtil.replaceStrings(dexFile, tmpOut, find, replacement, matchCase);
-                pm.dismiss();
+                if (pm.isCancelling() || Thread.currentThread().isInterrupted()) {
+                    tmpOut.delete();
+                    return;
+                }
+                final File finalTmp = tmpOut;
                 context.uiHandler().post(() -> showDialog(BaseDialog.builder(context.context())
                         .setMessage(context.context().getString(R.string.fo_replacements_apply, count))
-                        .setPositiveButton(context.context().getString(R.string.apply), (d2, w2) -> applyDexStringReplace(dexFile, zipFileOrNull, tmpOut))
-                        .setNegativeButton(android.R.string.cancel, (d2, w2) -> tmpOut.delete())));
+                        .setPositiveButton(context.context().getString(R.string.apply), (d2, w2) -> applyDexStringReplace(dexFile, zipFileOrNull, finalTmp))
+                        .setNegativeButton(android.R.string.cancel, (d2, w2) -> finalTmp.delete())));
             } catch (Exception e) {
+                if (tmpOut != null) tmpOut.delete();
+                if (!pm.isCancelling()) {
+                    new ErrorUtil((android.app.Activity) context.context()).showError(e);
+                }
+            } finally {
+                pm.onFinished();
                 pm.dismiss();
-                new ErrorUtil((android.app.Activity) context.context()).showError(e);
             }
         });
+        pm.bindFuture(future);
     }
 
     private void applyDexStringReplace(File dexFile, File zipFileOrNull, File tmpOut) {
-        ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), true);
-        pm.show();
-        AppExecutors.io().execute(() -> {
+        ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), false)
+                .setOperation(R.string.saving)
+                .setText(context.context().getString(R.string.saving))
+                .setBytes(0, tmpOut.length())
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
+        Future<?> future = AppExecutors.io().submit(() -> {
+            File staged = new File(dexFile.getParentFile(), "." + dexFile.getName() + "." + System.nanoTime() + ".tmp");
             try {
+                pm.control().checkpoint();
+                FileUtils.copyFile(tmpOut, staged, pm.listener());
+                pm.control().checkpoint();
                 if (zipFileOrNull != null) {
-                    FileUtils.copyFile(tmpOut, dexFile);
+                    if (!staged.renameTo(dexFile)) FileUtils.copyFile(staged, dexFile);
+                    //noinspection ResultOfMethodCallIgnored
                     tmpOut.delete();
-                    pm.dismiss();
                     context.uiHandler().post(() -> context.handleModifiedFileResult(Uri.fromFile(dexFile)));
                 } else {
                     if (UiPrefs.genBackup(context.context())) FileUtils.backupOnce(dexFile);
-                    FileUtils.copyFile(tmpOut, dexFile);
+                    if (!staged.renameTo(dexFile)) FileUtils.copyFile(staged, dexFile);
+                    //noinspection ResultOfMethodCallIgnored
                     tmpOut.delete();
-                    pm.dismiss();
                     context.uiHandler().post(() -> {
                         feedback(context.context().getString(R.string.fo_replaced, dexFile.getName()));
                         context.loadFolderInPane(dexFile.getParentFile(), pane1);
                     });
                 }
             } catch (Exception e) {
-                pm.dismiss();
+                if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
+                    //noinspection ResultOfMethodCallIgnored
+                    tmpOut.delete();
+                    context.uiHandler().post(() -> feedback(context.context().getString(R.string.cancelled)));
+                    return;
+                }
                 new ErrorUtil((android.app.Activity) context.context()).showError(e);
+            } finally {
+                //noinspection ResultOfMethodCallIgnored
+                staged.delete();
+                pm.onFinished();
+                pm.dismiss();
             }
         });
+        pm.bindFuture(future);
     }
 
     private void showDexStringDecryptDialog(File dexFile, File zipFileOrNull) {
@@ -1246,14 +1392,22 @@ public class DexTools {
     }
 
     private void runDexAntiConfuse(File dexFile, File zipFileOrNull) {
-        ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), true);
-        pm.show();
-        AppExecutors.io().execute(() -> {
+        ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), true)
+                .setOperation(R.string.loading)
+                .setText(context.context().getString(R.string.loading))
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
+        Future<?> future = AppExecutors.io().submit(() -> {
             File tmpOut = null;
             try {
                 tmpOut = File.createTempFile("dexanti", ".dex", context.context().getCacheDir());
                 DexAntiConfuse.Result result = DexAntiConfuse.cleanDex(dexFile, tmpOut);
-                pm.dismiss();
+                if (pm.isCancelling() || Thread.currentThread().isInterrupted()) {
+                    tmpOut.delete();
+                    tmpOut = null;
+                    return;
+                }
                 if (!result.changed()) {
                     // Honest no-op: nothing was written, the dex on disk is untouched.
                     File noopOut = tmpOut;
@@ -1281,48 +1435,76 @@ public class DexTools {
                 });
             } catch (Exception e) {
                 if (tmpOut != null) tmpOut.delete();
+                if (!pm.isCancelling()) {
+                    context.uiHandler().post(() -> new ErrorUtil((android.app.Activity) context.context()).showError(e));
+                }
+            } finally {
+                pm.onFinished();
                 pm.dismiss();
-                context.uiHandler().post(() -> new ErrorUtil((android.app.Activity) context.context()).showError(e));
             }
         });
+        pm.bindFuture(future);
     }
 
     private void runDexStringDecrypt(File dexFile, File zipFileOrNull, String customSig) {
-        ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), true);
-        pm.show();
-        AppExecutors.io().execute(() -> {
+        ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), true)
+                .setOperation(R.string.loading)
+                .setText(context.context().getString(R.string.loading))
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
+        Future<?> future = AppExecutors.io().submit(() -> {
+            File tmpOut = null;
             try {
-                File tmpOut = File.createTempFile("dexdec", ".dex", context.context().getCacheDir());
+                tmpOut = File.createTempFile("dexdec", ".dex", context.context().getCacheDir());
                 int count = DexStringDecryptor.decryptDexStrings(dexFile, tmpOut, customSig);
-                pm.dismiss();
+                if (pm.isCancelling() || Thread.currentThread().isInterrupted()) {
+                    tmpOut.delete();
+                    return;
+                }
                 if (count == 0) {
                     tmpOut.delete();
                     context.uiHandler().post(() -> feedback(context.context().getString(R.string.dex_no_strings_decrypted)));
                     return;
                 }
+                final File finalTmp = tmpOut;
                 context.uiHandler().post(() -> showDialog(BaseDialog.builder(context.context())
                         .setMessage(context.context().getString(R.string.dex_decrypted_n, count, dexFile.getName()))
-                        .setPositiveButton(context.context().getString(R.string.apply), (d2, w2) -> applyDexStringReplace(dexFile, zipFileOrNull, tmpOut))
-                        .setNegativeButton(android.R.string.cancel, (d2, w2) -> tmpOut.delete())));
+                        .setPositiveButton(context.context().getString(R.string.apply), (d2, w2) -> applyDexStringReplace(dexFile, zipFileOrNull, finalTmp))
+                        .setNegativeButton(android.R.string.cancel, (d2, w2) -> finalTmp.delete())));
             } catch (Exception e) {
+                if (tmpOut != null) tmpOut.delete();
+                if (!pm.isCancelling()) {
+                    new ErrorUtil((android.app.Activity) context.context()).showError(e);
+                }
+            } finally {
+                pm.onFinished();
                 pm.dismiss();
-                new ErrorUtil((android.app.Activity) context.context()).showError(e);
             }
         });
+        pm.bindFuture(future);
     }
 
     private void mergeDexOption(File dexFile, File zipFile) {
-        ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), true);
-        pm.show();
-        AppExecutors.io().execute(() -> {
+        ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), true)
+                .setOperation(R.string.loading)
+                .setText(context.context().getString(R.string.loading))
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
+        Future<?> future = AppExecutors.io().submit(() -> {
+            File tmpDir = null;
+            File outDir = null;
+            List<File> generated = null;
             try {
                 if (zipFile != null) {
-                    File tmpDir = new File(context.context().getCacheDir(), "dexmerge" + UUID.randomUUID());
+                    tmpDir = new File(context.context().getCacheDir(), "dexmerge" + UUID.randomUUID());
                     tmpDir.mkdirs();
                     List<File> inputs = new ArrayList<>();
                     try (ZipFile zf = new ZipFile(zipFile)) {
                         List<String> names = new ArrayList<>();
                         for (FileHeader fh : zf.getFileHeaders()) {
+                            pm.control().checkpoint();
                             String n = fh.getFileName();
                             if (n != null && n.matches("classes(\\d*)\\.dex")) {
                                 names.add(n);
@@ -1333,11 +1515,11 @@ public class DexTools {
                             names = names.subList(0, 20);
                         }
                         if (names.size() < 2) {
-                            pm.dismiss();
                             context.uiHandler().post(() -> feedback(context.context().getString(R.string.fo_need_dex)));
                             return;
                         }
                         for (String n : names) {
+                            pm.control().checkpoint();
                             File out0 = new File(tmpDir, n);
                             try (InputStream is = zf.getInputStream(zf.getFileHeader(n))) {
                                 FileUtils.copyFile(is, out0);
@@ -1345,14 +1527,20 @@ public class DexTools {
                             inputs.add(out0);
                         }
                     }
+                    pm.control().checkpoint();
                     int api = detectDexApi(inputs.get(0));
-                    File outDir = new File(context.context().getCacheDir(), "dexmergeout" + UUID.randomUUID());
+                    outDir = new File(context.context().getCacheDir(), "dexmergeout" + UUID.randomUUID());
                     outDir.mkdirs();
                     File merged = new File(outDir, "classes_merged.dex");
-                    List<File> generated = DexMergeUtil.mergeDexFiles(inputs, merged, api);
-                    pm.dismiss();
-                    context.uiHandler().post(() -> context.handleModifiedFileResult(Uri.fromFile(generated.get(0))));
+                    generated = DexMergeUtil.mergeDexFiles(inputs, merged, api);
+                    if (pm.isCancelling() || Thread.currentThread().isInterrupted()) {
+                        FileUtils.deleteTree(outDir, null);
+                        return;
+                    }
+                    final File first = generated.get(0);
+                    context.uiHandler().post(() -> context.handleModifiedFileResult(Uri.fromFile(first)));
                 } else {
+                    pm.control().checkpoint();
                     File dir = dexFile.getParentFile();
                     File[] found = dir.listFiles((d, name) -> name.matches("classes(\\d*)\\.dex"));
                     List<File> inputs = new ArrayList<>();
@@ -1363,27 +1551,41 @@ public class DexTools {
                         }
                     }
                     if (inputs.size() < 2) {
-                        pm.dismiss();
                         context.uiHandler().post(() -> feedback(context.context().getString(R.string.dex_need_two_to_merge)));
                         return;
                     }
+                    pm.control().checkpoint();
                     int api = detectDexApi(inputs.get(0));
                     File merged = FileUtils.getUnusedFile(new File(dir, "classes_merged.dex"));
-                    List<File> generated = DexMergeUtil.mergeDexFiles(inputs, merged, api);
-                    pm.dismiss();
+                    generated = DexMergeUtil.mergeDexFiles(inputs, merged, api);
+                    if (pm.isCancelling() || Thread.currentThread().isInterrupted()) {
+                        for (File g : generated) g.delete();
+                        return;
+                    }
+                    final List<File> finalGenerated = generated;
                     context.uiHandler().post(() -> {
-                        String msg = generated.size() > 1
-                                ? context.context().getString(R.string.fo_merged_n, inputs.size()) + " (" + generated.size() + " DEX)"
+                        String msg = finalGenerated.size() > 1
+                                ? context.context().getString(R.string.fo_merged_n, inputs.size()) + " (" + finalGenerated.size() + " DEX)"
                                 : context.context().getString(R.string.fo_merged_n, inputs.size());
                         feedback(msg);
                         context.loadFolderInPane(dir, pane1);
                     });
                 }
+            } catch (TransferCancelledException ignored) {
+                if (outDir != null) FileUtils.deleteTree(outDir, null);
             } catch (Exception e) {
+                if (pm.isCancelling()) {
+                    if (outDir != null) FileUtils.deleteTree(outDir, null);
+                } else {
+                    new ErrorUtil((android.app.Activity) context.context()).showError(e);
+                }
+            } finally {
+                if (tmpDir != null) FileUtils.deleteTree(tmpDir, null);
+                pm.onFinished();
                 pm.dismiss();
-                new ErrorUtil((android.app.Activity) context.context()).showError(e);
             }
         });
+        pm.bindFuture(future);
     }
 
     private int detectDexApi(File dexFile) {

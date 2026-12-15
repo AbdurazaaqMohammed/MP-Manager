@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.feature.sqlite.SqliteSqlUtils;
+import io.github.abdurazaaqmohammed.util.io.TransferControl;
 
 /**
  * Read/write access to a single SQLite database file.
@@ -47,6 +48,8 @@ public final class SqliteEditor implements Closeable {
     private final String passphrase;
     private final Context context;
     private final SqlCipherLibraries.Progress progress;
+    @Nullable
+    private final TransferControl control;
     private SqliteSession db;
     private boolean readOnly;
     private boolean writeAheadLog;
@@ -70,11 +73,18 @@ public final class SqliteEditor implements Closeable {
      */
     public SqliteEditor(@Nullable Context context, File file, @Nullable String passphrase,
                         @Nullable SqlCipherLibraries.Progress progress) {
+        this(context, file, passphrase, progress, null);
+    }
+
+    public SqliteEditor(@Nullable Context context, File file, @Nullable String passphrase,
+                        @Nullable SqlCipherLibraries.Progress progress,
+                        @Nullable TransferControl control) {
         if (file == null) throw new IllegalArgumentException("file == null");
         this.context = context == null ? null : context.getApplicationContext();
         this.file = file;
         this.passphrase = passphrase;
         this.progress = progress;
+        this.control = control;
     }
 
     public File file() {
@@ -101,7 +111,7 @@ public final class SqliteEditor implements Closeable {
             if (context == null) {
                 throw new IllegalStateException("SQLCipher requires an application context");
             }
-            db = CipherSqliteSession.open(context, file, passphrase, progress);
+            db = CipherSqliteSession.open(context, file, passphrase, progress, control);
         }
         readOnly = db.isReadOnly();
         writeAheadLog = "wal".equalsIgnoreCase(journalMode());

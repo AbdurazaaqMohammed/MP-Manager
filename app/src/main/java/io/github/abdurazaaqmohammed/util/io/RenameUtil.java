@@ -14,6 +14,7 @@ import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingSession;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingStore;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 
@@ -335,9 +336,17 @@ public class RenameUtil {
             feedback(context, R.string.rename_failed_generic);
             return;
         }
-        ProgressManager pm = new ProgressManager(context, true).show();
+        int totalSteps = 0;
+        for (RenamePlan p : plans) {
+            if (!p.noop && p.error == null) totalSteps++;
+        }
+        final int maxSteps = Math.max(1, totalSteps * 2);
+        ProgressManager pm = new ProgressManager(context, false)
+                .setCancellable(true)
+                .setOperation(context.getString(R.string.renaming))
+                .show();
         Handler handler = context.handler;
-        AppExecutors.io().execute(() -> {
+        java.util.concurrent.Future<?> future = AppExecutors.io().submit(() -> {
             Map<File, File> oldToTemp = new LinkedHashMap<>();
             Map<File, File> tempToOld = new HashMap<>();
             Map<File, File> tempToFinal = new HashMap<>();
@@ -354,23 +363,63 @@ public class RenameUtil {
                 tempToFinal.put(temp, new File(parent, p.newName));
                 finalToTemp.put(new File(parent, p.newName), temp);
             }
+            List<Map.Entry<File, File>> movedToTemp = new ArrayList<>();
+            List<Map.Entry<File, File>> movedToFinal = new ArrayList<>();
             try {
+                pm.control().checkpoint();
+                int doneSteps = 0;
                 for (Map.Entry<File, File> e : oldToTemp.entrySet()) {
+                    if (pm.isCancelling() || Thread.currentThread().isInterrupted()) {
+                        for (int i = movedToTemp.size() - 1; i >= 0; i--) {
+                            Map.Entry<File, File> r = movedToTemp.get(i);
+                            r.getValue().renameTo(r.getKey());
+                        }
+                        throw new TransferCancelledException("Batch rename cancelled");
+                    }
                     pm.setText(context.getString(R.string.renaming));
+                    pm.setFile(e.getKey().getName());
                     if (!e.getKey().renameTo(e.getValue())) {
-                        for (Map.Entry<File, File> r : tempToOld.entrySet()) r.getKey().renameTo(r.getValue());
+                        for (int i = movedToTemp.size() - 1; i >= 0; i--) {
+                            Map.Entry<File, File> r = movedToTemp.get(i);
+                            r.getValue().renameTo(r.getKey());
+                        }
                         throw new IOException(context.getString(R.string.rename_failed, e.getKey().getName()));
                     }
+                    movedToTemp.add(e);
+                    doneSteps++;
+                    pm.setProgress(doneSteps, maxSteps);
+                    pm.setItems(doneSteps, maxSteps);
                 }
                 for (Map.Entry<File, File> e : tempToFinal.entrySet()) {
+                    if (pm.isCancelling() || Thread.currentThread().isInterrupted()) {
+                        for (int i = movedToFinal.size() - 1; i >= 0; i--) {
+                            Map.Entry<File, File> r = movedToFinal.get(i);
+                            r.getValue().renameTo(r.getKey());
+                        }
+                        for (int i = movedToTemp.size() - 1; i >= 0; i--) {
+                            Map.Entry<File, File> r = movedToTemp.get(i);
+                            r.getValue().renameTo(r.getKey());
+                        }
+                        throw new TransferCancelledException("Batch rename cancelled");
+                    }
                     pm.setText(context.getString(R.string.renaming));
+                    pm.setFile(e.getValue().getName());
                     if (!e.getKey().renameTo(e.getValue())) {
-                        for (Map.Entry<File, File> r : finalToTemp.entrySet()) r.getKey().renameTo(r.getValue());
-                        for (Map.Entry<File, File> r : tempToOld.entrySet()) r.getKey().renameTo(r.getValue());
+                        for (int i = movedToFinal.size() - 1; i >= 0; i--) {
+                            Map.Entry<File, File> r = movedToFinal.get(i);
+                            r.getValue().renameTo(r.getKey());
+                        }
+                        for (int i = movedToTemp.size() - 1; i >= 0; i--) {
+                            Map.Entry<File, File> r = movedToTemp.get(i);
+                            r.getValue().renameTo(r.getKey());
+                        }
                         throw new IOException(context.getString(R.string.rename_failed, e.getKey().getName()));
                     }
+                    movedToFinal.add(e);
+                    doneSteps++;
+                    pm.setProgress(doneSteps, maxSteps);
+                    pm.setItems(doneSteps, maxSteps);
                 }
-                pm.dismiss();
                 handler.post(() -> {
                     context.clearPaneSelection(pane1);
                     List<String> newNames = new ArrayList<>();
@@ -380,10 +429,17 @@ public class RenameUtil {
                     context.highlightAndFocusItems(pane1, newNames);
                 });
             } catch (Exception e) {
+                if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
+                    handler.post(() -> feedback(context, context.getString(R.string.cancelled)));
+                } else {
+                    new ErrorUtil(context).showError(e);
+                }
+            } finally {
+                pm.onFinished();
                 pm.dismiss();
-                new ErrorUtil(context).showError(e);
             }
         });
+        pm.bindFuture(future);
     }
 
     /**
@@ -446,12 +502,17 @@ public class RenameUtil {
     public static void signArchiveAfterEdit(MainActivity context, File zipFile, SignWrapper wrapper,
                                             String currentZipPath, boolean pane1, Runnable onDone) {
         if (context == null || zipFile == null || wrapper == null) return;
-        ProgressManager pm = new ProgressManager(context, true).show();
+        ProgressManager pm = new ProgressManager(context, false)
+                .setCancellable(true)
+                .setOperation(context.getString(R.string.signing_card))
+                .setFile(zipFile.getName())
+                .setProgress(0, 100)
+                .show();
         pm.setText(context.getString(R.string.signing, zipFile.getName()));
-        AppExecutors.io().execute(() -> {
+        java.util.concurrent.Future<?> future = AppExecutors.io().submit(() -> {
             try {
-                wrapper.signApk(zipFile);
-                pm.dismiss();
+                pm.control().checkpoint();
+                wrapper.signApk(zipFile, pm);
                 context.handler.post(() -> {
                     try {
                         context.loadZipFolderInPane(zipFile, currentZipPath, pane1, false);
@@ -460,10 +521,17 @@ public class RenameUtil {
                     if (onDone != null) onDone.run();
                 });
             } catch (Exception e) {
+                if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
+                    context.handler.post(() -> feedback(context, context.getString(R.string.cancelled)));
+                } else {
+                    new ErrorUtil(context).showError(e);
+                }
+            } finally {
+                pm.onFinished();
                 pm.dismiss();
-                new ErrorUtil(context).showError(e);
             }
         });
+        pm.bindFuture(future);
     }
 
     private static void executeRenameZip(MainActivity context, List<RenamePlan> plans, String currentZipPath,
@@ -510,15 +578,29 @@ public class RenameUtil {
             });
             return;
         }
-        ProgressManager pm = new ProgressManager(context, true).show();
+        ProgressManager pm = new ProgressManager(context, false)
+                .setCancellable(true)
+                .setOperation(context.getString(R.string.renaming))
+                .setFile(zipFile.getName())
+                .setProgress(0, 100)
+                .show();
         Handler handler = context.handler;
-        AppExecutors.io().execute(() -> {
+        java.util.concurrent.Future<?> future = AppExecutors.io().submit(() -> {
             try (ZipFile zf = new ZipFile(zipFile)) {
+                pm.control().checkpoint();
                 Map<String, String> oldToTemp = new LinkedHashMap<>();
+                Map<String, String> tempToOld = new LinkedHashMap<>();
                 Map<String, String> tempToFinal = new LinkedHashMap<>();
+                int totalPlans = 0;
+                for (RenamePlan p : plans) {
+                    if (!p.noop && p.error == null) totalPlans++;
+                }
+                int idx = 0;
                 int t = 0;
                 for (RenamePlan p : plans) {
                     if (p.noop || p.error != null) continue;
+                    pm.control().checkpoint();
+                    pm.setScaledProgress(idx++, Math.max(1, totalPlans), 0, 20);
                     ZipEntryInfo ze = (ZipEntryInfo) p.item;
                     String oldPath = ze.getFullPath();
                     String cleanPath = oldPath.replaceAll("/+$", "");
@@ -530,28 +612,43 @@ public class RenameUtil {
                         String dirEntry = oldPath.endsWith("/") ? oldPath : oldPath + "/";
                         // zip4j only renames a whole subtree when the KEY ends with
                         // "/", so the directory itself is keyed slash-terminated too.
-                        oldToTemp.put(dirEntry, tempBase.endsWith("/") ? tempBase : tempBase + "/");
-                        tempToFinal.put(oldToTemp.get(dirEntry), parentPath + p.newName + "/");
+                        String dirTemp = tempBase.endsWith("/") ? tempBase : tempBase + "/";
+                        oldToTemp.put(dirEntry, dirTemp);
+                        tempToOld.put(dirTemp, dirEntry);
+                        tempToFinal.put(dirTemp, parentPath + p.newName + "/");
                         for (FileHeader fh : zf.getFileHeaders()) {
                             String fhName = fh.getFileName();
                             if (fhName.startsWith(dirEntry) && fhName.length() > dirEntry.length() && !oldToTemp.containsKey(fhName)) {
                                 String rest = fhName.substring(dirEntry.length());
-                                oldToTemp.put(fhName, tempBase + rest);
-                                tempToFinal.put(tempBase + rest, parentPath + p.newName + "/" + rest);
+                                String tmpEntry = tempBase + rest;
+                                oldToTemp.put(fhName, tmpEntry);
+                                tempToOld.put(tmpEntry, fhName);
+                                tempToFinal.put(tmpEntry, parentPath + p.newName + "/" + rest);
                             }
                         }
                     } else if (!oldToTemp.containsKey(oldPath)) {
                         String tempName = tempBase + FilenameUtils.getBaseName(oldPath);
                         oldToTemp.put(oldPath, tempName);
+                        tempToOld.put(tempName, oldPath);
                         tempToFinal.put(tempName, parentPath + p.newName);
                     }
                 }
                 if (!oldToTemp.isEmpty()) {
+                    pm.control().checkpoint();
+                    pm.setProgress(20, 100);
                     pm.setText(context.getString(R.string.renaming));
                     zf.renameFiles(oldToTemp);
+                    pm.setProgress(50, 100);
+                    if (pm.isCancelling() || Thread.currentThread().isInterrupted()) {
+                        try {
+                            zf.renameFiles(tempToOld);
+                        } catch (Exception ignored) {
+                        }
+                        throw new TransferCancelledException("Archive entry rename cancelled");
+                    }
                     zf.renameFiles(tempToFinal);
+                    pm.setProgress(100, 100);
                 }
-                pm.dismiss();
                 handler.post(() -> {
                     context.clearPaneSelection(pane1);
                     List<String> newNames = new ArrayList<>();
@@ -562,10 +659,17 @@ public class RenameUtil {
                     if (onDone != null) onDone.run();
                 });
             } catch (Exception e) {
+                if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
+                    handler.post(() -> feedback(context, context.getString(R.string.cancelled)));
+                } else {
+                    handler.post(() -> new ErrorUtil(context).showError(e));
+                }
+            } finally {
+                pm.onFinished();
                 pm.dismiss();
-                handler.post(() -> new ErrorUtil(context).showError(e));
             }
         });
+        pm.bindFuture(future);
     }
 
     private static String validateFind(String find, boolean regex) {

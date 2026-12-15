@@ -35,6 +35,7 @@ import org.apache.commons.io.FilenameUtils;
 
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -44,6 +45,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
@@ -53,6 +55,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.archive.ZipCompat;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.codehasan.colorpicker.extensions.Extensions;
@@ -127,10 +130,15 @@ public class CompareZipDialog {
 
     public void show() {
         if (context == null || context.isFinishing() || context.isDestroyed()) return;
-        ProgressManager pm = new ProgressManager(context, true).show();
+        ProgressManager pm = new ProgressManager(context, false)
+                .setCancellable(true)
+                .setOperation(context.getString(R.string.loading))
+                .setFile(label1)
+                .setProgress(0, 100)
+                .show();
         pm.setText(context.getString(R.string.loading));
 
-        AppExecutors.io().execute(() -> {
+        Future<?> future = AppExecutors.io().submit(() -> {
             List<DiffItem> items = new ArrayList<>();
             int modCount = 0;
             int addCount = 0;
@@ -139,21 +147,40 @@ public class CompareZipDialog {
 
             try {
                 // ZipCompat decodes entry names with the per-entry charset heuristic.
+                List<FileHeader> headers1 = ZipCompat.listHeaders(zip1);
+                pm.setProgress(15, 100);
                 Map<String, FileHeader> entries1 = new HashMap<>();
-                for (FileHeader fh : ZipCompat.listHeaders(zip1)) {
+                int total1 = Math.max(1, headers1.size());
+                for (int i = 0; i < headers1.size(); i++) {
+                    if (pm.isCancelling() || Thread.currentThread().isInterrupted()) break;
+                    FileHeader fh = headers1.get(i);
                     if (fh != null && !fh.isDirectory()) {
                         entries1.put(fh.getFileName(), fh);
                     }
-                }
-
-                Map<String, FileHeader> entries2 = new HashMap<>();
-                for (FileHeader fh : ZipCompat.listHeaders(zip2)) {
-                    if (fh != null && !fh.isDirectory()) {
-                        entries2.put(fh.getFileName(), fh);
+                    if ((i & 127) == 127 || i + 1 == headers1.size()) {
+                        pm.setScaledProgress(i + 1, total1, 15, 45);
                     }
                 }
 
+                List<FileHeader> headers2 = ZipCompat.listHeaders(zip2);
+                pm.setProgress(55, 100);
+                Map<String, FileHeader> entries2 = new HashMap<>();
+                int total2 = Math.max(1, headers2.size());
+                for (int i = 0; i < headers2.size(); i++) {
+                    if (pm.isCancelling() || Thread.currentThread().isInterrupted()) break;
+                    FileHeader fh = headers2.get(i);
+                    if (fh != null && !fh.isDirectory()) {
+                        entries2.put(fh.getFileName(), fh);
+                    }
+                    if ((i & 127) == 127 || i + 1 == headers2.size()) {
+                        pm.setScaledProgress(i + 1, total2, 55, 75);
+                    }
+                }
+
+                int totalDiff = Math.max(1, entries1.size());
+                int diffIdx = 0;
                 for (Map.Entry<String, FileHeader> e : entries1.entrySet()) {
+                    if (pm.isCancelling() || Thread.currentThread().isInterrupted()) break;
                     String name = e.getKey();
                     FileHeader ze1 = e.getValue();
                     FileHeader ze2 = entries2.remove(name);
@@ -166,6 +193,10 @@ public class CompareZipDialog {
                         items.add(new DiffItem(name, Status.MODIFIED,
                                 ze1.getUncompressedSize(), ze2.getUncompressedSize()));
                     }
+                    diffIdx++;
+                    if ((diffIdx & 127) == 127 || diffIdx == totalDiff) {
+                        pm.setScaledProgress(diffIdx, totalDiff, 75, 95);
+                    }
                 }
 
                 for (Map.Entry<String, FileHeader> e : entries2.entrySet()) {
@@ -176,8 +207,20 @@ public class CompareZipDialog {
 
                 items.sort(Comparator.comparingInt((DiffItem d) -> d.status.order)
                         .thenComparing(d -> d.fileName.toLowerCase(Locale.ROOT)));
+                pm.setProgress(100, 100);
             } catch (Exception e) {
                 error = e;
+            } finally {
+                pm.onFinished();
+                pm.dismiss();
+            }
+
+            if (pm.isCancelling()
+                    || Thread.currentThread().isInterrupted()
+                    || TransferCancelledException.isCancellation(error)) {
+                deleteOwnedTemp(zip1);
+                deleteOwnedTemp(zip2);
+                return;
             }
 
             final int fMod = modCount;
@@ -185,7 +228,7 @@ public class CompareZipDialog {
             final int fRem = remCount;
             final Exception fError = error;
             AppExecutors.runOnUiIfAlive(context, () -> {
-                pm.dismiss();
+                if (pm.isCancelling()) return;
                 if (fError != null) {
                     // This instance failed to consume its inputs; if they are
                     // cmp_zip_tmp extracts there is no dialog to clean them up.
@@ -200,6 +243,7 @@ public class CompareZipDialog {
                 showResultDialog(items, fMod, fAdd, fRem);
             });
         });
+        pm.bindFuture(future);
     }
 
     private void showResultDialog(List<DiffItem> allItems, int modCount, int addCount, int remCount) {
@@ -439,11 +483,21 @@ public class CompareZipDialog {
     }
 
     private void extractAndRun(String innerFileName, boolean sniffAndOpen, PairConsumer onReady) {
-        final ProgressManager progress = new ProgressManager(context, true).show();
+        final ProgressManager progress = new ProgressManager(context, false)
+                .setCancellable(true)
+                .setOperation(context.getString(R.string.loading))
+                .setFile(innerFileName)
+                .setProgress(0, 2)
+                .show();
         progress.setText(context.getString(R.string.loading));
-        AppExecutors.io().execute(() -> {
+        Future<?> future = AppExecutors.io().submit(() -> {
+            File[] pair = null;
             try {
-                File[] pair = extractPairToTemp(innerFileName);
+                pair = extractPairToTemp(innerFileName, progress);
+                if (progress.isCancelling() || Thread.currentThread().isInterrupted()) {
+                    deleteTempPair(pair);
+                    return;
+                }
                 ownedExtractedTemps.add(pair[0]);
                 ownedExtractedTemps.add(pair[1]);
                 boolean binary = sniffAndOpen && (looksBinary(pair[0]) || looksBinary(pair[1]));
@@ -451,34 +505,41 @@ public class CompareZipDialog {
                     // Text compare reads directly from the archive, so remove the sniff temp files.
                     deleteTempPair(pair);
                 }
+                final File[] finalPair = pair;
                 Runnable onUi = () -> {
-                    if (!AppExecutors.isActivityAlive(context)) {
-                        progress.dismiss();
-                        AppExecutors.io().execute(() -> deleteTempPair(pair));
+                    if (progress.isCancelling() || !AppExecutors.isActivityAlive(context)) {
+                        AppExecutors.io().execute(() -> deleteTempPair(finalPair));
                         return;
                     }
-                    progress.dismiss();
                     if (sniffAndOpen) {
-                        if (binary) openHexCompare(pair[0], pair[1], innerFileName);
+                        if (binary) openHexCompare(finalPair[0], finalPair[1], innerFileName);
                         else openTextCompareFromZip(innerFileName);
                     } else if (onReady != null) {
-                        onReady.accept(pair[0], pair[1]);
+                        onReady.accept(finalPair[0], finalPair[1]);
                     }
                 };
                 if (!AppExecutors.isActivityAlive(context) || !AppExecutors.mainHandler().post(onUi)) {
                     deleteTempPair(pair);
                 }
             } catch (Exception e) {
-                AppExecutors.runOnUiIfAlive(context, () -> {
-                    progress.dismiss();
-                    new ErrorUtil(context).showError(
-                            context.getString(R.string.zip_extract_inner_error, e.getMessage()));
-                });
+                if (pair != null) deleteTempPair(pair);
+                if (TransferCancelledException.isCancellation(e)
+                        || progress.isCancelling()
+                        || Thread.currentThread().isInterrupted()) {
+                    return;
+                }
+                AppExecutors.runOnUiIfAlive(context, () ->
+                        new ErrorUtil(context).showError(
+                                context.getString(R.string.zip_extract_inner_error, e.getMessage())));
+            } finally {
+                progress.onFinished();
+                progress.dismiss();
             }
         });
+        progress.bindFuture(future);
     }
 
-    private File[] extractPairToTemp(String innerFileName) throws Exception {
+    private File[] extractPairToTemp(String innerFileName, ProgressManager pm) throws Exception {
         File cacheRoot = new File(context.getCacheDir(), "cmp_zip_tmp");
         if (!cacheRoot.exists()) cacheRoot.mkdirs();
         String leaf = new File(innerFileName).getName();
@@ -487,13 +548,49 @@ public class CompareZipDialog {
         File tmp1 = new File(cacheRoot, stamp + "_1_" + leaf);
         File tmp2 = new File(cacheRoot, stamp + "_2_" + leaf);
         try {
-            ZipCompat.extractEntry(zip1, innerFileName, tmp1);
-            ZipCompat.extractEntry(zip2, innerFileName, tmp2);
+            long size1 = findEntrySize(zip1, innerFileName);
+            long size2 = findEntrySize(zip2, innerFileName);
+            long totalBytes = (size1 > 0 && size2 > 0) ? (size1 + size2) : -1L;
+            if (totalBytes > 0) pm.setBytes(0L, totalBytes);
+            long[] copied = {0L};
+            extractEntryWithProgress(zip1, innerFileName, tmp1, pm, copied, totalBytes);
+            if (totalBytes <= 0) pm.setProgress(1, 2);
+            extractEntryWithProgress(zip2, innerFileName, tmp2, pm, copied, totalBytes);
+            if (totalBytes > 0) pm.setBytes(totalBytes, totalBytes);
+            else pm.setProgress(2, 2);
             return new File[]{tmp1, tmp2};
         } catch (Exception e) {
             deleteQuietly(tmp1);
             deleteQuietly(tmp2);
             throw e;
+        }
+    }
+
+    private static long findEntrySize(File zip, String entryName) {
+        try {
+            for (FileHeader fh : ZipCompat.listHeaders(zip)) {
+                if (fh != null && entryName.equals(fh.getFileName())) {
+                    return Math.max(0L, fh.getUncompressedSize());
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return -1L;
+    }
+
+    private static void extractEntryWithProgress(
+            File zip, String entryName, File outFile, ProgressManager pm, long[] copied, long totalBytes)
+            throws Exception {
+        try (InputStream in = ZipCompat.openEntry(zip, entryName);
+             FileOutputStream out = new FileOutputStream(outFile)) {
+            byte[] buf = new byte[64 * 1024];
+            int n;
+            while ((n = in.read(buf)) != -1) {
+                pm.control().checkpoint();
+                out.write(buf, 0, n);
+                copied[0] += n;
+                if (totalBytes > 0) pm.setBytes(copied[0], totalBytes);
+            }
         }
     }
 

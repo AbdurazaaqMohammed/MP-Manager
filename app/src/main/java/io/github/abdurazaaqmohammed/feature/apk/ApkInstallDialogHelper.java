@@ -64,6 +64,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.Future;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -207,10 +208,15 @@ public class ApkInstallDialogHelper {
     private void installPrivilegedOrFallback(List<File> apkFiles, String appName, File firstApk) {
         if (PrivilegeManager.Installer.isPrivilegedSilentReady(activity)) {
             String installer = InstallerConfig.resolveInstallerPackageName(activity);
-            ProgressManager pm = showProgress("Installing " + appName + " (as " + installer + ")...");
+            ProgressManager pm = showProgress("Installing " + appName + " (as " + installer + ")...", true);
+            if (pm != null) pm.onCancel(() -> dismissProgress(pm));
             PrivilegeManager.Installer.installAsync(activity, apkFiles, new PrivilegeManager.Installer.Callback() {
                 @Override
                 public void onSuccess(String recorded) {
+                    if (pm != null && pm.isCancelling()) {
+                        dismissProgress(pm);
+                        return;
+                    }
                     String pkg = firstApk != null ? getPackageNameForApk(firstApk) : null;
                     awaitRecordedInstaller(pkg, installer, recorded, pm, appName, firstApk);
                 }
@@ -219,6 +225,7 @@ public class ApkInstallDialogHelper {
                 public void onError(Exception e) {
                     AppExecutors.runOnUiIfAlive(activity, () -> {
                         dismissProgress(pm);
+                        if (pm != null && pm.isCancelling()) return;
                         new ErrorUtil(activity).showError(e);
                     });
                 }
@@ -235,7 +242,7 @@ public class ApkInstallDialogHelper {
             }
             InstallUtil.installApk(activity, apkFiles.get(0));
         } else {
-            ProgressManager pm = showProgress("Installing " + appName + "...");
+            ProgressManager pm = showProgress("Installing " + appName + "...", false);
             installSplitWithPackageInstaller(apkFiles, appName, pm, firstApk);
         }
     }
@@ -251,9 +258,13 @@ public class ApkInstallDialogHelper {
             finishInstall(fallback, pm, appName, firstApk);
             return;
         }
-        AppExecutors.io().execute(() -> {
+        Future<?> future = AppExecutors.io().submit(() -> {
             String recorded = fallback;
             for (int i = 0; i < 20; i++) {
+                if (pm != null && pm.isCancelling() || Thread.currentThread().isInterrupted()) {
+                    dismissProgress(pm);
+                    return;
+                }
                 String now = PrivilegeManager.Installer.readRecordedInstaller(activity, packageName);
                 if (now != null && !"?".equals(now)) {
                     recorded = now;
@@ -263,12 +274,21 @@ public class ApkInstallDialogHelper {
                     Thread.sleep(500);
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
+                    if (pm != null && pm.isCancelling()) {
+                        dismissProgress(pm);
+                        return;
+                    }
                     break;
                 }
+            }
+            if (pm != null && pm.isCancelling()) {
+                dismissProgress(pm);
+                return;
             }
             final String shown = recorded;
             AppExecutors.runOnUiIfAlive(activity, () -> finishInstall(shown, pm, appName, firstApk));
         });
+        if (pm != null) pm.bindFuture(future);
     }
 
     private void finishInstall(String recorded, ProgressManager pm, String appName, File firstApk) {
@@ -285,8 +305,10 @@ public class ApkInstallDialogHelper {
     @SuppressLint("RequestInstallPackagesPolicy")
     @RequiresApi(api = Build.VERSION_CODES.LOLLIPOP)
     private void installWithIntent(File apkFile, ProgressManager pm) {
+        PackageInstaller pi = null;
+        int sessionId = -1;
         try {
-            PackageInstaller pi = activity.getPackageManager().getPackageInstaller();
+            pi = activity.getPackageManager().getPackageInstaller();
             PackageInstaller.SessionParams params =
                     new PackageInstaller.SessionParams(
                             PackageInstaller.SessionParams.MODE_FULL_INSTALL);
@@ -300,18 +322,24 @@ public class ApkInstallDialogHelper {
                 params.setSize(apkFile.length());
             }
 
-            int sessionId = pi.createSession(params);
+            sessionId = pi.createSession(params);
+            if (pm != null) pm.setBytes(0, apkFile.length());
             try (PackageInstaller.Session session = pi.openSession(sessionId);
                  OutputStream out = session.openWrite("apk", 0, apkFile.length());
                  InputStream in = new FileInputStream(apkFile)) {
                 byte[] buffer = new byte[65536];
                 int bytesRead;
                 while ((bytesRead = in.read(buffer)) != -1) {
+                    if (pm != null) {
+                        pm.control().checkpoint();
+                        pm.addBytes(bytesRead);
+                    }
                     out.write(buffer, 0, bytesRead);
                 }
                 session.fsync(out);
             }
 
+            if (pm != null) pm.control().checkpoint();
             Intent callbackIntent = new Intent(activity, APKInstallService.class);
             PendingIntent pendingIntent = PendingIntent.getService(
                     activity, 0, callbackIntent, PendingIntent.FLAG_MUTABLE);
@@ -319,79 +347,98 @@ public class ApkInstallDialogHelper {
             try (PackageInstaller.Session commitSession = pi.openSession(sessionId)) {
                 commitSession.commit(pendingIntent.getIntentSender());
             }
+            sessionId = -1;
             dismissProgress(pm);
         } catch (Exception e) {
+            if (pi != null && sessionId >= 0) {
+                try (PackageInstaller.Session abandoned = pi.openSession(sessionId)) {
+                    abandoned.abandon();
+                } catch (Exception ignored) {}
+            }
             dismissProgress(pm);
-            new ErrorUtil(activity).showError(e);
+            if (!TransferCancelledException.isCancellation(e) && (pm == null || !pm.isCancelling())) {
+                new ErrorUtil(activity).showError(e);
+            }
         }
     }
 
     @SuppressLint("RequestInstallPackagesPolicy")
     @RequiresApi(api = Build.VERSION_CODES.LOLLIPOP)
     private void installSplitWithPackageInstaller(List<File> apkFiles, String appName, ProgressManager pm, File firstApk) {
-        BroadcastReceiver resultReceiver = null;
-        PackageInstaller pi = null;
-        int sessionId = -1;
-        try {
-            pi = activity.getPackageManager().getPackageInstaller();
-            long totalSize = 0;
-            for (File f : apkFiles) totalSize += f.length();
-            String targetPkg = getPackageNameForApk(firstApk);
-            String installerPkg = InstallerConfig.resolveInstallerPackageName(activity);
-            sessionId = PrivilegeManager.Installer.createSessionWithMetadata(activity, pi,
-                    targetPkg, totalSize, installerPkg, PrivilegeManager.Installer.collectFlags(activity));
-            try (PackageInstaller.Session session = pi.openSession(sessionId)) {
-                for (Map.Entry<String, File> split : nameSplits(apkFiles).entrySet()) {
-                    File apkFile = split.getValue();
-                    try (OutputStream out = session.openWrite(split.getKey(), 0, apkFile.length());
-                         InputStream in = new FileInputStream(apkFile)) {
-                        byte[] buffer = new byte[65536];
-                        int bytesRead;
-                        while ((bytesRead = in.read(buffer)) != -1) {
-                            out.write(buffer, 0, bytesRead);
+        Future<?> future = AppExecutors.io().submit(() -> {
+            BroadcastReceiver resultReceiver = null;
+            PackageInstaller pi = null;
+            int sessionId = -1;
+            try {
+                pi = activity.getPackageManager().getPackageInstaller();
+                long totalSize = 0;
+                for (File f : apkFiles) totalSize += f.length();
+                if (pm != null) pm.setBytes(0, totalSize);
+                String targetPkg = getPackageNameForApk(firstApk);
+                String installerPkg = InstallerConfig.resolveInstallerPackageName(activity);
+                if (pm != null) pm.control().checkpoint();
+                sessionId = PrivilegeManager.Installer.createSessionWithMetadata(activity, pi,
+                        targetPkg, totalSize, installerPkg, PrivilegeManager.Installer.collectFlags(activity));
+                try (PackageInstaller.Session session = pi.openSession(sessionId)) {
+                    for (Map.Entry<String, File> split : nameSplits(apkFiles).entrySet()) {
+                        File apkFile = split.getValue();
+                        try (OutputStream out = session.openWrite(split.getKey(), 0, apkFile.length());
+                             InputStream in = new FileInputStream(apkFile)) {
+                            byte[] buffer = new byte[65536];
+                            int bytesRead;
+                            while ((bytesRead = in.read(buffer)) != -1) {
+                                if (pm != null) {
+                                    pm.control().checkpoint();
+                                    pm.addBytes(bytesRead);
+                                }
+                                out.write(buffer, 0, bytesRead);
+                            }
+                            session.fsync(out);
                         }
-                        session.fsync(out);
                     }
                 }
-            }
+                if (pm != null) pm.control().checkpoint();
 
-            Intent callbackIntent = new Intent(activity, APKInstallService.class);
-            PendingIntent pendingIntent = PendingIntent.getService(activity, 0, callbackIntent, PendingIntent.FLAG_MUTABLE);
+                Intent callbackIntent = new Intent(activity, APKInstallService.class);
+                PendingIntent pendingIntent = PendingIntent.getService(activity, 0, callbackIntent, PendingIntent.FLAG_MUTABLE);
 
-            resultReceiver = new BroadcastReceiver() {
-                @Override
-                public void onReceive(Context context, Intent intent) {
-                    try { activity.unregisterReceiver(this); } catch (Exception ignored) {}
-                    dismissProgress(pm);
-                    if (intent.getBooleanExtra(EXTRA_INSTALL_SUCCESS, false)) {
-                        showInstallCompleteDialog(appName, firstApk);
-                    } else {
-                        feedback(activity.getString(R.string.installation_failed));
+                BroadcastReceiver receiver = new BroadcastReceiver() {
+                    @Override
+                    public void onReceive(Context context, Intent intent) {
+                        try { activity.unregisterReceiver(this); } catch (Exception ignored) {}
+                        dismissProgress(pm);
+                        if (intent.getBooleanExtra(EXTRA_INSTALL_SUCCESS, false)) {
+                            showInstallCompleteDialog(appName, firstApk);
+                        } else {
+                            feedback(activity.getString(R.string.installation_failed));
+                        }
                     }
-                }
-            };
-            IntentFilter filter = new IntentFilter(ACTION_INSTALL_RESULT);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
-                activity.registerReceiver(resultReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
-            else activity.registerReceiver(resultReceiver, filter);
+                };
+                resultReceiver = receiver;
+                IntentFilter filter = new IntentFilter(ACTION_INSTALL_RESULT);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
+                    activity.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED);
+                else activity.registerReceiver(receiver, filter);
 
-            try (PackageInstaller.Session commitSession = pi.openSession(sessionId)) {
-                commitSession.commit(pendingIntent.getIntentSender());
-            }
-            sessionId = -1;
-        } catch (Exception e) {
-            if (resultReceiver != null) { try { activity.unregisterReceiver(resultReceiver); } catch (Exception ignored) {} }
-            // A session left open leaks until the system times it out; abandon it.
-            if (pi != null && sessionId >= 0) {
-                try {
+                try (PackageInstaller.Session commitSession = pi.openSession(sessionId)) {
+                    commitSession.commit(pendingIntent.getIntentSender());
+                }
+                sessionId = -1;
+            } catch (Exception e) {
+                if (resultReceiver != null) { try { activity.unregisterReceiver(resultReceiver); } catch (Exception ignored) {} }
+                // A session left open leaks until the system times it out; abandon it.
+                if (pi != null && sessionId >= 0) {
                     try (PackageInstaller.Session abandoned = pi.openSession(sessionId)) {
                         abandoned.abandon();
-                    }
-                } catch (Exception ignored) {}
+                    } catch (Exception ignored) {}
+                }
+                dismissProgress(pm);
+                if (!TransferCancelledException.isCancellation(e) && (pm == null || !pm.isCancelling())) {
+                    AppExecutors.runOnUiIfAlive(activity, () -> new ErrorUtil(activity).showError(e));
+                }
             }
-            dismissProgress(pm);
-            new ErrorUtil(activity).showError(e);
-        }
+        });
+        if (pm != null) pm.bindFuture(future);
     }
 
     /**
@@ -419,9 +466,11 @@ public class ApkInstallDialogHelper {
         return named;
     }
 
-    private ProgressManager showProgress(String text) {
+    private ProgressManager showProgress(String text, boolean indeterminate) {
         if (activity instanceof AppCompatActivity) {
-            ProgressManager pm = new ProgressManager((AppCompatActivity) activity, true);
+            ProgressManager pm = new ProgressManager((AppCompatActivity) activity, indeterminate)
+                    .setCancellable(true)
+                    .setOperation(activity.getString(R.string.install));
             pm.setText(text);
             pm.show();
             return pm;
@@ -430,7 +479,10 @@ public class ApkInstallDialogHelper {
     }
 
     private void dismissProgress(ProgressManager pm) {
-        if (pm != null) pm.dismiss();
+        if (pm != null) {
+            pm.onFinished();
+            pm.dismiss();
+        }
     }
 
     private void showInstallCompleteDialog(CharSequence appName, File apkFile) {
@@ -588,6 +640,7 @@ public class ApkInstallDialogHelper {
         /** PackageInstaller session currently being written/committed, so Cancel can abandon it. */
         private final AtomicInteger activeSessionId = new AtomicInteger(-1);
         private volatile PackageInstaller activeInstaller;
+        private volatile java.util.concurrent.Future<?> activePrivilegedTask;
         private Application lifecycleApp;
         private Application.ActivityLifecycleCallbacks lifecycleCallbacks;
 
@@ -608,6 +661,8 @@ public class ApkInstallDialogHelper {
                 @Override
                 public void onCancel() {
                     stopRequested.set(true);
+                    java.util.concurrent.Future<?> task = activePrivilegedTask;
+                    if (task != null) task.cancel(true);
                     // Abandon any in-flight standard install so it does not
                     // finish in the background and get reported as success.
                     abandonActiveSession();
@@ -704,25 +759,44 @@ public class ApkInstallDialogHelper {
         }
 
         private void installPrivilegedOne(File apk, String label, int index) {
-            PrivilegeManager.Installer.installAsync(activity, Collections.singletonList(apk),
+            activePrivilegedTask = PrivilegeManager.Installer.installAsyncCancellable(activity, Collections.singletonList(apk),
                     new PrivilegeManager.Installer.Callback() {
                         @Override
                         public void onSuccess(String recorded) {
+                            activePrivilegedTask = null;
                             AppExecutors.runOnUiIfAlive(activity, () -> {
+                                if (stopRequested.get() || (pm != null && pm.control().isCancelled())) {
+                                    succeeded.add(label);
+                                    if (pm != null) pm.setProgress(index + 1, queue.size());
+                                    finishCancelledFrom(index + 1);
+                                    showSummary();
+                                    return;
+                                }
                                 succeeded.add(label);
-                                pm.setProgress(index + 1, queue.size());
+                                if (pm != null) pm.setProgress(index + 1, queue.size());
                                 processIndex(index + 1);
                             });
                         }
 
                         @Override
                         public void onError(Exception e) {
+                            activePrivilegedTask = null;
                             AppExecutors.runOnUiIfAlive(activity, () -> {
+                                boolean cancelled = stopRequested.get()
+                                        || (pm != null && pm.control().isCancelled())
+                                        || TransferCancelledException.isCancellation(e);
+                                if (cancelled) {
+                                    cancelledList.add(label);
+                                    if (pm != null) pm.setProgress(index + 1, queue.size());
+                                    finishCancelledFrom(index + 1);
+                                    showSummary();
+                                    return;
+                                }
                                 String reason = e != null && e.getMessage() != null && !e.getMessage().isEmpty()
                                         ? e.getMessage()
                                         : activity.getString(R.string.installation_failed);
                                 failed.add(label + ": " + reason);
-                                pm.setProgress(index + 1, queue.size());
+                                if (pm != null) pm.setProgress(index + 1, queue.size());
                                 processIndex(index + 1);
                             });
                         }
@@ -878,6 +952,9 @@ public class ApkInstallDialogHelper {
 
         private void cleanupAndFinish(int index) {
             if (!finished.compareAndSet(false, true)) return;
+            java.util.concurrent.Future<?> task = activePrivilegedTask;
+            activePrivilegedTask = null;
+            if (task != null) task.cancel(true);
             unregisterDestroyCleanup();
             unregisterActiveReceiver();
             AppExecutors.io().execute(this::abandonActiveSession);

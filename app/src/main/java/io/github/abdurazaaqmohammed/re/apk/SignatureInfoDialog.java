@@ -32,11 +32,13 @@ import java.io.File;
 import java.security.cert.X509Certificate;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.utils.CertUtil;
 import io.github.abdurazaaqmohammed.util.io.CopyUtil;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
@@ -60,13 +62,24 @@ public final class SignatureInfoDialog {
             displayDialog(context, dialogUtil, cached);
             return;
         }
-        ProgressManager pm = new ProgressManager(context, true).show();
-        AppExecutors.io().execute(() -> {
-            final ApkSignatureInfo info;
+        ProgressManager pm = new ProgressManager(context, true)
+                .setCancellable(true)
+                .setOperation(context.getString(R.string.signature_info))
+                .setFile(apk.getName())
+                .show();
+        Future<?> future = AppExecutors.io().submit(() -> {
             try {
-                info = ApkSignatureInfo.analyze(apk);
+                final ApkSignatureInfo info = ApkSignatureInfo.analyze(apk);
+                if (pm.isCancelling() || Thread.currentThread().isInterrupted()) return;
+                AppExecutors.runOnUiIfAlive(context, () -> {
+                    if (!pm.isCancelling()) displayDialog(context, dialogUtil, info);
+                });
             } catch (Throwable t) {
-                pm.dismiss();
+                if (TransferCancelledException.isCancellation(t)
+                        || pm.isCancelling()
+                        || Thread.currentThread().isInterrupted()) {
+                    return;
+                }
                 AppExecutors.runOnUiIfAlive(context, () -> {
                     MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
                     View view = errorView(builder.getContext(),
@@ -76,11 +89,12 @@ public final class SignatureInfoDialog {
                             .setView(view)
                             .setPositiveButton(android.R.string.ok, null));
                 });
-                return;
+            } finally {
+                pm.onFinished();
+                pm.dismiss();
             }
-            pm.dismiss();
-            AppExecutors.runOnUiIfAlive(context, () -> displayDialog(context, dialogUtil, info));
         });
+        pm.bindFuture(future);
     }
 
     private static AlertDialog showDialog(com.google.android.material.dialog.MaterialAlertDialogBuilder builder) {

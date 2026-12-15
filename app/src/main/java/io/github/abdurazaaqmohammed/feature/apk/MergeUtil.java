@@ -8,7 +8,9 @@ import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import java.util.concurrent.Future;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.util.misc.RunUtil;
 
@@ -453,25 +455,33 @@ public class MergeUtil {
     }
 
     private static void signMergedOutput(MainActivity context, File outputFile, SignWrapper sw) {
-        ProgressManager signPm = new ProgressManager(context, true).setControllable(true).show();
+        ProgressManager signPm = new ProgressManager(context, false)
+                .setProgress(0, 100)
+                .setCancellable(true)
+                .setOperation(context.getString(R.string.signing_card))
+                .setFile(outputFile.getName());
         signPm.setText(R.string.signing, outputFile.getName());
+        signPm.show();
         sw.setControl(signPm.control());
-        AppExecutors.io().execute(() -> {
+        Future<?> signFuture = AppExecutors.io().submit(() -> {
             try {
-                sw.signApk(outputFile);
-                signPm.dismiss();
+                sw.signApk(outputFile, signPm);
                 context.handler.post(() -> {
                     feedback(context, context.getString(R.string.logger_saved_to, outputFile.getName()));
                     context.reloadCurrentFolder();
                 });
-            } catch (io.github.abdurazaaqmohammed.util.io.TransferCancelledException e) {
-                signPm.dismiss();
-                context.handler.post(() -> feedback(context, context.getString(R.string.cancelled)));
             } catch (Exception e) {
-                signPm.dismiss();
+                if (TransferCancelledException.isCancellation(e) || signPm.isCancelling()) {
+                    context.handler.post(() -> feedback(context, context.getString(R.string.cancelled)));
+                    return;
+                }
                 new ErrorUtil(context).showError(e);
+            } finally {
+                signPm.onFinished();
+                signPm.dismiss();
             }
         });
+        signPm.bindFuture(signFuture);
     }
 
     public static void mergeSplitApk(File file, MainActivity context, Options opts) {
@@ -488,11 +498,18 @@ public class MergeUtil {
     }
 
     private static void startMergeSplitApk(File file, MainActivity context, Options options, SignWrapper preAuth) {
-        ProgressManager pm = new ProgressManager(context, true).show();
-        new RunUtil(null, context, null).runInBackground(() -> {
+        ProgressManager pm = new ProgressManager(context, false)
+                .setFile(file.getName())
+                .setProgress(0, 100)
+                .setCancellable(true)
+                .setHideable(true)
+                .show();
+        Future<?> future = new RunUtil(null, context, null).runInBackground(() -> {
             APKLogger logger = pm.getLogger();
             File dir = new File(context.getCacheDir(), UUID.randomUUID().toString());
+            File outputFile = null;
             try {
+                pm.control().checkpoint();
                 System.gc();
                 try(ApkBundle bundle = new ApkBundle()) {
                     bundle.setAPKLogger(logger);
@@ -503,28 +520,37 @@ public class MergeUtil {
                             return false;
                         }
                         try (ZipFile zf = new ZipFile(file)) {
+                            int splitIdx = 0;
+                            int splitTotal = options.splitNames.size();
                             for (String name : options.splitNames) {
+                                pm.control().checkpoint();
                                 try {
                                     FileHeader fh = zf.getFileHeader(name);
                                     if (fh != null) zf.extractFile(fh, dir.getAbsolutePath());
                                 } catch (Exception e) {
                                     logger.logMessage(context.getString(R.string.logger_skip_entry, name, String.valueOf(e.getMessage())));
                                 }
+                                pm.setProgress((++splitIdx * 40) / Math.max(1, splitTotal), 100);
                             }
                         }
                         bundle.loadApkDirectory(dir, false);
                     } else {
                         try(ArchiveFile zf = new ArchiveFile(file)) {
+                            pm.control().checkpoint();
                             zf.extractAll(dir);
+                            pm.control().checkpoint();
+                            pm.setProgress(40, 100);
                             bundle.loadApkDirectory(dir, false);
                         }
                     }
+                    pm.control().checkpoint();
                     io.github.abdurazaaqmohammed.re.apk.ApkProtectionDetector.Result prot = io.github.abdurazaaqmohammed.re.apk.ApkProtectionDetector.detect(bundle);
                     if (prot.isProtected) {
                         logger.logMessage("⚠️ Protected APK: " + prot.getSummary());
                     }
                     System.gc();
                     try(ApkModule mergedModule = bundle.mergeModules(false)) {
+                        mergedModule.setAPKLogger(pm.getLogger(40, 100));
                         sanitizeManifest(mergedModule);
                         try {
                             mergedModule.setExtractNativeLibs(options.extractNativeLibs);
@@ -533,20 +559,24 @@ public class MergeUtil {
                         }
                         mergedModule.refreshTable();
                         mergedModule.refreshManifest();
+                        pm.control().checkpoint();
                         logger.logMessage(context.getString(R.string.logger_writing_apk));
                         String outName = file.getName().replaceFirst("(?i)\\.(xapk|aspk|apks|apkm)$", "_antisplit.apk");
                         if (outName.equals(file.getName())) outName = file.getName() + "_antisplit.apk";
-                        File outputFile = FileUtils.getUnusedFile(new File(file.getParentFile(), outName));
+                        outputFile = FileUtils.getUnusedFile(new File(file.getParentFile(), outName));
                         mergedModule.writeApk(outputFile);
+                        pm.control().checkpoint();
+                        final File mergedOut = outputFile;
+                        pm.onFinished();
                         pm.dismiss();
                         if (options.autosign && preAuth != null) {
-                            context.handler.post(() -> signMergedOutput(context, outputFile, preAuth));
+                            context.handler.post(() -> signMergedOutput(context, mergedOut, preAuth));
                         } else if (options.autosign) {
                             context.handler.post(() -> SignWrapper.requireAuth(context,
-                                    sw -> signMergedOutput(context, outputFile, sw)));
+                                    sw -> signMergedOutput(context, mergedOut, sw)));
                         } else {
                             context.handler.post(() -> {
-                                feedback(context, context.getString(R.string.logger_saved_to, outputFile.getName()));
+                                feedback(context, context.getString(R.string.logger_saved_to, mergedOut.getName()));
                                 context.reloadCurrentFolder();
                             });
                         }
@@ -554,21 +584,34 @@ public class MergeUtil {
                 }
                 return true;
             } catch (OutOfMemoryError oom) {
-                pm.dismiss();
+                if (outputFile != null) //noinspection ResultOfMethodCallIgnored
+                    outputFile.delete();
                 System.gc();
                 context.handler.post(() -> {
                     feedback(context, R.string.out_of_memory_operation);
                     new ErrorUtil(context).showError(new OutOfMemoryError(context.getString(R.string.out_of_memory_operation) + "\n\n" + oom.getMessage()));
                 });
                 return false;
-            } catch (Throwable t) {
-                pm.dismiss();
-                throw t;
+            } catch (Exception e) {
+                if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
+                    if (outputFile != null) //noinspection ResultOfMethodCallIgnored
+                        outputFile.delete();
+                    context.handler.post(() -> feedback(context, context.getString(R.string.cancelled)));
+                    return false;
+                }
+                throw e;
             } finally {
+                try {
+                    logger.close();
+                } catch (Exception ignored) {
+                }
+                pm.onFinished();
+                pm.dismiss();
                 Util.deleteDir(dir);
                 dir.deleteOnExit();
             }
         });
+        pm.bindFuture(future);
     }
 
     public static File mergeBundle(ApkBundle bundle) throws IOException {

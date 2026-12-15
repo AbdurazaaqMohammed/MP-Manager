@@ -317,33 +317,38 @@ public class BootImageEngine {
 
         // Pack ramdisk directory to CPIO
         File tempCpio = new File(inputDir, "temp_repack.cpio");
-        File treeFile = new File(inputDir, "ramdisk_tree.json");
-        List<RamdiskManifest.Entry> originalManifest = RamdiskManifest.loadManifest(treeFile);
-        CpioEngine.packFolderToFile(ramdiskSrc, tempCpio, originalManifest);
-
-        // Compress ramdisk
         File tempCompressed = new File(inputDir, "temp_repack.compressed");
-        if ("gzip".equalsIgnoreCase(compType)) {
-            try (FileInputStream fis = new FileInputStream(tempCpio);
-                 FileOutputStream fos = new FileOutputStream(tempCompressed);
-                 GZIPOutputStream gos = new GZIPOutputStream(fos)) {
-                byte[] b = new byte[65536];
-                int r;
-                while ((r = fis.read(b)) > 0) gos.write(b, 0, r);
-            }
-        } else {
-            // Default LZ4 Legacy
-            boolean success = Lz4Engine.compressLegacyFile(tempCpio, tempCompressed);
-            if (!success || !tempCompressed.exists() || tempCompressed.length() < 4) {
-                byte[] cpioBytes = readFile(tempCpio);
-                byte[] lz4Bytes = Lz4Engine.compressLegacy(cpioBytes);
-                try (FileOutputStream fos = new FileOutputStream(tempCompressed)) {
-                    fos.write(lz4Bytes);
+        int compressedRamdiskLen;
+        try {
+            if (cb != null) cb.onProgress("Packing ramdisk...", 15);
+            File treeFile = new File(inputDir, "ramdisk_tree.json");
+            List<RamdiskManifest.Entry> originalManifest = RamdiskManifest.loadManifest(treeFile);
+            CpioEngine.packFolderToFile(ramdiskSrc, tempCpio, originalManifest);
+
+            if (cb != null) cb.onProgress("Compressing ramdisk...", 45);
+            // Compress ramdisk
+            if ("gzip".equalsIgnoreCase(compType)) {
+                try (FileInputStream fis = new FileInputStream(tempCpio);
+                     FileOutputStream fos = new FileOutputStream(tempCompressed);
+                     GZIPOutputStream gos = new GZIPOutputStream(fos)) {
+                    byte[] b = new byte[65536];
+                    int r;
+                    while ((r = fis.read(b)) > 0) gos.write(b, 0, r);
+                }
+            } else {
+                // Default LZ4 Legacy
+                boolean success = Lz4Engine.compressLegacyFile(tempCpio, tempCompressed);
+                if (!success || !tempCompressed.exists() || tempCompressed.length() < 4) {
+                    byte[] cpioBytes = readFile(tempCpio);
+                    byte[] lz4Bytes = Lz4Engine.compressLegacy(cpioBytes);
+                    try (FileOutputStream fos = new FileOutputStream(tempCompressed)) {
+                        fos.write(lz4Bytes);
+                    }
                 }
             }
-        }
 
-        int compressedRamdiskLen = (int) tempCompressed.length();
+            compressedRamdiskLen = (int) tempCompressed.length();
+            if (cb != null) cb.onProgress("Writing boot image...", 75);
 
         boolean isVendorBoot = meta != null && (meta.optBoolean("is_vendor_boot", false) || "VNDRBOOT".equals(meta.optString("magic")));
         byte[] headerBuf = new byte[pageSize];
@@ -489,8 +494,13 @@ public class BootImageEngine {
             }
         }
 
-        tempCpio.delete();
-        tempCompressed.delete();
+        } finally {
+            //noinspection ResultOfMethodCallIgnored
+            tempCpio.delete();
+            //noinspection ResultOfMethodCallIgnored
+            tempCompressed.delete();
+        }
+        if (cb != null) cb.onProgress("Repack finished", 100);
 
         JSONObject res = new JSONObject();
         res.put("status", "success");

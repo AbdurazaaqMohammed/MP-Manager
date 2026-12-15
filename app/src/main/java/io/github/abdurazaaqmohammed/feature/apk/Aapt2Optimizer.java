@@ -26,6 +26,7 @@ import java.util.zip.ZipFile;
 import io.github.abdurazaaqmohammed.re.apk.deepopt.AbiFilter;
 import io.github.abdurazaaqmohammed.util.archive.Aapt2Jni;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 
 /** Resource optimization with the on-demand Android AAPT2, followed by an aligned repack. */
@@ -79,6 +80,10 @@ public final class Aapt2Optimizer {
 
     /** Writes a new unsigned APK beside the input; the input is never overwritten. */
     public static File optimize(Context context, File input, Options options) throws Exception {
+        return optimize(context, input, options, null);
+    }
+
+    public static File optimize(Context context, File input, Options options, ProgressManager pm) throws Exception {
         File binary = Aapt2BinaryManager.binary(context);
         if (binary == null) {
             if (Aapt2BinaryManager.is16KbPageDevice()) {
@@ -87,12 +92,18 @@ public final class Aapt2Optimizer {
             throw new IOException("AAPT2 is not installed on this device");
         }
         return optimize(binary, context.getCacheDir(), input, options,
-                Aapt2BinaryManager.mainOffset(context));
+                Aapt2BinaryManager.mainOffset(context), pm);
+    }
+
+    static File optimize(File binary, File cacheDir, File input, Options options,
+                         long mainOffset) throws Exception {
+        return optimize(binary, cacheDir, input, options, mainOffset, null);
     }
 
     /** Separated from Context so the complete pipeline can also be tested on the host. */
     static File optimize(File binary, File cacheDir, File input, Options options,
-                         long mainOffset) throws Exception {
+                         long mainOffset, ProgressManager pm) throws Exception {
+        if (pm != null) pm.control().checkpoint();
         if (input == null || !input.isFile()) throw new IOException("Input APK is unavailable");
         if (binary == null || !binary.isFile()) throw new IOException("AAPT2 is unavailable for this device");
         if (options == null) throw new IllegalArgumentException("Missing optimization options");
@@ -109,6 +120,10 @@ public final class Aapt2Optimizer {
         boolean outputCreated = false;
         boolean complete = false;
         try {
+            if (pm != null) {
+                pm.control().checkpoint();
+                pm.setProgress(10, 100);
+            }
             File aaptInput = input;
             if (options.minSdk != null || options.targetSdk != null) {
                 manifestFile = File.createTempFile("aapt2-manifest-", ".xml", cacheDir);
@@ -118,6 +133,10 @@ public final class Aapt2Optimizer {
                 replacements.put("AndroidManifest.xml", manifestFile);
                 ApkZipAlignUtil.rebuildApk(input, prepared, replacements, null, null, null);
                 aaptInput = prepared;
+            }
+            if (pm != null) {
+                pm.control().checkpoint();
+                pm.setProgress(40, 100);
             }
             List<String> command = new ArrayList<>();
             command.add("aapt2");
@@ -134,6 +153,7 @@ public final class Aapt2Optimizer {
             }
             command.add(aaptInput.getAbsolutePath());
             run(binary, mainOffset, cacheDir, command);
+            if (pm != null) pm.control().checkpoint();
             if (!optimized.isFile() || optimized.length() == 0) throw new IOException("AAPT2 produced no output");
 
             String name = input.getName();
@@ -142,6 +162,10 @@ public final class Aapt2Optimizer {
             if (!output.createNewFile()) throw new IOException("Output file already exists: " + output);
             outputCreated = true;
             ApkZipAlignUtil.rebuildApk(optimized, output, null, null, null, entriesToRemove(optimized, options.abis));
+            if (pm != null) {
+                pm.control().checkpoint();
+                pm.setProgress(75, 100);
+            }
             complete = true;
             return output;
         } finally {
@@ -154,6 +178,12 @@ public final class Aapt2Optimizer {
 
     /** Signs an optimizer-owned output without overwriting unrelated .tmp or .idsig files. */
     static void signOutput(Context context, File output, io.github.abdurazaaqmohammed.re.apk.SignWrapper signer) throws Exception {
+        signOutput(context, output, signer, null);
+    }
+
+    static void signOutput(Context context, File output, io.github.abdurazaaqmohammed.re.apk.SignWrapper signer,
+                           ProgressManager pm) throws Exception {
+        if (pm != null) pm.control().checkpoint();
         File dir = new File(context.getCacheDir(), "aapt2-sign-" + UUID.randomUUID());
         if (!dir.mkdir()) throw new IOException("Cannot create signing workspace");
         File sidecar = null;
@@ -161,7 +191,8 @@ public final class Aapt2Optimizer {
         boolean complete = false;
         try {
             File signed = new File(dir, "signed.apk");
-            signer.signApk(output, signed);
+            signer.signApk(output, signed, pm, 75, 100);
+            if (pm != null) pm.control().checkpoint();
             String sidecarName = output.getName().substring(0, output.getName().length() - 4) + ".idsig";
             File generatedSidecar = new File(dir, sidecarName);
             if (generatedSidecar.isFile()) {

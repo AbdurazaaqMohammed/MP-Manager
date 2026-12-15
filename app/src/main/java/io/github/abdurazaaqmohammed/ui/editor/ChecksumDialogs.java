@@ -46,6 +46,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.Future;
 
 
 import io.github.abdurazaaqmohammed.re.api.ReHost;
@@ -305,17 +306,31 @@ public class ChecksumDialogs {
     }
 
     public void showChecksumsDialog(List<File> files) {
-        ProgressManager pm = new ProgressManager(context, true).show();
-        pm.setText(context.getString(R.string.computing_checksums));
-        AppExecutors.io().execute(() -> {
+        ProgressManager pm = new ProgressManager(context, false)
+                .setOperation(R.string.checksums)
+                .setText(context.getString(R.string.computing_checksums))
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
+        long totalBytes = 0;
+        for (File f : files) totalBytes += Math.max(0L, f.length());
+        final long overallBytes = Math.max(1L, totalBytes);
+        Future<?> future = AppExecutors.io().submit(() -> {
             try {
                 List<Map<String, String>> results = new ArrayList<>();
-                for (File f : files) {
+                long bytesBefore = 0;
+                pm.setItems(0, files.size());
+                for (int i = 0; i < files.size(); i++) {
+                    File f = files.get(i);
+                    final long offset = bytesBefore;
                     pm.setText(context.getString(R.string.hashing, f.getName()));
-                    results.add(HashUtil.hashAll(f));
+                    results.add(HashUtil.hashAll(f, pm.control(),
+                            (doneBytes, fileTotal) -> pm.setBytes(offset + doneBytes, overallBytes)));
+                    bytesBefore += Math.max(0L, f.length());
+                    pm.setItems(i + 1, files.size());
                 }
                 MAIN.post(() -> {
-                    pm.dismiss();
+                    if (pm.isCancelling() || context.isFinishing() || context.isDestroyed()) return;
                     MaterialAlertDialogBuilder builder = dialogUtil.getDialogBuilder();
                     Context dialogContext = builder.getContext();
                     View view = LayoutInflater.from(dialogContext).inflate(R.layout.dialog_checksums, null);
@@ -346,10 +361,15 @@ public class ChecksumDialogs {
                             .create());
                 });
             } catch (Exception e) {
+                if (!TransferCancelledException.isCancellation(e)) {
+                    new ErrorUtil(context).showError(e);
+                }
+            } finally {
+                pm.onFinished();
                 pm.dismiss();
-                new ErrorUtil(context).showError(e);
             }
         });
+        pm.bindFuture(future);
     }
 
     public void showZipEntryChecksumsDialog(ZipEntryInfo entry) {
@@ -437,24 +457,42 @@ public class ChecksumDialogs {
     }
 
     private void startManifestGeneration(List<File> files, File target, boolean sfv) {
-        ProgressManager pm = new ProgressManager(context, true).show();
-        pm.setText(context.getString(R.string.checksum_generating, target.getName()));
-        AppExecutors.io().execute(() -> {
+        ProgressManager pm = new ProgressManager(context, false)
+                .setOperation(R.string.checksums)
+                .setText(context.getString(R.string.checksum_generating, target.getName()))
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
+        Future<?> future = AppExecutors.io().submit(() -> {
             try {
-                String text = sfv ? HashUtil.generateSfv(files) : HashUtil.generateMd5(files);
+                String text = sfv
+                        ? HashUtil.generateSfv(files, pm.control(), (done, total) -> {
+                            pm.setProgress(done, total);
+                            pm.setItems(done, total);
+                        })
+                        : HashUtil.generateMd5(files, pm.control(), (done, total) -> {
+                            pm.setProgress(done, total);
+                            pm.setItems(done, total);
+                        });
+                pm.control().checkpoint();
                 writeManifestFile(target, text);
                 MAIN.post(() -> {
-                    pm.dismiss();
+                    if (pm.isCancelling() || context.isFinishing() || context.isDestroyed()) return;
                     feedback(context.getString(R.string.checksum_generated, target.getName()));
                     // The manifest lands in the currently browsed folder: refresh
                     // so it shows up without a manual reload.
                     if (context instanceof ReHost h) h.refreshPane(true);
                 });
             } catch (Exception e) {
+                if (!TransferCancelledException.isCancellation(e)) {
+                    new ErrorUtil(context).showError(e);
+                }
+            } finally {
+                pm.onFinished();
                 pm.dismiss();
-                new ErrorUtil(context).showError(e);
             }
         });
+        pm.bindFuture(future);
     }
 
     /**
@@ -548,21 +586,33 @@ public class ChecksumDialogs {
      * manifest itself was a staged copy from an elevated folder.
      */
     public void showHashVerifyDialog(File checksumFile, File baseDir) {
-        ProgressManager pm = new ProgressManager(context, true).show();
-        pm.setText(context.getString(R.string.verify_progress));
-        AppExecutors.io().execute(() -> {
+        ProgressManager pm = new ProgressManager(context, false)
+                .setOperation(R.string.checksums)
+                .setText(context.getString(R.string.verify_progress))
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
+        Future<?> future = AppExecutors.io().submit(() -> {
             try {
                 List<HashUtil.CheckResult> results = HashUtil.verifyChecksumFile(checksumFile,
-                        entryOpener(context, baseDir));
+                        entryOpener(context, baseDir), pm.control(), (done, total) -> {
+                            pm.setProgress(done, total);
+                            pm.setItems(done, total);
+                        });
                 MAIN.post(() -> {
-                    pm.dismiss();
+                    if (pm.isCancelling() || context.isFinishing() || context.isDestroyed()) return;
                     showVerifyResults(checksumFile.getName(), results);
                 });
             } catch (Exception e) {
+                if (!TransferCancelledException.isCancellation(e)) {
+                    new ErrorUtil(context).showError(e);
+                }
+            } finally {
+                pm.onFinished();
                 pm.dismiss();
-                new ErrorUtil(context).showError(e);
             }
         });
+        pm.bindFuture(future);
     }
 
     /**
@@ -589,10 +639,15 @@ public class ChecksumDialogs {
      * stream close) before hashing.
      */
     public void showZipChecksumVerifyDialog(File archive, String manifestEntryPath) {
-        ProgressManager pm = new ProgressManager(context, true).show();
-        pm.setText(context.getString(R.string.verify_progress));
-        AppExecutors.io().execute(() -> {
+        ProgressManager pm = new ProgressManager(context, false)
+                .setOperation(R.string.checksums)
+                .setText(context.getString(R.string.verify_progress))
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
+        Future<?> future = AppExecutors.io().submit(() -> {
             try {
+                pm.control().checkpoint();
                 String algorithm = HashUtil.algorithmForChecksumFile(manifestEntryPath);
                 List<HashUtil.CheckResult> results = new ArrayList<>();
                 if (algorithm != null) {
@@ -606,6 +661,7 @@ public class ChecksumDialogs {
                             entries = HashUtil.parseManifest(algorithm, br);
                         }
                         results = HashUtil.verifyEntries(algorithm, entries, rel -> {
+                            pm.control().checkpoint();
                             String zipPath = base.isEmpty() ? rel : base + "/" + rel;
                             final File f = File.createTempFile("zipchk_", ".bin", context.getCacheDir());
                             try {
@@ -618,6 +674,9 @@ public class ChecksumDialogs {
                                 throw fnf;
                             }
                             return deletingStream(f);
+                        }, pm.control(), (done, total) -> {
+                            pm.setProgress(done, total);
+                            pm.setItems(done, total);
                         });
                     } finally {
                         //noinspection ResultOfMethodCallIgnored
@@ -628,16 +687,19 @@ public class ChecksumDialogs {
                         ? manifestEntryPath.substring(manifestEntryPath.lastIndexOf('/') + 1) : manifestEntryPath;
                 List<HashUtil.CheckResult> shown = results;
                 MAIN.post(() -> {
-                    pm.dismiss();
+                    if (pm.isCancelling() || context.isFinishing() || context.isDestroyed()) return;
                     showVerifyResults(name, shown);
                 });
             } catch (Exception e) {
-                pm.dismiss();
                 if (!TransferCancelledException.isCancellation(e)) {
                     new ErrorUtil(context).showError(e);
                 }
+            } finally {
+                pm.onFinished();
+                pm.dismiss();
             }
         });
+        pm.bindFuture(future);
     }
 
     /** Buffered stream over a temp file that removes the file when closed. */
@@ -682,14 +744,27 @@ public class ChecksumDialogs {
     }
 
     public void showCompareHashesDialog(File file1, File file2) {
-        ProgressManager pm = new ProgressManager(context, true).show();
-        pm.setText(context.getString(R.string.computing_checksums));
-        AppExecutors.io().execute(() -> {
+        ProgressManager pm = new ProgressManager(context, false)
+                .setOperation(R.string.checksums)
+                .setText(context.getString(R.string.computing_checksums))
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
+        long f1Len = Math.max(0L, file1.length());
+        long totalBytes = Math.max(1L, f1Len + Math.max(0L, file2.length()));
+        Future<?> future = AppExecutors.io().submit(() -> {
             try {
-                Map<String, String> h1 = HashUtil.hashAll(file1);
-                Map<String, String> h2 = HashUtil.hashAll(file2);
+                pm.setItems(0, 2);
+                pm.setText(context.getString(R.string.hashing, file1.getName()));
+                Map<String, String> h1 = HashUtil.hashAll(file1, pm.control(),
+                        (done, total) -> pm.setBytes(done, totalBytes));
+                pm.setItems(1, 2);
+                pm.setText(context.getString(R.string.hashing, file2.getName()));
+                Map<String, String> h2 = HashUtil.hashAll(file2, pm.control(),
+                        (done, total) -> pm.setBytes(f1Len + done, totalBytes));
+                pm.setItems(2, 2);
                 MAIN.post(() -> {
-                    pm.dismiss();
+                    if (pm.isCancelling() || context.isFinishing() || context.isDestroyed()) return;
                     View view = LayoutInflater.from(context).inflate(R.layout.dialog_hash_verify, null);
                     LinearLayout container = view.findViewById(R.id.verifyContainer);
                     for (String algo : HashUtil.ALGORITHMS) {
@@ -741,10 +816,15 @@ public class ChecksumDialogs {
                             .create());
                 });
             } catch (Exception e) {
+                if (!TransferCancelledException.isCancellation(e)) {
+                    new ErrorUtil(context).showError(e);
+                }
+            } finally {
+                pm.onFinished();
                 pm.dismiss();
-                new ErrorUtil(context).showError(e);
             }
         });
+        pm.bindFuture(future);
     }
 
     private int dp(int dp) {

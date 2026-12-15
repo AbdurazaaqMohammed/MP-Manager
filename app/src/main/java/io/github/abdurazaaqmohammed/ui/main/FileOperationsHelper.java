@@ -79,6 +79,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 
@@ -191,7 +192,8 @@ public class FileOperationsHelper {
 
     private void runWithProgress(String text, IoOperation op) {
         showActiveProgress(text, 0);
-        AppExecutors.io().execute(() -> {
+        ProgressManager pm = activeProgress;
+        Future<?> future = AppExecutors.io().submit(() -> {
             try {
                 op.run();
             } catch (Exception e) {
@@ -203,6 +205,7 @@ public class FileOperationsHelper {
                 finishActiveProgress();
             }
         });
+        if (pm != null) pm.bindFuture(future);
     }
 
     private void runWithProgress(String text, List<?> items, IoOperation op) {
@@ -215,7 +218,8 @@ public class FileOperationsHelper {
      */
     private void runWithProgress(String text, List<?> items, int operationRes, IoOperation op) {
         showActiveProgress(text, operationRes);
-        AppExecutors.io().execute(() -> {
+        ProgressManager pm = activeProgress;
+        Future<?> future = AppExecutors.io().submit(() -> {
             try {
                 // Measuring happens here, not on the UI thread: an elevated tree
                 // needs a shell round trip to count.
@@ -230,6 +234,7 @@ public class FileOperationsHelper {
                 finishActiveProgress();
             }
         });
+        if (pm != null) pm.bindFuture(future);
     }
 
     /**
@@ -510,9 +515,18 @@ public class FileOperationsHelper {
             }
             context.handler.post(adapter::clearSelection);
             if (!deferStage && autoSign && sw != null && zipFile != null) {
+                ProgressManager pm = activeProgress;
                 try {
-                    sw.signApk(zipFile);
+                    if (pm != null) {
+                        pm.setBytes(0L, 0L);
+                        pm.setProgress(0, 100);
+                        pm.setText(context.rss.getString(R.string.signing, zipFile.getName()));
+                    }
+                    sw.signApk(zipFile, pm, 0, 100);
                 } catch (Exception e) {
+                    if (TransferCancelledException.isCancellation(e)) {
+                        throw e instanceof RuntimeException re ? re : new TransferCancelledException();
+                    }
                     new ErrorUtil(context).showError(e);
                 }
             }
@@ -1655,10 +1669,18 @@ public class FileOperationsHelper {
                 ArchiveEntryCreation.Edit edit = working -> {
                     performAddToZip(items, working, currentPath, compressionLevel[0], updateMode[0], password, createOnly);
                     if (signer != null) {
-                        activeProgress.setText(context.rss.getString(R.string.signing, zipFile.getName()));
+                        ProgressManager pm = activeProgress;
+                        if (pm != null) {
+                            pm.setBytes(0L, 0L);
+                            pm.setProgress(0, 100);
+                            pm.setText(context.rss.getString(R.string.signing, zipFile.getName()));
+                        }
                         try {
-                            signer.signApk(working);
+                            signer.signApk(working, pm, 0, 100);
                         } catch (Exception e) {
+                            if (TransferCancelledException.isCancellation(e)) {
+                                throw e instanceof RuntimeException re ? re : new TransferCancelledException();
+                            }
                             throw new IOException("Could not sign " + zipFile.getName(), e);
                         }
                     }
@@ -2325,6 +2347,10 @@ public class FileOperationsHelper {
     }
 
     public void deleteZipEntry(ZipEntryInfo... entryToDelete) throws IOException {
+        deleteZipEntry(transferControl(), entryToDelete);
+    }
+
+    public void deleteZipEntry(TransferControl control, ZipEntryInfo... entryToDelete) throws IOException {
         if (entryToDelete == null || entryToDelete.length == 0) return;
         File f = entryToDelete[0].getZipFile();
         if (!ArchiveBrowseUtil.isZipLike(f))
@@ -2337,6 +2363,7 @@ public class FileOperationsHelper {
                     outer != null && outer.outerZip() != null ? outer.outerZip().getAbsolutePath() : null,
                     outer != null ? outer.entryPath() : null);
             for (ZipEntryInfo info : entryToDelete) {
+                if (control != null) control.checkpoint();
                 if (info == null || info.getFullPath() == null) continue;
                 session.stageDelete(info.getFullPath(), info.isDirectory());
             }
@@ -2356,27 +2383,36 @@ public class FileOperationsHelper {
         // either spelling.
         List<String> toDelete = new ArrayList<>();
         try (ZipFile zf = ZipCompat.openZip(f, ArchiveBrowseUtil.getCachedPassword(f))) {
-            Map<String, String> zip4jNamesByKey = new HashMap<>();
-            for (FileHeader fh : zf.getFileHeaders()) {
-                zip4jNamesByKey.put(ZipCompat.offsetKey(fh.getDiskNumberStart(), fh.getOffsetLocalHeader()),
-                        fh.getFileName());
-            }
-            for (FileHeader fh : ZipCompat.listHeaders(f)) {
-                String name = fh.getFileName().replace('\\', '/');
-                for (ZipEntryInfo info : entryToDelete) {
-                    String target = info.getFullPath();
-                    if (target == null) continue;
-                    if (info.isDirectory() && !target.endsWith("/")) target += "/";
-                    if (name.equals(target) || (info.isDirectory() && name.startsWith(target))) {
-                        String key = ZipCompat.offsetKey(fh.getDiskNumberStart(), fh.getOffsetLocalHeader());
-                        String zip4jName = zip4jNamesByKey.get(key);
-                        toDelete.add(zip4jName != null ? zip4jName : name);
-                        break;
+            ZipTransferControl zipControl = control != null ? ZipTransferControl.attach(zf, control) : null;
+            try {
+                if (control != null) control.checkpoint();
+                Map<String, String> zip4jNamesByKey = new HashMap<>();
+                for (FileHeader fh : zf.getFileHeaders()) {
+                    if (control != null) control.checkpoint();
+                    zip4jNamesByKey.put(ZipCompat.offsetKey(fh.getDiskNumberStart(), fh.getOffsetLocalHeader()),
+                            fh.getFileName());
+                }
+                for (FileHeader fh : ZipCompat.listHeaders(f)) {
+                    if (control != null) control.checkpoint();
+                    String name = fh.getFileName().replace('\\', '/');
+                    for (ZipEntryInfo info : entryToDelete) {
+                        String target = info.getFullPath();
+                        if (target == null) continue;
+                        if (info.isDirectory() && !target.endsWith("/")) target += "/";
+                        if (name.equals(target) || (info.isDirectory() && name.startsWith(target))) {
+                            String key = ZipCompat.offsetKey(fh.getDiskNumberStart(), fh.getOffsetLocalHeader());
+                            String zip4jName = zip4jNamesByKey.get(key);
+                            toDelete.add(zip4jName != null ? zip4jName : name);
+                            break;
+                        }
                     }
                 }
+                if (control != null) control.checkpoint();
+                if (toDelete.isEmpty()) return;
+                zf.removeFiles(toDelete);
+            } finally {
+                if (zipControl != null) zipControl.detach();
             }
-            if (toDelete.isEmpty()) return;
-            zf.removeFiles(toDelete);
         }
         context.loadZipFolderInPane(f, adapter.currentZipPath, adapter.pane1, false);
     }
@@ -2484,6 +2520,7 @@ public class FileOperationsHelper {
                     PrivilegeManager.Files.mkdir(context, destDir.getAbsolutePath(), true);
                 }
                 pm = new ProgressManager(context, false);
+                pm.bindThread(Thread.currentThread());
                 pm.showCount(true);
                 pm.setControllable(true);
                 int totalEntries = archiveEntryCount(readable);
@@ -2521,12 +2558,13 @@ public class FileOperationsHelper {
                 if (destIsSaf) {
                     File[] kids = destDir.listFiles();
                     if (kids != null) {
-                        for (File kid : kids) SafFs.copyFromRecursive(kid, safDest, null);
+                        for (File kid : kids) SafFs.copyFromRecursive(kid, safDest, listener);
                     }
                     FileUtils.deleteTree(destDir, null);
                 }
                 pm.setProgress(totalEntries, totalEntries);
                 pm.setBytes(totalBytes, totalBytes);
+                pm.onFinished();
                 pm.dismiss();
                 if (destIsSaf) {
                     context.handler.post(() -> context.loadFolderInPane(safDest, adapter.pane1, false));
@@ -2534,7 +2572,10 @@ public class FileOperationsHelper {
                     context.handler.post(() -> context.highlightAndFocusItem(adapter.pane1, destDir.getName()));
                 }
             } catch (Exception e) {
-                if (pm != null) pm.dismiss();
+                if (pm != null) {
+                    pm.onFinished();
+                    pm.dismiss();
+                }
                 // A cancelled extraction leaves a half-written tree behind, so
                 // it is removed: the user asked to stop, not to keep a mess.
                 FileUtils.deleteTree(destDir, null);
@@ -2545,7 +2586,10 @@ public class FileOperationsHelper {
                     context.handler.post(() -> new ErrorUtil(context).showError(e));
                 }
             } finally {
-                if (pm != null) pm.dismiss();
+                if (pm != null) {
+                    pm.onFinished();
+                    pm.dismiss();
+                }
                 if (staged != null) {
                     //noinspection ResultOfMethodCallIgnored
                     staged.delete();
