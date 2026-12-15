@@ -14,6 +14,9 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
 import android.widget.Button;
+
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 import android.widget.EditText;
 import android.widget.TextView;
 
@@ -47,8 +50,8 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
  * `BaseDialog`/`showHorizontal` with shared chrome and `MpFeedback` routing
  * for the self-stop / stopped / app-info-unavailable messages. Driven
  * reflectively with fabricated entries; the destructive force-stop positive
- * action is never confirmed. An unsaved search draft survives
- * recreation via the saved-state bundle.
+ * action is never confirmed. An unsaved search draft and the list
+ * scroll position survive recreation via the saved-state bundle.
  */
 @SdkSuppress(minSdkVersion = 29)
 public class ProcessMonitorDialogsInstrumentedTest {
@@ -195,6 +198,130 @@ public class ProcessMonitorDialogsInstrumentedTest {
         clickButton(dialog, android.R.id.button2);
         awaitDetached(dialog);
         setCachedBackend(PrivilegeManager.Backend.NONE);
+    }
+
+    @Test public void listScrollRestoredAcrossRecreation() throws Exception {
+        seedEntries(40);
+        invokeApplyFilter();
+        setAutoRefresh(false);
+        instrumentation.runOnMainSync(() -> {
+            try {
+                RecyclerView list = fieldOf(host, "list");
+                list.scrollBy(0, list.getHeight() / 2);
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError(e);
+            }
+        });
+        int[] firstBefore = {-1};
+        pollUntil(() -> {
+            try {
+                RecyclerView list = fieldOf(host, "list");
+                firstBefore[0] = ((LinearLayoutManager) list.getLayoutManager())
+                        .findFirstVisibleItemPosition();
+                return firstBefore[0] > 0;
+            } catch (ReflectiveOperationException e) {
+                return false;
+            }
+        }, "List scrolled");
+        final int expectedFirst = firstBefore[0];
+
+        android.app.Instrumentation.ActivityMonitor monitor = instrumentation.addMonitor(
+                ProcessMonitorActivity.class.getName(), null, false);
+        try {
+            instrumentation.runOnMainSync(host::recreate);
+            ProcessMonitorActivity restored = (ProcessMonitorActivity)
+                    instrumentation.waitForMonitorWithTimeout(monitor, 15_000);
+            assertNotNull("Process monitor recreated", restored);
+            host = restored;
+        } finally {
+            instrumentation.removeMonitor(monitor);
+        }
+        instrumentation.waitForIdleSync();
+        setAutoRefresh(false);
+        // Let the recreated instance's own refresh land first (its short
+        // real list cannot satisfy the pending target, so the pending
+        // value is retained), then reseed so the restore applies once.
+        pollUntil(() -> {
+            try {
+                Field pending = ProcessMonitorActivity.class.getDeclaredField(
+                        "pendingScrollPosition");
+                pending.setAccessible(true);
+                Field displayed = ProcessMonitorActivity.class.getDeclaredField(
+                        "displayedEntries");
+                displayed.setAccessible(true);
+                return pending.getInt(host) == expectedFirst
+                        && displayed.get(host) instanceof List<?> list && !list.isEmpty();
+            } catch (ReflectiveOperationException e) {
+                return false;
+            }
+        }, "Recreated refresh settled with pending retained");
+        seedEntries(40);
+        invokeApplyFilter();
+        int[] diag = {-1, -1};
+        long restoreDeadline = SystemClock.uptimeMillis() + 15_000;
+        while (SystemClock.uptimeMillis() < restoreDeadline && diag[0] != expectedFirst) {
+            instrumentation.runOnMainSync(() -> {
+                try {
+                    RecyclerView list = fieldOf(host, "list");
+                    diag[0] = ((LinearLayoutManager) list.getLayoutManager())
+                            .findFirstVisibleItemPosition();
+                    diag[1] = list.getAdapter() == null ? -1 : list.getAdapter().getItemCount();
+                } catch (ReflectiveOperationException e) {
+                    throw new AssertionError(e);
+                }
+            });
+            if (diag[0] != expectedFirst) Thread.sleep(200);
+        }
+        assertTrue("Scroll restored after recreation (firstVisible=" + diag[0]
+                + " expected=" + expectedFirst + " count=" + diag[1] + ")",
+                diag[0] == expectedFirst);
+    }
+
+    private void setAutoRefresh(boolean enabled) throws Exception {
+        instrumentation.runOnMainSync(() -> {
+            try {
+                ((com.google.android.material.materialswitch.MaterialSwitch)
+                        fieldOf(host, "autoRefreshSwitch")).setChecked(enabled);
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError(e);
+            }
+        });
+    }
+
+    private void seedEntries(int count) throws Exception {
+        instrumentation.runOnMainSync(() -> {
+            try {
+                @SuppressWarnings("unchecked")
+                List<ProcessMetricsReader.ProcessEntry> all =
+                        (List<ProcessMetricsReader.ProcessEntry>) fieldOf(host, "allEntries");
+                all.clear();
+                for (int i = 0; i < count; i++) {
+                    all.add(entry("com.probe.app" + i, "Probe" + i));
+                }
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError(e);
+            }
+        });
+    }
+
+    private void invokeApplyFilter() throws Exception {
+        Method applyFilter = ProcessMonitorActivity.class.getDeclaredMethod("applyFilter");
+        applyFilter.setAccessible(true);
+        instrumentation.runOnMainSync(() -> {
+            try {
+                applyFilter.invoke(host);
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError(e);
+            }
+        });
+        instrumentation.waitForIdleSync();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> T fieldOf(Object target, String name) throws ReflectiveOperationException {
+        Field field = target.getClass().getDeclaredField(name);
+        field.setAccessible(true);
+        return (T) field.get(target);
     }
 
     private ProcessMetricsReader.ProcessEntry entry(String pkg, String label) {

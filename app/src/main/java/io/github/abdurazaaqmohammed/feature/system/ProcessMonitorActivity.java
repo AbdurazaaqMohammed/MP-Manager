@@ -63,6 +63,8 @@ import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 public class ProcessMonitorActivity extends BaseActivity {
 
     private static final long AUTO_REFRESH_MS = 2500L;
+    private static final String KEY_SCROLL_STATE = "process_monitor_scroll_state";
+    private static final String KEY_SCROLL_POS = "process_monitor_scroll_pos";
     private static final String KEY_QUERY = "process_monitor_query";
 
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -77,6 +79,9 @@ public class ProcessMonitorActivity extends BaseActivity {
     private ProcessMetricsReader.ProcessFilter currentFilter = ProcessMetricsReader.ProcessFilter.ALL;
     private String currentQuery = "";
     private String pendingQuery;
+    private RecyclerView list;
+    private android.os.Parcelable pendingScrollState;
+    private int pendingScrollPosition = -1;
     private ProcessAdapter adapter;
     private final AtomicBoolean refreshing = new AtomicBoolean();
     private volatile PrivilegeManager.Backend cachedBackend = PrivilegeManager.Backend.NONE;
@@ -97,6 +102,8 @@ public class ProcessMonitorActivity extends BaseActivity {
         super.onCreate(savedInstanceState);
         if (savedInstanceState != null) {
             pendingQuery = savedInstanceState.getString(KEY_QUERY);
+            pendingScrollState = savedInstanceState.getParcelable(KEY_SCROLL_STATE);
+            pendingScrollPosition = savedInstanceState.getInt(KEY_SCROLL_POS, -1);
         }
 
         LinearLayout root = new LinearLayout(this);
@@ -219,6 +226,7 @@ public class ProcessMonitorActivity extends BaseActivity {
         content.addView(searchLayout);
 
         RecyclerView rv = new RecyclerView(this);
+        list = rv;
         rv.setLayoutManager(new LinearLayoutManager(this));
         adapter = new ProcessAdapter();
         rv.setAdapter(adapter);
@@ -243,6 +251,10 @@ public class ProcessMonitorActivity extends BaseActivity {
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putString(KEY_QUERY, currentQuery);
+        if (list != null && list.getLayoutManager() instanceof LinearLayoutManager manager) {
+            outState.putParcelable(KEY_SCROLL_STATE, manager.onSaveInstanceState());
+            outState.putInt(KEY_SCROLL_POS, manager.findFirstVisibleItemPosition());
+        }
     }
 
     @Override
@@ -491,6 +503,16 @@ public class ProcessMonitorActivity extends BaseActivity {
         displayedEntries.clear();
         displayedEntries.addAll(ProcessMetricsReader.filterAndSort(allEntries, currentFilter, currentQuery));
         adapter.notifyDataSetChanged();
+        if (pendingScrollState != null && pendingScrollPosition >= 0
+                && displayedEntries.size() > pendingScrollPosition && list != null) {
+            // Restore through the LayoutManager's own saved-state path
+            // once a populate can actually reach the saved position;
+            // shorter interim lists keep the pending state intact.
+            list.getLayoutManager().onRestoreInstanceState(pendingScrollState);
+            pendingScrollState = null;
+            pendingScrollPosition = -1;
+            list.requestLayout();
+        }
     }
 
     private void confirmForceStop(@NonNull ProcessMetricsReader.ProcessEntry entry) {
