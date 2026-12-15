@@ -67,22 +67,47 @@ public class ApkFileWriter extends ApkWriter<ZipFileOutput, FileOutputSource> {
         BufferFileInput input = new BufferFileInput(bufferFile);
         FileOutputSource tableSource = null;
         int length = outputList.length;
-        for (FileOutputSource fileOutputSource : outputList) {
-            InputSource inputSource = fileOutputSource.getInputSource();
-            if (tableSource == null && TableBlock.FILE_NAME.equals(inputSource.getAlias())) {
-                tableSource = fileOutputSource;
-                continue;
+        com.reandroid.apk.APKLogger logger = getApkLogger();
+        try {
+            for (int idx = 0; idx < length; idx++) {
+                FileOutputSource fileOutputSource = outputList[idx];
+                if (logger != null) {
+                    logger.checkCancelled();
+                }
+                InputSource inputSource = fileOutputSource.getInputSource();
+                if (tableSource == null && TableBlock.FILE_NAME.equals(inputSource.getAlias())) {
+                    tableSource = fileOutputSource;
+                    continue;
+                }
+                onCompressFileProgress(inputSource.getAlias(),
+                        inputSource.getMethod(),
+                        output.position());
+                fileOutputSource.makeBuffer(input, output);
+                if (logger != null && (idx == length - 1 || (idx & 15) == 0)) {
+                    logger.onProgress(idx + 1, Math.max(1, length * 2));
+                }
             }
-            onCompressFileProgress(inputSource.getAlias(),
-                    inputSource.getMethod(),
-                    output.position());
-            fileOutputSource.makeBuffer(input, output);
+            if(tableSource != null){
+                if (logger != null) {
+                    logger.checkCancelled();
+                }
+                tableSource.makeBuffer(input, output);
+            }
+            output.close();
+            return input;
+        } catch (Throwable t) {
+            try {
+                output.close();
+            } catch (Exception ignored) {
+            }
+            try {
+                input.close();
+            } catch (Exception ignored) {
+            }
+            //noinspection ResultOfMethodCallIgnored
+            bufferFile.delete();
+            throw t;
         }
-        if(tableSource != null){
-            tableSource.makeBuffer(input, output);
-        }
-        output.close();
-        return input;
     }
     private File getBufferFile(){
         File file = getZipOutput().getFile();

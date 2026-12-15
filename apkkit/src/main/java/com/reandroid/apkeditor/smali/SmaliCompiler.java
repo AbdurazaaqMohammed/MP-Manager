@@ -20,6 +20,7 @@ import com.android.tools.smali.smali2.Smali;
 import com.reandroid.apk.APKLogger;
 import com.reandroid.apk.ApkModuleEncoder;
 import com.reandroid.apk.DexEncoder;
+import com.reandroid.apk.DexTaskContext;
 import com.reandroid.apkeditor.compile.BuildOptions;
 import com.reandroid.archive.FileInputSource;
 import com.reandroid.archive.InputSource;
@@ -64,10 +65,22 @@ public class SmaliCompiler implements DexEncoder {
         int i = 0;
         int size = classesDirList.size();
         for(File classesDir : classesDirList){
+            if (apkLogger != null) {
+                apkLogger.checkCancelled();
+            }
             i++;
             String progress = "(" + StringsUtil.formatNumber(i, size) + "/" + size + ") ";
-            InputSource inputSource = build(progress, classesDir);
+            InputSource inputSource;
+            DexTaskContext.Scope prevScope = DexTaskContext.pushSliceScope(apkLogger, i - 1, size, 0, 50);
+            try {
+                inputSource = build(progress, classesDir);
+            } finally {
+                DexTaskContext.popScope(prevScope);
+            }
             results.add(inputSource);
+            if (apkLogger != null) {
+                apkLogger.onProgress(i, Math.max(1, size * 2));
+            }
         }
         return results;
     }
@@ -106,6 +119,7 @@ public class SmaliCompiler implements DexEncoder {
         } catch (RecognitionException e) {
             throw new RuntimeException(e);
         }
+        DexTaskContext.checkCancelled();
         writeStamp(dexCacheFile);
         return new FileInputSource(dexCacheFile, dexCacheFile.getName());
     }
@@ -120,7 +134,9 @@ public class SmaliCompiler implements DexEncoder {
         version = apiToDexVersion(version);
         dexFile.setVersion(version);
         dexFile.parseSmaliDirectory(classesDir);
+        DexTaskContext.checkCancelled();
         dexFile.refreshFull();
+        DexTaskContext.checkCancelled();
         dexFile.write(dexCacheFile);
         dexFile.close();
         writeStamp(dexCacheFile);

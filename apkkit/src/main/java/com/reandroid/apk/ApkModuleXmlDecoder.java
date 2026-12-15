@@ -91,8 +91,13 @@ public class ApkModuleXmlDecoder extends ApkModuleDecoder implements Predicate<E
             logMessage("Res files: " + TableBlock.DIRECTORY_NAME);
         }
         List<ResFile> resFileList = getApkModule().listResFiles();
-        for(ResFile resFile:resFileList){
-            decodeResFile(mainDirectory, resFile);
+        int total = resFileList.size();
+        for(int i = 0; i < total; i++){
+            checkCancelled();
+            decodeResFile(mainDirectory, resFileList.get(i));
+            if (i + 1 == total || (i & 7) == 0) {
+                onProgress(5 + ((i + 1) * 40) / Math.max(1, total), 100);
+            }
         }
     }
     private void decodeResFile(File mainDirectory, ResFile resFile)
@@ -101,6 +106,9 @@ public class ApkModuleXmlDecoder extends ApkModuleDecoder implements Predicate<E
             try{
                 decodeResXml(mainDirectory, resFile);
             }catch (Exception ex){
+                if (ex instanceof RuntimeException && isCancelled()) {
+                    throw (RuntimeException) ex;
+                }
                 logOrThrow("Failed to decode: "
                         + resFile.getFilePath(), ex);
             }

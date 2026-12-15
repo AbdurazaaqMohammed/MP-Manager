@@ -19,5 +19,8 @@ public interface APKLogger {
     void logMessage(String msg);
     void logError(String msg, Throwable tr);
     void logVerbose(String msg);
+    default void onProgress(int done, int total) {}
+    default void checkCancelled() {}
+    default boolean isCancelled() { return false; }
     default void close() {}
 }

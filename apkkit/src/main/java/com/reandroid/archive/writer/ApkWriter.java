@@ -74,11 +74,17 @@ public abstract class ApkWriter<T extends ZipOutput, OUT extends OutputSource> i
         APKLogger logger = this.getApkLogger();
         ZipAligner zipAligner = getZipAligner();
         for(int i = 0; i < length; i++){
+            if (logger != null) {
+                logger.checkCancelled();
+            }
             OUT out = outputList[i];
             out.setAPKLogger(logger);
             writeApk(out, zipAligner);
             if(i % 100 == 0){
                 out.logFileWrite();
+            }
+            if (logger != null && (i == length - 1 || (i & 15) == 0)) {
+                logger.onProgress(length + i + 1, Math.max(1, length * 2));
             }
         }
     }

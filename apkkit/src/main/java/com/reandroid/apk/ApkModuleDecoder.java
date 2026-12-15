@@ -32,6 +32,7 @@ import com.reandroid.json.JSONObject;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
@@ -40,6 +41,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 public abstract class ApkModuleDecoder extends ApkModuleCoder{
@@ -53,21 +55,36 @@ public abstract class ApkModuleDecoder extends ApkModuleCoder{
     public ApkModuleDecoder(ApkModule apkModule){
         super();
         this.apkModule = apkModule;
-        this.mDecodedPaths = new HashSet<>();
+        this.mDecodedPaths = Collections.synchronizedSet(new HashSet<>());
         setApkLogger(apkModule.getApkLogger());
     }
     public final void decode(File mainDirectory) throws IOException{
+        onProgress(0, 100);
+        checkCancelled();
         initialize();
         decodeArchiveInfo(mainDirectory);
         decodeUncompressedFiles(mainDirectory);
 
+        checkCancelled();
         decodeAndroidManifest(mainDirectory);
+        onProgress(5, 100);
+
+        checkCancelled();
         decodeResourceTable(mainDirectory);
+        onProgress(45, 100);
+
+        checkCancelled();
         decodeDexFiles(mainDirectory);
+        onProgress(80, 100);
+
+        checkCancelled();
         extractRootFiles(mainDirectory);
+
+        checkCancelled();
         decodeDexProfile(mainDirectory);
         decodePathMap(mainDirectory);
         dumpSignatures(mainDirectory);
+        onProgress(100, 100);
     }
     public abstract void decodeResourceTable(File mainDirectory) throws IOException;
     abstract void decodeAndroidManifest(File mainDirectory) throws IOException;
@@ -82,20 +99,28 @@ public abstract class ApkModuleDecoder extends ApkModuleCoder{
             }
             remaining.add(inputSource);
         }
+        int total = remaining.size();
+        AtomicInteger extracted = new AtomicInteger(0);
         int cores = Math.max(1, Runtime.getRuntime().availableProcessors());
         ExecutorService executor = cores <= 1 ? null
                 : Executors.newFixedThreadPool(cores, r -> new ZipReadWorker(r));
         List<Future<?>> futures = new ArrayList<>();
-        AtomicReference<IOException> failure = new AtomicReference<>();
+        AtomicReference<Throwable> failure = new AtomicReference<>();
         for(InputSource inputSource:remaining){
             Runnable task = () -> {
                 try{
-                    if(failure.get() == null){
-                        extractRootFile(rootDir, inputSource);
-                        addDecodedPath(inputSource.getAlias());
+                    if(failure.get() != null || isCancelled()){
+                        return;
                     }
-                }catch (IOException e){
-                    failure.compareAndSet(null, e);
+                    checkCancelled();
+                    extractRootFile(rootDir, inputSource);
+                    addDecodedPath(inputSource.getAlias());
+                    int n = extracted.incrementAndGet();
+                    if (n == total || (n & 7) == 0) {
+                        onProgress(80 + (n * 18) / Math.max(1, total), 100);
+                    }
+                }catch (Throwable t){
+                    failure.compareAndSet(null, t);
                 }
             };
             if(executor != null){
@@ -106,21 +131,57 @@ public abstract class ApkModuleDecoder extends ApkModuleCoder{
         }
         if(executor != null){
             executor.shutdown();
-            for(Future<?> future:futures){
-                try{
-                    future.get();
-                }catch (InterruptedException ie){
-                    Thread.currentThread().interrupt();
-                }catch (ExecutionException ee){
-                    if(ee.getCause() instanceof IOException){
-                        failure.compareAndSet(null, (IOException) ee.getCause());
+            try {
+                for(Future<?> future:futures){
+                    if (isCancelled()) {
+                        executor.shutdownNow();
+                        break;
                     }
+                    try{
+                        future.get();
+                    }catch (InterruptedException ie){
+                        Thread.currentThread().interrupt();
+                        if (isCancelled()) {
+                            for (Future<?> f : futures) {
+                                f.cancel(true);
+                            }
+                            executor.shutdownNow();
+                            break;
+                        }
+                    }catch (ExecutionException ee){
+                        if (ee.getCause() != null) {
+                            failure.compareAndSet(null, ee.getCause());
+                        }
+                        if (isCancelled()) {
+                            for (Future<?> f : futures) {
+                                f.cancel(true);
+                            }
+                            executor.shutdownNow();
+                            break;
+                        }
+                    }
+                }
+            } finally {
+                if (isCancelled()) {
+                    executor.shutdownNow();
                 }
             }
         }
-        IOException error = failure.get();
+        Throwable error = failure.get();
+        if (error == null) {
+            checkCancelled();
+        }
         if(error != null){
-            throw error;
+            if (error instanceof Error) {
+                throw (Error) error;
+            }
+            if (error instanceof RuntimeException) {
+                throw (RuntimeException) error;
+            }
+            if (error instanceof IOException) {
+                throw (IOException) error;
+            }
+            throw new IOException(error);
         }
     }
     public void decodeDexProfile(File mainDirectory) throws IOException {
@@ -239,6 +300,12 @@ public abstract class ApkModuleDecoder extends ApkModuleCoder{
     }
 
     void logOrThrow(String message, Throwable exception) throws IOException{
+        if (isCancelled()) {
+            if (exception instanceof RuntimeException) {
+                throw (RuntimeException) exception;
+            }
+            checkCancelled();
+        }
         if(isLogErrors()){
             logError(message, exception);
             return;

@@ -27,6 +27,7 @@
 
 package com.android.tools.smali.baksmali;
 
+import com.reandroid.apk.DexTaskContext;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Ordering;
 import com.android.tools.smali.baksmali.Adaptors.ClassDefinition;
@@ -81,30 +82,15 @@ public class Baksmali {
             tasks.add(executor.submit(() -> disassembleClass(classDef, fileNameHandler, options)));
         }
 
-        boolean errorOccurred = false;
-        try {
-            for (Future<Boolean> task: tasks) {
-                while(true) {
-                    try {
-                        if (!task.get()) {
-                            errorOccurred = true;
-                        }
-                    } catch (InterruptedException ex) {
-                        continue;
-                    } catch (ExecutionException ex) {
-                        throw new RuntimeException(ex);
-                    }
-                    break;
-                }
-            }
-        } finally {
-            executor.shutdown();
-        }
+        boolean errorOccurred = !DexTaskContext.awaitBooleanTasks(tasks, executor);
         return !errorOccurred;
     }
 
     private static boolean disassembleClass(ClassDef classDef, ClassFileNameHandler fileNameHandler,
                                             BaksmaliOptions options) {
+        if (DexTaskContext.isCancelled()) {
+            return false;
+        }
         /**
          * The path for the disassembly file is based on the package name
          * The class descriptor will look something like:

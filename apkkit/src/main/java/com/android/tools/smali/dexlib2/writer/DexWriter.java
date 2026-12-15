@@ -30,6 +30,7 @@
 
 package com.android.tools.smali.dexlib2.writer;
 
+import com.reandroid.apk.DexTaskContext;
 import com.android.tools.smali.dexlib2.AccessFlags;
 import com.android.tools.smali.dexlib2.HiddenApiRestriction;
 import com.android.tools.smali.dexlib2.MethodHandleType;
@@ -1537,7 +1538,7 @@ public abstract class DexWriter<
         final AtomicReference<Throwable> failure = new AtomicReference<>();
 
         Runnable worker = () -> {
-            while (failure.get() == null) {
+            while (failure.get() == null && !DexTaskContext.isCancelled()) {
                 int chunk = nextChunk.getAndIncrement();
                 if (chunk >= numChunks) {
                     return;
@@ -1560,20 +1561,7 @@ public abstract class DexWriter<
 
         worker.run();
 
-        for (Thread thread : threads) {
-            boolean interrupted = false;
-            while (true) {
-                try {
-                    thread.join();
-                    break;
-                } catch (InterruptedException e) {
-                    interrupted = true;
-                }
-            }
-            if (interrupted) {
-                Thread.currentThread().interrupt();
-            }
-        }
+        DexTaskContext.awaitThreadsAndRecord(threads, failure);
 
         Throwable t = failure.get();
         if (t != null) {

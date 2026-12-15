@@ -67,20 +67,38 @@ public class Builder extends CommandExecutor<BuildOptions> {
         logMessage("Saved to: " + options.outputFile);
         apkWriter.close();
     }
+    private static APKLogger scaleLogger(APKLogger delegate, int startPct, int endPct) {
+        if (delegate == null) return null;
+        return new APKLogger() {
+            @Override public void logMessage(String s) { delegate.logMessage(s); }
+            @Override public void logError(String s, Throwable t) { delegate.logError(s, t); }
+            @Override public void logVerbose(String s) { delegate.logVerbose(s); }
+            @Override public void onProgress(int done, int total) {
+                int safeTotal = Math.max(1, total);
+                int clampedDone = Math.max(0, Math.min(done, safeTotal));
+                int scaled = startPct + (int) (((long) clampedDone * (endPct - startPct)) / safeTotal);
+                delegate.onProgress(scaled, 100);
+            }
+            @Override public void checkCancelled() { delegate.checkCancelled(); }
+            @Override public boolean isCancelled() { return delegate.isCancelled(); }
+            @Override public void close() { delegate.close(); }
+        };
+    }
     public void buildJson() throws IOException {
         logMessage("Scanning JSON directory ...");
+        APKLogger encodeLogger = scaleLogger(logger, 0, 40);
+        APKLogger writeLogger = scaleLogger(logger, 40, 100);
         ApkModuleJsonEncoder encoder=new ApkModuleJsonEncoder();
-        encoder.setApkLogger(logger);
+        encoder.setApkLogger(encodeLogger);
 
 
         BuildOptions options = getOptions();
 
-        encoder.setDexEncoder(getSmaliCompiler());
-        encoder.setDexProfileEncoder(getDexProfileEncoder());
+        encoder.setDexEncoder(getSmaliCompiler(encodeLogger));
+        encoder.setDexProfileEncoder(getDexProfileEncoder(encodeLogger));
 
         encoder.scanDirectory(options.inputFile);
         ApkModule loadedModule = encoder.getApkModule();
-        loadedModule.setAPKLogger(logger);
         if(options.resDirName!=null){
             logMessage("Renaming resources root dir: "+options.resDirName);
             loadedModule.setResourcesRootDir(options.resDirName);
@@ -90,21 +108,24 @@ public class Builder extends CommandExecutor<BuildOptions> {
             loadedModule.validateResourcesDir();
         }
         loadedModule.getZipEntryMap().autoSortApkFiles();
+        loadedModule.setAPKLogger(writeLogger);
         writeApk(loadedModule);
     }
     public void buildXml() throws IOException {
         logMessage("Scanning XML directory ...");
         XmlCoder.getInstance().getSetting().setLogger(this);
+        APKLogger encodeLogger = scaleLogger(logger, 0, 40);
+        APKLogger writeLogger = scaleLogger(logger, 40, 100);
         ApkModuleXmlEncoder encoder=new ApkModuleXmlEncoder();
-        encoder.setApkLogger(logger);
+        encoder.setApkLogger(encodeLogger);
 
         BuildOptions options = getOptions();
 
-        encoder.setDexEncoder(getSmaliCompiler());
-        encoder.setDexProfileEncoder(getDexProfileEncoder());
+        encoder.setDexEncoder(getSmaliCompiler(encodeLogger));
+        encoder.setDexProfileEncoder(getDexProfileEncoder(encodeLogger));
 
         ApkModule loadedModule = encoder.getApkModule();
-        loadedModule.setAPKLogger(logger);
+        loadedModule.setAPKLogger(encodeLogger);
 
         loadedModule.setPreferredFramework(options.frameworkVersion);
         for (File file : options.frameworks) {
@@ -112,12 +133,15 @@ public class Builder extends CommandExecutor<BuildOptions> {
         }
         encoder.scanDirectory(options.inputFile);
         loadedModule = encoder.getApkModule();
+        loadedModule.setAPKLogger(writeLogger);
         writeApk(loadedModule);
     }
     public void buildRaw() throws IOException {
         logMessage("Scanning Raw directory ...");
+        APKLogger encodeLogger = scaleLogger(logger, 0, 40);
+        APKLogger writeLogger = scaleLogger(logger, 40, 100);
         ApkModuleRawEncoder encoder = new ApkModuleRawEncoder();
-        encoder.setApkLogger(logger);
+        encoder.setApkLogger(encodeLogger);
 
         BuildOptions options = getOptions();
         if(!options.validateResDir && options.resDirName == null) {
@@ -125,11 +149,11 @@ public class Builder extends CommandExecutor<BuildOptions> {
             logMessage("Keep original binaries");
         }
 
-        encoder.setDexEncoder(getSmaliCompiler());
-        encoder.setDexProfileEncoder(getDexProfileEncoder());
+        encoder.setDexEncoder(getSmaliCompiler(encodeLogger));
+        encoder.setDexProfileEncoder(getDexProfileEncoder(encodeLogger));
 
         ApkModule loadedModule = encoder.getApkModule();
-        loadedModule.setAPKLogger(logger);
+        loadedModule.setAPKLogger(encodeLogger);
 
         loadedModule.setPreferredFramework(options.frameworkVersion);
         for(File file : options.frameworks){
@@ -137,6 +161,7 @@ public class Builder extends CommandExecutor<BuildOptions> {
         }
         encoder.scanDirectory(options.inputFile);
         loadedModule = encoder.getApkModule();
+        loadedModule.setAPKLogger(writeLogger);
         writeApk(loadedModule);
     }
     private void writeApk(ApkModule apkModule) throws IOException {
@@ -149,14 +174,14 @@ public class Builder extends CommandExecutor<BuildOptions> {
         apkModule.close();
         logMessage("Saved to: " + options.outputFile);
     }
-    private SmaliCompiler getSmaliCompiler() {
+    private SmaliCompiler getSmaliCompiler(APKLogger compilerLogger) {
         SmaliCompiler smaliCompiler = new SmaliCompiler(getOptions());
-        smaliCompiler.setApkLogger(logger);
+        smaliCompiler.setApkLogger(compilerLogger);
         return smaliCompiler;
     }
-    private DexProfileEncoder getDexProfileEncoder() {
+    private DexProfileEncoder getDexProfileEncoder(APKLogger encoderLogger) {
         DexProfileEncoderImpl encoder = new DexProfileEncoderImpl(getOptions());
-        encoder.setApkLogger(logger);
+        encoder.setApkLogger(encoderLogger);
         return encoder;
     }
 }

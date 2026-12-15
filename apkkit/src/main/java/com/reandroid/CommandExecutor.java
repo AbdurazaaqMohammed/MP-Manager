@@ -113,6 +113,21 @@ public class CommandExecutor<T extends Options> implements APKLogger, XmlCoderLo
         }
     }
 
+    @Override
+    public void onProgress(int done, int total) {
+        if (logger != null) logger.onProgress(done, total);
+    }
+
+    @Override
+    public void checkCancelled() {
+        if (logger != null) logger.checkCancelled();
+    }
+
+    @Override
+    public boolean isCancelled() {
+        return logger != null && logger.isCancelled();
+    }
+
     protected static void clearMeta(ApkModule module) {
         removeSignature(module);
         module.setApkSignatureBlock(null);
