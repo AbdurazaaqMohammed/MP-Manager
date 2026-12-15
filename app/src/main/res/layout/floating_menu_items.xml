@@ -11,8 +11,8 @@
 		android:id="@+id/relativeLayout"
 		android:layout_width="match_parent"
 		android:layout_height="match_parent"
-		android:paddingLeft="8dp"
-		android:paddingRight="8dp"
+		android:paddingStart="8dp"
+		android:paddingEnd="8dp"
 		android:paddingBottom="8dp"
 		android:focusable="true">
 		<ImageView
