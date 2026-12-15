@@ -43,6 +43,7 @@ import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
 
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 
@@ -650,7 +651,8 @@ public final class AppDetailsDialog {
         int m = UiButtons.dp(context, 8);
         lp.setMargins(0, m, 0, m);
         divider.setLayoutParams(lp);
-        divider.setBackgroundColor(0x33FFFFFF);
+        divider.setBackgroundColor(MaterialColors.getColor(context,
+                com.google.android.material.R.attr.colorOutlineVariant, 0x22000000));
         root.addView(divider);
     }
 

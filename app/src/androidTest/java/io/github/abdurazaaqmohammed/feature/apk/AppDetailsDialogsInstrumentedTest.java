@@ -16,6 +16,7 @@ import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
@@ -40,6 +41,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -178,6 +180,36 @@ public class AppDetailsDialogsInstrumentedTest {
                 finishHost();
             }
         }
+    }
+
+    @Test public void rowDividerUsesOutlineVariantToken() throws Exception {
+        configureAppearance(BuiltInThemes.LIGHT_ID, false);
+        launch();
+        Method addDivider = AppDetailsDialog.class.getDeclaredMethod(
+                "addDivider", Context.class, LinearLayout.class);
+        addDivider.setAccessible(true);
+        View[] dividerHolder = {null};
+        instrumentation.runOnMainSync(() -> {
+            LinearLayout root = new LinearLayout(host);
+            try {
+                addDivider.invoke(null, host, root);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+            assertEquals("One divider added", 1, root.getChildCount());
+            dividerHolder[0] = root.getChildAt(0);
+        });
+        View divider = dividerHolder[0];
+        assertNotNull("Divider built", divider);
+        instrumentation.runOnMainSync(() -> {
+            assertTrue("Divider background is a color drawable",
+                    divider.getBackground() instanceof ColorDrawable);
+            assertEquals("Divider uses colorOutlineVariant token",
+                    MaterialColors.getColor(host,
+                            com.google.android.material.R.attr.colorOutlineVariant, 0x22000000),
+                    ((ColorDrawable) divider.getBackground()).getColor());
+        });
+        finishHost();
     }
 
     private void assertNormalMode(View dialog, String theme, boolean customFont,
