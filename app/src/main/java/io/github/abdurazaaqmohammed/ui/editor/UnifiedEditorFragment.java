@@ -93,7 +93,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.function.Supplier;
 
-import android.zero.studio.widget.editor.symbolinput.BottomBarMigration;
 import com.zerostudio.idea.widget.editor.symbolinput.v2.SymbolDrawerView;
 import com.zerostudio.idea.widget.editor.symbolinput.v2.model.SymbolAction;
 import com.zerostudio.idea.widget.drawer.action.SymbolActionCancellation;
@@ -1697,11 +1696,18 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         super.onDestroyView();
     }
 
+    // Legacy custom action ids persisted in imported symbol data. These
+    // values are storage format (formerly the deleted v1 module's
+    // BottomBarMigration constants) and must not change.
+    private static final int LEGACY_ACTION_SEARCH = 100;
+    private static final int LEGACY_ACTION_FIND_REPLACE = 101;
+    private static final int LEGACY_ACTION_REPLACE_LINE_CLIPBOARD = 102;
+
     private boolean executeBottomBarCustomAction(int actionId, String text, String secondText, String options) {
-        if (editor == null || (!editor.isEditable() && actionId != BottomBarMigration.ACTION_SEARCH)) return false;
+        if (editor == null || (!editor.isEditable() && actionId != LEGACY_ACTION_SEARCH)) return false;
         try {
             switch (actionId) {
-                case BottomBarMigration.ACTION_SEARCH:
+                case LEGACY_ACTION_SEARCH:
                     // The old behavior ran "find next" on an empty searcher, so
                     // with no visible panel and no text it did nothing at all.
                     // First press opens the search panel and focuses the field;
@@ -1721,11 +1727,11 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                         goToMatch(true);
                     }
                     break;
-                case BottomBarMigration.ACTION_FIND_REPLACE:
+                case LEGACY_ACTION_FIND_REPLACE:
                     // Buttons created before the options feature behaved as regex + match case
                     performFindAndReplace(text, secondText, options == null ? "rc" : options);
                     break;
-                case BottomBarMigration.ACTION_REPLACE_LINE_CLIPBOARD: {
+                case LEGACY_ACTION_REPLACE_LINE_CLIPBOARD: {
                     Cursor cursor = editor.getCursor();
                     Content content = editor.getText();
                     int line = cursor.getLeftLine();
