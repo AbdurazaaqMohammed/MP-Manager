@@ -25,6 +25,7 @@ public class ZoomableImageView extends ImageView {
     private static final float MAX_SUPP_SCALE = 8f;
     private static final float DOUBLE_TAP_SCALE = 3f;
     private ValueAnimator zoomAnimator;
+    private float[] pendingSuppValues;
 
     public ZoomableImageView(Context context) {
         super(context);
@@ -113,6 +114,7 @@ public class ZoomableImageView extends ImageView {
         baseMatrix.postScale(scale, scale);
         baseMatrix.postTranslate((vw - dw * scale) / 2f, (vh - dh * scale) / 2f);
         suppMatrix.reset();
+        applyPendingSuppMatrix();
         applyDrawMatrix();
     }
 
@@ -125,6 +127,31 @@ public class ZoomableImageView extends ImageView {
     public void resetZoom() {
         cancelZoomAnimation();
         suppMatrix.reset();
+        pendingSuppValues = null;
+        applyDrawMatrix();
+    }
+
+    // Recreation support: snapshot the supplemental (zoom/pan) matrix and
+    // reapply it after the next base-matrix computation. updateBase()
+    // resets the supplemental matrix on image/size changes, so a restore
+    // requested before layout is held pending until then.
+    public float[] saveZoomState() {
+        float[] values = new float[9];
+        suppMatrix.getValues(values);
+        return values;
+    }
+
+    public void restoreZoomState(float[] values) {
+        if (values == null || values.length != 9) return;
+        pendingSuppValues = values.clone();
+        applyPendingSuppMatrix();
+    }
+
+    private void applyPendingSuppMatrix() {
+        if (pendingSuppValues == null) return;
+        if (getDrawable() == null || getWidth() <= 0 || getHeight() <= 0) return;
+        suppMatrix.setValues(pendingSuppValues);
+        pendingSuppValues = null;
         applyDrawMatrix();
     }
 

@@ -81,6 +81,7 @@ public class ImageViewerActivity extends BaseActivity {
     private static final String PREF_COMIC_SPACING_DP = "comic_spacing_dp";
     private static final int MAX_COMIC_SPACING_DP = 32;
     private static final String STATE_CURRENT_INDEX = "comic_current_index";
+    private static final String STATE_ZOOM_STATE = "image_zoom_state";
 
     private RecyclerView pager;
     private TextView titleText, subtitleText, counterText;
@@ -98,6 +99,7 @@ public class ImageViewerActivity extends BaseActivity {
     private int pagerPage;
     // Page to restore after recreation, consumed by the async sibling scan.
     private int restoredIndex = -1;
+    private float[] restoredZoom;
     private final Set<Integer> checkedPositions = new HashSet<>();
 
     interface PageProvider {
@@ -214,6 +216,7 @@ public class ImageViewerActivity extends BaseActivity {
         if (savedInstanceState != null) {
             restoredIndex = savedInstanceState.getInt(STATE_CURRENT_INDEX, -1);
             if (restoredIndex >= 0) currentIndex = restoredIndex;
+            restoredZoom = savedInstanceState.getFloatArray(STATE_ZOOM_STATE);
         }
 
         btnBack.setOnClickListener(v -> finish());
@@ -247,6 +250,8 @@ public class ImageViewerActivity extends BaseActivity {
         ZoomPagerLayoutManager pagerLayout = new ZoomPagerLayoutManager(this);
         pager.setLayoutManager(pagerLayout);
         pagerAdapter = new ImagePagerAdapter(imagePaths);
+        pagerAdapter.restoredIndex = restoredIndex;
+        pagerAdapter.restoredZoom = restoredZoom;
         pager.setAdapter(pagerAdapter);
         pager.addItemDecoration(new RecyclerView.ItemDecoration() {
             @Override
@@ -547,6 +552,13 @@ public class ImageViewerActivity extends BaseActivity {
         // the comic scroll position is not derivable elsewhere (§8.101).
         int page = comicMode ? getCurrentPage() : currentIndex;
         outState.putInt(STATE_CURRENT_INDEX, page >= 0 ? page : currentIndex);
+        if (!comicMode && pager != null) {
+            RecyclerView.ViewHolder holder =
+                    pager.findViewHolderForAdapterPosition(currentIndex);
+            if (holder instanceof ImagePagerAdapter.ViewHolder imageHolder) {
+                outState.putFloatArray(STATE_ZOOM_STATE, imageHolder.imageView.saveZoomState());
+            }
+        }
     }
 
     @Override
@@ -1033,6 +1045,8 @@ public class ImageViewerActivity extends BaseActivity {
 
 
     private static class ImagePagerAdapter extends RecyclerView.Adapter<ImagePagerAdapter.ViewHolder> {
+        int restoredIndex = -1;
+        float[] restoredZoom;
         private final List<String> paths;
         private final LruCache<String, Bitmap> bitmapCache = new LruCache<>(4);
         private boolean comicMode;
@@ -1086,6 +1100,10 @@ public class ImageViewerActivity extends BaseActivity {
             }
             holder.itemView.setLayoutParams(lp);
             holder.imageView.resetZoom();
+            if (position == restoredIndex && restoredZoom != null) {
+                holder.imageView.restoreZoomState(restoredZoom);
+                restoredZoom = null;
+            }
         }
 
         private Bitmap decodeSampled(String path, int maxSize) {

@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
+import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -17,6 +18,7 @@ import android.view.inspector.WindowInspector;
 import android.widget.TextView;
 
 import androidx.preference.PreferenceManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.color.MaterialColors;
 import androidx.test.filters.SdkSuppress;
@@ -187,6 +189,58 @@ public class ImageViewerDialogsInstrumentedTest {
                     subtitle.getCurrentTextColor());
         });
         closeHost();
+    }
+
+    @Test public void zoomRestoredAcrossRecreation() throws Exception {
+        openHost(BuiltInThemes.DARK_ID);
+        pollUntil(() -> {
+            ZoomableImageView image = currentZoomView();
+            return image != null && image.getDrawable() != null;
+        }, "Page image shown");
+        float[] zoom = new float[9];
+        zoom[0] = 2f;
+        zoom[4] = 2f;
+        instrumentation.runOnMainSync(() -> currentZoomView().restoreZoomState(zoom));
+        instrumentation.runOnMainSync(() -> assertEquals("Zoom applied before recreation",
+                2f, currentZoomView().getCurrentScale(), 0.01f));
+
+        Instrumentation.ActivityMonitor monitor = instrumentation.addMonitor(
+                ImageViewerActivity.class.getName(), null, false);
+        try {
+            instrumentation.runOnMainSync(host::recreate);
+            ImageViewerActivity restored = (ImageViewerActivity)
+                    instrumentation.waitForMonitorWithTimeout(monitor, 15_000);
+            assertNotNull("Viewer recreated", restored);
+            host = restored;
+        } finally {
+            instrumentation.removeMonitor(monitor);
+        }
+        instrumentation.waitForIdleSync();
+        pollUntil(() -> {
+            ZoomableImageView image = currentZoomView();
+            return image != null && Math.abs(image.getCurrentScale() - 2f) < 0.01f;
+        }, "Zoom restored after recreation");
+        instrumentation.runOnMainSync(() -> assertEquals("Zoom restored after recreation",
+                2f, currentZoomView().getCurrentScale(), 0.01f));
+        closeHost();
+    }
+
+    private ZoomableImageView currentZoomView() {
+        try {
+            java.lang.reflect.Field pagerField =
+                    ImageViewerActivity.class.getDeclaredField("pager");
+            pagerField.setAccessible(true);
+            RecyclerView pager = (RecyclerView) pagerField.get(host);
+            if (pager == null) return null;
+            RecyclerView.ViewHolder holder = pager.findViewHolderForAdapterPosition(0);
+            if (holder == null) return null;
+            java.lang.reflect.Field imageField =
+                    holder.getClass().getDeclaredField("imageView");
+            imageField.setAccessible(true);
+            return (ZoomableImageView) imageField.get(holder);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
     }
 
     private void openHost(String theme) throws Exception {
