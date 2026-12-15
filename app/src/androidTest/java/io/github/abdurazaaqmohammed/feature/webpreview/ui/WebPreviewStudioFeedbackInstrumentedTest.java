@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.webpreview.ui;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
@@ -26,7 +27,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
+import com.google.android.material.color.MaterialColors;
+
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.feature.webpreview.model.DetectionStatus;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -41,7 +45,9 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
  * screen, the null-import guard returning through its migrated site,
  * and the garbage-archive inspection completing through its migrated
  * outcome site (corrupt or unsupported feedback text observed via the
- * accessibility notification channel).
+ * accessibility notification channel). Library status text colors are
+ * asserted through the extracted helper: partial-support amber stays
+ * intentional, unsupported/supported resolve error/primary tokens.
  */
 @SdkSuppress(minSdkVersion = 29)
 public class WebPreviewStudioFeedbackInstrumentedTest {
@@ -109,6 +115,25 @@ public class WebPreviewStudioFeedbackInstrumentedTest {
         } else {
             Files.write(libraryFile.toPath(), libraryBefore);
         }
+    }
+
+    @Test public void statusTextColorsResolveTokens() throws Exception {
+        instrumentation.runOnMainSync(() -> {
+            assertEquals("Partial support keeps intentional warning amber",
+                    0xFFE6A100,
+                    WebPreviewStudioActivity.statusTextColor(
+                            host, DetectionStatus.PARTIALLY_SUPPORTED));
+            assertEquals("Unsupported uses colorError token",
+                    MaterialColors.getColor(host,
+                            com.google.android.material.R.attr.colorError, 0xFFB3261E),
+                    WebPreviewStudioActivity.statusTextColor(
+                            host, DetectionStatus.UNSUPPORTED));
+            assertEquals("Supported uses colorPrimary token",
+                    MaterialColors.getColor(host,
+                            com.google.android.material.R.attr.colorPrimary, 0xFF2E7D32),
+                    WebPreviewStudioActivity.statusTextColor(
+                            host, DetectionStatus.SUPPORTED));
+        });
     }
 
     @Test public void feedbackHelpersComplete() throws Exception {

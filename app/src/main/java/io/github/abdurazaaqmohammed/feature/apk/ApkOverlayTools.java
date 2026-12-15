@@ -155,6 +155,13 @@ public class ApkOverlayTools {
         if (activeAdvRender != null) activeAdvRender.run();
     }
 
+    // Missing-image placeholder in the advanced-widget preview canvas
+    // resolves the surface-variant token; gray is only the fallback.
+    static int imagePlaceholderColor(android.content.Context context) {
+        return MaterialColors.getColor(context,
+                com.google.android.material.R.attr.colorSurfaceVariant, 0xFF9E9E9E);
+    }
+
     private interface ImagePicked {
         void onImage(Bitmap thumb, String base64);
     }
@@ -2192,7 +2199,7 @@ public class ApkOverlayTools {
                         } catch (Exception ignored) {
                         }
                     } else {
-                        iv.setBackgroundColor(0xFF9E9E9E);
+                        iv.setBackgroundColor(imagePlaceholderColor(context));
                     }
                     vw = iv;
                 } else if (w.kind.equals("button")) {

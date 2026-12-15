@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.webpreview.ui;
 
+import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.net.Uri;
@@ -401,6 +402,19 @@ public class WebPreviewStudioActivity extends BaseActivity {
         feedback(getString(messageRes));
     }
 
+    // Partial-support warning amber is triaged intentional: Material 3
+    // has no warning role (same call as the F6 hidden chip and the
+    // MergeUtil banner literals). Unsupported/supported use tokens.
+    static int statusTextColor(Context context, DetectionStatus status) {
+        if (status == DetectionStatus.PARTIALLY_SUPPORTED) return 0xFFE6A100;
+        if (status == DetectionStatus.UNSUPPORTED) {
+            return MaterialColors.getColor(context,
+                    com.google.android.material.R.attr.colorError, 0xFFB3261E);
+        }
+        return MaterialColors.getColor(context,
+                com.google.android.material.R.attr.colorPrimary, 0xFF2E7D32);
+    }
+
     private void handleImportedProject(@Nullable WebProject project) {
         if (isFinishing() || isDestroyed()) return;
         if (project == null) {
@@ -560,13 +574,7 @@ public class WebPreviewStudioActivity extends BaseActivity {
             h.meta.setText(typeStr + "  ·  " + entryStr);
 
             h.status.setText(WebPreviewUiHelper.statusLabel(WebPreviewStudioActivity.this, p.detectionStatus));
-            if (p.detectionStatus == DetectionStatus.PARTIALLY_SUPPORTED) {
-                h.status.setTextColor(0xFFE6A100);
-            } else if (p.detectionStatus == DetectionStatus.UNSUPPORTED) {
-                h.status.setTextColor(MaterialColors.getColor(h.itemView, com.google.android.material.R.attr.colorError, 0xFFB3261E));
-            } else {
-                h.status.setTextColor(MaterialColors.getColor(h.itemView, com.google.android.material.R.attr.colorPrimary, 0xFF2E7D32));
-            }
+            h.status.setTextColor(statusTextColor(h.itemView.getContext(), p.detectionStatus));
 
             h.path.setText(p.originalPath != null ? p.originalPath : "");
             String imported = getString(R.string.wp_imported_at, WebPreviewUiHelper.formatDateTime(p.importTimestamp));

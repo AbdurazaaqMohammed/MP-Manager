@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
@@ -31,6 +32,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import com.google.android.material.color.MaterialColors;
+
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -42,7 +45,8 @@ import io.github.abdurazaaqmohammed.ui.main.UIHelper;
  * site now routes through `MpFeedback` anchored at the MainActivity bottom
  * bar, and the fourteen formerly hardcoded messages are localized resources.
  * Driven through the shared helper directly and through the real
- * no-activities guard in `showAddToastDialog`.
+ * no-activities guard in `showAddToastDialog`. The advanced-widget
+ * preview's missing-image placeholder resolves `colorSurfaceVariant`.
  */
 @SdkSuppress(minSdkVersion = 29)
 public class ApkOverlayFeedbackInstrumentedTest {
@@ -117,6 +121,24 @@ public class ApkOverlayFeedbackInstrumentedTest {
                 tools.showAddToastDialog(plainFile, plainFile.getAbsolutePath()));
         pollUntil(() -> findTextInHost(context.getString(R.string.overlay_no_activities)) != null,
                 "No-activities feedback shown");
+    }
+
+    @Test public void imagePlaceholderColorResolvesSurfaceVariant() throws Exception {
+        Method placeholder = ApkOverlayTools.class.getDeclaredMethod(
+                "imagePlaceholderColor", Context.class);
+        placeholder.setAccessible(true);
+        int[] resolved = {-1};
+        instrumentation.runOnMainSync(() -> {
+            try {
+                resolved[0] = (Integer) placeholder.invoke(null, host);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        assertEquals("Missing-image placeholder uses colorSurfaceVariant token",
+                MaterialColors.getColor(host,
+                        com.google.android.material.R.attr.colorSurfaceVariant, 0xFF9E9E9E),
+                resolved[0]);
     }
 
     private TextView findTextInHost(String text) {
