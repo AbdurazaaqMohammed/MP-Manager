@@ -71,6 +71,7 @@
         // the literal is only the fallback when a theme omits the attr.
         private static final int FALLBACK_MODIFIED = 0xFF2E7D32; // green
         private int modifiedColor;
+        private int resolvedHintColor;
         private final int COLOR_NORMAL;
         private final int COLOR_HINT;
 
@@ -125,8 +126,10 @@
             void onSelectionChanged(boolean selectionMode, int selectedCount);
         }
 
+        // Hint color 0 = no explicit hint supplied: resolve the theme's
+        // on-surface-variant token at bind time (gray only as fallback).
         public StringAdapter(List<String> strings, OnStringClickListener listener, int color) {
-            this(strings, listener, color, 0xFF9E9E9E);
+            this(strings, listener, color, 0);
         }
 
         public StringAdapter(List<String> strings, OnStringClickListener listener, int color, int hintColor) {
@@ -491,7 +494,7 @@
                 holder.translation.setTextColor(hasPending ? modifiedColor(holder.itemView) : COLOR_NORMAL);
             } else {
                 holder.translation.setText("—");
-                holder.translation.setTextColor(COLOR_HINT);
+                holder.translation.setTextColor(hintColor(holder.itemView));
             }
 
             if (selectionMode) {
@@ -525,6 +528,15 @@
                         R.attr.diffAdded, FALLBACK_MODIFIED);
             }
             return modifiedColor;
+        }
+
+        private int hintColor(View anchor) {
+            if (COLOR_HINT != 0) return COLOR_HINT;
+            if (resolvedHintColor == 0) {
+                resolvedHintColor = MaterialColors.getColor(anchor.getContext(),
+                        com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF9E9E9E);
+            }
+            return resolvedHintColor;
         }
 
         @Override

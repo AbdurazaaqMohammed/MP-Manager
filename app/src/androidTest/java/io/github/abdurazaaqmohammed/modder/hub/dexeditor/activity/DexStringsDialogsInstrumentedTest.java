@@ -27,7 +27,11 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import com.android.tools.smali.dexlib2.Opcodes;
 import com.android.tools.smali.dexlib2.writer.io.FileDataStore;
 import com.android.tools.smali.dexlib2.writer.pool.DexPool;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
 import com.google.android.material.checkbox.MaterialCheckBox;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.textfield.TextInputLayout;
 
@@ -53,7 +57,9 @@ import modder.hub.dexeditor.model.TreeNode;
  * Sibling DexEditorActivity dialogs (§8.60 residue, §8.94): string edit,
  * string filter, replace-all and add-class now use MpFields builder-context
  * construction with localized labels. Regex keep-open and edit-apply flows
- * are exercised; the replace/add execution paths are not run.
+ * are exercised; the replace/add execution paths are not run. The
+ * three-arg adapter's default hint now resolves the
+ * `colorOnSurfaceVariant` token at bind instead of a gray literal.
  */
 @SdkSuppress(minSdkVersion = 29)
 public class DexStringsDialogsInstrumentedTest {
@@ -189,6 +195,41 @@ public class DexStringsDialogsInstrumentedTest {
         clickButton(dialog, android.R.id.button2);
         assertNull("Replace-all dialog dismissed by Cancel",
                 pollDialog(context.getString(R.string.replace_in_all_strings), 10_000));
+    }
+
+    @Test public void defaultHintColorResolvesVariantToken() throws Exception {
+        StringAdapter adapter = new StringAdapter(
+                new ArrayList<>(List.of("hello world")), query -> { }, Color.BLACK);
+        TextView[] translationHolder = {null};
+        instrumentation.runOnMainSync(() -> {
+            RecyclerView parent = new RecyclerView(activity);
+            parent.setLayoutManager(new LinearLayoutManager(activity));
+            RecyclerView.ViewHolder holder = adapter.onCreateViewHolder(parent, 0);
+            try {
+                for (java.lang.reflect.Method candidate : StringAdapter.class.getMethods()) {
+                    if (candidate.getName().equals("onBindViewHolder")
+                            && candidate.getParameterCount() == 2
+                            && candidate.getParameterTypes()[0] == RecyclerView.ViewHolder.class) {
+                        candidate.invoke(adapter, holder, 0);
+                        break;
+                    }
+                }
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+            translationHolder[0] =
+                    holder.itemView.findViewById(R.id.string_translation);
+        });
+        TextView translation = translationHolder[0];
+        assertNotNull("Translation text present", translation);
+        instrumentation.runOnMainSync(() -> {
+            assertEquals("Untranslated row shows dash", "\u2014",
+                    translation.getText().toString());
+            assertEquals("Default hint uses colorOnSurfaceVariant token",
+                    MaterialColors.getColor(activity,
+                            com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF9E9E9E),
+                    translation.getCurrentTextColor());
+        });
     }
 
     @Test public void filterRegexKeepsOpenAndEditApplies() throws Exception {
