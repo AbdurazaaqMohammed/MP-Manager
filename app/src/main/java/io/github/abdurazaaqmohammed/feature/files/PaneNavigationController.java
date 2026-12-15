@@ -1,5 +1,7 @@
 package io.github.abdurazaaqmohammed.feature.files;
 
+import android.content.Context;
+
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
@@ -25,12 +27,16 @@ public class PaneNavigationController {
         /** 1 or 2, whichever pane is currently selected. */
         int shownPane();
 
+        default void openFile(File file, boolean pane1) {
+        }
+
         default void guardPaneExit(boolean pane1, File destArchiveOrNull, Runnable proceed) {
             proceed.run();
         }
     }
 
     private final Host host;
+    private Context persistenceContext;
     private final List<NavigationHistoryEntry> pane1History = new ArrayList<>();
     private final List<NavigationHistoryEntry> pane2History = new ArrayList<>();
     private int pane1HistoryIndex = -1;
@@ -38,6 +44,28 @@ public class PaneNavigationController {
 
     public PaneNavigationController(Host host) {
         this.host = host;
+    }
+
+    public void restore(Context context) {
+        if (context == null) return;
+        this.persistenceContext = context.getApplicationContext();
+        NavigationHistoryStore.Snapshot snap = NavigationHistoryStore.load(this.persistenceContext);
+        if (snap == null) return;
+        pane1History.clear();
+        pane1History.addAll(snap.pane1);
+        pane1HistoryIndex = snap.pane1Index;
+        pane2History.clear();
+        pane2History.addAll(snap.pane2);
+        pane2HistoryIndex = snap.pane2Index;
+        refresh();
+        refreshButtons();
+    }
+
+    private void persist() {
+        if (persistenceContext != null) {
+            NavigationHistoryStore.save(persistenceContext, pane1History, pane1HistoryIndex,
+                    pane2History, pane2HistoryIndex);
+        }
     }
 
     public List<NavigationHistoryEntry> historyFor(boolean pane1) {
@@ -53,10 +81,11 @@ public class PaneNavigationController {
             return true;
         } else {
             List<NavigationHistoryEntry> history = historyFor(pane1);
-            int historyIndex = pane1 ? pane1HistoryIndex : pane2HistoryIndex;
+            int historyIndex = currentFolderIndex(history, pane1 ? pane1HistoryIndex : pane2HistoryIndex);
             NavigationHistoryEntry current = (historyIndex >= 0 && historyIndex < history.size()) ? history.get(historyIndex) : null;
             while (historyIndex > 0) {
                 NavigationHistoryEntry entry = history.get(--historyIndex);
+                if (entry.isOpenedFile()) continue;
                 if (current != null && current.isZip() && entry.isZip()
                         && current.file() != null && current.file().equals(entry.file())) {
                     continue; // Skip deeper levels in same archive
@@ -76,8 +105,8 @@ public class PaneNavigationController {
     public void navigateForward(boolean pane1) {
         List<NavigationHistoryEntry> history = historyFor(pane1);
         int historyIndex = pane1 ? pane1HistoryIndex : pane2HistoryIndex;
-        if (historyIndex >= -1 && historyIndex < history.size() - 1) {
-            int nextIndex = historyIndex + 1;
+        int nextIndex = nextFolderIndex(history, historyIndex);
+        if (nextIndex >= 0) {
             NavigationHistoryEntry entry = history.get(nextIndex);
             host.guardPaneExit(pane1, entry.isZip() ? entry.file() : null, () -> {
                 setIndex(pane1, nextIndex);
@@ -90,6 +119,10 @@ public class PaneNavigationController {
     /** History-tab tap: jump to an existing entry without pushing. */
     public void jumpTo(NavigationHistoryEntry entry, boolean pane1) {
         if (entry == null) return;
+        if (entry.isOpenedFile()) {
+            host.openFile(entry.file(), pane1);
+            return;
+        }
         List<NavigationHistoryEntry> history = historyFor(pane1);
         int idx = history.indexOf(entry);
         host.guardPaneExit(pane1, entry.isZip() ? entry.file() : null, () -> {
@@ -100,11 +133,22 @@ public class PaneNavigationController {
     }
 
     public void push(boolean pane1, NavigationHistoryEntry entry) {
+        if (entry == null) return;
         List<NavigationHistoryEntry> history = historyFor(pane1);
         int historyIndex = pane1 ? pane1HistoryIndex : pane2HistoryIndex;
         if (historyIndex < -1) historyIndex = -1;
         if (historyIndex > history.size() - 1) historyIndex = history.size() - 1;
+        if (entry.isOpenedFile()) {
+            if (!history.isEmpty() && history.get(history.size() - 1).equals(entry)) {
+                return;
+            }
+            history.add(entry);
+            setIndex(pane1, history.size() - 1);
+            refresh();
+            return;
+        }
         while (history.size() > historyIndex + 1) {
+            if (history.get(history.size() - 1).isOpenedFile()) break;
             history.remove(history.size() - 1);
         }
         if (!history.isEmpty() && history.get(history.size() - 1).equals(entry)) {
@@ -130,6 +174,7 @@ public class PaneNavigationController {
         NavigationHistoryEntry cur = history.get(idx);
         if (cur.isZip() && zipFile.equals(cur.file())) {
             history.set(idx, new NavigationHistoryEntry(zipFile, true, zipPath == null ? "" : zipPath));
+            persist();
         }
     }
 
@@ -168,17 +213,38 @@ public class PaneNavigationController {
 
     public void refreshButtons() {
         boolean pane1 = host.shownPane() == 1;
-        int backIndex = pane1 ? pane1HistoryIndex : pane2HistoryIndex;
-        int backSize = pane1 ? pane1History.size() : pane2History.size();
-        boolean canGoBack = backIndex > 0 && backIndex <= backSize;
-        boolean canGoForward = pane1 ? pane1HistoryIndex < pane1History.size() - 1
-                : pane2HistoryIndex < pane2History.size() - 1;
+        List<NavigationHistoryEntry> history = historyFor(pane1);
+        int cursor = pane1 ? pane1HistoryIndex : pane2HistoryIndex;
+        int curFolder = currentFolderIndex(history, cursor);
+        boolean canGoBack = false;
+        for (int i = curFolder - 1; i >= 0; i--) {
+            if (!history.get(i).isOpenedFile()) {
+                canGoBack = true;
+                break;
+            }
+        }
+        boolean canGoForward = nextFolderIndex(history, cursor) >= 0;
         host.applyNavButtons(canGoBack, canGoForward);
+    }
+
+    private static int currentFolderIndex(List<NavigationHistoryEntry> history, int cursor) {
+        for (int i = Math.min(cursor, history.size() - 1); i >= 0; i--) {
+            if (!history.get(i).isOpenedFile()) return i;
+        }
+        return -1;
+    }
+
+    private static int nextFolderIndex(List<NavigationHistoryEntry> history, int cursor) {
+        for (int i = Math.max(0, cursor + 1); i < history.size(); i++) {
+            if (!history.get(i).isOpenedFile()) return i;
+        }
+        return -1;
     }
 
     private void setIndex(boolean pane1, int index) {
         if (pane1) pane1HistoryIndex = index;
         else pane2HistoryIndex = index;
+        persist();
     }
 
     private void open(NavigationHistoryEntry entry, boolean pane1) {

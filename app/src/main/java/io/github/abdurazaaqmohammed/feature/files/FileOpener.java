@@ -210,6 +210,9 @@ public class FileOpener {
     }
 
     public void openWithForFile(File file, String fileName) {
+        if (file != null && !file.isDirectory() && !ArchiveBrowseUtil.isBrowsable(file)) {
+            context.recordOpenedFileHistory(pane1, file);
+        }
         if (fileName != null && FileUtils.matchExt("." + FilenameUtils.getExtension(fileName).toLowerCase(Locale.ROOT), FileUtils.IMAGE_EXTS)) {
             withReadableCopy(file, readable -> {
                 if (StickerUtil.isLottieSticker(readable)) {
@@ -2073,6 +2076,9 @@ public class FileOpener {
 
     /** Backup safety first, then smart Web Preview prompt (if eligible), explicit defaults and ordinary dispatch. */
     public void handleFileClick(File file, String fileName) {
+        if (file != null && !file.isDirectory() && !ArchiveBrowseUtil.isBrowsable(file)) {
+            context.recordOpenedFileHistory(pane1, file);
+        }
         try {
             context.clearGreen(pane1);
         } catch (Exception ignored) {}

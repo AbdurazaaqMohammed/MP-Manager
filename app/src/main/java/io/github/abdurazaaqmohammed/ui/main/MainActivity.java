@@ -1254,6 +1254,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         requestPermissionLauncher = registerForActivityResult(new ActivityResultContracts.RequestPermission(), isGranted -> { });
 
         handler = new Handler(Looper.getMainLooper());
+        navigation.restore(this);
         drawerLayout = findViewById(R.id.drawer_layout);
         batteryMonitorText = findViewById(R.id.batteryMonitorText);
         View sidebarDrawer = findViewById(R.id.sidebar_drawer);
@@ -2253,6 +2254,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         navigation.push(pane1, entry);
     }
 
+    public void recordOpenedFileHistory(boolean pane1, File file) {
+        if (file == null || file.isDirectory()) return;
+        navigation.push(pane1, NavigationHistoryEntry.openedFile(file));
+    }
+
     private void refreshHistoryTab() {
         navigation.refresh();
     }
@@ -2268,6 +2274,18 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     @Override
     public void loadZip(File zipFile, String path, boolean pane1, boolean addToHistory) {
         loadZipFolderInPane(zipFile, path, pane1, addToHistory);
+    }
+
+    @Override
+    public void openFile(File file, boolean pane1) {
+        if (file == null || !file.exists()) {
+            MpFeedback.show(this, getString(R.string.invalid_file_path), findViewById(R.id.bottomBar));
+            return;
+        }
+        RecyclerView rv = findViewById(pane1 ? R.id.listViewPane1 : R.id.listViewPane2);
+        if (rv != null && rv.getAdapter() instanceof MainFilesArrayAdapter adapter) {
+            adapter.getFileOpener().handleFileClick(file, file.getName());
+        }
     }
 
     @Override
