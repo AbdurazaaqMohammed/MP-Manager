@@ -1232,7 +1232,8 @@ public class ApkInfoDialogs {
                                         signing.setChecked(selectedSign[0]);
                                         signing.setOnCheckedChangeListener((bv, v) -> selectedSign[0] = v);
                                         box.addView(signing);
-                                        new MaterialAlertDialogBuilder(context)
+                                        applyBodyChrome(box);
+                                        applyChrome(DialogUtil.showHorizontal(BaseDialog.builder(context)
                                                 .setTitle(found.plugin.label != null ? String.valueOf(found.plugin.label) : found.title)
                                                 .setView(box)
                                                 .setOnCancelListener(d -> { try { staged.delete(); } catch (Exception ignored) {} })
@@ -1243,8 +1244,7 @@ public class ApkInfoDialogs {
                                                     if (ch >= 0 && ch < choiceIds.size()) extIntent.putExtra("method", choiceIds.get(ch));
                                                     extIntent.putExtra("sign", selectedSign[0]);
                                                     context.launchExternalApk(extIntent, runPlugin);
-                                                })
-                                                .show();
+                                                })));
                                     }
                                 }, () -> { try { staged.delete(); } catch (Exception ignored) {} });
                     } catch (Exception e2) {
@@ -1387,7 +1387,7 @@ public class ApkInfoDialogs {
         vrd.setChecked(settings.getBoolean("vrd", true));
         vrd.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("vrd", isChecked).apply());
 
-        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(context);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
         builder.setTitle(R.string.decompile_options)
                 .setView(dialogView)
                 .setPositiveButton(R.string.decompile, (d, which) -> {
@@ -1464,19 +1464,21 @@ public class ApkInfoDialogs {
                     if (FrameworkExtractor.isFrameworkAvailable(context, selectedFwVer)) {
                         startDecompile.run();
                     } else {
-                        new MaterialAlertDialogBuilder(context)
+                        applyChrome(DialogUtil.showHorizontal(BaseDialog.builder(context)
                                 .setTitle(R.string.framework_download_title)
                                 .setMessage(R.string.framework_download_message)
                                 .setPositiveButton(R.string.download,
                                         (downloadDialog, w) -> downloadFrameworksThen(startDecompile))
                                 .setNeutralButton(R.string.framework_continue_without,
                                         (continueDialog, w) -> startDecompile.run())
-                                .setNegativeButton(android.R.string.cancel, null)
-                                .show();
+                                .setNegativeButton(android.R.string.cancel, null)));
                     }
                 })
                 .setNegativeButton(android.R.string.cancel, null);
-        builder.show();
+        AlertDialog decompileDialog = builder.show();
+        DialogUtil.keepButtonsHorizontal(decompileDialog);
+        applyChrome(decompileDialog);
+        applyBodyChrome(dialogView);
     }
 
     /**
@@ -1512,11 +1514,10 @@ public class ApkInfoDialogs {
                         || TransferCancelledException.isCancellation(e);
                 pm.dismiss();
                 if (cancelled) return;
-                AppExecutors.runOnUiIfAlive(context, () -> new MaterialAlertDialogBuilder(context)
+                AppExecutors.runOnUiIfAlive(context, () -> applyChrome(DialogUtil.showHorizontal(BaseDialog.builder(context)
                         .setTitle(R.string.framework_download_title)
                         .setMessage(R.string.framework_download_failed)
-                        .setPositiveButton(android.R.string.ok, null)
-                        .show());
+                        .setPositiveButton(android.R.string.ok, null))));
             }
         });
     }
