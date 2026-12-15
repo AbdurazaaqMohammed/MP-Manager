@@ -57,6 +57,7 @@ import java.util.stream.Stream;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.system.StorageManagerActivity;
+import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;
 import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
@@ -93,6 +94,13 @@ public class InstallInfoDialogsInstrumentedTest {
         packPrefs = context.getSharedPreferences("theme_packs", Context.MODE_PRIVATE);
         defaultsBefore = new HashMap<>(prefs.getAll());
         packsBefore = new HashMap<>(packPrefs.getAll());
+        // The install sheet probes su via canSaveData on the main thread.
+        // On this emulator su hangs until the probe deadline and the
+        // transient result is never cached, which blocks instrumentation
+        // key dispatch. Point su_command at a missing binary so the probe
+        // fails fast (these tests already assume root is unavailable);
+        // tearDown restores the snapshot above.
+        prefs.edit().putString("su_command", "/nonexistent-su-for-tests").apply();
 
         fixtureDirectory = new File(context.getFilesDir(), "install-info-" + UUID.randomUUID());
         assertTrue("Fixture directory created", fixtureDirectory.mkdirs());
@@ -241,6 +249,57 @@ public class InstallInfoDialogsInstrumentedTest {
                             R.string.install_security_scan_different_signer)));
         });
         clickButton(differentDialog, android.R.id.button2);
+        assertFalse("Cancelling never installs", installed.get());
+    }
+
+    @Test public void downgradeSameSignerPromptsWithUninstallFirst() throws Exception {
+        launch();
+        // Candidate is older than the installed copy but carries the same
+        // signer: the plain installer refuses it (INSTALL_FAILED_VERSION_
+        // DOWNGRADE) unless the newer version is uninstalled first.
+        ApkInstallAnalysis downgrade = makeAnalysis(true,
+                ApkInstallAnalysis.VERSION_OLDER, ApkInstallAnalysis.SIGNER_SAME, false);
+        assertTrue("Fixture is a downgrade", downgrade.isDowngrade());
+        assertFalse("Fixture signer matches", downgrade.isDifferentSigner());
+
+        instrumentation.runOnMainSync(() -> {
+            InstallerConfig.setInstallInfoMode(host,
+                    InstallerConfig.INFO_MODE_WHEN_SIGNATURE_DIFFERS);
+            assertTrue("WHEN_DIFFERS shows a same-signer downgrade",
+                    InstallInfoDialog.shouldShow(host, downgrade));
+            InstallerConfig.setInstallInfoMode(host, InstallerConfig.INFO_MODE_NEVER);
+            assertFalse("NEVER hides a same-signer downgrade",
+                    InstallInfoDialog.shouldShow(host, downgrade));
+            InstallerConfig.setInstallInfoMode(host,
+                    InstallerConfig.INFO_MODE_WHEN_SIGNATURE_DIFFERS);
+        });
+
+        AtomicBoolean installed = new AtomicBoolean(false);
+        instrumentation.runOnMainSync(() -> InstallInfoDialog.show(
+                host, new DialogUtil(host), "Example", downgrade, () -> installed.set(true)));
+        View dialog = requireDialog(context.getString(R.string.apk_compare_title, "Example"));
+        awaitButtonHeight(dialog, android.R.id.button1);
+        instrumentation.runOnMainSync(() -> {
+            assertNotNull("Downgrade warning card present",
+                    findTextView(dialog, context.getString(
+                            R.string.apk_compare_downgrade_warning)));
+            assertNull("No signature warning for a same-signer downgrade",
+                    findTextView(dialog, context.getString(
+                            R.string.apk_compare_signature_warning)));
+            android.widget.Button neutral = dialog.findViewById(android.R.id.button3);
+            assertNotNull("Uninstall-and-install action offered", neutral);
+            assertEquals(context.getString(R.string.uninstall_and_install),
+                    neutral.getText().toString());
+            android.widget.Button positive = dialog.findViewById(android.R.id.button1);
+            // Mirror the dialog's UI-thread-safe readiness check (cached root
+            // + silent prefs, or Shizuku silent ready); never probe su here.
+            boolean downgradeReady = (PrivilegeManager.Root.isRootAvailableCached(host)
+                    && PrivilegeManager.Root.isSilentInstallEnabled(host))
+                    || PrivilegeManager.Installer.isShizukuSilentReady(host);
+            assertEquals("Direct install disabled unless a privileged installer can downgrade",
+                    !downgradeReady, !positive.isEnabled());
+        });
+        clickButton(dialog, android.R.id.button2);
         assertFalse("Cancelling never installs", installed.get());
     }
 

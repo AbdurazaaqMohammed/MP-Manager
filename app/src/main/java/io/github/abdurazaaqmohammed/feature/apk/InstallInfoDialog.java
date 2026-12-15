@@ -101,7 +101,7 @@ public final class InstallInfoDialog {
         Button positiveBtn = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
         boolean downgradeBlocked = analysis.installed && analysis.isDowngrade()
                 && !analysis.isDifferentSigner()
-                && !PrivilegeManager.Installer.isPrivilegedSilentReady(activity);
+                && !isPrivilegedDowngradeReady(activity);
         if (downgradeBlocked
                 || (analysis.isDifferentSigner() && analysis.installed && !AppReinstaller.canSaveData(activity))) {
             // Direct install is guaranteed to be refused by the system here
@@ -145,6 +145,23 @@ public final class InstallInfoDialog {
                 }
                 uninstallThenInstall(activity, analysis, keepData, onInstall);
             });
+        }
+    }
+
+    /**
+     * Whether a privileged installer could apply the downgrade. UI-thread
+     * safe only: the root half uses the cached availability result because
+     * {@code isRootAvailable} probes {@code su} and can block for seconds.
+     * A root that has not been probed yet conservatively reads as not ready;
+     * uninstall-first remains available.
+     */
+    private static boolean isPrivilegedDowngradeReady(Context context) {
+        try {
+            return (PrivilegeManager.Root.isRootAvailableCached(context)
+                    && PrivilegeManager.Root.isSilentInstallEnabled(context))
+                    || PrivilegeManager.Installer.isShizukuSilentReady(context);
+        } catch (Throwable ignored) {
+            return false;
         }
     }
 
