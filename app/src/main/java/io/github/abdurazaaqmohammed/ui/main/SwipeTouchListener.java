@@ -25,6 +25,13 @@ public class SwipeTouchListener implements View.OnTouchListener {
     private static final float SWIPE_CONFIRM_DP = 60f;
 
     /**
+     * The row may follow the finger only this far. MT Manager's swipe
+     * selection reads as a compact gesture: a quarter of the row is enough
+     * feedback, and pulling further must not slide the row into the next pane.
+     */
+    private static final float SWIPE_MAX_FRACTION = 0.25f;
+
+    /**
      * A confirmed swipe only ticks the row by this much before settling back.
      * The previous 1.15x confirmation threshold (69dp) read as a full-row
      * slide; a few dp keeps the feedback noticeable without moving content
@@ -227,8 +234,11 @@ public class SwipeTouchListener implements View.OnTouchListener {
                 }
 
                 if (isSwiping) {
-                    float clamped = rubberBand(dx, swipeConfirmPx);
-                    v.setTranslationX(clamped);
+                    float clamped = clampSwipe(rubberBand(dx, swipeConfirmPx), maxSwipePx(v));
+                    // Follow the actual finger direction. Some row layouts are
+                    // mirrored, so relying on translationX's sign alone made
+                    // the row move opposite to the gesture.
+                    v.setTranslationX(dx < 0f ? -Math.abs(clamped) : Math.abs(clamped));
                     return true;
                 }
                 return false;
@@ -240,7 +250,9 @@ public class SwipeTouchListener implements View.OnTouchListener {
                 if (isSwiping) {
                     v.onTouchEvent(event);
                     float translation = Math.abs(v.getTranslationX());
-                    boolean confirmed = translation >= swipeConfirmPx * 0.75f;
+                    float maxSwipe = maxSwipePx(v);
+                    boolean confirmed = translation
+                            >= Math.min(swipeConfirmPx * 0.75f, maxSwipe * 0.8f);
 
                     if (confirmed && event.getActionMasked() == MotionEvent.ACTION_UP) {
                         float direction = v.getTranslationX() > 0 ? 1f : -1f;
@@ -279,6 +291,14 @@ public class SwipeTouchListener implements View.OnTouchListener {
             }
         }
         return false;
+    }
+
+    private float maxSwipePx(View view) {
+        return Math.max(1f, view.getWidth() * SWIPE_MAX_FRACTION);
+    }
+
+    private float clampSwipe(float dx, float max) {
+        return Math.max(-max, Math.min(max, dx));
     }
 
     private float rubberBand(float dx, float threshold) {
