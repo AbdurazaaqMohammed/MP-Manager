@@ -557,6 +557,9 @@
     <string name="build_true">True</string>
     <string name="build_dex_lib_internal">Internal (REAndroid)</string>
     <string name="build_dex_lib_developer">developer-krushna</string>
+    <string name="build_res_engine">Resources compiler</string>
+    <string name="build_res_engine_reandroid">REAndroid</string>
+    <string name="build_res_engine_aapt2">AAPT2</string>
     <string name="root_mode_is_disabled">Root mode is disabled</string>
     <string name="reboot">Reboot</string>
     <string name="reboot_recovery">Reboot Recovery</string>
@@ -2038,13 +2041,7 @@ Strings are sent to the external service you configured.</string>
     <string name="last_updated_date">Last updated date</string>
     <string name="first_install_date">First install date</string>
     <string name="sign_apk">Sign APK</string>
-    <string name="decompile_engine_reandroid_desc">Full decompile into an editable smali and resources project.</string>
     <string name="decompile_aapt2_resources">Decompile resources (AAPT2)</string>
-    <string name="decompile_engines">Engines</string>
-    <string name="decompile_with_reandroid">Decompile with REAndroid APKEditor (full APK)</string>
-    <string name="decompile_with_aapt2">Decode resources with AAPT2</string>
-    <string name="decompile_engine_none">Select at least one decompile engine</string>
-    <string name="decompile_engine_aapt2_desc">Decode binary XML and resources with AAPT2 into a folder. No code or smali.</string>
     <string name="aapt2_decompile_done">AAPT2 resources decompiled to %1$s (%2$d XML files)</string>
     <string name="aapt2_decompile_no_resources">No decompilable resources were found in this APK</string>
     <string name="optimize_apk">Optimize APK</string>

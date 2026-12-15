@@ -1336,8 +1336,17 @@ public class ApkInfoDialogs {
         frameworkVersion.setText(frameworkStrings[frameworkSelection], false);
         frameworkVersion.setOnItemClickListener((parent, view, position, id) -> settings.edit().putInt("fwVer", frameworkVersions[position]).apply());
 
-        String[] decodeTypesArray = new String[]{"xml", "json", "raw", "sig"};
-        int savedDecodeType = settings.getInt("decodeTypes", 0);
+        // Seed once from the retired engine-checkbox preferences: aapt2 was
+        // selected there means decode type aapt2 here.
+        if (settings.getBoolean("decompile_aapt2", false)
+                || "aapt2".equals(settings.getString("decompile_engine", ""))) {
+            settings.edit().putInt("decodeTypes", 4).apply();
+        }
+        settings.edit().remove("decompile_aapt2").remove("decompile_reandroid")
+                .remove("decompile_engine").apply();
+        String[] decodeTypesArray = new String[]{"xml", "json", "raw", "sig", "aapt2"};
+        int savedDecodeType = Math.max(0, Math.min(decodeTypesArray.length - 1,
+                settings.getInt("decodeTypes", 0)));
         ArrayAdapter<String> decodeAdapter = new ArrayAdapter<>(context, android.R.layout.simple_dropdown_item_1line, decodeTypesArray);
         decodeTypes.setAdapter(decodeAdapter);
         decodeTypes.setText(decodeTypesArray[savedDecodeType], false);
@@ -1385,34 +1394,6 @@ public class ApkInfoDialogs {
         vrd.setChecked(settings.getBoolean("vrd", true));
         vrd.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("vrd", isChecked).apply());
 
-        CompoundButton decompileReandroid = dialogView.findViewById(R.id.decompile_reandroid);
-        CompoundButton decompileAapt2 = dialogView.findViewById(R.id.decompile_aapt2);
-        // Seed once from the retired two-step chooser preference.
-        if (settings.contains("decompile_engine") && !settings.contains("decompile_reandroid")) {
-            boolean wasAapt2 = "aapt2".equals(settings.getString("decompile_engine", "reandroid"));
-            settings.edit().putBoolean("decompile_reandroid", !wasAapt2)
-                    .putBoolean("decompile_aapt2", wasAapt2)
-                    .remove("decompile_engine").apply();
-        }
-        decompileReandroid.setChecked(settings.getBoolean("decompile_reandroid", true));
-        decompileAapt2.setChecked(settings.getBoolean("decompile_aapt2", false));
-        List<View> reandroidFields = Arrays.asList(frameworkVersion, loadDex, decodeTypes, dexLibrary,
-                flagDex, noDexDebug, dexMarkers, flagForce, keepResPath, splitJson, vrd);
-        Runnable applyReandroidEnabled = () -> {
-            boolean enabled = decompileReandroid.isChecked();
-            for (View field : reandroidFields) {
-                field.setEnabled(enabled);
-                if (field.getParent() instanceof View) ((View) field.getParent()).setEnabled(enabled);
-            }
-        };
-        applyReandroidEnabled.run();
-        decompileReandroid.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            settings.edit().putBoolean("decompile_reandroid", isChecked).apply();
-            applyReandroidEnabled.run();
-        });
-        decompileAapt2.setOnCheckedChangeListener((buttonView, isChecked) ->
-                settings.edit().putBoolean("decompile_aapt2", isChecked).apply());
-
         MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
         builder.setTitle(R.string.decompile_options)
                 .setView(dialogView)
@@ -1422,16 +1403,11 @@ public class ApkInfoDialogs {
         DialogUtil.keepButtonsHorizontal(decompileDialog);
         applyChrome(decompileDialog);
         applyBodyChrome(dialogView);
-        // Keep-open OK: at least one engine must be selected. Both engines
-        // can run in one operation: REAndroid decompiles the full APK, then
-        // the AAPT2 stage decodes resources beside it in the same run.
+        // Decode type "aapt2" runs REAndroid in raw mode (no resource
+        // decoding) and then fills res/ with the AAPT2 decode in the same
+        // operation. All other decode types are REAndroid-only.
         decompileDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            boolean doReandroid = decompileReandroid.isChecked();
-            boolean doAapt2 = decompileAapt2.isChecked();
-            if (!doReandroid && !doAapt2) {
-                feedback(context.getString(R.string.decompile_engine_none));
-                return;
-            }
+            boolean doAapt2 = settings.getInt("decodeTypes", 0) == 4;
             decompileDialog.dismiss();
             Runnable startDecompile = () -> {
                 ProgressManager pm = new ProgressManager(context, true).setControllable(true).show();
@@ -1441,7 +1417,7 @@ public class ApkInfoDialogs {
                     File aapt2OutputDir = null;
                     int aapt2XmlFiles = 0;
                     try {
-                        if (doReandroid) {
+                        {
                             int fwVer = settings.getInt("fwVer", FrameworkVersions.DEFAULT_FRAMEWORK_API);
                             int loadDexValue = settings.getInt("loadDex", 3);
                             int decodeTypesValue = settings.getInt("decodeTypes", 0);
@@ -1468,9 +1444,13 @@ public class ApkInfoDialogs {
                             decompileOptions.outputFile = outputFile;
                             decompileOptions.frameworkVersion = fwVer;
                             decompileOptions.loadDex = loadDexValue;
+                            // "aapt2" is not a REAndroid decode type: run raw
+                            // (no resource decoding); the AAPT2 stage below
+                            // fills res/ in the same output folder.
                             decompileOptions.type = decodeTypesValue == 0 ? "xml"
                                     : decodeTypesValue == 1 ? "json"
-                                    : decodeTypesValue == 2 ? "raw" : "sig";
+                                    : decodeTypesValue == 2 ? "raw"
+                                    : decodeTypesValue == 4 ? "raw" : "sig";
                             if (decodeTypesValue == 3) {
                                 decompileOptions.signaturesDirectory = outputFile;
                             }
@@ -1490,8 +1470,8 @@ public class ApkInfoDialogs {
                         }
                         if (doAapt2) {
                             pm.setText(context.getString(R.string.decompile_aapt2_resources));
-                            Aapt2ResourceDecompiler.Result aapt2Result = Aapt2ResourceDecompiler.decompile(
-                                    context, file, logger, pm.control());
+                            Aapt2ResourceDecompiler.Result aapt2Result = Aapt2ResourceDecompiler.decompileInto(
+                                    context, file, reandroidOutputFile, logger, pm.control());
                             aapt2OutputDir = aapt2Result.dir;
                             aapt2XmlFiles = aapt2Result.xmlFiles;
                         }
@@ -1503,7 +1483,9 @@ public class ApkInfoDialogs {
                         }
                         if (aapt2OutputDir != null) {
                             String aapt2Done = context.getString(R.string.aapt2_decompile_done,
-                                    aapt2OutputDir.getName(), aapt2XmlFiles);
+                                    (reandroidOutputFile != null
+                                            ? reandroidOutputFile.getName() + "/res"
+                                            : aapt2OutputDir.getName()), aapt2XmlFiles);
                             done = done.isEmpty() ? aapt2Done : done + "\n" + aapt2Done;
                         }
                         final String finalDone = done;
@@ -1524,10 +1506,6 @@ public class ApkInfoDialogs {
                 });
             };
             Runnable continueStart = () -> {
-                if (!doReandroid) {
-                    startDecompile.run();
-                    return;
-                }
                 // Frameworks ship as a one-time download, so prompt here (UI
                 // thread, before any decompile IO) when the selected one is
                 // not cached. The worker still calls ensureFrameworkExtracted

@@ -144,7 +144,6 @@ import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
-import android.widget.RadioGroup;
 import android.widget.TextView;
 
 import androidx.activity.result.ActivityResult;
@@ -171,7 +170,8 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.radiobutton.MaterialRadioButton;
+import io.github.abdurazaaqmohammed.feature.apk.Aapt2ApkBuilder;
+import io.github.abdurazaaqmohammed.feature.apk.Aapt2DecompileDialog;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
@@ -3441,8 +3441,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         Context dialogContext = builder.getContext();
         View content = BaseDialog.inflate(dialogContext, R.layout.dialog_build_options_content);
 
-        RadioGroup rgExtract = content.findViewById(R.id.rg_extract_native_libs);
-        RadioGroup rgDexLib = content.findViewById(R.id.rg_dex_lib);
+        SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(this);
 
         // Flag checkboxes and the res-dir field are MpFields controls built in
         // builder context (48dp targets, app font) and slotted into the layout
@@ -3482,17 +3481,37 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         resDirSlot.addView(resDirField, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        rgExtract.addView(makeBuildRadio(dialogContext, "manifest", R.string.build_extract_default));
-        rgExtract.addView(makeBuildRadio(dialogContext, "none", R.string.build_extract_none));
-        rgExtract.addView(makeBuildRadio(dialogContext, "false", R.string.build_false));
-        rgExtract.addView(makeBuildRadio(dialogContext, "true", R.string.build_true));
-        UIHelper.selectRadioByValue(rgExtract, bo.extractNativeLibs != null ? bo.extractNativeLibs : "manifest");
+        String[] extractValues = {"manifest", "none", "false", "true"};
+        String[] extractLabels = {getString(R.string.build_extract_default), getString(R.string.build_extract_none),
+                getString(R.string.build_false), getString(R.string.build_true)};
+        String[] extractHolder = {bo.extractNativeLibs != null ? bo.extractNativeLibs : "manifest"};
+        slotDropdown(content, R.id.container_extract_native_libs, R.id.extract_native_libs,
+                getString(R.string.set_extract_native_libs), extractLabels,
+                indexOfValue(extractValues, extractHolder[0], 0),
+                index -> extractHolder[0] = extractValues[index]);
 
-        rgDexLib.addView(makeBuildRadio(dialogContext, BuildOptions.DEX_LIB_INTERNAL, R.string.build_dex_lib_internal));
-        rgDexLib.addView(makeBuildRadio(dialogContext, BuildOptions.DEX_LIB_JF, R.string.build_dex_lib_developer));
-        UIHelper.selectRadioByValue(rgDexLib, bo.dexLib != null ? bo.dexLib : BuildOptions.DEX_LIB_INTERNAL);
+        String[] dexLibValues = {BuildOptions.DEX_LIB_INTERNAL, BuildOptions.DEX_LIB_JF};
+        String[] dexLibLabels = {getString(R.string.build_dex_lib_internal), getString(R.string.build_dex_lib_developer)};
+        String[] dexLibHolder = {bo.dexLib != null ? bo.dexLib : BuildOptions.DEX_LIB_INTERNAL};
+        TextInputLayout dexLibField = slotDropdown(content, R.id.container_dex_lib, R.id.dex_lib,
+                getString(R.string.dex_library_to_use), dexLibLabels,
+                indexOfValue(dexLibValues, dexLibHolder[0], 0),
+                index -> dexLibHolder[0] = dexLibValues[index]);
 
-        SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(this);
+        String[] resEngineValues = {"reandroid", "aapt2"};
+        String[] resEngineLabels = {getString(R.string.build_res_engine_reandroid),
+                getString(R.string.build_res_engine_aapt2)};
+        String[] resEngineHolder = {settings.getString("build_res_engine", "reandroid")};
+        if (!"aapt2".equals(resEngineHolder[0])) resEngineHolder[0] = "reandroid";
+        TextInputLayout resEngineField = slotDropdown(content, R.id.container_res_engine, R.id.res_engine,
+                getString(R.string.build_res_engine), resEngineLabels,
+                indexOfValue(resEngineValues, resEngineHolder[0], 0),
+                index -> {
+                    resEngineHolder[0] = resEngineValues[index];
+                    settings.edit().putString("build_res_engine", resEngineHolder[0]).apply();
+                    dexLibField.setEnabled(!"aapt2".equals(resEngineHolder[0]));
+                });
+        dexLibField.setEnabled(!"aapt2".equals(resEngineHolder[0]));
         final boolean[] sign = new boolean[1];
         boolean autosignChecked = settings.getBoolean("autosign", true);
         ViewGroup autosignSlot = content.findViewById(R.id.container_autosign);
@@ -3550,11 +3569,12 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 .setView(scroll)
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> {
                     SignWrapper[] wrapper = new SignWrapper[1];
+                    boolean useAapt2 = "aapt2".equals(resEngineHolder[0]);
                     Runnable doBuild = () -> {
-                        ProgressManager pm = new ProgressManager(this, true).show();
+                        ProgressManager pm = new ProgressManager(this, true).setControllable(true).show();
                         bo.type = buildType;
-                        bo.extractNativeLibs = UIHelper.radioGroupValue(rgExtract, "manifest");
-                        bo.dexLib = UIHelper.radioGroupValue(rgDexLib, BuildOptions.DEX_LIB_INTERNAL);
+                        bo.extractNativeLibs = extractHolder[0];
+                        bo.dexLib = dexLibHolder[0];
                         bo.validateResDir = cbVrd.isChecked();
                         bo.noCache = cbNoCache.isChecked();
                         bo.dexProfile = cbDexProfile.isChecked();
@@ -3578,7 +3598,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                                     }
                                 }
                                 bo.outputFile = outputApk;
-                                new Builder(bo, logger).runCommand();
+                                if (useAapt2) {
+                                    Aapt2ApkBuilder.build(MainActivity.this, bo, logger, pm.control());
+                                } else {
+                                    new Builder(bo, logger).runCommand();
+                                }
                                 logger.close();
                                 if (sign[0]) wrapper[0].signApk(bo.outputFile);
                                 pm.dismiss();
@@ -3588,6 +3612,14 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                                             getString(R.string.saved) + ": " + builtName, null);
                                     reloadCurrentFolder();
                                 });
+                            } catch (TransferCancelledException e) {
+                                try {
+                                    logger.close();
+                                } catch (Exception ignored) {
+                                }
+                                pm.dismiss();
+                                AppExecutors.runOnUiIfAlive(MainActivity.this, () ->
+                                        MpFeedback.show(MainActivity.this, getString(R.string.cancelled), null));
                             } catch (Exception e) {
                                 try {
                                     logger.close();
@@ -3599,22 +3631,36 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                             }
                         });
                     };
-                    if (sign[0]) SignWrapper.requireAuth(this, sw -> {
-                        wrapper[0] = sw;
-                        doBuild.run();
-                    }); else doBuild.run();
+                    Runnable afterGates = () -> {
+                        if (sign[0]) SignWrapper.requireAuth(this, sw -> {
+                            wrapper[0] = sw;
+                            doBuild.run();
+                        }); else doBuild.run();
+                    };
+                    if (useAapt2) Aapt2DecompileDialog.ensureBinaryThen(this, afterGates);
+                    else afterGates.run();
                 })
                 .setNegativeButton(android.R.string.cancel, (dialog, which) -> dialog.dismiss()));
     }
 
-    private static MaterialRadioButton makeBuildRadio(Context context, String value, int labelRes) {
-        MaterialRadioButton radio = new MaterialRadioButton(context);
-        radio.setText(labelRes);
-        radio.setId(View.generateViewId());
-        radio.setTag(value);
-        radio.setMinimumHeight((int) (48 * context.getResources().getDisplayMetrics().density + 0.5f));
-        AppFont.applyTo(radio);
-        return radio;
+    /** Slots an MpFields dropdown into a build-dialog container (placeholder pattern). */
+    private static TextInputLayout slotDropdown(View content, int containerId, int fieldId, String label,
+                                                String[] labels, int selectedIndex,
+                                                MpFields.ValueListener<Integer> onSelected) {
+        ViewGroup slot = content.findViewById(containerId);
+        slot.removeAllViews();
+        TextInputLayout field = MpFields.exposedSelect(slot.getContext(), label, labels, selectedIndex, onSelected);
+        field.setId(fieldId);
+        slot.addView(field, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return field;
+    }
+
+    private static int indexOfValue(String[] values, String value, int fallback) {
+        for (int i = 0; i < values.length; i++) {
+            if (values[i].equals(value)) return i;
+        }
+        return fallback;
     }
 
     // Match AlertDialogLayout's minimum-height lookup through a one-child panel.

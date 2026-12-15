@@ -10,43 +10,6 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingBottom="4dp"
-            android:text="@string/decompile_engines"
-            android:textAppearance="?attr/textAppearanceTitleSmall" />
-
-        <com.google.android.material.checkbox.MaterialCheckBox
-            android:id="@+id/decompile_reandroid"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:text="@string/decompile_with_reandroid" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingStart="32dp"
-            android:paddingBottom="8dp"
-            android:text="@string/decompile_engine_reandroid_desc"
-            android:textSize="12sp" />
-
-        <com.google.android.material.checkbox.MaterialCheckBox
-            android:id="@+id/decompile_aapt2"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:text="@string/decompile_with_aapt2" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingStart="32dp"
-            android:paddingBottom="12dp"
-            android:text="@string/decompile_engine_aapt2_desc"
-            android:textSize="12sp" />
-
         <com.google.android.material.textfield.TextInputLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

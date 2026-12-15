@@ -24,7 +24,7 @@ import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
  * download prompt as resource optimization), then decodes the APK's binary
  * XML/resources into a sibling folder. Output is text dumps, so no signing.
  */
-final class Aapt2DecompileDialog {
+public final class Aapt2DecompileDialog {
     private Aapt2DecompileDialog() {
     }
 
@@ -33,7 +33,7 @@ final class Aapt2DecompileDialog {
     }
 
     /** Runs {@code onReady} now when the binary is present, else after the download prompt. */
-    static void ensureBinaryThen(MainActivity activity, Runnable onReady) {
+    public static void ensureBinaryThen(MainActivity activity, Runnable onReady) {
         if (Aapt2BinaryManager.isReady(activity)) {
             onReady.run();
             return;

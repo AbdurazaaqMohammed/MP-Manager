@@ -399,6 +399,9 @@
     <string name="create_new_file">创建新文件</string>
     <string name="build_options">构建选项</string>
     <string name="build_extract_default">默认</string>
+    <string name="build_res_engine">资源编译器</string>
+    <string name="build_res_engine_reandroid">REAndroid</string>
+    <string name="build_res_engine_aapt2">AAPT2</string>
     <string name="build_extract_none">无</string>
     <string name="build_false">否</string>
     <string name="build_true">是</string>
@@ -1347,13 +1350,7 @@ Layout Inspector
     <string name="last_updated_date">最后更新日期</string>
     <string name="first_install_date">首次安装日期</string>
     <string name="sign_apk">签名 APK</string>
-    <string name="decompile_engine_reandroid_desc">完整反编译为可编辑的 smali 与资源项目。</string>
     <string name="decompile_aapt2_resources">反编译资源 (AAPT2)</string>
-    <string name="decompile_engines">引擎</string>
-    <string name="decompile_with_reandroid">使用 REAndroid APKEditor 反编译（完整 APK）</string>
-    <string name="decompile_with_aapt2">使用 AAPT2 解码资源</string>
-    <string name="decompile_engine_none">请选择至少一个反编译引擎</string>
-    <string name="decompile_engine_aapt2_desc">使用 AAPT2 将二进制 XML 与资源解码到文件夹。不包含代码或 smali。</string>
     <string name="aapt2_decompile_done">AAPT2 资源已反编译到 %1$s（%2$d 个 XML 文件）</string>
     <string name="aapt2_decompile_no_resources">此 APK 中没有可反编译的资源</string>
     <string name="optimize_apk">优化 APK</string>

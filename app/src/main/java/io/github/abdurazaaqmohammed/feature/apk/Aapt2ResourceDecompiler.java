@@ -76,18 +76,50 @@ public final class Aapt2ResourceDecompiler {
                 input, logger, control, context.getString(R.string.aapt2_decompile_no_resources));
     }
 
+    /**
+     * Decodes resources directly into an existing decompile folder: binary
+     * XML lands in {@code <folder>/res/} at its usual relative path and the
+     * decoded manifest at {@code <folder>/AndroidManifest.xml}, replacing
+     * the raw copies a raw REAndroid decode left there. Failures do not
+     * delete the folder (it belongs to the full decompile).
+     */
+    public static Result decompileInto(Context context, File input, File decompiledFolder,
+                                       APKLogger logger, TransferControl control) throws Exception {
+        File binary = Aapt2BinaryManager.binary(context);
+        if (binary == null) {
+            if (Aapt2BinaryManager.is16KbPageDevice()) {
+                throw new IOException("AAPT2 requires a 16KB-aligned binary on 16KB page-size devices");
+            }
+            throw new IOException("AAPT2 is not installed on this device");
+        }
+        if (decompiledFolder == null || !decompiledFolder.isDirectory()) {
+            throw new IOException("Decompile output folder is unavailable");
+        }
+        return decompileInternal(binary, Aapt2BinaryManager.mainOffset(context), context.getCacheDir(),
+                input, decompiledFolder, new File(decompiledFolder, "res"), false,
+                logger, control, context.getString(R.string.aapt2_decompile_no_resources));
+    }
+
     static Result decompile(File binary, long mainOffset, File cacheDir, File input,
                             APKLogger logger, TransferControl control,
                             String noResourcesMessage) throws Exception {
-        if (input == null || !input.isFile()) throw new IOException("Input APK is unavailable");
-        if (binary == null || !binary.isFile()) throw new IOException("AAPT2 is unavailable for this device");
-
-        Result result = new Result();
         File outDir = unusedOutputDir(input);
         if (!outDir.mkdirs() && !outDir.isDirectory()) {
             throw new IOException("Cannot create output folder: " + outDir.getPath());
         }
-        result.dir = outDir;
+        return decompileInternal(binary, mainOffset, cacheDir, input, outDir, outDir, true,
+                logger, control, noResourcesMessage);
+    }
+
+    private static Result decompileInternal(File binary, long mainOffset, File cacheDir, File input,
+                                            File outDir, File resultDir, boolean cleanupOnFailure,
+                                            APKLogger logger, TransferControl control,
+                                            String noResourcesMessage) throws Exception {
+        if (input == null || !input.isFile()) throw new IOException("Input APK is unavailable");
+        if (binary == null || !binary.isFile()) throw new IOException("AAPT2 is unavailable for this device");
+
+        Result result = new Result();
+        result.dir = resultDir;
         boolean complete = false;
         try (ZipFile zip = new ZipFile(input)) {
             if (zip.getEntry("AndroidManifest.xml") == null) {
@@ -143,7 +175,7 @@ public final class Aapt2ResourceDecompiler {
             complete = true;
             return result;
         } finally {
-            if (!complete) deleteTreeQuietly(outDir);
+            if (!complete && cleanupOnFailure) deleteTreeQuietly(outDir);
         }
     }
 
