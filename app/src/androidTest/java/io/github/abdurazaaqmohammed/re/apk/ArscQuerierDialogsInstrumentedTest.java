@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.re.apk;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -52,7 +53,8 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
  * bold preserved). Driven legs on the real loaded editor: the
  * querier dialog shows and Close dismisses; the title-row settings
  * button opens the migrated settings dialog and OK dismisses it,
- * then Close dismisses the querier dialog.
+ * then Close dismisses the querier dialog. The programmatic float,
+ * settings and power buttons carry content descriptions.
  */
 @SdkSuppress(minSdkVersion = 29)
 public class ArscQuerierDialogsInstrumentedTest {
@@ -113,6 +115,10 @@ public class ArscQuerierDialogsInstrumentedTest {
         instrumentation.runOnMainSync(() -> ArscQuerier.showDialog(host));
         View dialog = pollWindowWithText(context.getString(R.string.querier_title), 15_000);
         assertNotNull("Querier dialog shown", dialog);
+        assertNotNull("Settings button labeled",
+                findByContentDescription(dialog, context.getString(R.string.settings)));
+        assertNotNull("Power button labeled",
+                findByContentDescription(dialog, context.getString(R.string.disable)));
         assertNotNull("Query button present", dialog.findViewById(android.R.id.button1));
         View close = dialog.findViewById(android.R.id.button2);
         assertNotNull("Close button present", close);
@@ -140,6 +146,36 @@ public class ArscQuerierDialogsInstrumentedTest {
         instrumentation.runOnMainSync(close::performClick);
         awaitDetached(dialog);
         assertTrue("Activity still alive", !host.isDestroyed());
+    }
+
+    @Test public void floatButtonIsLabeled() throws Exception {
+        String label = context.getString(R.string.resource_querier);
+        try {
+            instrumentation.runOnMainSync(() -> ArscQuerier.toggleFloat(host));
+            instrumentation.waitForIdleSync();
+            pollUntil(() -> findByContentDescription(
+                            host.getWindow().getDecorView(), label) != null,
+                    "Float querier button shown labeled");
+            View button = findByContentDescription(
+                    host.getWindow().getDecorView(), label);
+            assertNotNull("Float button present", button);
+            assertEquals("Float button labeled", label,
+                    String.valueOf(button.getContentDescription()));
+            assertTrue("Activity still alive", !host.isDestroyed());
+        } finally {
+            instrumentation.runOnMainSync(() -> ArscQuerier.hideFloat(host));
+            instrumentation.waitForIdleSync();
+        }
+    }
+
+    private View findByContentDescription(View root, String description) {
+        for (ImageButton candidate : all(root, ImageButton.class)) {
+            if (candidate.getContentDescription() != null
+                    && description.contentEquals(candidate.getContentDescription())) {
+                return candidate;
+            }
+        }
+        return null;
     }
 
     private View pollWindowWithText(String text, long timeoutMs) throws InterruptedException {

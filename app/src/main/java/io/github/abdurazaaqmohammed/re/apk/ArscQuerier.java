@@ -75,6 +75,7 @@ public final class ArscQuerier {
         hideFloat(activity);
         float density = activity.getResources().getDisplayMetrics().density;
         ImageButton button = new ImageButton(activity);
+        button.setContentDescription(activity.getString(R.string.resource_querier));
         button.setImageResource(R.drawable.baseline_search_24);
         button.setBackgroundResource(R.drawable.dialog_rounded_bg);
         button.setColorFilter(MaterialColors.getColor(activity, android.R.attr.colorPrimary, 0xFF000000));
@@ -190,10 +191,12 @@ public final class ArscQuerier {
         title.setTextSize(18);
         LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         ImageButton settingsBtn = new ImageButton(dialogContext);
+        settingsBtn.setContentDescription(activity.getString(R.string.settings));
         settingsBtn.setImageResource(R.drawable.baseline_settings_24);
         settingsBtn.setBackground(null);
         settingsBtn.setOnClickListener(v -> showSettings(activity));
         ImageButton powerBtn = new ImageButton(dialogContext);
+        powerBtn.setContentDescription(activity.getString(R.string.disable));
         powerBtn.setImageResource(R.drawable.stop_circle_24px);
         powerBtn.setBackground(null);
         powerBtn.setOnClickListener(v -> {
