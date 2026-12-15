@@ -17,6 +17,8 @@ import android.view.inspector.WindowInspector;
 import android.widget.TextView;
 
 import androidx.preference.PreferenceManager;
+
+import com.google.android.material.color.MaterialColors;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 
@@ -172,6 +174,19 @@ public class ImageViewerDialogsInstrumentedTest {
             assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, out));
         }
         bitmap.recycle();
+    }
+
+    @Test public void subtitleLabelUsesOnSurfaceVariantToken() throws Exception {
+        openHost(BuiltInThemes.DARK_ID);
+        instrumentation.runOnMainSync(() -> {
+            TextView subtitle = host.findViewById(R.id.subtitleText);
+            assertNotNull("Subtitle present", subtitle);
+            assertEquals("Subtitle uses colorOnSurfaceVariant token",
+                    MaterialColors.getColor(host,
+                            com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY),
+                    subtitle.getCurrentTextColor());
+        });
+        closeHost();
     }
 
     private void openHost(String theme) throws Exception {

@@ -1,13 +1,16 @@
 package io.github.abdurazaaqmohammed.re.apk;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Color;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityEvent;
@@ -35,6 +38,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentLinkedQueue;
+
+import com.google.android.material.color.MaterialColors;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.re.translation.TranslationExportDialog;
@@ -118,6 +123,19 @@ public class TranslationExportFeedbackInstrumentedTest {
             exportDialog = readExportDialog();
             return exportDialog != null;
         }, "Export dialog constructed");
+    }
+
+    @Test public void previewCountLabelUsesOnSurfaceVariantToken() throws Exception {
+        instrumentation.runOnMainSync(() -> {
+            View preview = LayoutInflater.from(host).inflate(
+                    R.layout.dialog_translation_preview, null);
+            TextView count = preview.findViewById(R.id.translation_count);
+            assertNotNull("Preview count present", count);
+            assertEquals("Preview count uses colorOnSurfaceVariant token",
+                    MaterialColors.getColor(host,
+                            com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY),
+                    count.getCurrentTextColor());
+        });
     }
 
     @After public void tearDown() {

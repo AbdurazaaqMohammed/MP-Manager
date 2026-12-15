@@ -134,6 +134,23 @@ public class CompareAxmlFeedbackInstrumentedTest {
         });
     }
 
+    @Test public void itemRowDetailLabelsUseOnSurfaceVariantToken() throws Exception {
+        instrumentation.runOnMainSync(() -> {
+            int token = MaterialColors.getColor(host,
+                    com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY);
+            View fileRow = LayoutInflater.from(host).inflate(R.layout.item_axml_file, null);
+            TextView fileDetail = fileRow.findViewById(R.id.axml_file_detail);
+            assertNotNull("File detail present", fileDetail);
+            assertEquals("File detail uses colorOnSurfaceVariant token",
+                    token, fileDetail.getCurrentTextColor());
+            View changeRow = LayoutInflater.from(host).inflate(R.layout.item_axml_change, null);
+            TextView changeDetail = changeRow.findViewById(R.id.axml_change_detail);
+            assertNotNull("Change detail present", changeDetail);
+            assertEquals("Change detail uses colorOnSurfaceVariant token",
+                    token, changeDetail.getCurrentTextColor());
+        });
+    }
+
     private void pollUntil(java.util.function.BooleanSupplier condition, String what)
             throws Exception {
         long deadline = SystemClock.uptimeMillis() + 30_000;
