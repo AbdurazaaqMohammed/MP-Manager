@@ -47,6 +47,10 @@ import io.github.abdurazaaqmohammed.ui.editor.UnifiedEditorFragment;
 import io.github.abdurazaaqmohammed.util.io.CopyUtil;
 import io.github.abdurazaaqmohammed.utils.LegacyUtils;
 
+import androidx.appcompat.view.ContextThemeWrapper;
+
+import com.google.android.material.color.MaterialColors;
+
 import io.github.rosemoe.sora.event.ContentChangeEvent;
 import io.github.rosemoe.sora.event.ScrollEvent;
 import io.github.rosemoe.sora.event.SelectionChangeEvent;
@@ -671,11 +675,12 @@ public class ArscTextActivity extends BaseActivity {
         } catch (Exception e) {
             return;
         }
-        LinearLayout list = new LinearLayout(this);
+        Context popupContext = new ContextThemeWrapper(this, R.style.AppTheme_PopupOverlay);
+        LinearLayout list = new LinearLayout(popupContext);
         list.setOrientation(LinearLayout.VERTICAL);
         int pad = dp(4);
         list.setPadding(pad, pad, pad, pad);
-        TextView idRow = menuRow("ID  " + hexId);
+        TextView idRow = menuRow(popupContext, "ID  " + hexId);
         list.addView(idRow);
         idRow.setOnClickListener(v -> {
             try {
@@ -691,7 +696,7 @@ public class ArscTextActivity extends BaseActivity {
                 String label = (cv.qualifiers == null || cv.qualifiers.isEmpty()) ? "default" : cv.qualifiers;
                 String value = cv.value == null ? "" : cv.value;
                 if (value.length() > 60) value = value.substring(0, 60) + "…";
-                TextView row = menuRow(label + "  —  " + value);
+                TextView row = menuRow(popupContext, label + "  —  " + value);
                 row.setBackgroundResource(R.drawable.bg_ripple);
                 final ArscData.ConfigValue item = cv;
                 row.setOnClickListener(v -> {
@@ -701,7 +706,7 @@ public class ArscTextActivity extends BaseActivity {
                 list.addView(row);
             }
         }
-        ScrollView scroll = new ScrollView(this);
+        ScrollView scroll = new ScrollView(popupContext);
         scroll.addView(list);
         int width = ed.getWidth() - dp(64);
         if (width <= 0) width = dp(280);
@@ -753,18 +758,22 @@ public class ArscTextActivity extends BaseActivity {
         }
     }
 
-    private TextView menuRow(String text) {
-        TextView row = new TextView(this);
+    private TextView menuRow(Context context, String text) {
+        TextView row = new TextView(context);
         row.setText(text == null ? "" : text);
         row.setTextSize(15);
+        row.setTextColor(MaterialColors.getColor(row,
+                com.google.android.material.R.attr.colorOnSurface));
+        AppFont.applyTo(row);
         row.setSingleLine(true);
         row.setEllipsize(TextUtils.TruncateAt.END);
+        row.setMinimumHeight(dp(48));
         int h = dp(12);
         int w = dp(16);
         row.setPadding(w, h, w, h);
         try {
             TypedValue tv = new TypedValue();
-            getTheme().resolveAttribute(android.R.attr.selectableItemBackground, tv, true);
+            context.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, tv, true);
             row.setBackgroundResource(tv.resourceId);
         } catch (Exception ignored) {
         }

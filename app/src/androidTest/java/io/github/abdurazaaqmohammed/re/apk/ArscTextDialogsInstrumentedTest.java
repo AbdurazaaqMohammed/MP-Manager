@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.re.apk;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -14,10 +15,12 @@ import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
 import android.widget.TextView;
 
+import androidx.appcompat.view.ContextThemeWrapper;
 import androidx.preference.PreferenceManager;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import com.google.android.material.color.MaterialColors;
 import com.reandroid.arsc.chunk.PackageBlock;
 import com.reandroid.arsc.chunk.TypeBlock;
 import com.reandroid.arsc.container.SpecTypePair;
@@ -58,7 +61,10 @@ import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
  * cancels; the dirty open-block confirm shows and cancels through its
  * neutral action; and Discard on the unsaved-exit confirm finishes.
  * Save/minimize actions keep their existing apply/park contracts and
- * are not driven here.
+ * are not driven here. The ID-preview `PopupWindow` rows now build
+ * in the shared popup overlay context with token text color, app
+ * font, and 48dp minimum height (helper-driven; the full popup drive
+ * needs a selected ID in the editor).
  */
 @SdkSuppress(minSdkVersion = 29)
 public class ArscTextDialogsInstrumentedTest {
@@ -179,6 +185,38 @@ public class ArscTextDialogsInstrumentedTest {
         assertNotNull("Minimize button present", dialog.findViewById(android.R.id.button3));
         instrumentation.runOnMainSync(discard::performClick);
         pollUntil(host::isFinishing, "Discard finishes the editor");
+    }
+
+    @Test public void idPopupRowUsesOverlayContextTokensAnd48dp() throws Exception {
+        Method menuRow = ArscTextActivity.class.getDeclaredMethod(
+                "menuRow", Context.class, String.class);
+        menuRow.setAccessible(true);
+        TextView[] rowHolder = {null};
+        instrumentation.runOnMainSync(() -> {
+            Context popupContext =
+                    new ContextThemeWrapper(host, R.style.AppTheme_PopupOverlay);
+            try {
+                rowHolder[0] = (TextView) menuRow.invoke(
+                        host, popupContext, "ID  0x7f010000");
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        TextView row = rowHolder[0];
+        assertNotNull("ID popup row built", row);
+        instrumentation.runOnMainSync(() -> {
+            assertEquals("Row text", "ID  0x7f010000", row.getText().toString());
+            assertTrue("Row built in overlay context",
+                    row.getContext() instanceof ContextThemeWrapper);
+            assertEquals("Row text uses colorOnSurface token",
+                    MaterialColors.getColor(row,
+                            com.google.android.material.R.attr.colorOnSurface),
+                    row.getCurrentTextColor());
+            int min48 = Math.round(48 * host.getResources().getDisplayMetrics().density);
+            assertTrue("Row minimum height keeps 48dp target",
+                    row.getMinimumHeight() >= min48);
+        });
+        assertTrue("Activity still alive", !host.isDestroyed());
     }
 
     private void setDirty(boolean value) throws Exception {
