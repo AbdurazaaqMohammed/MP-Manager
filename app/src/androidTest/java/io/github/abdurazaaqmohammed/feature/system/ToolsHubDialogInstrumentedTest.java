@@ -14,8 +14,12 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.inspector.WindowInspector;
+import android.widget.EditText;
 import android.widget.ListView;
 import android.widget.TextView;
+
+import androidx.recyclerview.widget.GridLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import androidx.preference.PreferenceManager;
 import androidx.test.filters.SdkSuppress;
@@ -30,6 +34,7 @@ import org.junit.Test;
 
 import java.io.File;
 import java.io.InputStream;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -50,7 +55,9 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
  * toolbar MENU_INFO-equivalent action (id 3), and the tool long-press
  * menu via PopupMenus with sidebar toggle feedback through MpFeedback.
  * External-plugin/event/remove-pack dialogs share the construction but
- * need installed plugin/pack state.
+ * need installed plugin/pack state. The hub search query and grid
+ * scroll survive plain recreation (synchronous rows plus the async
+ * pack rebuild re-applying the restored query).
  */
 @SdkSuppress(minSdkVersion = 29)
 public class ToolsHubDialogInstrumentedTest {
@@ -110,6 +117,98 @@ public class ToolsHubDialogInstrumentedTest {
             });
         }
         if (fontFile != null) fontFile.delete();
+    }
+
+    @Test public void searchAndScrollRestoredAcrossRecreation() throws Exception {
+        pollUntil(() -> gridAdapterCount() > 10, "Tool rows loaded");
+        final int unfilteredCount = gridAdapterCount();
+        String chosenQuery = null;
+        int expectedCount = -1;
+        for (String candidate : new String[]{"apk", "dex", "image", "file", "zip", "edit"}) {
+            instrumentation.runOnMainSync(() -> ((EditText)
+                    host.findViewById(R.id.tools_search)).setText(candidate));
+            instrumentation.waitForIdleSync();
+            int count = gridAdapterCount();
+            if (count >= 8 && count < unfilteredCount) {
+                chosenQuery = candidate;
+                expectedCount = count;
+                break;
+            }
+        }
+        assertTrue("A candidate query filters to a scrollable subset (query="
+                + chosenQuery + " count=" + expectedCount
+                + " unfiltered=" + unfilteredCount + ")", chosenQuery != null);
+        final String expectedQuery = chosenQuery;
+        final int expectedFilteredCount = expectedCount;
+        pollUntil(() -> grid().getHeight() > 0, "Tool grid laid out");
+        instrumentation.runOnMainSync(() -> grid().scrollBy(0, grid().getHeight() / 2));
+        int[] firstBefore = {-1};
+        pollUntil(() -> {
+            firstBefore[0] = firstVisible();
+            return firstBefore[0] > 0;
+        }, "Tool grid scrolled");
+        final int expectedFirst = firstBefore[0];
+
+        android.app.Instrumentation.ActivityMonitor monitor = instrumentation.addMonitor(
+                ToolsHubActivity.class.getName(), null, false);
+        try {
+            instrumentation.runOnMainSync(host::recreate);
+            ToolsHubActivity restored = (ToolsHubActivity)
+                    instrumentation.waitForMonitorWithTimeout(monitor, 15_000);
+            assertNotNull("Tools hub recreated", restored);
+            host = restored;
+        } finally {
+            instrumentation.removeMonitor(monitor);
+        }
+        instrumentation.waitForIdleSync();
+
+        int[] diag = {-1, -1};
+        String[] diagText = {null, null};
+        boolean[] restoredOk = {false};
+        long deadline = SystemClock.uptimeMillis() + 20_000;
+        while (SystemClock.uptimeMillis() < deadline && !restoredOk[0]) {
+            instrumentation.runOnMainSync(() -> {
+                try {
+                    diag[0] = gridAdapterCount();
+                    diag[1] = firstVisible();
+                    diagText[0] = fieldOf(host, "currentQuery");
+                    CharSequence text = ((EditText) host.findViewById(R.id.tools_search))
+                            .getText();
+                    diagText[1] = text == null ? null : text.toString();
+                    restoredOk[0] = diag[0] == expectedFilteredCount && diag[1] == expectedFirst
+                            && expectedQuery.equals(diagText[0])
+                            && expectedQuery.equals(diagText[1]);
+                } catch (ReflectiveOperationException e) {
+                    throw new AssertionError(e);
+                }
+            });
+            if (!restoredOk[0]) Thread.sleep(200);
+        }
+        assertTrue("Search and scroll restored (count=" + diag[0]
+                + " expected=" + expectedCount + " firstVisible=" + diag[1]
+                + " expectedFirst=" + expectedFirst + " query=" + diagText[0]
+                + " searchText=" + diagText[1] + ")", restoredOk[0]);
+    }
+
+    private int gridAdapterCount() {
+        RecyclerView.Adapter<?> adapter = grid().getAdapter();
+        return adapter == null ? -1 : adapter.getItemCount();
+    }
+
+    private RecyclerView grid() {
+        return host.findViewById(R.id.tools_grid);
+    }
+
+    private int firstVisible() {
+        return ((GridLayoutManager) grid().getLayoutManager())
+                .findFirstVisibleItemPosition();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> T fieldOf(Object target, String name) throws ReflectiveOperationException {
+        Field field = target.getClass().getDeclaredField(name);
+        field.setAccessible(true);
+        return (T) field.get(target);
     }
 
     @Test public void pluginInfoDialogChrome() throws Exception {
