@@ -18,7 +18,7 @@
             android:scaleType="centerInside"
             android:padding="16dp"
             android:src="@drawable/ic_close_mt"
-            app:tint="#FFFFFF" />
+            app:tint="?attr/colorOnSurface" />
 
         <ImageView
             android:id="@+id/menu_locate"
@@ -28,7 +28,7 @@
             android:scaleType="centerInside"
             android:padding="16dp"
             android:src="@drawable/ic_locate"
-            app:tint="#FFFFFF" />
+            app:tint="?attr/colorOnSurface" />
     </LinearLayout>
 
     <LinearLayout

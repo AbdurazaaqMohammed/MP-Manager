@@ -22,7 +22,7 @@
                 android:orientation="horizontal"
                 android:paddingStart="@dimen/mp_content_padding"
                 android:paddingEnd="@dimen/mp_content_padding"
-                android:background="?attr/colorSurface"
+                android:background="?attr/colorSurfaceContainer"
                 android:elevation="@dimen/mp_elevation"
                 android:gravity="center_vertical">
 
@@ -368,7 +368,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_alignParentBottom="true"
-                android:background="?attr/colorSurface"
+                android:background="?attr/colorSurfaceContainer"
                 android:elevation="@dimen/mp_elevation"
                 android:orientation="vertical">
 
@@ -480,7 +480,7 @@
             android:id="@+id/bookmarks_drawer"
             android:layout_width="match_parent"
             android:layout_height="300dp"
-            android:background="?attr/colorSurface"
+            android:background="?attr/colorSurfaceContainer"
             android:orientation="vertical"
             app:layout_behavior="com.google.android.material.bottomsheet.BottomSheetBehavior"
             app:behavior_hideable="true"

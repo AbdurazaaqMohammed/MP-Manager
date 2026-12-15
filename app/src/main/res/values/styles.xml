@@ -24,7 +24,31 @@
         <item name="materialButtonStyle">@style/Widget.MPManager.Button</item>
         <item name="materialButtonOutlinedStyle">@style/Widget.MPManager.Button.Outlined</item>
     </style>
-    <style name="Theme.MyApp.Dark" parent="Theme.Material3.DynamicColors.Dark.NoActionBar">
+    <style name="Base.Theme.MyApp.Dark" parent="Theme.Material3.DynamicColors.Dark.NoActionBar">
+        <item name="android:colorBackground">@color/mp_dark_background</item>
+        <item name="android:windowBackground">@color/mp_dark_background</item>
+        <item name="colorSurface">@color/mp_dark_surface</item>
+        <item name="colorSurfaceDim">@color/mp_dark_surface_dim</item>
+        <item name="colorSurfaceBright">@color/mp_dark_surface_bright</item>
+        <item name="colorSurfaceContainerLowest">@color/mp_dark_surface_container_lowest</item>
+        <item name="colorSurfaceContainerLow">@color/mp_dark_surface_container_low</item>
+        <item name="colorSurfaceContainer">@color/mp_dark_surface_container</item>
+        <item name="colorSurfaceContainerHigh">@color/mp_dark_surface_container_high</item>
+        <item name="colorSurfaceContainerHighest">@color/mp_dark_surface_container_highest</item>
+        <item name="colorSurfaceVariant">@color/mp_dark_surface_variant</item>
+        <item name="colorOutline">@color/mp_dark_outline</item>
+        <item name="colorOutlineVariant">@color/mp_dark_outline_variant</item>
+        <item name="colorOnSurface">@color/mp_dark_on_surface</item>
+        <item name="colorOnSurfaceVariant">@color/mp_dark_on_surface_variant</item>
+        <item name="colorControlNormal">@color/mp_dark_control_normal</item>
+        <item name="colorPrimary">@color/mp_dark_primary</item>
+        <item name="colorOnPrimary">@color/mp_dark_on_primary</item>
+        <item name="colorPrimaryContainer">@color/mp_dark_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/mp_dark_on_primary_container</item>
+        <item name="colorSecondary">@color/mp_dark_secondary</item>
+        <item name="colorOnSecondary">@color/mp_dark_on_secondary</item>
+        <item name="colorSecondaryContainer">@color/mp_dark_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/mp_dark_on_secondary_container</item>
         <item name="android:statusBarColor">?attr/colorSurface</item>
         <item name="android:navigationBarColor">?attr/colorSurface</item>
         <item name="android:windowLightStatusBar">false</item>
@@ -39,6 +63,8 @@
         <item name="materialButtonStyle">@style/Widget.MPManager.Button</item>
         <item name="materialButtonOutlinedStyle">@style/Widget.MPManager.Button.Outlined</item>
     </style>
+
+    <style name="Theme.MyApp.Dark" parent="Base.Theme.MyApp.Dark" />
 
     <!-- Base (API < 27): windowLightNavigationBar is ignored there, so a
          surface-colored nav bar would show white icons on white. A dark bar

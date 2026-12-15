@@ -2,4 +2,29 @@
 
 <resources>
     <color name="md_theme_primary">#AAC7FF</color>
+
+    <!-- Soft matte charcoal / slate palette for Dark & Night System themes -->
+    <color name="mp_dark_background">#202124</color>
+    <color name="mp_dark_surface">#202124</color>
+    <color name="mp_dark_surface_dim">#1C1D20</color>
+    <color name="mp_dark_surface_bright">#2A2C30</color>
+    <color name="mp_dark_surface_container_lowest">#1C1D20</color>
+    <color name="mp_dark_surface_container_low">#222427</color>
+    <color name="mp_dark_surface_container">#26282B</color>
+    <color name="mp_dark_surface_container_high">#2A2C30</color>
+    <color name="mp_dark_surface_container_highest">#303237</color>
+    <color name="mp_dark_surface_variant">#2A2C30</color>
+    <color name="mp_dark_outline">#44474E</color>
+    <color name="mp_dark_outline_variant">#34373C</color>
+    <color name="mp_dark_on_surface">#E2E4E7</color>
+    <color name="mp_dark_on_surface_variant">#9BA0A6</color>
+    <color name="mp_dark_control_normal">#B6BBC2</color>
+    <color name="mp_dark_primary">#8FB3EC</color>
+    <color name="mp_dark_on_primary">#162338</color>
+    <color name="mp_dark_primary_container">#2D3D54</color>
+    <color name="mp_dark_on_primary_container">#D6E3F8</color>
+    <color name="mp_dark_secondary">#9FB4D3</color>
+    <color name="mp_dark_on_secondary">#1A2535</color>
+    <color name="mp_dark_secondary_container">#2F3642</color>
+    <color name="mp_dark_on_secondary_container">#E2E4E7</color>
 </resources>

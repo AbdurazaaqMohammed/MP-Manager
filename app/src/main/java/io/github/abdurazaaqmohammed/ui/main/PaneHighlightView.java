@@ -77,9 +77,9 @@ public class PaneHighlightView extends View {
         if (pack != null) return pack;
         if (ThemeRegistry.isDarkTheme(context)) {
             int surface = MaterialColors.getColor(
-                    context, com.google.android.material.R.attr.colorSurface, 0xFF141218);
+                    context, com.google.android.material.R.attr.colorSurface, 0xFF202124);
             int onSurface = MaterialColors.getColor(
-                    context, com.google.android.material.R.attr.colorOnSurface, 0xFFE6E1E5);
+                    context, com.google.android.material.R.attr.colorOnSurface, 0xFFE2E4E7);
             boolean amoled = BuiltInThemes.BLACK_ID.equals(ThemeRegistry.getCurrentId(context))
                     || (Color.red(surface) <= 18 && Color.green(surface) <= 18 && Color.blue(surface) <= 18);
             // Keep both Background color and Background + underline subtle on Dark/AMOLED surfaces.

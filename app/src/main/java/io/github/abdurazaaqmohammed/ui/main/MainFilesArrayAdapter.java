@@ -331,7 +331,7 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
         return position == 0;
     }
 
-    private static final int GREEN_NAME = 0xFF7ED957;
+    private static final int GREEN_NAME = 0xFF76C864;
 
     public int findPositionByName(String name) {
         if (name == null) return -1;
@@ -685,7 +685,7 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
             try {
                 color = fileNameView.getCurrentTextColor();
             } catch (Exception e) {
-                color = 0xFFFFFFFF;
+                color = 0xFFE2E4E7;
             }
             defaultNameColor = color;
         }
