@@ -17,6 +17,9 @@ import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.re.dex.DexCompareEngine;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 
 /**
  * Shown when the "Compare DEX" file action is picked: displays the old (left)
@@ -40,8 +43,20 @@ public class CompareDexOptionsDialog {
         this.right = new ArrayList<>(files2);
     }
 
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyDialogChrome(androidx.appcompat.app.AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL));
+    }
+
     public void show() {
-        View view = LayoutInflater.from(context).inflate(R.layout.dialog_compare_dex_options, null);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
+        View view = LayoutInflater.from(builder.getContext()).inflate(R.layout.dialog_compare_dex_options, null);
         TextView oldName = view.findViewById(R.id.cmp_dex_old_name);
         TextView newName = view.findViewById(R.id.cmp_dex_new_name);
         View exchange = view.findViewById(R.id.cmp_dex_exchange);
@@ -76,7 +91,7 @@ public class CompareDexOptionsDialog {
             refresh.run();
         });
 
-        new MaterialAlertDialogBuilder(context)
+        applyDialogChrome(DialogUtil.showHorizontal(builder
                 .setTitle(R.string.compare_dex)
                 .setView(view)
                 .setPositiveButton(R.string.compare_dex, (dialog, which) -> {
@@ -93,8 +108,7 @@ public class CompareDexOptionsDialog {
                             ignoreNop.isChecked());
                     context.startActivity(CompareDexActivity.intent(context, left, right, options));
                 })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null)));
     }
 
     private static String joinNames(List<File> files) {
