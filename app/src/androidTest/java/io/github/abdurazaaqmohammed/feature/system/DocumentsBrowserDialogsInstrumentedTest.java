@@ -23,6 +23,9 @@ import androidx.preference.PreferenceManager;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -117,6 +120,60 @@ public class DocumentsBrowserDialogsInstrumentedTest {
             });
         }
         if (fontFile != null) fontFile.delete();
+    }
+
+    @Test public void listScrollRestoredAcrossRecreation() throws Exception {
+        Set<String> trees = new HashSet<>();
+        for (int i = 0; i < 40; i++) {
+            trees.add("content://com.example.provider/tree/primary%3Aprobe" + i);
+        }
+        assertTrue(docsPrefs.edit().putStringSet(KEY_TREES, trees).commit());
+        instrumentation.runOnMainSync(() -> host.finish());
+        instrumentation.waitForIdleSync();
+        host = (DocumentsBrowserActivity) instrumentation.startActivitySync(
+                new Intent(context, DocumentsBrowserActivity.class)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                                | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        instrumentation.waitForIdleSync();
+        pollUntil(() -> {
+            RecyclerView list = host.findViewById(R.id.docs_list);
+            return list != null && list.getAdapter() != null && list.getAdapter().getItemCount() >= 40;
+        }, "Seeded tree rows rendered");
+        instrumentation.runOnMainSync(() -> {
+            RecyclerView list = host.findViewById(R.id.docs_list);
+            list.scrollBy(0, list.getHeight() / 2);
+        });
+        int[] firstBefore = {-1};
+        long scrollDeadline = SystemClock.uptimeMillis() + 15_000;
+        while (SystemClock.uptimeMillis() < scrollDeadline && firstBefore[0] <= 0) {
+            instrumentation.runOnMainSync(() -> firstBefore[0] = firstVisible(host));
+            if (firstBefore[0] <= 0) Thread.sleep(200);
+        }
+        assertTrue("List scrolled before recreation (firstVisible="
+                + firstBefore[0] + ")", firstBefore[0] > 0);
+        final int expectedFirst = firstBefore[0];
+
+        android.app.Instrumentation.ActivityMonitor monitor = instrumentation.addMonitor(
+                DocumentsBrowserActivity.class.getName(), null, false);
+        try {
+            instrumentation.runOnMainSync(host::recreate);
+            DocumentsBrowserActivity restored = (DocumentsBrowserActivity)
+                    instrumentation.waitForMonitorWithTimeout(monitor, 15_000);
+            assertNotNull("Documents browser recreated", restored);
+            host = restored;
+        } finally {
+            instrumentation.removeMonitor(monitor);
+        }
+        instrumentation.waitForIdleSync();
+        pollUntil(() -> firstVisible(host) == expectedFirst, "Scroll restored after recreation");
+    }
+
+    private static int firstVisible(DocumentsBrowserActivity activity) {
+        RecyclerView list = activity.findViewById(R.id.docs_list);
+        if (list == null || !(list.getLayoutManager() instanceof LinearLayoutManager manager)) {
+            return -1;
+        }
+        return manager.findFirstVisibleItemPosition();
     }
 
     @Test public void rowActionsEditLabelAndForget() throws Exception {

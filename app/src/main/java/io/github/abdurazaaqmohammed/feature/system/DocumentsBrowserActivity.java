@@ -61,6 +61,7 @@ import io.github.abdurazaaqmohammed.util.io.SafFs;
 public class DocumentsBrowserActivity extends BaseActivity {
 
     private static final String PREFS = "documents_browser";
+    private static final String KEY_SCROLL_POS = "docs_scroll_pos";
     private static final String KEY_TREES = "granted_trees";
     private static final int REQ_PICK_TREE = 4711;
 
@@ -73,10 +74,14 @@ public class DocumentsBrowserActivity extends BaseActivity {
     private TextView emptyView;
     private ProgressBar progress;
     private RowAdapter adapter;
+    private int pendingScrollPosition = -1;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (savedInstanceState != null) {
+            pendingScrollPosition = savedInstanceState.getInt(KEY_SCROLL_POS, -1);
+        }
         setContentView(R.layout.activity_documents_browser);
         MaterialToolbar toolbar = findViewById(R.id.docs_toolbar);
         toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
@@ -98,6 +103,14 @@ public class DocumentsBrowserActivity extends BaseActivity {
     protected void onResume() {
         super.onResume();
         loadLocations();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (list != null && list.getLayoutManager() instanceof LinearLayoutManager manager) {
+            outState.putInt(KEY_SCROLL_POS, manager.findFirstVisibleItemPosition());
+        }
     }
 
     private SharedPreferences prefs() {
@@ -131,6 +144,10 @@ public class DocumentsBrowserActivity extends BaseActivity {
             io.github.abdurazaaqmohammed.util.misc.AppExecutors.runOnUiIfAlive(this, () -> {
                 progress.setVisibility(View.GONE);
                 adapter.submitList(out);
+                if (pendingScrollPosition >= 0 && !out.isEmpty()) {
+                    list.scrollToPosition(Math.min(pendingScrollPosition, out.size() - 1));
+                    pendingScrollPosition = -1;
+                }
                 boolean empty = out.isEmpty();
                 emptyView.setVisibility(empty ? View.VISIBLE : View.GONE);
                 list.setVisibility(empty ? View.GONE : View.VISIBLE);
