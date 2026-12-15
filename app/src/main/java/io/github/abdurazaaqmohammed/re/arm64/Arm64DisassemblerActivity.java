@@ -68,7 +68,11 @@ import io.github.abdurazaaqmohammed.re.disasm.DisasmInsn;
 import io.github.abdurazaaqmohammed.re.disasm.NativeAnalyzer;
 import io.github.abdurazaaqmohammed.re.pseudocode.Pseudocode;
 import io.github.abdurazaaqmohammed.re.ui.CfgDialog;
+import androidx.appcompat.app.AlertDialog;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
@@ -1579,26 +1583,24 @@ public class Arm64DisassemblerActivity extends BaseActivity {
     private void showUnsupportedElfDialog(boolean is64, int machine) {
         String archName = ElfParser.machineName(machine);
         String bitStr = is64 ? "64-bit" : "32-bit";
-        new MaterialAlertDialogBuilder(this)
+        applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle("Unsupported Architecture")
                 .setMessage(String.format(Locale.ROOT,
                         "This library is %s %s (Machine: 0x%X).\n\nThe Native Disassembler currently supports 64-bit ARM64 (AArch64) and 32-bit ARM32 (ARMv7 / Thumb-2) binaries.\n\nYou can still inspect the raw file in the Hex Editor.",
                         bitStr, archName, machine))
                 .setPositiveButton("Open Hex Editor", (d, w) -> openHexFallback())
                 .setNegativeButton("Close", (d, w) -> finish())
-                .setCancelable(false)
-                .show();
+                .setCancelable(false)));
     }
 
     private void showElfErrorDialog(String title, String message) {
-        new MaterialAlertDialogBuilder(this)
+        applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(title)
                 .setMessage(message)
                 .setNeutralButton("Copy Error", (d, w) -> copyToClipboard(message, "ELF Error"))
                 .setPositiveButton("Open Hex Editor", (d, w) -> openHexFallback())
                 .setNegativeButton("Close", (d, w) -> finish())
-                .setCancelable(false)
-                .show();
+                .setCancelable(false)));
     }
 
     private void openHexFallback() {
@@ -1895,7 +1897,9 @@ public class Arm64DisassemblerActivity extends BaseActivity {
     }
 
     private void showGoToDialog() {
-        EditText input = new EditText(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        android.content.Context dialogContext = builder.getContext();
+        EditText input = new EditText(dialogContext);
         input.setHint("Hex Address or Offset (e.g. 1A400 or 0x1A400)");
         input.setTextSize(14);
         input.setSingleLine(true);
@@ -1907,7 +1911,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                     textSecAddr, textSecAddr + textSecSize, textSecOffset);
         }
 
-        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this)
+        builder
                 .setTitle("Go to Address / Offset")
                 .setMessage(msg)
                 .setView(wrapDialogView(input))
@@ -1927,7 +1931,9 @@ public class Arm64DisassemblerActivity extends BaseActivity {
             builder.setNeutralButton("Jump to .text", (d, w) -> jumpToAddressOrOffset(textSecAddr));
         }
 
-        builder.show();
+        AlertDialog gotoDialog = builder.show();
+        DialogUtil.keepButtonsHorizontal(gotoDialog);
+        applyDialogChrome(gotoDialog);
     }
 
     private void jumpToAddressOrOffset(long target) {
@@ -2241,7 +2247,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         btnFuncTrue.setOnClickListener(v -> applyReturnFunctionPatch(inst, position, true, dialogRef[0]));
         btnFuncFalse.setOnClickListener(v -> applyReturnFunctionPatch(inst, position, false, dialogRef[0]));
 
-        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this)
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this)
                 .setTitle("Patch Instruction")
                 .setView(layout)
                 .setPositiveButton("Apply", (d, w) -> {
@@ -2259,6 +2265,8 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         }
 
         dialogRef[0] = builder.show();
+        DialogUtil.keepButtonsHorizontal(dialogRef[0]);
+        applyDialogChrome(dialogRef[0]);
     }
 
     private void exportCurrentFunctionDisassembly() {
@@ -2501,7 +2509,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
 
         scroll.addView(content);
 
-        reviewDialog[0] = new MaterialAlertDialogBuilder(this)
+        reviewDialog[0] = DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle("Review Pending Patches")
                 .setView(scroll)
                 .setPositiveButton("Save All", (d, w) -> saveAllPatches())
@@ -2517,8 +2525,8 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                     instructionsAdapter.notifyDataSetChanged();
                     feedback(getString(R.string.arm64_discarded_patches));
                 })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null));
+        applyDialogChrome(reviewDialog[0]);
     }
 
     private void showExportOptionsDialog() {
@@ -2526,7 +2534,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
             "Export Function Disassembly (.asm)",
             "Export Patched Library (.so) to Download"
         };
-        new MaterialAlertDialogBuilder(this)
+        applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle("Export Options")
                 .setItems(options, (dialog, which) -> {
                     if (which == 0) {
@@ -2535,8 +2543,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                         exportPatchedSoToDownload();
                     }
                 })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null)));
     }
 
     private String formatBytesHex(byte[] b) {
@@ -2675,15 +2682,14 @@ public class Arm64DisassemblerActivity extends BaseActivity {
     }
 
     private void showSaveFailedDialog(Exception ex) {
-        new MaterialAlertDialogBuilder(this)
+        applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle("Save Failed")
                 .setMessage("Could not save changes directly to the binary:\n" + ex.getMessage() +
                         "\n\nTarget path:\n" + (originalPath != null ? originalPath : soPath) +
                         "\n\nWould you like to export a patched copy of this library to your Download folder so your patches are not lost?")
                 .setPositiveButton("Export to Download", (d, w) -> exportPatchedSoToDownload())
                 .setNeutralButton("Copy Error", (d, w) -> copyToClipboard(ex.getMessage(), "Save Error"))
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null)));
     }
 
     private void exportPatchedSoToDownload() {
@@ -2713,11 +2719,10 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                 final File finalOut = outFile;
                 AppExecutors.runOnUiIfAlive(Arm64DisassemblerActivity.this, () -> {
                     progressBar.setVisibility(View.GONE);
-                    new MaterialAlertDialogBuilder(this)
+                    applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
                             .setTitle("Patched Library Exported")
                             .setMessage("Successfully saved patched ELF to:\n" + finalOut.getAbsolutePath())
-                            .setPositiveButton(android.R.string.ok, null)
-                            .show();
+                            .setPositiveButton(android.R.string.ok, null)));
                 });
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(Arm64DisassemblerActivity.this, () -> {
@@ -2730,7 +2735,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
 
     private void showDiscardConfirmDialog() {
         if (saveState.isSaving()) return;
-        new MaterialAlertDialogBuilder(this)
+        applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle("Discard Changes?")
                 .setMessage("You have " + pendingPatches.size() + " unsaved patch(es). Exit without saving?")
                 .setPositiveButton("Discard", (d, w) -> {
@@ -2738,8 +2743,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                     finish();
                 })
                 .setNegativeButton("Cancel", null)
-                .setNeutralButton("Save First", (d, w) -> saveAllPatches(null, true))
-                .show();
+                .setNeutralButton("Save First", (d, w) -> saveAllPatches(null, true))));
     }
 
     private boolean isThumbForPatch(Arm64Instruction inst, long fileOff, byte[] bytes) {
@@ -2807,6 +2811,17 @@ public class Arm64DisassemblerActivity extends BaseActivity {
 
     private void feedback(@androidx.annotation.StringRes int resId) {
         feedback(getString(resId));
+    }
+
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyDialogChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
 
     // =========================================================================
@@ -3642,7 +3657,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         options.add("Copy Virtual Address");
         options.add("Copy File Offset");
 
-        new MaterialAlertDialogBuilder(this)
+        applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(str.value)
                 .setItems(options.toArray(new String[0]), (d, which) -> {
                     String selected = options.get(which);
@@ -3661,8 +3676,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                     } else if (selected.equals("Copy File Offset")) {
                         copyToClipboard(String.format("0x%X", str.fileOffset), "File Offset");
                     }
-                })
-                .show();
+                })));
     }
 
     private void jumpToHexOffset(long offset) {
@@ -3683,7 +3697,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                 "Copy Row ASCII Text",
                 "Copy Offset (0x" + Long.toHexString(rowOffset) + ")"
         };
-        new MaterialAlertDialogBuilder(this)
+        applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(String.format("Offset 0x%08X", rowOffset))
                 .setItems(options, (d, which) -> {
                     switch (which) {
@@ -3709,8 +3723,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                             copyToClipboard(String.format("0x%X", rowOffset), "Offset");
                             break;
                     }
-                })
-                .show();
+                })));
     }
 
     private void updateHexColHeader() {
@@ -3938,7 +3951,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         cbBackup.setPadding(dp(4), 0, 0, 0);
         rootLayout.addView(cbBackup);
 
-        new MaterialAlertDialogBuilder(this)
+        applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(String.format(Locale.ROOT, "Patch @ 0x%X", displayAddr))
                 .setView(wrapDialogView(rootLayout))
                 .setPositiveButton("APPLY", (d, w) -> {
@@ -3974,8 +3987,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                     if (instructionsAdapter != null) instructionsAdapter.notifyDataSetChanged();
                     feedback(getString(R.string.arm64_patched_bytes, patchedCount, Long.toHexString(displayAddr)));
                 })
-                .setNegativeButton("CANCEL", null)
-                .show();
+                .setNegativeButton("CANCEL", null)));
     }
 
     private void undoLastPatch() {
@@ -3998,13 +4010,15 @@ public class Arm64DisassemblerActivity extends BaseActivity {
     }
 
     private void showHexGoToDialog() {
-        EditText input = new EditText(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        android.content.Context dialogContext = builder.getContext();
+        EditText input = new EditText(dialogContext);
         input.setHint("e.g. 0x1000 or 1000");
         input.setTypeface(Typeface.MONOSPACE);
         input.setSingleLine(true);
         input.setPadding(dp(16), dp(10), dp(16), dp(10));
 
-        new MaterialAlertDialogBuilder(this)
+        applyDialogChrome(DialogUtil.showHorizontal(builder
                 .setTitle("Go to File Offset")
                 .setView(wrapDialogView(input))
                 .setPositiveButton("Go", (d, w) -> {
@@ -4017,8 +4031,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                         feedback(getString(R.string.arm64_invalid_offset, text));
                     }
                 })
-                .setNegativeButton("Cancel", null)
-                .show();
+                .setNegativeButton("Cancel", null)));
     }
 
     private void performHexSearchAsync(String query) {
@@ -4375,13 +4388,15 @@ public class Arm64DisassemblerActivity extends BaseActivity {
     }
 
     private void showDisasmSearchDialog() {
-        EditText input = new EditText(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        android.content.Context dialogContext = builder.getContext();
+        EditText input = new EditText(dialogContext);
         input.setHint("Address (e.g. 0x1000) or text");
         input.setTypeface(Typeface.MONOSPACE);
         input.setSingleLine(true);
         input.setPadding(dp(16), dp(10), dp(16), dp(10));
 
-        new MaterialAlertDialogBuilder(this)
+        applyDialogChrome(DialogUtil.showHorizontal(builder
                 .setTitle("Search in Function")
                 .setView(wrapDialogView(input))
                 .setPositiveButton("Search", (d, w) -> {
@@ -4415,8 +4430,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                     }
                     feedback(getString(R.string.arm64_no_match_found, text));
                 })
-                .setNegativeButton("Cancel", null)
-                .show();
+                .setNegativeButton("Cancel", null)));
     }
 
     private void showAiDecompileDialog() {
@@ -4433,11 +4447,10 @@ public class Arm64DisassemblerActivity extends BaseActivity {
             }
         }
         copyToClipboard(sb.toString(), "AI Prompt");
-        new MaterialAlertDialogBuilder(this)
+        applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle("Assembly prompt")
                 .setMessage("Function assembly copied to the clipboard. Paste it into any external assistant or decompiler prompt.\n\nFunction: " + currentFunction.getDisplayName() + " (" + currentInstructions.size() + " instructions)")
-                .setPositiveButton("OK", null)
-                .show();
+                .setPositiveButton("OK", null)));
     }
 
     /** Snapshot of the decoded instruction list in the shared analysis model. */
@@ -4463,20 +4476,21 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         if (currentFunction == null) return;
         NativeAnalyzer.Function model = currentFunctionModel();
         String text = Pseudocode.render(model, null);
-        TextView code = new TextView(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        android.content.Context dialogContext = builder.getContext();
+        TextView code = new TextView(dialogContext);
         code.setText(text);
         code.setTextSize(11);
         code.setTypeface(Typeface.MONOSPACE);
         code.setTextIsSelectable(true);
         code.setPadding(dp(16), dp(12), dp(16), dp(12));
-        ScrollView scroll = new ScrollView(this);
+        ScrollView scroll = new ScrollView(dialogContext);
         scroll.addView(code);
-        new MaterialAlertDialogBuilder(this)
+        applyDialogChrome(DialogUtil.showHorizontal(builder
                 .setTitle("Pseudocode · " + currentFunction.getDisplayName())
                 .setView(scroll)
                 .setPositiveButton("Close", null)
-                .setNeutralButton("Copy", (d, w) -> copyToClipboard(text, "Pseudocode"))
-                .show();
+                .setNeutralButton("Copy", (d, w) -> copyToClipboard(text, "Pseudocode"))));
     }
 
     private void showGraphViewDialog() {
@@ -4487,16 +4501,18 @@ public class Arm64DisassemblerActivity extends BaseActivity {
 
     private void showGhidraDecompileDialog() {
         if (currentFunction == null || soFile == null) return;
-        TextView code = new TextView(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        android.content.Context dialogContext = builder.getContext();
+        TextView code = new TextView(dialogContext);
         code.setText("Decompiling with Ghidra " + GhidraDecompiler.GHIDRA_VERSION + "…");
         code.setTextSize(11);
         code.setTypeface(Typeface.MONOSPACE);
         code.setTextIsSelectable(true);
         code.setPadding(dp(16), dp(12), dp(16), dp(12));
-        ScrollView scroll = new ScrollView(this);
+        ScrollView scroll = new ScrollView(dialogContext);
         scroll.addView(code);
         final String[] output = {null};
-        androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+        androidx.appcompat.app.AlertDialog dialog = builder
                 .setTitle("Decompile · " + currentFunction.getDisplayName())
                 .setView(scroll)
                 .setPositiveButton("Close", null)
@@ -4505,6 +4521,8 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                 })
                 .create();
         dialog.show();
+        DialogUtil.keepButtonsHorizontal(dialog);
+        applyDialogChrome(dialog);
         final String name = currentFunction.getDisplayName();
         final long address = currentFunction.vaddr;
         final File file = soFile;
@@ -4667,10 +4685,11 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         addInfoRow(layout, "sha1", hashSha1.isEmpty() ? "Calculating..." : hashSha1);
         addInfoRow(layout, "sha256", hashSha256.isEmpty() ? "Calculating..." : hashSha256);
 
-        ScrollView sv = new ScrollView(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        ScrollView sv = new ScrollView(builder.getContext());
         sv.addView(layout);
 
-        new MaterialAlertDialogBuilder(this)
+        applyDialogChrome(DialogUtil.showHorizontal(builder
                 .setTitle("File Information")
                 .setView(sv)
                 .setPositiveButton("Close", null)
@@ -4687,8 +4706,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                             + "sha1: " + hashSha1 + "\n"
                             + "sha256: " + hashSha256;
                     copyToClipboard(allInfo, "ELF Info");
-                })
-                .show();
+                })));
     }
 
     private void showCryptoDialog() {
@@ -4942,13 +4960,13 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         });
         layout.addView(btnRun);
 
-        ScrollView sv = new ScrollView(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        ScrollView sv = new ScrollView(builder.getContext());
         sv.addView(layout);
 
-        new MaterialAlertDialogBuilder(this)
+        applyDialogChrome(DialogUtil.showHorizontal(builder
                 .setView(sv)
-                .setPositiveButton("Close", null)
-                .show();
+                .setPositiveButton("Close", null)));
     }
 
     private TextView createFieldLabel(String text) {
