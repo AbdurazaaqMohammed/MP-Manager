@@ -18,6 +18,8 @@ import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
 import android.widget.Button;
 import android.widget.EditText;
+
+import com.google.android.material.materialswitch.MaterialSwitch;
 import android.widget.ListView;
 import android.widget.TextView;
 
@@ -103,6 +105,49 @@ public class FridaConsoleDialogsInstrumentedTest {
         instrumentation.waitForIdleSync();
         pollUntil(() -> findTextInHost(context.getString(R.string.frida_console_browse_apps)) != null,
                 "Console UI built (seeded root cache kept the activity alive)");
+    }
+
+    @Test public void inputsRestoredAcrossRecreation() throws Exception {
+        instrumentation.runOnMainSync(() -> {
+            try {
+                EditText packageView = fieldOf(host, "packageView");
+                packageView.setText("com.probe.target");
+                ((MaterialSwitch) fieldOf(host, "launchSwitch")).setChecked(false);
+                ((MaterialSwitch) fieldOf(host, "eternalSwitch")).setChecked(true);
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError(e);
+            }
+        });
+        android.app.Instrumentation.ActivityMonitor monitor = instrumentation.addMonitor(
+                FridaConsoleActivity.class.getName(), null, false);
+        try {
+            instrumentation.runOnMainSync(host::recreate);
+            FridaConsoleActivity restored = (FridaConsoleActivity)
+                    instrumentation.waitForMonitorWithTimeout(monitor, 15_000);
+            assertNotNull("Console recreated", restored);
+            host = restored;
+        } finally {
+            instrumentation.removeMonitor(monitor);
+        }
+        instrumentation.waitForIdleSync();
+        pollUntil(() -> {
+            try {
+                EditText packageView = fieldOf(host, "packageView");
+                return packageView.getText() != null
+                        && "com.probe.target".contentEquals(packageView.getText())
+                        && !((MaterialSwitch) fieldOf(host, "launchSwitch")).isChecked()
+                        && ((MaterialSwitch) fieldOf(host, "eternalSwitch")).isChecked();
+            } catch (ReflectiveOperationException e) {
+                return false;
+            }
+        }, "Package and switches restored");
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> T fieldOf(Object target, String name) throws ReflectiveOperationException {
+        Field field = target.getClass().getDeclaredField(name);
+        field.setAccessible(true);
+        return (T) field.get(target);
     }
 
     @After public void tearDown() throws Exception {

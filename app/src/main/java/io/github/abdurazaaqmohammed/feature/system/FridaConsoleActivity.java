@@ -74,6 +74,9 @@ import java.util.Map;
 public class FridaConsoleActivity extends BaseActivity {
 
     private static final String REMOTE_DIR = "/data/local/tmp/.mpfrida";
+    private static final String KEY_PACKAGE_TEXT = "frida_console_package";
+    private static final String KEY_LAUNCH = "frida_console_launch";
+    private static final String KEY_ETERNAL = "frida_console_eternal";
 
     private MaterialAutoCompleteTextView packageView;
     private TextView moduleSummary;
@@ -86,10 +89,22 @@ public class FridaConsoleActivity extends BaseActivity {
 
     private FridaConfig config;
     private Process process;
+    private String pendingPackageText;
+    private Boolean pendingLaunch;
+    private Boolean pendingEternal;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (savedInstanceState != null) {
+            pendingPackageText = savedInstanceState.getString(KEY_PACKAGE_TEXT);
+            if (savedInstanceState.containsKey(KEY_LAUNCH)) {
+                pendingLaunch = savedInstanceState.getBoolean(KEY_LAUNCH);
+            }
+            if (savedInstanceState.containsKey(KEY_ETERNAL)) {
+                pendingEternal = savedInstanceState.getBoolean(KEY_ETERNAL);
+            }
+        }
         Boolean cachedRoot = PrivilegeManager.Root.peekRootAvailable(this);
         if (Boolean.FALSE.equals(cachedRoot)) {
             feedback(getString(R.string.frida_root_required));
@@ -111,6 +126,10 @@ public class FridaConsoleActivity extends BaseActivity {
                 | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         packageLayout.addView(packageView, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        if (pendingPackageText != null) {
+            packageView.setText(pendingPackageText);
+            pendingPackageText = null;
+        }
         root.addView(packageLayout, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -141,10 +160,18 @@ public class FridaConsoleActivity extends BaseActivity {
         launchSwitch = new MaterialSwitch(this);
         launchSwitch.setText(R.string.frida_console_launch);
         launchSwitch.setChecked(true);
+        if (pendingLaunch != null) {
+            launchSwitch.setChecked(pendingLaunch);
+            pendingLaunch = null;
+        }
         root.addView(launchSwitch, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         eternalSwitch = new MaterialSwitch(this);
         eternalSwitch.setText(R.string.frida_console_eternalize);
+        if (pendingEternal != null) {
+            eternalSwitch.setChecked(pendingEternal);
+            pendingEternal = null;
+        }
         root.addView(eternalSwitch, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         TextView eternalHint = new TextView(this);
@@ -192,6 +219,20 @@ public class FridaConsoleActivity extends BaseActivity {
                     }
                 });
             });
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (packageView != null && packageView.getText() != null) {
+            outState.putString(KEY_PACKAGE_TEXT, packageView.getText().toString());
+        }
+        if (launchSwitch != null) {
+            outState.putBoolean(KEY_LAUNCH, launchSwitch.isChecked());
+        }
+        if (eternalSwitch != null) {
+            outState.putBoolean(KEY_ETERNAL, eternalSwitch.isChecked());
         }
     }
 
