@@ -272,7 +272,7 @@ public class ImageViewerActivity extends BaseActivity {
         findViewById(R.id.btnReadingMode).setOnClickListener(v -> {
             applyReadingMode(!comicMode);
             showError(getString(comicMode
-                    ? R.string.reading_mode_switched_comic
+                    ? R.string.reading_mode_comic
                     : R.string.reading_mode_switched_paged));
         });
         btnComicOptions = findViewById(R.id.btnComicOptions);

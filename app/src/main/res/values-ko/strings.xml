@@ -1039,7 +1039,6 @@
 <string name="show_plugin_groups_sidebar">사이드바에 플러그인 표시</string>
 
 <string name="plugin_create_shortcut">바로가기 만들기</string>
-<string name="plugin_expand">펼치기</string>
 <string name="plugin_shortcut_done">바로가기 요청이 전송되었습니다</string>
 <string name="plugin_shortcut_unsupported">런처에서 바로가기를 허용하지 않습니다</string>
 <string name="plugin_shortcut_old_android">바로가기는 Android 8 이상이 필요합니다</string>
@@ -1110,25 +1109,13 @@
 <string name="translation_dict_dir_failed">사전 폴더를 만들 수 없습니다</string>
 <string name="accent_follow_material">머티리얼 색상 따르기</string>
 <string name="accent_custom_value">직접 입력(%1$s)</string>
-<string name="tools_hub_refresh_packs">팩 새로고침</string>
-<string name="tools_hub_refreshing">팩 카탈로그 새로고침 중…</string>
-<string name="tools_hub_updated">카탈로그가 업데이트되었습니다</string>
-<string name="tools_hub_refresh_failed">새로고침에 실패했습니다. 캐시된 카탈로그를 유지합니다</string>
 <string name="tools_hub_status">상태:</string>
 <string name="tools_hub_trusted">신뢰함</string>
 <string name="tools_hub_not_trusted">신뢰하지 않음</string>
 <string name="tools_hub_app_info">앱 정보</string>
 <string name="tools_hub_disable">사용 중지</string>
 <string name="tools_hub_trust">신뢰</string>
-<string name="tools_hub_tool_packs">도구 팩</string>
-<string name="tools_hub_remove_msg">이 팩과 포함된 도구 %1$d개를 삭제할까요?</string>
 <string name="tools_hub_remove">삭제</string>
-<string name="tools_hub_update">업데이트</string>
-<string name="tools_hub_open">열기</string>
-<string name="tools_hub_get">받기</string>
-<string name="tools_hub_pick_apk">%1$s.apk 선택</string>
-<string name="tools_hub_not_apk">APK 파일이 아닙니다</string>
-<string name="tools_hub_installed_toast">%1$s 설치 완료</string>
 <string name="tools_hub_certificate">인증서 (SHA-256):</string>
 <string name="tools_hub_cert_unavailable">(사용할 수 없음)</string>
 <string name="tool_default_title">도구</string>

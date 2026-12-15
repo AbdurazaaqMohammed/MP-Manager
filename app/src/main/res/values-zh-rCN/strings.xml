@@ -47,7 +47,6 @@
     <string name="edit">编辑</string>
     <string name="reading_mode_paged">逐页</string>
     <string name="reading_mode_comic">连续滚动</string>
-    <string name="reading_mode_switched_comic">连续滚动</string>
     <string name="reading_mode_switched_paged">逐页</string>
     <string name="svg_export_title">导出 SVG</string>
     <string name="svg_export_png_512">PNG · 512 px</string>
@@ -1524,7 +1523,6 @@ Layout Inspector
     <string name="sidebar_tool_added">已添加到侧边栏</string>
     <string name="sidebar_tool_removed">已从侧边栏移除</string>
     <string name="plugin_create_shortcut">创建快捷方式</string>
-    <string name="plugin_expand">展开</string>
     <string name="plugin_info">插件信息</string>
     <string name="plugin_infos">插件是作为 Android 应用开发的。安装一个，它就会显示在此列表中。首次使用时，系统会提示您将它的证书指纹与开发者公布的指纹进行核对。如果指纹发生变化，您会收到警告。\n\n插件可以向侧边栏、设置、文件菜单、文本编辑器或 APK 对话框添加条目。每个插件都在自己的应用进程中以自己的权限运行，因此除非您明确授予存储访问权限，否则插件无法读取您的文件。\n\n要制作插件，请复制 samples/plugin-sample 模块，在清单中声明您使用的钩子，并遵循 PluginContracts 中的契约字符串。然后构建 APK，将其托管在任何位置，并与用户分享指纹。</string>
     
@@ -1568,25 +1566,13 @@ Layout Inspector
     <string name="tools_hub_cert_unavailable">（不可用）</string>
     <string name="tools_hub_certificate">证书 (SHA-256)：</string>
     <string name="tools_hub_disable">停用</string>
-    <string name="tools_hub_get">获取</string>
-    <string name="tools_hub_installed_toast">已安装 %1$s</string>
     <string name="tools_hub_loading">正在加载</string>
-    <string name="tools_hub_not_apk">不是 APK 文件</string>
     <string name="tools_hub_not_trusted">不受信任</string>
-    <string name="tools_hub_open">打开</string>
-    <string name="tools_hub_pick_apk">选择 %1$s.apk</string>
-    <string name="tools_hub_refresh_failed">无法刷新，保留缓存的目录</string>
-    <string name="tools_hub_refresh_packs">刷新包</string>
-    <string name="tools_hub_refreshing">正在刷新包目录…</string>
     <string name="tools_hub_remove">移除</string>
-    <string name="tools_hub_remove_msg">移除此包及其 %1$d 个工具？</string>
     <string name="tools_hub_status">状态：</string>
     <string name="tools_hub_theme">主题</string>
-    <string name="tools_hub_tool_packs">工具包</string>
     <string name="tools_hub_trust">信任</string>
     <string name="tools_hub_trusted">已信任</string>
-    <string name="tools_hub_update">更新</string>
-    <string name="tools_hub_updated">目录已更新</string>
     <string name="tools_section">工具</string>
     <string name="two_column_file_menu">双列文件菜单</string>
     <string name="unlock">解锁</string>

@@ -1058,7 +1058,6 @@ Layout Inspector
     <string name="show_plugin_groups_sidebar">Kenar çubuğunda eklentileri göster</string>
     
     <string name="plugin_create_shortcut">Kısayol oluştur</string>
-    <string name="plugin_expand">Genişlet</string>
     <string name="plugin_shortcut_done">Kısayol isteği gönderildi</string>
     <string name="plugin_shortcut_unsupported">Başlatıcı kısayollara izin vermiyor</string>
     <string name="plugin_shortcut_old_android">Kısayollar için Android 8 veya üzeri gerekir</string>
@@ -1129,25 +1128,13 @@ Dizeler yapılandırdığınız harici hizmete gönderilir.</string>
     <string name="translation_dict_dir_failed">Sözlükler klasörü oluşturulamadı</string>
     <string name="accent_follow_material">Material rengini takip et</string>
     <string name="accent_custom_value">Özel (%1$s)</string>
-    <string name="tools_hub_refresh_packs">Paketleri yenile</string>
-    <string name="tools_hub_refreshing">Paket kataloğu yenileniyor…</string>
-    <string name="tools_hub_updated">Katalog güncellendi</string>
-    <string name="tools_hub_refresh_failed">Yenilenemedi, önbellekteki katalog korunuyor</string>
     <string name="tools_hub_status">Durum:</string>
     <string name="tools_hub_trusted">Güvenilen</string>
     <string name="tools_hub_not_trusted">Güvenilmeyen</string>
     <string name="tools_hub_app_info">Uygulama bilgisi</string>
     <string name="tools_hub_disable">Devre dışı bırak</string>
     <string name="tools_hub_trust">Güven</string>
-    <string name="tools_hub_tool_packs">Araç paketleri</string>
-    <string name="tools_hub_remove_msg">Bu paket ve %1$d aracı kaldırılsın mı?</string>
     <string name="tools_hub_remove">Kaldır</string>
-    <string name="tools_hub_update">Güncelle</string>
-    <string name="tools_hub_open">Aç</string>
-    <string name="tools_hub_get">Edin</string>
-    <string name="tools_hub_pick_apk">%1$s.apk seç</string>
-    <string name="tools_hub_not_apk">Bir APK dosyası değil</string>
-    <string name="tools_hub_installed_toast">%1$s yüklendi</string>
     <string name="tools_hub_certificate">Sertifika (SHA-256):</string>
     <string name="tools_hub_cert_unavailable">(kullanılamıyor)</string>
     <string name="tool_default_title">Araç</string>

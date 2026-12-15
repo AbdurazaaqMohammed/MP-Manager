@@ -1039,7 +1039,6 @@
 <string name="show_plugin_groups_sidebar">Mostra i plugin nel pannello laterale</string>
 
 <string name="plugin_create_shortcut">Crea collegamento</string>
-<string name="plugin_expand">Espandi</string>
 <string name="plugin_shortcut_done">Richiesta di collegamento inviata</string>
 <string name="plugin_shortcut_unsupported">Il launcher non consente i collegamenti</string>
 <string name="plugin_shortcut_old_android">I collegamenti richiedono Android 8 o successivo</string>
@@ -1110,25 +1109,13 @@ Le stringhe vengono inviate al servizio esterno che hai configurato.</string>
 <string name="translation_dict_dir_failed">Impossibile creare la cartella dei dizionari</string>
 <string name="accent_follow_material">Segui colore material</string>
 <string name="accent_custom_value">Personalizzato (%1$s)</string>
-<string name="tools_hub_refresh_packs">Aggiorna i pacchetti</string>
-<string name="tools_hub_refreshing">Aggiornamento del catalogo dei pacchetti…</string>
-<string name="tools_hub_updated">Catalogo aggiornato</string>
-<string name="tools_hub_refresh_failed">Aggiornamento non riuscito; il catalogo memorizzato resta disponibile</string>
 <string name="tools_hub_status">Stato:</string>
 <string name="tools_hub_trusted">Attendibile</string>
 <string name="tools_hub_not_trusted">Non attendibile</string>
 <string name="tools_hub_app_info">Informazioni app</string>
 <string name="tools_hub_disable">Disattiva</string>
 <string name="tools_hub_trust">Considera attendibile</string>
-<string name="tools_hub_tool_packs">Pacchetti di strumenti</string>
-<string name="tools_hub_remove_msg">Rimuovere questo pacchetto e i suoi %1$d strumenti?</string>
 <string name="tools_hub_remove">Rimuovi</string>
-<string name="tools_hub_update">Aggiorna</string>
-<string name="tools_hub_open">Apri</string>
-<string name="tools_hub_get">Ottieni</string>
-<string name="tools_hub_pick_apk">Seleziona %1$s.apk</string>
-<string name="tools_hub_not_apk">Il file non è un APK</string>
-<string name="tools_hub_installed_toast">%1$s installato</string>
 <string name="tools_hub_certificate">Certificato (SHA-256):</string>
 <string name="tools_hub_cert_unavailable">(non disponibile)</string>
 <string name="tool_default_title">Strumento</string>
