@@ -1500,7 +1500,10 @@
     <string name="sign_apk">توقيع APK</string>
     <string name="decompile_reandroid_apkeditor">تفكيك (REAndroid APKEditor)</string>
     <string name="decompile_engine_reandroid_desc">تفكيك كامل إلى مشروع smali وموارد قابل للتحرير.</string>
-    <string name="decompile_engine_aapt2_desc">إعادة بناء الموارد وتحسينها (الكثافات واللغات وABIs) باستخدام AAPT2.</string>
+    <string name="decompile_aapt2_resources">تفكيك الموارد (AAPT2)</string>
+    <string name="decompile_engine_aapt2_desc">فك تشفير XML الثنائي والموارد باستخدام AAPT2 إلى مجلد. بدون كود أو smali.</string>
+    <string name="aapt2_decompile_done">تم تفكيك موارد AAPT2 إلى %1$s (%2$d ملف XML)</string>
+    <string name="aapt2_decompile_no_resources">لم يتم العثور على موارد قابلة للتفكيك في هذا الملف</string>
     <string name="optimize_apk">تحسين APK</string>
     <string name="refactor_obfuscated_resource_names">إعادة هيكلة أسماء الموارد المشوشة (Obfuscated)</string>
     <string name="protect_reandroid_apkeditor">حماية (REAndroid APKEditor)</string>

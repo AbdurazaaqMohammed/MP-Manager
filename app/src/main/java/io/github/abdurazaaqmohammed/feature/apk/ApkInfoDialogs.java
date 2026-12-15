@@ -756,6 +756,8 @@ public class ApkInfoDialogs {
             SignatureKeyDialog.show(context, file, false);
         } else if (ApkMoreMenuOrder.OPT.equals(actionId)) {
             ApkOptimizeDialog.show(context, dialogUtil, uiHelper, Collections.singletonList(file));
+        } else if (ApkMoreMenuOrder.AAPT2_OPT.equals(actionId)) {
+            Aapt2OptimizeDialog.show(context, uiHelper, file);
         } else if (ApkMoreMenuOrder.DECOMPILE.equals(actionId)) {
             showDecompileEngineDialog(file, fileName);
         } else if (ApkMoreMenuOrder.JADX_JAVA.equals(actionId)) {
@@ -1307,8 +1309,9 @@ public class ApkInfoDialogs {
 
     /**
      * Engine chooser behind the single "Decompile" menu entry. REAndroid
-     * APKEditor produces a full editable project; AAPT2 rebuilds/optimizes
-     * the resources. The last choice is remembered preselected.
+     * APKEditor produces a full editable project; AAPT2 decodes the binary
+     * XML/resources into a folder (no smali/code). Resource optimization is
+     * a separate menu entry. The last choice is remembered preselected.
      */
     public void showDecompileEngineDialog(File file, String fileName) {
         SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
@@ -1327,7 +1330,7 @@ public class ApkInfoDialogs {
         reandroid.setMinHeight(UiButtons.dp(dialogContext, 48));
         MaterialRadioButton aapt2 = new MaterialRadioButton(dialogContext);
         aapt2.setId(View.generateViewId());
-        aapt2.setText(R.string.aapt2_optimize);
+        aapt2.setText(R.string.decompile_aapt2_resources);
         aapt2.setMinHeight(UiButtons.dp(dialogContext, 48));
         engineGroup.addView(reandroid);
         engineGroup.addView(aapt2);
@@ -1356,7 +1359,7 @@ public class ApkInfoDialogs {
                     boolean useAapt2 = engineGroup.getCheckedRadioButtonId() == aapt2.getId();
                     settings.edit().putString("decompile_engine", useAapt2 ? "aapt2" : "reandroid").apply();
                     if (useAapt2) {
-                        Aapt2OptimizeDialog.show(context, uiHelper, file);
+                        Aapt2DecompileDialog.show(context, file);
                     } else {
                         showDecompileOptionsDialog(file, fileName);
                     }

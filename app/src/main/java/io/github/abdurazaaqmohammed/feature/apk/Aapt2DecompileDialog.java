@@ -1,0 +1,110 @@
+package io.github.abdurazaaqmohammed.feature.apk;
+
+import android.app.Activity;
+
+import androidx.appcompat.app.AlertDialog;
+
+import com.reandroid.apk.APKLogger;
+
+import java.io.File;
+
+import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
+
+/**
+ * AAPT2 resource decompile entry: ensures the on-demand AAPT2 binary (same
+ * download prompt as resource optimization), then decodes the APK's binary
+ * XML/resources into a sibling folder. Output is text dumps, so no signing.
+ */
+final class Aapt2DecompileDialog {
+    private Aapt2DecompileDialog() {
+    }
+
+    static void show(MainActivity activity, File input) {
+        if (Aapt2BinaryManager.isReady(activity)) {
+            start(activity, input);
+            return;
+        }
+        AlertDialog installDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+                .setTitle(R.string.aapt2_install_title)
+                .setMessage(activity.getString(R.string.aapt2_install_message,
+                        Aapt2BinaryManager.approximateSizeMb()))
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.download, (d, w) -> downloadAndStart(activity, input)));
+        applyChrome(installDialog);
+    }
+
+    private static void downloadAndStart(MainActivity activity, File input) {
+        ProgressManager progress = new ProgressManager(activity, false);
+        progress.setText(activity.getString(R.string.aapt2_installing));
+        progress.show();
+        AppExecutors.io().execute(() -> {
+            try {
+                Aapt2BinaryManager.download(activity, (done, total) -> activity.handler.post(() -> {
+                    if (total > 0) progress.setProgress((int) Math.min(1000, done * 1000 / total), 1000);
+                }));
+                activity.handler.post(() -> {
+                    progress.dismiss();
+                    feedback(activity, activity.getString(R.string.aapt2_install_done));
+                    start(activity, input);
+                });
+            } catch (Throwable e) {
+                activity.handler.post(() -> {
+                    progress.dismiss();
+                    AlertDialog failed = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+                            .setTitle(R.string.aapt2_install_title)
+                            .setMessage(activity.getString(R.string.aapt2_install_failed,
+                                    e.getMessage() == null ? e.toString() : e.getMessage()))
+                            .setPositiveButton(android.R.string.ok, null));
+                    applyChrome(failed);
+                });
+            }
+        });
+    }
+
+    private static void start(MainActivity activity, File input) {
+        ProgressManager progress = new ProgressManager(activity, true).setControllable(true).show();
+        progress.setText(activity.getString(R.string.decompile_aapt2_resources));
+        AppExecutors.io().execute(() -> {
+            try {
+                APKLogger logger = progress.getLogger();
+                Aapt2ResourceDecompiler.Result result = Aapt2ResourceDecompiler.decompile(
+                        activity, input, logger, progress.control());
+                progress.dismiss();
+                activity.handler.post(() -> {
+                    feedback(activity, activity.getString(R.string.aapt2_decompile_done,
+                            result.dir.getName(), result.xmlFiles));
+                    activity.refreshAllPanes();
+                });
+            } catch (TransferCancelledException e) {
+                progress.dismiss();
+                activity.handler.post(() -> feedback(activity, activity.getString(R.string.cancelled)));
+            } catch (Throwable e) {
+                progress.dismiss();
+                activity.handler.post(() -> new ErrorUtil(activity).showError(e));
+            }
+        });
+    }
+
+    private static void feedback(Activity activity, CharSequence message) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    }
+
+    private static void applyChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
+    }
+}

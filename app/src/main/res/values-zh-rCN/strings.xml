@@ -1349,7 +1349,10 @@ Layout Inspector
     <string name="sign_apk">签名 APK</string>
     <string name="decompile_reandroid_apkeditor">反编译 (REAndroid APKEditor)</string>
     <string name="decompile_engine_reandroid_desc">完整反编译为可编辑的 smali 与资源项目。</string>
-    <string name="decompile_engine_aapt2_desc">使用 AAPT2 重建并优化资源（密度、语言、ABI）。</string>
+    <string name="decompile_aapt2_resources">反编译资源 (AAPT2)</string>
+    <string name="decompile_engine_aapt2_desc">使用 AAPT2 将二进制 XML 与资源解码到文件夹。不包含代码或 smali。</string>
+    <string name="aapt2_decompile_done">AAPT2 资源已反编译到 %1$s（%2$d 个 XML 文件）</string>
+    <string name="aapt2_decompile_no_resources">此 APK 中没有可反编译的资源</string>
     <string name="optimize_apk">优化 APK</string>
     <string name="refactor_obfuscated_resource_names">重构混淆的资源名称</string>
     <string name="protect_reandroid_apkeditor">保护 (REAndroid APKEditor)</string>

@@ -2040,7 +2040,10 @@ Strings are sent to the external service you configured.</string>
     <string name="sign_apk">Sign APK</string>
     <string name="decompile_reandroid_apkeditor">Decompile (REAndroid APKEditor)</string>
     <string name="decompile_engine_reandroid_desc">Full decompile into an editable smali and resources project.</string>
-    <string name="decompile_engine_aapt2_desc">Rebuild and optimize resources (densities, languages, ABIs) with AAPT2.</string>
+    <string name="decompile_aapt2_resources">Decompile resources (AAPT2)</string>
+    <string name="decompile_engine_aapt2_desc">Decode binary XML and resources with AAPT2 into a folder. No code or smali.</string>
+    <string name="aapt2_decompile_done">AAPT2 resources decompiled to %1$s (%2$d XML files)</string>
+    <string name="aapt2_decompile_no_resources">No decompilable resources were found in this APK</string>
     <string name="optimize_apk">Optimize APK</string>
     <string name="refactor_obfuscated_resource_names">Refactor obfuscated resource names</string>
     <string name="protect_reandroid_apkeditor">Protect (REAndroid APKEditor)</string>
