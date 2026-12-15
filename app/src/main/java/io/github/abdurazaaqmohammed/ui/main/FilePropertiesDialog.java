@@ -1147,9 +1147,16 @@ public class FilePropertiesDialog {
             RenameHelper.selectBaseName(renameInput, isFile);
             return true;
         });
+        // AppCompat forces a bare setView() child to MATCH_PARENT x
+        // MATCH_PARENT, so wrap the field in a container (as direct rename
+        // does) and keep the field wrap-content tall.
+        LinearLayout renameContainer = new LinearLayout(dialogContext);
+        renameContainer.setOrientation(LinearLayout.VERTICAL);
+        renameContainer.addView(rnm, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         AlertDialog renameDialog = builder
                 .setTitle(context.rss.getString(R.string.rename_1, fileName))
-                .setView(rnm)
+                .setView(renameContainer)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                     String s = renameInput.getText() == null ? "" : renameInput.getText().toString();
@@ -1192,6 +1199,12 @@ public class FilePropertiesDialog {
                 })
                 .create();
         KeyboardUtil.focusOnShow(renameDialog, renameInput, false);
+        // No ADJUST_RESIZE here: this small dialog has no scroll body, and
+        // resizing made the window (and field) grow to fill the screen.
+        if (renameDialog.getWindow() != null) {
+            renameDialog.getWindow().setSoftInputMode(
+                    android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+        }
         dialogUtil.styleAlertDialog(renameDialog);
     }
 
@@ -1263,9 +1276,15 @@ public class FilePropertiesDialog {
             input.setSelection(currentTarget.length());
         }
 
+        // Container-wrapped like rename above: a bare setView() child is
+        // forced to MATCH_PARENT x MATCH_PARENT by AppCompat.
+        LinearLayout symlinkContainer = new LinearLayout(dialogContext);
+        symlinkContainer.setOrientation(LinearLayout.VERTICAL);
+        symlinkContainer.addView(view, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         AlertDialog editDialog = builder
                 .setTitle("Edit Symlink")
-                .setView(view)
+                .setView(symlinkContainer)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                     String newTarget = input.getText() == null ? "" : input.getText().toString().trim();
@@ -1286,6 +1305,10 @@ public class FilePropertiesDialog {
                 })
                 .create();
         KeyboardUtil.focusOnShow(editDialog, input, false);
+        if (editDialog.getWindow() != null) {
+            editDialog.getWindow().setSoftInputMode(
+                    android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+        }
         dialogUtil.styleAlertDialog(editDialog);
     }
 
