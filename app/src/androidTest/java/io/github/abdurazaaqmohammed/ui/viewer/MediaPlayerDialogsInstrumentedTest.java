@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
+import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -15,6 +16,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
 import android.widget.ListView;
+import android.widget.SeekBar;
 import android.widget.TextView;
 
 import androidx.preference.PreferenceManager;
@@ -75,9 +77,7 @@ public class MediaPlayerDialogsInstrumentedTest {
                 .putBoolean("root_file_ops", false).commit();
         shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
         clip = new File(context.getCacheDir(), "dialog-fixture-clip.mp4");
-        try (FileOutputStream out = new FileOutputStream(clip)) {
-            out.write(new byte[1024]);
-        }
+        writeSilentWav(clip, 10);
         fontFile = new File(context.getCacheDir(), "mediaplayer-font.ttf");
         try (InputStream input = context.getAssets().open("fonts/mono.ttf")) {
             Files.copy(input, fontFile.toPath(),
@@ -235,6 +235,62 @@ public class MediaPlayerDialogsInstrumentedTest {
                     list.performItemClick(list.getChildAt(position), position, position));
         });
         instrumentation.waitForIdleSync();
+    }
+
+    // A valid silent WAV (the player sniffs content despite the .mp4 name)
+    // so playback position is observable without an encoder fixture.
+    private static void writeSilentWav(File file, int seconds) throws Exception {
+        int sampleRate = 8000;
+        int dataBytes = sampleRate * seconds * 2;
+        java.nio.ByteBuffer header = java.nio.ByteBuffer.allocate(44)
+                .order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        header.put("RIFF".getBytes(StandardCharsets.US_ASCII));
+        header.putInt(36 + dataBytes);
+        header.put("WAVE".getBytes(StandardCharsets.US_ASCII));
+        header.put("fmt ".getBytes(StandardCharsets.US_ASCII));
+        header.putInt(16);
+        header.putShort((short) 1);
+        header.putShort((short) 1);
+        header.putInt(sampleRate);
+        header.putInt(sampleRate * 2);
+        header.putShort((short) 2);
+        header.putShort((short) 16);
+        header.put("data".getBytes(StandardCharsets.US_ASCII));
+        header.putInt(dataBytes);
+        try (FileOutputStream out = new FileOutputStream(file)) {
+            out.write(header.array());
+            out.write(new byte[dataBytes]);
+        }
+    }
+
+    @Test public void playbackPositionSurvivesRecreation() throws Exception {
+        openHost(BuiltInThemes.DARK_ID);
+        pollUntil(() -> PlayerManager.getInstance(context).getCurrentPosition() > 300,
+                "Playback advancing");
+        int[] before = {0};
+        instrumentation.runOnMainSync(() ->
+                before[0] = PlayerManager.getInstance(context).getCurrentPosition());
+        assertTrue("Position captured before recreation", before[0] > 300);
+
+        Instrumentation.ActivityMonitor monitor = instrumentation.addMonitor(
+                MediaPlayerActivity.class.getName(), null, false);
+        try {
+            instrumentation.runOnMainSync(host::recreate);
+            MediaPlayerActivity restored = (MediaPlayerActivity)
+                    instrumentation.waitForMonitorWithTimeout(monitor, 15_000);
+            assertNotNull("Player recreated", restored);
+            host = restored;
+        } finally {
+            instrumentation.removeMonitor(monitor);
+        }
+        instrumentation.waitForIdleSync();
+        pollUntil(() -> PlayerManager.getInstance(context).getCurrentPosition() >= before[0],
+                "Position survived recreation");
+        instrumentation.runOnMainSync(() -> {
+            SeekBar seek = host.findViewById(R.id.seekBar);
+            assertNotNull("Seek bar present", seek);
+            assertTrue("Seek bar reflects restored position", seek.getProgress() > 0);
+        });
     }
 
     private void pressBack() {
