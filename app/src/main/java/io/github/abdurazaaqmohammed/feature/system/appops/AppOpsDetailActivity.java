@@ -478,7 +478,7 @@ public class AppOpsDetailActivity extends BaseActivity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(28, 22, 28, 22);
+        row.setPaddingRelative(28, 22, 28, 22);
         row.setTag(p.label + " " + p.name + " " + p.opName);
 
         LinearLayout textCol = new LinearLayout(this);
@@ -489,7 +489,8 @@ public class AppOpsDetailActivity extends BaseActivity {
         TextView tvTitle = new TextView(this);
         tvTitle.setText(p.label);
         tvTitle.setTextSize(14f);
-        tvTitle.setTextColor(getResources().getColor(android.R.color.tab_indicator_text, getTheme()));
+        tvTitle.setTextColor(MaterialColors.getColor(this,
+                com.google.android.material.R.attr.colorOnSurface, Color.BLACK));
         textCol.addView(tvTitle);
 
         // SMART TAG: Fake Granted (Restrained)

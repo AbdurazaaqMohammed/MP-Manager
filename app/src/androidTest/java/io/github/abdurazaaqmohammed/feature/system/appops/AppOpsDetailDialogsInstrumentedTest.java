@@ -217,6 +217,29 @@ public class AppOpsDetailDialogsInstrumentedTest {
         }, role + " buttons at least 48dp");
     }
 
+    @Test public void permissionRowTitleUsesOnSurfaceToken() throws Exception {
+        AppOpsDetailData.PermissionEntry perm = new AppOpsDetailData.PermissionEntry(
+                "probe_perm", "ProbePerm", false, false, "android:probe_op", "allow", "");
+        Method create = AppOpsDetailActivity.class.getDeclaredMethod("createPermissionRow",
+                AppOpsDetailData.PermissionEntry.class, boolean.class);
+        create.setAccessible(true);
+        View[] rowHolder = {null};
+        instrumentation.runOnMainSync(() -> {
+            try {
+                rowHolder[0] = (View) create.invoke(host, perm, false);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        TextView title = findTextExact(rowHolder[0], "ProbePerm");
+        assertNotNull("Permission row title present", title);
+        instrumentation.runOnMainSync(() -> assertEquals(
+                "Permission title uses colorOnSurface token",
+                MaterialColors.getColor(host,
+                        com.google.android.material.R.attr.colorOnSurface, Color.BLACK),
+                title.getCurrentTextColor()));
+    }
+
     @Test public void secondaryLabelsResolveVariantToken() throws Exception {
         invokeHost("addInfoRow", new Class<?>[]{String.class, String.class},
                 "Probe title", "Probe value");
