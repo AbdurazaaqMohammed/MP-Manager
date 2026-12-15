@@ -35,6 +35,9 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryDropdown;
 import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
 import io.github.abdurazaaqmohammed.ui.UiFields;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 
 public final class ArscQuerier {
 
@@ -163,20 +166,34 @@ public final class ArscQuerier {
         floatButton = null;
     }
 
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyDialogChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
+    }
+
     public static void showDialog(ArscEditorPlusActivity activity) {
         if (activity.data == null) return;
-        LinearLayout titleRow = new LinearLayout(activity);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        android.content.Context dialogContext = builder.getContext();
+        LinearLayout titleRow = new LinearLayout(dialogContext);
         titleRow.setOrientation(LinearLayout.HORIZONTAL);
         titleRow.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title = new TextView(activity);
+        TextView title = new TextView(dialogContext);
+        AppFont.applyTo(title);
         title.setText(activity.getString(R.string.querier_title));
         title.setTextSize(18);
         LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        ImageButton settingsBtn = new ImageButton(activity);
+        ImageButton settingsBtn = new ImageButton(dialogContext);
         settingsBtn.setImageResource(R.drawable.baseline_settings_24);
         settingsBtn.setBackground(null);
         settingsBtn.setOnClickListener(v -> showSettings(activity));
-        ImageButton powerBtn = new ImageButton(activity);
+        ImageButton powerBtn = new ImageButton(dialogContext);
         powerBtn.setImageResource(R.drawable.stop_circle_24px);
         powerBtn.setBackground(null);
         powerBtn.setOnClickListener(v -> {
@@ -190,14 +207,14 @@ public final class ArscQuerier {
         titleRow.addView(settingsBtn);
         titleRow.addView(powerBtn);
 
-        LinearLayout root = new LinearLayout(activity);
+        LinearLayout root = new LinearLayout(dialogContext);
         root.setOrientation(LinearLayout.VERTICAL);
         int pad = (int) (16 * activity.getResources().getDisplayMetrics().density);
         root.setPadding(pad, pad / 2, pad, 0);
-        TextInputLayout inputBox = UiFields.box(activity, "Query");
+        TextInputLayout inputBox = UiFields.box(dialogContext, "Query");
         EditText input = UiFields.field(inputBox, InputType.TYPE_CLASS_TEXT);
         root.addView(inputBox);
-        TextView result = new TextView(activity);
+        TextView result = new TextView(dialogContext);
         result.setTextSize(14);
         result.setTypeface(Typeface.MONOSPACE);
         result.setTextIsSelectable(true);
@@ -205,7 +222,7 @@ public final class ArscQuerier {
         resultParams.topMargin = pad / 2;
         root.addView(result, resultParams);
 
-        AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
+        AlertDialog dialog = builder
                 .setCustomTitle(titleRow)
                 .setView(root)
                 .setNeutralButton(activity.getString(R.string.querier_search_string), null)
@@ -231,40 +248,46 @@ public final class ArscQuerier {
             });
         });
         dialog.show();
+        DialogUtil.keepButtonsHorizontal(dialog);
+        applyDialogChrome(dialog);
     }
 
     private static void showSettings(ArscEditorPlusActivity activity) {
-        LinearLayout root = new LinearLayout(activity);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        android.content.Context dialogContext = builder.getContext();
+        LinearLayout root = new LinearLayout(dialogContext);
         root.setOrientation(LinearLayout.VERTICAL);
         int pad = (int) (16 * activity.getResources().getDisplayMetrics().density);
         root.setPadding(pad, 0, pad, 0);
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
-        CheckBox snapBox = new CheckBox(activity);
+        CheckBox snapBox = new CheckBox(dialogContext);
         snapBox.setText(activity.getString(R.string.querier_snap));
         snapBox.setChecked(prefs.getBoolean("arsc_querier_snap", true));
-        CheckBox binBox = new CheckBox(activity);
+        CheckBox binBox = new CheckBox(dialogContext);
         binBox.setText(activity.getString(R.string.querier_show_bin));
         binBox.setChecked(prefs.getBoolean("arsc_querier_bin", false));
-        CheckBox octBox = new CheckBox(activity);
+        CheckBox octBox = new CheckBox(dialogContext);
         octBox.setText(activity.getString(R.string.querier_show_oct));
         octBox.setChecked(prefs.getBoolean("arsc_querier_oct", false));
         root.addView(snapBox);
         root.addView(binBox);
         root.addView(octBox);
-        TextView helpTitle = new TextView(activity);
+        TextView helpTitle = new TextView(dialogContext);
         helpTitle.setText(activity.getString(R.string.querier_help_title));
         helpTitle.setTextSize(18);
         helpTitle.setTypeface(null, Typeface.BOLD);
+        AppFont.applyTo(helpTitle);
         LinearLayout.LayoutParams helpParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         helpParams.topMargin = pad;
         root.addView(helpTitle, helpParams);
-        TextView help = new TextView(activity);
+        TextView help = new TextView(dialogContext);
+        AppFont.applyTo(help);
         help.setTextSize(13);
         help.setText(activity.getString(R.string.querier_help_body));
         root.addView(help);
-        ScrollView scroll = new ScrollView(activity);
+        ScrollView scroll = new ScrollView(dialogContext);
         scroll.addView(root);
-        new MaterialAlertDialogBuilder(activity)
+        applyDialogChrome(DialogUtil.showHorizontal(builder
                 .setTitle(activity.getString(R.string.querier_title))
                 .setView(scroll)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -277,7 +300,7 @@ public final class ArscQuerier {
                                 .apply();
                     } catch (Exception ignored) {
                     }
-                }).show();
+                })));
     }
 
     static String runQuery(ArscEditorPlusActivity activity, String input) {
