@@ -1285,7 +1285,6 @@ Layout Inspector
     <string name="last_updated_date">Fecha de última actualización</string>
     <string name="first_install_date">Fecha de primera instalación</string>
     <string name="sign_apk">Firmar APK</string>
-    <string name="decompile_reandroid_apkeditor">Descompilar (REAndroid APKEditor)</string>
     <string name="optimize_apk">Optimizar APK</string>
     <string name="refactor_obfuscated_resource_names">Refactorizar nombres de recursos ofuscados</string>
     <string name="protect_reandroid_apkeditor">Proteger (REAndroid APKEditor)</string>

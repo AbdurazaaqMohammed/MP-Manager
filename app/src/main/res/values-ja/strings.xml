@@ -1616,7 +1616,6 @@
 <string name="last_updated_date">最終更新日</string>
 <string name="first_install_date">初回インストール日</string>
 <string name="sign_apk">APKに署名</string>
-<string name="decompile_reandroid_apkeditor">逆コンパイル（REAndroid APKEditor）</string>
 <string name="optimize_apk">APKを最適化</string>
 <string name="refactor_obfuscated_resource_names">難読化されたリソース名をリファクタリング</string>
 <string name="protect_reandroid_apkeditor">保護（REAndroid APKEditor）</string>

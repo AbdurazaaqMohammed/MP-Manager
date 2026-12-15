@@ -1456,7 +1456,6 @@
     <string name="last_updated_date">Tanggal pembaruan terakhir</string>
     <string name="first_install_date">Tanggal pemasangan pertama</string>
     <string name="sign_apk">Tandatangani APK</string>
-    <string name="decompile_reandroid_apkeditor">Dekompilasi (REAndroid APKEditor)</string>
     <string name="optimize_apk">Optimalkan APK</string>
     <string name="refactor_obfuscated_resource_names">Refactor nama resource yang dikaburkan</string>
     <string name="protect_reandroid_apkeditor">Lindungi (REAndroid APKEditor)</string>

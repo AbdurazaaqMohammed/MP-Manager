@@ -29,8 +29,13 @@ final class Aapt2DecompileDialog {
     }
 
     static void show(MainActivity activity, File input) {
+        ensureBinaryThen(activity, () -> start(activity, input));
+    }
+
+    /** Runs {@code onReady} now when the binary is present, else after the download prompt. */
+    static void ensureBinaryThen(MainActivity activity, Runnable onReady) {
         if (Aapt2BinaryManager.isReady(activity)) {
-            start(activity, input);
+            onReady.run();
             return;
         }
         AlertDialog installDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
@@ -38,11 +43,11 @@ final class Aapt2DecompileDialog {
                 .setMessage(activity.getString(R.string.aapt2_install_message,
                         Aapt2BinaryManager.approximateSizeMb()))
                 .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.download, (d, w) -> downloadAndStart(activity, input)));
+                .setPositiveButton(R.string.download, (d, w) -> downloadAndStart(activity, onReady)));
         applyChrome(installDialog);
     }
 
-    private static void downloadAndStart(MainActivity activity, File input) {
+    private static void downloadAndStart(MainActivity activity, Runnable onReady) {
         ProgressManager progress = new ProgressManager(activity, false);
         progress.setText(activity.getString(R.string.aapt2_installing));
         progress.show();
@@ -54,7 +59,7 @@ final class Aapt2DecompileDialog {
                 activity.handler.post(() -> {
                     progress.dismiss();
                     feedback(activity, activity.getString(R.string.aapt2_install_done));
-                    start(activity, input);
+                    onReady.run();
                 });
             } catch (Throwable e) {
                 activity.handler.post(() -> {

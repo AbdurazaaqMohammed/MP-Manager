@@ -1174,7 +1174,6 @@
     <string name="last_updated_date">Дата последнего обновления</string>
     <string name="first_install_date">Дата первой установки</string>
     <string name="sign_apk">Подписать APK</string>
-    <string name="decompile_reandroid_apkeditor">Декомпилировать (REAndroid APKEditor)</string>
     <string name="optimize_apk">Оптимизировать APK</string>
     <string name="refactor_obfuscated_resource_names">Рефакторинг обфусцированных имён ресурсов</string>
     <string name="protect_reandroid_apkeditor">Защитить (REAndroid APKEditor)</string>

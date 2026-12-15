@@ -1622,7 +1622,6 @@ Les chaînes sont envoyées au service externe que vous avez configuré.</string
 <string name="last_updated_date">Date de dernière mise à jour</string>
 <string name="first_install_date">Date de première installation</string>
 <string name="sign_apk">Signer l’APK</string>
-<string name="decompile_reandroid_apkeditor">Décompiler (REAndroid APKEditor)</string>
 <string name="optimize_apk">Optimiser l’APK</string>
 <string name="refactor_obfuscated_resource_names">Restructurer les noms de ressources obfusqués</string>
 <string name="protect_reandroid_apkeditor">Protéger (REAndroid APKEditor)</string>

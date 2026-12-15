@@ -1622,7 +1622,6 @@
 <string name="last_updated_date">आख़िरी अपडेट तारीख</string>
 <string name="first_install_date">पहली इंस्टॉल तारीख</string>
 <string name="sign_apk">APK साइन करें</string>
-<string name="decompile_reandroid_apkeditor">डिकंपाइल (REAndroid APKEditor)</string>
 <string name="optimize_apk">APK ऑप्टिमाइज़ करें</string>
 <string name="refactor_obfuscated_resource_names">अस्पष्ट रिसोर्स नाम पुनर्गठित करें</string>
 <string name="protect_reandroid_apkeditor">सुरक्षा (REAndroid APKEditor)</string>

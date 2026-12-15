@@ -759,7 +759,7 @@ public class ApkInfoDialogs {
         } else if (ApkMoreMenuOrder.AAPT2_OPT.equals(actionId)) {
             Aapt2OptimizeDialog.show(context, uiHelper, file);
         } else if (ApkMoreMenuOrder.DECOMPILE.equals(actionId)) {
-            showDecompileEngineDialog(file, fileName);
+            showDecompileOptionsDialog(file, fileName);
         } else if (ApkMoreMenuOrder.JADX_JAVA.equals(actionId)) {
             handleApkToJava(file, fileName);
         } else if (ApkMoreMenuOrder.REFACTOR.equals(actionId)) {
@@ -1307,66 +1307,6 @@ public class ApkInfoDialogs {
         });
     }
 
-    /**
-     * Engine chooser behind the single "Decompile" menu entry. REAndroid
-     * APKEditor produces a full editable project; AAPT2 decodes the binary
-     * XML/resources into a folder (no smali/code). Resource optimization is
-     * a separate menu entry. The last choice is remembered preselected.
-     */
-    public void showDecompileEngineDialog(File file, String fileName) {
-        SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
-        Context dialogContext = builder.getContext();
-
-        LinearLayout layout = new LinearLayout(dialogContext);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(UiButtons.dp(dialogContext, 16), UiButtons.dp(dialogContext, 8),
-                UiButtons.dp(dialogContext, 16), UiButtons.dp(dialogContext, 8));
-
-        RadioGroup engineGroup = new RadioGroup(dialogContext);
-        MaterialRadioButton reandroid = new MaterialRadioButton(dialogContext);
-        reandroid.setId(View.generateViewId());
-        reandroid.setText(R.string.decompile_reandroid_apkeditor);
-        reandroid.setMinHeight(UiButtons.dp(dialogContext, 48));
-        MaterialRadioButton aapt2 = new MaterialRadioButton(dialogContext);
-        aapt2.setId(View.generateViewId());
-        aapt2.setText(R.string.decompile_aapt2_resources);
-        aapt2.setMinHeight(UiButtons.dp(dialogContext, 48));
-        engineGroup.addView(reandroid);
-        engineGroup.addView(aapt2);
-        layout.addView(engineGroup);
-
-        TextView reandroidDesc = new TextView(dialogContext);
-        reandroidDesc.setText(R.string.decompile_engine_reandroid_desc);
-        reandroidDesc.setTextSize(12f);
-        reandroidDesc.setPadding(UiButtons.dp(dialogContext, 32), 0, 0, UiButtons.dp(dialogContext, 8));
-        layout.addView(reandroidDesc);
-        TextView aapt2Desc = new TextView(dialogContext);
-        aapt2Desc.setText(R.string.decompile_engine_aapt2_desc);
-        aapt2Desc.setTextSize(12f);
-        aapt2Desc.setPadding(UiButtons.dp(dialogContext, 32), 0, 0, 0);
-        layout.addView(aapt2Desc);
-        AppFont.applyTo(reandroidDesc);
-        AppFont.applyTo(aapt2Desc);
-
-        String saved = settings.getString("decompile_engine", "reandroid");
-        engineGroup.check("aapt2".equals(saved) ? aapt2.getId() : reandroid.getId());
-
-        builder.setTitle(R.string.decompile)
-                .setView(layout)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(android.R.string.ok, (d, w) -> {
-                    boolean useAapt2 = engineGroup.getCheckedRadioButtonId() == aapt2.getId();
-                    settings.edit().putString("decompile_engine", useAapt2 ? "aapt2" : "reandroid").apply();
-                    if (useAapt2) {
-                        Aapt2DecompileDialog.show(context, file);
-                    } else {
-                        showDecompileOptionsDialog(file, fileName);
-                    }
-                });
-        applyChrome(DialogUtil.showHorizontal(builder));
-    }
-
     public void showDecompileOptionsDialog(File file, String fileName) {
         SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
 
@@ -1445,98 +1385,175 @@ public class ApkInfoDialogs {
         vrd.setChecked(settings.getBoolean("vrd", true));
         vrd.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("vrd", isChecked).apply());
 
+        CompoundButton decompileReandroid = dialogView.findViewById(R.id.decompile_reandroid);
+        CompoundButton decompileAapt2 = dialogView.findViewById(R.id.decompile_aapt2);
+        // Seed once from the retired two-step chooser preference.
+        if (settings.contains("decompile_engine") && !settings.contains("decompile_reandroid")) {
+            boolean wasAapt2 = "aapt2".equals(settings.getString("decompile_engine", "reandroid"));
+            settings.edit().putBoolean("decompile_reandroid", !wasAapt2)
+                    .putBoolean("decompile_aapt2", wasAapt2)
+                    .remove("decompile_engine").apply();
+        }
+        decompileReandroid.setChecked(settings.getBoolean("decompile_reandroid", true));
+        decompileAapt2.setChecked(settings.getBoolean("decompile_aapt2", false));
+        List<View> reandroidFields = Arrays.asList(frameworkVersion, loadDex, decodeTypes, dexLibrary,
+                flagDex, noDexDebug, dexMarkers, flagForce, keepResPath, splitJson, vrd);
+        Runnable applyReandroidEnabled = () -> {
+            boolean enabled = decompileReandroid.isChecked();
+            for (View field : reandroidFields) {
+                field.setEnabled(enabled);
+                if (field.getParent() instanceof View) ((View) field.getParent()).setEnabled(enabled);
+            }
+        };
+        applyReandroidEnabled.run();
+        decompileReandroid.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            settings.edit().putBoolean("decompile_reandroid", isChecked).apply();
+            applyReandroidEnabled.run();
+        });
+        decompileAapt2.setOnCheckedChangeListener((buttonView, isChecked) ->
+                settings.edit().putBoolean("decompile_aapt2", isChecked).apply());
+
         MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
         builder.setTitle(R.string.decompile_options)
                 .setView(dialogView)
-                .setPositiveButton(R.string.decompile, (d, which) -> {
-                    // Frameworks ship as a one-time download, so prompt here (UI
-                    // thread, before any decompile IO) when the selected one is
-                    // not cached. The worker below still calls
-                    // ensureFrameworkExtracted unchanged: "Continue without"
-                    // therefore lands on the existing error path when nothing
-                    // is cached, exactly as a failed extraction did before.
-                    Runnable startDecompile = () -> {
-                        ProgressManager pm = new ProgressManager(context, true).show();
-                        APKLogger logger = pm.getLogger();
-
-                        AppExecutors.io().execute(() -> {
-                            try {
-                                int fwVer = settings.getInt("fwVer", FrameworkVersions.DEFAULT_FRAMEWORK_API);
-                                int loadDexValue = settings.getInt("loadDex", 3);
-                                int decodeTypesValue = settings.getInt("decodeTypes", 0);
-                                int dexLibValue = settings.getInt("dexLib", 0);
-                                boolean keepDex = settings.getBoolean("flagDex", false);
-                                boolean noDexDebugValue = settings.getBoolean("noDexDebug", true);
-                                boolean dexMarkersValue = settings.getBoolean("dexMarkers", false);
-                                boolean forceDeleteOutputPath = settings.getBoolean("flagForce", false);
-                                boolean keepResPathValue = settings.getBoolean("keepResPath", false);
-                                boolean splitJsonValue = settings.getBoolean("splitJson", true);
-                                boolean vrdValue = settings.getBoolean("vrd", true);
-                                DecompileOptions decompileOptions = new DecompileOptions();
-                                decompileOptions.inputFile = file;
-                                String decExt = FilenameUtils.getExtension(fileName);
-                                File outputFile = new File(decExt.isEmpty()
-                                        ? file.getPath() + "_decompiled"
-                                        : file.getPath().replaceFirst("(?i)\\." + java.util.regex.Pattern.quote(decExt) + "$", ""));
-                                if (!forceDeleteOutputPath && outputFile.exists()) {
-                                    String[] existing = outputFile.list();
-                                    if (!outputFile.isDirectory() || (existing != null && existing.length > 0)) {
-                                        throw new IOException("Output directory already exists: " + outputFile.getName());
-                                    }
-                                }
-                                decompileOptions.outputFile = outputFile;
-                                decompileOptions.frameworkVersion = fwVer;
-                                decompileOptions.loadDex = loadDexValue;
-                                decompileOptions.type = decodeTypesValue == 0 ? "xml"
-                                        : decodeTypesValue == 1 ? "json"
-                                        : decodeTypesValue == 2 ? "raw" : "sig";
-                                if (decodeTypesValue == 3) {
-                                    decompileOptions.signaturesDirectory = outputFile;
-                                }
-                                decompileOptions.dexLib = dexLibValue == 0 ? "internal" : "jf";
-                                decompileOptions.dex = keepDex;
-                                decompileOptions.dexMarkers = dexMarkersValue;
-                                decompileOptions.force = forceDeleteOutputPath;
-                                decompileOptions.keepResPath = keepResPathValue;
-                                decompileOptions.noDexDebug = noDexDebugValue;
-                                decompileOptions.splitJson = splitJsonValue;
-                                decompileOptions.validateResDir = vrdValue;
-                                FrameworkExtractor.ensureFrameworkExtracted(context, fwVer);
-                                Decompiler decompiler = decompileOptions.newCommandExecutor(logger);
-                                decompiler.setEnableLog(true);
-                                decompiler.runCommand();
-                                logger.close();
-                                pm.dismiss();
-                                AppExecutors.runOnUiIfAlive(context, () -> {
-                                    feedback(context.getString(R.string.decompiled_to, outputFile.getName()));
-                                    context.reloadCurrentFolder();
-                                });
-                            } catch (Exception e) {
-                                pm.dismiss();
-                                AppExecutors.runOnUiIfAlive(context, () -> new ErrorUtil(context).showError(e));
-                                logger.close();
-                            }
-                        });
-                    };
-                    int selectedFwVer = settings.getInt("fwVer", FrameworkVersions.DEFAULT_FRAMEWORK_API);
-                    if (FrameworkExtractor.isFrameworkAvailable(context, selectedFwVer)) {
-                        startDecompile.run();
-                    } else {
-                        applyChrome(DialogUtil.showHorizontal(BaseDialog.builder(context)
-                                .setTitle(R.string.framework_download_title)
-                                .setMessage(R.string.framework_download_message)
-                                .setPositiveButton(R.string.download,
-                                        (downloadDialog, w) -> downloadFrameworksThen(startDecompile))
-                                .setNeutralButton(R.string.framework_continue_without,
-                                        (continueDialog, w) -> startDecompile.run())
-                                .setNegativeButton(android.R.string.cancel, null)));
-                    }
-                })
+                .setPositiveButton(R.string.decompile, null)
                 .setNegativeButton(android.R.string.cancel, null);
         AlertDialog decompileDialog = builder.show();
         DialogUtil.keepButtonsHorizontal(decompileDialog);
         applyChrome(decompileDialog);
         applyBodyChrome(dialogView);
+        // Keep-open OK: at least one engine must be selected. Both engines
+        // can run in one operation: REAndroid decompiles the full APK, then
+        // the AAPT2 stage decodes resources beside it in the same run.
+        decompileDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            boolean doReandroid = decompileReandroid.isChecked();
+            boolean doAapt2 = decompileAapt2.isChecked();
+            if (!doReandroid && !doAapt2) {
+                feedback(context.getString(R.string.decompile_engine_none));
+                return;
+            }
+            decompileDialog.dismiss();
+            Runnable startDecompile = () -> {
+                ProgressManager pm = new ProgressManager(context, true).setControllable(true).show();
+                APKLogger logger = pm.getLogger();
+                AppExecutors.io().execute(() -> {
+                    File reandroidOutputFile = null;
+                    File aapt2OutputDir = null;
+                    int aapt2XmlFiles = 0;
+                    try {
+                        if (doReandroid) {
+                            int fwVer = settings.getInt("fwVer", FrameworkVersions.DEFAULT_FRAMEWORK_API);
+                            int loadDexValue = settings.getInt("loadDex", 3);
+                            int decodeTypesValue = settings.getInt("decodeTypes", 0);
+                            int dexLibValue = settings.getInt("dexLib", 0);
+                            boolean keepDex = settings.getBoolean("flagDex", false);
+                            boolean noDexDebugValue = settings.getBoolean("noDexDebug", true);
+                            boolean dexMarkersValue = settings.getBoolean("dexMarkers", false);
+                            boolean forceDeleteOutputPath = settings.getBoolean("flagForce", false);
+                            boolean keepResPathValue = settings.getBoolean("keepResPath", false);
+                            boolean splitJsonValue = settings.getBoolean("splitJson", true);
+                            boolean vrdValue = settings.getBoolean("vrd", true);
+                            DecompileOptions decompileOptions = new DecompileOptions();
+                            decompileOptions.inputFile = file;
+                            String decExt = FilenameUtils.getExtension(fileName);
+                            File outputFile = new File(decExt.isEmpty()
+                                    ? file.getPath() + "_decompiled"
+                                    : file.getPath().replaceFirst("(?i)\\." + java.util.regex.Pattern.quote(decExt) + "$", ""));
+                            if (!forceDeleteOutputPath && outputFile.exists()) {
+                                String[] existing = outputFile.list();
+                                if (!outputFile.isDirectory() || (existing != null && existing.length > 0)) {
+                                    throw new IOException("Output directory already exists: " + outputFile.getName());
+                                }
+                            }
+                            decompileOptions.outputFile = outputFile;
+                            decompileOptions.frameworkVersion = fwVer;
+                            decompileOptions.loadDex = loadDexValue;
+                            decompileOptions.type = decodeTypesValue == 0 ? "xml"
+                                    : decodeTypesValue == 1 ? "json"
+                                    : decodeTypesValue == 2 ? "raw" : "sig";
+                            if (decodeTypesValue == 3) {
+                                decompileOptions.signaturesDirectory = outputFile;
+                            }
+                            decompileOptions.dexLib = dexLibValue == 0 ? "internal" : "jf";
+                            decompileOptions.dex = keepDex;
+                            decompileOptions.dexMarkers = dexMarkersValue;
+                            decompileOptions.force = forceDeleteOutputPath;
+                            decompileOptions.keepResPath = keepResPathValue;
+                            decompileOptions.noDexDebug = noDexDebugValue;
+                            decompileOptions.splitJson = splitJsonValue;
+                            decompileOptions.validateResDir = vrdValue;
+                            FrameworkExtractor.ensureFrameworkExtracted(context, fwVer);
+                            Decompiler decompiler = decompileOptions.newCommandExecutor(logger);
+                            decompiler.setEnableLog(true);
+                            decompiler.runCommand();
+                            reandroidOutputFile = outputFile;
+                        }
+                        if (doAapt2) {
+                            pm.setText(context.getString(R.string.decompile_aapt2_resources));
+                            Aapt2ResourceDecompiler.Result aapt2Result = Aapt2ResourceDecompiler.decompile(
+                                    context, file, logger, pm.control());
+                            aapt2OutputDir = aapt2Result.dir;
+                            aapt2XmlFiles = aapt2Result.xmlFiles;
+                        }
+                        logger.close();
+                        pm.dismiss();
+                        String done = "";
+                        if (reandroidOutputFile != null) {
+                            done = context.getString(R.string.decompiled_to, reandroidOutputFile.getName());
+                        }
+                        if (aapt2OutputDir != null) {
+                            String aapt2Done = context.getString(R.string.aapt2_decompile_done,
+                                    aapt2OutputDir.getName(), aapt2XmlFiles);
+                            done = done.isEmpty() ? aapt2Done : done + "\n" + aapt2Done;
+                        }
+                        final String finalDone = done;
+                        AppExecutors.runOnUiIfAlive(context, () -> {
+                            feedback(finalDone);
+                            context.reloadCurrentFolder();
+                        });
+                    } catch (TransferCancelledException e) {
+                        pm.dismiss();
+                        logger.close();
+                        AppExecutors.runOnUiIfAlive(context,
+                                () -> feedback(context.getString(R.string.cancelled)));
+                    } catch (Exception e) {
+                        pm.dismiss();
+                        AppExecutors.runOnUiIfAlive(context, () -> new ErrorUtil(context).showError(e));
+                        logger.close();
+                    }
+                });
+            };
+            Runnable continueStart = () -> {
+                if (!doReandroid) {
+                    startDecompile.run();
+                    return;
+                }
+                // Frameworks ship as a one-time download, so prompt here (UI
+                // thread, before any decompile IO) when the selected one is
+                // not cached. The worker still calls ensureFrameworkExtracted
+                // unchanged: "Continue without" therefore lands on the
+                // existing error path when nothing is cached, exactly as a
+                // failed extraction did before.
+                int selectedFwVer = settings.getInt("fwVer", FrameworkVersions.DEFAULT_FRAMEWORK_API);
+                if (FrameworkExtractor.isFrameworkAvailable(context, selectedFwVer)) {
+                    startDecompile.run();
+                } else {
+                    applyChrome(DialogUtil.showHorizontal(BaseDialog.builder(context)
+                            .setTitle(R.string.framework_download_title)
+                            .setMessage(R.string.framework_download_message)
+                            .setPositiveButton(R.string.download,
+                                    (downloadDialog, w) -> downloadFrameworksThen(startDecompile))
+                            .setNeutralButton(R.string.framework_continue_without,
+                                    (continueDialog, w) -> startDecompile.run())
+                            .setNegativeButton(android.R.string.cancel, null)));
+                }
+            };
+            if (doAapt2) {
+                Aapt2DecompileDialog.ensureBinaryThen(context, continueStart);
+            } else {
+                continueStart.run();
+            }
+        });
     }
 
     /**

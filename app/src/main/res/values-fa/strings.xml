@@ -445,7 +445,6 @@
     <string name="decode_types">انواع رمزگشایی</string>
     <string name="decompile">تجزیه</string>
     <string name="decompile_options">گزینه‌های تجزیه</string>
-    <string name="decompile_reandroid_apkeditor">تجزیه (REAndroid APKEditor)</string>
     <string name="decompiled_to">به %1$s تجزیه شد</string>
     <string name="decompiling">در حال تجزیه…</string>
     <string name="decrease_indent">کاهش تورفتگی</string>

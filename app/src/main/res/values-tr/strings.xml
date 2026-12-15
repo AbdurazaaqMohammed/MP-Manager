@@ -1643,7 +1643,6 @@ Dizeler yapılandırdığınız harici hizmete gönderilir.</string>
     <string name="last_updated_date">Son güncelleme tarihi</string>
     <string name="first_install_date">İlk yükleme tarihi</string>
     <string name="sign_apk">APK İmzala</string>
-    <string name="decompile_reandroid_apkeditor">Kaynak Koda Dönüştür (REAndroid APKEditor)</string>
     <string name="optimize_apk">APK Optimize Et</string>
     <string name="refactor_obfuscated_resource_names">Gizlenmiş kaynak adlarını yeniden düzenle</string>
     <string name="protect_reandroid_apkeditor">Koru (REAndroid APKEditor)</string>

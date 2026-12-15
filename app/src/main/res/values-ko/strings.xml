@@ -1622,7 +1622,6 @@
 <string name="last_updated_date">마지막 업데이트 날짜</string>
 <string name="first_install_date">첫 설치 날짜</string>
 <string name="sign_apk">APK 서명</string>
-<string name="decompile_reandroid_apkeditor">디컴파일(REAndroid APKEditor)</string>
 <string name="optimize_apk">APK 최적화</string>
 <string name="refactor_obfuscated_resource_names">난독화된 리소스 이름 리팩터링</string>
 <string name="protect_reandroid_apkeditor">보호(REAndroid APKEditor)</string>

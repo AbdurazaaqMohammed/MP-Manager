@@ -1616,7 +1616,6 @@
 <string name="last_updated_date">Data da última atualização</string>
 <string name="first_install_date">Data da primeira instalação</string>
 <string name="sign_apk">Assinar APK</string>
-<string name="decompile_reandroid_apkeditor">Descompilar (REAndroid APKEditor)</string>
 <string name="optimize_apk">Otimizar APK</string>
 <string name="refactor_obfuscated_resource_names">Refatorizar nomes de recursos ofuscados</string>
 <string name="protect_reandroid_apkeditor">Proteger (REAndroid APKEditor)</string>

@@ -250,7 +250,6 @@
     <string name="decode_types">ประเภทการถอดรหัส</string>
     <string name="decompile">ดีคอมไพล์</string>
     <string name="decompile_options">ตัวเลือกการดีคอมไพล์</string>
-    <string name="decompile_reandroid_apkeditor">ดีคอมไพล์ (REAndroid APKEditor)</string>
     <string name="decompiled_to">ดีคอมไพล์ไปยัง %1$s</string>
     <string name="decompiling">กำลังดีคอมไพล์…</string>
     <string name="decrease_indent">ลดการเยื้อง</string>

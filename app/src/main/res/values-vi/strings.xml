@@ -1609,7 +1609,6 @@
     <string name="last_updated_date">Ngày cập nhật gần nhất</string>
     <string name="first_install_date">Ngày cài đặt đầu tiên</string>
     <string name="sign_apk">Ký APK</string>
-    <string name="decompile_reandroid_apkeditor">Dịch ngược (REAndroid APKEditor)</string>
     <string name="optimize_apk">Tối ưu hóa APK</string>
     <string name="refactor_obfuscated_resource_names">Tái cấu trúc tên tài nguyên bị làm rối</string>
     <string name="protect_reandroid_apkeditor">Bảo vệ (REAndroid APKEditor)</string>
