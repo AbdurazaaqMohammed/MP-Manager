@@ -12,6 +12,9 @@ import androidx.preference.PreferenceFragmentCompat;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 
 public class PreferencesDialogFragment extends DialogFragment {
 
@@ -20,8 +23,9 @@ public class PreferencesDialogFragment extends DialogFragment {
     @NonNull
     @Override
     public AlertDialog onCreateDialog(Bundle savedInstanceState) {
-        View view = LayoutInflater.from(requireActivity()).inflate(R.layout.color_picker_settings, null);
-        return new MaterialAlertDialogBuilder(requireActivity())
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(requireActivity());
+        View view = LayoutInflater.from(builder.getContext()).inflate(R.layout.color_picker_settings, null);
+        return builder
                 .setPositiveButton(android.R.string.ok, null)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setView(view)
@@ -31,6 +35,16 @@ public class PreferencesDialogFragment extends DialogFragment {
     @Override
     public void onStart() {
         super.onStart();
+        if (getDialog() instanceof AlertDialog alertDialog) {
+            DialogUtil.keepButtonsHorizontal(alertDialog);
+            // Inflated dialog title/message/buttons bypass the activity inflater's
+            // app-font factory, so apply it explicitly. No-op without a custom font.
+            AppFont.applyTo(alertDialog.findViewById(androidx.appcompat.R.id.alertTitle));
+            AppFont.applyTo(alertDialog.findViewById(android.R.id.message));
+            AppFont.applyTo(alertDialog.getButton(AlertDialog.BUTTON_POSITIVE));
+            AppFont.applyTo(alertDialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+            AppFont.applyTo(alertDialog.getButton(AlertDialog.BUTTON_NEUTRAL));
+        }
         if (isAdded() && getDialog() != null && getDialog().findViewById(R.id.fcv) != null
                 && getChildFragmentManager().findFragmentByTag(TAG_PREFERENCES) == null) {
             getChildFragmentManager().beginTransaction()
