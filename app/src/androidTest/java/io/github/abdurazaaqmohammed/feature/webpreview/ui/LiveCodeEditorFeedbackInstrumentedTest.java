@@ -1,12 +1,17 @@
 package io.github.abdurazaaqmohammed.feature.webpreview.ui;
 
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.SystemClock;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.inspector.WindowInspector;
+import android.widget.TextView;
 
 import androidx.preference.PreferenceManager;
 import androidx.test.filters.SdkSuppress;
@@ -21,7 +26,9 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -40,7 +47,8 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
  * falls back to Toast; legs assert the observable contracts — the
  * helper completing on the real editor instance wired into the
  * launched workspace, and the real info-button click completing
- * through its migrated site.
+ * through its migrated site. The overflow menu now shows via
+ * `PopupMenus` (its Undo item routed through the migrated popup).
  */
 @SdkSuppress(minSdkVersion = 29)
 public class LiveCodeEditorFeedbackInstrumentedTest {
@@ -129,6 +137,103 @@ public class LiveCodeEditorFeedbackInstrumentedTest {
         instrumentation.runOnMainSync(info::performClick);
         Thread.sleep(400);
         assertTrue("Activity still alive after info feedback", !host.isDestroyed());
+    }
+
+    @Test public void overflowMenuPopupRoutesUndo() throws Exception {
+        Method show = LiveCodeEditor.class.getDeclaredMethod("showOverflowMenu", View.class);
+        show.setAccessible(true);
+        View anchor = host.findViewById(R.id.lr_toolbar);
+        assertNotNull("Toolbar anchor present", anchor);
+        instrumentation.runOnMainSync(() -> {
+            try {
+                show.invoke(codeEditor, anchor);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        String saveFile = context.getString(R.string.wp_lc_save_file);
+        View popup = pollWindows(() -> findPopupRoot(saveFile), "Overflow popup shown");
+        clickPopupItem(popup, context.getString(R.string.undo));
+        awaitDetached(popup);
+        assertTrue("Activity still alive after undo routing", !host.isDestroyed());
+    }
+
+    private View findPopupRoot(String text) {
+        for (View root : WindowInspector.getGlobalWindowViews()) {
+            if (ownerActivity(root) != host || !root.isShown() || !root.isLaidOut()
+                    || root == host.getWindow().peekDecorView()) continue;
+            for (TextView candidate : all(root, TextView.class)) {
+                if (candidate.getText() != null
+                        && text.contentEquals(candidate.getText())) return root;
+            }
+        }
+        return null;
+    }
+
+    private void clickPopupItem(View popup, String text) throws Exception {
+        instrumentation.runOnMainSync(() -> {
+            for (TextView candidate : all(popup, TextView.class)) {
+                if (candidate.getText() != null && text.contentEquals(candidate.getText())) {
+                    View row = candidate;
+                    while (row.getParent() instanceof View parent
+                            && !(parent instanceof android.widget.ListView)) {
+                        row = parent;
+                    }
+                    android.widget.ListView list = (android.widget.ListView) row.getParent();
+                    int index = list.indexOfChild(row);
+                    assertTrue("Popup item click handled: " + text,
+                            list.performItemClick(row, index,
+                                    list.getAdapter().getItemId(index)));
+                    return;
+                }
+            }
+            throw new AssertionError("Popup item not found: " + text);
+        });
+        instrumentation.waitForIdleSync();
+    }
+
+    private View pollWindows(java.util.function.Supplier<View> finder, String what)
+            throws Exception {
+        long deadline = SystemClock.uptimeMillis() + 15_000;
+        View found = finder.get();
+        while (found == null && SystemClock.uptimeMillis() < deadline) {
+            Thread.sleep(200);
+            found = finder.get();
+        }
+        assertNotNull(what, found);
+        return found;
+    }
+
+    private void awaitDetached(View root) throws Exception {
+        long deadline = SystemClock.uptimeMillis() + 10_000;
+        boolean[] attached = {true};
+        while (SystemClock.uptimeMillis() < deadline) {
+            instrumentation.runOnMainSync(() -> attached[0] = root.isAttachedToWindow());
+            if (!attached[0]) return;
+            Thread.sleep(50);
+        }
+        throw new AssertionError("Popup dismissed");
+    }
+
+    private static Activity ownerActivity(View root) {
+        Context owner = root.getContext();
+        while (owner instanceof android.content.ContextWrapper wrapper) {
+            if (owner instanceof Activity act) return act;
+            owner = wrapper.getBaseContext();
+        }
+        return owner instanceof Activity act ? act : null;
+    }
+
+    private static <T extends View> List<T> all(View root, Class<T> type) {
+        List<T> result = new ArrayList<>();
+        if (root == null) return result;
+        if (type.isInstance(root)) result.add(type.cast(root));
+        if (root instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                result.addAll(all(group.getChildAt(i), type));
+            }
+        }
+        return result;
     }
 
     private LiveCodeEditor readCodeEditor() {

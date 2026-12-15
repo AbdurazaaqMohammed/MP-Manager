@@ -33,7 +33,6 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
-import android.widget.PopupMenu;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.Spinner;
@@ -332,14 +331,13 @@ public class Arm64DisassemblerActivity extends BaseActivity {
     private void showElfToolbarMenu() {
         View anchor = toolbar != null ? toolbar.findViewById(R.id.action_more) : null;
         if (anchor == null) anchor = toolbar;
-        PopupMenu popup = new PopupMenu(this, anchor);
-        Menu menu = popup.getMenu();
-        if (!pendingPatches.isEmpty()) {
-            menu.add(0, 1, 0, getString(R.string.save) + " (" + pendingPatches.size() + ")");
-        }
-        menu.add(0, 2, 1, R.string.minimize);
-        menu.add(0, 3, 2, R.string.exit);
-        popup.setOnMenuItemClickListener(item -> {
+        PopupMenus.show(anchor, menu -> {
+            if (!pendingPatches.isEmpty()) {
+                menu.add(0, 1, 0, getString(R.string.save) + " (" + pendingPatches.size() + ")");
+            }
+            menu.add(0, 2, 1, R.string.minimize);
+            menu.add(0, 3, 2, R.string.exit);
+        }, item -> {
             switch (item.getItemId()) {
                 case 1 -> saveAllPatches();
                 case 2 -> MinimizedEditors.minimize(this, getMinimizeTitle());
@@ -351,7 +349,6 @@ public class Arm64DisassemblerActivity extends BaseActivity {
             }
             return true;
         });
-        popup.show();
     }
 
     private static final class ParkedElfState implements MinimizedEditors.ParkedState {

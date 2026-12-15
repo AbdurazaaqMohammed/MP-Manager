@@ -38,6 +38,7 @@ import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
+import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 
@@ -58,6 +59,8 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
  * unsupported-architecture confirm's Close finishes. The patch,
  * review, crypto, pseudocode, and Ghidra dialogs share the migrated
  * construction and need loaded instruction/function state to reach.
+ * The ELF toolbar overflow menu now shows via `PopupMenus` (its Exit
+ * item routed through the migrated popup).
  */
 @SdkSuppress(minSdkVersion = 29)
 public class Arm64DisassemblerDialogsInstrumentedTest {
@@ -163,6 +166,68 @@ public class Arm64DisassemblerDialogsInstrumentedTest {
         assertNotNull("Close button present", close);
         instrumentation.runOnMainSync(close::performClick);
         pollUntil(host::isFinishing, "Close finishes the disassembler");
+    }
+
+    @Test public void elfToolbarMenuPopupRoutesExit() throws Exception {
+        Method show = Arm64DisassemblerActivity.class.getDeclaredMethod("showElfToolbarMenu");
+        show.setAccessible(true);
+        instrumentation.runOnMainSync(() -> {
+            try {
+                show.invoke(host);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        String exit = context.getString(R.string.exit);
+        View popup = pollWindows(() -> findPopupRoot(exit), "ELF toolbar popup shown");
+        clickPopupItem(popup, exit);
+        pollUntil(host::isFinishing, "Exit item finishes the disassembler");
+    }
+
+    private View findPopupRoot(String text) {
+        for (View root : WindowInspector.getGlobalWindowViews()) {
+            if (ownerActivity(root) != host || !root.isShown() || !root.isLaidOut()
+                    || root == host.getWindow().peekDecorView()) continue;
+            for (TextView candidate : all(root, TextView.class)) {
+                if (candidate.getText() != null
+                        && text.contentEquals(candidate.getText())) return root;
+            }
+        }
+        return null;
+    }
+
+    private void clickPopupItem(View popup, String text) throws Exception {
+        instrumentation.runOnMainSync(() -> {
+            for (TextView candidate : all(popup, TextView.class)) {
+                if (candidate.getText() != null && text.contentEquals(candidate.getText())) {
+                    View row = candidate;
+                    while (row.getParent() instanceof View parent
+                            && !(parent instanceof android.widget.ListView)) {
+                        row = parent;
+                    }
+                    android.widget.ListView list = (android.widget.ListView) row.getParent();
+                    int index = list.indexOfChild(row);
+                    assertTrue("Popup item click handled: " + text,
+                            list.performItemClick(row, index,
+                                    list.getAdapter().getItemId(index)));
+                    return;
+                }
+            }
+            throw new AssertionError("Popup item not found: " + text);
+        });
+        instrumentation.waitForIdleSync();
+    }
+
+    private View pollWindows(java.util.function.Supplier<View> finder, String what)
+            throws Exception {
+        long deadline = SystemClock.uptimeMillis() + 15_000;
+        View found = finder.get();
+        while (found == null && SystemClock.uptimeMillis() < deadline) {
+            Thread.sleep(200);
+            found = finder.get();
+        }
+        assertNotNull(what, found);
+        return found;
     }
 
     private void showAndCancel(String methodName, String title) throws Exception {

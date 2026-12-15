@@ -39,7 +39,6 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.PopupMenu;
 import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.TextView;
@@ -1018,24 +1017,20 @@ public class ArscEditorPlusActivity extends BaseActivity {
     private void showMainMenu() {
         View anchor = toolbar.findViewById(R.id.arsc_menu_more);
 
-        PopupMenu menu = anchor != null
-                ? new PopupMenu(this, anchor)
-                : new PopupMenu(this, toolbar, Gravity.END);
+        PopupMenus.show(anchor != null ? anchor : toolbar, menu -> {
+            getMenuInflater().inflate(R.menu.arsc_plus_menu, menu);
 
-        menu.inflate(R.menu.arsc_plus_menu);
+            if (MODE_EDITOR.equals(mode)) {
+                MenuItem resourceQuerier = menu.findItem(R.id.action_resource_querier);
 
-        if (MODE_EDITOR.equals(mode)) {
-            MenuItem resourceQuerier = menu.getMenu().findItem(R.id.action_resource_querier);
+                if (resourceQuerier != null) resourceQuerier.setVisible(false);
+            }
 
-            if (resourceQuerier != null) resourceQuerier.setVisible(false);
-        }
-
-        if (!MODE_TRANSLATE.equals(mode)) {
-            MenuItem translateExport = menu.getMenu().findItem(R.id.action_export_translation);
-            if (translateExport != null) translateExport.setVisible(false);
-        }
-
-        menu.setOnMenuItemClickListener(item -> {
+            if (!MODE_TRANSLATE.equals(mode)) {
+                MenuItem translateExport = menu.findItem(R.id.action_export_translation);
+                if (translateExport != null) translateExport.setVisible(false);
+            }
+        }, item -> {
             int itemId = item.getItemId();
             if (itemId == R.id.action_resource_querier) {
                 ArscQuerier.toggleFloat(this);
@@ -1067,8 +1062,6 @@ public class ArscEditorPlusActivity extends BaseActivity {
             }
             return false;
         });
-
-        menu.show();
     }
 
 
@@ -1375,20 +1368,20 @@ public class ArscEditorPlusActivity extends BaseActivity {
         String[] parts = node.key.split("/");
         String pkgName = parts.length > 0 ? parts[0] : "";
         String type = parts.length > 1 ? parts[1] : "";
-        PopupMenu menu = new PopupMenu(this, anchor);
         String search = getString(R.string.search);
-        menu.getMenu().add(search);
         String add = getString(R.string.add);
-        menu.getMenu().add(add);
         String imps = getString(R.string.imports);
-        menu.getMenu().add(imps);
         String del = getString(R.string.delete);
-        menu.getMenu().add(del);
         String be = getString(R.string.batch_export);
-        menu.getMenu().add(be);
         String br = getString(R.string.batch_remove);
-        menu.getMenu().add(br);
-        menu.setOnMenuItemClickListener(item -> {
+        PopupMenus.show(anchor, menu -> {
+            menu.add(search);
+            menu.add(add);
+            menu.add(imps);
+            menu.add(del);
+            menu.add(be);
+            menu.add(br);
+        }, item -> {
             String title = item.getTitle().toString();
             if (title.equals(search)) {
                 openSearchDialog(node.key);
@@ -1405,15 +1398,12 @@ public class ArscEditorPlusActivity extends BaseActivity {
             }
             return true;
         });
-        menu.show();
     }
 
     private void showConfigMenu(ArscData.Node node, TypeBlock tb, View anchor) {
-        PopupMenu menu = new PopupMenu(this, anchor);
-
-        menu.inflate(R.menu.arsc_plus_config_menu);
-
-        menu.setOnMenuItemClickListener(item -> {
+        PopupMenus.show(anchor,
+                menu -> getMenuInflater().inflate(R.menu.arsc_plus_config_menu, menu),
+                item -> {
             int itemId = item.getItemId();
             if (itemId == R.id.action_open_text_editor) {
                 openTextPage(tb, null);
@@ -1436,8 +1426,6 @@ public class ArscEditorPlusActivity extends BaseActivity {
             }
             return false;
         });
-
-        menu.show();
     }
 
     private void onConfigMutated() {

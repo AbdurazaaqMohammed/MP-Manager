@@ -59,7 +59,9 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
  * delete-type confirm shows and cancels, and Discard on the
  * unsaved-exit confirm finishes. The translate/replace/batch legs
  * share the same migrated construction and are covered by their
- * show paths in the feedback guard class.
+ * show paths in the feedback guard class. The main/folder/config
+ * overflow menus now show via `PopupMenus` (Backup, Add-entry and
+ * Copy-config items routed through the migrated popups).
  */
 @SdkSuppress(minSdkVersion = 29)
 public class ArscEditorPlusDialogsInstrumentedTest {
@@ -264,6 +266,147 @@ public class ArscEditorPlusDialogsInstrumentedTest {
         assertNotNull("Minimize button present", dialog.findViewById(android.R.id.button3));
         instrumentation.runOnMainSync(discard::performClick);
         pollUntil(host::isFinishing, "Discard finishes the editor");
+    }
+
+    @Test public void mainMenuPopupRoutesBackup() throws Exception {
+        Method showMenu = ArscEditorPlusActivity.class.getDeclaredMethod("showMainMenu");
+        showMenu.setAccessible(true);
+        instrumentation.runOnMainSync(() -> {
+            try {
+                showMenu.invoke(host);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        String backup = context.getString(R.string.backup);
+        View popup = pollWindows(() -> findPopupRoot(backup), "Main menu popup shown");
+        clickPopupItem(popup, backup);
+        awaitDetached(popup);
+        assertTrue("Activity still alive after backupNow", !host.isDestroyed());
+    }
+
+    @Test public void folderMenuPopupRoutesAddIntoPrompt() throws Exception {
+        ArscData.Node typeNode = firstTypeNode();
+        assertNotNull("Type node fixture present", typeNode);
+        Method show = ArscEditorPlusActivity.class.getDeclaredMethod(
+                "showFolderMenu", ArscData.Node.class, View.class);
+        show.setAccessible(true);
+        View anchor = toolbarAnchor();
+        instrumentation.runOnMainSync(() -> {
+            try {
+                show.invoke(host, typeNode, anchor);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        String add = context.getString(R.string.add);
+        View popup = pollWindows(() -> findPopupRoot(add), "Folder menu popup shown");
+        clickPopupItem(popup, add);
+        awaitDetached(popup);
+        String type = typeNode.key.split("/")[1];
+        View dialog = pollByTitle(context.getString(R.string.add_to_x, type), 15_000);
+        assertNotNull("Add-entry dialog routed from folder popup", dialog);
+        View cancel = dialog.findViewById(android.R.id.button2);
+        assertNotNull("Cancel button present", cancel);
+        instrumentation.runOnMainSync(cancel::performClick);
+        awaitDetached(dialog);
+        assertTrue("Activity still alive", !host.isDestroyed());
+    }
+
+    @Test public void configMenuPopupRoutesCopyIntoPrompt() throws Exception {
+        ArscData.Node cfgNode = firstConfigNode();
+        assertNotNull("Config node fixture present", cfgNode);
+        com.reandroid.arsc.chunk.TypeBlock tb =
+                (com.reandroid.arsc.chunk.TypeBlock) cfgNode.tag;
+        Method show = ArscEditorPlusActivity.class.getDeclaredMethod(
+                "showConfigMenu", ArscData.Node.class,
+                com.reandroid.arsc.chunk.TypeBlock.class, View.class);
+        show.setAccessible(true);
+        View anchor = toolbarAnchor();
+        instrumentation.runOnMainSync(() -> {
+            try {
+                show.invoke(host, cfgNode, tb, anchor);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        String copy = context.getString(R.string.copy_config);
+        View popup = pollWindows(() -> findPopupRoot(copy), "Config menu popup shown");
+        clickPopupItem(popup, copy);
+        awaitDetached(popup);
+        View dialog = pollByTitle(copy + ": " + ArscData.configLabel(tb), 15_000);
+        assertNotNull("Copy-config prompt routed from config popup", dialog);
+        View cancel = dialog.findViewById(android.R.id.button2);
+        assertNotNull("Cancel button present", cancel);
+        instrumentation.runOnMainSync(cancel::performClick);
+        awaitDetached(dialog);
+        assertTrue("Activity still alive", !host.isDestroyed());
+    }
+
+    private ArscData.Node firstTypeNode() {
+        for (ArscData.Node root : host.data.buildTree()) {
+            for (ArscData.Node child : root.children) {
+                if (child.dir
+                        && !(child.tag instanceof com.reandroid.arsc.chunk.TypeBlock)) {
+                    return child;
+                }
+            }
+        }
+        return null;
+    }
+
+    private ArscData.Node firstConfigNode() {
+        for (ArscData.Node root : host.data.buildTree()) {
+            for (ArscData.Node type : root.children) {
+                for (ArscData.Node cfg : type.children) {
+                    if (cfg.tag instanceof com.reandroid.arsc.chunk.TypeBlock) return cfg;
+                }
+            }
+        }
+        return null;
+    }
+
+    private View toolbarAnchor() throws Exception {
+        java.lang.reflect.Field field =
+                ArscEditorPlusActivity.class.getDeclaredField("toolbar");
+        field.setAccessible(true);
+        View toolbar = (View) field.get(host);
+        assertNotNull("Toolbar anchor present", toolbar);
+        return toolbar;
+    }
+
+    private View findPopupRoot(String text) {
+        for (View root : WindowInspector.getGlobalWindowViews()) {
+            if (ownerActivity(root) != host || !root.isShown() || !root.isLaidOut()
+                    || root == host.getWindow().peekDecorView()) continue;
+            for (TextView candidate : all(root, TextView.class)) {
+                if (candidate.getText() != null
+                        && text.contentEquals(candidate.getText())) return root;
+            }
+        }
+        return null;
+    }
+
+    private void clickPopupItem(View popup, String text) throws Exception {
+        instrumentation.runOnMainSync(() -> {
+            for (TextView candidate : all(popup, TextView.class)) {
+                if (candidate.getText() != null && text.contentEquals(candidate.getText())) {
+                    View row = candidate;
+                    while (row.getParent() instanceof View parent
+                            && !(parent instanceof android.widget.ListView)) {
+                        row = parent;
+                    }
+                    android.widget.ListView list = (android.widget.ListView) row.getParent();
+                    int index = list.indexOfChild(row);
+                    assertTrue("Popup item click handled: " + text,
+                            list.performItemClick(row, index,
+                                    list.getAdapter().getItemId(index)));
+                    return;
+                }
+            }
+            throw new AssertionError("Popup item not found: " + text);
+        });
+        instrumentation.waitForIdleSync();
     }
 
     private Object[] firstStringEntry() {
