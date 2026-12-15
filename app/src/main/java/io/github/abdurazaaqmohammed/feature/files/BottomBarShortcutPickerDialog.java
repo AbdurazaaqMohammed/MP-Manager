@@ -31,6 +31,9 @@ import io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.ButtonId;
 import io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.Category;
 import io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.ShortcutTarget;
 import io.github.abdurazaaqmohammed.feature.files.BottomBarShortcutCatalog.ActionItem;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
@@ -41,10 +44,22 @@ public final class BottomBarShortcutPickerDialog {
 
     private BottomBarShortcutPickerDialog() {}
 
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyDialogChrome(androidx.appcompat.app.AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL));
+    }
+
     public static void show(Activity activity, ButtonId button, Runnable onChanged) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
 
-        View view = LayoutInflater.from(activity).inflate(R.layout.dialog_shortcut_picker, null);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        View view = LayoutInflater.from(builder.getContext()).inflate(R.layout.dialog_shortcut_picker, null);
         TextInputEditText searchInput = view.findViewById(R.id.shortcutSearchInput);
         ChipGroup chips = view.findViewById(R.id.shortcutCategoryChips);
         View defaultRow = view.findViewById(R.id.shortcutDefaultRow);
@@ -133,7 +148,7 @@ public final class BottomBarShortcutPickerDialog {
         });
 
         String buttonTitle = activity.getString(BottomBarShortcutCatalog.buttonLabelRes(button));
-        AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
+        AlertDialog dialog = builder
                 .setTitle(activity.getString(R.string.shortcut_picker_title, buttonTitle))
                 .setIcon(BottomBarShortcutCatalog.buttonIconRes(button))
                 .setView(view)
@@ -141,6 +156,8 @@ public final class BottomBarShortcutPickerDialog {
                 .create();
         dialogRef[0] = dialog;
         dialog.show();
+        DialogUtil.keepButtonsHorizontal(dialog);
+        applyDialogChrome(dialog);
     }
 
     private static void rebuildRows(Activity activity,
