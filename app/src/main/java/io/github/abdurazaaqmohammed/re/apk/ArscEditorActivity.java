@@ -23,7 +23,6 @@ import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.PopupMenu;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.ScrollView;
@@ -821,19 +820,16 @@ public class ArscEditorActivity extends BaseActivity {
 
     private void showMainMenu() {
         View anchor = toolbar.findViewById(R.id.arsc_menu_more);
-        PopupMenu menu = anchor != null
-                ? new PopupMenu(this, anchor)
-                : new PopupMenu(this, toolbar, Gravity.END);
         String s = getString(R.string.backup);
-        menu.getMenu().add(s);
-        menu.getMenu().add(R.string.exit);
-        menu.setOnMenuItemClickListener(item -> {
+        PopupMenus.show(anchor != null ? anchor : toolbar, menu -> {
+            menu.add(s);
+            menu.add(R.string.exit);
+        }, item -> {
             String title = item.getTitle().toString();
             if (title.equals(s)) backupNow();
             else confirmExit();
             return true;
         });
-        menu.show();
     }
 
     private void backupNow() {

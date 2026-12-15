@@ -55,7 +55,9 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
  * bogus-hex Go dismisses through the not-found guard, and the
  * unsaved-exit confirm's Discard finishes the activity. The
  * search-value dialog leg is covered by the feedback guard class.
- * Button heights are asserted at the 48dp target.
+ * Button heights are asserted at the 48dp target. The overflow main
+ * menu now shows via `PopupMenus` (Backup item routed through the
+ * migrated popup into the existing backup action).
  */
 @SdkSuppress(minSdkVersion = 29)
 public class ArscEditorDialogsInstrumentedTest {
@@ -215,6 +217,57 @@ public class ArscEditorDialogsInstrumentedTest {
         assertNotNull("Minimize button present", dialog.findViewById(android.R.id.button3));
         instrumentation.runOnMainSync(discard::performClick);
         pollUntil(host::isFinishing, "Discard finishes the editor");
+    }
+
+    @Test public void mainMenuPopupShowsBackupItem() throws Exception {
+        Method showMenu = ArscEditorActivity.class.getDeclaredMethod("showMainMenu");
+        showMenu.setAccessible(true);
+        instrumentation.runOnMainSync(() -> {
+            try {
+                showMenu.invoke(host);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        String backup = context.getString(R.string.backup);
+        View popup = pollWindows(() -> findPopupRoot(backup), "Main menu popup shown");
+        clickPopupItem(popup, backup);
+        awaitDetached(popup);
+        assertTrue("Activity still alive after backupNow", !host.isDestroyed());
+    }
+
+    private View findPopupRoot(String text) {
+        for (View root : WindowInspector.getGlobalWindowViews()) {
+            if (ownerActivity(root) != host || !root.isShown() || !root.isLaidOut()
+                    || root == host.getWindow().peekDecorView()) continue;
+            for (TextView candidate : all(root, TextView.class)) {
+                if (candidate.getText() != null
+                        && text.contentEquals(candidate.getText())) return root;
+            }
+        }
+        return null;
+    }
+
+    private void clickPopupItem(View popup, String text) throws Exception {
+        instrumentation.runOnMainSync(() -> {
+            for (TextView candidate : all(popup, TextView.class)) {
+                if (candidate.getText() != null && text.contentEquals(candidate.getText())) {
+                    View row = candidate;
+                    while (row.getParent() instanceof View parent
+                            && !(parent instanceof android.widget.ListView)) {
+                        row = parent;
+                    }
+                    android.widget.ListView list = (android.widget.ListView) row.getParent();
+                    int index = list.indexOfChild(row);
+                    assertTrue("Popup item click handled: " + text,
+                            list.performItemClick(row, index,
+                                    list.getAdapter().getItemId(index)));
+                    return;
+                }
+            }
+            throw new AssertionError("Popup item not found: " + text);
+        });
+        instrumentation.waitForIdleSync();
     }
 
     private Object[] firstStringEntry() {
