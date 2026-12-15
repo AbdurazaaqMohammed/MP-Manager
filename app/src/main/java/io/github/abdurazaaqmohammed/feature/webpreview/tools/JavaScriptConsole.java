@@ -67,6 +67,23 @@ public final class JavaScriptConsole {
         notifyListeners();
     }
 
+    /** Replaces the captured entries (recreation restore); ids are kept
+     *  unique against future appends by advancing the generator. */
+    public void restoreAll(List<ConsoleLogEntry> restored) {
+        synchronized (entries) {
+            entries.clear();
+            if (restored != null) {
+                entries.addAll(restored);
+            }
+        }
+        if (restored != null) {
+            for (ConsoleLogEntry entry : restored) {
+                idGenerator.accumulateAndGet(entry.id + 1, Math::max);
+            }
+        }
+        notifyListeners();
+    }
+
     public void clear() {
         synchronized (entries) {
             entries.clear();

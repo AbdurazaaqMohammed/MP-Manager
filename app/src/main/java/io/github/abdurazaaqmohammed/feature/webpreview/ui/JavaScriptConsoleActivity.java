@@ -28,6 +28,7 @@ import com.google.android.material.textfield.TextInputEditText;
 import java.io.File;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
@@ -61,6 +62,23 @@ public class JavaScriptConsoleActivity extends BaseActivity {
         return false;
     }
 
+    private static final String KEY_LOG_IDS = "js_console_log_ids";
+    private static final String KEY_LOG_TIMESTAMPS = "js_console_log_timestamps";
+    private static final String KEY_LOG_LEVELS = "js_console_log_levels";
+    private static final String KEY_LOG_MESSAGES = "js_console_log_messages";
+    private static final String KEY_LOG_SOURCES = "js_console_log_sources";
+    private static final String KEY_LOG_LINES = "js_console_log_lines";
+    private static final String KEY_LOG_STACKS = "js_console_log_stacks";
+    private static final String KEY_LOG_TYPES = "js_console_log_types";
+    private static final String KEY_LOG_STATUSES = "js_console_log_statuses";
+    private static final String KEY_LEVEL_FILTER = "js_console_level_filter";
+    private static final String KEY_SEARCH_QUERY = "js_console_search_query";
+    private static final String KEY_SCROLL_STATE = "js_console_scroll_state";
+    private static final String KEY_SCROLL_POS = "js_console_scroll_pos";
+    // Saved scrollback caps stay well under the binder transaction limit.
+    private static final int MAX_SAVED_ENTRIES = 200;
+    private static final int MAX_SAVED_CHARS = 100_000;
+
     private final JavaScriptConsole console = new JavaScriptConsole();
     private WebViewEngine engine;
     private WebProject currentProject;
@@ -74,12 +92,32 @@ public class JavaScriptConsoleActivity extends BaseActivity {
 
     private ConsoleLogEntry.LogLevel activeLevelFilter = null;
     private String activeSearchQuery = "";
+    private RecyclerView logList;
+    private List<ConsoleLogEntry> pendingEntries;
+    private ConsoleLogEntry.LogLevel pendingLevelFilter;
+    private String pendingSearchQuery;
+    private android.os.Parcelable pendingScrollState;
+    private int pendingScrollPosition = -1;
 
     private final JavaScriptConsole.Listener consoleListener = () -> runOnUiThread(this::refreshLogs);
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (savedInstanceState != null) {
+            pendingEntries = decodeSavedEntries(savedInstanceState);
+            String levelName = savedInstanceState.getString(KEY_LEVEL_FILTER);
+            if (levelName != null) {
+                try {
+                    pendingLevelFilter = ConsoleLogEntry.LogLevel.valueOf(levelName);
+                } catch (IllegalArgumentException ignored) {
+                    pendingLevelFilter = null;
+                }
+            }
+            pendingSearchQuery = savedInstanceState.getString(KEY_SEARCH_QUERY);
+            pendingScrollState = savedInstanceState.getParcelable(KEY_SCROLL_STATE);
+            pendingScrollPosition = savedInstanceState.getInt(KEY_SCROLL_POS, -1);
+        }
         setContentView(R.layout.activity_web_js_console);
 
         toolbar = findViewById(R.id.jc_toolbar);
@@ -140,7 +178,7 @@ public class JavaScriptConsoleActivity extends BaseActivity {
             }
         });
 
-        RecyclerView logList = findViewById(R.id.jc_log_list);
+        logList = findViewById(R.id.jc_log_list);
         logList.setLayoutManager(new LinearLayoutManager(this));
         adapter = new ConsoleAdapter();
         logList.setAdapter(adapter);
@@ -187,8 +225,116 @@ public class JavaScriptConsoleActivity extends BaseActivity {
                     ? parked.project : WebPreviewManager.resolveProjectFromIntent(this, getIntent()));
             return;
         }
+        if (pendingEntries != null) {
+            console.restoreAll(pendingEntries);
+            pendingEntries = null;
+        }
+        if (pendingSearchQuery != null && !pendingSearchQuery.isEmpty()) {
+            // Fires the watcher, which sets the query and refreshes.
+            searchInput.setText(pendingSearchQuery);
+        }
+        pendingSearchQuery = null;
+        if (pendingLevelFilter != null) {
+            activeLevelFilter = pendingLevelFilter;
+            filters.check(switch (pendingLevelFilter) {
+                case LOG -> R.id.jc_chip_log;
+                case WARN -> R.id.jc_chip_warn;
+                case ERROR -> R.id.jc_chip_error;
+                case NETWORK -> R.id.jc_chip_network;
+            });
+            pendingLevelFilter = null;
+        }
         refreshLogs();
         loadProject(WebPreviewManager.resolveProjectFromIntent(this, getIntent()));
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        List<ConsoleLogEntry> all = console.snapshot();
+        List<ConsoleLogEntry> tail = new ArrayList<>();
+        int chars = 0;
+        for (int i = all.size() - 1; i >= 0 && tail.size() < MAX_SAVED_ENTRIES; i--) {
+            ConsoleLogEntry entry = all.get(i);
+            int len = entry.message.length() + entry.stackTrace.length()
+                    + entry.sourceUrl.length() + entry.requestType.length();
+            if (!tail.isEmpty() && chars + len > MAX_SAVED_CHARS) break;
+            chars += len;
+            tail.add(entry);
+        }
+        Collections.reverse(tail);
+        long[] ids = new long[tail.size()];
+        long[] timestamps = new long[tail.size()];
+        ArrayList<String> levels = new ArrayList<>(tail.size());
+        ArrayList<String> messages = new ArrayList<>(tail.size());
+        ArrayList<String> sources = new ArrayList<>(tail.size());
+        ArrayList<Integer> lines = new ArrayList<>(tail.size());
+        ArrayList<String> stacks = new ArrayList<>(tail.size());
+        ArrayList<String> types = new ArrayList<>(tail.size());
+        ArrayList<Integer> statuses = new ArrayList<>(tail.size());
+        for (int i = 0; i < tail.size(); i++) {
+            ConsoleLogEntry entry = tail.get(i);
+            ids[i] = entry.id;
+            timestamps[i] = entry.timestampMs;
+            levels.add(entry.level == null ? "" : entry.level.name());
+            messages.add(entry.message);
+            sources.add(entry.sourceUrl);
+            lines.add(entry.lineNumber);
+            stacks.add(entry.stackTrace);
+            types.add(entry.requestType);
+            statuses.add(entry.httpStatus);
+        }
+        outState.putLongArray(KEY_LOG_IDS, ids);
+        outState.putLongArray(KEY_LOG_TIMESTAMPS, timestamps);
+        outState.putStringArrayList(KEY_LOG_LEVELS, levels);
+        outState.putStringArrayList(KEY_LOG_MESSAGES, messages);
+        outState.putStringArrayList(KEY_LOG_SOURCES, sources);
+        outState.putIntegerArrayList(KEY_LOG_LINES, lines);
+        outState.putStringArrayList(KEY_LOG_STACKS, stacks);
+        outState.putStringArrayList(KEY_LOG_TYPES, types);
+        outState.putIntegerArrayList(KEY_LOG_STATUSES, statuses);
+        if (activeLevelFilter != null) {
+            outState.putString(KEY_LEVEL_FILTER, activeLevelFilter.name());
+        }
+        outState.putString(KEY_SEARCH_QUERY, activeSearchQuery);
+        if (logList != null && logList.getLayoutManager() instanceof LinearLayoutManager manager) {
+            outState.putParcelable(KEY_SCROLL_STATE, manager.onSaveInstanceState());
+            outState.putInt(KEY_SCROLL_POS, manager.findFirstVisibleItemPosition());
+        }
+    }
+
+    private static List<ConsoleLogEntry> decodeSavedEntries(Bundle state) {
+        ArrayList<String> messages = state.getStringArrayList(KEY_LOG_MESSAGES);
+        if (messages == null || messages.isEmpty()) return null;
+        long[] ids = state.getLongArray(KEY_LOG_IDS);
+        long[] timestamps = state.getLongArray(KEY_LOG_TIMESTAMPS);
+        ArrayList<String> levels = state.getStringArrayList(KEY_LOG_LEVELS);
+        ArrayList<String> sources = state.getStringArrayList(KEY_LOG_SOURCES);
+        ArrayList<Integer> lines = state.getIntegerArrayList(KEY_LOG_LINES);
+        ArrayList<String> stacks = state.getStringArrayList(KEY_LOG_STACKS);
+        ArrayList<String> types = state.getStringArrayList(KEY_LOG_TYPES);
+        ArrayList<Integer> statuses = state.getIntegerArrayList(KEY_LOG_STATUSES);
+        List<ConsoleLogEntry> out = new ArrayList<>(messages.size());
+        for (int i = 0; i < messages.size(); i++) {
+            ConsoleLogEntry.LogLevel level = ConsoleLogEntry.LogLevel.LOG;
+            if (levels != null && i < levels.size() && levels.get(i) != null) {
+                try {
+                    level = ConsoleLogEntry.LogLevel.valueOf(levels.get(i));
+                } catch (IllegalArgumentException ignored) {
+                }
+            }
+            out.add(new ConsoleLogEntry(
+                    ids != null && i < ids.length ? ids[i] : i + 1L,
+                    timestamps != null && i < timestamps.length ? timestamps[i] : 0L,
+                    level,
+                    messages.get(i),
+                    sources != null && i < sources.size() ? sources.get(i) : "",
+                    lines != null && i < lines.size() ? lines.get(i) : 0,
+                    stacks != null && i < stacks.size() ? stacks.get(i) : "",
+                    types != null && i < types.size() ? types.get(i) : "",
+                    statuses != null && i < statuses.size() ? statuses.get(i) : 0));
+        }
+        return out;
     }
 
     @Override
@@ -266,6 +412,18 @@ public class JavaScriptConsoleActivity extends BaseActivity {
         List<ConsoleLogEntry> filtered = console.filter(activeLevelFilter, activeSearchQuery);
         adapter.submit(filtered);
         consoleEmpty.setVisibility(filtered.isEmpty() ? View.VISIBLE : View.GONE);
+        if (pendingScrollState != null && pendingScrollPosition >= 0
+                && filtered.size() > pendingScrollPosition
+                && logList != null && logList.getLayoutManager() != null) {
+            // Same reasoning as the other programmatic lists: a scroll set
+            // in the frame of the synchronous notify is discarded, so
+            // restore through the LayoutManager saved state once a
+            // populate can reach the saved position.
+            logList.getLayoutManager().onRestoreInstanceState(pendingScrollState);
+            pendingScrollState = null;
+            pendingScrollPosition = -1;
+            logList.requestLayout();
+        }
     }
 
     private void showEntryDetailsDialog(ConsoleLogEntry entry) {

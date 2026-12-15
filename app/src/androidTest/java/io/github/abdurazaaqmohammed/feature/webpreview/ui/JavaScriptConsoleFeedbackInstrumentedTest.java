@@ -1,5 +1,7 @@
 package io.github.abdurazaaqmohammed.feature.webpreview.ui;
 
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
@@ -8,13 +10,19 @@ import android.content.SharedPreferences;
 import android.os.SystemClock;
 
 import androidx.preference.PreferenceManager;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
+
+import com.google.android.material.chip.ChipGroup;
+import com.google.android.material.textfield.TextInputEditText;
 
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -22,6 +30,8 @@ import java.util.Map;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.feature.webpreview.model.ConsoleLogEntry;
+import io.github.abdurazaaqmohammed.feature.webpreview.tools.JavaScriptConsole;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 
@@ -33,7 +43,9 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
  * the observable contracts — both helper overloads completing on the
  * real launched screen. The load-failure and details-copy legs need a
  * failing project load / a populated console entry and are not driven
- * here.
+ * here. Captured logs, the level filter, the search query and the
+ * log-list scroll also survive plain recreation via the saved-state
+ * bundle (previously only the minimize-parked path restored state).
  */
 @SdkSuppress(minSdkVersion = 29)
 public class JavaScriptConsoleFeedbackInstrumentedTest {
@@ -99,6 +111,105 @@ public class JavaScriptConsoleFeedbackInstrumentedTest {
         });
         Thread.sleep(400);
         assertTrue("Activity still alive", !host.isDestroyed());
+    }
+
+    @Test public void logsFilterSearchAndScrollRestoredAcrossRecreation() throws Exception {
+        JavaScriptConsole console = fieldOf(host, "console");
+        instrumentation.runOnMainSync(() -> {
+            for (int i = 0; i < 40; i++) {
+                console.append(ConsoleLogEntry.LogLevel.WARN,
+                        "probemarker-warn-" + i, "", 0, "", "", 0);
+            }
+            for (int i = 0; i < 5; i++) {
+                console.append(ConsoleLogEntry.LogLevel.LOG,
+                        "probemarker-log-" + i, "", 0, "", "", 0);
+            }
+            for (int i = 0; i < 5; i++) {
+                console.append(ConsoleLogEntry.LogLevel.WARN,
+                        "other-warn-" + i, "", 0, "", "", 0);
+            }
+        });
+        pollUntil(() -> adapterCount() == 50, "All seeded entries shown");
+        instrumentation.runOnMainSync(() -> {
+            ((TextInputEditText) host.findViewById(R.id.jc_search_input))
+                    .setText("probemarker");
+            ((ChipGroup) host.findViewById(R.id.jc_filter_chips)).check(R.id.jc_chip_warn);
+        });
+        pollUntil(() -> adapterCount() == 40, "WARN + marker filter applied");
+        pollUntil(() -> logList().getHeight() > 0, "Log list laid out");
+        instrumentation.runOnMainSync(() -> logList().scrollBy(0, logList().getHeight() / 2));
+        int[] firstBefore = {-1};
+        pollUntil(() -> {
+            firstBefore[0] = firstVisible();
+            return firstBefore[0] > 0;
+        }, "Log list scrolled");
+        final int expectedFirst = firstBefore[0];
+
+        android.app.Instrumentation.ActivityMonitor monitor = instrumentation.addMonitor(
+                JavaScriptConsoleActivity.class.getName(), null, false);
+        try {
+            instrumentation.runOnMainSync(host::recreate);
+            JavaScriptConsoleActivity restored = (JavaScriptConsoleActivity)
+                    instrumentation.waitForMonitorWithTimeout(monitor, 15_000);
+            assertNotNull("JS console recreated", restored);
+            host = restored;
+        } finally {
+            instrumentation.removeMonitor(monitor);
+        }
+        instrumentation.waitForIdleSync();
+
+        int[] diag = {-1, -1};
+        boolean[] restoredOk = {false};
+        long deadline = SystemClock.uptimeMillis() + 15_000;
+        while (SystemClock.uptimeMillis() < deadline && !restoredOk[0]) {
+            instrumentation.runOnMainSync(() -> {
+                try {
+                    diag[0] = adapterCount();
+                    diag[1] = firstVisible();
+                    Object level = fieldOf(host, "activeLevelFilter");
+                    CharSequence query = ((TextInputEditText)
+                            host.findViewById(R.id.jc_search_input)).getText();
+                    restoredOk[0] = diag[0] == 40 && diag[1] == expectedFirst
+                            && level == ConsoleLogEntry.LogLevel.WARN
+                            && query != null && "probemarker".contentEquals(query);
+                } catch (ReflectiveOperationException e) {
+                    throw new AssertionError(e);
+                }
+            });
+            if (!restoredOk[0]) Thread.sleep(200);
+        }
+        assertTrue("Logs/filter/search/scroll restored (count=" + diag[0]
+                + " expected=40 firstVisible=" + diag[1]
+                + " expected=" + expectedFirst + ")", restoredOk[0]);
+    }
+
+    private int adapterCount() {
+        try {
+            Object adapter = fieldOf(host, "adapter");
+            return ((RecyclerView.Adapter<?>) adapter).getItemCount();
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    private RecyclerView logList() {
+        try {
+            return fieldOf(host, "logList");
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    private int firstVisible() {
+        return ((LinearLayoutManager) logList().getLayoutManager())
+                .findFirstVisibleItemPosition();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> T fieldOf(Object target, String name) throws ReflectiveOperationException {
+        Field field = target.getClass().getDeclaredField(name);
+        field.setAccessible(true);
+        return (T) field.get(target);
     }
 
     private void pollUntil(java.util.function.BooleanSupplier condition, String what)
