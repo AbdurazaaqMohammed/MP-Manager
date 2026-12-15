@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.feature.translation;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
@@ -19,6 +20,8 @@ import android.widget.TextView;
 
 import androidx.appcompat.widget.Toolbar;
 import androidx.preference.PreferenceManager;
+
+import com.google.android.material.color.MaterialColors;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.filters.SdkSuppress;
@@ -30,6 +33,8 @@ import org.junit.Test;
 
 import java.io.File;
 import java.io.InputStream;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -52,10 +57,10 @@ import modder.hub.dexeditor.activity.TranslationModeActivity;
  * list-row minimum height and app-font row text, plus the bottom-bar
  * targets/labels already fixed at 48dp in the layout XML.
  * <p>
- * The {@code COLOR_MODIFIED} literal
- * (intentional modified-state indicator), selection-mode chrome,
- * large-font behavior beyond the 1.3 row/bottom checks here, and real
- * TalkBack acceptance remain open.
+ * Row state colors resolve theme tokens (pending translations via
+ * `diffAdded`, the untranslated dash via `colorOnSurfaceVariant`).
+ * Selection-mode chrome, large-font behavior beyond the 1.3
+ * row/bottom checks here, and real TalkBack acceptance remain open.
  */
 @SdkSuppress(minSdkVersion = 29)
 public class TranslationPageChromeInstrumentedTest {
@@ -237,6 +242,67 @@ public class TranslationPageChromeInstrumentedTest {
         }
         assertTrue("Fixture JSON bytes unchanged after all themes",
                 Arrays.equals(fixtureBefore, Files.readAllBytes(fixtureFile.toPath())));
+    }
+
+    @Test public void rowStateColorsResolveThemeTokens() throws Exception {
+        openHost(BuiltInThemes.DARK_ID);
+        assertEquals("Loaded count", 30, pollLoaded());
+        pollRow48(0);
+        RecyclerView.ViewHolder holder = rowAt(0);
+        int[] dashColor = {-1};
+        int[] expectedHint = {-1};
+        int[] expectedModified = {-1};
+        instrumentation.runOnMainSync(() -> {
+            TextView translation =
+                    holder.itemView.findViewById(R.id.string_translation);
+            assertNotNull("Row translation present", translation);
+            assertEquals("Row translation dash", "\u2014",
+                    translation.getText().toString());
+            dashColor[0] = translation.getCurrentTextColor();
+            expectedHint[0] = MaterialColors.getColor(holder.itemView.getContext(),
+                    com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF9E9E9E);
+            expectedModified[0] = MaterialColors.getColor(holder.itemView.getContext(),
+                    R.attr.diffAdded, 0xFF2E7D32);
+        });
+        assertEquals("Dash row uses the colorOnSurfaceVariant token",
+                expectedHint[0], dashColor[0]);
+        assertNotEquals("Dash row no longer uses the gray hint literal under dark",
+                0xFF9E9E9E, dashColor[0]);
+
+        Field adapterField = TranslationModeActivity.class.getDeclaredField("adapter");
+        adapterField.setAccessible(true);
+        Object adapter = adapterField.get(host);
+        assertNotNull("Adapter present", adapter);
+        Method setTranslation = adapter.getClass().getMethod(
+                "setTranslation", String.class, String.class);
+        instrumentation.runOnMainSync(() -> {
+            try {
+                setTranslation.invoke(adapter, VALUES[0], "probe-pending");
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        instrumentation.waitForIdleSync();
+
+        long deadline = SystemClock.uptimeMillis() + 15_000;
+        String[] seenText = {null};
+        int[] pendingColor = {-1};
+        while (SystemClock.uptimeMillis() < deadline) {
+            RecyclerView.ViewHolder rebound = rowAt(0);
+            instrumentation.runOnMainSync(() -> {
+                TextView translation =
+                        rebound.itemView.findViewById(R.id.string_translation);
+                seenText[0] = translation.getText() == null ? null
+                        : translation.getText().toString();
+                pendingColor[0] = translation.getCurrentTextColor();
+            });
+            if ("probe-pending".contentEquals(seenText[0])) break;
+            Thread.sleep(150);
+        }
+        assertEquals("Pending translation shown in row", "probe-pending", seenText[0]);
+        assertEquals("Pending row uses the diffAdded token",
+                expectedModified[0], pendingColor[0]);
+        closeHost();
     }
 
     @Test public void largeFontRowsAndRecreationScroll() throws Exception {

@@ -229,7 +229,9 @@ public class TranslationModeActivity extends BaseActivity {
         list = findViewById(R.id.translation_list);
         list.setLayoutManager(new LinearLayoutManager(this));
         list.setMinItemsForScroller(50);
-        adapter = new StringAdapter(originals, this::onStringTapped, onSurfaceColor());
+        adapter = new StringAdapter(originals, this::onStringTapped, onSurfaceColor(),
+                MaterialColors.getColor(this,
+                        com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF9E9E9E));
         adapter.setLongClickListener(this::onStringLongTapped);
         adapter.setModifiedCountListener((modified, total) -> {
             if (getSupportActionBar() != null && !adapter.isSelectionMode()) {
@@ -1214,7 +1216,8 @@ public class TranslationModeActivity extends BaseActivity {
 
         TextView warning = smallLabel(dialogContext);
         warning.setText(R.string.translation_warning);
-        warning.setTextColor(0xFFB3261E);
+        warning.setTextColor(MaterialColors.getColor(dialogContext,
+                com.google.android.material.R.attr.colorError, 0xFFB3261E));
         warning.setPadding(0, Extensions.dp2px(dialogContext, 8), 0, 0);
         root.addView(warning);
 

@@ -39,6 +39,8 @@
     import androidx.annotation.NonNull;
     import androidx.recyclerview.widget.RecyclerView;
 
+    import com.google.android.material.color.MaterialColors;
+
     import java.util.ArrayList;
     import java.util.LinkedHashMap;
     import java.util.LinkedHashSet;
@@ -65,7 +67,10 @@
      */
     public class StringAdapter extends RecyclerView.Adapter<StringAdapter.ViewHolder> {
 
-        private static final int COLOR_MODIFIED = 0xFF2E7D32; // green
+        // Pending translations use the shared diff-added token (green);
+        // the literal is only the fallback when a theme omits the attr.
+        private static final int FALLBACK_MODIFIED = 0xFF2E7D32; // green
+        private int modifiedColor;
         private final int COLOR_NORMAL;
         private final int COLOR_HINT;
 
@@ -483,7 +488,7 @@
             holder.original.setText(original);
             if (pending != null && (!pending.isEmpty() || (hasPending && countEmptyAsTranslated))) {
                 holder.translation.setText(pending);
-                holder.translation.setTextColor(hasPending ? COLOR_MODIFIED : COLOR_NORMAL);
+                holder.translation.setTextColor(hasPending ? modifiedColor(holder.itemView) : COLOR_NORMAL);
             } else {
                 holder.translation.setText("—");
                 holder.translation.setTextColor(COLOR_HINT);
@@ -512,6 +517,14 @@
                 }
                 return false;
             });
+        }
+
+        private int modifiedColor(View anchor) {
+            if (modifiedColor == 0) {
+                modifiedColor = MaterialColors.getColor(anchor.getContext(),
+                        R.attr.diffAdded, FALLBACK_MODIFIED);
+            }
+            return modifiedColor;
         }
 
         @Override

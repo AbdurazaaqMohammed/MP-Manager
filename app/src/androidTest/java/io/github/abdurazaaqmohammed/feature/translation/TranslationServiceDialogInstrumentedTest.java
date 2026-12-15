@@ -24,6 +24,7 @@ import androidx.preference.PreferenceManager;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputLayout;
 
@@ -240,8 +241,10 @@ public class TranslationServiceDialogInstrumentedTest {
                 TextView warning = textViewByText(dialog,
                         host.getString(R.string.translation_warning));
                 assertEquals("Warning visible", View.VISIBLE, warning.getVisibility());
-                assertEquals("Warning keeps its intentional color",
-                        0xFFB3261E, warning.getCurrentTextColor());
+                assertEquals("Warning label uses the theme colorError token",
+                        MaterialColors.getColor(warning.getContext(),
+                                com.google.android.material.R.attr.colorError, 0xFFB3261E),
+                        warning.getCurrentTextColor());
                 assertAppFont(warning, "warning label");
                 TextView targetInfo = textViewByText(dialog,
                         host.getString(R.string.translation_target_info, "en"));
