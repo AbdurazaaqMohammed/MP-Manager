@@ -2731,7 +2731,16 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 : null;
         if (customScope != null) return customScope;
         String builtIn = detectScope(targetName);
-        return (builtIn != null && (ctx == null || isBuiltInScopeVisible(ctx, builtIn))) ? builtIn : null;
+        if (builtIn != null && (ctx == null || isBuiltInScopeVisible(ctx, builtIn))) return builtIn;
+        // Name-based detection misses extensionless JSON (content-provider
+        // ids, files renamed without extension): sniff the document head so
+        // such files still get JSON highlighting instead of plain text.
+        if (editor != null && editor.getText() != null
+                && JsonEditorModePolicy.looksLikeJson(editor.getText())
+                && (ctx == null || isBuiltInScopeVisible(ctx, "source.json"))) {
+            return "source.json";
+        }
+        return null;
     }
 
     private static String detectScope(String name) {
