@@ -31,6 +31,9 @@ import io.github.abdurazaaqmohammed.data.DexWorkspaceStore;
 import io.github.abdurazaaqmohammed.feature.apk.ApkEditorSwitcher;
 import io.github.abdurazaaqmohammed.re.apk.ArscTextActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.util.misc.EditorTasks;
@@ -507,6 +510,17 @@ public final class MinimizedEditors {
         }
     }
 
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyDialogChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
+    }
+
     /** Popup listing all minimized entries; tap to restore, button or "Close all" to discard. */
     public static void showListDialog(Activity activity) {
         List<Item> items = new ArrayList<>(getItems());
@@ -584,7 +598,7 @@ public final class MinimizedEditors {
             }
         };
 
-        AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
+        AlertDialog dialog = BaseDialog.builder(activity)
                 .setTitle(R.string.minimized_processes)
                 .setAdapter(adapter, null)
                 .setNegativeButton(R.string.minimized_close_all, (d, which) -> {
@@ -594,6 +608,8 @@ public final class MinimizedEditors {
                 .create();
         dialogRef[0] = dialog;
         dialog.show();
+        DialogUtil.keepButtonsHorizontal(dialog);
+        applyDialogChrome(dialog);
     }
 
     private static void refreshMainDrawer(Activity activity) {
