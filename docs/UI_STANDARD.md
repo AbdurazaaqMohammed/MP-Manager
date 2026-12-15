@@ -1,0 +1,291 @@
+# UI Standard — MP Manager
+
+This document tells humans and agents how to build UI.
+This document is the UI standard.
+The UI plan is now archived.
+Read the archived plan only for history.
+Obey this document if a sentence here conflicts with the archived plan.
+Write changes to this document in ASD-STE100.
+Read the writing rule in `AGENTS.md` §2.
+
+## 1. Scope
+
+This standard applies to first-party screens and dialogs.
+This standard applies to new UI and to changed UI.
+This standard does not apply to vendored editor trees.
+This standard does not apply to imported plugin packs.
+A plugin pack applies this standard in the change that extracts the pack.
+
+## 2. Before You Write Code
+
+Do these steps before you write UI code:
+
+1. Find the screen in the remaining checklist, if the checklist names it.
+2. Search `ui/common` for an existing helper.
+3. Search the feature package for a shared component.
+4. Extend the helper if the helper fits the need.
+5. Build a reusable shared component if no helper fits.
+6. Do not copy a helper to make a second implementation.
+
+CAUTION: A second implementation of the same behavior is a defect.
+CAUTION: A duplicate palette policy breaks theme packs and black mode.
+
+## 3. Page Structure
+
+Compose `BaseActivity` with one scaffold.
+Do not add a new mandatory activity base class.
+
+| Page type | Scaffold | Use for |
+| --- | --- | --- |
+| Settings page | `SettingsPageScaffold.bind` | Preference screens |
+| Form page | `FormPageScaffold.bind` | Input and edit screens |
+| List page | `ListPageScaffold.bind` | Row and list screens |
+
+Bind the scaffold with the activity and the title.
+Keep existing preference keys and view identifiers.
+Keep existing callbacks and result codes.
+
+## 4. Dialogs
+
+Build every first-party dialog with `BaseDialog.builder`.
+Do not write `new MaterialAlertDialogBuilder` in feature code.
+The two factory sites are `BaseDialog` and `DialogUtil`.
+`DialogUtil.getDialogBuilder` is a legacy host-bound factory.
+Use `BaseDialog.builder` for new dialogs.
+Do not add callers to `DialogUtil.getDialogBuilder`.
+
+Follow these steps for a dialog:
+
+1. Get the builder from `BaseDialog.builder(context)`.
+2. Inflate custom content with the builder context.
+3. Build programmatic widgets with `builder.getContext()`.
+4. Do not build dialog widgets with the activity context.
+5. Put long dialog bodies in a bounded scroll view.
+6. Give dialog buttons a 48dp minimum height.
+7. Show simple dialogs with `DialogUtil.showHorizontal(builder)`.
+8. Use `create()` plus `keepButtonsHorizontal(dialog)` if you need the dialog object.
+9. Keep buttons horizontal in narrow windows.
+10. Apply the app font to the title and body texts.
+
+NOTE: Builder-context construction keeps the applied theme.
+NOTE: Activity-context construction can lose the applied theme.
+
+## 5. Fields and Buttons
+
+Build fields with `MpFields`.
+Use `outlinedText` for text input fields.
+Use `exposedSelect` for exposed dropdown fields.
+Use `checkBox` for checkboxes.
+Use `switchControl` for switches.
+Use `integerSlider` for integer sliders.
+Use `setError` to show a field error.
+
+Build buttons with `UiButtons`.
+Use `create` for text buttons.
+Use `createIcon` for icon buttons.
+Use `createResponsiveBar` for button rows.
+Keep a 48dp minimum target for every touch target.
+Give every icon button a content description.
+
+## 6. Popup Menus
+
+Show every popup menu with `PopupMenus.show`.
+Do not write `new PopupMenu` in feature code.
+`PopupMenus.show` wraps the anchor context in the popup overlay theme.
+`PopupMenus.show` tints menu icons with `ThemeRegistry`.
+Pass the anchor view, the menu populate action, and the click listener.
+Preserve title-based and identifier-based item routing.
+Preserve dismissal contracts.
+
+## 7. Feedback
+
+Send transient feedback with `MpFeedback.show`.
+Pass the activity, the message, and the bottom bar anchor.
+Pass a null anchor if the layout has no bottom bar.
+`MpFeedback` shows a Snackbar at the anchor.
+`MpFeedback` shows a short Toast if no anchor exists.
+`MpFeedback` has no dialog-window anchor.
+`MpFeedback` has no details overload.
+`MpFeedback` has no action overload.
+
+CAUTION: Do not invent a new feedback overload without a plan change.
+CAUTION: Do not add a speculative facade API.
+
+Keep a direct feedback call only in these cases:
+
+- The code runs in a Service context with no activity.
+- The code runs in a broadcast receiver with no live activity.
+- The feedback must anchor to a dialog window.
+- The feedback needs an action button.
+- The code shows feedback while a dialog owns the screen.
+
+State the reason in a comment at each kept direct call.
+Use the `Extensions.showMessage` dialog overload for dialog-window feedback.
+Keep `Snackbar.make` with `setAction` for action feedback.
+Keep the Toast fallback inside a helper that first tries an activity.
+
+NOTE: Service-context Toast sites are retained by design.
+NOTE: The retained sites are in the archived plan §3 deferrals.
+
+## 8. Colors and Themes
+
+Get colors from `ThemeRegistry` and the applied theme.
+Resolve colors with the calling view or activity context.
+Use Material 3 color tokens for chrome text and dividers.
+Use `colorOnSurface` for primary row text.
+Use `colorOnSurfaceVariant` for secondary row text.
+Use `colorOutlineVariant` for row dividers.
+Use `colorSurfaceVariant` for placeholders and containers.
+Use `colorError` for error text and error states.
+Use `colorPrimary` for supported and affirmative states.
+
+Do not add a competing palette policy.
+Do not infer colors from theme identifiers.
+Preserve theme-pack precedence.
+Preserve the black-theme dynamic-color restrictions.
+
+Triage each literal color on its own.
+These literals can be intentional:
+
+- white tint masks on images
+- scrims over video and image content
+- warning colors with no Material 3 role
+- accent token definitions
+- terminal and PDF canvas colors
+- syntax and semantic data colors in code views
+- icon and type-pack artwork colors
+
+Keep an intentional literal and record the reason.
+Add a test or a comment that names the reason.
+Do not change icon and type-pack contracts in a theme slice.
+
+## 9. Text and Fonts
+
+Apply the app font with `AppFont.applyTo`.
+Call `AppFont.applyTo` for every programmatic text view.
+Preserve bold and italic when you apply the font.
+Keep monospace text only for data text and pager text.
+Keep system-font glyphs where a glyph needs the system font.
+
+## 10. Layout, Accessibility, and RTL
+
+Use start and end attributes.
+Do not use left and right layout attributes.
+Use `paddingStart` and `paddingEnd`.
+Use `layout_marginStart` and `layout_marginEnd`.
+Do not use `paddingLeft` or `paddingRight`.
+
+Keep a 48dp minimum size for every touch target.
+Give every icon button a content description.
+Hide a decorative icon from accessibility traversal.
+Mark a duplicate icon `IMPORTANT_FOR_ACCESSIBILITY_NO`.
+Do not leave an `ImageButton` without a label in a layout.
+Set the toolbar navigation description explicitly if the icon is not Up.
+Hide a redundant icon only if a labeled element gives the same action.
+
+Check these cases before you claim a layout:
+
+- light theme and dark theme and black theme
+- a large font scale case
+- a narrow window and a landscape window
+- the keyboard open case
+- the RTL layout direction case
+
+## 11. State Restoration
+
+Test restoration for every stateful screen.
+Recreate the activity and check the restored state.
+Use framework view state only if the views have identifiers.
+Save id-less scroll positions in the instance bundle.
+Save programmatic text values in the instance bundle.
+Save selections and drafts in the instance bundle.
+
+CAUTION: An async reload can defeat framework view state.
+CAUTION: A repopulate after recreation can reset a restored scroll.
+
+Apply a restored scroll after a populate can reach the position.
+Use the LayoutManager saved state for list scroll positions.
+Re-apply a restored query after an async rebuild.
+Apply a restored tab at view initialization.
+Keep the post-load apply as a backstop.
+
+## 12. Strings and Localization
+
+Put user-visible text in string resources.
+Do not hard-code user-visible text in Java code.
+Add the English string and the Simplified Chinese string.
+Add the Arabic string for new keys in screens that have Arabic strings.
+Reuse an existing key if the key has the same meaning.
+Keep format arguments identical across locales.
+
+## 13. Boundaries
+
+Treat vendored trees as guarded trees.
+Do not restyle vendored code in a first-party slice.
+Change first-party chrome around vendored code only.
+Add focused restoration coverage for overridden `onThemeChanged()` code.
+
+During a domain move, move screens verbatim.
+A move change can touch imports and package paths.
+A move change can touch manifest entries and facade call sites.
+A move change must not touch rendering or interaction code.
+A moved screen keeps its open wave gates.
+Rebuild a moved screen only in a slice that closes its wave.
+
+## 14. Verification Per Slice
+
+Use the Lite flavor for slice verification.
+Run these verification commands.
+Run only the affected instrumentation class.
+Extend existing behavioral instrumentation where practical.
+Do not write tests that only assert implementation strings.
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebug :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
+.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild "-Pandroid.testInstrumentationRunnerArguments.class=<fully.qualified.TestClass>"
+git diff --check
+```
+
+WARNING: Verify the isolated `.editorregression` package before adb install.
+WARNING: Do not install a test APK over production app data.
+
+Record the exact command in the pull request text.
+Record the exit status and the test count.
+Record material scope limits.
+Do not claim unexecuted matrix coverage.
+
+## 15. Definition of Done Checklist
+
+Complete every item before you close a slice:
+
+1. The screen uses a scaffold or a documented reason.
+2. Dialogs use `BaseDialog.builder` and the builder context.
+3. Fields use `MpFields` and buttons use `UiButtons`.
+4. Menus use `PopupMenus.show`.
+5. Feedback uses `MpFeedback.show` or a recorded retention.
+6. Colors use theme tokens or a recorded intentional literal.
+7. Programmatic texts use `AppFont.applyTo`.
+8. Touch targets meet 48dp.
+9. Icon buttons have content descriptions.
+10. Layout attributes use start and end.
+11. Stateful screens pass a recreation check.
+12. New strings have English and Simplified Chinese values.
+13. The remaining checklist names any open item for the slice.
+14. The pull request text records the exact evidence.
+15. `git diff --check` passes.
+
+## 16. Anti-Patterns
+
+Do not do these things:
+
+- Do not write `new MaterialAlertDialogBuilder` in feature code.
+- Do not write `new PopupMenu` in feature code.
+- Do not call `Snackbar.make` without an action or a factory reason.
+- Do not call `Toast.makeText` in activity code.
+- Do not hard-code chrome colors as hex literals.
+- Do not infer a color from a theme identifier string.
+- Do not use left and right padding attributes.
+- Do not build dialog widgets with the activity context.
+- Do not copy a shared helper into a feature class.
+- Do not restyle a screen in a verbatim move change.
+- Do not claim device coverage that you did not execute.

@@ -1,12 +1,21 @@
-# UI / Theme Consistency Plan — MP Manager
+# UI / Theme Consistency Plan — MP Manager (archived)
 
-Updated: 2026-12-12. **Status: incremental adoption in progress; shared gallery gate accepted.**
+**Status: ARCHIVED on 2026-12-15.**
+This document is a historical record only.
+Do not add new work to this document.
+Make future UI changes outside this plan.
 
-This is the active implementation plan. The detailed audit, historical inventories,
-commands, device results and scope limits through §8.188 are preserved in
+Use `docs/UI_STANDARD.md` for all new UI work.
+Use `docs/UI_THEME_REMAINING_WORK.md` for the remaining checklist.
+Both documents use ASD-STE100.
+Read `AGENTS.md` §2 for the writing rule.
+
+The detailed audit, historical inventories, commands, device results and scope
+limits through §8.188 are preserved in
 [UI_THEME_CONSISTENCY_HISTORY.md](UI_THEME_CONSISTENCY_HISTORY.md).
-References to legacy §8.x entries resolve in that archive. Historical inventories
-describe their point in time; later validation entries supersede them.
+References to legacy §8.x entries resolve in that archive.
+Historical inventories describe their point in time.
+Later validation entries supersede them.
 
 ## 1. Goal and implementation rules
 

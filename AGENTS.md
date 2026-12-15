@@ -1,0 +1,109 @@
+# AGENTS.md — Instructions for Agents and Humans
+
+This file gives work instructions to agents and to humans.
+
+## 1. Read These Documents First
+
+Read the documents in this table before you change code.
+
+| Document | Authority |
+| --- | --- |
+| `docs/UI_STANDARD.md` | Mandatory standard for all UI work. This document governs new screens and new dialogs. |
+| `docs/UI_THEME_CONSISTENCY_PLAN.md` | Archived UI plan. Historical record only. Do not add new work to it. |
+
+If two documents conflict, obey the document in the higher row.
+Report the conflict to the user in the same message.
+Do not resolve a conflict silently.
+
+## 2. Writing Rule: ASD-STE100
+
+Write all new documentation in ASD-STE100 Simplified Technical English.
+
+Apply this rule to these texts:
+
+- new or changed Markdown documents
+- new or changed document sections in existing documents
+- commit messages, pull request text, and review replies that this project owns
+- instructions that you add to code comments
+
+Follow these rules in every sentence:
+
+1. Use a maximum of 20 words per sentence.
+2. Put one idea in each sentence.
+3. Use the active voice.
+4. Use the imperative form for instructions.
+5. Use the same word for the same thing.
+6. Do not replace a technical term with a synonym.
+7. Do not use contractions.
+8. Do not use slang.
+9. Do not use the passive voice.
+10. Use articles correctly: a, an, and the.
+11. Keep each paragraph to a maximum of 6 sentences.
+12. Use short verbs. Use "use", not "utilize".
+13. Use "do" and "do not" for instructions.
+14. Start an instruction with a verb.
+
+Use these labels for risk:
+
+- WARNING: A step can cause data loss or injury.
+- CAUTION: A step can cause damage to the product or to the work.
+- NOTE: A step gives important information.
+
+These items are exempt from the 20-word limit:
+
+- code blocks
+- code identifiers and file paths
+- quoted text from legacy documents
+- URLs and commit hashes
+
+Before you commit a document, run the STE100 check:
+
+```powershell
+python tools/check-ste100.py AGENTS.md docs/UI_STANDARD.md
+```
+
+Fix every sentence that the check reports.
+
+## 3. Non-Negotiable UI Rules
+
+Obey these rules for every screen and dialog.
+
+1. Build pages with a scaffold. See `docs/UI_STANDARD.md` §3.
+2. Build dialogs with `BaseDialog.builder`. Do not use a raw builder.
+3. Build dialog widgets with `builder.getContext()`. Do not use the activity context.
+4. Build input fields with `MpFields`. See `docs/UI_STANDARD.md` §5.
+5. Build buttons with `UiButtons`. Keep a 48dp minimum target.
+6. Show menus with `PopupMenus.show`. Do not use a raw `PopupMenu`.
+7. Send feedback with `MpFeedback.show`. Do not use `Toast.makeText` in activity code.
+8. Get colors from `ThemeRegistry` and from the applied theme. Do not add a new palette.
+9. Do not infer colors from theme identifiers.
+10. Apply the app font with `AppFont.applyTo`. Keep bold and italic.
+11. Use start and end layout attributes. Do not use left and right attributes.
+12. Give every icon button a content description.
+13. Keep monospace text only for data text and pager text.
+14. Do not add speculative facade APIs. See the archived plan §1.
+
+## 4. Work Rules
+
+Follow these rules for every change.
+
+1. Make one slice at a time.
+2. Preserve preference keys, view identifiers, and callbacks.
+3. Preserve strings, result codes, and storage formats.
+4. Preserve edit and restoration behavior.
+5. Search for an existing helper before you write new code.
+6. Extend a shared helper. Do not copy a shared helper.
+7. Build new UI to `docs/UI_STANDARD.md` from the first change.
+8. A feature merge does not complete theme migration.
+9. Record only executed checks as evidence.
+10. Do not claim coverage that you did not execute.
+11. Keep vendored trees unchanged unless `docs/UI_STANDARD.md` names the tree.
+12. During a domain move, move screens verbatim. Do not restyle a moved screen.
+
+## 5. Verification Rule
+
+Use the smallest evidence path that checks the change.
+Follow the commands in `docs/UI_STANDARD.md` §14.
+Follow the checklist in `docs/UI_STANDARD.md` §15.
+Record the exact command, the exit status, and the test count.
+Record material scope limits in the pull request text.
