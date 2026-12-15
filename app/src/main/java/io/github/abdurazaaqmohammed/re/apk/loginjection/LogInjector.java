@@ -1272,7 +1272,9 @@ public final class LogInjector {
     }
 
     private static boolean isCancelled(TransferControl control) {
-        return (control != null && control.isCancelled()) || Thread.currentThread().isInterrupted();
+        // A stale interrupt flag on a pooled thread must not cancel work
+        // that has no control token. Only honour the flag with a control.
+        return control != null && (control.isCancelled() || Thread.currentThread().isInterrupted());
     }
 
     private static void checkCancelled(TransferControl control) throws TransferCancelledException {
