@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
@@ -9,6 +10,8 @@ import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.preference.PreferenceManager;
@@ -39,7 +42,9 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
  * `Extensions.showMessage` site now routes through `MpFeedback` helpers
  * anchored at the MainActivity bottom bar. Driven through the shared
  * helper directly and through the real symlink-create guard (a SAF target
- * with no resolvable destination directory).
+ * with no resolvable destination directory). The value-action icon
+ * duplicates the labeled value text's click, so it stays out of the
+ * accessibility traversal.
  */
 @SdkSuppress(minSdkVersion = 29)
 public class FilePropertiesFeedbackInstrumentedTest {
@@ -113,6 +118,34 @@ public class FilePropertiesFeedbackInstrumentedTest {
         pollUntil(() -> findTextInHost(
                         context.getString(R.string.symlink_create_failed)) != null,
                 "Symlink-create-failed feedback shown");
+    }
+
+    @Test public void valueActionIconHiddenFromAccessibility() throws Exception {
+        Method addRow = FilePropertiesDialog.class.getDeclaredMethod(
+                "addPropertyRow", LinearLayout.class, String.class, String.class,
+                int.class, View.OnClickListener.class);
+        addRow.setAccessible(true);
+        instrumentation.runOnMainSync(() -> {
+            LinearLayout container = new LinearLayout(host);
+            View.OnClickListener action = v -> { };
+            try {
+                addRow.invoke(properties, container, "Probe label", "Probe value",
+                        R.drawable.edit_24px, action);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+            assertEquals("One row added", 1, container.getChildCount());
+            View row = container.getChildAt(0);
+            assertTrue("Row is a group", row instanceof ViewGroup);
+            ViewGroup inner = (ViewGroup) ((ViewGroup) row).getChildAt(1);
+            View icon = inner.getChildAt(inner.getChildCount() - 1);
+            assertTrue("Trailing icon present", icon instanceof ImageView);
+            assertEquals("Duplicate icon hidden from accessibility traversal",
+                    View.IMPORTANT_FOR_ACCESSIBILITY_NO,
+                    icon.getImportantForAccessibility());
+            assertTrue("Icon still clickable for touch", icon.isClickable());
+        });
+        assertTrue("Activity still alive", !host.isDestroyed());
     }
 
     private TextView findTextInHost(String text) {

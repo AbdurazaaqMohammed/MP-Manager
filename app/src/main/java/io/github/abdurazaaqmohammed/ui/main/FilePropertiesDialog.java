@@ -1111,6 +1111,10 @@ public class FilePropertiesDialog {
         icon.setClickable(true);
         icon.setFocusable(true);
         icon.setOnClickListener(iconAction);
+        // The icon duplicates the value text's action (same listener at
+        // every call site); keep it out of the accessibility traversal
+        // so screen readers land once, on the labeled value.
+        icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         inner.addView(icon);
 
         container.addView(row);
