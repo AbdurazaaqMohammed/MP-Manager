@@ -32,7 +32,7 @@
 			android:layout_marginStart="10dp"
 			android:text="@string/menu_items"
 			android:textSize="14sp"
-			android:textColor="?android:attr/textColorPrimary"
+			android:textColor="?attr/colorOnSurface"
 
 			android:focusable="false"
 			android:textAppearance="@style/TextAppearance.Compat.Notification.Title"

@@ -1,20 +1,26 @@
 package io.github.abdurazaaqmohammed.feature.system;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Color;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
 import android.widget.TextView;
 
 import androidx.preference.PreferenceManager;
+
+import com.google.android.material.color.MaterialColors;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 
@@ -102,6 +108,19 @@ public class SetEditFeedbackInstrumentedTest {
             });
         }
         if (seteditPrefs != null) seteditPrefs.edit().clear().commit();
+    }
+
+    @Test public void safetyWarningMessageUsesOnSurfaceToken() throws Exception {
+        instrumentation.runOnMainSync(() -> {
+            View warning = LayoutInflater.from(host).inflate(
+                    R.layout.dialog_safety_warning, null);
+            TextView message = warning.findViewById(R.id.tvWarningMessage);
+            assertNotNull("Warning message present", message);
+            assertEquals("Warning message uses colorOnSurface token",
+                    MaterialColors.getColor(host,
+                            com.google.android.material.R.attr.colorOnSurface, Color.BLACK),
+                    message.getCurrentTextColor());
+        });
     }
 
     @Test public void feedbackHelpersCompleteWithoutDialog() throws Exception {

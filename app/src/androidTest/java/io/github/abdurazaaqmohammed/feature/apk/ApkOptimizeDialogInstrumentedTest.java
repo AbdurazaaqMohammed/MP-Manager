@@ -8,6 +8,7 @@ import static org.junit.Assert.assertTrue;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
@@ -25,6 +26,7 @@ import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.textfield.TextInputLayout;
 
 import org.junit.After;
@@ -251,7 +253,19 @@ public class ApkOptimizeDialogInstrumentedTest {
             assertEquals("Seeded entries sorted",
                     List.of("a_entry.txt", "b_entry.txt"), rowTexts(editor));
             for (View row : rowViews(editor)) {
-                assertAppFont(row.findViewById(R.id.text_label), "entry label");
+                TextView entryLabel = row.findViewById(R.id.text_label);
+                assertAppFont(entryLabel, "entry label");
+                assertEquals("Entry label uses colorOnSurface token",
+                        MaterialColors.getColor(entryLabel.getContext(),
+                                com.google.android.material.R.attr.colorOnSurface, Color.BLACK),
+                        entryLabel.getCurrentTextColor());
+                TextView entryAction = row.findViewById(R.id.text_action);
+                assertNotNull("Entry action present", entryAction);
+                assertEquals("Entry action uses colorOnSurfaceVariant token",
+                        MaterialColors.getColor(entryAction.getContext(),
+                                com.google.android.material.R.attr.colorOnSurfaceVariant,
+                                Color.GRAY),
+                        entryAction.getCurrentTextColor());
                 ImageButton delete = row.findViewById(R.id.btn_delete);
                 assertTrue("Row delete keeps a 48dp target",
                         delete.getHeight() >= dp(48));

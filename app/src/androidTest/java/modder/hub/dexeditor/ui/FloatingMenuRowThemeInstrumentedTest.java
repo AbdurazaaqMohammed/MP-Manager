@@ -1,5 +1,6 @@
 package modder.hub.dexeditor.ui;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
@@ -19,6 +20,8 @@ import android.view.View;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatDelegate;
+
+import com.google.android.material.color.MaterialColors;
 import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -251,6 +254,10 @@ public class FloatingMenuRowThemeInstrumentedTest {
 
         TextView title = row.findViewById(R.id.txtTitle);
         assertNotNull("Row title view missing", title);
+        assertEquals("Row title uses colorOnSurface token",
+                MaterialColors.getColor(title.getContext(),
+                        com.google.android.material.R.attr.colorOnSurface, Color.BLACK),
+                title.getCurrentTextColor());
         out.titleColor = title.getCurrentTextColor();
         return out;
     }

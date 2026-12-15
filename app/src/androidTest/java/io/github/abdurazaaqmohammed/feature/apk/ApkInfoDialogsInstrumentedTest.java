@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -7,14 +8,18 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Color;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
 import android.widget.TextView;
 
 import androidx.preference.PreferenceManager;
+
+import com.google.android.material.color.MaterialColors;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 
@@ -104,6 +109,18 @@ public class ApkInfoDialogsInstrumentedTest {
             });
         }
         if (probeApk != null) probeApk.delete();
+    }
+
+    @Test public void switchTitleUsesOnSurfaceToken() throws Exception {
+        instrumentation.runOnMainSync(() -> {
+            View row = LayoutInflater.from(host).inflate(R.layout.item_switch, null);
+            TextView title = row.findViewById(R.id.title);
+            assertNotNull("Switch title present", title);
+            assertEquals("Switch title uses colorOnSurface token",
+                    MaterialColors.getColor(host,
+                            com.google.android.material.R.attr.colorOnSurface, Color.BLACK),
+                    title.getCurrentTextColor());
+        });
     }
 
     @Test public void decompileOptionsShowsAndCancels() throws Exception {
