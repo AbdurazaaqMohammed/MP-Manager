@@ -88,6 +88,42 @@ public class CommandShellDialogsInstrumentedTest {
         }
     }
 
+    @Test public void commandDraftRestoredAcrossRecreation() throws Exception {
+        instrumentation.runOnMainSync(() -> {
+            android.widget.EditText command = (android.widget.EditText) getField("commandEdit");
+            command.setText("echo probe-draft");
+        });
+        android.app.Instrumentation.ActivityMonitor monitor = instrumentation.addMonitor(
+                CommandShellActivity.class.getName(), null, false);
+        try {
+            instrumentation.runOnMainSync(activity::recreate);
+            CommandShellActivity restored = (CommandShellActivity)
+                    instrumentation.waitForMonitorWithTimeout(monitor, 15_000);
+            assertNotNull("Shell recreated", restored);
+            activity = restored;
+        } finally {
+            instrumentation.removeMonitor(monitor);
+        }
+        instrumentation.waitForIdleSync();
+        long deadline = SystemClock.uptimeMillis() + 15_000;
+        android.widget.EditText restoredCommand = null;
+        while (SystemClock.uptimeMillis() < deadline) {
+            final android.widget.EditText current =
+                    (android.widget.EditText) getField("commandEdit");
+            boolean[] ok = {false};
+            if (current != null) {
+                instrumentation.runOnMainSync(() -> ok[0] = current.getText() != null
+                        && "echo probe-draft".contentEquals(current.getText()));
+            }
+            if (ok[0]) {
+                restoredCommand = current;
+                break;
+            }
+            Thread.sleep(200);
+        }
+        assertNotNull("Command draft restored", restoredCommand);
+    }
+
     @Test public void stopConfirmBranchesAndClearAll() throws Exception {
         // Running, not yet stopped: Cancel keeps the activity alive.
         setBooleanField("isProcessRunning", true);
