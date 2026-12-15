@@ -77,6 +77,11 @@ public class FridaConsoleActivity extends BaseActivity {
     private static final String KEY_PACKAGE_TEXT = "frida_console_package";
     private static final String KEY_LAUNCH = "frida_console_launch";
     private static final String KEY_ETERNAL = "frida_console_eternal";
+    private static final String KEY_CONSOLE_TEXT = "frida_console_text";
+    private static final String KEY_CONSOLE_SCROLL_Y = "frida_console_scroll_y";
+    // Cap the saved scrollback well under the binder transaction limit; the
+    // tail is what matters on restore (the stream keeps appending to it).
+    private static final int MAX_SAVED_CONSOLE_CHARS = 65536;
 
     private MaterialAutoCompleteTextView packageView;
     private TextView moduleSummary;
@@ -92,6 +97,8 @@ public class FridaConsoleActivity extends BaseActivity {
     private String pendingPackageText;
     private Boolean pendingLaunch;
     private Boolean pendingEternal;
+    private String pendingConsoleText;
+    private int pendingConsoleScrollY = -1;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -104,6 +111,8 @@ public class FridaConsoleActivity extends BaseActivity {
             if (savedInstanceState.containsKey(KEY_ETERNAL)) {
                 pendingEternal = savedInstanceState.getBoolean(KEY_ETERNAL);
             }
+            pendingConsoleText = savedInstanceState.getString(KEY_CONSOLE_TEXT);
+            pendingConsoleScrollY = savedInstanceState.getInt(KEY_CONSOLE_SCROLL_Y, -1);
         }
         Boolean cachedRoot = PrivilegeManager.Root.peekRootAvailable(this);
         if (Boolean.FALSE.equals(cachedRoot)) {
@@ -203,6 +212,26 @@ public class FridaConsoleActivity extends BaseActivity {
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
         consoleLp.setMargins(0, pad, 0, 0);
         root.addView(consoleScroll, consoleLp);
+        if (pendingConsoleText != null) {
+            console.setText(pendingConsoleText);
+            pendingConsoleText = null;
+            if (pendingConsoleScrollY > 0) {
+                int restoreY = pendingConsoleScrollY;
+                pendingConsoleScrollY = -1;
+                // The console has no height until the first layout, so the
+                // offset can only land after that pass; scrollTo before it
+                // would be clamped away against the not-yet-measured content.
+                consoleScroll.getViewTreeObserver().addOnGlobalLayoutListener(
+                        new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
+                            @Override
+                            public void onGlobalLayout() {
+                                consoleScroll.getViewTreeObserver()
+                                        .removeOnGlobalLayoutListener(this);
+                                consoleScroll.scrollTo(0, restoreY);
+                            }
+                        });
+            }
+        }
 
         setContentView(root);
         if (cachedRoot == null) {
@@ -233,6 +262,16 @@ public class FridaConsoleActivity extends BaseActivity {
         }
         if (eternalSwitch != null) {
             outState.putBoolean(KEY_ETERNAL, eternalSwitch.isChecked());
+        }
+        if (console != null && console.getText() != null && console.getText().length() > 0) {
+            String text = console.getText().toString();
+            if (text.length() > MAX_SAVED_CONSOLE_CHARS) {
+                text = text.substring(text.length() - MAX_SAVED_CONSOLE_CHARS);
+            }
+            outState.putString(KEY_CONSOLE_TEXT, text);
+        }
+        if (consoleScroll != null) {
+            outState.putInt(KEY_CONSOLE_SCROLL_Y, consoleScroll.getScrollY());
         }
     }
 

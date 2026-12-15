@@ -21,6 +21,7 @@ import android.widget.EditText;
 
 import com.google.android.material.materialswitch.MaterialSwitch;
 import android.widget.ListView;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.preference.PreferenceManager;
@@ -56,7 +57,8 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
  * `BaseDialog` with builder-context construction and app-font chrome, plus
  * `MpFeedback` routing. The activity finishes itself when no root is cached,
  * so the test seeds the RootManager cache to TRUE reflectively (restored in
- * teardown) and drives the picker with fabricated PackageInfos.
+ * teardown) and drives the picker with fabricated PackageInfos. The
+ * console scrollback (text + offset) survives recreation via the bundle.
  */
 @SdkSuppress(minSdkVersion = 29)
 public class FridaConsoleDialogsInstrumentedTest {
@@ -141,6 +143,79 @@ public class FridaConsoleDialogsInstrumentedTest {
                 return false;
             }
         }, "Package and switches restored");
+    }
+
+    @Test public void consoleScrollbackRestoredAcrossRecreation() throws Exception {
+        StringBuilder seeded = new StringBuilder();
+        for (int i = 0; i < 200; i++) {
+            seeded.append("frida-line-").append(i).append('\n');
+        }
+        final String expectedText = seeded.toString();
+        instrumentation.runOnMainSync(() -> {
+            try {
+                TextView console = fieldOf(host, "console");
+                console.setText(expectedText);
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError(e);
+            }
+        });
+        pollUntil(() -> {
+            try {
+                TextView console = fieldOf(host, "console");
+                ScrollView scroll = fieldOf(host, "consoleScroll");
+                return console.getHeight() > 0 && scroll.getHeight() > 0
+                        && console.getHeight() > scroll.getHeight();
+            } catch (ReflectiveOperationException e) {
+                return false;
+            }
+        }, "Console content laid out taller than viewport");
+        instrumentation.runOnMainSync(() -> {
+            try {
+                ScrollView scroll = fieldOf(host, "consoleScroll");
+                scroll.scrollBy(0, scroll.getHeight() / 2);
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError(e);
+            }
+        });
+        int[] before = {-1};
+        pollUntil(() -> {
+            try {
+                ScrollView scroll = fieldOf(host, "consoleScroll");
+                before[0] = scroll.getScrollY();
+                return before[0] > 0;
+            } catch (ReflectiveOperationException e) {
+                return false;
+            }
+        }, "Console scrolled");
+        final int expectedScrollY = before[0];
+
+        android.app.Instrumentation.ActivityMonitor monitor = instrumentation.addMonitor(
+                FridaConsoleActivity.class.getName(), null, false);
+        try {
+            instrumentation.runOnMainSync(host::recreate);
+            FridaConsoleActivity restored = (FridaConsoleActivity)
+                    instrumentation.waitForMonitorWithTimeout(monitor, 15_000);
+            assertNotNull("Console recreated", restored);
+            host = restored;
+        } finally {
+            instrumentation.removeMonitor(monitor);
+        }
+        instrumentation.waitForIdleSync();
+        int[] actual = {-1, -1};
+        pollUntil(() -> {
+            try {
+                TextView console = fieldOf(host, "console");
+                ScrollView scroll = fieldOf(host, "consoleScroll");
+                actual[0] = console.getText() == null ? -1 : console.getText().length();
+                actual[1] = scroll.getScrollY();
+                return expectedText.contentEquals(console.getText())
+                        && Math.abs(actual[1] - expectedScrollY) <= 2;
+            } catch (ReflectiveOperationException e) {
+                return false;
+            }
+        }, "Scrollback text and offset restored (textLen=" + actual[0]
+                + " expectedLen=" + expectedText.length() + " scrollY=" + actual[1]
+                + " expectedScrollY=" + expectedScrollY + ")");
     }
 
     @SuppressWarnings("unchecked")
