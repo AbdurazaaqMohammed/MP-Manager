@@ -8,7 +8,11 @@ import io.github.abdurazaaqmohammed.feature.apk.ApkIconHelper;
 import io.github.abdurazaaqmohammed.re.apk.ApkSignaturePreserver;
 import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
 import io.github.abdurazaaqmohammed.ui.common.ArchivePasswordPrompt;
+import androidx.appcompat.app.AlertDialog;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBackupUtil;
@@ -93,6 +97,17 @@ public class ApkResultHandler {
         feedback(activity.getString(resId));
     }
 
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyDialogChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
+    }
+
     public void handleModifiedFileResult(Uri uri) {
         handleModifiedFileResult(uri, null, null);
     }
@@ -162,7 +177,9 @@ public class ApkResultHandler {
         Log.d(TAG, "offering archive update: " + path + " -> " + zipFile.getName()
                 + " entry=" + entryPath);
                     SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(activity);
-                    LinearLayout ll = (LinearLayout) LayoutInflater.from(activity).inflate(R.layout.item_modified_dialog, null);
+                    MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+                    android.content.Context dialogContext = builder.getContext();
+                    LinearLayout ll = (LinearLayout) LayoutInflater.from(dialogContext).inflate(R.layout.item_modified_dialog, null);
                     String zipFileName = zipFile.getName();
                     boolean isApk = ApkIconHelper.isApkArchiveName(zipFileName);
                     ll.<TextView>findViewById(R.id.modifiedText).setText(activity.rss.getString(R.string.file_modified_x, modifiedFileName, (isApk ? "APK" : "ZIP")));
@@ -183,7 +200,7 @@ public class ApkResultHandler {
                     }
                     autosign.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("autosign", sign[0] = isChecked).apply());
                     signSettingsRow.setOnClickListener(activity.uiHelper.showSignSettingsDialog());
-                    new MaterialAlertDialogBuilder(activity)
+                    applyDialogChrome(DialogUtil.showHorizontal(builder
                         .setTitle(activity.getString(R.string.file_modified))
                         .setView(ll)
                         .setPositiveButton(activity.getString(R.string.yes), (dialog, which) -> {
@@ -312,7 +329,7 @@ public class ApkResultHandler {
                                 doWork.run();
                             }, resultLease::close); else doWork.run();
                         }).setNegativeButton(activity.rss.getString(android.R.string.cancel), (dialog, which) -> resultLease.close())
-                        .setOnCancelListener(dialog -> resultLease.close()).show();
+                        .setOnCancelListener(dialog -> resultLease.close())));
     }
 
     private void stageModifiedFileResult(
@@ -425,12 +442,11 @@ public class ApkResultHandler {
             return;
         }
         if (session.isExternallyModified()) {
-            new MaterialAlertDialogBuilder(activity)
+            applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(activity)
                     .setTitle(R.string.warning)
                     .setMessage(activity.getString(R.string.archive_externally_modified, zipFile.getName()))
                     .setPositiveButton(android.R.string.ok, (d, w) -> promptSigningAndCommit(session, pane1, onCommitted))
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show();
+                    .setNegativeButton(android.R.string.cancel, null)));
             return;
         }
         promptSigningAndCommit(session, pane1, onCommitted);
@@ -447,7 +463,9 @@ public class ApkResultHandler {
             return;
         }
         SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(activity);
-        LinearLayout ll = (LinearLayout) LayoutInflater.from(activity).inflate(R.layout.item_modified_dialog, null);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        android.content.Context dialogContext = builder.getContext();
+        LinearLayout ll = (LinearLayout) LayoutInflater.from(dialogContext).inflate(R.layout.item_modified_dialog, null);
         ll.<TextView>findViewById(R.id.modifiedText).setText(
                 activity.getString(R.string.archive_save_apk_message, session.pendingCount(), zipFile.getName()));
         CheckBox autosign = ll.findViewById(R.id.autosign);
@@ -459,7 +477,7 @@ public class ApkResultHandler {
         autosign.setOnCheckedChangeListener((buttonView, isChecked) ->
                 settings.edit().putBoolean("autosign", sign[0] = isChecked).apply());
         signSettingsRow.setOnClickListener(activity.uiHelper.showSignSettingsDialog());
-        new MaterialAlertDialogBuilder(activity)
+        applyDialogChrome(DialogUtil.showHorizontal(builder
                 .setTitle(R.string.save_archive_changes)
                 .setView(ll)
                 .setPositiveButton(R.string.archive_exit_save, (dialog, which) -> {
@@ -471,8 +489,7 @@ public class ApkResultHandler {
                         executeStagedCommit(session, false, null, pane1, onCommitted);
                     }
                 })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null)));
     }
 
     private void executeStagedCommit(
@@ -597,7 +614,7 @@ public class ApkResultHandler {
         if (!parent.outerZip().isFile() || !innerZip.isFile()) return;
         String innerName = innerZip.getName();
         String outerName = parent.outerZip().getName();
-        new MaterialAlertDialogBuilder(activity)
+        applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(activity)
                 .setTitle(activity.getString(R.string.add_to_outer_title))
                 .setMessage(activity.getString(R.string.add_to_outer_msg, innerName, outerName))
                 .setPositiveButton(activity.getString(R.string.yes), (d, w) -> {
@@ -675,8 +692,7 @@ public class ApkResultHandler {
                         });
                     } else apply.run();
                 })
-                .setNegativeButton(activity.getString(android.R.string.cancel), null)
-                .show();
+                .setNegativeButton(activity.getString(android.R.string.cancel), null)));
     }
 
     /**
