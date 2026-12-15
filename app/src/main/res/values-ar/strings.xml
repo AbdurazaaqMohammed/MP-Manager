@@ -777,7 +777,6 @@
     <string name="descending">تنازلي</string>
     <string name="select_none">إلغاء التحديد</string>
     <string name="new_key">مفتاح جديد</string>
-    <string name="access_mode">وضع الوصول</string>
     <string name="shizuku_mode">شيزوكو (Shizuku)</string>
     <string name="shizuku_not_running">شيزوكو لا يعمل</string>
     <string name="shizuku_running_no_perm">شيزوكو يعمل، والإذن مفقود</string>

@@ -818,7 +818,6 @@
 <string name="descending">Descendente</string>
 <string name="select_none">Desmarcar todos</string>
 <string name="new_key">Nova chave</string>
-<string name="access_mode">Modo de acesso</string>
 <string name="shizuku_mode">Shizuku</string>
 <string name="shizuku_not_running">Shizuku não está em execução</string>
 <string name="shizuku_running_no_perm">Shizuku em execução, falta a permissão</string>

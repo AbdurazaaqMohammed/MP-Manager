@@ -6,7 +6,6 @@
     <string name="about_open_source_projects">โปรเจกต์โอเพนซอร์สที่ใช้</string>
     <string name="about_tap_for_license">แตะที่โปรเจกต์เพื่อดูใบอนุญาตและลิงก์ต้นทาง</string>
     <string name="about_version">เวอร์ชัน %1$s</string>
-    <string name="access_mode">โหมดการเข้าถึง</string>
     <string name="accessibility_permission_description">กรุณาเปิดใช้งานบริการช่วยการเข้าถึงสำหรับ %1$s เพื่อให้สามารถใช้ Layout Inspector ได้</string>
     <string name="accessibility_permission_title">การช่วยการเข้าถึง</string>
     <string name="accessibility_service_description">เราใช้บริการช่วยการเข้าถึงเพื่อติดตามเหตุการณ์การเปลี่ยนแปลงสถานะหน้าต่าง ข้อมูลทั้งหมดประมวลผลแบบออฟไลน์และไม่มีการบันทึก log</string>

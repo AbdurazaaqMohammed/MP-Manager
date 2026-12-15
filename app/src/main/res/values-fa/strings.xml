@@ -10,7 +10,6 @@
     <string name="accent_color">رنگ تأکیدی</string>
     <string name="accent_custom_value">سفارشی (%1$s)</string>
     <string name="accent_follow_material">پیروی از رنگ متریال</string>
-    <string name="access_mode">حالت دسترسی</string>
     <string name="accessibility_permission_description">لطفاً خدمات دسترسی را برای %1$s فعال کنید تا بتوانید از ناظر لایه (Layout Inspector) استفاده کنید.</string>
     <string name="accessibility_permission_title">قابلیت دسترسی</string>
     <string name="accessibility_service_description">ما از خدمات دسترسی برای پایش رویدادهای تغییر وضعیت پنجره استفاده می‌کنیم. تمام اطلاعات به‌صورت محلی پردازش می‌شوند و هیچ‌گونه گزارشی ذخیره نمی‌گردد.</string>

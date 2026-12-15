@@ -818,7 +818,6 @@
 <string name="descending">降順</string>
 <string name="select_none">すべて選択解除</string>
 <string name="new_key">新しいキー</string>
-<string name="access_mode">アクセスモード</string>
 <string name="shizuku_mode">Shizuku</string>
 <string name="shizuku_not_running">Shizukuが実行されていません</string>
 <string name="shizuku_running_no_perm">Shizukuは実行中、権限がありません</string>

@@ -670,7 +670,6 @@ Layout Inspector
     <string name="descending">Descendente</string>
     <string name="select_none">No seleccionar nada</string>
     <string name="new_key">Nueva clave</string>
-    <string name="access_mode">Modo de acceso</string>
     <string name="shizuku_mode">Shizuku</string>
     <string name="shizuku_not_running">Shizuku no está en ejecución</string>
     <string name="shizuku_running_no_perm">Shizuku en ejecución, falta permiso</string>

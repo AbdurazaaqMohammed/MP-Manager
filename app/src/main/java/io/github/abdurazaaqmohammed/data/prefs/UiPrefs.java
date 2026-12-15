@@ -215,6 +215,18 @@ public final class UiPrefs {
         }
     }
 
+    /** Whether deleting files asks for confirmation first (default true). */
+    public static final String CONFIRM_DELETE_KEY = "confirm_delete_dialog";
+
+    public static boolean confirmDelete(Context context) {
+        try {
+            return PreferenceManager.getDefaultSharedPreferences(context)
+                    .getBoolean(CONFIRM_DELETE_KEY, true);
+        } catch (Exception e) {
+            return true;
+        }
+    }
+
     /** Whether tapping an editor .bak asks to restore it instead of opening its original format. */
     public static final String SHOW_RESTORE_DIALOG_KEY = "show_restore_dialog";
 

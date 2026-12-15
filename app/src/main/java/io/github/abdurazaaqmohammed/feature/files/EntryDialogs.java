@@ -39,6 +39,7 @@ import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.DialogInterface;
 import android.content.SharedPreferences;
 import android.text.TextUtils;
 import android.text.InputType;
@@ -394,7 +395,7 @@ public class EntryDialogs {
             recycleCb = null;
             deleteDialog.setMessage(context.rss.getString(R.string.confirm_delete_f, filesToDisplay));
         }
-        deleteDialog.setTitle(context.rss.getString(R.string.warning)).setPositiveButton(context.rss.getString(R.string.yes), (dialog3, which) -> {
+        DialogInterface.OnClickListener performDelete = (dialog3, which) -> {
             SignWrapper[] wrapper = new SignWrapper[1];
             final boolean targetInsideBin = isTargetInsideBin;
             Runnable doDelete = () -> {
@@ -534,7 +535,18 @@ public class EntryDialogs {
                 }
             };
             checkAndRun.run();
-        }).setNegativeButton(android.R.string.cancel, null);
+        };
+        if (!UiPrefs.confirmDelete(context)) {
+            // Confirmation toggled off: run the same guarded delete flow
+            // directly. The Dead Man and key-directory checks inside
+            // checkAndRun still apply, and the branches above have already
+            // seeded the autosign/recycle-bin choices from their prefs.
+            performDelete.onClick(null, DialogInterface.BUTTON_POSITIVE);
+            return;
+        }
+        deleteDialog.setTitle(context.rss.getString(R.string.warning))
+                .setPositiveButton(context.rss.getString(R.string.yes), performDelete)
+                .setNegativeButton(android.R.string.cancel, null);
         AlertDialog shownDelete = deleteDialog.create();
         dialogUtil.styleAlertDialog(shownDelete);
         appendDeleteSize(shownDelete, customMsgView, isInZip, multi, file, values);

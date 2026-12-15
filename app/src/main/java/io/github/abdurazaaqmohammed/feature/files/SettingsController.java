@@ -1550,6 +1550,13 @@ public class SettingsController {
             });
         }
 
+        CompoundButton confirmDeleteToggle = root.findViewById(R.id.confirmDeleteToggle);
+        if (confirmDeleteToggle != null) {
+            confirmDeleteToggle.setChecked(UiPrefs.confirmDelete(activity));
+            confirmDeleteToggle.setOnCheckedChangeListener((v, checked) ->
+                    settings.edit().putBoolean(UiPrefs.CONFIRM_DELETE_KEY, checked).apply());
+        }
+
         AutoCompleteTextView recycleBinModeTv = root.findViewById(R.id.recycleBinModeTv);
         List<String> binModes = new ArrayList<>();
         binModes.add(activity.getString(R.string.ask));

@@ -818,7 +818,6 @@
 <string name="descending">अवरोही</string>
 <string name="select_none">कुछ न चुनें</string>
 <string name="new_key">नई कुंजी</string>
-<string name="access_mode">एक्सेस मोड</string>
 <string name="shizuku_mode">Shizuku</string>
 <string name="shizuku_not_running">Shizuku नहीं चल रहा</string>
 <string name="shizuku_running_no_perm">Shizuku चल रहा है, अनुमति नहीं है</string>

@@ -621,6 +621,8 @@
     <string name="invalid_password">Invalid password</string>
     <string name="restore_backup">Restore backup</string>
     <string name="restore">Restore</string>
+    <string name="confirm_delete_dialog">Confirm before deleting</string>
+    <string name="confirm_delete_dialog_desc">When enabled, deleting files asks for confirmation first. Turn off to delete immediately; Dead Man safety warnings for protected system paths still appear.</string>
     <string name="show_restore_dialog">Show restore dialog for .bak files</string>
     <string name="show_restore_dialog_desc">When enabled, tapping an editor backup asks to restore it. Turn off to open the backup with the original file type instead. MIUI and Android backup archives still open normally.</string>
 
@@ -1048,7 +1050,6 @@ Layout Inspector
     <string name="descending">Descending</string>
     <string name="select_none">Select none</string>
     <string name="new_key">New Key</string>
-    <string name="access_mode">Access mode</string>
     <string name="shizuku_mode">Shizuku</string>
     <string name="shizuku_not_running">Shizuku not running</string>
     <string name="shizuku_running_no_perm">Shizuku running, permission missing</string>
@@ -3663,15 +3664,6 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="perm_desc_hardware">Declares or accesses a device hardware capability.</string>
     <string name="perm_desc_declared_by_apk">Internal permission declared by this APK to guard its own components.</string>
     <string name="perm_desc_custom_fallback">Custom permission defined by an app, SDK, or device vendor.</string>
-    <string name="settings_section_general_appearance">General &amp; Appearance</string>
-    <string name="settings_section_interface_bars">Interface &amp; Bars</string>
-    <string name="settings_section_files_folders">Files &amp; Folders</string>
-    <string name="settings_section_behavior_haptics">Behavior &amp; Haptics</string>
-    <string name="settings_section_apk_signing">APK &amp; Signing</string>
-    <string name="settings_section_root">Root &amp; Elevated Access</string>
-    <string name="settings_section_backup_about">Backup, Storage &amp; About</string>
-    <string name="settings_card_file_menu_sidebar">File menu &amp; sidebar</string>
-    <string name="settings_card_apk_install">APK &amp; Installation</string>
     <string name="search_settings">Search settings…</string>
     <string name="settings_no_results">No matching settings found</string>
     <string name="settings_layout">Settings layout</string>

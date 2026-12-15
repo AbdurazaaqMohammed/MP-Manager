@@ -632,7 +632,6 @@
     <string name="descending">По убыванию</string>
     <string name="select_none">Снять выделение</string>
     <string name="new_key">Новый ключ</string>
-    <string name="access_mode">Режим доступа</string>
     <string name="shizuku_mode">Shizuku</string>
     <string name="shizuku_not_running">Shizuku не запущен</string>
     <string name="shizuku_running_no_perm">Shizuku запущен, нет разрешения</string>

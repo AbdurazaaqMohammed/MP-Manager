@@ -800,7 +800,6 @@
     <string name="descending">Menurun</string>
     <string name="select_none">Batal pilih semua</string>
     <string name="new_key">Kunci Baru</string>
-    <string name="access_mode">Mode akses</string>
     <string name="shizuku_mode">Shizuku</string>
     <string name="shizuku_not_running">Shizuku tidak berjalan</string>
     <string name="shizuku_running_no_perm">Shizuku berjalan, izin tidak ada</string>

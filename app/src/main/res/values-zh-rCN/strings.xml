@@ -747,7 +747,6 @@ Layout Inspector
     <string name="descending">降序</string>
     <string name="select_none">全不选</string>
     <string name="new_key">新密钥</string>
-    <string name="access_mode">访问模式</string>
     <string name="shizuku_mode">Shizuku</string>
     <string name="shizuku_not_running">Shizuku 未运行</string>
     <string name="shizuku_running_no_perm">Shizuku 正在运行，缺少权限</string>
@@ -3518,15 +3517,6 @@ Layout Inspector
     <string name="perm_desc_hardware">声明或访问设备硬件能力。</string>
     <string name="perm_desc_declared_by_apk">此 APK 内部声明的权限，用于保护自身的组件。</string>
     <string name="perm_desc_custom_fallback">由应用、SDK 或设备厂商定义的自定义权限。</string>
-    <string name="settings_section_general_appearance">常规 &amp; 外观</string>
-    <string name="settings_section_interface_bars">界面 &amp; 状态栏</string>
-    <string name="settings_section_files_folders">文件 &amp; 文件夹</string>
-    <string name="settings_section_behavior_haptics">行为 &amp; 触感</string>
-    <string name="settings_section_apk_signing">APK &amp; 签名</string>
-    <string name="settings_section_root">Root &amp; 提升权限</string>
-    <string name="settings_section_backup_about">备份、存储 &amp; 关于</string>
-    <string name="settings_card_file_menu_sidebar">文件菜单 &amp; 侧边栏</string>
-    <string name="settings_card_apk_install">APK &amp; 安装</string>
     <string name="search_settings">搜索设置…</string>
     <string name="settings_no_results">未找到匹配的设置</string>
     <string name="settings_layout">设置布局</string>

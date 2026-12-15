@@ -811,7 +811,6 @@
     <string name="descending">Giảm dần</string>
     <string name="select_none">Bỏ chọn tất cả</string>
     <string name="new_key">Khóa mới</string>
-    <string name="access_mode">Chế độ truy cập</string>
     <string name="shizuku_mode">Shizuku</string>
     <string name="shizuku_not_running">Shizuku không chạy</string>
     <string name="shizuku_running_no_perm">Shizuku đang chạy, thiếu quyền</string>
@@ -2790,16 +2789,7 @@
     <string name="selection_bar_buttons_subtitle">Các nút định cấu hình được hiển thị trong quá trình chọn tệp (trình trợ giúp lựa chọn và tác vụ tệp, tối đa 10). Nhấn vào nút để chỉnh sửa thao tác nhấn ngắn hoặc dài.</string>
     <string name="selection_bar_buttons_title">Nút thanh lựa chọn</string>
     <string name="selection_bar_reset_confirm">Khôi phục năm nút thanh lựa chọn mặc định và đặt lại các phím tắt nhấn và giữ của chúng?</string>
-    <string name="settings_card_apk_install">APK &amp; Cài đặt</string>
-    <string name="settings_card_file_menu_sidebar">Menu tệp &amp; thanh bên</string>
     <string name="settings_no_results">Không tìm thấy cài đặt phù hợp</string>
-    <string name="settings_section_apk_signing">APK &amp; Ký</string>
-    <string name="settings_section_backup_about">Sao lưu, lưu trữ và giới thiệu</string>
-    <string name="settings_section_behavior_haptics">Hành vi &amp; Phản hồi rung</string>
-    <string name="settings_section_files_folders">Tệp &amp; Thư mục</string>
-    <string name="settings_section_general_appearance">Chung &amp; Giao diện</string>
-    <string name="settings_section_interface_bars">Giao diện &amp; Thanh</string>
-    <string name="settings_section_root">Truy cập Root và Nâng cao</string>
 
     <string name="shared_entry_other_profile">Được chia sẻ từ một hồ sơ khác</string>
     <string name="shared_entry_other_profile_hint">Tệp này nằm trong một hồ sơ khác (ví dụ: hồ sơ công việc), vì vậy không thể tìm thấy nó ở đây. Sử dụng Lưu vào thư mục để sao chép nó.</string>
