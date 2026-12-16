@@ -91,6 +91,7 @@ import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
 import java.util.function.Supplier;
 
 import com.zerostudio.idea.widget.editor.symbolinput.v2.SymbolDrawerView;
@@ -1495,6 +1496,11 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             int type = useRegex ? EditorSearcher.SearchOptions.TYPE_REGULAR_EXPRESSION
                     : EditorSearcher.SearchOptions.TYPE_NORMAL;
             startSearch(query, type, !matchCase, true);
+        } catch (PatternSyntaxException e) {
+            // startSearch handles this error. This catch shows feedback only as a fallback.
+            if (isAdded() && getContext() != null) {
+                MpFeedback.show(requireActivity(), getString(R.string.invalid_regex), null);
+            }
         } catch (Exception ignored) {
         }
     }
@@ -1508,6 +1514,10 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                     : wholeWord ? EditorSearcher.SearchOptions.TYPE_WHOLE_WORD
                     : EditorSearcher.SearchOptions.TYPE_NORMAL;
             startSearch(query.toString(), type, !matchCase, true);
+        } catch (PatternSyntaxException e) {
+            if (isAdded() && getContext() != null) {
+                MpFeedback.show(requireActivity(), getString(R.string.invalid_regex), null);
+            }
         } catch (Exception e) {
             if (getContext() != null) new ErrorUtil(getActivity()).showError(e);
         }
@@ -1523,14 +1533,19 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             }
             EditorSearcher searcher = editor.getSearcher();
             searcher.setCyclicJumping(true); // Find wraps around instead of dying at the last match
+            searcher.search(query, new EditorSearcher.SearchOptions(type, ignoreCase));
+            // Record the query only after the search starts successfully.
             lastSearchQuery = query;
             lastSearchType = type;
             lastIgnoreCase = ignoreCase;
             if (!query.trim().isEmpty() && getContext() != null) {
                 SearchHistoryHelper.push(requireContext(), SearchHistoryHelper.KEY_EDITOR_SEARCH, query);
             }
-            searcher.search(query, new EditorSearcher.SearchOptions(type, ignoreCase));
             jumpWhenReady(searcher, 0, next);
+        } catch (PatternSyntaxException e) {
+            if (isAdded() && getContext() != null) {
+                MpFeedback.show(requireActivity(), getString(R.string.invalid_regex), null);
+            }
         } catch (Exception e) {
             if (getContext() != null) new ErrorUtil(getActivity()).showError(e);
         }
@@ -1569,6 +1584,10 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 } catch (Exception ignored) {
                 }
             }, 120);
+        } catch (PatternSyntaxException e) {
+            if (isAdded() && getContext() != null) {
+                MpFeedback.show(requireActivity(), getString(R.string.invalid_regex), null);
+            }
         } catch (Exception e) {
             if (getContext() != null) new ErrorUtil(getActivity()).showError(e);
         }
@@ -1622,13 +1641,14 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                             ThemePackEditorColors.DEFAULT_MATCH_HIGHLIGHT);
                 }
                 searcher.setCyclicJumping(true);
+                searcher.search(queryStr, new EditorSearcher.SearchOptions(type, ignoreCase));
+                // Record the query only after the search starts successfully.
                 lastSearchQuery = queryStr;
                 lastSearchType = type;
                 lastIgnoreCase = ignoreCase;
                 if (!queryStr.trim().isEmpty() && getContext() != null) {
                     SearchHistoryHelper.push(requireContext(), SearchHistoryHelper.KEY_EDITOR_SEARCH, queryStr);
                 }
-                searcher.search(queryStr, new EditorSearcher.SearchOptions(type, ignoreCase));
                 editor.postDelayed(() -> ensureSearchReadyAndRun(replaceAll, replacement, 1, gen), 60);
                 return;
             }
@@ -1653,6 +1673,10 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 return;
             }
             MpFeedback.show(requireActivity(), getString(R.string.no_matches_found), null);
+        } catch (PatternSyntaxException e) {
+            if (isAdded() && getContext() != null) {
+                MpFeedback.show(requireActivity(), getString(R.string.invalid_regex), null);
+            }
         } catch (Exception e) {
             if (getContext() != null) new ErrorUtil(getActivity()).showError(e);
         }
@@ -1821,6 +1845,10 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             CharPosition newEnd = content.getIndexer().getCharPosition(
                     m.start() + replacement.length());
             editor.setSelectionRegion(start.line, start.column, newEnd.line, newEnd.column, 6);
+        } catch (PatternSyntaxException e) {
+            if (isAdded() && getContext() != null) {
+                MpFeedback.show(requireActivity(), getString(R.string.invalid_regex), null);
+            }
         } catch (Exception e) {
             new ErrorUtil(getActivity()).showError(e);
         }
