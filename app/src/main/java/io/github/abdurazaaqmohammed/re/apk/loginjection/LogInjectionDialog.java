@@ -64,8 +64,9 @@ public final class LogInjectionDialog {
     }
 
     public static void show(MainActivity context, File file) {
-        ProgressManager scanPm = new ProgressManager(context, true)
+        ProgressManager scanPm = new ProgressManager(context, false)
                 .setCancellable(true)
+                .setProgress(0, 100)
                 .setOperation(context.getString(R.string.log_inject_title))
                 .setFile(file.getName())
                 .setText(context.getString(R.string.log_inject_scanning, file.getName()))
@@ -74,7 +75,10 @@ public final class LogInjectionDialog {
             LogInjector.Options options = loadOptions(context);
             LogInjector.ScanResult scan;
             try {
-                scan = LogInjector.scan(file, options);
+                scan = LogInjector.scan(file, options, (done, total) -> {
+                    scanPm.control().checkpoint();
+                    scanPm.setScaledProgress(done, Math.max(1, total), 0, 100);
+                });
                 if (scanPm.isCancelling() || Thread.currentThread().isInterrupted()) return;
                 context.handler.post(() -> {
                     if (!scanPm.isCancelling()) showOptions(context, file, scan);
@@ -215,14 +219,22 @@ public final class LogInjectionDialog {
                 .setText(context.getString(R.string.log_inject_running, file.getName()))
                 .show();
         Future<?> future = AppExecutors.io().submit(() -> {
-            com.reandroid.apk.APKLogger logger = pm.getLogger();
+            com.reandroid.apk.APKLogger logger = pm.getLogger(15, 90);
             File workDir = new File(context.getCacheDir(),
                     "log_inject_" + System.currentTimeMillis());
             LogInjector.Result result = null;
             try {
                 pm.control().checkpoint();
                 pm.setProgress(15, 100);
-                result = LogInjector.inject(file, workDir, options, logger, scan, pm.control());
+                result = LogInjector.inject(file, workDir, options, logger, scan, pm.control(),
+                        (done, total) -> {
+                            pm.control().checkpoint();
+                            pm.setScaledProgress(done, Math.max(1, total), 15, 90);
+                        },
+                        (done, total, name) -> {
+                            pm.control().checkpoint();
+                            pm.setScaledProgress(done, Math.max(1, total), 90, 98);
+                        });
                 pm.control().checkpoint();
                 pm.setProgress(100, 100);
                 try {

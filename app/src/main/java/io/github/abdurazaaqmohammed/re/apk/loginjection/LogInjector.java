@@ -32,6 +32,14 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -180,6 +188,12 @@ public final class LogInjector {
     private LogInjector() {
     }
 
+    /** Receives overall progress counts from scan and inject operations. */
+    public interface ProgressReporter {
+        /** Reports completed units out of total units. Calls can come from worker threads. */
+        void onProgress(int done, int total);
+    }
+
     /** Bakes the selected android.util.Log level into the helper wrapper. */
     private static String helperSmali(Options options) {
         return HELPER_SMALI.replace("$LEVEL$", logLevel(options.logLevel));
@@ -270,26 +284,56 @@ public final class LogInjector {
 
     /** Counts candidates without writing; patch-time safety checks can reduce these counts. */
     public static ScanResult scan(File apk, Options options) throws IOException {
+        return scan(apk, options, null);
+    }
+
+    /**
+     * Counts candidates and reports progress per DEX entry.
+     *
+     * <p>The reporter receives permille counts as done out of 1000 units. Each DEX entry owns an equal share. The method reports every 100 classes and at each DEX boundary.</p>
+     */
+    public static ScanResult scan(File apk, Options options, ProgressReporter progress) throws IOException {
         ScanResult result = new ScanResult();
         result.scanOptions = options == null ? new Options() : options.copy();
         List<String> entries = dexEntries(apk);
         result.dexFiles = entries.size();
+        int totalDex = entries.size();
+        int dexIndex = 0;
         for (String entry : entries) {
             byte[] bytes = FastDexPatch.readDexBytes(apk, entry);
             DexBackedDexFile dex = new DexBackedDexFile(Opcodes.getDefault(), bytes);
+            Set<? extends ClassDef> classes = dex.getClasses();
+            int totalClasses = classes.size();
+            int scannedClasses = 0;
             Set<String> descriptors = new LinkedHashSet<>();
-            for (ClassDef classDef : dex.getClasses()) {
-                if (!shouldConsiderClass(classDef, options)) continue;
-                int count = countEligibleMethods(classDef, options);
-                if (count > 0) {
-                    result.classes++;
-                    result.methods += count;
-                    descriptors.add(classDef.getType());
+            for (ClassDef classDef : classes) {
+                scannedClasses++;
+                if (shouldConsiderClass(classDef, options)) {
+                    int count = countEligibleMethods(classDef, options);
+                    if (count > 0) {
+                        result.classes++;
+                        result.methods += count;
+                        descriptors.add(classDef.getType());
+                    }
+                }
+                if (progress != null && scannedClasses % 100 == 0) {
+                    reportScanProgress(progress, dexIndex, scannedClasses, totalClasses, totalDex);
                 }
             }
             result.descriptorsByEntry.put(entry, descriptors);
+            if (progress != null) {
+                reportScanProgress(progress, dexIndex, totalClasses, totalClasses, totalDex);
+            }
+            dexIndex++;
         }
         return result;
+    }
+
+    private static void reportScanProgress(ProgressReporter progress, int dexIndex, int doneClasses,
+                                           int totalClasses, int totalDex) {
+        if (totalDex <= 0 || totalClasses <= 0) return;
+        long completed = dexIndex * 1000L + (1000L * Math.min(doneClasses, totalClasses)) / totalClasses;
+        progress.onProgress((int) (completed / totalDex), 1000);
     }
 
     /**
@@ -321,6 +365,13 @@ public final class LogInjector {
     public static Result inject(File inputApk, File workDir, Options options,
                                 APKLogger logger, ScanResult reusableScan,
                                 TransferControl control) throws Exception {
+        return inject(inputApk, workDir, options, logger, reusableScan, control, null, null);
+    }
+
+    public static Result inject(File inputApk, File workDir, Options options,
+                                APKLogger logger, ScanResult reusableScan,
+                                TransferControl control, ProgressReporter progress,
+                                ApkZipAlignUtil.ProgressCallback rebuildProgress) throws Exception {
         checkCancelled(control);
         if (workDir.exists() && !FileUtils.deleteTree(workDir, null)) {
             throw new IOException("Cannot clean work directory: " + workDir);
@@ -333,12 +384,24 @@ public final class LogInjector {
         try {
             List<String> entries = dexEntries(inputApk);
             if (entries.isEmpty()) throw new IOException("APK contains no classes*.dex entries");
+            boolean reuseSelection = reusableScan != null && reusableScan.scanOptions != null
+                    && sameSelection(reusableScan.scanOptions, opts);
+            int[] dexWeights = new int[entries.size()];
+            for (int i = 0; i < entries.size(); i++) {
+                dexWeights[i] = 1;
+                if (reuseSelection) {
+                    Set<String> scanned = reusableScan.descriptorsByEntry.get(entries.get(i));
+                    if (scanned != null) dexWeights[i] = Math.max(1, scanned.size());
+                }
+            }
+            ProgressTracker tracker = new ProgressTracker(progress, dexWeights, reuseSelection);
             Map<String, File> replacements = new LinkedHashMap<>();
             boolean helperEmitted = false;
             int dexIndex = 0;
             for (String entry : entries) {
                 checkCancelled(control);
                 dexIndex++;
+                final int dexSlot = dexIndex - 1;
                 byte[] origBytes = FastDexPatch.readDexBytes(inputApk, entry);
                 DexBackedDexFile dex = new DexBackedDexFile(Opcodes.getDefault(), origBytes);
                 int api = FastDexPatch.detectDexApi(origBytes, Math.min(8, origBytes.length));
@@ -353,50 +416,54 @@ public final class LogInjector {
                 }
                 if (descriptors == null) {
                     descriptors = new LinkedHashSet<>();
-                    for (ClassDef classDef : dex.getClasses()) {
-                        if (!shouldConsiderClass(classDef, opts)) continue;
-                        if (countEligibleMethods(classDef, opts) > 0) {
+                    Set<? extends ClassDef> allClasses = dex.getClasses();
+                    int totalClasses = allClasses.size();
+                    int scannedClasses = 0;
+                    for (ClassDef classDef : allClasses) {
+                        scannedClasses++;
+                        if (shouldConsiderClass(classDef, opts)
+                                && countEligibleMethods(classDef, opts) > 0) {
                             descriptors.add(classDef.getType());
                         }
+                        if (scannedClasses % 100 == 0) {
+                            tracker.selection(dexSlot, scannedClasses, totalClasses);
+                        }
                     }
+                    tracker.selection(dexSlot, totalClasses, totalClasses);
                 }
-                if (descriptors.isEmpty()) continue;
+                if (descriptors.isEmpty()) {
+                    tracker.dexDone(dexSlot);
+                    continue;
+                }
                 log(logger, "dex " + dexIndex + "/" + entries.size()
                         + ": scanning " + descriptors.size() + " classes");
 
                 File patchDir = new File(workDir, "patch_" + dexIndex);
                 Map<String, File> smaliFiles = FastDexPatch.disassembleClasses(
                         null, dex, descriptors, patchDir,
-                        FastDexPatch.defaultBaksmaliOptions(), logger);
+                        FastDexPatch.defaultBaksmaliOptions(), logger,
+                        (doneClasses, totalClasses) ->
+                                tracker.disassemble(dexSlot, doneClasses, totalClasses));
 
-                int dexMethods = 0;
-                int dexClasses = 0;
-                int dexReturns = 0;
-                int dexFields = 0;
-                int dexTouchedMethods = 0;
-                for (Map.Entry<String, File> file : smaliFiles.entrySet()) {
-                    checkCancelled(control);
-                    try {
-                        Patch patch = patchClass(file.getValue(), opts);
-                        dexMethods += patch.methods;
-                        dexReturns += patch.returns;
-                        dexFields += patch.fields;
-                        dexTouchedMethods += patch.touchedMethods;
-                        result.methodsSkipped += patch.skipped.size();
-                        for (String reason : patch.skipped) {
-                            log(logger, "skipped " + file.getKey() + "->" + reason);
-                        }
-                        if (patch.changed()) dexClasses++;
-                        else file.getValue().delete();
-                    } catch (IOException e) {
-                        throw new IOException("While patching " + file.getKey()
-                                + ": " + e.getMessage(), e);
-                    } catch (RuntimeException e) {
-                        throw new IOException("While patching " + file.getKey()
-                                + ": " + e, e);
+                // Patching runs on a bounded pool. Each task owns one smali file. The pool joins before assembly starts.
+                List<Map.Entry<String, File>> patchEntries = new ArrayList<>(smaliFiles.entrySet());
+                PatchRun patchRun = runPatchTasks(patchEntries, opts, control, tracker, dexSlot);
+                if (patchRun.failure != null) throwPatchFailure(patchRun.failure, control);
+                int dexMethods = patchRun.methods;
+                int dexClasses = patchRun.classes;
+                int dexReturns = patchRun.returns;
+                int dexFields = patchRun.fields;
+                int dexTouchedMethods = patchRun.touchedMethods;
+                result.methodsSkipped += patchRun.skipped;
+                for (int i = 0; i < patchEntries.size(); i++) {
+                    for (String reason : patchRun.patches[i].skipped) {
+                        log(logger, "skipped " + patchEntries.get(i).getKey() + "->" + reason);
                     }
                 }
-                if (dexMethods == 0 && dexReturns == 0 && dexFields == 0) continue;
+                if (dexMethods == 0 && dexReturns == 0 && dexFields == 0) {
+                    tracker.dexDone(dexSlot);
+                    continue;
+                }
 
                 if (!helperEmitted) {
                     File helper = new File(patchDir, HELPER_PATH);
@@ -410,10 +477,12 @@ public final class LogInjector {
                 checkCancelled(control);
                 byte[] merged;
                 String serializationStage = "mini DEX";
+                tracker.assembleStart(dexSlot);
                 try {
                     File miniDex = FastDexPatch.assembleMiniDex(null, patchDir, api, logger);
                     serializationStage = "final DEX";
-                    merged = FastDexPatch.mergeDex(dex, miniDex, api);
+                    tracker.mergeStart(dexSlot);
+                    merged = FastDexPatch.mergeDex(dex, miniDex, api, logger);
                 } catch (RuntimeException e) {
                     if (!isBranchOffsetOverflow(e)) throw e;
                     // Either writer can promote an original const-string to jumbo
@@ -423,6 +492,7 @@ public final class LogInjector {
                             + " serialization exceeds a signed 16-bit "
                             + "branch offset; preserved original DEX, " + dexTouchedMethods
                             + " additional methods skipped");
+                    tracker.dexDone(dexSlot);
                     continue;
                 }
                 File mergedFile = new File(workDir, "dex_" + dexIndex + ".merged");
@@ -438,6 +508,7 @@ public final class LogInjector {
                         + " methods in " + dexClasses + " classes"
                         + (dexReturns > 0 ? ", " + dexReturns + " return sites" : "")
                         + (dexFields > 0 ? ", " + dexFields + " field sites" : ""));
+                tracker.dexDone(dexSlot);
             }
 
             if (replacements.isEmpty()) {
@@ -445,11 +516,17 @@ public final class LogInjector {
                         + result.methodsSkipped + " methods skipped by safety checks");
             }
 
+            tracker.finished();
             checkCancelled(control);
             File base = new File(inputApk.getParentFile(),
                     FilenameUtils.getBaseName(inputApk.getName()) + "_logged.apk");
             File output = FileUtils.getUnusedFile(base);
-            ApkZipAlignUtil.rebuildApk(inputApk, output, replacements, null, null, null);
+            try {
+                ApkZipAlignUtil.rebuildApk(inputApk, output, replacements, null, null, null, rebuildProgress);
+            } catch (IOException | RuntimeException e) {
+                output.delete();
+                throw e;
+            }
             if (isCancelled(control)) {
                 //noinspection ResultOfMethodCallIgnored
                 output.delete();
@@ -462,6 +539,210 @@ public final class LogInjector {
             return result;
         } finally {
             FileUtils.deleteTree(workDir, null);
+        }
+    }
+
+    private static final class PatchRun {
+        Patch[] patches;
+        int methods;
+        int classes;
+        int returns;
+        int fields;
+        int touchedMethods;
+        int skipped;
+        Throwable failure;
+    }
+
+    private static PatchRun runPatchTasks(List<Map.Entry<String, File>> entries, Options opts,
+                                          TransferControl control, ProgressTracker tracker, int dexSlot) {
+        PatchRun run = new PatchRun();
+        int total = entries.size();
+        run.patches = new Patch[total];
+        AtomicInteger methods = new AtomicInteger();
+        AtomicInteger classes = new AtomicInteger();
+        AtomicInteger returns = new AtomicInteger();
+        AtomicInteger fields = new AtomicInteger();
+        AtomicInteger touched = new AtomicInteger();
+        AtomicInteger skipped = new AtomicInteger();
+        AtomicInteger done = new AtomicInteger();
+        int threads = total <= 1 ? 1
+                : Math.min(8, Math.min(Math.max(1, Runtime.getRuntime().availableProcessors()), total));
+        List<Callable<Void>> tasks = new ArrayList<>(total);
+        for (int i = 0; i < total; i++) {
+            final int slot = i;
+            final Map.Entry<String, File> entry = entries.get(i);
+            tasks.add(() -> {
+                checkCancelled(control);
+                Patch patch;
+                try {
+                    patch = patchClass(entry.getValue(), opts);
+                } catch (IOException e) {
+                    throw new IOException("While patching " + entry.getKey()
+                            + ": " + e.getMessage(), e);
+                } catch (RuntimeException e) {
+                    throw new IOException("While patching " + entry.getKey()
+                            + ": " + e, e);
+                }
+                run.patches[slot] = patch;
+                methods.addAndGet(patch.methods);
+                returns.addAndGet(patch.returns);
+                fields.addAndGet(patch.fields);
+                touched.addAndGet(patch.touchedMethods);
+                skipped.addAndGet(patch.skipped.size());
+                if (patch.changed()) classes.incrementAndGet();
+                else entry.getValue().delete();
+                tracker.patch(dexSlot, done.incrementAndGet(), total);
+                return null;
+            });
+        }
+        Throwable failure = null;
+        if (threads <= 1) {
+            for (Callable<Void> task : tasks) {
+                try {
+                    task.call();
+                } catch (Throwable t) {
+                    failure = t;
+                    break;
+                }
+            }
+        } else {
+            ExecutorService pool = Executors.newFixedThreadPool(threads);
+            List<Future<?>> futures = new ArrayList<>(total);
+            for (Callable<Void> task : tasks) futures.add(pool.submit(task));
+            for (Future<?> future : futures) {
+                try {
+                    future.get();
+                } catch (ExecutionException e) {
+                    if (failure == null) failure = e.getCause();
+                    pool.shutdownNow();
+                } catch (CancellationException e) {
+                    if (failure == null) failure = e;
+                } catch (InterruptedException e) {
+                    if (failure == null) failure = e;
+                    pool.shutdownNow();
+                }
+            }
+            pool.shutdownNow();
+            awaitPool(pool);
+        }
+        run.failure = failure;
+        if (failure == null) {
+            run.methods = methods.get();
+            run.classes = classes.get();
+            run.returns = returns.get();
+            run.fields = fields.get();
+            run.touchedMethods = touched.get();
+            run.skipped = skipped.get();
+        }
+        return run;
+    }
+
+    private static void throwPatchFailure(Throwable failure, TransferControl control) throws IOException {
+        if (failure instanceof IOException) throw (IOException) failure;
+        if (failure instanceof RuntimeException) throw (RuntimeException) failure;
+        if (failure instanceof Error) throw (Error) failure;
+        if (failure instanceof InterruptedException) {
+            Thread.currentThread().interrupt();
+            if (control != null) throw new TransferCancelledException();
+            throw new IOException("Interrupted while patching classes", failure);
+        }
+        throw new IOException("Failed to patch classes", failure);
+    }
+
+    private static void awaitPool(ExecutorService pool) {
+        boolean interrupted = false;
+        while (true) {
+            try {
+                pool.awaitTermination(Long.MAX_VALUE, TimeUnit.NANOSECONDS);
+                break;
+            } catch (InterruptedException e) {
+                interrupted = true;
+                pool.shutdownNow();
+            }
+        }
+        if (interrupted) Thread.currentThread().interrupt();
+    }
+
+    /**
+     * Maps DEX stages onto one monotonic permille scale.
+     *
+     * <p>Each DEX entry owns a weighted segment. The tracker reports only when the permille value changes.</p>
+     */
+    private static final class ProgressTracker {
+        private final ProgressReporter reporter;
+        private final int[] starts;
+        private final int[] ends;
+        private final boolean reusedSelection;
+        private int lastPermille = -1;
+
+        ProgressTracker(ProgressReporter reporter, int[] weights, boolean reusedSelection) {
+            this.reporter = reporter;
+            this.reusedSelection = reusedSelection;
+            starts = new int[weights.length];
+            ends = new int[weights.length];
+            long totalWeight = 0;
+            for (int weight : weights) totalWeight += Math.max(1, weight);
+            long cumulative = 0;
+            for (int i = 0; i < weights.length; i++) {
+                starts[i] = (int) (cumulative * 1000 / totalWeight);
+                cumulative += Math.max(1, weights[i]);
+                ends[i] = (int) (cumulative * 1000 / totalWeight);
+            }
+        }
+
+        synchronized void selection(int dexSlot, int doneClasses, int totalClasses) {
+            if (reusedSelection || totalClasses <= 0) return;
+            phase(dexSlot, 0.0, 0.15, doneClasses, totalClasses);
+        }
+
+        synchronized void disassemble(int dexSlot, int doneClasses, int totalClasses) {
+            if (totalClasses <= 0) return;
+            if (reusedSelection) phase(dexSlot, 0.0, 0.45, doneClasses, totalClasses);
+            else phase(dexSlot, 0.15, 0.50, doneClasses, totalClasses);
+        }
+
+        synchronized void patch(int dexSlot, int doneClasses, int totalClasses) {
+            if (totalClasses <= 0) return;
+            if (reusedSelection) phase(dexSlot, 0.45, 0.90, doneClasses, totalClasses);
+            else phase(dexSlot, 0.50, 0.85, doneClasses, totalClasses);
+        }
+
+        synchronized void assembleStart(int dexSlot) {
+            report(dexSlot, reusedSelection ? 0.90 : 0.85);
+        }
+
+        synchronized void mergeStart(int dexSlot) {
+            report(dexSlot, reusedSelection ? 0.95 : 0.93);
+        }
+
+        synchronized void dexDone(int dexSlot) {
+            report(dexSlot, 1.0);
+        }
+
+        synchronized void finished() {
+            if (starts.length == 0) {
+                if (reporter != null && lastPermille != 1000) {
+                    lastPermille = 1000;
+                    reporter.onProgress(1000, 1000);
+                }
+                return;
+            }
+            report(starts.length - 1, 1.0);
+        }
+
+        private void phase(int dexSlot, double begin, double end, int doneClasses, int totalClasses) {
+            double fraction = (double) Math.min(doneClasses, totalClasses) / totalClasses;
+            report(dexSlot, begin + (end - begin) * fraction);
+        }
+
+        private void report(int dexSlot, double fraction) {
+            if (reporter == null || dexSlot < 0 || dexSlot >= starts.length) return;
+            double clamped = Math.max(0.0, Math.min(1.0, fraction));
+            int permille = starts[dexSlot] + (int) ((ends[dexSlot] - starts[dexSlot]) * clamped);
+            if (permille < lastPermille) permille = lastPermille;
+            if (permille == lastPermille) return;
+            lastPermille = permille;
+            reporter.onProgress(permille, 1000);
         }
     }
 
@@ -562,8 +843,9 @@ public final class LogInjector {
         String[] lines = content.split("\n", -1);
         String className = classNameOf(file, content);
         String tag = logTag(className);
-        String owner = directiveType(content, ".class ");
-        String superType = directiveType(content, ".super ");
+        String[] directiveTypes = directiveTypes(lines);
+        String owner = directiveTypes[0];
+        String superType = directiveTypes[1];
         List<String> out = new ArrayList<>(lines.length + 32);
         int injected = 0;
         int returnSites = 0;
@@ -603,9 +885,11 @@ public final class LogInjector {
         Patch unchanged = new Patch(0, 0, 0, 0, List.of());
         header = codePart(header);
         MethodHeader method = parseMethodHeader(header);
-        if (method == null || !isEligible(method.name, flagsOf(header), options)
+        int methodFlags = flagsOf(header);
+        if (method == null || !isEligible(method.name, methodFlags, options)
                 || hasMarker(block) || !(options.logEntry || options.logExit
                 || options.logFieldReads || options.logFieldWrites)) return unchanged;
+        boolean isConstructor = "<init>".equals(method.name);
         int localsLine = -1;
         int locals = -1;
         int entryAt = -1;
@@ -680,20 +964,22 @@ public final class LogInjector {
                 if (access != null && (access.read ? options.logFieldReads : options.logFieldWrites)) {
                     fields.add(access);
                 }
-                Matcher call = CONSTRUCTOR_CALL.matcher(code);
-                if (call.find() && (call.group(2).equals(owner) || call.group(2).equals(superType))
-                        && call.group(1).trim().split("\\s*(?:,|\\.\\.)\\s*")[0].equals("p0")) {
-                    constructorAt = i;
-                    constructorCalls++;
-                } else if (constructorAt < 0) {
-                    String op = code.split("\\s+", 2)[0];
-                    if (op.startsWith("if-") || op.startsWith("goto") || op.endsWith("-switch")
-                            || isReturn(code) || op.equals("move-exception")) {
-                        constructorPrefixSafe = false;
-                    }
-                    Matcher operands = REGISTER.matcher(code);
-                    while (operands.find()) {
-                        if (operands.group().equals("p0")) constructorPrefixSafe = false;
+                if (isConstructor) {
+                    Matcher call = CONSTRUCTOR_CALL.matcher(code);
+                    if (call.find() && (call.group(2).equals(owner) || call.group(2).equals(superType))
+                            && call.group(1).trim().split("\\s*(?:,|\\.\\.)\\s*")[0].equals("p0")) {
+                        constructorAt = i;
+                        constructorCalls++;
+                    } else if (constructorAt < 0) {
+                        String op = code.split("\\s+", 2)[0];
+                        if (op.startsWith("if-") || op.startsWith("goto") || op.endsWith("-switch")
+                                || isReturn(code) || op.equals("move-exception")) {
+                            constructorPrefixSafe = false;
+                        }
+                        Matcher operands = REGISTER.matcher(code);
+                        while (operands.find()) {
+                            if (operands.group().equals("p0")) constructorPrefixSafe = false;
+                        }
                     }
                 }
                 labels.clear();
@@ -720,7 +1006,7 @@ public final class LogInjector {
             }
         }
         int entryExtra = entry ? 2 : 0;
-        boolean staticMethod = (flagsOf(header) & 0x0008) != 0;
+        boolean staticMethod = (methodFlags & 0x0008) != 0;
         List<Param> params = parameters(method.descriptor, staticMethod);
         boolean logArgs = entry && options.logArguments && !params.isEmpty();
         int argExtra = logArgs ? 4 : 0;
@@ -733,7 +1019,7 @@ public final class LogInjector {
         int tailWords = fieldExtra > 0 ? 4
                 : exitExtra > 0 ? (exitExtra == 4 ? 4 : 2)
                 : argExtra > 0 ? 4 : entryExtra;
-        String unsafe = unsafeRegisters(registerCode, header, method.descriptor, locals,
+        String unsafe = unsafeRegisters(registerCode, methodFlags, method.descriptor, locals,
                 totalExtra, tailWords);
         if (unsafe != null) return skipped(method, unsafe);
         int fieldBase = locals + entryExtra + argExtra + exitExtra;
@@ -827,9 +1113,9 @@ public final class LogInjector {
     }
 
     /** No opcode rewriting: reject shapes whose original operands could change meaning/width. */
-    private static String unsafeRegisters(List<String> code, String header, String descriptor,
+    private static String unsafeRegisters(List<String> code, int methodFlags, String descriptor,
                                           int locals, int extra, int tailWords) {
-        int params = parameterWords(descriptor, (flagsOf(header) & 0x0008) != 0);
+        int params = parameterWords(descriptor, (methodFlags & 0x0008) != 0);
         if (locals < 0 || params < 0 || (long) locals + extra + params > 0xFFFF) {
             return "DEX register count would exceed 65535";
         }
@@ -967,14 +1253,28 @@ public final class LogInjector {
         return code.toString().trim();
     }
 
-    private static String directiveType(String content, String directive) {
-        for (String line : content.split("\n")) {
+    private static String[] directiveTypes(String[] lines) {
+        String owner = "";
+        String superType = "";
+        boolean foundOwner = false;
+        boolean foundSuper = false;
+        for (String line : lines) {
             String code = codePart(line);
-            if (!code.startsWith(directive)) continue;
-            String[] parts = code.split("\\s+");
-            return parts[parts.length - 1];
+            if (!foundOwner && code.startsWith(".class ")) {
+                owner = lastToken(code);
+                foundOwner = true;
+            } else if (!foundSuper && code.startsWith(".super ")) {
+                superType = lastToken(code);
+                foundSuper = true;
+            }
+            if (foundOwner && foundSuper) break;
         }
-        return "";
+        return new String[]{owner, superType};
+    }
+
+    private static String lastToken(String code) {
+        String[] parts = code.split("\\s+");
+        return parts[parts.length - 1];
     }
 
     /**

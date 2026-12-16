@@ -41,6 +41,14 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 
@@ -52,6 +60,15 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 public final class FastDexPatch {
 
     private FastDexPatch() {
+    }
+
+    /** Upper bound for the disassembly pool and for Smali assembly jobs. */
+    private static final int MAX_PARALLEL_WORKERS = 8;
+
+    /** Receives per-class disassembly completion counts. */
+    public interface ProgressCallback {
+        /** Reports one completed class. Calls can come from pool threads. */
+        void onProgress(int done, int total);
     }
 
     public static BaksmaliOptions defaultBaksmaliOptions() {
@@ -84,32 +101,154 @@ public final class FastDexPatch {
     public static Map<String, File> disassembleClasses(Context context, DexBackedDexFile dex, Set<String> descriptors,
                                                        File outDir, BaksmaliOptions options,
                                                        APKLogger logger) throws IOException {
-        Map<String, File> result = new LinkedHashMap<>();
-        File lastParent = null;
+        return disassembleClasses(context, dex, descriptors, outDir, options, logger, null);
+    }
+
+    /**
+     * Disassembles the selected classes on a bounded worker pool.
+     *
+     * <p>Each task owns one Baksmali options copy and one writer. The pool joins before this method returns. Callers can then read all output files safely.</p>
+     */
+    public static Map<String, File> disassembleClasses(Context context, DexBackedDexFile dex, Set<String> descriptors,
+                                                       File outDir, BaksmaliOptions options,
+                                                       APKLogger logger, ProgressCallback progress) throws IOException {
+        List<ClassDef> selected = new ArrayList<>();
         for (ClassDef classDef : dex.getClasses()) {
-            if (!descriptors.contains(classDef.getType())) continue;
-            ClassDefinition def = new ClassDefinition(options, classDef);
+            if (descriptors.contains(classDef.getType())) selected.add(classDef);
+        }
+        List<File> outputs = new ArrayList<>(selected.size());
+        for (ClassDef classDef : selected) {
             String relPath = classDef.getType().substring(1, classDef.getType().length() - 1) + ".smali";
             File out = new File(outDir, relPath);
+            outputs.add(out);
             File parent = out.getParentFile();
-            if (parent != null && !parent.equals(lastParent)) {
-                parent.mkdirs();
-                lastParent = parent;
+            if (parent != null) parent.mkdirs();
+        }
+        int total = selected.size();
+        if (total == 0) return new LinkedHashMap<>();
+
+        int threads = Math.min(MAX_PARALLEL_WORKERS,
+                Math.min(Math.max(1, Runtime.getRuntime().availableProcessors()), total));
+        Object logLock = new Object();
+        AtomicInteger done = new AtomicInteger();
+        List<Callable<Void>> tasks = new ArrayList<>(total);
+        for (int i = 0; i < total; i++) {
+            final ClassDef classDef = selected.get(i);
+            final File out = outputs.get(i);
+            tasks.add(() -> {
+                if (Thread.currentThread().isInterrupted()) {
+                    throw new InterruptedException("Disassembly interrupted");
+                }
+                disassembleOne(context, classDef, out, options, logger, logLock);
+                int completed = done.incrementAndGet();
+                if (progress != null) progress.onProgress(completed, total);
+                return null;
+            });
+        }
+
+        Throwable failure = null;
+        if (threads <= 1) {
+            for (Callable<Void> task : tasks) {
+                try {
+                    task.call();
+                } catch (Throwable t) {
+                    failure = t;
+                    break;
+                }
             }
-            try (OutputStreamWriter writer = new OutputStreamWriter(
-                    new java.io.BufferedOutputStream(new FileOutputStream(out), 65536),
-                    StandardCharsets.UTF_8)) {
-                BaksmaliWriter bw = new BaksmaliWriter(writer);
-                def.writeTo(bw);
-                bw.close();
+        } else {
+            ExecutorService pool = Executors.newFixedThreadPool(threads);
+            List<Future<?>> futures = new ArrayList<>(total);
+            for (Callable<Void> task : tasks) futures.add(pool.submit(task));
+            for (Future<?> future : futures) {
+                try {
+                    future.get();
+                } catch (ExecutionException e) {
+                    if (failure == null) failure = e.getCause();
+                    pool.shutdownNow();
+                } catch (CancellationException e) {
+                    if (failure == null) failure = e;
+                } catch (InterruptedException e) {
+                    if (failure == null) failure = e;
+                    pool.shutdownNow();
+                }
             }
-            result.put(classDef.getType(), out);
-            if (logger != null) {
-                if (context != null) logger.logMessage(context.getString(R.string.logger_disassembled, classDef.getType()));
-                else logger.logMessage("Disassembled " + classDef.getType());
+            pool.shutdownNow();
+            awaitTermination(pool);
+        }
+        if (failure != null) throw propagateFailure(failure);
+
+        Map<String, File> result = new LinkedHashMap<>();
+        for (int i = 0; i < total; i++) result.put(selected.get(i).getType(), outputs.get(i));
+        return result;
+    }
+
+    private static void disassembleOne(Context context, ClassDef classDef, File out,
+                                       BaksmaliOptions options, APKLogger logger,
+                                       Object logLock) throws IOException {
+        ClassDefinition def = new ClassDefinition(copyOptions(options), classDef);
+        try (OutputStreamWriter writer = new OutputStreamWriter(
+                new java.io.BufferedOutputStream(new FileOutputStream(out), 65536),
+                StandardCharsets.UTF_8)) {
+            BaksmaliWriter bw = new BaksmaliWriter(writer);
+            def.writeTo(bw);
+            bw.close();
+        }
+        if (logger != null) {
+            String message = context != null
+                    ? context.getString(R.string.logger_disassembled, classDef.getType())
+                    : "Disassembled " + classDef.getType();
+            synchronized (logLock) {
+                logger.logMessage(message);
             }
         }
-        return result;
+    }
+
+    private static BaksmaliOptions copyOptions(BaksmaliOptions source) {
+        if (source == null) return new BaksmaliOptions();
+        BaksmaliOptions copy = new BaksmaliOptions();
+        copy.apiLevel = source.apiLevel;
+        copy.parameterRegisters = source.parameterRegisters;
+        copy.localsDirective = source.localsDirective;
+        copy.sequentialLabels = source.sequentialLabels;
+        copy.debugInfo = source.debugInfo;
+        copy.codeOffsets = source.codeOffsets;
+        copy.accessorComments = source.accessorComments;
+        copy.allowOdex = source.allowOdex;
+        copy.deodex = source.deodex;
+        copy.implicitReferences = source.implicitReferences;
+        copy.normalizeVirtualMethods = source.normalizeVirtualMethods;
+        copy.registerInfo = source.registerInfo;
+        copy.resourceIds.putAll(source.resourceIds);
+        copy.inlineResolver = source.inlineResolver;
+        copy.classPath = source.classPath;
+        copy.syntheticAccessorResolver = source.syntheticAccessorResolver;
+        return copy;
+    }
+
+    private static void awaitTermination(ExecutorService pool) {
+        boolean interrupted = false;
+        while (true) {
+            try {
+                pool.awaitTermination(Long.MAX_VALUE, TimeUnit.NANOSECONDS);
+                break;
+            } catch (InterruptedException e) {
+                interrupted = true;
+                pool.shutdownNow();
+            }
+        }
+        if (interrupted) Thread.currentThread().interrupt();
+    }
+
+    private static IOException propagateFailure(Throwable failure) throws IOException {
+        if (failure instanceof IOException) throw (IOException) failure;
+        if (failure instanceof RuntimeException) throw (RuntimeException) failure;
+        if (failure instanceof Error) throw (Error) failure;
+        if (failure instanceof InterruptedException) {
+            Thread.currentThread().interrupt();
+            throw new IOException("Interrupted while disassembling classes", failure);
+        }
+        throw new IOException("Failed to disassemble classes", failure);
     }
 
     public static File assembleMiniDex(File smaliDir, int api, APKLogger logger) throws IOException {
@@ -120,9 +259,9 @@ public final class FastDexPatch {
         File outDex = new File(smaliDir.getParentFile(), smaliDir.getName() + ".mini.dex");
         SmaliOptions options = new SmaliOptions();
         options.outputDexFile = outDex.getPath();
-        // Smali assembly is the dominant cost of dex patching; let it parse
-        // files in parallel (capped: each job holds parsed files in memory).
-        options.jobs = Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors()));
+        // Smali assembly dominates the dex patching cost. Run parse jobs in parallel up to eight jobs.
+        // Each job holds parsed files in memory. The cap limits peak memory use.
+        options.jobs = Math.max(1, Math.min(MAX_PARALLEL_WORKERS, Runtime.getRuntime().availableProcessors()));
         options.apiLevel = api;
         if (logger != null) {
             if (context != null) logger.logMessage(context.getString(R.string.logger_assembling));
@@ -137,6 +276,12 @@ public final class FastDexPatch {
     }
 
     public static byte[] mergeDex(DexBackedDexFile orig, File miniDexFile, int api) throws IOException {
+        return mergeDex(orig, miniDexFile, api, null);
+    }
+
+    public static byte[] mergeDex(DexBackedDexFile orig, File miniDexFile, int api,
+                                  APKLogger logger) throws IOException {
+        if (logger != null) logger.logMessage("Merging mini DEX into original DEX ...");
         DexBackedDexFile mini = DexFileFactory.loadDexFile(miniDexFile, Opcodes.getDefault());
         Map<String, ClassDef> replacements = new HashMap<>();
         for (ClassDef c : mini.getClasses()) replacements.put(c.getType(), c);
@@ -148,7 +293,9 @@ public final class FastDexPatch {
         for (ClassDef c : replacements.values()) pool.internClass(c);
         MemoryDataStore store = new MemoryDataStore();
         pool.writeTo(store);
-        return Arrays.copyOf(store.getData(), store.getSize());
+        byte[] merged = Arrays.copyOf(store.getData(), store.getSize());
+        if (logger != null) logger.logMessage("Mini DEX merge finished");
+        return merged;
     }
 
     public static Set<String> findClassesWithMethodCalls(DexBackedDexFile dex, String definingClass,
