@@ -399,6 +399,17 @@ public class SettingsController {
         backNavigatesFoldersToggle.setOnCheckedChangeListener((buttonView, isChecked) ->
                 settings.edit().putBoolean("back_navigates_folders", isChecked).apply());
 
+        CompoundButton independentWindowsToggle = settingsDialog.findViewById(R.id.independentWindowsToggle);
+        if (independentWindowsToggle != null) {
+            independentWindowsToggle.setChecked(UiPrefs.isMultiWindow(activity));
+            independentWindowsToggle.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                UiPrefs.setMultiWindow(activity, isChecked);
+                // Apply immediately to editor tasks that are already open, so toggling
+                // the setting takes effect without waiting for files to be reopened.
+                io.github.abdurazaaqmohammed.util.misc.EditorTasks.updateRecentsVisibility(activity, isChecked);
+            });
+        }
+
         CompoundButton compressPathToggle = settingsDialog.findViewById(R.id.compressPathToggle);
         compressPathToggle.setChecked(settings.getBoolean("compress_path_display", false));
         compressPathToggle.setOnCheckedChangeListener((buttonView, isChecked) -> {

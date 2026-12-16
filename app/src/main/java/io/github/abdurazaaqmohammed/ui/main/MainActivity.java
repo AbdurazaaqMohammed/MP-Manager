@@ -1391,7 +1391,10 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             bottomBarExtraRow.setOnTouchListener(bottomBarTouchListener);
         }
         handler.post(this::maybePromptLegacyBottomBarReset);
-        runWhenIdle(() -> EditorTasks.updateRecentsVisibility(this, false));
+        // Respect the independent-window setting: when it is on, editor tasks must stay
+        // visible in Recents as their own cards instead of being force-hidden.
+        runWhenIdle(() -> EditorTasks.updateRecentsVisibility(this,
+                EditorTasks.showEditorTasksInRecents(this)));
 
         findViewById(R.id.hamburgerMenu).setOnClickListener(toggleSidebarDrawer);
 
