@@ -110,8 +110,8 @@ public class BuildOptionsDialogInstrumentedTest {
         View dialog = pollDialog(30_000);
         assertNotNull("Build Options dialog shown", dialog);
 
-        RadioGroup rgExtract = dialog.findViewById(R.id.rg_extract_native_libs);
-        RadioGroup rgDexLib = dialog.findViewById(R.id.rg_dex_lib);
+        RadioGroup rgExtract = dialog.findViewById(R.id.extract_native_libs);
+        RadioGroup rgDexLib = dialog.findViewById(R.id.dex_lib);
         assertNotNull("Extract group present", rgExtract);
         assertNotNull("Dex-lib group present", rgDexLib);
 
@@ -173,7 +173,7 @@ public class BuildOptionsDialogInstrumentedTest {
                 if (ownerActivity(root) != activity) continue;
                 if (root.findViewById(androidx.appcompat.R.id.alertTitle) != null
                         && findTextView(root, title) != null
-                        && root.findViewById(R.id.rg_extract_native_libs) != null) {
+                        && root.findViewById(R.id.extract_native_libs) != null) {
                     return root;
                 }
             }
