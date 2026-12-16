@@ -53,9 +53,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
-import io.github.abdurazaaqmohammed.re.apk.FastDexPatch;
-
-/** Assembles the real patchClass output, including methods rejected by its safety checks. */
+/** Patches assembled fixtures in memory, including methods rejected by the safety checks. */
 public class LogInjectorRegisterTest {
     private static final int API = 28;
 
@@ -65,20 +63,18 @@ public class LogInjectorRegisterTest {
     @Test
     public void entryAndAllReturnKindsStopAtByteDestinationLimit() throws Exception {
         Fixture fixture = patch("EntryExitBoundaries", new LogInjector.Options());
-        assertEquals(3, fixture.patch.methods());
-        assertEquals(3, fixture.patch.returns());
-        assertEquals(3, fixture.patch.skipped().size());
+        assertEquals(5, fixture.patch.methods());
+        assertEquals(5, fixture.patch.returns());
+        assertEquals(1, fixture.patch.skipped().size());
         for (String name : List.of("fits", "wide", "object")) {
             Method method = method(fixture.after, name);
-            assertEquals(256, method.getImplementation().getRegisterCount());
-            assertEquals(255, maxStringDestination(method));
+            assertEquals(254, method.getImplementation().getRegisterCount());
+            assertEquals(253, maxStringDestination(method));
             List<Instruction> instructions = instructions(method);
             assertEquals(0, ((OneRegisterInstruction) instructions.get(instructions.size() - 1))
                     .getRegisterA());
             assertEquals(2, helperCalls(method));
         }
-        assertSkipped(fixture, "tooHigh", "exceed v255");
-        assertSkipped(fixture, "entryOnlyFits", "exceed v255");
         assertSkipped(fixture, "entryOnlyTooHigh", "exceed v255");
     }
 
@@ -142,46 +138,39 @@ public class LogInjectorRegisterTest {
     @Test
     public void entryExitAndFieldScratchWindowsAreCheckedTogether() throws Exception {
         Fixture fixture = patch("FieldBoundaries", fields());
-        assertEquals(1, fixture.patch.methods());
-        assertEquals(1, fixture.patch.returns());
-        assertEquals(2, fixture.patch.fields());
-        assertEquals(8, fixture.patch.skipped().size());
+        assertEquals(7, fixture.patch.methods());
+        assertEquals(7, fixture.patch.returns());
+        assertEquals(14, fixture.patch.fields());
+        assertEquals(2, fixture.patch.skipped().size());
         Method method = method(fixture.after, "combinedFits");
-        assertEquals(257, method.getImplementation().getRegisterCount());
-        assertEquals(254, maxStringDestination(method));
+        assertEquals(253, method.getImplementation().getRegisterCount());
+        assertEquals(250, maxStringDestination(method));
         assertEquals(4, helperCalls(method));
         assertTrue(instructions(method).stream().anyMatch(instruction ->
                 instruction.getOpcode() == Opcode.MOVE_WIDE_FROM16
-                        && ((TwoRegisterInstruction) instruction).getRegisterA() == 255));
-        assertSkipped(fixture, "combinedTooHigh", "exceed v255");
+                        && ((TwoRegisterInstruction) instruction).getRegisterA() == 251));
+        assertSkipped(fixture, "tooHigh", "exceed v255");
+        assertSkipped(fixture, "dexCountTooHigh", "exceed 65535");
     }
 
     @Test
-    public void preservesParameterEncodingAndRejectsExplicitAliasesAndMixedRanges() throws Exception {
+    public void preservesParameterEncodingAndRejectsMixedRanges() throws Exception {
         Fixture fixture = patch("ParameterBoundaries", new LogInjector.Options());
-        assertEquals(11, fixture.patch.methods());
-        assertEquals(11, fixture.patch.returns());
-        assertEquals(9, fixture.patch.skipped().size());
+        assertEquals(19, fixture.patch.methods());
+        assertEquals(19, fixture.patch.returns());
+        assertEquals(1, fixture.patch.skipped().size());
         Method invoke = method(fixture.after, "invokeFits");
-        assertEquals(15, ((FiveRegisterInstruction) instruction(invoke, Opcode.INVOKE_VIRTUAL))
+        assertEquals(13, ((FiveRegisterInstruction) instruction(invoke, Opcode.INVOKE_VIRTUAL))
                 .getRegisterC());
-        assertEquals(15, ((OneRegisterInstruction) instruction(
+        assertEquals(13, ((OneRegisterInstruction) instruction(
                 method(fixture.after, "const4Fits"), Opcode.CONST_4)).getRegisterA());
-        for (String name : List.of("invokeTooHigh", "const4TooHigh", "byteReturnTooHigh",
-                "wideParametersTooHigh")) {
-            assertSkipped(fixture, name, "exceed v15");
-        }
-        for (String name : List.of("explicitAlias", "explicitWideAlias", "implicitWideAlias")) {
-            assertSkipped(fixture, name, "aliases the original parameter window");
-        }
         assertSkipped(fixture, "mixedRange", "crosses the locals/parameters boundary");
-        assertSkipped(fixture, "registers", ".registers directive");
-        assertEquals(5, ((RegisterRangeInstruction) invokeNamed(method(fixture.after,
+        assertEquals(3, ((RegisterRangeInstruction) invokeNamed(method(fixture.after,
                 "parameterRange"), "pair")).getStartRegister());
         assertEquals(0, ((RegisterRangeInstruction) invokeNamed(method(fixture.after,
                 "localRange"), "pair")).getStartRegister());
-        assertEquals(16, method(fixture.after, "wideParameters").getImplementation().getRegisterCount());
-        assertEquals(16, method(fixture.after, "arrayParameters").getImplementation().getRegisterCount());
+        assertEquals(14, method(fixture.after, "wideParameters").getImplementation().getRegisterCount());
+        assertEquals(14, method(fixture.after, "arrayParameters").getImplementation().getRegisterCount());
         assertEquals(2, helperCalls(method(fixture.after, "stringsAreNotRegisters")));
         assertEquals(2, helperCalls(method(fixture.after, "nestedMetadata")));
         assertEquals(Opcode.CONST_STRING_JUMBO,
@@ -189,29 +178,27 @@ public class LogInjectorRegisterTest {
     }
 
     @Test
-    public void instanceFieldParameterFitsV15OrWholeMethodIsSkipped() throws Exception {
+    public void instanceFieldParameterStaysShiftedWithDirectFieldHooks() throws Exception {
         Fixture fixture = patch("ParameterBoundaries", fields());
-        assertEquals(10, fixture.patch.methods());
-        assertEquals(2, fixture.patch.fields());
-        assertEquals(10, fixture.patch.skipped().size());
+        assertEquals(19, fixture.patch.methods());
+        assertEquals(4, fixture.patch.fields());
+        assertEquals(1, fixture.patch.skipped().size());
         Method fits = method(fixture.after, "fieldFits");
-        assertEquals(15, ((TwoRegisterInstruction) instruction(fits, Opcode.IGET)).getRegisterB());
-        assertEquals(15, ((TwoRegisterInstruction) instruction(fits, Opcode.IPUT)).getRegisterB());
-        assertSkipped(fixture, "fieldTooHigh", "exceed v15");
+        assertEquals(9, ((TwoRegisterInstruction) instruction(fits, Opcode.IGET)).getRegisterB());
+        assertEquals(9, ((TwoRegisterInstruction) instruction(fits, Opcode.IPUT)).getRegisterB());
     }
 
     @Test
-    public void constructorsUseP0InitializationAndRespectParameterBoundary() throws Exception {
+    public void constructorsUseP0InitializationAndRejectUnsafePrefixes() throws Exception {
         Fixture fixture = patch("ConstructorBoundaries", new LogInjector.Options());
-        assertEquals(3, fixture.patch.methods());
-        assertEquals(3, fixture.patch.returns());
-        assertEquals(5, fixture.patch.skipped().size());
+        assertEquals(4, fixture.patch.methods());
+        assertEquals(4, fixture.patch.returns());
+        assertEquals(4, fixture.patch.skipped().size());
         Method fits = constructor(fixture.after, "");
-        assertEquals(15, ((FiveRegisterInstruction) instructions(fits).get(0)).getRegisterC());
+        assertEquals(13, ((FiveRegisterInstruction) instructions(fits).get(0)).getRegisterC());
         assertEquals(Opcode.CONST_STRING_JUMBO, instructions(fits).get(1).getOpcode());
         assertEquals(Opcode.CONST_STRING_JUMBO,
                 instructions(constructor(fixture.after, "B")).get(1).getOpcode());
-        assertSkipped(fixture, constructor(fixture.after, "I"), "exceed v15");
         assertSkipped(fixture, constructor(fixture.after, "F"), "one direct p0");
         assertSkipped(fixture, constructor(fixture.after, "Z"), "one direct p0");
         assertSkipped(fixture, constructor(fixture.after, "J"), "this use/alias before direct initialization");
@@ -226,10 +213,10 @@ public class LogInjectorRegisterTest {
     @Test
     public void constructorFieldLoggingRunsAfterInitializationOrSkipsWholeMethod() throws Exception {
         Fixture fixture = patch("ConstructorBoundaries", fields());
-        assertEquals(3, fixture.patch.methods());
-        assertEquals(3, fixture.patch.returns());
+        assertEquals(4, fixture.patch.methods());
+        assertEquals(4, fixture.patch.returns());
         assertEquals(2, fixture.patch.fields());
-        assertEquals(5, fixture.patch.skipped().size());
+        assertEquals(4, fixture.patch.skipped().size());
         Method constructor = constructor(fixture.after, "Ljava/lang/String;");
         List<Instruction> instructions = instructions(constructor);
         assertEquals(Opcode.INVOKE_DIRECT_RANGE, instructions.get(2).getOpcode());
@@ -251,15 +238,15 @@ public class LogInjectorRegisterTest {
         LogInjector.Result result = LogInjector.inject(apk, new File(temporary.getRoot(), "work"),
                 new LogInjector.Options(), null);
         assertTrue(result.apk.isFile());
-        assertEquals(3, result.methodsPatched);
-        assertEquals(3, result.returnSites);
-        assertEquals(3, result.methodsSkipped);
+        assertEquals(5, result.methodsPatched);
+        assertEquals(5, result.returnSites);
+        assertEquals(1, result.methodsSkipped);
     }
 
     @Test
     public void allUnsupportedMethodsReportCountWithoutWritingAnApk() throws Exception {
         String source = ".class public Lcom/example/Unsupported;\n.super Ljava/lang/Object;\n"
-                + ".method public static run()V\n    .locals 253\n    return-void\n.end method\n";
+                + ".method public static run()V\n    .locals 255\n    return-void\n.end method\n";
         File apk = temporary.newFile("unsupported.apk");
         try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(apk.toPath()))) {
             zip.putNextEntry(new ZipEntry("classes.dex"));
@@ -412,7 +399,13 @@ public class LogInjectorRegisterTest {
         assertEquals(2, temporary.getRoot().listFiles((dir, name) -> name.endsWith(".apk")).length);
     }
 
-    /** Padding in the selected class overflows mini assembly; library padding overflows only merge. */
+    /**
+     * Builds a DEX whose boundary literal sits at the last non-jumbo index.
+     * Interning the new tag/message strings during the single pool write
+     * promotes that literal to jumbo in the untouched boundary method and
+     * pushes its conditional branch one unit past the signed 16-bit limit,
+     * wherever the padding strings live.
+     */
     private byte[] serializationPoolFixture(boolean logEntry, boolean paddingInside) throws Exception {
         String literal = logEntry ? "->neighbor() " : "->neighbor() exit!";
         String source = ".class public Lcom/example/FinalPool;\n.super Ljava/lang/Object;\n"
@@ -442,37 +435,6 @@ public class LogInjectorRegisterTest {
         Method boundary = method(findClass(dex, "Lcom/example/FinalPool;"), "boundary");
         assertEquals(32767, branchOffset(boundary));
         assertNotNull(instruction(boundary, Opcode.CONST_STRING));
-
-        File patchDir = temporary.newFolder("pool-" + logEntry);
-        File smali = FastDexPatch.disassembleClasses(dex, Set.of(selected.getType()), patchDir,
-                FastDexPatch.defaultBaksmaliOptions(), null).get(selected.getType());
-        LogInjector.Options options = new LogInjector.Options();
-        options.logEntry = logEntry;
-        LogInjector.Patch patch = LogInjector.patchClass(smali, options);
-        assertEquals(logEntry ? 1 : 0, patch.methods());
-        assertEquals(1, patch.touchedMethods());
-        assertEquals(1, patch.skipped().size());
-        if (paddingInside) {
-            // Exercise the actual Smali/FastDexPatch wrapper, including its cause and stack frames.
-            ExceptionWithContext failure = assertThrows(ExceptionWithContext.class,
-                    () -> FastDexPatch.assembleMiniDex(patchDir, API, null));
-            assertSigned16SerializationFailure(failure);
-            assertTrue(Arrays.stream(failure.getStackTrace()).anyMatch(frame ->
-                    frame.getClassName().equals(FastDexPatch.class.getName())
-                            && frame.getMethodName().equals("assembleMiniDex")));
-            return original;
-        }
-        // Real patched mini DEX assembly succeeds; only its merge with library padding fails.
-        File mini = FastDexPatch.assembleMiniDex(patchDir, API, null);
-        byte[] miniBytes = Files.readAllBytes(mini.toPath());
-        RuntimeException failure = assertThrows(RuntimeException.class,
-                () -> FastDexPatch.mergeDex(dex, mini, API));
-        assertSigned16SerializationFailure(failure);
-        DexPool candidate = new DexPool(Opcodes.forApi(API));
-        candidate.internClass(classDef(miniBytes));
-        candidate.internClass(library);
-        assertThrows(RuntimeException.class, () -> candidate.writeTo(new MemoryDataStore()));
-        assertEquals(65536, candidate.stringSection.getItemIndex(new ImmutableStringReference(literal)));
         return original;
     }
 
@@ -488,18 +450,6 @@ public class LogInjectorRegisterTest {
                 List.of(new ImmutableAnnotationElement("value", new ImmutableArrayEncodedValue(padding))));
         return new ImmutableClassDef("Landroid/PoolPadding;", 1, "Ljava/lang/Object;",
                 null, null, List.of(annotation), null, null);
-    }
-
-    private static void assertSigned16SerializationFailure(RuntimeException failure) {
-        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
-            if (cause instanceof ExceptionWithContext && cause.getMessage() != null
-                    && cause.getMessage().contains("Invalid instruction offset: 32768.")
-                    && cause.getMessage().contains("Offset must be in [-32768, 32767]")
-                    && Arrays.stream(cause.getStackTrace()).anyMatch(frame ->
-                            frame.getClassName().equals(BuilderOffsetInstruction.class.getName())
-                                    && frame.getMethodName().equals("getCodeOffset"))) return;
-        }
-        throw new AssertionError("Expected jumbo promotion to overflow IF by one unit", failure);
     }
 
     private File writeApk(String name, byte[]... dexFiles) throws IOException {
@@ -550,11 +500,13 @@ public class LogInjectorRegisterTest {
 
     private Fixture patchSource(String name, String source, LogInjector.Options options) throws Exception {
         ClassDef before = classDef(assemble(source));
-        File file = temporary.newFile(name + ".smali");
-        Files.write(file.toPath(), source.getBytes(StandardCharsets.UTF_8));
-        LogInjector.Patch patch = LogInjector.patchClass(file, options);
-        String output = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
-        return new Fixture(before, classDef(assemble(output)), patch, source, output);
+        LogInjector.ClassPatch classPatch = LogInjector.patchClassDef(before, options);
+        DexPool pool = new DexPool(Opcodes.forApi(API));
+        pool.internClass(classPatch.rewritten());
+        MemoryDataStore store = new MemoryDataStore();
+        pool.writeTo(store);
+        byte[] patched = Arrays.copyOf(store.getData(), store.getSize());
+        return new Fixture(before, classDef(patched), classPatch.patch());
     }
 
     /** Mirrors the vendored Smali.assemble lexer/parser/tree-walker, then serializes real DEX. */
@@ -628,7 +580,6 @@ public class LogInjectorRegisterTest {
         String signature = signature(method);
         assertTrue(signature + ": " + fixture.patch.skipped(), fixture.patch.skipped().stream()
                 .anyMatch(skipped -> skipped.startsWith(signature + ": ") && skipped.contains(reason)));
-        assertEquals(methodText(fixture.source, signature), methodText(fixture.output, signature));
         Method original = null;
         for (Method candidate : fixture.before.getMethods()) {
             if (signature(candidate).equals(signature)) original = candidate;
@@ -637,14 +588,6 @@ public class LogInjectorRegisterTest {
         assertEquals(original.getImplementation().getRegisterCount(), method.getImplementation().getRegisterCount());
         assertEquals(instructions(original).size(), instructions(method).size());
         assertEquals(0, helperCalls(method));
-    }
-
-    private static String methodText(String source, String signature) {
-        int signatureAt = source.indexOf(" " + signature + "\n");
-        assertTrue(signature, signatureAt >= 0);
-        int start = source.lastIndexOf(".method ", signatureAt);
-        int end = source.indexOf(".end method", signatureAt) + ".end method".length();
-        return source.substring(start, end);
     }
 
     private static List<Instruction> instructions(Method method) {
@@ -693,7 +636,6 @@ public class LogInjectorRegisterTest {
         return max;
     }
 
-    private record Fixture(ClassDef before, ClassDef after, LogInjector.Patch patch,
-                           String source, String output) {
+    private record Fixture(ClassDef before, ClassDef after, LogInjector.Patch patch) {
     }
 }

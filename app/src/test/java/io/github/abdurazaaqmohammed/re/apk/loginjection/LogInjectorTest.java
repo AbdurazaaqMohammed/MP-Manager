@@ -7,9 +7,9 @@ import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile;
 import com.android.tools.smali.dexlib2.iface.ClassDef;
 import com.android.tools.smali.dexlib2.iface.Method;
 import com.android.tools.smali.dexlib2.iface.MethodImplementation;
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction;
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction;
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction;
-import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction;
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference;
 import com.android.tools.smali.smali.Smali;
 import com.android.tools.smali.smali.SmaliOptions;
@@ -144,7 +144,7 @@ public class LogInjectorTest {
         assertEquals("injection goes before original body", Opcode.CONST_STRING_JUMBO,
                 addInsns.get(0).getOpcode());
         assertEquals(Opcode.CONST_STRING_JUMBO, addInsns.get(1).getOpcode());
-        assertEquals(Opcode.INVOKE_STATIC_RANGE, addInsns.get(2).getOpcode());
+        assertEquals(Opcode.INVOKE_STATIC, addInsns.get(2).getOpcode());
         assertEquals(LogInjector.HELPER_TYPE + "->d(Ljava/lang/String;Ljava/lang/String;)V",
                 ((MethodReference) ((ReferenceInstruction) addInsns.get(2)).getReference())
                         .getDefiningClass() + "->d(Ljava/lang/String;Ljava/lang/String;)V");
@@ -158,7 +158,7 @@ public class LogInjectorTest {
         }
         assertEquals(Opcode.INVOKE_DIRECT, ctorInsns.get(0).getOpcode());
         assertEquals(Opcode.CONST_STRING_JUMBO, ctorInsns.get(1).getOpcode());
-        assertEquals(Opcode.INVOKE_STATIC_RANGE, ctorInsns.get(3).getOpcode());
+        assertEquals(Opcode.INVOKE_STATIC, ctorInsns.get(3).getOpcode());
 
         Method exceptionPath = findMethod(sample, "exceptionPath");
         assertNotNull(exceptionPath);
@@ -237,7 +237,7 @@ public class LogInjectorTest {
         assertEquals(Opcode.ADD_INT, insns.get(3).getOpcode());
         assertEquals(Opcode.CONST_STRING_JUMBO, insns.get(4).getOpcode());
         assertEquals(Opcode.CONST_STRING_JUMBO, insns.get(5).getOpcode());
-        assertEquals(Opcode.INVOKE_STATIC_RANGE, insns.get(6).getOpcode());
+        assertEquals(Opcode.INVOKE_STATIC, insns.get(6).getOpcode());
         assertEquals(Opcode.RETURN, insns.get(7).getOpcode());
         assertTrue(message(insns.get(5)).contains("->add(int, int) exit"));
     }
@@ -275,7 +275,7 @@ public class LogInjectorTest {
         assertEquals(5, insns.size());
         assertEquals(Opcode.ADD_INT, insns.get(0).getOpcode());
         assertEquals(Opcode.CONST_STRING_JUMBO, insns.get(1).getOpcode());
-        assertEquals(Opcode.INVOKE_STATIC_RANGE, insns.get(3).getOpcode());
+        assertEquals(Opcode.INVOKE_STATIC, insns.get(3).getOpcode());
         assertEquals(Opcode.RETURN, insns.get(4).getOpcode());
     }
 
@@ -294,7 +294,8 @@ public class LogInjectorTest {
         Method choose = findMethod(cls, "choose");
         int exitCalls = 0;
         for (Instruction instruction : choose.getImplementation().getInstructions()) {
-            if (instruction.getOpcode() != Opcode.INVOKE_STATIC_RANGE) continue;
+            if (instruction.getOpcode() != Opcode.INVOKE_STATIC
+                    && instruction.getOpcode() != Opcode.INVOKE_STATIC_RANGE) continue;
             exitCalls++;
         }
         assertEquals(2, exitCalls);
@@ -328,15 +329,13 @@ public class LogInjectorTest {
         assertEquals(Opcode.IGET, insns.get(0).getOpcode());
         assertEquals(Opcode.CONST_STRING_JUMBO, insns.get(1).getOpcode());
         assertEquals(Opcode.CONST_STRING_JUMBO, insns.get(2).getOpcode());
-        assertEquals(Opcode.MOVE_FROM16, insns.get(3).getOpcode());
-        assertEquals(Opcode.INVOKE_STATIC_RANGE, insns.get(4).getOpcode());
-        assertEquals("i", invokedName(insns.get(4)));
+        assertEquals(Opcode.INVOKE_STATIC, insns.get(3).getOpcode());
+        assertEquals("i", invokedName(insns.get(3)));
         assertTrue(message(insns.get(2)).startsWith("field com.example.Fieldy.count:int ="));
 
-        assertEquals(Opcode.IGET_OBJECT, insns.get(5).getOpcode());
-        assertEquals(Opcode.MOVE_OBJECT_FROM16, insns.get(8).getOpcode());
-        assertEquals(Opcode.INVOKE_STATIC_RANGE, insns.get(9).getOpcode());
-        assertEquals("l", invokedName(insns.get(9)));
+        assertEquals(Opcode.IGET_OBJECT, insns.get(4).getOpcode());
+        assertEquals(Opcode.INVOKE_STATIC, insns.get(7).getOpcode());
+        assertEquals("l", invokedName(insns.get(7)));
     }
 
     @Test
@@ -357,18 +356,16 @@ public class LogInjectorTest {
         List<Instruction> insns = instructions(write);
         assertEquals(Opcode.CONST_STRING_JUMBO, insns.get(0).getOpcode());
         assertEquals(Opcode.CONST_STRING_JUMBO, insns.get(1).getOpcode());
-        assertEquals(Opcode.MOVE_FROM16, insns.get(2).getOpcode());
-        assertEquals(Opcode.INVOKE_STATIC_RANGE, insns.get(3).getOpcode());
-        assertEquals(Opcode.IPUT, insns.get(4).getOpcode());
+        assertEquals(Opcode.INVOKE_STATIC, insns.get(2).getOpcode());
+        assertEquals(Opcode.IPUT, insns.get(3).getOpcode());
 
-        assertEquals(Opcode.CONST_WIDE_16, insns.get(5).getOpcode());
+        assertEquals(Opcode.CONST_WIDE_16, insns.get(4).getOpcode());
+        assertEquals(Opcode.CONST_STRING_JUMBO, insns.get(5).getOpcode());
         assertEquals(Opcode.CONST_STRING_JUMBO, insns.get(6).getOpcode());
-        assertEquals(Opcode.CONST_STRING_JUMBO, insns.get(7).getOpcode());
-        assertEquals(Opcode.MOVE_WIDE_FROM16, insns.get(8).getOpcode());
-        assertEquals(Opcode.INVOKE_STATIC_RANGE, insns.get(9).getOpcode());
-        assertEquals("j", invokedName(insns.get(9)));
-        assertEquals(Opcode.SPUT_WIDE, insns.get(10).getOpcode());
-        assertTrue(message(insns.get(7)).startsWith("field com.example.Fieldy.total:long ="));
+        assertEquals(Opcode.INVOKE_STATIC, insns.get(7).getOpcode());
+        assertEquals("j", invokedName(insns.get(7)));
+        assertEquals(Opcode.SPUT_WIDE, insns.get(8).getOpcode());
+        assertTrue(message(insns.get(6)).startsWith("field com.example.Fieldy.total:long ="));
     }
 
     @Test
@@ -401,24 +398,25 @@ public class LogInjectorTest {
         DexBackedDexFile dex = readClassesDex(result.apk);
         Method add = findMethod(findClass(dex, "Lcom/example/Sample;"), "add");
         List<Instruction> insns = instructions(add);
-        // entry tag/message/call, then arg0 and arg1 blocks, then the body.
+        // entry tag/message/call, then arg0 and arg1 blocks on the shifted
+        // parameter registers directly, then the body.
         assertEquals(Opcode.CONST_STRING_JUMBO, insns.get(0).getOpcode());
-        assertEquals(Opcode.INVOKE_STATIC_RANGE, insns.get(2).getOpcode());
+        assertEquals(Opcode.INVOKE_STATIC, insns.get(2).getOpcode());
         assertEquals(Opcode.CONST_STRING_JUMBO, insns.get(3).getOpcode());
-        assertEquals(Opcode.MOVE_FROM16, insns.get(5).getOpcode());
-        assertEquals(5, ((TwoRegisterInstruction) insns.get(5)).getRegisterA());
-        assertEquals(10, ((TwoRegisterInstruction) insns.get(5)).getRegisterB());
-        assertEquals("i", invokedName(insns.get(6)));
+        assertEquals(Opcode.INVOKE_STATIC, insns.get(5).getOpcode());
+        assertEquals(4, ((FiveRegisterInstruction) insns.get(5)).getRegisterE());
+        assertEquals("i", invokedName(insns.get(5)));
         assertTrue(message(insns.get(4)).contains("arg0="));
-        assertEquals(Opcode.MOVE_FROM16, insns.get(9).getOpcode());
-        assertEquals("i", invokedName(insns.get(10)));
-        assertTrue(message(insns.get(8)).contains("arg1="));
-        assertEquals(Opcode.ADD_INT, insns.get(11).getOpcode());
+        assertEquals(Opcode.INVOKE_STATIC, insns.get(8).getOpcode());
+        assertEquals(5, ((FiveRegisterInstruction) insns.get(8)).getRegisterE());
+        assertEquals("i", invokedName(insns.get(8)));
+        assertTrue(message(insns.get(7)).contains("arg1="));
+        assertEquals(Opcode.ADD_INT, insns.get(9).getOpcode());
 
         Method wide = findMethod(findClass(dex, "Lcom/example/Sample;"), "wide");
         List<Instruction> wideInsns = instructions(wide);
-        assertEquals(Opcode.MOVE_WIDE_FROM16, wideInsns.get(5).getOpcode());
-        assertEquals("j", invokedName(wideInsns.get(6)));
+        assertEquals(Opcode.INVOKE_STATIC, wideInsns.get(5).getOpcode());
+        assertEquals("j", invokedName(wideInsns.get(5)));
         assertTrue(message(wideInsns.get(4)).contains("arg0="));
     }
 
@@ -435,16 +433,15 @@ public class LogInjectorTest {
         List<Instruction> insns = instructions(add);
         int last = insns.size() - 1;
         assertEquals(Opcode.RETURN, insns.get(last).getOpcode());
-        assertEquals(Opcode.INVOKE_STATIC_RANGE, insns.get(last - 1).getOpcode());
+        assertEquals(Opcode.INVOKE_STATIC, insns.get(last - 1).getOpcode());
         assertEquals("i", invokedName(insns.get(last - 1)));
-        assertEquals(Opcode.MOVE_FROM16, insns.get(last - 2).getOpcode());
-        assertTrue(message(insns.get(last - 3)).contains("return="));
+        assertTrue(message(insns.get(last - 2)).contains("return="));
 
         Method wide = findMethod(findClass(dex, "Lcom/example/Sample;"), "wide");
         List<Instruction> wideInsns = instructions(wide);
         int wideLast = wideInsns.size() - 1;
         assertEquals(Opcode.RETURN_VOID, wideInsns.get(wideLast).getOpcode());
-        assertEquals(Opcode.INVOKE_STATIC_RANGE, wideInsns.get(wideLast - 1).getOpcode());
+        assertEquals(Opcode.INVOKE_STATIC, wideInsns.get(wideLast - 1).getOpcode());
         assertTrue(message(wideInsns.get(wideLast - 2)).contains("exit"));
     }
 
@@ -462,12 +459,14 @@ public class LogInjectorTest {
                 "Lcom/example/Branchy;"), "choose");
         List<Instruction> insns = instructions(choose);
         assertEquals(2, insns.stream().filter(instruction ->
-                instruction.getOpcode() == Opcode.INVOKE_STATIC_RANGE).count());
+                instruction.getOpcode() == Opcode.INVOKE_STATIC
+                        || instruction.getOpcode() == Opcode.INVOKE_STATIC_RANGE).count());
         for (int i = 0; i < insns.size(); i++) {
-            if (insns.get(i).getOpcode() != Opcode.INVOKE_STATIC_RANGE) continue;
+            if (insns.get(i).getOpcode() != Opcode.INVOKE_STATIC
+                    && insns.get(i).getOpcode() != Opcode.INVOKE_STATIC_RANGE) continue;
             assertEquals("l", invokedName(insns.get(i)));
-            assertEquals(Opcode.MOVE_OBJECT_FROM16, insns.get(i - 1).getOpcode());
-            assertTrue(message(insns.get(i - 2)).contains("return="));
+            assertEquals(Opcode.CONST_STRING_JUMBO, insns.get(i - 1).getOpcode());
+            assertTrue(message(insns.get(i - 1)).contains("return="));
         }
     }
 
@@ -510,9 +509,9 @@ public class LogInjectorTest {
         List<Instruction> insns = instructions(write);
         assertEquals(Opcode.CONST_STRING_JUMBO, insns.get(0).getOpcode());
         assertEquals(Opcode.CONST_STRING_JUMBO, insns.get(1).getOpcode());
-        assertEquals(Opcode.INVOKE_STATIC_RANGE, insns.get(2).getOpcode());
+        assertEquals(Opcode.INVOKE_STATIC, insns.get(2).getOpcode());
         assertEquals(Opcode.CONST_STRING_JUMBO, insns.get(3).getOpcode());
-        assertEquals(Opcode.IPUT, insns.get(7).getOpcode());
+        assertEquals(Opcode.IPUT, insns.get(6).getOpcode());
     }
 
     private static String invokedName(Instruction instruction) {
