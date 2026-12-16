@@ -2469,7 +2469,18 @@ public class FileOperationsHelper {
     }
 
     public void extractArchive(File archive) {
-        File parent = archive.getParentFile();
+        // Extract into the opposite pane, like copy/move. Fall back to the
+        // archive's own folder when the opposite pane has no usable folder:
+        // not loaded yet, browsing an archive (the pane folder is the archive
+        // file itself), or a remote/FTP pane this writer cannot reach.
+        File sourceParent = archive.getParentFile();
+        File otherFolder = adapter.pane1 ? context.pane2Folder : context.pane1Folder;
+        boolean useOther = otherFolder != null
+                && !(otherFolder instanceof RemoteFile)
+                && !(otherFolder instanceof FTPFileWrapper)
+                && !otherFolder.isFile();
+        File parent = useOther ? otherFolder : sourceParent;
+        boolean destPane1 = useOther ? !adapter.pane1 : adapter.pane1;
         String baseName = archive.getName();
         String folderName = baseName;
         // ".tar.zst" and friends are in ArchiveBrowseUtil's strip list, so
@@ -2567,9 +2578,9 @@ public class FileOperationsHelper {
                 pm.onFinished();
                 pm.dismiss();
                 if (destIsSaf) {
-                    context.handler.post(() -> context.loadFolderInPane(safDest, adapter.pane1, false));
+                    context.handler.post(() -> context.loadFolderInPane(safDest, destPane1, false));
                 } else {
-                    context.handler.post(() -> context.highlightAndFocusItem(adapter.pane1, destDir.getName()));
+                    context.handler.post(() -> context.highlightAndFocusItem(destPane1, destDir.getName()));
                 }
             } catch (Exception e) {
                 if (pm != null) {
