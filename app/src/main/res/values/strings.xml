@@ -2782,6 +2782,13 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="cloud_backup_now_rejected">Cloud backup was deferred by the system transport. Make sure you are online with a backup account and try again later.</string>
     <string name="cloud_backup_now_quota">Cloud backup failed: app data exceeded the system backup size quota.</string>
     <string name="cloud_backup_now_failed">Cloud backup failed: %1$s</string>
+    <string name="decompile_to_java_engine">Decompile to Java</string>
+    <string name="decompile_engine_title">Smali to Java Decompiler</string>
+    <string name="cloud_backup_upload_remote">Upload backup to Network Storage</string>
+    <string name="cloud_backup_restore_remote">Restore backup from Network Storage</string>
+    <string name="cloud_backup_upload_title">Upload Cloud Backup</string>
+    <string name="cloud_backup_restore_title">Restore Cloud Backup</string>
+    <string name="cloud_backup_restore_confirm">Restore settings from the cloud backup on this network storage? Your current settings will be replaced.</string>
     <string name="open_system_backup_settings">Open Backup settings</string>
     <string name="first_run_restore_title">Preferences Backup Found</string>
     <string name="first_run_restore_message">A previous automatic preferences backup was found:\n%1$s\n\nLast saved: %2$s\n\nDo you want to restore your previous preferences?</string>

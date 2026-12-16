@@ -57,14 +57,28 @@ public final class DexBrowserDecompiler {
     public static String decompileDexEntryClass(@NonNull File containerOrDexFile,
                                                 @Nullable String dexEntryName,
                                                 @NonNull String classDescriptorOrDotName) throws IOException {
+        return decompileDexEntryClass(containerOrDexFile, dexEntryName, classDescriptorOrDotName,
+                MultiEngineDecompiler.Backend.JADX);
+    }
+
+    @NonNull
+    public static String decompileDexEntryClass(@NonNull File containerOrDexFile,
+                                                @Nullable String dexEntryName,
+                                                @NonNull String classDescriptorOrDotName,
+                                                @NonNull MultiEngineDecompiler.Backend backend) throws IOException {
         if (!containerOrDexFile.exists()) {
             throw new IOException("Input file not found: " + containerOrDexFile);
         }
         if (dexEntryName != null && !dexEntryName.isEmpty() && isArchiveName(containerOrDexFile.getName())) {
             byte[] dexBytes = readZipEntryBytes(containerOrDexFile, dexEntryName);
             if (dexBytes != null) {
-                return decompileDexBytesClass(dexBytes, dexEntryName, classDescriptorOrDotName);
+                return MultiEngineDecompiler.decompile(dexBytes, dexEntryName, classDescriptorOrDotName, backend);
             }
+        }
+        if (backend != MultiEngineDecompiler.Backend.JADX) {
+            byte[] fileBytes = Files.readAllBytes(containerOrDexFile.toPath());
+            return MultiEngineDecompiler.decompile(
+                    fileBytes, containerOrDexFile.getName(), classDescriptorOrDotName, backend);
         }
         return decompileSingleFileClass(containerOrDexFile, classDescriptorOrDotName);
     }
