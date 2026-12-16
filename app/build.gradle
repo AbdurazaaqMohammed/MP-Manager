@@ -160,6 +160,15 @@ android {
         // The vendored libc++_shared.so below stays bundled: the downloaded
         // librive-android.so needs it preloaded before it can load.
         jniLibs.excludes.add("**/librive-android.so")
+        // MuPDF fitz Java classes stay in the APK (about 97 KiB); its native
+        // library is provisioned at runtime by MupdfPack from the pinned
+        // fitz AAR on first PDF text use, after consent.
+        jniLibs.excludes.add("**/libmupdf_java.so")
+        // DjVuLibre Java wrapper stays in the APK; both native libraries are
+        // provisioned at runtime by DjvuPack from the pinned Maven Central
+        // AARs on first DJVU open, after consent.
+        jniLibs.excludes.add("**/libdjvu.so")
+        jniLibs.excludes.add("**/libdjvulibrejni.so")
         // The Capstone bridge and the Ghidra decompiler core are likewise
         // runtime-downloaded (see NativeReLibraries): only their Java facades
         // stay in the APK, and the pinned per-ABI native-re-<abi>.zip archives
@@ -414,12 +423,19 @@ dependencies {
     implementation 'com.squareup.okhttp3:okhttp:5.5.0'
     implementation 'com.airbnb.android:lottie:6.6.6'
     implementation 'app.rive:rive-android:11.17.2'
+    // MuPDF Java bindings (AGPL-3.0); native lib excluded above and
+    // downloaded on demand by MupdfPack. Used only behind the reader packs.
+    implementation 'com.artifex.mupdf:fitz:1.28.5'
+    // DjVuLibre Java wrapper (GPL-2.0+); native libs excluded above and
+    // downloaded on demand by DjvuPack. Transitive libdjvu AAR likewise.
+    implementation 'com.github.axet:djvulibre:0.1.4'
     implementation 'com.caverock:androidsvg-aar:1.4'
     implementation 'com.google.re2j:re2j:1.8'
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'net.sf.kxml:kxml2:2.3.0'
     testImplementation 'com.squareup.okhttp3:mockwebserver:5.5.0'
     androidTestImplementation 'androidx.test:runner:1.6.2'
+    androidTestImplementation 'androidx.test.uiautomator:uiautomator:2.3.0'
     androidTestImplementation 'junit:junit:4.13.2'
     androidTestImplementation 'com.squareup.okhttp3:mockwebserver:5.5.0'
 }

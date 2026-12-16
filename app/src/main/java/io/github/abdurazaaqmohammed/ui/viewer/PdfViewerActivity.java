@@ -64,6 +64,8 @@ import java.util.concurrent.Executors;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
+ * Legacy PDF viewer. File opening now routes to {@link UnifiedReaderActivity};
+ * this screen stays for its settings tests and as a fallback.
  * High-performance PDF Viewer Activity featuring:
  * - Edge-to-edge fit-width rendering with two-finger pinch-to-zoom (in/out) and double-tap zoom.
  * - Hardware-accelerated Night Mode (Invert Matrix) turning background AMOLED black and blue headers gold.

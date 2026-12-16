@@ -3,6 +3,12 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // MuPDF fitz Java bindings only; the native lib is excluded from the
+        // APK and downloaded on first use (see MupdfPack / reader-packs).
+        maven {
+            url = uri("https://maven.ghostscript.com")
+            content { includeGroup("com.artifex.mupdf") }
+        }
     }
 }
 rootProject.name = "MP Manager"

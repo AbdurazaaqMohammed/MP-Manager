@@ -53,6 +53,7 @@ public final class OpenWithOrder {
     public static final String BUILTIN_DEX = "dex";
     public static final String BUILTIN_FONT = "font";
     public static final String BUILTIN_PDF = "pdf";
+    public static final String BUILTIN_READER = "reader";
     public static final String BUILTIN_HTML = "html";
     public static final String BUILTIN_ARSC = "arsc";
     public static final String BUILTIN_XML = "xml";
@@ -93,6 +94,7 @@ public final class OpenWithOrder {
             new Option(BUILTIN_DEX, R.string.dex_editor, R.drawable.code_24px),
             new Option(BUILTIN_FONT, R.string.font_preview, R.drawable.uppercase_24px),
             new Option(BUILTIN_PDF, R.string.pdf_viewer, R.drawable.pdf_24px),
+            new Option(BUILTIN_READER, R.string.reader_title, R.drawable.baseline_insert_drive_file_24),
             new Option(BUILTIN_HTML, R.string.html_viewer, R.drawable.language_24px),
             new Option(BUILTIN_ARSC, R.string.arsc_functions, R.drawable.apk_document_24px),
             new Option(BUILTIN_XML, R.string.xml_functions, R.drawable.code_24px),

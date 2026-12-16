@@ -109,6 +109,7 @@ public final class ToolLauncher {
             // /data/data, where tapping a database opens the editor automatically.
             case "sqlite_editor" -> MainActivity.class;
             case "native_re" -> io.github.abdurazaaqmohammed.re.ui.NativeReActivity.class;
+            case "reader_library" -> io.github.abdurazaaqmohammed.ui.viewer.ReaderLibraryActivity.class;
             default -> null;
         };
         if (destination == null) return null;

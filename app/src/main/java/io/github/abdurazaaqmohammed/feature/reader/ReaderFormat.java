@@ -1,0 +1,151 @@
+package io.github.abdurazaaqmohammed.feature.reader;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.util.Locale;
+
+/** Book/document formats the unified reader can open, directly or via an engine pack. */
+public enum ReaderFormat {
+    PDF(false),
+    EPUB(false),
+    TXT(false),
+    FB2(false),
+    DOCX(false),
+    ODT(false),
+    RTF(false),
+    MOBI(false),
+    CBZ(false),
+    CBR(false),
+    DJVU(true);
+
+    /** True when rendering needs an optional downloadable engine pack. */
+    public final boolean needsEnginePack;
+
+    ReaderFormat(boolean needsEnginePack) {
+        this.needsEnginePack = needsEnginePack;
+    }
+
+    public boolean isFixedPage() {
+        return this == PDF || this == CBZ || this == CBR || this == DJVU;
+    }
+
+    public static String extensionOf(String name) {
+        if (name == null) return "";
+        int slash = Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\'));
+        String base = slash >= 0 ? name.substring(slash + 1) : name;
+        int dot = base.lastIndexOf('.');
+        return dot > 0 ? base.substring(dot + 1).toLowerCase(Locale.ROOT) : "";
+    }
+
+    public static ReaderFormat fromExtension(String ext) {
+        if (ext == null) return null;
+        switch (ext.toLowerCase(Locale.ROOT)) {
+            case "pdf": return PDF;
+            case "epub": return EPUB;
+            case "txt": return TXT;
+            case "fb2": return FB2;
+            case "docx": return DOCX;
+            case "odt": return ODT;
+            case "rtf": return RTF;
+            case "mobi": case "azw": case "azw3": case "azw4": return MOBI;
+            case "cbz": return CBZ;
+            case "cbr": case "cb7": return CBR;
+            case "djvu": case "djv": return DJVU;
+            default: return null;
+        }
+    }
+
+    /** Formats opened directly in the reader from the file list. TXT keeps the text editor. */
+    public static boolean isDirectReaderExt(String ext) {
+        ReaderFormat format = fromExtension(ext);
+        return format != null && format != TXT;
+    }
+
+    /**
+     * Detect by extension, then resolve ZIP-based formats by inner entries.
+     * A .zip/.fb2.zip holding a single FB2 document maps to FB2.
+     */
+    public static ReaderFormat detect(File file) {
+        if (file == null) return null;
+        String ext = extensionOf(file.getName());
+        ReaderFormat byExt = fromExtension(ext);
+        if (byExt != null && byExt != FB2) return byExt;
+        // FB2 may arrive as a plain .xml-ish file or zipped; check signature/content.
+        if ("zip".equals(ext) || byExt == FB2) {
+            ReaderFormat inner = sniffZip(file);
+            if (inner != null) return inner;
+        }
+        if (byExt == FB2) return FB2;
+        // Signature fallback: %PDF, AT&T DJVU, MOBI PalmDB name field.
+        try (FileInputStream in = new FileInputStream(file)) {
+            byte[] head = new byte[16];
+            int n = in.read(head);
+            if (n >= 4 && head[0] == '%' && head[1] == 'P' && head[2] == 'D' && head[3] == 'F') return PDF;
+            if (n >= 8 && head[0] == 'A' && head[1] == 'T' && head[2] == '&' && head[3] == 'T') return DJVU;
+        } catch (Exception ignored) {
+        }
+        return byExt;
+    }
+
+    static ReaderFormat sniffZip(File file) {
+        java.util.zip.ZipFile zip = null;
+        try {
+            zip = new java.util.zip.ZipFile(file);
+            java.util.Enumeration<? extends java.util.zip.ZipEntry> entries = zip.entries();
+            int count = 0;
+            String fb2Entry = null;
+            while (entries.hasMoreElements() && count++ < 512) {
+                java.util.zip.ZipEntry entry = entries.nextElement();
+                String name = entry.getName().toLowerCase(Locale.ROOT);
+                if (entry.isDirectory()) continue;
+                if (name.endsWith("mimetype")) {
+                    try (java.io.InputStream in = zip.getInputStream(entry)) {
+                        String mime = new String(readUpTo(in, 64), "UTF-8").trim();
+                        if (mime.startsWith("application/epub+zip")) return EPUB;
+                    } catch (Exception ignored) {
+                    }
+                } else if (name.equals("word/document.xml")) {
+                    return DOCX;
+                } else if (name.endsWith(".fb2")) {
+                    fb2Entry = name;
+                }
+            }
+            // ODT marker: a 'mimetype' entry already handled; content.xml at root with
+            // META-INF/manifest.xml is OpenDocument. Re-scan cheaply for manifest.
+            java.util.Enumeration<? extends java.util.zip.ZipEntry> again = zip.entries();
+            boolean hasContent = false;
+            boolean hasManifest = false;
+            boolean hasImage = false;
+            while (again.hasMoreElements()) {
+                String name = again.nextElement().getName().toLowerCase(Locale.ROOT);
+                if (name.equals("content.xml")) hasContent = true;
+                else if (name.equals("meta-inf/manifest.xml")) hasManifest = true;
+                else if (isImageName(name)) hasImage = true;
+            }
+            if (hasContent && hasManifest) return ODT;
+            if (fb2Entry != null) return FB2;
+            if (hasImage) return CBZ;
+        } catch (Exception ignored) {
+        } finally {
+            if (zip != null) {
+                try { zip.close(); } catch (Exception ignored) {}
+            }
+        }
+        return null;
+    }
+
+    private static boolean isImageName(String name) {
+        return name.endsWith(".jpg") || name.endsWith(".jpeg") || name.endsWith(".png")
+                || name.endsWith(".gif") || name.endsWith(".webp") || name.endsWith(".bmp");
+    }
+
+    private static byte[] readUpTo(java.io.InputStream in, int max) throws java.io.IOException {
+        byte[] buffer = new byte[max];
+        int total = 0;
+        int read;
+        while (total < max && (read = in.read(buffer, total, max - total)) > 0) total += read;
+        byte[] out = new byte[total];
+        System.arraycopy(buffer, 0, out, 0, total);
+        return out;
+    }
+}

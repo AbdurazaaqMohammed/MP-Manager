@@ -572,6 +572,7 @@ public class FileOpener {
     private static final String BUILTIN_DEX = OpenWithOrder.BUILTIN_DEX;
     private static final String BUILTIN_FONT = OpenWithOrder.BUILTIN_FONT;
     private static final String BUILTIN_PDF = OpenWithOrder.BUILTIN_PDF;
+    private static final String BUILTIN_READER = OpenWithOrder.BUILTIN_READER;
     private static final String BUILTIN_HTML = OpenWithOrder.BUILTIN_HTML;
     private static final String BUILTIN_ARSC = OpenWithOrder.BUILTIN_ARSC;
     private static final String BUILTIN_XML = OpenWithOrder.BUILTIN_XML;
@@ -741,6 +742,13 @@ public class FileOpener {
                     notifyFileOpened(readable);
                 });
                 return;
+            case BUILTIN_READER:
+                if (file == null) return;
+                withReadableCopy(file, readable -> {
+                    showUnifiedReader(readable, fileName);
+                    notifyFileOpened(readable);
+                });
+                return;
             case BUILTIN_HTML:
                 if (file == null) return;
                 withReadableCopy(file, readable -> {
@@ -877,6 +885,7 @@ public class FileOpener {
             case BUILTIN_DEX:
             case BUILTIN_FONT:
             case BUILTIN_PDF:
+            case BUILTIN_READER:
             case BUILTIN_HTML:
             case BUILTIN_ARSC:
             case BUILTIN_XML:
@@ -1425,9 +1434,9 @@ public class FileOpener {
                 feedback(R.string.cannot_open_item);
                 return;
             }
-            Intent intent = new Intent(context, io.github.abdurazaaqmohammed.ui.viewer.PdfViewerActivity.class)
-                    .putExtra(io.github.abdurazaaqmohammed.ui.viewer.PdfViewerActivity.EXTRA_FILE_PATH, readable.getAbsolutePath())
-                    .putExtra(io.github.abdurazaaqmohammed.ui.viewer.PdfViewerActivity.EXTRA_FILE_NAME, fileName);
+            Intent intent = new Intent(context, io.github.abdurazaaqmohammed.ui.viewer.UnifiedReaderActivity.class)
+                    .putExtra(io.github.abdurazaaqmohammed.ui.viewer.UnifiedReaderActivity.EXTRA_FILE_PATH, readable.getAbsolutePath())
+                    .putExtra(io.github.abdurazaaqmohammed.ui.viewer.UnifiedReaderActivity.EXTRA_FILE_NAME, fileName);
             context.startActivity(intent);
         });
     }
@@ -1449,10 +1458,26 @@ public class FileOpener {
                 return;
             }
             Intent intent = new Intent(context,
-                    io.github.abdurazaaqmohammed.ui.viewer.EpubReaderActivity.class)
-                    .putExtra(io.github.abdurazaaqmohammed.ui.viewer.EpubReaderActivity.EXTRA_FILE_PATH,
+                    io.github.abdurazaaqmohammed.ui.viewer.UnifiedReaderActivity.class)
+                    .putExtra(io.github.abdurazaaqmohammed.ui.viewer.UnifiedReaderActivity.EXTRA_FILE_PATH,
                             readable.getAbsolutePath())
-                    .putExtra(io.github.abdurazaaqmohammed.ui.viewer.EpubReaderActivity.EXTRA_FILE_NAME,
+                    .putExtra(io.github.abdurazaaqmohammed.ui.viewer.UnifiedReaderActivity.EXTRA_FILE_NAME,
+                            fileName);
+            context.startActivity(intent);
+        });
+    }
+
+    private void showUnifiedReader(File file, String fileName) {
+        withReadableCopy(file, readable -> {
+            if (readable == null || !readable.isFile() || readable.length() == 0) {
+                feedback(R.string.cannot_open_item);
+                return;
+            }
+            Intent intent = new Intent(context,
+                    io.github.abdurazaaqmohammed.ui.viewer.UnifiedReaderActivity.class)
+                    .putExtra(io.github.abdurazaaqmohammed.ui.viewer.UnifiedReaderActivity.EXTRA_FILE_PATH,
+                            readable.getAbsolutePath())
+                    .putExtra(io.github.abdurazaaqmohammed.ui.viewer.UnifiedReaderActivity.EXTRA_FILE_NAME,
                             fileName);
             context.startActivity(intent);
         });
@@ -2136,7 +2161,12 @@ public class FileOpener {
     /** Ordinary dispatch after explicit defaults and backup routing have been resolved. */
     private void dispatchFileClick(File file, String fileName) {
         String ext = '.' + FilenameUtils.getExtension(fileName).toLowerCase();
-        if (FileUtils.matchExt(ext, FileUtils.TEXT_EXTS)
+        if (io.github.abdurazaaqmohammed.feature.reader.ReaderFormat.isDirectReaderExt(
+                ext.length() > 1 ? ext.substring(1) : ext)) {
+            // Unified reader formats (pdf/epub/fb2/mobi/azw3/djvu/docx/odt/rtf/cbz/cbr).
+            // TXT intentionally stays with the text editor above all reader routing.
+            showUnifiedReader(file, fileName);
+        } else if (FileUtils.matchExt(ext, FileUtils.TEXT_EXTS)
             || fileName.endsWith(".txt") || fileName.endsWith(".json")
             || fileName.endsWith(".java") || fileName.endsWith(".smali") || fileName.endsWith(".pro")
             || fileName.endsWith(".gradle") || fileName.endsWith(".properties") || fileName.endsWith(".prop")

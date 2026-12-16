@@ -27,7 +27,9 @@ import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
- * Built-in EPUB reader.
+ * Legacy built-in EPUB reader. File opening now routes to
+ * {@link UnifiedReaderActivity}; this screen stays for its lifecycle tests.
+ *
  *
  * <p>The archive is unpacked into a private cache directory and chapters are
  * rendered by the system WebView with a reading stylesheet injected at load

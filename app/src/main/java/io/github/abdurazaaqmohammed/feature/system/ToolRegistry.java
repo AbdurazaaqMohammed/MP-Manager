@@ -35,6 +35,8 @@ public final class ToolRegistry {
                     R.drawable.folder_24px, R.string.cat_storage, "tools", true, false),
             new Definition("recycle_bin", R.string.recycle_bin, R.string.tool_recycle_subtitle,
                     R.drawable.baseline_delete_24, R.string.cat_storage, "tools", true, false),
+            new Definition("reader_library", R.string.library_tool_title, R.string.library_tool_subtitle,
+                    R.drawable.pdf_24px, R.string.cat_text, "tools", true, false),
             new Definition("storagemanager", R.string.storage_manager, R.string.storage_subtitle,
                     R.drawable.archive_24px, R.string.cat_storage, null, false, false),
             new Definition("archive_passwords", R.string.archive_passwords_tool_title,
