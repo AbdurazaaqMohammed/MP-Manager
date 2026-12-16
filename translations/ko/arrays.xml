@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="install_locations">
+        <item>자동</item>
+        <item>내부 전용</item>
+        <item>외부 선호</item>
+        <item>기본</item>
+    </string-array>
+
+    <string-array name="font_styles">
+        <item>정상</item>
+        <item>고정 폭</item>
+    </string-array>
+
+    <string-array name="pref_magnifier_size_entries">
+        <item>크기가 큰</item>
+        <item>중간</item>
+        <item>작은</item>
+    </string-array>
+
+    <string-array name="pref_capture_range_entries">
+        <item>크기가 큰</item>
+        <item>중간</item>
+        <item>작은</item>
+    </string-array>
+
+    <string-array name="pref_capture_speed_entries">
+        <item>빠른</item>
+        <item>정상</item>
+        <item>느린</item>
+    </string-array>
+
+    <string-array name="line_spacing_entries">
+        <item>1.0x(일반)</item>
+        <item>1.1x(기본값)</item>
+        <item>1.2배</item>
+        <item>1.3배</item>
+        <item>1.4배</item>
+        <item>1.5배</item>
+        <item>1.75배</item>
+        <item>2.0배</item>
+    </string-array>
+
+    <string-array name="native_re_tabs">
+        <item>개요</item>
+        <item>꼬마 요정</item>
+        <item>기능</item>
+        <item>기호</item>
+        <item>수입품</item>
+        <item>수출</item>
+        <item>문자열</item>
+        <item>외부 참조</item>
+        <item>JNI</item>
+        <item>보고서</item>
+    </string-array>
+
+    <string-array name="network_sftp_auth_options">
+        <item>비밀번호</item>
+        <item>개인 키</item>
+    </string-array>
+
+    <string-array name="ftp_security_options">
+        <item>FTP (없음)</item>
+        <item>FTPS (Explicit TLS)</item>
+        <item>FTPS (Implicit TLS)</item>
+        <item>SFTP (SSH)</item>
+    </string-array>
+</resources>

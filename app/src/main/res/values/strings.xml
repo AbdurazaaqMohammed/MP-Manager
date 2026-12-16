@@ -4088,4 +4088,6 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="multi_activity_windows_warning_title">Enable independent windows?</string>
     <string name="multi_activity_windows_warning_message">Opening editors as separate tasks in Recent apps can conflict with or disable the built-in minimized processes system. Enable this setting anyway?</string>
     <string name="multi_activity_windows_enable">Enable anyway</string>
+    <string name="language_pack_downloading">Downloading language pack…</string>
+    <string name="language_pack_download_failed">Could not download the language pack. Check your connection and try again.</string>
 </resources>

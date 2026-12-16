@@ -1,0 +1,50 @@
+package io.github.abdurazaaqmohammed.i18n;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+import org.junit.Test;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
+
+/** Checks that the committed language pack files parse and stay complete. */
+public class LanguagePackFilesTest {
+
+    private static final Set<String> PACKS = new HashSet<>(Arrays.asList(
+            "ar", "de", "es", "fa", "fr", "hi", "in", "it", "ja", "ko", "pt",
+            "ru", "th", "tr", "vi", "zh-rCN"));
+
+    private static Path repoRoot() {
+        Path dir = Paths.get(System.getProperty("user.dir")).toAbsolutePath();
+        for (Path p = dir; p != null; p = p.getParent()) {
+            if (p.resolve("app/src/main/res/values/strings.xml").toFile().exists()) return p;
+        }
+        throw new IllegalStateException("repo root not found from " + dir);
+    }
+
+    @Test
+    public void packsParseAndMatchTheirLocale() throws IOException {
+        Path dir = repoRoot().resolve("language-packs");
+        assertTrue("language-packs directory is missing", Files.isDirectory(dir));
+        for (String name : PACKS) {
+            Path file = dir.resolve(name + ".json");
+            assertTrue("missing language pack " + name, Files.isRegularFile(file));
+            String json = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+            LanguagePack pack = LanguagePack.parse(json);
+            assertEquals(name, pack.locale());
+            assertTrue("pack " + name + " is too small", pack.entryCount() > 1000);
+            assertNotNull("pack " + name + " misses download message",
+                    pack.string("language_pack_downloading"));
+            assertNotNull("pack " + name + " misses download failure message",
+                    pack.string("language_pack_download_failed"));
+        }
+    }
+}

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="native_re_tabs">
+        <item>Tổng quan</item>
+        <item>ELF</item>
+        <item>Chức năng</item>
+        <item>Biểu tượng</item>
+        <item>Nhập khẩu</item>
+        <item>Xuất khẩu</item>
+        <item>Dây</item>
+        <item>Xref</item>
+        <item>JNI</item>
+        <item>Báo cáo</item>
+    </string-array>
+
+    <string-array name="ftp_security_options">
+        <item>FTP (Không)</item>
+        <item>FTPS (Explicit TLS)</item>
+        <item>FTPS (Implicit TLS)</item>
+        <item>SFTP (SSH)</item>
+    </string-array>
+</resources>

@@ -8,6 +8,7 @@ import io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 import io.github.abdurazaaqmohammed.data.prefs.WorkingModePrefs;
 import io.github.abdurazaaqmohammed.feature.apk.InstallerConfig;
+import io.github.abdurazaaqmohammed.i18n.LanguagePacks;
 import io.github.abdurazaaqmohammed.feature.files.BottomBarButtonCatalog.BarScope;
 import io.github.abdurazaaqmohammed.feature.system.DeadManProtectedRulesDialog;
 import io.github.abdurazaaqmohammed.plugins.ext.ExtensionRegistry;
@@ -1034,33 +1035,70 @@ public class SettingsController {
         int selected = matchLocaleTagIndex(langTags, current);
         languageTv.setText(langLabels[selected], false);
         languageTv.setOnItemClickListener((p, v, pos, id) -> {
-            LocaleListCompat targetLocales = langTags[pos].isEmpty()
+            String targetTag = langTags[pos];
+            LocaleListCompat targetLocales = targetTag.isEmpty()
                     ? LocaleListCompat.getEmptyLocaleList()
-                    : LocaleListCompat.forLanguageTags(langTags[pos]);
-            if (targetLocales.equals(AppCompatDelegate.getApplicationLocales())) {
+                    : LocaleListCompat.forLanguageTags(targetTag);
+            String packTag = targetTag.isEmpty() ? LanguagePacks.systemLocaleTag() : targetTag;
+            String packName = LanguagePacks.packNameForTag(packTag);
+            boolean packMissing = packName != null && !LanguagePacks.isInstalled(activity, packName);
+            if (targetLocales.equals(AppCompatDelegate.getApplicationLocales()) && !packMissing) {
                 return;
             }
-            int oldDir = activity.getResources().getConfiguration().getLayoutDirection();
-            Locale targetLocale = langTags[pos].isEmpty()
-                    ? resolveSystemLocale()
-                    : Locale.forLanguageTag(langTags[pos]);
-            int newDir = TextUtils.getLayoutDirectionFromLocale(targetLocale);
+            if (packMissing) {
+                downloadLanguagePackAndApply(targetTag, packTag);
+                return;
+            }
+            applyLanguageChoice(targetTag);
+        });
+    }
 
-            AppCompatDelegate.setApplicationLocales(targetLocales);
-            SettingsAutoBackupManager.scheduleAutoBackup();
-
-            if (oldDir != newDir) {
-                Intent mainIntent = new Intent(activity, MainActivity.class)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                if (activity instanceof MainSettingsActivity) {
-                    Intent settingsIntent = new Intent(activity, MainSettingsActivity.class);
-                    activity.startActivities(new Intent[]{mainIntent, settingsIntent});
-                } else {
-                    activity.startActivity(mainIntent);
-                }
-                activity.overridePendingTransition(0, 0);
+    private void downloadLanguagePackAndApply(String targetTag, String packTag) {
+        AlertDialog progress = BaseDialog.builder(activity)
+                .setMessage(R.string.language_pack_downloading)
+                .setCancelable(false)
+                .create();
+        progress.show();
+        LanguagePacks.downloadPack(activity, packTag, success -> {
+            try {
+                if (progress.isShowing()) progress.dismiss();
+            } catch (Exception ignored) {
+            }
+            if (activity.isFinishing() || activity.isDestroyed()) return;
+            if (success) {
+                LanguagePacks.sync(activity);
+                applyLanguageChoice(targetTag);
+            } else {
+                MpFeedback.show(activity, activity.getString(R.string.language_pack_download_failed), null);
             }
         });
+    }
+
+    private void applyLanguageChoice(String targetTag) {
+        LocaleListCompat targetLocales = targetTag.isEmpty()
+                ? LocaleListCompat.getEmptyLocaleList()
+                : LocaleListCompat.forLanguageTags(targetTag);
+        int oldDir = activity.getResources().getConfiguration().getLayoutDirection();
+        Locale targetLocale = targetTag.isEmpty()
+                ? resolveSystemLocale()
+                : Locale.forLanguageTag(targetTag);
+        int newDir = TextUtils.getLayoutDirectionFromLocale(targetLocale);
+
+        AppCompatDelegate.setApplicationLocales(targetLocales);
+        LanguagePacks.sync(activity);
+        SettingsAutoBackupManager.scheduleAutoBackup();
+
+        if (oldDir != newDir) {
+            Intent mainIntent = new Intent(activity, MainActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            if (activity instanceof MainSettingsActivity) {
+                Intent settingsIntent = new Intent(activity, MainSettingsActivity.class);
+                activity.startActivities(new Intent[]{mainIntent, settingsIntent});
+            } else {
+                activity.startActivity(mainIntent);
+            }
+            activity.overridePendingTransition(0, 0);
+        }
     }
 
     private static Locale resolveSystemLocale() {

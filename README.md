@@ -36,7 +36,7 @@ Pull requests are welcome. To extend MP Manager, start with the [third-party plu
 
 ## Translations
 
-The app supports English and 16 translated languages: Russian, Simplified Chinese, Spanish, Indonesian, Arabic, Persian, Thai, Turkish, Vietnamese, German, French, Hindi, Italian, Japanese, Korean and Portuguese. New translations are welcome via pull request.
+The app supports English and 16 translated languages: Russian, Simplified Chinese, Spanish, Indonesian, Arabic, Persian, Thai, Turkish, Vietnamese, German, French, Hindi, Italian, Japanese, Korean and Portuguese. The APK ships English resources only. The app downloads the selected language pack on demand. New translations are welcome via pull request. See [Downloadable Language Packs](docs/LANGUAGE_PACKS.md) for the pack format and build steps.
 
 ## Why is AI used to develop MP Manager?
 
