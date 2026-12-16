@@ -3183,7 +3183,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     boolean p1 = (i == 0);
                     MainFilesArrayAdapter adapter = paneFilesAdapter(p1);
                     File cur = p1 ? pane1Folder : pane2Folder;
-                    if (adapter != null && adapter.isInZip && sameCanonicalFile(cur, zipFile)) {
+                    if (adapter != null && adapter.isInZip && FileUtils.sameFile(cur, zipFile)) {
                         String inner = adapter.currentZipPath == null ? "" : adapter.currentZipPath;
                         loadZipFolderInPaneUnchecked(zipFile, inner, p1, false, null);
                     }
@@ -3203,21 +3203,12 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         }
     }
 
-    private static boolean sameCanonicalFile(@Nullable File a, @Nullable File b) {
-        if (a == null || b == null) return false;
-        try {
-            return a.getCanonicalPath().equals(b.getCanonicalPath());
-        } catch (Exception ignored) {
-            return a.getAbsolutePath().equals(b.getAbsolutePath());
-        }
-    }
-
     private boolean isNestedDescendantOf(@Nullable File candidate, @Nullable File ancestor) {
         File cur = candidate;
         for (int i = 0; i < 6 && cur != null; i++) {
             ArchiveParent p = archiveParentOf(cur.getAbsolutePath());
             if (p == null || p.outerZip() == null) return false;
-            if (sameCanonicalFile(p.outerZip(), ancestor)) return true;
+            if (FileUtils.sameFile(p.outerZip(), ancestor)) return true;
             cur = p.outerZip();
         }
         return false;
@@ -3234,11 +3225,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
         if (ArchiveStagingStore.hasPendingChanges(currentZip)) {
             if (destArchiveOrNull != null
-                    && (sameCanonicalFile(currentZip, destArchiveOrNull)
+                    && (FileUtils.sameFile(currentZip, destArchiveOrNull)
                     || isNestedDescendantOf(destArchiveOrNull, currentZip))) {
                 return null;
             }
-            if (otherInZip && sameCanonicalFile(otherZip, currentZip)) {
+            if (otherInZip && FileUtils.sameFile(otherZip, currentZip)) {
                 return null;
             }
             return currentZip;
@@ -3251,11 +3242,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             File outer = p.outerZip();
             if (ArchiveStagingStore.hasPendingChanges(outer)) {
                 if (destArchiveOrNull != null
-                        && (sameCanonicalFile(outer, destArchiveOrNull)
+                        && (FileUtils.sameFile(outer, destArchiveOrNull)
                         || isNestedDescendantOf(destArchiveOrNull, outer))) {
                     return null;
                 }
-                if (otherInZip && (sameCanonicalFile(otherZip, outer) || isNestedDescendantOf(otherZip, outer))) {
+                if (otherInZip && (FileUtils.sameFile(otherZip, outer) || isNestedDescendantOf(otherZip, outer))) {
                     return null;
                 }
                 return outer;
@@ -3309,8 +3300,8 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             return;
         }
         File dirtyZip = dirtyArchives.get(0);
-        boolean pane1 = sameCanonicalFile(pane1Folder, dirtyZip)
-                || (!sameCanonicalFile(pane2Folder, dirtyZip) && lastPaneSelected == 1);
+        boolean pane1 = FileUtils.sameFile(pane1Folder, dirtyZip)
+                || (!FileUtils.sameFile(pane2Folder, dirtyZip) && lastPaneSelected == 1);
         showUnsavedArchiveDialog(dirtyZip, pane1, () -> guardAppExit(proceedExit));
     }
 

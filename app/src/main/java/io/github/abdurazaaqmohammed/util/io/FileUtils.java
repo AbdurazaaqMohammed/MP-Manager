@@ -756,6 +756,21 @@ public class FileUtils {
         return OsConstants.S_ISLNK(lstatMode(f));
     }
 
+    /**
+     * Returns true when {@code a} and {@code b} name the same file.
+     * Returns false when either argument is null.
+     * The method compares canonical files when possible.
+     * The method compares absolute files when a canonical call fails.
+     */
+    public static boolean sameFile(File a, File b) {
+        if (a == null || b == null) return false;
+        try {
+            return a.getCanonicalFile().equals(b.getCanonicalFile());
+        } catch (IOException e) {
+            return a.getAbsoluteFile().equals(b.getAbsoluteFile());
+        }
+    }
+
     private static long safeLength(File f) {
         try {
             return f.isFile() ? f.length() : 0L;

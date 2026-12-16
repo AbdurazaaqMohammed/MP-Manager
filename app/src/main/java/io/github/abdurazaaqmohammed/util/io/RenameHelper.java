@@ -44,11 +44,7 @@ public final class RenameHelper {
     }
 
     public static boolean sameFile(File a, File b) {
-        try {
-            return a.getCanonicalPath().equals(b.getCanonicalPath());
-        } catch (Exception ignored) {
-            return a.equals(b);
-        }
+        return FileUtils.sameFile(a, b);
     }
 
     public static boolean renameFile(Context context, File from, File to) {
