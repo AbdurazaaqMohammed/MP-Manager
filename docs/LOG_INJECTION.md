@@ -289,9 +289,9 @@ with zero skipped methods. After installation and launch, logcat showed the
 constructor, parameter, return and field lines. The try/catch handler exit line
 appeared after the caught exception. The demo process stayed alive.
 
-NOTE: The 47 MB LiteDebug APK injected with all switches on in about 28 s on
-the desktop JVM. The measurement includes a fresh selection scan. The dialog
-reuses the scan selection for the patch pass.
+NOTE: The 47 MB LiteDebug APK injected with all switches on in about 27 s on
+the desktop JVM. The measurement is scan plus patch with the reused selection.
+The dialog reuses the scan selection for the patch pass.
 
 ## Limits
 

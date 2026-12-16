@@ -76,9 +76,11 @@ import net.lingala.zip4j.model.FileHeader;
 
 import org.apache.commons.io.FilenameUtils;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -264,36 +266,42 @@ public final class LogInjector {
     public static ScanResult scan(File apk, Options options, ProgressReporter progress) throws IOException {
         ScanResult result = new ScanResult();
         result.scanOptions = options == null ? new Options() : options.copy();
-        List<String> entries = dexEntries(apk);
-        result.dexFiles = entries.size();
-        int totalDex = entries.size();
-        int dexIndex = 0;
-        for (String entry : entries) {
-            byte[] bytes = FastDexPatch.readDexBytes(apk, entry);
-            DexBackedDexFile dex = new DexBackedDexFile(Opcodes.getDefault(), bytes);
-            Set<? extends ClassDef> classes = dex.getClasses();
-            int totalClasses = classes.size();
-            int scannedClasses = 0;
-            Set<String> descriptors = new LinkedHashSet<>();
-            for (ClassDef classDef : classes) {
-                scannedClasses++;
-                if (shouldConsiderClass(classDef, options)) {
-                    int count = countEligibleMethods(classDef, options);
-                    if (count > 0) {
-                        result.classes++;
-                        result.methods += count;
-                        descriptors.add(classDef.getType());
+        // One ZipFile for the whole pass: reopening the APK per DEX entry pays
+        // the central-directory parse once per file.
+        try (ZipFile zip = new ZipFile(apk)) {
+            Map<String, FileHeader> headers = dexHeaders(zip);
+            result.dexFiles = headers.size();
+            int totalDex = headers.size();
+            int dexIndex = 0;
+            for (Map.Entry<String, FileHeader> dexEntry : headers.entrySet()) {
+                String entry = dexEntry.getKey();
+                byte[] bytes = readDex(zip, dexEntry.getValue());
+                DexBackedDexFile dex = new DexBackedDexFile(Opcodes.getDefault(), bytes);
+                boolean mayReferenceHelper = dexMayReferenceHelper(dex);
+                Set<? extends ClassDef> classes = dex.getClasses();
+                int totalClasses = classes.size();
+                int scannedClasses = 0;
+                Set<String> descriptors = new LinkedHashSet<>();
+                for (ClassDef classDef : classes) {
+                    scannedClasses++;
+                    if (shouldConsiderClass(classDef, options)) {
+                        int count = countEligibleMethods(classDef, options, mayReferenceHelper);
+                        if (count > 0) {
+                            result.classes++;
+                            result.methods += count;
+                            descriptors.add(classDef.getType());
+                        }
+                    }
+                    if (progress != null && scannedClasses % 100 == 0) {
+                        reportScanProgress(progress, dexIndex, scannedClasses, totalClasses, totalDex);
                     }
                 }
-                if (progress != null && scannedClasses % 100 == 0) {
-                    reportScanProgress(progress, dexIndex, scannedClasses, totalClasses, totalDex);
+                result.descriptorsByEntry.put(entry, descriptors);
+                if (progress != null) {
+                    reportScanProgress(progress, dexIndex, totalClasses, totalClasses, totalDex);
                 }
+                dexIndex++;
             }
-            result.descriptorsByEntry.put(entry, descriptors);
-            if (progress != null) {
-                reportScanProgress(progress, dexIndex, totalClasses, totalClasses, totalDex);
-            }
-            dexIndex++;
         }
         return result;
     }
@@ -350,8 +358,13 @@ public final class LogInjector {
         }
         Options opts = options == null ? new Options() : options.copy();
         Result result = new Result();
+        ZipFile zip = null;
         try {
-            List<String> entries = dexEntries(inputApk);
+            // One ZipFile for the whole pass: reopening the APK per DEX entry
+            // pays the central-directory parse once per file.
+            zip = new ZipFile(inputApk);
+            Map<String, FileHeader> headers = dexHeaders(zip);
+            List<String> entries = new ArrayList<>(headers.keySet());
             if (entries.isEmpty()) throw new IOException("APK contains no classes*.dex entries");
             boolean reuseSelection = reusableScan != null && reusableScan.scanOptions != null
                     && sameSelection(reusableScan.scanOptions, opts);
@@ -372,26 +385,26 @@ public final class LogInjector {
                 checkCancelled(control);
                 dexIndex++;
                 final int dexSlot = dexIndex - 1;
-                byte[] origBytes = FastDexPatch.readDexBytes(inputApk, entry);
+                byte[] origBytes = readDex(zip, headers.get(entry));
                 DexBackedDexFile dex = new DexBackedDexFile(Opcodes.getDefault(), origBytes);
                 int api = FastDexPatch.detectDexApi(origBytes, Math.min(8, origBytes.length));
 
                 Set<String> descriptors = null;
                 if (reuseSelection) {
-                    // The scan pass already decoded every instruction to test
-                    // for a prior helper reference; reuse its selection
-                    // instead of paying that decode a second time.
+                    // Reuse the scan selection instead of repeating its
+                    // per-class eligibility work for this DEX.
                     descriptors = reusableScan.descriptorsByEntry.get(entry);
                 }
                 if (descriptors == null) {
                     descriptors = new LinkedHashSet<>();
+                    boolean mayReferenceHelper = dexMayReferenceHelper(dex);
                     Set<? extends ClassDef> allClasses = dex.getClasses();
                     int totalClasses = allClasses.size();
                     int scannedClasses = 0;
                     for (ClassDef classDef : allClasses) {
                         scannedClasses++;
                         if (shouldConsiderClass(classDef, opts)
-                                && countEligibleMethods(classDef, opts) > 0) {
+                                && countEligibleMethods(classDef, opts, mayReferenceHelper) > 0) {
                             descriptors.add(classDef.getType());
                         }
                         if (scannedClasses % 100 == 0) {
@@ -512,6 +525,12 @@ public final class LogInjector {
                     + result.methodsSkipped + " methods skipped by safety checks");
             return result;
         } finally {
+            if (zip != null) {
+                try {
+                    zip.close();
+                } catch (IOException ignored) {
+                }
+            }
             FileUtils.deleteTree(workDir, null);
         }
     }
@@ -680,19 +699,31 @@ public final class LogInjector {
         return false;
     }
 
-    private static List<String> dexEntries(File apk) throws IOException {
-        List<String> entries = new ArrayList<>();
-        try (ZipFile zip = new ZipFile(apk)) {
-            for (FileHeader header : zip.getFileHeaders()) {
-                if (header == null || header.isDirectory()) continue;
-                String name = header.getFileName();
-                if (name != null && DEX_ENTRY.matcher(name).matches()) {
-                    entries.add(name);
-                }
+    /** DEX entry names to headers, sorted by DEX number. The zip stays open. */
+    private static Map<String, FileHeader> dexHeaders(ZipFile zip) throws IOException {
+        Map<String, FileHeader> headers = new LinkedHashMap<>();
+        for (FileHeader header : zip.getFileHeaders()) {
+            if (header == null || header.isDirectory()) continue;
+            String name = header.getFileName();
+            if (name != null && DEX_ENTRY.matcher(name).matches()) {
+                headers.put(name, header);
             }
         }
-        Collections.sort(entries, Comparator.comparingInt(LogInjector::dexNumber));
-        return entries;
+        List<String> names = new ArrayList<>(headers.keySet());
+        Collections.sort(names, Comparator.comparingInt(LogInjector::dexNumber));
+        Map<String, FileHeader> sorted = new LinkedHashMap<>();
+        for (String name : names) sorted.put(name, headers.get(name));
+        return sorted;
+    }
+
+    private static byte[] readDex(ZipFile zip, FileHeader header) throws IOException {
+        try (InputStream input = zip.getInputStream(header);
+             ByteArrayOutputStream buffer = new ByteArrayOutputStream()) {
+            byte[] chunk = new byte[65536];
+            int read;
+            while ((read = input.read(chunk)) != -1) buffer.write(chunk, 0, read);
+            return buffer.toByteArray();
+        }
     }
 
     private static int dexNumber(String name) {
@@ -715,11 +746,26 @@ public final class LogInjector {
         return true;
     }
 
-    private static int countEligibleMethods(ClassDef classDef, Options options) {
+    /**
+     * True when some method reference in this DEX can define the helper type.
+     * Type ids are sorted by string in a valid DEX, so one binary search over
+     * the type section replaces a full instruction decode of every method.
+     * Any failure falls back to the expensive per-class check.
+     */
+    private static boolean dexMayReferenceHelper(DexBackedDexFile dex) {
+        try {
+            return Collections.binarySearch(dex.getTypeSection(), HELPER_TYPE) >= 0;
+        } catch (RuntimeException e) {
+            return true;
+        }
+    }
+
+    private static int countEligibleMethods(ClassDef classDef, Options options,
+                                            boolean mayReferenceHelper) {
         // Classes already referencing the helper were injected by an earlier
         // run; patchClassDef skips them wholesale, so scan and patch selection
         // must agree or the dialog summary overstates.
-        if (classReferencesHelper(classDef)) return 0;
+        if (mayReferenceHelper && classReferencesHelper(classDef)) return 0;
         int count = 0;
         for (Method method : classDef.getMethods()) {
             if (method.getImplementation() == null) continue;
@@ -859,7 +905,6 @@ public final class LogInjector {
         if (!(options.logEntry || options.logExit || options.logFieldReads || options.logFieldWrites)) {
             return unchanged(method);
         }
-        if (methodReferencesHelper(impl)) return unchanged(method);
 
         boolean isStatic = (method.getAccessFlags() & FLAG_STATIC) != 0;
         List<String> paramTypes = new ArrayList<>();
@@ -870,13 +915,23 @@ public final class LogInjector {
         if (locals < 0) return skipped(method, "register count is smaller than the parameter window");
 
         // Lite scan over the backed instructions: decide whether any site can
-        // exist and which typed sources the window decision needs.
+        // exist and which typed sources the window decision needs. The same
+        // pass detects a prior helper reference, so patching decodes each
+        // method once here and once in the builder conversion.
         boolean entry = options.logEntry;
         boolean hasReturn = false;
+        boolean sawHelperReference = false;
         List<TypedSource> fieldSources = new ArrayList<>();
         List<TypedSource> returnSources = new ArrayList<>();
         for (Instruction instruction : impl.getInstructions()) {
             Opcode opcode = instruction.getOpcode();
+            if (!sawHelperReference && instruction instanceof ReferenceInstruction) {
+                Reference reference = ((ReferenceInstruction) instruction).getReference();
+                if (reference instanceof MethodReference
+                        && HELPER_TYPE.equals(((MethodReference) reference).getDefiningClass())) {
+                    sawHelperReference = true;
+                }
+            }
             if (isReturn(opcode)) {
                 hasReturn = true;
                 if (instruction instanceof Instruction11x && opcode != Opcode.RETURN_VOID) {
@@ -900,6 +955,7 @@ public final class LogInjector {
                 }
             }
         }
+        if (sawHelperReference) return unchanged(method);
         boolean exit = options.logExit && hasReturn;
         boolean logArgs = entry && options.logArguments && !paramTypes.isEmpty();
         if (!entry && !exit && fieldSources.isEmpty()) return unchanged(method);
