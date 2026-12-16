@@ -2019,6 +2019,7 @@ public class ApkManifestEditor {
         // is rewritten as UTF-16 and every manifest edit changes the file size for no reason.
         replaceZipEntry(apkFile, "AndroidManifest.xml",
                 new aXMLEncoder().encodeString(entries, context, resEntries, manifestPoolEncoding(apkFile)));
+        ApkZipAlignUtil.ensureInstallable(apkFile);
     }
 
     private StringPoolChunk.Encoding manifestPoolEncoding(File apkFile) {

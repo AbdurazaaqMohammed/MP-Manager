@@ -56,6 +56,35 @@ public class AXmlAttributeIdRoundTripTest {
         parser.close();
     }
 
+    @Test
+    public void stringTypedManifestAttributesDoNotDegradeToNumbers() throws Exception {
+        byte[] axml = encode(
+                "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\""
+                        + " package=\"com.example.plus\""
+                        + " android:versionCode=\"30257\""
+                        + " android:versionName=\"20.0\""
+                        + " android:compileSdkVersion=\"37\""
+                        + " android:compileSdkVersionCodename=\"17\""
+                        + " platformBuildVersionName=\"17\"/>",
+                null);
+
+        AXmlResourceParser parser = open(axml);
+        int vnIdx = indexOf(parser, "versionName");
+        int codenameIdx = indexOf(parser, "compileSdkVersionCodename");
+        int pbvnIdx = indexOf(parser, "platformBuildVersionName");
+        int vcIdx = indexOf(parser, "versionCode");
+
+        assertEquals(0x03, parser.getAttributeValueType(vnIdx));
+        assertEquals("20.0", parser.getAttributeValue(vnIdx));
+        assertEquals(0x03, parser.getAttributeValueType(codenameIdx));
+        assertEquals("17", parser.getAttributeValue(codenameIdx));
+        assertEquals(0x03, parser.getAttributeValueType(pbvnIdx));
+        assertEquals("17", parser.getAttributeValue(pbvnIdx));
+        assertEquals(0x10, parser.getAttributeValueType(vcIdx));
+        assertEquals(30257, parser.getAttributeValueData(vcIdx));
+        parser.close();
+    }
+
     private static byte[] encode(String xml, List<ResEntry> entries) throws Exception {
         return new aXMLEncoder().encodeString(xml, null, entries, StringPoolChunk.Encoding.UTF8);
     }
