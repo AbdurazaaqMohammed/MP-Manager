@@ -143,7 +143,17 @@ public class MutableMethodImplementation implements MethodImplementation {
     private boolean fixInstructions = true;
 
     public MutableMethodImplementation(@Nonnull MethodImplementation methodImplementation) {
-        this.registerCount = methodImplementation.getRegisterCount();
+        this(methodImplementation, methodImplementation.getRegisterCount());
+    }
+
+    /**
+     * Creates a mutable copy of the given implementation with an explicit
+     * register count. Callers that rewrite register operands (for example to
+     * shift the parameter window after adding locals) use this constructor so
+     * the written {@code registers_size} matches the rewritten operands.
+     */
+    public MutableMethodImplementation(@Nonnull MethodImplementation methodImplementation, int registerCount) {
+        this.registerCount = registerCount;
 
         int codeAddress = 0;
         int index = 0;
