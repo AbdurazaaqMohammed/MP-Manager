@@ -1204,6 +1204,7 @@ Layout Inspector
     <string name="open_location">打开位置</string>
     <string name="internal_storage">内部存储</string>
     <string name="fast_environment">快速环境</string>
+    <string name="fast_environment_explanation">快速环境是应用的私有缓存文件夹。在此文件夹中处理大量文件会更快。Android 可随时清理此文件夹。请勿在此保存重要文件。</string>
     <string name="system">系统</string>
     <string name="uff">%1$s/%2$s (%3$d%%) 已用 · %4$s 可用</string>
     <string name="base64_encrypt_text">Base64 加密文本</string>

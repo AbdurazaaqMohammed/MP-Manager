@@ -1947,6 +1947,7 @@ Strings are sent to the external service you configured.</string>
     <string name="open_location">Open location</string>
     <string name="internal_storage">Internal storage</string>
     <string name="fast_environment">Fast Environment</string>
+    <string name="fast_environment_explanation">Fast Environment is the app\'s private cache folder. Work with many files is faster in this folder. Android can clear this folder at any time. Do not keep important files here.</string>
     <string name="system">System</string>
     <string name="uff">%1$s/%2$s (%3$d%%) used · %4$s free</string>
     <string name="base64_encrypt_text">Base64 encrypt text</string>
