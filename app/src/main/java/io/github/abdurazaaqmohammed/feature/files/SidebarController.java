@@ -9,6 +9,7 @@ import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.os.Build;
+import android.os.StatFs;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
@@ -120,6 +121,9 @@ import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
  */
 public class SidebarController {
 
+    /** Built-in hideable sidebar storage entry pointing to the app's fast internal {@code code_cache} directory. */
+    public static final String FAST_ENVIRONMENT_PIN_ID = "fast_environment";
+
     private final MainActivity activity;
     private SidebarAdapter sidebarAdapter;
     private RecyclerView sidebarList;
@@ -188,7 +192,12 @@ public class SidebarController {
                 } else if (!sidebarOrganizeMode && "recycle_bin".equals(entry.id())) {
                     showRecycleBinOptionsDialog();
                 } else if (!sidebarOrganizeMode && entry.type() == SidebarAdapter.EntryType.PIN) {
-                    showPinMenu(entry, view);
+                    if (FAST_ENVIRONMENT_PIN_ID.equals(entry.id())) {
+                        ensureFastEnvironmentDir();
+                        onEntryStorageLongPressed(entry, view);
+                    } else {
+                        showPinMenu(entry, view);
+                    }
                 } else if (!sidebarOrganizeMode && entry.type() == SidebarAdapter.EntryType.TOOL) {
                     ToolRegistry.ToolItem tool = ToolRegistry.findById(activity, entry.id());
                     if (tool != null) {
@@ -618,7 +627,7 @@ public class SidebarController {
         if (type == SidebarAdapter.EntryType.HEADER) {
             prefs.edit().putString("sidebar_section_order", AppGson.get().toJson(sidebarAdapter.getSectionOrder())).apply();
         } else if (type == SidebarAdapter.EntryType.PIN) {
-            SidebarPins.saveOrder(activity, sidebarAdapter.getPinnedOrderIds());
+            SidebarPins.saveOrder(activity, filterUserPinnedIds(sidebarAdapter.getPinnedOrderIds()));
         } else if (type == SidebarAdapter.EntryType.TOOL) {
             prefs.edit().putString("sidebar_tool_order", AppGson.get().toJson(sidebarAdapter.getToolOrder())).apply();
         } else if (type == SidebarAdapter.EntryType.BOOKMARK && section != null) {
@@ -844,6 +853,8 @@ public class SidebarController {
         // Resolves names here: this runs on the sidebar-load background thread,
         // where the DocumentsContract lookup is allowed.
         data.pinned = new ArrayList<>();
+        SidebarAdapter.SidebarEntry fastEnv = fastEnvironmentPin();
+        if (fastEnv != null) data.pinned.add(fastEnv);
         Map<String, NetworkProfile> networkProfiles = new LinkedHashMap<>();
         try {
             for (NetworkProfile profile : new NetworkProfileStore(activity).load()) networkProfiles.put(profile.pinId(), profile);
@@ -901,6 +912,63 @@ public class SidebarController {
                 name, R.drawable.cloud_download_24px, null, info);
     }
 
+    private File ensureFastEnvironmentDir() {
+        File dir = activity.getCodeCacheDir();
+        if (dir == null) {
+            File cache = activity.getCacheDir();
+            dir = cache != null ? new File(cache.getParentFile(), "code_cache") : null;
+        }
+        if (dir != null && !dir.exists()) {
+            //noinspection ResultOfMethodCallIgnored
+            dir.mkdirs();
+        }
+        return dir;
+    }
+
+    private SidebarAdapter.SidebarEntry fastEnvironmentPin() {
+        File dir = ensureFastEnvironmentDir();
+        if (dir == null) return null;
+        String title = activity.getString(R.string.fast_environment);
+        StorageUtil.StorageInfo info = new StorageUtil.StorageInfo();
+        info.name = title;
+        info.path = dir.getAbsolutePath();
+        info.totalBytes = -1;
+        info.freeBytes = -1;
+        info.usedBytes = -1;
+        if (dir.exists()) {
+            try {
+                StatFs stat = new StatFs(info.path);
+                long blockSize = stat.getBlockSizeLong();
+                info.totalBytes = stat.getBlockCountLong() * blockSize;
+                info.freeBytes = stat.getAvailableBlocksLong() * blockSize;
+                info.usedBytes = Math.max(0L, info.totalBytes - info.freeBytes);
+            } catch (Exception ignored) {
+                info.totalBytes = -1;
+                info.freeBytes = -1;
+                info.usedBytes = -1;
+            }
+        }
+        return new SidebarAdapter.SidebarEntry(
+                SidebarAdapter.EntryType.PIN,
+                "storage",
+                FAST_ENVIRONMENT_PIN_ID,
+                title,
+                R.drawable.ic_flash_on_24px,
+                null,
+                info);
+    }
+
+    static List<String> filterUserPinnedIds(List<String> ids) {
+        List<String> filtered = new ArrayList<>();
+        if (ids == null) return filtered;
+        for (String id : ids) {
+            if (id != null && !id.isEmpty() && !FAST_ENVIRONMENT_PIN_ID.equals(id)) {
+                filtered.add(id);
+            }
+        }
+        return filtered;
+    }
+
     private static final class SidebarData {
         List<String> order;
         List<String> toolOrder;
@@ -936,6 +1004,14 @@ public class SidebarController {
 
     private boolean openPinnedEntry(String id) {
         if (id == null) return false;
+        if (FAST_ENVIRONMENT_PIN_ID.equals(id)) {
+            File dir = ensureFastEnvironmentDir();
+            if (dir != null) {
+                activity.loadFolderInPaneAsync(dir, activity.lastPaneSelected == 1, true);
+                return true;
+            }
+            return false;
+        }
         if (id.startsWith(SidebarPins.SAF_PREFIX)) {
             activity.openSafTree(id.substring(SidebarPins.SAF_PREFIX.length()));
             return true;
@@ -1109,7 +1185,8 @@ public class SidebarController {
         if (sidebarAdapter != null) {
             for (int i = 0; i < sidebarAdapter.getItemCount(); i++) {
                 SidebarAdapter.SidebarEntry se = sidebarAdapter.getEntry(i);
-                if (se != null && se.type() == SidebarAdapter.EntryType.PIN) rows.add(se);
+                if (se != null && se.type() == SidebarAdapter.EntryType.PIN
+                        && !FAST_ENVIRONMENT_PIN_ID.equals(se.id())) rows.add(se);
             }
         }
         if (rows.size() <= 1) return;
@@ -1219,7 +1296,7 @@ public class SidebarController {
                     for (SidebarAdapter.SidebarEntry se : rows) {
                         if (se.id() != null) newIds.add(se.id());
                     }
-                    SidebarPins.saveOrder(activity, newIds);
+                    SidebarPins.saveOrder(activity, filterUserPinnedIds(newIds));
                     refreshSidebarAsync(getSidebarSectionOrder());
                 })
                 .show();
