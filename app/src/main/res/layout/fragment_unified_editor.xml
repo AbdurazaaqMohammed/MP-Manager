@@ -115,6 +115,7 @@
                     android:hint="@android:string/search_go"
                     android:imeOptions="actionSearch"
                     android:inputType="text"
+                    android:maxLength="100000"
                     android:singleLine="true" />
             </com.google.android.material.textfield.TextInputLayout>
 
@@ -180,6 +181,7 @@
                     android:layout_height="wrap_content"
                     android:hint="@string/replace"
                     android:inputType="text"
+                    android:maxLength="100000"
                     android:singleLine="true" />
             </com.google.android.material.textfield.TextInputLayout>
 

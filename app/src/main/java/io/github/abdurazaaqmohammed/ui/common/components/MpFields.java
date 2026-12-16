@@ -1,11 +1,13 @@
 package io.github.abdurazaaqmohammed.ui.common.components;
 
 import android.content.Context;
+import android.text.InputFilter;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
+import android.widget.EditText;
 import android.widget.Filter;
 import android.widget.LinearLayout;
 
@@ -19,7 +21,9 @@ import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -167,6 +171,33 @@ public final class MpFields {
 
     public static void setError(@NonNull TextInputLayout field, @Nullable CharSequence message) {
         field.setError(message);
+    }
+
+    /** Maximum length for long regex and replacement fields. */
+    public static final int LONG_TEXT_LIMIT = 100000;
+
+    /**
+     * Replaces the implicit single-line length limit with a long limit.
+     * Call this method after you set the input type and the single-line state.
+     * Android limits a single-line field to 5000 characters by default.
+     * The limit truncates long patterns and replacements without a warning.
+     */
+    public static void allowLongText(@NonNull TextInputLayout field) {
+        EditText input = field.getEditText();
+        if (input != null) allowLongText(input);
+    }
+
+    /** Replaces the implicit single-line length limit with a long limit. */
+    public static void allowLongText(@NonNull EditText input) {
+        List<InputFilter> filters = new ArrayList<>();
+        InputFilter[] existing = input.getFilters();
+        if (existing != null) {
+            for (InputFilter filter : existing) {
+                if (!(filter instanceof InputFilter.LengthFilter)) filters.add(filter);
+            }
+        }
+        filters.add(new InputFilter.LengthFilter(LONG_TEXT_LIMIT));
+        input.setFilters(filters.toArray(new InputFilter[0]));
     }
 
     /** Keeps every option visible regardless of the currently selected text. */

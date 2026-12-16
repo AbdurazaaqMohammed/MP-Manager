@@ -16,8 +16,8 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemePackEditorColors;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.InvalidRegexDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
-import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.editor.EditorSettingsActivity;
 import io.github.abdurazaaqmohammed.ui.editor.TextEditorActivity;
 import io.github.abdurazaaqmohammed.ui.editor.symbols.SoraSymbolActionHost;
@@ -59,7 +59,6 @@ import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.ProgressBar;
 import android.widget.RadioButton;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 
@@ -84,8 +83,6 @@ import org.eclipse.tm4e.core.registry.IThemeSource;
 import java.io.BufferedWriter;
 import java.io.FileWriter;
 import java.io.InputStreamReader;
-import java.io.PrintWriter;
-import java.io.StringWriter;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -1552,124 +1549,9 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     /** Shows the regex error position and a copyable stack trace. */
     private void showInvalidRegexError(PatternSyntaxException e) {
         if (!isAdded() || getContext() == null || getActivity() == null) return;
-        Activity activity = getActivity();
-        if (activity.isFinishing() || activity.isDestroyed()) return;
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
-        Context dialogContext = builder.getContext();
-        float density = dialogContext.getResources().getDisplayMetrics().density;
-        int padH = Math.round(16 * density);
-        int padV = Math.round(8 * density);
-        LinearLayout content = new LinearLayout(dialogContext);
-        content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(padH, padV, padH, padV);
-
-        TextView summary = new TextView(dialogContext);
-        summary.setText(buildInvalidRegexSummary(e));
-        summary.setTextIsSelectable(true);
-        AppFont.applyTo(summary);
-        content.addView(summary);
-
-        String excerpt = buildInvalidRegexExcerpt(e);
-        if (!excerpt.isEmpty()) {
-            TextView excerptView = new TextView(dialogContext);
-            excerptView.setText(excerpt);
-            excerptView.setTypeface(Typeface.MONOSPACE);
-            excerptView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-            excerptView.setTextIsSelectable(true);
-            LinearLayout.LayoutParams excerptParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            excerptParams.topMargin = Math.round(8 * density);
-            excerptView.setLayoutParams(excerptParams);
-            content.addView(excerptView);
-        }
-
-        MaterialButton detailsButton = UiButtons.create(dialogContext, R.string.details,
-                UiButtons.Variant.TEXT);
-        content.addView(detailsButton);
-
-        TextView stackView = new TextView(dialogContext);
-        stackView.setText(buildStackTraceText(e));
-        stackView.setTypeface(Typeface.MONOSPACE);
-        stackView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        stackView.setTextIsSelectable(true);
-        ScrollView stackScroll = new ScrollView(dialogContext);
-        stackScroll.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Math.round(240 * density)));
-        stackScroll.addView(stackView);
-        stackScroll.setVisibility(View.GONE);
-        content.addView(stackScroll);
-        detailsButton.setOnClickListener(v -> {
-            boolean show = stackScroll.getVisibility() != View.VISIBLE;
-            stackScroll.setVisibility(show ? View.VISIBLE : View.GONE);
-            detailsButton.setText(show ? R.string.hide_details : R.string.details);
-        });
-
-        builder.setTitle(R.string.invalid_regex)
-                .setView(content)
-                .setPositiveButton(android.R.string.ok, null)
-                .setNeutralButton(R.string.copy_log, (dialog, which) ->
-                        copyStackTraceText(buildStackTraceText(e)));
-        AlertDialog dialog = builder.create();
-        dialog.show();
-        DialogUtil.keepButtonsHorizontal(dialog);
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
+        InvalidRegexDialog.show(getActivity(), e);
     }
 
-    /** Builds the one-line error description and its position. */
-    private String buildInvalidRegexSummary(PatternSyntaxException e) {
-        StringBuilder sb = new StringBuilder();
-        String description = e.getDescription();
-        if (description != null && !description.isEmpty()) sb.append(description);
-        if (e.getIndex() >= 0) {
-            if (sb.length() > 0) sb.append('\n');
-            sb.append(getString(R.string.invalid_regex_at_index, e.getIndex()));
-        }
-        if (sb.length() == 0) sb.append(getString(R.string.invalid_regex));
-        return sb.toString();
-    }
-
-    /** Builds a short pattern excerpt with a caret at the error index. */
-    private static String buildInvalidRegexExcerpt(PatternSyntaxException e) {
-        String pattern = e.getPattern();
-        int index = e.getIndex();
-        if (pattern == null || pattern.isEmpty() || index < 0) return "";
-        int clamped = Math.min(index, pattern.length());
-        int start = Math.max(0, clamped - 80);
-        int end = Math.min(pattern.length(), clamped + 121);
-        String prefix = start > 0 ? "\u2026 " : "";
-        String suffix = end < pattern.length() ? " \u2026" : "";
-        StringBuilder sb = new StringBuilder();
-        sb.append(prefix).append(pattern, start, end).append(suffix).append('\n');
-        int caret = prefix.length() + (clamped - start);
-        for (int i = 0; i < caret; i++) sb.append(' ');
-        sb.append('^');
-        return sb.toString();
-    }
-
-    /** Renders the full stack trace and caps the length for the clipboard. */
-    private static String buildStackTraceText(PatternSyntaxException e) {
-        StringWriter sw = new StringWriter();
-        PrintWriter pw = new PrintWriter(sw);
-        e.printStackTrace(pw);
-        pw.flush();
-        String text = sw.toString();
-        if (text.length() > 65536) text = text.substring(0, 65536) + "\n... [truncated]";
-        return text;
-    }
-
-    /** Copies the stack trace to the clipboard and confirms the copy. */
-    private void copyStackTraceText(String text) {
-        if (!isAdded() || getActivity() == null) return;
-        Activity activity = getActivity();
-        ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
-        if (cm == null) {
-            MpFeedback.show(activity, getString(R.string.failed), null);
-            return;
-        }
-        cm.setPrimaryClip(ClipData.newPlainText("log", text));
-        MpFeedback.show(activity, getString(R.string.copied), null);
-    }
 
     /**
      * Jumps to the next/previous match, (re)starting the search when the query
