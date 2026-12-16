@@ -1354,6 +1354,8 @@ Layout Inspector
     <string name="search_ftp_unsupported">Search in FTP not supported yet</string>
     <string name="search_zip_unsupported">Search in ZIP not supported yet</string>
     <string name="invalid_regex">Invalid Regex</string>
+    <string name="invalid_regex_at_index">Error position: %1$d</string>
+    <string name="hide_details">Hide details</string>
     <string name="no_files_found">No files found</string>
     <string name="find_needs_folder">Find in files needs a local folder</string>
     <string name="find_in_files">Find in files</string>

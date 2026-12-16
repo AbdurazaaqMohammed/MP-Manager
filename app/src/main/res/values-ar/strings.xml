@@ -1059,6 +1059,8 @@
     <string name="search_ftp_unsupported">البحث في FTP غير مدعوم حتى الآن</string>
     <string name="search_zip_unsupported">البحث في ZIP غير مدعوم حتى الآن</string>
     <string name="invalid_regex">التعبير النمطي (Regex) غير صالح</string>
+    <string name="invalid_regex_at_index">موضع الخطأ: %1$d</string>
+    <string name="hide_details">إخفاء التفاصيل</string>
     <string name="no_files_found">لم يتم العثور على ملفات</string>
     <string name="find_needs_folder">البحث في الملفات يحتاج إلى مجلد محلي</string>
     <string name="find_in_files">البحث في الملفات</string>
