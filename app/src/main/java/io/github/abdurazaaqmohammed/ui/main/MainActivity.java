@@ -1391,7 +1391,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             bottomBarExtraRow.setOnTouchListener(bottomBarTouchListener);
         }
         handler.post(this::maybePromptLegacyBottomBarReset);
-        runWhenIdle(() -> EditorTasks.updateRecentsVisibility(this, false));
+        runWhenIdle(() -> EditorTasks.updateRecentsVisibility(this, EditorTasks.showEditorTasksInRecents(this)));
 
         findViewById(R.id.hamburgerMenu).setOnClickListener(toggleSidebarDrawer);
 

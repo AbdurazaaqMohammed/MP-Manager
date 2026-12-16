@@ -3100,6 +3100,11 @@
     <string name="minimized_processes_display_mode">عرض العمليات المصغّرة</string>
     <string name="minimized_display_grouped">مجمّعة (كارت واحد + نافذة منبثقة)</string>
     <string name="minimized_display_individual">متفردة (كل عملية لوحدها)</string>
+    <string name="multi_activity_windows">نوافذ متعددة الأنشطة</string>
+    <string name="multi_activity_windows_desc">فتح كل محرر في مهمة مستقلة داخل قائمة التطبيقات الأخيرة بالنظام. متوقف افتراضياً لإبقاء المحررات داخل المهمة الرئيسية بما يناسب نظام تصغير العمليات.</string>
+    <string name="multi_activity_windows_warning_title">تفعيل النوافذ متعددة الأنشطة؟</string>
+    <string name="multi_activity_windows_warning_message">فتح المحررات كمهام منفصلة في التطبيقات الأخيرة قد يتعارض مع نظام تصغير العمليات المدمج أو يعطّله. هل تريد التفعيل على أي حال؟</string>
+    <string name="multi_activity_windows_enable">تفعيل على أي حال</string>
     <string name="perm_risk_high">عالي</string>
     <string name="perm_risk_medium">متوسط</string>
     <string name="perm_risk_normal">عادي</string>

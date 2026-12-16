@@ -42,6 +42,7 @@ import io.github.abdurazaaqmohammed.util.io.RecycleBin;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.CloudBackupParser;
 import io.github.abdurazaaqmohammed.util.misc.CloudBackupTrigger;
+import io.github.abdurazaaqmohammed.util.misc.EditorTasks;
 import io.github.abdurazaaqmohammed.util.misc.SettingsAutoBackupManager;
 import io.github.abdurazaaqmohammed.util.misc.SettingsBackupHelper;
 import io.github.abdurazaaqmohammed.util.misc.UpdateUtil;
@@ -474,6 +475,36 @@ public class SettingsController {
                 UiPrefs.setMinimizedProcessesDisplayMode(activity,
                         pos == 1 ? UiPrefs.MINIMIZED_DISPLAY_INDIVIDUAL : UiPrefs.MINIMIZED_DISPLAY_GROUPED);
                 if (host != null) host.refreshMinimizedProcessesUi();
+            });
+        }
+
+        CompoundButton multiActivityWindowsToggle = settingsDialog.findViewById(R.id.multiActivityWindowsToggle);
+        if (multiActivityWindowsToggle != null) {
+            final boolean[] suppressMultiActivityListener = {false};
+            multiActivityWindowsToggle.setChecked(EditorTasks.showEditorTasksInRecents(activity));
+            multiActivityWindowsToggle.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                if (suppressMultiActivityListener[0]) return;
+                if (!isChecked) {
+                    settings.edit().putBoolean(EditorTasks.PREF_SHOW_EDITOR_TASKS_IN_RECENTS, false).apply();
+                    EditorTasks.updateRecentsVisibility(activity, false);
+                    return;
+                }
+                suppressMultiActivityListener[0] = true;
+                multiActivityWindowsToggle.setChecked(false);
+                suppressMultiActivityListener[0] = false;
+
+                var warning = BaseDialog.builder(activity)
+                        .setTitle(R.string.multi_activity_windows_warning_title)
+                        .setMessage(R.string.multi_activity_windows_warning_message)
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .setPositiveButton(R.string.multi_activity_windows_enable, (d, which) -> {
+                            suppressMultiActivityListener[0] = true;
+                            multiActivityWindowsToggle.setChecked(true);
+                            suppressMultiActivityListener[0] = false;
+                            settings.edit().putBoolean(EditorTasks.PREF_SHOW_EDITOR_TASKS_IN_RECENTS, true).apply();
+                            EditorTasks.updateRecentsVisibility(activity, true);
+                        });
+                applyChrome(DialogUtil.showHorizontal(warning));
             });
         }
 

@@ -3719,6 +3719,11 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="minimized_processes_display_mode">Minimized processes display</string>
     <string name="minimized_display_grouped">Grouped (one card &amp; popup)</string>
     <string name="minimized_display_individual">Individual (separate items)</string>
+    <string name="multi_activity_windows">Multi-activity windows</string>
+    <string name="multi_activity_windows_desc">Open each editor in a separate Android Recents task. Off by default to keep editors inside the main task for the minimized processes system.</string>
+    <string name="multi_activity_windows_warning_title">Enable multi-activity windows?</string>
+    <string name="multi_activity_windows_warning_message">Opening editors as separate tasks in Android Recents may interfere with or break the built-in minimized processes system. Do you want to enable it anyway?</string>
+    <string name="multi_activity_windows_enable">Enable anyway</string>
     <string name="perm_risk_high">High</string>
     <string name="perm_risk_medium">Medium</string>
     <string name="perm_risk_normal">Normal</string>
