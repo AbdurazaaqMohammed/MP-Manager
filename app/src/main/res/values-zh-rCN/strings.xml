@@ -832,6 +832,11 @@ Layout Inspector
     <string name="verify">验证</string>
     <string name="hash_match">匹配：%1$s</string>
     <string name="hash_no_match">不匹配</string>
+    <string name="independent_windows">独立窗口（多窗口）</string>
+    <string name="independent_windows_summary">将每个文件作为单独窗口打开。请从系统最近任务屏幕切换文件，或使用分屏。</string>
+    <string name="multi_activity_windows_warning_title">启用独立窗口？</string>
+    <string name="multi_activity_windows_warning_message">在最近任务中将编辑器作为单独任务打开，可能会影响或禁用内置的最小化进程功能。仍要启用此设置吗？</string>
+    <string name="multi_activity_windows_enable">仍然启用</string>
     <string name="cache_cleaner_service_description">仅在您于存储管理器中点击“自动清除”时使用。它会打开每个选定应用的信息屏幕，点击存储然后清除缓存，并移动到下一个应用。不会点击其他内容，数据也不会离开您的设备。</string>
     <string name="loaded_X">已加载 %1$s</string>
     <string name="notif_channel_progress">任务进度</string>

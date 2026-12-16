@@ -222,7 +222,9 @@ public final class EditorTasks {
         if (intent == null) return;
         intent.setFlags(intent.getFlags() & ~(Intent.FLAG_ACTIVITY_NEW_TASK
                 | Intent.FLAG_ACTIVITY_MULTIPLE_TASK
-                | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS));
+                | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS
+                | Intent.FLAG_ACTIVITY_NEW_DOCUMENT
+                | Intent.FLAG_ACTIVITY_RETAIN_IN_RECENTS));
     }
 
     public static Intent prepareSingleTask(Intent source, int requestCode) {

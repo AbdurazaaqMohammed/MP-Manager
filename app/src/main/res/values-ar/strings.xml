@@ -1418,6 +1418,11 @@
     <string name="arsc_edit_x">تعديل %1$s</string>
     <string name="no_mounted_storage_found">لم يتم العثور على مساحة تخزين متصلة.</string>
     <string name="manage_storage">إدارة التخزين</string>
+    <string name="independent_windows">نوافذ مستقلة (نوافذ متعددة)</string>
+    <string name="independent_windows_summary">افتح كل ملف في نافذة مستقلة. بدّل بين الملفات من شاشة التطبيقات الأخيرة أو استخدم تقسيم الشاشة.</string>
+    <string name="multi_activity_windows_warning_title">تفعيل النوافذ المستقلة؟</string>
+    <string name="multi_activity_windows_warning_message">قد يؤدي فتح المحررات كمهام مستقلة في التطبيقات الأخيرة إلى تعارض مع نظام العمليات المصغّرة المدمج أو تعطيله. هل تريد تفعيل هذا الإعداد؟</string>
+    <string name="multi_activity_windows_enable">تفعيل على أي حال</string>
     <string name="open_location">فتح الموقع</string>
     <string name="internal_storage">التخزين الداخلي</string>
     <string name="fast_environment">البيئة السريعة</string>
