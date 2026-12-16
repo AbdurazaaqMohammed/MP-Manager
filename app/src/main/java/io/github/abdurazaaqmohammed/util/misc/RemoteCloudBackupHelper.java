@@ -11,6 +11,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import io.github.abdurazaaqmohammed.feature.files.network.NetworkProfile;
 import io.github.abdurazaaqmohammed.feature.files.network.NetworkProfileStore;
@@ -27,6 +28,8 @@ public final class RemoteCloudBackupHelper {
 
     public static final String DEFAULT_REMOTE_FILENAME = "mp_manager_cloud_backup.mpb";
 
+    private static final AtomicBoolean IN_FLIGHT = new AtomicBoolean(false);
+
     private RemoteCloudBackupHelper() {
     }
 
@@ -42,6 +45,9 @@ public final class RemoteCloudBackupHelper {
     public static void backupToProfile(@NonNull Context context,
                                        @NonNull NetworkProfile profile,
                                        @Nullable String remotePath) throws Exception {
+        if (!IN_FLIGHT.compareAndSet(false, true)) {
+            throw new IOException("Cloud backup already in progress");
+        }
         File tmp = File.createTempFile("mp_cloud_up_", ".mpb", context.getCacheDir());
         try {
             SettingsBackupHelper.exportToFile(context, tmp);
@@ -49,6 +55,7 @@ public final class RemoteCloudBackupHelper {
                 uploadBackupFile(client, tmp, normalizeRemotePath(remotePath));
             }
         } finally {
+            IN_FLIGHT.set(false);
             //noinspection ResultOfMethodCallIgnored
             tmp.delete();
         }
@@ -58,6 +65,9 @@ public final class RemoteCloudBackupHelper {
     public static String restoreFromProfile(@NonNull Context context,
                                             @NonNull NetworkProfile profile,
                                             @Nullable String remotePath) throws Exception {
+        if (!IN_FLIGHT.compareAndSet(false, true)) {
+            throw new IOException("Cloud backup already in progress");
+        }
         File tmp = File.createTempFile("mp_cloud_dl_", ".mpb", context.getCacheDir());
         try {
             try (RemoteClient client = NetworkProtocolRegistry.require(profile.protocol).connect(profile)) {
@@ -65,6 +75,7 @@ public final class RemoteCloudBackupHelper {
             }
             return SettingsBackupHelper.importFromFileReturningLocales(context, tmp);
         } finally {
+            IN_FLIGHT.set(false);
             //noinspection ResultOfMethodCallIgnored
             tmp.delete();
         }
@@ -74,12 +85,39 @@ public final class RemoteCloudBackupHelper {
     public static void uploadBackupFile(@NonNull RemoteClient client,
                                         @NonNull File localFile,
                                         @NonNull String remotePath) throws IOException {
-        RemoteEntry existing = client.stat(remotePath);
-        if (existing != null) {
-            client.delete(remotePath, existing.directory);
+        // Upload to a temporary remote name first, then rename into place.
+        // Deleting the existing backup up front (the old flow) destroyed
+        // the last good cloud backup whenever the upload itself failed.
+        String tmpPath = remotePath + ".uploading";
+        try {
+            RemoteEntry staleTmp = client.stat(tmpPath);
+            if (staleTmp != null && !staleTmp.directory) {
+                client.delete(tmpPath, false);
+            }
+            try (FileInputStream in = new FileInputStream(localFile)) {
+                client.upload(tmpPath, in, localFile.length());
+            }
+        } catch (IOException | RuntimeException e) {
+            try {
+                RemoteEntry leftover = client.stat(tmpPath);
+                if (leftover != null && !leftover.directory) {
+                    client.delete(tmpPath, false);
+                }
+            } catch (Exception ignored) {
+            }
+            throw e;
         }
-        try (FileInputStream in = new FileInputStream(localFile)) {
-            client.upload(remotePath, in, localFile.length());
+        try {
+            client.rename(tmpPath, remotePath);
+            return;
+        } catch (IOException | RuntimeException renameFailure) {
+            // Some protocols refuse to rename over an existing file.
+            // Only now, with the new backup safely uploaded, replace it.
+            RemoteEntry existing = client.stat(remotePath);
+            if (existing != null && !existing.directory) {
+                client.delete(remotePath, false);
+            }
+            client.rename(tmpPath, remotePath);
         }
     }
 

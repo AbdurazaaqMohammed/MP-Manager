@@ -2799,6 +2799,13 @@ Layout Inspector
 
     <string name="dex_to_java">DEX 转 Java（JADX）</string>
     <string name="decompile_to_java_jadx">反编译为 Java（JADX）</string>
+    <string name="decompile_to_java_engine">反编译为 Java</string>
+    <string name="decompile_engine_title">Smali 转 Java 反编译器</string>
+    <string name="cloud_backup_upload_remote">上传备份到网络存储</string>
+    <string name="cloud_backup_restore_remote">从网络存储恢复备份</string>
+    <string name="cloud_backup_upload_title">上传云备份</string>
+    <string name="cloud_backup_restore_title">恢复云备份</string>
+    <string name="cloud_backup_restore_confirm">要从此网络存储上的云备份恢复设置吗？当前设置将被替换。</string>
     <string name="open_in_java_mode">在 Java 导航器中打开</string>
     <string name="export_as_zip">导出为 ZIP 压缩包</string>
     <string name="export_to_directory">导出到目录</string>

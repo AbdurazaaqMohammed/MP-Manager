@@ -1,6 +1,8 @@
 package modder.hub.dexeditor.utils;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import androidx.annotation.NonNull;
@@ -49,6 +51,40 @@ public class AutoTranslateClientTest {
         assertEquals("fra", AutoTranslateClient.toBaiduLang("fr"));
         assertEquals("spa", AutoTranslateClient.toBaiduLang("es"));
         assertEquals("ara", AutoTranslateClient.toBaiduLang("ar"));
+    }
+
+    @Test
+    public void yandexLanguageUsesPrimarySubtag() {
+        assertEquals("zh", AutoTranslateClient.toYandexLang("zh-CN"));
+        assertEquals("pt", AutoTranslateClient.toYandexLang("pt-BR"));
+        assertEquals("en", AutoTranslateClient.toYandexLang("en-US"));
+        assertEquals("bn", AutoTranslateClient.toYandexLang("bn"));
+    }
+
+    @Test
+    public void pluginResolveRequiresExactIdAndNeverFallsBack() {
+        String pluginId = "test_resolve_engine";
+        TranslationEnginePlugin plugin = new TranslationEnginePlugin() {
+            @NonNull @Override public String id() { return pluginId; }
+            @NonNull @Override public String displayName() { return "Test Resolve"; }
+            @NonNull @Override
+            public List<String> translate(@NonNull String targetLanguage,
+                                          @NonNull List<String> texts,
+                                          @Nullable String endpoint,
+                                          @Nullable String apiKey,
+                                          @Nullable String model) {
+                return texts;
+            }
+        };
+        TranslationPluginRegistry.register(plugin);
+        try {
+            assertSame(plugin, TranslationPluginRegistry.resolve(pluginId));
+            assertNull(TranslationPluginRegistry.resolve("no_such_engine"));
+            assertNull(TranslationPluginRegistry.resolve(null));
+            assertNull(TranslationPluginRegistry.resolve(""));
+        } finally {
+            TranslationPluginRegistry.unregister(pluginId);
+        }
     }
 
     @Test

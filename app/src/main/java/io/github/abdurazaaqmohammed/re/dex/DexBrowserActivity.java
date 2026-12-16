@@ -212,7 +212,7 @@ public class DexBrowserActivity extends BaseActivity {
                 AlertDialog detailDialog = builder
                         .setTitle(info.type)
                         .setView(scroll)
-                        .setPositiveButton(R.string.decompile_to_java_jadx, (d, w) -> decompileClassToJava(info.type, detail.dex))
+                        .setPositiveButton(R.string.decompile_to_java_engine, (d, w) -> decompileClassToJava(info.type, detail.dex))
                         .setNegativeButton(R.string.close, null)
                         .setNeutralButton(R.string.dex_browser_copy_name, (d, w) -> copy(info.type))
                         .create();
@@ -231,7 +231,7 @@ public class DexBrowserActivity extends BaseActivity {
             labels[i] = backends[i].displayName;
         }
         AlertDialog engineDialog = BaseDialog.builder(this)
-                .setTitle("Smali to Java Decompiler")
+                .setTitle(R.string.decompile_engine_title)
                 .setItems(labels, (d, which) -> runDecompileClassToJava(classType, dexEntryName, backends[which]))
                 .setNegativeButton(android.R.string.cancel, null)
                 .create();

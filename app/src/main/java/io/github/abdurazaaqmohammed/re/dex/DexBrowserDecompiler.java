@@ -83,10 +83,6 @@ public final class DexBrowserDecompiler {
         return decompileSingleFileClass(containerOrDexFile, classDescriptorOrDotName);
     }
 
-    private static String containerOrDexName(File f) {
-        return f.getAbsolutePath();
-    }
-
     @NonNull
     public static String decompileDexBytesClass(@NonNull byte[] dexBytes,
                                                 @NonNull String entryLabel,

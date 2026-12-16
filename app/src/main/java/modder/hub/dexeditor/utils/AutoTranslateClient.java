@@ -223,14 +223,17 @@ public final class AutoTranslateClient {
                 return result;
             }
             case PROVIDER_YANDEX: {
+                String authValue = apiKey == null ? "" : apiKey.trim();
+                if (authValue.isEmpty()) {
+                    throw new Exception("Yandex Translate requires an API key");
+                }
                 JSONArray q = new JSONArray();
                 for (String t : texts) q.put(t);
                 body.put("texts", q);
-                body.put("targetLanguageCode", target);
+                body.put("targetLanguageCode", toYandexLang(target));
                 if (model != null && !model.isEmpty() && !"gpt-4o-mini".equals(model)) {
                     body.put("folderId", model.trim());
                 }
-                String authValue = apiKey == null ? "" : apiKey.trim();
                 if (!authValue.startsWith("Bearer ") && !authValue.startsWith("Api-Key ")) {
                     authValue = authValue.startsWith("t1.") ? "Bearer " + authValue : "Api-Key " + authValue;
                 }
@@ -238,9 +241,10 @@ public final class AutoTranslateClient {
                 JSONObject response = new JSONObject(postJsonRaw(endpoint, body, headers, null, control));
                 JSONArray translations = response.getJSONArray("translations");
                 List<String> result = new ArrayList<>();
-                for (int i = 0; i < translations.length(); i++) {
+                for (int i = 0; i < translations.length() && i < texts.size(); i++) {
                     result.add(translations.getJSONObject(i).optString("text", texts.get(i)));
                 }
+                while (result.size() < texts.size()) result.add(texts.get(result.size()));
                 return result;
             }
             case PROVIDER_BAIDU: {
@@ -277,6 +281,14 @@ public final class AutoTranslateClient {
                             + ": " + response.optString("error_msg"));
                 }
                 JSONArray transResult = response.getJSONArray("trans_result");
+                if (transResult.length() != texts.size()) {
+                    // Baidu joins all texts into one newline-separated query.
+                    // A short, long, blank-dropped, or multiline-split result
+                    // cannot be mapped back by index. Fail instead of
+                    // applying translations to the wrong strings.
+                    throw new Exception("Baidu returned " + transResult.length()
+                            + " translations for " + texts.size() + " texts");
+                }
                 List<String> result = new ArrayList<>(texts.size());
                 for (int i = 0; i < texts.size(); i++) {
                     if (i < transResult.length()) {
@@ -397,6 +409,15 @@ public final class AutoTranslateClient {
             hex.append(Character.forDigit(b & 0xF, 16));
         }
         return hex.toString();
+    }
+
+    public static String toYandexLang(String target) {
+        if (target == null || target.trim().isEmpty()) return "en";
+        String norm = target.trim().toLowerCase(Locale.ROOT);
+        int sep = norm.indexOf('-');
+        if (sep < 0) sep = norm.indexOf('_');
+        // Yandex rejects regional subtags such as zh-CN or pt-BR.
+        return sep > 0 ? norm.substring(0, sep) : norm;
     }
 
     public static String toBaiduLang(String target) {

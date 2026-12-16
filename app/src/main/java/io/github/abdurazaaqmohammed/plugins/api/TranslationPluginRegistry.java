@@ -30,13 +30,13 @@ public final class TranslationPluginRegistry {
 
     @Nullable
     public static TranslationEnginePlugin resolve(@Nullable String idOrNull) {
+        // Exact match only. Never fall back to an arbitrary registered
+        // plugin: callers pass the user's API key and texts to the
+        // resolved engine, so a silent substitution would leak them
+        // to the wrong endpoint.
+        if (idOrNull == null || idOrNull.isEmpty()) return null;
         synchronized (ENGINES) {
-            if (ENGINES.isEmpty()) return null;
-            if (idOrNull != null && !idOrNull.isEmpty()) {
-                TranslationEnginePlugin exact = ENGINES.get(idOrNull);
-                if (exact != null) return exact;
-            }
-            return ENGINES.values().iterator().next();
+            return ENGINES.get(idOrNull);
         }
     }
 

@@ -2175,6 +2175,13 @@
     <string name="cloud_backup_now_rejected">أجّل نظام النسخ بالخدمة طلب الرفع. تأكد من اتصالك بالإنترنت ووجود حساب نسخ احتياطي ثم حاول لاحقاً.</string>
     <string name="cloud_backup_now_quota">فشل النسخ السحابي: تجاوزت بيانات التطبيق الحد المسموح به في النظام.</string>
     <string name="cloud_backup_now_failed">فشل النسخ السحابي: %1$s</string>
+    <string name="decompile_to_java_engine">فك التجميع إلى Java</string>
+    <string name="decompile_engine_title">مُفكّك Smali إلى Java</string>
+    <string name="cloud_backup_upload_remote">رفع النسخة الاحتياطية إلى التخزين الشبكي</string>
+    <string name="cloud_backup_restore_remote">استعادة النسخة الاحتياطية من التخزين الشبكي</string>
+    <string name="cloud_backup_upload_title">رفع النسخة السحابية</string>
+    <string name="cloud_backup_restore_title">استعادة النسخة السحابية</string>
+    <string name="cloud_backup_restore_confirm">استعادة الإعدادات من النسخة السحابية على هذا التخزين الشبكي؟ سيتم استبدال إعداداتك الحالية.</string>
     <string name="open_system_backup_settings">فتح إعدادات النسخ الاحتياطي</string>
 
     <string name="first_run_restore_title">تم العثور على نسخة تفضيلات</string>

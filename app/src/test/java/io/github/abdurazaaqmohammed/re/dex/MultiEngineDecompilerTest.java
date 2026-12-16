@@ -36,9 +36,7 @@ public class MultiEngineDecompilerTest {
         byte[] dex = buildMinimalDex();
         for (MultiEngineDecompiler.Backend backend : new MultiEngineDecompiler.Backend[]{
                 MultiEngineDecompiler.Backend.CFR,
-                MultiEngineDecompiler.Backend.PROCYON,
-                MultiEngineDecompiler.Backend.JD_CORE,
-                MultiEngineDecompiler.Backend.VINEFLOWER
+                MultiEngineDecompiler.Backend.JD_CORE
         }) {
             String src = MultiEngineDecompiler.decompile(
                     dex, "classes.dex", "Lcom/example/Hello;", backend);

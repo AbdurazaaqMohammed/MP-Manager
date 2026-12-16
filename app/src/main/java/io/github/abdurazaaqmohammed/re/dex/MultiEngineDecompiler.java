@@ -11,50 +11,43 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableDexFile;
 import com.android.tools.smali.dexlib2.writer.io.MemoryDataStore;
 import com.android.tools.smali.dexlib2.writer.pool.DexPool;
 import com.googlecode.d2j.dex.Dex2jar;
-import com.strobel.assembler.InputTypeLoader;
-import com.strobel.assembler.metadata.ITypeLoader;
-import com.strobel.assembler.metadata.JarTypeLoader;
-import com.strobel.decompiler.DecompilerSettings;
-import com.strobel.decompiler.PlainTextOutput;
 
 import org.benf.cfr.reader.api.CfrDriver;
 import org.benf.cfr.reader.api.OutputSinkFactory;
 import org.jd.core.v1.ClassFileToJavaSourceDecompiler;
 import org.jd.core.v1.api.loader.Loader;
 import org.jd.core.v1.api.printer.Printer;
-import org.jetbrains.java.decompiler.api.Decompiler;
-import org.jetbrains.java.decompiler.main.extern.IResultSaver;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.StringWriter;
 import java.nio.file.Files;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.jar.JarEntry;
-import java.util.jar.JarFile;
-import java.util.jar.Manifest;
 
 /**
- * Multi-engine Smali/DEX-to-Java decompiler supporting JADX, CFR, Procyon,
- * JD-Core, and Vineflower (FernFlower). Non-JADX engines convert the target
- * DEX class to JVM {@code .class} bytecode via {@code dex2jar} first.
+ * Multi-engine Smali/DEX-to-Java decompiler supporting JADX, CFR,
+ * and JD-Core. Non-JADX engines convert the target DEX class to JVM
+ * {@code .class} bytecode via {@code dex2jar} first.
+ *
+ * <p>Procyon and Vineflower are deliberately not shipped: Procyon-core
+ * uses {@code MethodHandle.invokeExact} (Android API 26+, app minSdk is
+ * 23, so it cannot be dexed), and Vineflower probes for a JDK runtime
+ * image and loads its own class bytes through
+ * {@code getResourceAsStream}, neither of which exists on Android.
+ * Both fail on-device even though they pass on a desktop JVM.
  */
 public final class MultiEngineDecompiler {
 
     public enum Backend {
         JADX("JADX"),
         CFR("CFR"),
-        PROCYON("Procyon"),
-        JD_CORE("JD-Core"),
-        VINEFLOWER("FernFlower (Vineflower)");
+        JD_CORE("JD-Core");
 
         public final String displayName;
 
@@ -77,22 +70,23 @@ public final class MultiEngineDecompiler {
         String descriptor = toDescriptor(classDescriptorOrDotName);
         String internalName = descriptor.substring(1, descriptor.length() - 1);
         byte[] singleClassDex = extractSingleClassDex(dexBytes, descriptor);
-        File tmpJar = File.createTempFile("mp_d2j_", ".jar");
+        File tmpDir = Files.createTempDirectory("mp_d2j_").toFile();
         try {
-            Dex2jar.from(singleClassDex).skipDebug(false).to(tmpJar.toPath());
-            Map<String, byte[]> classes = readJarClasses(tmpJar);
+            // Directory destination, not a jar file: Dex2jar.to(Path) on a
+            // file path creates the archive through a JDK ZipFS provider,
+            // which Android does not ship ("cant find zipfs support").
+            // The directory mode only needs java.nio.file, which the app
+            // provides on all supported APIs via desugar_jdk_libs_nio.
+            Dex2jar.from(singleClassDex).skipDebug(false).to(tmpDir.toPath());
+            Map<String, byte[]> classes = readClassFiles(tmpDir, tmpDir);
             if (!classes.containsKey(internalName)) {
                 throw new IOException("dex2jar did not emit class " + internalName);
             }
             switch (backend) {
                 case CFR:
-                    return decompileWithCfr(tmpJar, internalName);
-                case PROCYON:
-                    return decompileWithProcyon(tmpJar, internalName);
+                    return decompileWithCfr(classes.get(internalName), internalName);
                 case JD_CORE:
                     return decompileWithJdCore(classes, internalName);
-                case VINEFLOWER:
-                    return decompileWithVineflower(classes.get(internalName), internalName);
                 default:
                     throw new IOException("Unsupported backend: " + backend);
             }
@@ -101,8 +95,7 @@ public final class MultiEngineDecompiler {
         } catch (Throwable t) {
             throw new IOException(backend.displayName + " failed: " + t.getMessage(), t);
         } finally {
-            //noinspection ResultOfMethodCallIgnored
-            tmpJar.delete();
+            deleteTreeQuietly(tmpDir);
         }
     }
 
@@ -134,17 +127,18 @@ public final class MultiEngineDecompiler {
     }
 
     @NonNull
-    private static Map<String, byte[]> readJarClasses(@NonNull File jarFile) throws IOException {
+    private static Map<String, byte[]> readClassFiles(@NonNull File root, @NonNull File dir) throws IOException {
         Map<String, byte[]> out = new HashMap<>();
-        try (JarFile jf = new JarFile(jarFile)) {
-            Enumeration<JarEntry> entries = jf.entries();
-            while (entries.hasMoreElements()) {
-                JarEntry e = entries.nextElement();
-                if (!e.isDirectory() && e.getName().endsWith(".class")) {
-                    String internal = e.getName().substring(0, e.getName().length() - 6);
-                    try (InputStream is = jf.getInputStream(e)) {
-                        out.put(internal, readAllBytes(is));
-                    }
+        File[] children = dir.listFiles();
+        if (children == null) return out;
+        for (File child : children) {
+            if (child.isDirectory()) {
+                out.putAll(readClassFiles(root, child));
+            } else if (child.getName().endsWith(".class")) {
+                String relative = root.toURI().relativize(child.toURI()).getPath();
+                String internal = relative.substring(0, relative.length() - 6);
+                try (InputStream is = new java.io.FileInputStream(child)) {
+                    out.put(internal, readAllBytes(is));
                 }
             }
         }
@@ -152,54 +146,54 @@ public final class MultiEngineDecompiler {
     }
 
     @NonNull
-    private static String decompileWithCfr(@NonNull File jarFile,
+    private static String decompileWithCfr(@Nullable byte[] classBytes,
                                            @NonNull String internalName) throws IOException {
-        final StringBuilder result = new StringBuilder();
-        OutputSinkFactory sink = new OutputSinkFactory() {
-            @Override
-            public List<SinkClass> getSupportedSinks(SinkType sinkType, Collection<SinkClass> available) {
-                if (sinkType == SinkType.JAVA && available.contains(SinkClass.STRING)) {
-                    return Collections.singletonList(SinkClass.STRING);
-                }
-                return Collections.emptyList();
-            }
-
-            @Override
-            public <T> Sink<T> getSink(SinkType sinkType, SinkClass sinkClass) {
-                return sinkable -> {
-                    if (sinkType == SinkType.JAVA && sinkable instanceof String) {
-                        result.append((String) sinkable);
-                    }
-                };
-            }
-        };
-        Map<String, String> options = new HashMap<>();
-        options.put("analyseas", "JAR");
-        CfrDriver driver = new CfrDriver.Builder()
-                .withOutputSink(sink)
-                .withOptions(options)
-                .build();
-        driver.analyse(Collections.singletonList(jarFile.getAbsolutePath()));
-        if (result.length() == 0) {
-            throw new IOException("CFR produced empty output for " + internalName);
+        if (classBytes == null) {
+            throw new IOException("Missing class bytes for " + internalName);
         }
-        return result.toString();
-    }
-
-    @NonNull
-    private static String decompileWithProcyon(@NonNull File jarFile,
-                                               @NonNull String internalName) throws IOException {
-        DecompilerSettings settings = DecompilerSettings.javaDefaults();
-        try (JarFile jf = new JarFile(jarFile); StringWriter writer = new StringWriter()) {
-            ITypeLoader loader = new InputTypeLoader(new JarTypeLoader(jf));
-            settings.setTypeLoader(loader);
-            com.strobel.decompiler.Decompiler.decompile(
-                    internalName, new PlainTextOutput(writer), settings);
-            String out = writer.toString();
-            if (out.trim().isEmpty()) {
-                throw new IOException("Procyon produced empty output for " + internalName);
+        // Analyse only the target .class file. Analysing the whole dex2jar
+        // output jar concatenates every class in the dex into the result
+        // whenever single-class dex extraction falls back to the full dex.
+        File tmpDir = Files.createTempDirectory("mp_cfr_").toFile();
+        try {
+            File classFile = new File(tmpDir, internalName + ".class");
+            File parent = classFile.getParentFile();
+            if (parent != null && !parent.exists()) {
+                //noinspection ResultOfMethodCallIgnored
+                parent.mkdirs();
             }
-            return out;
+            try (FileOutputStream fos = new FileOutputStream(classFile)) {
+                fos.write(classBytes);
+            }
+            final StringBuilder result = new StringBuilder();
+            OutputSinkFactory sink = new OutputSinkFactory() {
+                @Override
+                public List<SinkClass> getSupportedSinks(SinkType sinkType, Collection<SinkClass> available) {
+                    if (sinkType == SinkType.JAVA && available.contains(SinkClass.STRING)) {
+                        return Collections.singletonList(SinkClass.STRING);
+                    }
+                    return Collections.emptyList();
+                }
+
+                @Override
+                public <T> Sink<T> getSink(SinkType sinkType, SinkClass sinkClass) {
+                    return sinkable -> {
+                        if (sinkType == SinkType.JAVA && sinkable instanceof String) {
+                            result.append((String) sinkable);
+                        }
+                    };
+                }
+            };
+            CfrDriver driver = new CfrDriver.Builder()
+                    .withOutputSink(sink)
+                    .build();
+            driver.analyse(Collections.singletonList(classFile.getAbsolutePath()));
+            if (result.length() == 0) {
+                throw new IOException("CFR produced empty output for " + internalName);
+            }
+            return result.toString();
+        } finally {
+            deleteTreeQuietly(tmpDir);
         }
     }
 
@@ -224,52 +218,6 @@ public final class MultiEngineDecompiler {
             throw new IOException("JD-Core produced empty output for " + internalName);
         }
         return out;
-    }
-
-    @NonNull
-    private static String decompileWithVineflower(@Nullable byte[] classBytes,
-                                                  @NonNull String internalName) throws IOException {
-        if (classBytes == null) {
-            throw new IOException("Missing class bytes for " + internalName);
-        }
-        File tmpDir = Files.createTempDirectory("mp_vf_").toFile();
-        File classFile = new File(tmpDir, internalName + ".class");
-        File parent = classFile.getParentFile();
-        if (parent != null && !parent.exists()) {
-            //noinspection ResultOfMethodCallIgnored
-            parent.mkdirs();
-        }
-        try {
-            try (FileOutputStream fos = new FileOutputStream(classFile)) {
-                fos.write(classBytes);
-            }
-            final StringBuilder result = new StringBuilder();
-            IResultSaver saver = new IResultSaver() {
-                @Override public void saveFolder(String path) {}
-                @Override public void copyFile(String source, String path, String entryName) {}
-                @Override public void saveClassEntry(String path, String archiveName, String qualifiedName, String entryName, String content) {
-                    if (content != null) result.append(content);
-                }
-                @Override public void closeArchive(String path, String archiveName) {}
-                @Override public void createArchive(String path, String archiveName, Manifest manifest) {}
-                @Override public void saveClassFile(String path, String qualifiedName, String entryName, String content, int[] mapping) {
-                    if (content != null) result.append(content);
-                }
-                @Override public void copyEntry(String source, String path, String archiveName, String entry) {}
-                @Override public void saveDirEntry(String path, String archiveName, String entryName) {}
-            };
-            Decompiler decompiler = new Decompiler.Builder()
-                    .inputs(classFile)
-                    .output(saver)
-                    .build();
-            decompiler.decompile();
-            if (result.length() == 0) {
-                throw new IOException("Vineflower produced empty output for " + internalName);
-            }
-            return result.toString();
-        } finally {
-            deleteTreeQuietly(tmpDir);
-        }
     }
 
     private static void deleteTreeQuietly(@NonNull File dir) {

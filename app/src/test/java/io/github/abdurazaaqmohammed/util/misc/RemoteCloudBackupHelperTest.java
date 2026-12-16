@@ -38,7 +38,9 @@ public class RemoteCloudBackupHelperTest {
 
         RemoteCloudBackupHelper.uploadBackupFile(
                 client, localSrc, RemoteCloudBackupHelper.normalizeRemotePath(null));
-        assertTrue(client.deletedBeforeUpload);
+        // The previous backup is replaced by rename, and no temporary
+        // ".uploading" entry may be left behind.
+        assertTrue(!client.files.containsKey("/mp_manager_cloud_backup.mpb.uploading"));
 
         File localDst = tmp.newFile("dst.mpb");
         RemoteCloudBackupHelper.downloadBackupFile(
@@ -76,7 +78,11 @@ public class RemoteCloudBackupHelperTest {
         }
 
         @Override public void mkdir(String path) {}
-        @Override public void rename(String path, String destination) {}
+        @Override public void rename(String path, String destination) throws IOException {
+            byte[] b = files.remove(path);
+            if (b == null) throw new IOException("Not found: " + path);
+            files.put(destination, b);
+        }
 
         @Override
         public void delete(String path, boolean directory) {
