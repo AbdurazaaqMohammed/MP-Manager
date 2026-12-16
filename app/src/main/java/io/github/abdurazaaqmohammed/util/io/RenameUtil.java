@@ -4,11 +4,13 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.feature.apk.ApkIconHelper;
 import io.github.abdurazaaqmohammed.feature.files.BatchRenameNaturalSorter;
+import io.github.abdurazaaqmohammed.feature.files.BatchTextReplaceEngine;
 import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.InvalidRegexDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingSession;
@@ -18,6 +20,7 @@ import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Color;
@@ -69,6 +72,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
 
 
 public class RenameUtil {
@@ -223,24 +227,31 @@ public class RenameUtil {
         AlertDialog dialog = DialogUtil.showHorizontal(builder);
 
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
+            String find = findInput.getText() == null ? "" : findInput.getText().toString();
+            String replace = replaceInput.getText() == null ? "" : replaceInput.getText().toString();
+            boolean regex = regexCheck.isChecked();
+            boolean caseSensitive = caseSensitiveCheck.isChecked();
+            Pattern compiledFind = validateFindAndReplacement(context, findInput, replaceInput,
+                    find, replace, regex, caseSensitive);
+            if (regex && !TextUtils.isEmpty(find) && compiledFind == null) return;
             showRenamePreview(context, new ArrayList<>(workingOrder),
-                    patternInput.getText().toString(), findInput.getText().toString(),
-                    replaceInput.getText().toString(), regexCheck.isChecked(), caseSensitiveCheck.isChecked(), pane1, currentZipPath, sign[0]);
+                    patternInput.getText().toString(), find, replace, regex, caseSensitive, pane1, currentZipPath, sign[0], compiledFind);
         });
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String find = findInput.getText() == null ? "" : findInput.getText().toString();
+            String replace = replaceInput.getText() == null ? "" : replaceInput.getText().toString();
+            boolean regex = regexCheck.isChecked();
+            boolean caseSensitive = caseSensitiveCheck.isChecked();
+            Pattern compiledFind = validateFindAndReplacement(context, findInput, replaceInput,
+                    find, replace, regex, caseSensitive);
+            if (regex && !TextUtils.isEmpty(find) && compiledFind == null) return;
             executeRename(context, buildRenamePlan(new ArrayList<>(workingOrder),
-                    patternInput.getText().toString(), findInput.getText().toString(),
-                    replaceInput.getText().toString(), regexCheck.isChecked(), caseSensitiveCheck.isChecked()), pane1, currentZipPath, sign[0]);
+                    patternInput.getText().toString(), find, replace, regex, caseSensitive, compiledFind), pane1, currentZipPath, sign[0]);
         });
     }
 
-    private static void showRenamePreview(MainActivity context, List<Object> items, String pattern, String find, String replace, boolean regex, boolean caseSensitive, boolean pane1, String currentZipPath, boolean sign) {
-        String validationError = validateFind(find, regex);
-        if (validationError != null) {
-            feedback(context, validationError);
-            return;
-        }
-        List<RenamePlan> plans = buildRenamePlan(items, pattern, find, replace, regex, caseSensitive);
+    private static void showRenamePreview(MainActivity context, List<Object> items, String pattern, String find, String replace, boolean regex, boolean caseSensitive, boolean pane1, String currentZipPath, boolean sign, Pattern compiledFind) {
+        List<RenamePlan> plans = buildRenamePlan(items, pattern, find, replace, regex, caseSensitive, compiledFind);
         resolveConflicts(plans);
 
         MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
@@ -283,12 +294,18 @@ public class RenameUtil {
     }
 
     private static List<RenamePlan> buildRenamePlan(List<Object> items, String pattern, String find, String replace, boolean regex, boolean caseSensitive) {
+        Pattern compiledFind = regex && !TextUtils.isEmpty(find)
+                ? Pattern.compile(find, caseSensitive ? 0 : Pattern.CASE_INSENSITIVE) : null;
+        return buildRenamePlan(items, pattern, find, replace, regex, caseSensitive, compiledFind);
+    }
+
+    private static List<RenamePlan> buildRenamePlan(List<Object> items, String pattern, String find, String replace, boolean regex, boolean caseSensitive, Pattern compiledFind) {
         List<RenamePlan> plans = new ArrayList<>();
         int startNumber = extractStartNumber(pattern);
         for (int i = 0; i < items.size(); i++) {
             Object item = items.get(i);
             String original = item instanceof File ? ((File) item).getName() : ((ZipEntryInfo) item).getName();
-            String processed = applyFindReplace(original, find, replace, regex, caseSensitive);
+            String processed = applyFindReplace(original, find, replace, regex, caseSensitive, compiledFind);
             String newName = applyRenameTemplate(pattern, processed, i, startNumber, items.size());
             plans.add(new RenamePlan(item, original, newName));
         }
@@ -672,23 +689,49 @@ public class RenameUtil {
         pm.bindFuture(future);
     }
 
-    private static String validateFind(String find, boolean regex) {
-        if (regex && !TextUtils.isEmpty(find)) {
-            try {
-                Pattern.compile(find);
-            } catch (Exception e) {
-                return "Invalid regular expression: " + e.getMessage();
-            }
+    // Build the field error text for an invalid regex pattern.
+    private static String invalidRegexMessage(Context context, PatternSyntaxException e) {
+        return e.getIndex() >= 0
+                ? context.getString(R.string.invalid_regex_at_index, e.getIndex())
+                : context.getString(R.string.invalid_regex);
+    }
+
+    // Compile the pattern one time.
+    // Pass the compiled pattern to the rename loop.
+    // Return null and show the field error for invalid input.
+    private static Pattern validateFindAndReplacement(Activity activity, TextInputEditText findInput,
+            TextInputEditText replaceInput, String find, String replace, boolean regex, boolean caseSensitive) {
+        findInput.setError(null);
+        replaceInput.setError(null);
+        if (!regex || TextUtils.isEmpty(find)) return null;
+        Pattern pattern;
+        try {
+            pattern = Pattern.compile(find, caseSensitive ? 0 : Pattern.CASE_INSENSITIVE);
+        } catch (PatternSyntaxException e) {
+            findInput.setError(invalidRegexMessage(activity, e));
+            InvalidRegexDialog.show(activity, e);
+            return null;
         }
-        return null;
+        try {
+            BatchTextReplaceEngine.validateRegexReplacement(pattern, replace == null ? "" : replace);
+        } catch (IllegalArgumentException e) {
+            replaceInput.setError(activity.getString(R.string.batch_replace_invalid_replacement));
+            return null;
+        }
+        return pattern;
     }
 
     private static String applyFindReplace(String name, String find, String replace, boolean regex, boolean caseSensitive) {
+        return applyFindReplace(name, find, replace, regex, caseSensitive, null);
+    }
+
+    private static String applyFindReplace(String name, String find, String replace, boolean regex, boolean caseSensitive, Pattern compiledFind) {
         if (find == null || find.isEmpty()) return name;
         String replacement = replace == null ? "" : replace;
         if (!regex) return name.replace(find, replacement);
-        int flags = caseSensitive ? 0 : Pattern.CASE_INSENSITIVE;
-        return Pattern.compile(find, flags).matcher(name).replaceAll(replacement);
+        Pattern pattern = compiledFind != null ? compiledFind
+                : Pattern.compile(find, caseSensitive ? 0 : Pattern.CASE_INSENSITIVE);
+        return pattern.matcher(name).replaceAll(replacement);
     }
 
     private static String applyRenameTemplate(String pattern, String name, int index, int startNumber, int total) {

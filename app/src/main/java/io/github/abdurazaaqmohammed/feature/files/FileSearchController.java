@@ -10,6 +10,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.InvalidRegexDialog;
 import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
 import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryDropdown;
 import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
@@ -88,6 +89,7 @@ import java.util.Map;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
@@ -185,6 +187,19 @@ public class FileSearchController {
         feedback(activity.getString(resId));
     }
 
+    // Build the field error text for an invalid regex pattern.
+    private static String invalidRegexMessage(Context context, PatternSyntaxException e) {
+        return e.getIndex() >= 0
+                ? context.getString(R.string.invalid_regex_at_index, e.getIndex())
+                : context.getString(R.string.invalid_regex);
+    }
+
+    // Show the invalid regex error when no field is available.
+    private void feedbackInvalidRegex(PatternSyntaxException e) {
+        feedback(invalidRegexMessage(activity, e));
+        InvalidRegexDialog.show(activity, e);
+    }
+
     public void showSearchDialog() {
         View dialogView = LayoutInflater.from(activity).inflate(R.layout.dialog_search_files, null);
         AutoCompleteTextView searchQuery = dialogView.findViewById(R.id.searchQuery);
@@ -263,11 +278,22 @@ public class FileSearchController {
                     return;
                 }
                 String query = q.toString();
-                SearchHistoryHelper.push(activity, SearchHistoryHelper.KEY_MAIN, query);
 
                 boolean subfolders = searchSubfolders.isChecked();
                 boolean mCase = matchCase.isChecked();
                 boolean regex = useRegex.isChecked();
+                searchQuery.setError(null);
+                if (regex) {
+                    try {
+                        Pattern.compile(query, mCase ? 0 : Pattern.CASE_INSENSITIVE);
+                    } catch (PatternSyntaxException e) {
+                        searchQuery.setError(invalidRegexMessage(activity, e));
+                        InvalidRegexDialog.show(activity, e);
+                        return;
+                    }
+                }
+                // Push history only after the pattern passes validation.
+                SearchHistoryHelper.push(activity, SearchHistoryHelper.KEY_MAIN, query);
                 String textInside = textInsideFile.getText().toString();
                 long minSize = -1;
                 long maxSize = -1;
@@ -312,8 +338,8 @@ public class FileSearchController {
         if (regex) {
             try {
                 Pattern.compile(query, mCase ? 0 : Pattern.CASE_INSENSITIVE);
-            } catch (Exception e) {
-                feedback(R.string.invalid_regex);
+            } catch (PatternSyntaxException e) {
+                feedbackInvalidRegex(e);
                 return;
             }
         }
@@ -783,6 +809,7 @@ public class FileSearchController {
                 dialogContext.getString(R.string.refine_query_content), null, false);
         EditText queryInput = queryBox.getEditText();
         queryInput.setInputType(InputType.TYPE_CLASS_TEXT);
+        MpFields.allowLongText(queryBox);
         LinearLayout.LayoutParams queryLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         queryLp.topMargin = Extensions.dp2px(dialogContext, 8);
@@ -904,8 +931,9 @@ public class FileSearchController {
             if (regex) {
                 try {
                     Pattern.compile(q, matchCase ? 0 : Pattern.CASE_INSENSITIVE);
-                } catch (Exception e) {
-                    queryBox.setError(dialogContext.getString(R.string.invalid_regex));
+                } catch (PatternSyntaxException e) {
+                    queryBox.setError(invalidRegexMessage(dialogContext, e));
+                    InvalidRegexDialog.show(activity, e);
                     return;
                 }
             }
@@ -1033,8 +1061,8 @@ public class FileSearchController {
         if (regex) {
             try {
                 Pattern.compile(query, mCase ? 0 : Pattern.CASE_INSENSITIVE);
-            } catch (Exception e) {
-                feedback(R.string.invalid_regex);
+            } catch (PatternSyntaxException e) {
+                feedbackInvalidRegex(e);
                 return;
             }
         }
@@ -1427,6 +1455,7 @@ public class FileSearchController {
         EditText queryInput = box.getEditText();
         if (queryInput != null) {
             queryInput.setInputType(InputType.TYPE_CLASS_TEXT);
+            MpFields.allowLongText(box);
             AppFont.applyTo(queryInput);
         }
         root.addView(box);
@@ -1448,25 +1477,40 @@ public class FileSearchController {
                 .setTitle(activity.getString(R.string.find_in_files))
                 .setView(root)
                 .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(android.R.string.search_go, (d, w) -> {
-                    String q = queryInput.getText() == null ? "" : queryInput.getText().toString();
-                    if (q.isEmpty()) {
-                        feedback(R.string.search_query_needed);
-                        return;
-                    }
-                    runFindInFiles(startDir, q, cbSubfolders.isChecked(), cbCase.isChecked(), cbRegex.isChecked());
-                }).create();
+                .setPositiveButton(android.R.string.search_go, null)
+                .create();
         KeyboardUtil.focusOnShow(findDialog, queryInput, false);
         findDialog.show();
         DialogUtil.keepButtonsHorizontal(findDialog);
+        findDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            box.setError(null);
+            String q = queryInput.getText() == null ? "" : queryInput.getText().toString();
+            if (q.isEmpty()) {
+                box.setError(activity.getString(R.string.search_query_needed));
+                return;
+            }
+            boolean matchCase = cbCase.isChecked();
+            boolean regex = cbRegex.isChecked();
+            if (regex) {
+                try {
+                    Pattern.compile(q, matchCase ? 0 : Pattern.CASE_INSENSITIVE);
+                } catch (PatternSyntaxException e) {
+                    box.setError(invalidRegexMessage(activity, e));
+                    InvalidRegexDialog.show(activity, e);
+                    return;
+                }
+            }
+            findDialog.dismiss();
+            runFindInFiles(startDir, q, cbSubfolders.isChecked(), matchCase, regex);
+        });
     }
 
     private void runFindInFiles(File startDir, String query, boolean subfolders, boolean matchCase, boolean regex) {
         if (regex) {
             try {
                 Pattern.compile(query, matchCase ? 0 : Pattern.CASE_INSENSITIVE);
-            } catch (Exception e) {
-                feedback(R.string.invalid_regex);
+            } catch (PatternSyntaxException e) {
+                feedbackInvalidRegex(e);
                 return;
             }
         }
@@ -1532,6 +1576,7 @@ public class FileSearchController {
 
         TextInputLayout box = UiFields.box(dialogContext, activity.getString(R.string.xml_search_text_to_find));
         EditText queryInput = UiFields.field(box, InputType.TYPE_CLASS_TEXT);
+        MpFields.allowLongText(queryInput);
         if (lastXmlQuery != null && !lastXmlQuery.isEmpty()) {
             queryInput.setText(lastXmlQuery);
             queryInput.setSelection(lastXmlQuery.length());
@@ -1617,37 +1662,53 @@ public class FileSearchController {
                 .setTitle(activity.getString(R.string.xml_search))
                 .setView(root)
                 .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(android.R.string.ok, (d, w) -> {
-                    String q = queryInput.getText() == null ? "" : queryInput.getText().toString().trim();
-                    if (q.isEmpty()) {
-                        feedback(R.string.search_query_needed);
-                        return;
-                    }
-                    XmlSearchOptions options = new XmlSearchOptions(
-                            types[selectedTypeIndex[0]],
-                            cbSubfolders.isChecked(),
-                            cbId2Name.isChecked(),
-                            cbMatchCase.isChecked(),
-                            cbRegex.isChecked());
-                    lastXmlSearchType = options.type;
-                    lastXmlId2Name = options.id2Name;
-                    lastXmlMatchCase = options.matchCase;
-                    lastXmlRegex = options.regex;
-                    lastXmlSubfolders = options.searchSubfolders;
-                    runXmlSearch(searchTarget, q, options);
-                }).create();
+                .setPositiveButton(android.R.string.ok, null)
+                .create();
         KeyboardUtil.focusOnShow(xmlDialog, queryInput, false);
         xmlDialog.show();
         DialogUtil.keepButtonsHorizontal(xmlDialog);
         applyChrome(xmlDialog);
+        xmlDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            box.setError(null);
+            String q = queryInput.getText() == null ? "" : queryInput.getText().toString().trim();
+            if (q.isEmpty()) {
+                box.setError(activity.getString(R.string.search_query_needed));
+                return;
+            }
+            boolean matchCase = cbMatchCase.isChecked();
+            boolean regex = cbRegex.isChecked();
+            if (regex) {
+                try {
+                    Pattern.compile(q, matchCase ? 0 : Pattern.CASE_INSENSITIVE);
+                } catch (PatternSyntaxException e) {
+                    box.setError(invalidRegexMessage(activity, e));
+                    InvalidRegexDialog.show(activity, e);
+                    return;
+                }
+            }
+            XmlSearchOptions options = new XmlSearchOptions(
+                    types[selectedTypeIndex[0]],
+                    cbSubfolders.isChecked(),
+                    cbId2Name.isChecked(),
+                    matchCase,
+                    regex);
+            // Persist the options only after the pattern passes validation.
+            lastXmlSearchType = options.type;
+            lastXmlId2Name = options.id2Name;
+            lastXmlMatchCase = options.matchCase;
+            lastXmlRegex = options.regex;
+            lastXmlSubfolders = options.searchSubfolders;
+            xmlDialog.dismiss();
+            runXmlSearch(searchTarget, q, options);
+        });
     }
 
     private void runXmlSearch(File searchTarget, String query, XmlSearchOptions options) {
         if (options.regex) {
             try {
                 Pattern.compile(query, options.matchCase ? 0 : Pattern.CASE_INSENSITIVE);
-            } catch (Exception e) {
-                feedback(R.string.invalid_regex);
+            } catch (PatternSyntaxException e) {
+                feedbackInvalidRegex(e);
                 return;
             }
         }

@@ -572,6 +572,9 @@ public final class FileSearch {
         try {
             pattern = compilePattern(query, matchCase, regex);
         } catch (Exception ignored) {
+            // Return no results for an invalid regex pattern.
+            // Use literal matching only for non-regex mode.
+            if (regex) return results;
         }
         String prefix = currentSubPath == null ? "" : currentSubPath.replace('\\', '/');
         if (prefix.startsWith("/")) prefix = prefix.substring(1);

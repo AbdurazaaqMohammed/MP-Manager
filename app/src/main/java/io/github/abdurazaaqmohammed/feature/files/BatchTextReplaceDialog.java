@@ -26,6 +26,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.InvalidRegexDialog;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingSession;
@@ -96,6 +97,7 @@ public final class BatchTextReplaceDialog {
                 dialogContext.getString(R.string.batch_replace_find), null, false);
         EditText findInput = findBox.getEditText();
         findInput.setInputType(InputType.TYPE_CLASS_TEXT);
+        MpFields.allowLongText(findBox);
         LinearLayout.LayoutParams findLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         findLp.topMargin = dp(dialogContext, 8);
@@ -105,6 +107,7 @@ public final class BatchTextReplaceDialog {
                 dialogContext.getString(R.string.batch_replace_with), null, false);
         EditText replaceInput = replaceBox.getEditText();
         replaceInput.setInputType(InputType.TYPE_CLASS_TEXT);
+        MpFields.allowLongText(replaceBox);
         LinearLayout.LayoutParams replaceLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         replaceLp.topMargin = dp(dialogContext, 8);
@@ -159,7 +162,10 @@ public final class BatchTextReplaceDialog {
                     BatchTextReplaceEngine.validateReplacement(find, replacement, true,
                             caseCheck.isChecked());
                 } catch (PatternSyntaxException e) {
-                    findBox.setError(activity.getString(R.string.invalid_regex));
+                    findBox.setError(e.getIndex() >= 0
+                            ? activity.getString(R.string.invalid_regex_at_index, e.getIndex())
+                            : activity.getString(R.string.invalid_regex));
+                    InvalidRegexDialog.show(activity, e);
                     return;
                 } catch (IllegalArgumentException e) {
                     replaceBox.setError(

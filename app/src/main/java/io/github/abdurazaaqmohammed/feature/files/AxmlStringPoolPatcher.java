@@ -90,7 +90,7 @@ public final class AxmlStringPoolPatcher {
         String normFind = null;
         if (regex) {
             try {
-                pattern = Pattern.compile(find, matchCase ? 0 : Pattern.CASE_INSENSITIVE);
+                pattern = BatchTextReplaceEngine.buildPattern(find, true, matchCase);
             } catch (Exception e) {
                 return null;
             }

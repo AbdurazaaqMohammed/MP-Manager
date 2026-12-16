@@ -34,6 +34,7 @@
                     android:paddingTop="16dp"
                     android:paddingEnd="16dp"
                     android:paddingBottom="16dp"
+                    android:maxLength="100000"
                     android:singleLine="true" />
             </com.google.android.material.textfield.TextInputLayout>
 

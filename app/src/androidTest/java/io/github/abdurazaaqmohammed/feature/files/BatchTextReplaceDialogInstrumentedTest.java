@@ -35,6 +35,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
@@ -155,12 +157,16 @@ public class BatchTextReplaceDialogInstrumentedTest {
                 checkByText(form, R.string.regex).setChecked(true);
             });
             clickButton(form, android.R.id.button1);
+            final String expectedRegexError = expectedInvalidRegexError("([");
             instrumentation.runOnMainSync(() -> {
                 assertEquals("Invalid regex keeps form open with field error",
-                        host.getString(R.string.invalid_regex),
+                        expectedRegexError,
                         String.valueOf(fieldByHint(form, R.string.batch_replace_find).getError()));
                 assertTrue("Form still shown after invalid regex", form.isShown());
             });
+            View regexError = pollByTitle(host.getString(R.string.invalid_regex), 30_000);
+            assertNotNull("Invalid regex details dialog shown", regexError);
+            clickButton(regexError, android.R.id.button1);
             assertEquals("Validation never touches the fixture", FIXTURE_TEXT, readNote());
 
             clickButton(form, android.R.id.button2);
@@ -255,6 +261,17 @@ public class BatchTextReplaceDialogInstrumentedTest {
             fieldByHint(form, R.string.batch_replace_find).getEditText().setText(find);
             fieldByHint(form, R.string.batch_replace_with).getEditText().setText(replacement);
         });
+    }
+
+    private String expectedInvalidRegexError(String pattern) {
+        try {
+            Pattern.compile(pattern, Pattern.CASE_INSENSITIVE);
+            return host.getString(R.string.invalid_regex);
+        } catch (PatternSyntaxException e) {
+            return e.getIndex() >= 0
+                    ? host.getString(R.string.invalid_regex_at_index, e.getIndex())
+                    : host.getString(R.string.invalid_regex);
+        }
     }
 
     private View pollByTitle(String title, long timeoutMs) throws InterruptedException {
