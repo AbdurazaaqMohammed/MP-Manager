@@ -356,7 +356,7 @@ public class EntryDialogs {
         Context dialogContext = deleteDialog.getContext();
         boolean targetInsideBinCalc = false;
         if (!isInZip) {
-            File curDir = pane1 ? context.pane1Folder : context.pane2Folder;
+            File curDir = context.paneFolder(pane1);
             if (curDir != null && RecycleBin.isInsideBin(context, curDir)) {
                 targetInsideBinCalc = true;
             } else if (multi) {

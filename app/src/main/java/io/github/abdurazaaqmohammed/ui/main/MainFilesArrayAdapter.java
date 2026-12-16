@@ -189,7 +189,7 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
 
     public boolean isParentDisplayedOnScreen() {
         try {
-            RecyclerView otherPane = context.findViewById(!pane1 ? R.id.listViewPane1 : R.id.listViewPane2);
+            RecyclerView otherPane = context.paneView(!pane1);
             if (otherPane == null || otherPane.getVisibility() != View.VISIBLE) return false;
             RecyclerView.Adapter<?> otherAdapter = otherPane.getAdapter();
             if (!(otherAdapter instanceof MainFilesArrayAdapter other)) return false;
@@ -198,7 +198,7 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
                 if (upZipFile == null) return false;
                 if (upZipPath == null) {
                     if (!other.isInZip) {
-                        File otherFolder = !pane1 ? context.pane1Folder : context.pane2Folder;
+                        File otherFolder = context.paneFolder(!pane1);
                         return otherFolder != null && otherFolder.equals(upZipFile.getParentFile());
                     }
                 } else {
@@ -209,7 +209,7 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
                     }
                 }
             } else {
-                File current = pane1 ? context.pane1Folder : context.pane2Folder;
+                File current = context.paneFolder(pane1);
                 File target = upFile;
                 if (BootInspectManager.isBootInspectFolder(current)) {
                     File resolved = BootInspectManager.getParentOrImageOrigin(current);
@@ -217,7 +217,7 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
                 }
                 if (target == null) return false;
                 if (!other.isInZip) {
-                    File otherFolder = !pane1 ? context.pane1Folder : context.pane2Folder;
+                    File otherFolder = context.paneFolder(!pane1);
                     return otherFolder != null && otherFolder.equals(target);
                 }
             }
@@ -258,7 +258,7 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
             }
             return true;
         }
-        File current = pane1 ? context.pane1Folder : context.pane2Folder;
+        File current = context.paneFolder(pane1);
         File target = upFile;
         boolean virtualOriginResolved = false;
         if (BootInspectManager.isBootInspectFolder(current)) {
@@ -571,7 +571,7 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
                 },
                 doneText -> {
                     clearSelection();
-                    context.loadFolderInPane(pane1 ? context.pane1Folder : context.pane2Folder, pane1);
+                    context.loadFolderInPane(context.paneFolder(pane1), pane1);
                     feedback( doneText);
                 });
         fileOpener = new FileOpener(context, dialogUtil, pane1, apkTools, checksumDialogs, fileOps);
@@ -1244,7 +1244,7 @@ final View.OnClickListener originalClickListener;
             visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.SIGN_FILE, FileMenuOrder.labelFor(context, FileMenuOrder.SIGN_FILE, direction)));
         }
 
-        RecyclerView.Adapter a = ((RecyclerView) context.findViewById(pane1 ? R.id.listViewPane2 : R.id.listViewPane1)).getAdapter();
+        RecyclerView.Adapter a = ((RecyclerView) context.paneView(!pane1)).getAdapter();
         Object compareFile1 = null;
         Object compareFile2 = null;
         List<Object> dexCompareItems1 = null;
@@ -2016,7 +2016,7 @@ final View.OnClickListener originalClickListener;
             }
         }
         boolean twoSiblings = files.size() == 2 && allRegular && sameParent(files.get(0), files.get(1));
-        File folder = pane1 ? context.pane1Folder : context.pane2Folder;
+        File folder = context.paneFolder(pane1);
         boolean exportable = folder != null && folder.isDirectory()
                 && isPlainLocal(folder) && values.length > 1;
         boolean extractable = one != null && !one.isDirectory()
@@ -2104,7 +2104,7 @@ final View.OnClickListener originalClickListener;
                 }
                 break;
             case FileToolsDialog.EXPORT_LIST: {
-                File folder = pane1 ? context.pane1Folder : context.pane2Folder;
+                File folder = context.paneFolder(pane1);
                 List<File> entries = new ArrayList<>();
                 for (int i = 1; i < values.length; i++) {
                     if (values[i] instanceof File entry) entries.add(entry);
@@ -2550,7 +2550,7 @@ final View.OnClickListener originalClickListener;
                     List<Object> zipEntryInfos = Arrays.asList(values);
                     context.setCurrentFolder(currentZipPath, zipEntryInfos);
                 } else
-                    context.setCurrentFolder(pane1 ? context.pane1Folder : context.pane2Folder, (File[]) values);
+                    context.setCurrentFolder(context.paneFolder(pane1), (File[]) values);
             } else
                 updateFolderCountOnMainScreen(position);
         } else {
@@ -2623,7 +2623,7 @@ final View.OnClickListener originalClickListener;
         if (isInZip) {
             context.setCurrentFolder(currentZipPath, Arrays.asList(values));
         } else {
-            context.setCurrentFolder(pane1 ? context.pane1Folder : context.pane2Folder, (File[]) values);
+            context.setCurrentFolder(context.paneFolder(pane1), (File[]) values);
         }
     }
 

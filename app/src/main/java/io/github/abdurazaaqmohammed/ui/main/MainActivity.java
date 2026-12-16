@@ -752,7 +752,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     /** True when the selected pane is browsing a zip-family archive. */
     private boolean paneFolderIsEditableArchive(boolean pane1) {
         try {
-            File folder = pane1 ? pane1Folder : pane2Folder;
+            File folder = paneFolder(pane1);
             return folder != null && folder.isFile() && ArchiveBrowseUtil.isZipLike(folder);
         } catch (Exception e) {
             return false;
@@ -2246,7 +2246,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
     public void clearSearchResults(boolean pane1) {
         File dir = fileSearch.getLastSearchStartDir();
-        if (dir == null) dir = pane1 ? pane1Folder : pane2Folder;
+        if (dir == null) dir = paneFolder(pane1);
         loadFolderInPaneAsync(dir, pane1);
     }
 
@@ -2290,7 +2290,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             MpFeedback.show(this, getString(R.string.invalid_file_path), findViewById(R.id.bottomBar));
             return;
         }
-        RecyclerView rv = findViewById(pane1 ? R.id.listViewPane1 : R.id.listViewPane2);
+        RecyclerView rv = paneView(pane1);
         if (rv != null && rv.getAdapter() instanceof MainFilesArrayAdapter adapter) {
             adapter.getFileOpener().handleFileClick(file, file.getName());
         }
@@ -2503,7 +2503,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             if (addToHistory) pushNavigationHistory(false, new NavigationHistoryEntry(folder, false, null));
         }
         if (pane1 == (lastPaneSelected == 1)) setCurrentFolder(folder, files);
-        RecyclerView pane = findViewById(pane1 ? R.id.listViewPane1 : R.id.listViewPane2);
+        RecyclerView pane = paneView(pane1);
         File parent = SafFs.parentOf(folder);
         // Without a parent the ".." row points at the folder itself, which
         // goUp recognizes as a no-op.
@@ -2546,7 +2546,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     else { pane2Folder = connectedFolder; currentPane2Files = files; }
                     setPaneBuildType(pane1, null);
                     if (addToHistory) pushNavigationHistory(pane1, new NavigationHistoryEntry(connectedFolder, false, null));
-                    RecyclerView pane = findViewById(pane1 ? R.id.listViewPane1 : R.id.listViewPane2);
+                    RecyclerView pane = paneView(pane1);
                     pane.setAdapter(new RemoteFilesArrayAdapter(this, connectedFolder, files, pane1));
                     updatePaneEmptyState(pane1, files.length == 0);
                     network.refreshSpace(connectedFolder.connection);
@@ -2586,7 +2586,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         rows[0] = new FTPFileWrapper(folder.remotePath(), new EZFtpFile("..",
                 folder.remotePath(), EZFtpFile.TYPE_DIRECTORY, 0, null), folder.client, folder.connectionAddress());
         System.arraycopy(files, 0, rows, 1, files.length);
-        RecyclerView pane = findViewById(pane1 ? R.id.listViewPane1 : R.id.listViewPane2);
+        RecyclerView pane = paneView(pane1);
         pane.setAdapter(new FtpFilesArrayAdapter(this, rows, pane1, folder.client));
         updatePaneEmptyState(pane1, files.length == 0);
         UiPrefs.playFolderTransition(pane);
@@ -2598,9 +2598,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     /** True when the pane currently lists this exact plain folder. */
     private boolean samePlainFolderShown(File folder, boolean pane1) {
         try {
-            RecyclerView pane = findViewById(pane1 ? R.id.listViewPane1 : R.id.listViewPane2);
+            RecyclerView pane = paneView(pane1);
             if (pane == null || !(pane.getAdapter() instanceof MainFilesArrayAdapter a) || a.isInZip) return false;
-            File shown = pane1 ? pane1Folder : pane2Folder;
+            File shown = paneFolder(pane1);
             return shown != null && folder != null
                     && shown.getAbsolutePath().equals(folder.getAbsolutePath());
         } catch (Exception e) {
@@ -2741,7 +2741,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
         // Build and attach the replacement before publishing its path. If
         // adapter creation fails, the old listing and its path stay together.
-        RecyclerView pane = findViewById(pane1 ? R.id.listViewPane1 : R.id.listViewPane2);
+        RecyclerView pane = paneView(pane1);
         File parent = BootInspectManager.getParentOrImageOrigin(folder);
         if (parent == null || parent.equals(folder.getParentFile())) {
             File imgParent = SystemImageMountManager.getParentOrImageOrigin(folder);
@@ -2804,8 +2804,8 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
     /** Same exclusions as the former active-pane build check, per pane. */
     private boolean isPlainLocalPaneShown(boolean pane1) {
-        RecyclerView pane = findViewById(pane1 ? R.id.listViewPane1 : R.id.listViewPane2);
-        File folder = pane1 ? pane1Folder : pane2Folder;
+        RecyclerView pane = paneView(pane1);
+        File folder = paneFolder(pane1);
         return pane != null
                 && pane.getAdapter() instanceof MainFilesArrayAdapter a
                 && !a.isInZip
@@ -2872,7 +2872,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             return;
         }
         MainFilesArrayAdapter adapter = paneFilesAdapter(pane1);
-        File zipFile = pane1 ? pane1Folder : pane2Folder;
+        File zipFile = paneFolder(pane1);
         boolean inZip = adapter != null && adapter.isInZip;
         int count = (inZip && !samePanePaste.isActiveForPane(pane1))
                 ? ArchiveStagingStore.pendingCount(zipFile) : 0;
@@ -2889,7 +2889,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     private void onSaveArchiveButtonClicked(boolean pane1) {
         setSelectedPane(pane1 ? 1 : 2);
         MainFilesArrayAdapter adapter = paneFilesAdapter(pane1);
-        File zipFile = pane1 ? pane1Folder : pane2Folder;
+        File zipFile = paneFolder(pane1);
         if (adapter == null || !adapter.isInZip || !ArchiveStagingStore.hasPendingChanges(zipFile)) {
             updateArchiveSaveButtons();
             return;
@@ -2900,7 +2900,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     private void onSaveArchiveButtonLongClicked(boolean pane1) {
         setSelectedPane(pane1 ? 1 : 2);
         MainFilesArrayAdapter adapter = paneFilesAdapter(pane1);
-        File zipFile = pane1 ? pane1Folder : pane2Folder;
+        File zipFile = paneFolder(pane1);
         if (adapter == null || !adapter.isInZip) return;
         ArchiveStagingSession session = ArchiveStagingStore.getSession(zipFile);
         if (session == null || session.isEmpty()) {
@@ -3218,9 +3218,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     private File dirtyArchiveIfLeaving(boolean pane1, @Nullable File destArchiveOrNull) {
         MainFilesArrayAdapter adapter = paneFilesAdapter(pane1);
         if (adapter == null || !adapter.isInZip) return null;
-        File currentZip = pane1 ? pane1Folder : pane2Folder;
+        File currentZip = paneFolder(pane1);
         MainFilesArrayAdapter otherAdapter = paneFilesAdapter(!pane1);
-        File otherZip = !pane1 ? pane1Folder : pane2Folder;
+        File otherZip = paneFolder(!pane1);
         boolean otherInZip = otherAdapter != null && otherAdapter.isInZip;
 
         if (ArchiveStagingStore.hasPendingChanges(currentZip)) {
@@ -3336,7 +3336,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         // pane's FAB reappears on the next refresh/bind instead of at once.
         boolean pasteActiveForPane = samePanePaste.isActiveForPane(pane1);
         String buildType = pane1 ? pane1BuildType : pane2BuildType;
-        File paneFolder = pane1 ? pane1Folder : pane2Folder;
+        File paneFolder = paneFolder(pane1);
         boolean show = (buildType != null || FolderCompiler.kindOf(paneFolder) != null)
                 && !pasteActiveForPane
                 && isPlainLocalPaneShown(pane1);
@@ -3344,7 +3344,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     }
 
     private void onBuildButtonClicked(boolean pane1) {
-        File folder = pane1 ? pane1Folder : pane2Folder;
+        File folder = paneFolder(pane1);
         // Inside a res/resources/smali folder the same FAB compiles that
         // folder alone instead of opening the whole-APK build dialog.
         FolderCompiler.Kind folderKind = FolderCompiler.kindOf(folder);
@@ -3925,9 +3925,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     /** True when the pane currently lists this exact archive location. */
     private boolean sameZipFolderShown(File zipFile, String path, boolean pane1) {
         try {
-            RecyclerView pane = findViewById(pane1 ? R.id.listViewPane1 : R.id.listViewPane2);
+            RecyclerView pane = paneView(pane1);
             if (pane == null || !(pane.getAdapter() instanceof MainFilesArrayAdapter a) || !a.isInZip) return false;
-            File shown = pane1 ? pane1Folder : pane2Folder;
+            File shown = paneFolder(pane1);
             String inner = a.currentZipPath == null ? "" : a.currentZipPath;
             String target = path == null ? "" : path;
             return shown != null && zipFile != null
@@ -4068,7 +4068,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             pushNavigationHistory(pane1, new NavigationHistoryEntry(zipFile, true, path));
         }
         if (pane1 == (lastPaneSelected == 1)) setCurrentFolder(zipFile.getPath() + "!" + path, entries);
-        RecyclerView pane = findViewById(pane1 ? R.id.listViewPane1 : R.id.listViewPane2);
+        RecyclerView pane = paneView(pane1);
         if (pane != null) {
             boolean isCurrentPane = pane1 ? lastPaneSelected == 1 : lastPaneSelected == 2;
             pane.setAdapter(new MainFilesArrayAdapter(this, entries.toArray(new ZipEntryInfo[0]), parent, pane1, true, path));
@@ -4164,7 +4164,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     }
 
     private void cancelPaneIconLoader(boolean pane1) {
-        RecyclerView rv = findViewById(pane1 ? R.id.listViewPane1 : R.id.listViewPane2);
+        RecyclerView rv = paneView(pane1);
         if (rv != null && rv.getAdapter() instanceof MainFilesArrayAdapter adapter) {
             adapter.cancelIconLoader();
         }
@@ -4602,7 +4602,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             ((SwipeRefreshLayout) findViewById(R.id.swipeRefreshPane2)).setRefreshing(false);
         } catch (Exception ignored) { }
         try {
-            File currentFolder = pane1 ? pane1Folder : pane2Folder;
+            File currentFolder = paneFolder(pane1);
             if (currentFolder != null && FileIconLoader.isUserStorage(currentFolder.getAbsolutePath())) {
                 DirSizeCache.invalidatePrefix(currentFolder);
             }
@@ -4651,11 +4651,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
     private void reloadOnePane(boolean pane1, boolean preserveScroll) {
         int[] saved = preserveScroll ? capturePaneScroll(pane1) : null;
-        RecyclerView pane = findViewById(pane1 ? R.id.listViewPane1 : R.id.listViewPane2);
+        RecyclerView pane = paneView(pane1);
         try {
             RecyclerView.Adapter<?> adapter = pane != null ? pane.getAdapter() : null;
             if (adapter instanceof MainFilesArrayAdapter filesAdapter) {
-                File targetFolder = pane1 ? pane1Folder : pane2Folder;
+                File targetFolder = paneFolder(pane1);
                 if (filesAdapter.isInZip) loadZipFolderInPane(targetFolder, filesAdapter.currentZipPath, pane1, false);
                 else {
                     if (targetFolder != null) ShizukuListingCache.invalidatePath(targetFolder.getAbsolutePath());
@@ -4674,7 +4674,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     /** Captures first-visible position + offset so a refresh can restore it. */
     private int[] capturePaneScroll(boolean pane1) {
         try {
-            RecyclerView pane = findViewById(pane1 ? R.id.listViewPane1 : R.id.listViewPane2);
+            RecyclerView pane = paneView(pane1);
             if (pane == null || pane.getLayoutManager() == null) return null;
             if (pane.getLayoutManager() instanceof LinearLayoutManager lm) {
                 int pos = lm.findFirstVisibleItemPosition();
@@ -4690,7 +4690,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     private void restorePaneScroll(boolean pane1, int[] saved) {
         if (saved == null) return;
         try {
-            RecyclerView pane = findViewById(pane1 ? R.id.listViewPane1 : R.id.listViewPane2);
+            RecyclerView pane = paneView(pane1);
             if (pane == null || !(pane.getLayoutManager() instanceof LinearLayoutManager lm)) return;
             handler.post(() -> {
                 try {
@@ -4743,16 +4743,16 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
     public void saveCurrentPaneScroll(boolean pane1) {
         try {
-            RecyclerView pane = findViewById(pane1 ? R.id.listViewPane1 : R.id.listViewPane2);
+            RecyclerView pane = paneView(pane1);
             if (pane == null || pane.getAdapter() == null) return;
             RecyclerView.Adapter<?> a = pane.getAdapter();
             String key = null;
             if (a instanceof MainFilesArrayAdapter mfa) {
                 if (mfa.isInZip) {
-                    File zip = pane1 ? pane1Folder : pane2Folder;
+                    File zip = paneFolder(pane1);
                     if (zip != null) key = "zip:" + zip.getAbsolutePath() + "!" + (mfa.currentZipPath == null ? "" : mfa.currentZipPath);
                 } else {
-                    File shown = pane1 ? pane1Folder : pane2Folder;
+                    File shown = paneFolder(pane1);
                     if (shown != null) key = "file:" + shown.getAbsolutePath();
                 }
             }
@@ -4799,7 +4799,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
     private void focusFirstItem(boolean pane1, Collection<String> names) {
         try {
-            RecyclerView pane = findViewById(pane1 ? R.id.listViewPane1 : R.id.listViewPane2);
+            RecyclerView pane = paneView(pane1);
             if (pane == null || !(pane.getLayoutManager() instanceof LinearLayoutManager lm)) return;
             RecyclerView.Adapter<?> adapter = pane.getAdapter();
             if (!(adapter instanceof MainFilesArrayAdapter filesAdapter)) return;
@@ -4940,7 +4940,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         if (name == null || name.isEmpty()) return;
         handler.postDelayed(() -> {
             try {
-                RecyclerView pane = findViewById(pane1 ? R.id.listViewPane1 : R.id.listViewPane2);
+                RecyclerView pane = paneView(pane1);
                 if (pane == null || !(pane.getLayoutManager() instanceof LinearLayoutManager lm)) return;
                 RecyclerView.Adapter<?> adapter = pane.getAdapter();
                 if (!(adapter instanceof MainFilesArrayAdapter filesAdapter)) return;
@@ -4982,7 +4982,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             Set<String> set = pane1 ? greenNames1 : greenNames2;
             if (set.isEmpty()) return;
             set.clear();
-            RecyclerView pane = findViewById(pane1 ? R.id.listViewPane1 : R.id.listViewPane2);
+            RecyclerView pane = paneView(pane1);
             if (pane != null && pane.getAdapter() != null) pane.getAdapter().notifyDataSetChanged();
         } catch (Exception ignored) {
         }
@@ -5100,8 +5100,12 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         return paneFilesAdapter(lastPaneSelected == 1);
     }
 
+    public RecyclerView paneView(boolean pane1) {
+        return findViewById(pane1 ? R.id.listViewPane1 : R.id.listViewPane2);
+    }
+
     public MainFilesArrayAdapter paneFilesAdapter(boolean pane1) {
-        RecyclerView pane = findViewById(pane1 ? R.id.listViewPane1 : R.id.listViewPane2);
+        RecyclerView pane = paneView(pane1);
         if (pane != null && pane.getAdapter() instanceof MainFilesArrayAdapter adapter) return adapter;
         return null;
     }
@@ -5144,7 +5148,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     private void reloadPaneAsync(boolean pane1, boolean preserveScroll) {
         final int[] saved = preserveScroll ? capturePaneScroll(pane1) : null;
         try {
-            RecyclerView pane = findViewById(pane1 ? R.id.listViewPane1 : R.id.listViewPane2);
+            RecyclerView pane = paneView(pane1);
             if (pane == null) return;
             RecyclerView.Adapter<?> adapter = pane.getAdapter();
             // The reload below rebuilds the adapter from the raw listing; if a
@@ -5160,13 +5164,13 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             };
             if (adapter instanceof MainFilesArrayAdapter filesAdapter) {
                 if (filesAdapter.isInZip) {
-                    File zipFile = pane1 ? pane1Folder : pane2Folder;
+                    File zipFile = paneFolder(pane1);
                     if (zipFile == null) return;
                     String zipPath = filesAdapter.currentZipPath == null ? "" : filesAdapter.currentZipPath;
                     loadZipFolderInPane(zipFile, zipPath, pane1, false, afterBind);
                     return;
                 }
-                File folder = pane1 ? pane1Folder : pane2Folder;
+                File folder = paneFolder(pane1);
                 if (folder == null) return;
                 loadFolderInPaneAsync(folder, pane1, false, afterBind);
             } else if (adapter instanceof RemoteFilesArrayAdapter remote) {
@@ -5564,7 +5568,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
     private void ensurePaneNotBlank(boolean pane1) {
         try {
-            RecyclerView rv = findViewById(pane1 ? R.id.listViewPane1 : R.id.listViewPane2);
+            RecyclerView rv = paneView(pane1);
             if (rv != null && rv.getAdapter() == null) {
                 File fallback = pane1 ? homeDir1 : homeDir2;
                 if (fallback == null) fallback = Environment.getExternalStorageDirectory();
