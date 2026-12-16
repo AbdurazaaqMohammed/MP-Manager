@@ -49,10 +49,12 @@
     import java.util.Map;
     import java.util.Set;
     import java.util.regex.Pattern;
+    import java.util.regex.PatternSyntaxException;
 
     import io.github.abdurazaaqmohammed.MPManager.R;
     import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
     import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
+    import modder.hub.dexeditor.utils.RegexGuard;
 
     /*
      * Author - @developer-krushna
@@ -101,6 +103,7 @@
         private OnStringLongClickListener longClickListener;
         private String currentFilter = null;
         private FilterSpec currentSpec = null;
+        private PatternSyntaxException lastRegexError = null;
         private boolean untranslatedOnly;
         private OnModifiedCountChangedListener modifiedCountListener;
 
@@ -378,8 +381,22 @@
 
         /** Full filter (translation mode Filter dialog). */
         public void applyFilter(FilterSpec spec) {
+            if (spec != null && spec.regex && spec.query != null && !spec.query.isEmpty()) {
+                try {
+                    Pattern.compile(spec.query,
+                            spec.matchCase ? 0 : Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+                } catch (PatternSyntaxException e) {
+                    lastRegexError = e;
+                    throw e;
+                }
+            }
+            lastRegexError = null;
             currentSpec = spec;
             applyCurrentFilter();
+        }
+
+        public PatternSyntaxException getLastRegexError() {
+            return lastRegexError;
         }
 
         public FilterSpec getCurrentSpec() {
@@ -403,6 +420,7 @@
         }
 
         private void applyCurrentFilter() {
+            lastRegexError = null;
             FilterSpec spec = currentSpec;
             currentFilter = spec != null && spec.active ? spec.query : null;
             List<String> filtered = new ArrayList<>();
@@ -411,8 +429,12 @@
                 try {
                     regex = Pattern.compile(spec.query,
                             spec.matchCase ? 0 : Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
-                } catch (Exception ignored) {
-                    regex = null;
+                } catch (PatternSyntaxException e) {
+                    // Record the error for the caller.
+                    // Do not apply literal matching for a failed regex.
+                    // Keep the current list unchanged.
+                    lastRegexError = e;
+                    return;
                 }
             }
             for (String s : allStrings) {
@@ -428,7 +450,7 @@
                             match = spec.matchCase ? s.equals(spec.query)
                                     : s.equalsIgnoreCase(spec.query);
                         } else if (regex != null) {
-                            match = regex.matcher(s).find();
+                            match = RegexGuard.boundedMatcher(regex, s).find();
                         } else {
                             match = spec.matchCase ? s.contains(spec.query)
                                     : s.toLowerCase(Locale.ROOT).contains(spec.query.toLowerCase(Locale.ROOT));

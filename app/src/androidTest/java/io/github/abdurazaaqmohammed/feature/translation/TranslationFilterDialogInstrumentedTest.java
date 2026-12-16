@@ -216,6 +216,9 @@ public class TranslationFilterDialogInstrumentedTest {
             setChecked(dialog, R.string.translation_regex, true);
             clickButton(dialog, android.R.id.button1);
             assertDialogShown(dialog, "Bad regex keeps filter dialog open");
+            View regexError = pollByTitle(host.getString(R.string.invalid_regex), 30_000);
+            assertNotNull("Invalid regex details dialog shown", regexError);
+            clickButton(regexError, android.R.id.button1);
 
             setFieldText(dialog, R.string.translation_filter_query, "River");
             setChecked(dialog, R.string.translation_regex, false);

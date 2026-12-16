@@ -75,6 +75,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.InvalidRegexDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 
 import java.lang.ref.WeakReference;
@@ -98,6 +99,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
 
 import com.android.tools.smali.dexlib2.iface.*;
 import com.android.tools.smali.dexlib2.iface.debug.*;
@@ -161,6 +163,17 @@ public class SearchFragment extends Fragment {
         Activity activity = getActivity();
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         feedback(activity.getString(resId));
+    }
+
+    /** Shows the field error and the shared regex error dialog. */
+    private void showInvalidRegexError(EditText field, PatternSyntaxException e) {
+        Activity activity = getActivity();
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        String message = e.getIndex() >= 0
+                ? getString(R.string.invalid_regex_at_index, e.getIndex())
+                : getString(R.string.invalid_regex);
+        if (field != null) field.setError(message);
+        InvalidRegexDialog.show(activity, e);
     }
 
     @Nullable
@@ -613,9 +626,10 @@ public class SearchFragment extends Fragment {
             lastExactlyMatch = cbExactlyMatch.isChecked();
             boolean exactlyMatchForType = lastExactlyMatch && !type.equals("Smali");
             if (lastIsRegex && !type.equals("Integer")) {
-                String regexError = RegexGuard.validate(query, lastMatchCase);
-                if (regexError != null) {
-                    feedback(regexError);
+                try {
+                    RegexGuard.compile(query, lastMatchCase);
+                } catch (PatternSyntaxException e) {
+                    showInvalidRegexError(etFind, e);
                     return; }
                 if (RegexGuard.mayBacktrackCatastrophically(query))
                     feedback(R.string.dex_search_pattern_slow); }
@@ -628,12 +642,23 @@ public class SearchFragment extends Fragment {
                     .putString("search_type", lastSearchType)
                     .putString("search_path", lastSearchPath)
                     .apply();
-            if (!query.trim().isEmpty()) SearchHistoryHelper.push(requireContext(), SearchHistoryHelper.KEY_DEX, query);
-            if (!searchInResults) { lastSearchPath = path; lastSearchSubfolders = cbSearchSubfolders.isChecked(); lastUseExcludeList = useExcludeList; prefs.edit().putBoolean("use_exclude_list", useExcludeList).apply(); }
             List<String> scopeClasses = null;
             if (searchInResults) { scopeClasses = new ArrayList<>(); collectClassFullNames(searchResults, scopeClasses); }
+            boolean effectiveSearchSubfolders = !searchInResults
+                    ? cbSearchSubfolders.isChecked() : lastSearchSubfolders;
+            SearchTask task;
+            try {
+                task = new SearchTask(SearchFragment.this, query, path, type,
+                        effectiveSearchSubfolders, lastMatchCase, lastIsRegex,
+                        exactlyMatchForType, isHex, scopeClasses, useExcludeList);
+            } catch (PatternSyntaxException e) {
+                showInvalidRegexError(etFind, e);
+                return;
+            }
+            if (!query.trim().isEmpty()) SearchHistoryHelper.push(requireContext(), SearchHistoryHelper.KEY_DEX, query);
+            if (!searchInResults) { lastSearchPath = path; lastSearchSubfolders = effectiveSearchSubfolders; lastUseExcludeList = useExcludeList; prefs.edit().putBoolean("use_exclude_list", useExcludeList).apply(); }
             searchResults.clear(); currentQuery = null; adapter.refreshVisibleNodes(); updateUIState();
-            new SearchTask(SearchFragment.this, query, path, type, lastSearchSubfolders, lastMatchCase, lastIsRegex, exactlyMatchForType, isHex, scopeClasses, useExcludeList).start();
+            task.start();
             dialog.dismiss();
         });
     }
@@ -715,9 +740,10 @@ public class SearchFragment extends Fragment {
             }
             boolean regexMode = cbRegex.isChecked(), matchCaseMode = cbMatchCase.isChecked();
             if (regexMode) {
-                String regexError = RegexGuard.validate(find, matchCaseMode);
-                if (regexError != null) {
-                    feedback(regexError);
+                try {
+                    RegexGuard.compile(find, matchCaseMode);
+                } catch (PatternSyntaxException e) {
+                    showInvalidRegexError(etFind, e);
                     return; }
                 if (RegexGuard.mayBacktrackCatastrophically(find))
                     feedback(R.string.dex_search_pattern_slow);
@@ -731,11 +757,21 @@ public class SearchFragment extends Fragment {
             // Same rule as the search dialog: "Exactly match" is hidden for Smali
             // and must not leak into the task.
             boolean exactlyMatchForType = lastExactlyMatch && !type.equals("Smali");
-            if (!find.trim().isEmpty()) SearchHistoryHelper.push(requireContext(), SearchHistoryHelper.KEY_DEX, find);
             List<String> scopeClasses = new ArrayList<>();
             collectClassFullNames(searchResults, scopeClasses);
+            // Construct the task before you dismiss the dialog.
+            // Keep the dialog open when pattern construction fails.
+            ReplaceTask task;
+            try {
+                task = new ReplaceTask(SearchFragment.this, find, replace, type,
+                        lastMatchCase, lastIsRegex, exactlyMatchForType, scopeClasses);
+            } catch (PatternSyntaxException e) {
+                showInvalidRegexError(etFind, e);
+                return;
+            }
+            if (!find.trim().isEmpty()) SearchHistoryHelper.push(requireContext(), SearchHistoryHelper.KEY_DEX, find);
             replaceDialog.dismiss();
-            new ReplaceTask(SearchFragment.this, find, replace, type, lastMatchCase, lastIsRegex, exactlyMatchForType, scopeClasses).start();
+            task.start();
         });
     }
 

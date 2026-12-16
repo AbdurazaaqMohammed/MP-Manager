@@ -75,6 +75,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.InvalidRegexDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.editor.DexEditorSession;
@@ -174,6 +175,7 @@ import java.util.LinkedHashMap;
 import java.util.Stack;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
@@ -3149,12 +3151,22 @@ public class DexEditorActivity extends BaseActivity {
         });
     }
 
+    /** Shows the field error and the shared regex error dialog. */
+    private void showInvalidRegexError(TextInputLayout field, PatternSyntaxException e) {
+        String message = e.getIndex() >= 0
+                ? getString(R.string.invalid_regex_at_index, e.getIndex())
+                : getString(R.string.invalid_regex);
+        MpFields.setError(field, message);
+        if (!isFinishing() && !isDestroyed()) InvalidRegexDialog.show(this, e);
+    }
+
     public AlertDialog showStringFilterDialog(final StringAdapter adapter) {
         MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
         Context dialogContext = builder.getContext();
 
         TextInputLayout filterBox = MpFields.outlinedText(dialogContext, null,
                 getString(R.string.type_to_filter), false);
+        MpFields.allowLongText(filterBox);
         filterBox.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         final TextInputEditText editText = (TextInputEditText) filterBox.getEditText();
@@ -3206,24 +3218,30 @@ public class DexEditorActivity extends BaseActivity {
         filterDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String filter = editText.getText().toString();
             if (cbRegex.isChecked() && !filter.isEmpty()) {
-                String regexError = RegexGuard.validate(filter, cbMatchCase.isChecked());
-                if (regexError != null) {
-                    MpFeedback.show(this, regexError, null);
+                try {
+                    RegexGuard.compile(filter, cbMatchCase.isChecked());
+                } catch (PatternSyntaxException e) {
+                    showInvalidRegexError(filterBox, e);
                     return;
                 }
             }
-            searchPrefs.edit()
-                    .putBoolean("strings_filter_match_case", cbMatchCase.isChecked())
-                    .putBoolean("strings_filter_regex", cbRegex.isChecked())
-                    .putBoolean("strings_filter_exactly_match", cbExactlyMatch.isChecked())
-                    .apply();
             StringAdapter.FilterSpec spec = new StringAdapter.FilterSpec();
             spec.query = filter;
             spec.matchCase = cbMatchCase.isChecked();
             spec.regex = cbRegex.isChecked();
             spec.exact = cbExactlyMatch.isChecked();
             spec.active = !filter.trim().isEmpty();
-            adapter.applyFilter(spec);
+            try {
+                adapter.applyFilter(spec);
+            } catch (PatternSyntaxException e) {
+                showInvalidRegexError(filterBox, e);
+                return;
+            }
+            searchPrefs.edit()
+                    .putBoolean("strings_filter_match_case", cbMatchCase.isChecked())
+                    .putBoolean("strings_filter_regex", cbRegex.isChecked())
+                    .putBoolean("strings_filter_exactly_match", cbExactlyMatch.isChecked())
+                    .apply();
             SearchHistoryHelper.push(this,
                     SearchHistoryHelper.KEY_DEX_STRINGS_FILTER, filter);
             filterDialog.dismiss();
@@ -3242,9 +3260,11 @@ public class DexEditorActivity extends BaseActivity {
 
         TextInputLayout findBox = MpFields.outlinedText(dialogContext,
                 getString(R.string.find), null, false);
+        MpFields.allowLongText(findBox);
         final TextInputEditText etFind = (TextInputEditText) findBox.getEditText();
         TextInputLayout replaceBox = MpFields.outlinedText(dialogContext,
                 getString(R.string.replace_with), null, false);
+        MpFields.allowLongText(replaceBox);
         final TextInputEditText etReplace = (TextInputEditText) replaceBox.getEditText();
         final com.google.android.material.materialswitch.MaterialSwitch swMatchCase =
                 MpFields.switchControl(dialogContext, getString(R.string.match_case),
@@ -3258,23 +3278,28 @@ public class DexEditorActivity extends BaseActivity {
         AlertDialog replaceAllDialog = builder
                 .setTitle(R.string.replace_in_all_strings)
                 .setView(container)
-                .setPositiveButton(R.string.replace, (d, w) -> {
-                    String find = etFind.getText().toString();
-                    String replace = etReplace.getText().toString();
-                    if (find.isEmpty()) return;
-                    getSharedPreferences("search_prefs", MODE_PRIVATE).edit()
-                            .putBoolean("strings_replace_all_match_case", swMatchCase.isChecked())
-                            .apply();
-                    if (!find.trim().isEmpty()) {
-                        SearchHistoryHelper.push(this, SearchHistoryHelper.KEY_DEX_STRINGS_FILTER, find);
-                    }
-                    new StringBatchTask(this, null, find, replace, swMatchCase.isChecked(), null).start();
-                })
+                .setPositiveButton(R.string.replace, null)
                 .setNegativeButton(android.R.string.cancel, null)
                 .create();
         SearchHistoryDropdown.attach(findBox, etFind, SearchHistoryHelper.KEY_DEX_STRINGS_FILTER, this, replaceAllDialog);
         KeyboardUtil.focusOnShow(replaceAllDialog, etFind, false);
         replaceAllDialog.show();
+        replaceAllDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String find = etFind.getText().toString();
+            String replace = etReplace.getText().toString();
+            if (find.isEmpty()) {
+                MpFields.setError(findBox, getString(R.string.invalid_values));
+                return;
+            }
+            getSharedPreferences("search_prefs", MODE_PRIVATE).edit()
+                    .putBoolean("strings_replace_all_match_case", swMatchCase.isChecked())
+                    .apply();
+            if (!find.trim().isEmpty()) {
+                SearchHistoryHelper.push(this, SearchHistoryHelper.KEY_DEX_STRINGS_FILTER, find);
+            }
+            new StringBatchTask(this, null, find, replace, swMatchCase.isChecked(), null).start();
+            replaceAllDialog.dismiss();
+        });
     }
 
     public void applyStringChanges(final StringAdapter adapter, final View btnApply) {

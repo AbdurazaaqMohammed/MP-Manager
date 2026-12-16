@@ -84,6 +84,7 @@ import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
+import io.github.abdurazaaqmohammed.ui.common.util.InvalidRegexDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.editor.DexEditorSession;
@@ -2007,6 +2008,15 @@ public class TranslationModeActivity extends BaseActivity {
     // filter (history + scope + match options)
     // ------------------------------------------------------------------
 
+    /** Shows the field error and the shared regex error dialog. */
+    private void showInvalidRegexError(TextInputLayout field, PatternSyntaxException e) {
+        String message = e.getIndex() >= 0
+                ? getString(R.string.invalid_regex_at_index, e.getIndex())
+                : getString(R.string.invalid_regex);
+        MpFields.setError(field, message);
+        if (!isFinishing() && !isDestroyed()) InvalidRegexDialog.show(this, e);
+    }
+
     private void showFilterDialog() {
         SharedPreferences prefs = getSharedPreferences("translation_prefs", 0);
         String lastSpecJson = prefs.getString(PREF_LAST_FILTER, null);
@@ -2040,6 +2050,7 @@ public class TranslationModeActivity extends BaseActivity {
                 getString(R.string.translation_filter_query), null, false);
         final EditText queryView = queryLayout.getEditText();
         queryView.setInputType(InputType.TYPE_CLASS_TEXT);
+        MpFields.allowLongText(queryLayout);
         queryView.setText(last != null ? last.query : "");
         root.addView(queryLayout, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -2149,7 +2160,7 @@ public class TranslationModeActivity extends BaseActivity {
                     Pattern.compile(rawQuery,
                             caseBox.isChecked() ? 0 : Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
                 } catch (PatternSyntaxException e) {
-                    Extensions.showMessage(dialog, R.string.bad_regex);
+                    showInvalidRegexError(queryLayout, e);
                     return;
                 }
             }
@@ -2162,7 +2173,12 @@ public class TranslationModeActivity extends BaseActivity {
             spec.regex = regexBox.isChecked();
             spec.exact = exactBox.isChecked();
             spec.active = !spec.query.isEmpty() || spec.status != 0;
-            adapter.applyFilter(spec);
+            try {
+                adapter.applyFilter(spec);
+            } catch (PatternSyntaxException e) {
+                showInvalidRegexError(queryLayout, e);
+                return;
+            }
             if (!spec.query.trim().isEmpty()) {
                 SearchHistoryHelper.push(this, FILTER_HISTORY_KEY, spec.query);
             }
@@ -2212,6 +2228,7 @@ public class TranslationModeActivity extends BaseActivity {
                 getString(R.string.find), null, false);
         final EditText findInput = findLayout.getEditText();
         findInput.setInputType(InputType.TYPE_CLASS_TEXT);
+        MpFields.allowLongText(findLayout);
         container.addView(findLayout, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -2219,6 +2236,7 @@ public class TranslationModeActivity extends BaseActivity {
                 getString(R.string.replace_with), null, false);
         final EditText replaceInput = replaceLayout.getEditText();
         replaceInput.setInputType(InputType.TYPE_CLASS_TEXT);
+        MpFields.allowLongText(replaceLayout);
         LinearLayout.LayoutParams repLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         repLp.topMargin = Extensions.dp2px(dialogContext, 8);
@@ -2293,20 +2311,24 @@ public class TranslationModeActivity extends BaseActivity {
             String find = String.valueOf(findInput.getText());
             String replace = String.valueOf(replaceInput.getText());
             if (find.isEmpty()) {
-                dialog.dismiss();
+                MpFields.setError(findLayout, getString(R.string.dex_search_find_empty));
+                toast(R.string.dex_search_find_empty);
                 return;
             }
+            Pattern compiledPattern = null;
             if (regexBox.isChecked()) {
                 try {
-                    Pattern.compile(find,
+                    compiledPattern = Pattern.compile(find,
                             matchCaseBox.isChecked() ? 0 : Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
                 } catch (PatternSyntaxException e) {
-                    Extensions.showMessage(dialog, R.string.bad_regex);
+                    showInvalidRegexError(findLayout, e);
                     return;
                 }
             }
             int count = applyReplaceAll(find, replace,
-                    matchCaseBox.isChecked(), regexBox.isChecked(), exactBox.isChecked());
+                    matchCaseBox.isChecked(), regexBox.isChecked(), exactBox.isChecked(),
+                    compiledPattern);
+            if (count < 0) return;
             dialog.dismiss();
             if (count == 0) {
                 toast(R.string.translation_nothing_matched);
@@ -2320,46 +2342,43 @@ public class TranslationModeActivity extends BaseActivity {
     /** Applies find/replace over every string's current translation (or the
      *  original when untranslated outside target-locale ARSC mode). @return how many strings changed. */
     private int applyReplaceAll(String find, String replace, boolean matchCase,
-                                boolean regex, boolean exact) {
+                                boolean regex, boolean exact, Pattern pattern) {
         int changed = 0;
-        Pattern pattern = null;
-        if (regex) {
-            try {
-                pattern = Pattern.compile(find,
-                        matchCase ? 0 : Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
-            } catch (Exception e) {
-                showError(String.valueOf(e.getMessage()));
-                return 0;
-            }
-        }
         boolean skipUntranslatedArsc = isArscMode()
                 && !ArscTranslationEngine.normalizeRawQualifiers(arscQualifiers).isEmpty();
-        for (String original : originals) {
-            if (skipUntranslatedArsc && !adapter.hasTranslation(original)) continue;
-            String current = adapter.getPendingValue(original);
-            String updated;
-            if (exact) {
-                boolean eq = matchCase ? current.equals(find)
-                        : current.equalsIgnoreCase(find);
-                updated = eq ? replace : current;
-            } else if (regex) {
-                Matcher m = pattern.matcher(current);
-                try {
-                    updated = m.replaceAll(replace);
-                } catch (IllegalArgumentException | IndexOutOfBoundsException e) {
-                    updated = m.replaceAll(Matcher.quoteReplacement(replace));
+        try {
+            for (String original : originals) {
+                if (skipUntranslatedArsc && !adapter.hasTranslation(original)) continue;
+                String current = adapter.getPendingValue(original);
+                String updated;
+                if (exact) {
+                    boolean eq = matchCase ? current.equals(find)
+                            : current.equalsIgnoreCase(find);
+                    updated = eq ? replace : current;
+                } else if (regex) {
+                    Matcher m = pattern.matcher(current);
+                    try {
+                        updated = m.replaceAll(replace);
+                    } catch (IllegalArgumentException | IndexOutOfBoundsException e) {
+                        updated = m.replaceAll(Matcher.quoteReplacement(replace));
+                    }
+                } else {
+                    updated = matchCase
+                            ? current.replace(find, replace)
+                            : Pattern.compile(Pattern.quote(find),
+                                    Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE)
+                                    .matcher(current).replaceAll(Matcher.quoteReplacement(replace));
                 }
-            } else {
-                updated = matchCase
-                        ? current.replace(find, replace)
-                        : Pattern.compile(Pattern.quote(find),
-                                Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE)
-                                .matcher(current).replaceAll(Matcher.quoteReplacement(replace));
+                if (!updated.equals(current)) {
+                    adapter.setTranslation(original, updated);
+                    changed++;
+                }
             }
-            if (!updated.equals(current)) {
-                adapter.setTranslation(original, updated);
-                changed++;
-            }
+        } catch (IllegalArgumentException e) {
+            // Show the replacement error and keep the dialog open.
+            // Return a negative value as the error sentinel.
+            showError(String.valueOf(e.getMessage()));
+            return -1;
         }
         return changed;
     }

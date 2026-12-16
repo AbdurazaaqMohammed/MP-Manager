@@ -54,13 +54,11 @@ import modder.hub.dexeditor.activity.TranslationModeActivity;
  * TranslationMode replace dialog (Wave E, guarded modder tree, one dialog
  * only): shared construction through {@code BaseDialog}/{@code MpFields}
  * with a bounded scroll body and explicit app-font chrome, plus the
- * preserved replace contract (empty-find dismisses silently, bad-regex
- * keep-open, count toast, dirty flag).
+ * preserved replace contract (empty find and bad regex keep the dialog
+ * open, count toast, dirty flag).
  * <p>
  * The other TranslationMode dialogs (edit/service/language), draft
  * retention inside dialogs, large-font and TalkBack behavior remain open.
- * The empty-find dismisses-the-dialog behavior is a pre-existing quirk
- * preserved verbatim by this migration.
  */
 @SdkSuppress(minSdkVersion = 29)
 public class TranslationReplaceDialogInstrumentedTest {
@@ -214,11 +212,15 @@ public class TranslationReplaceDialogInstrumentedTest {
             setChecked(dialog, R.string.translation_regex, true);
             clickButton(dialog, android.R.id.button1);
             assertDialogShown(dialog, "Bad regex keeps replace dialog open");
+            View regexError = pollByTitle(host.getString(R.string.invalid_regex), 30_000);
+            assertNotNull("Invalid regex details dialog shown", regexError);
+            clickButton(regexError, android.R.id.button1);
 
-            // Pre-existing quirk, preserved: an empty find dismisses silently.
             setChecked(dialog, R.string.translation_regex, false);
             setFieldText(dialog, R.string.find, "");
             clickButton(dialog, android.R.id.button1);
+            assertDialogShown(dialog, "Empty find keeps replace dialog open");
+            clickButton(dialog, android.R.id.button2);
             awaitDetached(dialog);
             assertTrue("Fixture JSON bytes unchanged for " + theme,
                     Arrays.equals(fixtureBefore, Files.readAllBytes(fixtureFile.toPath())));
