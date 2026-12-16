@@ -198,9 +198,6 @@ public final class FolderCompiler {
     }
 
     private static void deleteTree(File file) {
-        if (file == null || !file.exists()) return;
-        File[] children = file.listFiles();
-        if (children != null) for (File child : children) deleteTree(child);
-        file.delete();
+        FileUtils.deleteTreeParallel(file, null);
     }
 }

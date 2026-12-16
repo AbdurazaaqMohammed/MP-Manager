@@ -116,7 +116,7 @@ public class SamePanePasteController {
             cancel();
             return;
         }
-        File dest = pane1 ? activity.pane1Folder : activity.pane2Folder;
+        File dest = activity.paneFolder(pane1);
         if (dest == null || !(dest.isDirectory())) {
             feedback(R.string.same_pane_target_gone);
             return;
@@ -156,7 +156,7 @@ public class SamePanePasteController {
      * parent's end edge, so pane 1 only needs a negative X shift.
      */
     private void positionBar() {
-        View pane = activity.findViewById(pane1 ? R.id.listViewPane1 : R.id.listViewPane2);
+        View pane = activity.paneView(pane1);
         if (pane == null || pasteBar == null) return;
         pasteBar.setTranslationX(0f);
         pasteBar.post(() -> {

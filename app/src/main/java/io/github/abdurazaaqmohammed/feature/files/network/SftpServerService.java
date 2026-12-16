@@ -21,6 +21,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.util.Exceptions;
 
 /** User-controlled foreground service that keeps the SFTP listener alive while the app is backgrounded. */
 public final class SftpServerService extends Service {
@@ -184,7 +185,7 @@ public final class SftpServerService extends Service {
 
     private void failStart(Throwable error) {
         if (owner != this) return;
-        lastError = error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage();
+        lastError = Exceptions.briefMessage(error);
         state = "error";
         MAIN.post(() -> {
             if (owner != this) return;
@@ -205,7 +206,7 @@ public final class SftpServerService extends Service {
                 try { server.close(); }
                 catch (Exception e) {
                     if (owner == this)
-                        lastError = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                        lastError = Exceptions.briefMessage(e);
                 }
             }
             synchronized (SERVER_LOCK) {

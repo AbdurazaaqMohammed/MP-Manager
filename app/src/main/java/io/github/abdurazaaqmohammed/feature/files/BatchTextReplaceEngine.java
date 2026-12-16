@@ -31,6 +31,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingSession;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingStore;
@@ -124,7 +125,7 @@ public final class BatchTextReplaceEngine {
             validateReplacement(find, replacement, regex, matchCase);
         } catch (IllegalArgumentException e) {
             stats.failed = true;
-            stats.error = messageOf(e);
+            stats.error = Exceptions.briefMessage(e);
             return stats.toOutcome();
         }
         String rootCanonical;
@@ -156,7 +157,7 @@ public final class BatchTextReplaceEngine {
                 } catch (IOException e) {
                     if (apply) {
                         stats.failed = true;
-                        stats.error = "Could not update " + f.getName() + ": " + messageOf(e);
+                        stats.error = "Could not update " + f.getName() + ": " + Exceptions.briefMessage(e);
                         break;
                     }
                     stats.skipped++;
@@ -167,7 +168,7 @@ public final class BatchTextReplaceEngine {
                         break;
                     }
                     stats.failed = true;
-                    stats.error = messageOf(e);
+                    stats.error = Exceptions.briefMessage(e);
                     break;
                 }
                 if (result == null) {
@@ -185,7 +186,7 @@ public final class BatchTextReplaceEngine {
                 stats.cancelled = true;
             } else if (!stats.cancelled && !stats.failed) {
                 stats.failed = true;
-                stats.error = messageOf(e);
+                stats.error = Exceptions.briefMessage(e);
             }
         }
         return stats.toOutcome();
@@ -287,7 +288,7 @@ public final class BatchTextReplaceEngine {
             validateReplacement(find, replacement, regex, matchCase);
         } catch (IllegalArgumentException e) {
             stats.failed = true;
-            stats.error = messageOf(e);
+            stats.error = Exceptions.briefMessage(e);
             return stats.toOutcome();
         }
         List<FileHeader> headers;
@@ -298,7 +299,7 @@ public final class BatchTextReplaceEngine {
             return stats.toOutcome();
         } catch (Exception e) {
             stats.failed = true;
-            stats.error = "Could not read archive: " + messageOf(e);
+            stats.error = "Could not read archive: " + Exceptions.briefMessage(e);
             return stats.toOutcome();
         }
         // Reject encrypted and split archives up front: neither can be
@@ -366,7 +367,7 @@ public final class BatchTextReplaceEngine {
                     stats.skipped++;
                     if (apply) {
                         stats.failed = true;
-                        stats.error = "Could not read archive entry " + name + ": " + messageOf(e);
+                        stats.error = "Could not read archive entry " + name + ": " + Exceptions.briefMessage(e);
                         break;
                     }
                     continue;
@@ -384,7 +385,7 @@ public final class BatchTextReplaceEngine {
                         stats.cancelled = true;
                     } else {
                         stats.failed = true;
-                        stats.error = messageOf(e);
+                        stats.error = Exceptions.briefMessage(e);
                     }
                     break;
                 }
@@ -403,7 +404,7 @@ public final class BatchTextReplaceEngine {
                         } catch (IOException e) {
                             stats.failed = true;
                             stats.error = "Could not stage replaced entry " + name + ": "
-                                    + messageOf(e);
+                                    + Exceptions.briefMessage(e);
                             break;
                         }
                     }
@@ -423,7 +424,7 @@ public final class BatchTextReplaceEngine {
                     stats.cancelled = true;
                 } else {
                     stats.failed = true;
-                    stats.error = "Could not rewrite archive: " + messageOf(e);
+                    stats.error = "Could not rewrite archive: " + Exceptions.briefMessage(e);
                 }
             }
             return stats.toOutcome();
@@ -435,7 +436,7 @@ public final class BatchTextReplaceEngine {
                 stats.cancelled = true;
             } else if (!stats.failed) {
                 stats.failed = true;
-                stats.error = messageOf(e);
+                stats.error = Exceptions.briefMessage(e);
             }
             return stats.toOutcome();
         } finally {
@@ -508,7 +509,7 @@ public final class BatchTextReplaceEngine {
                     stats.skipped++;
                     if (apply) {
                         stats.failed = true;
-                        stats.error = "Could not read archive entry " + name + ": " + messageOf(e);
+                        stats.error = "Could not read archive entry " + name + ": " + Exceptions.briefMessage(e);
                         break;
                     }
                     continue;
@@ -526,7 +527,7 @@ public final class BatchTextReplaceEngine {
                         stats.cancelled = true;
                     } else {
                         stats.failed = true;
-                        stats.error = messageOf(e);
+                        stats.error = Exceptions.briefMessage(e);
                     }
                     break;
                 }
@@ -546,7 +547,7 @@ public final class BatchTextReplaceEngine {
                                     stageChangedBytes(archive, result.bytes)));
                         } catch (IOException e) {
                             stats.failed = true;
-                            stats.error = "Could not stage replaced entry " + name + ": " + messageOf(e);
+                            stats.error = "Could not stage replaced entry " + name + ": " + Exceptions.briefMessage(e);
                             break;
                         }
                     }
@@ -570,7 +571,7 @@ public final class BatchTextReplaceEngine {
                 stats.cancelled = true;
             } else if (!stats.failed) {
                 stats.failed = true;
-                stats.error = messageOf(e);
+                stats.error = Exceptions.briefMessage(e);
             }
             return stats.toOutcome();
         } finally {
@@ -988,11 +989,6 @@ public final class BatchTextReplaceEngine {
             throw new IOException("cannot replace archive");
         }
         backup.delete();
-    }
-
-    private static String messageOf(Throwable e) {
-        String message = e.getMessage();
-        return message != null && !message.isEmpty() ? message : e.toString();
     }
 
     private static boolean isBinaryName(String name) {

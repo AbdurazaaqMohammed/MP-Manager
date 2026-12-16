@@ -14,6 +14,7 @@ import java.io.File;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.re.jasm.BytecodeDisassembler;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
@@ -83,7 +84,7 @@ public class BytecodeViewerActivity extends BaseActivity {
             try {
                 text = BytecodeDisassembler.disassemble(new File(path));
             } catch (Exception e) {
-                String message = e.getMessage() == null ? e.toString() : e.getMessage();
+                String message = Exceptions.briefMessage(e);
                 text = getString(R.string.bytecode_unreadable, message);
             }
             String finalText = text;

@@ -93,6 +93,7 @@
     <string name="confirm_add_to_zip_f">您确定要将 %1$s 添加到 %2$s 吗？</string>
     <string name="plus_n_more">以及另外 %1$d 个</string>
     <string name="pw_zip">密码（留空则不加密）</string>
+    <string name="compress_password_zip_only">密码加密仅适用于 ZIP 压缩包。请清空密码或选择 ZIP。</string>
     <string name="extract">解压</string>
     <string name="extracting_to_folder">正在解压到 %1$s</string>
     <string name="password">密码</string>

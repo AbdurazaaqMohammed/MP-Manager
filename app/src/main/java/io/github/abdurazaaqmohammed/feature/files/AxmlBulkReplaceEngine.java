@@ -23,6 +23,7 @@ import java.util.Locale;
 import java.util.Map;
 
 import io.github.abdurazaaqmohammed.domain.files.PlainXmlSearchScanner;
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingSession;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingStore;
@@ -129,7 +130,7 @@ public final class AxmlBulkReplaceEngine {
             validateOptions(options);
         } catch (IllegalArgumentException e) {
             counting.failed = true;
-            counting.error = messageOf(e);
+            counting.error = Exceptions.briefMessage(e);
             return counting.outcome();
         }
         List<FileHeader> headers;
@@ -140,7 +141,7 @@ public final class AxmlBulkReplaceEngine {
             return counting.outcome();
         } catch (Exception e) {
             counting.failed = true;
-            counting.error = "Could not read archive: " + messageOf(e);
+            counting.error = "Could not read archive: " + Exceptions.briefMessage(e);
             return counting.outcome();
         }
         // Reject encrypted and split archives up front: neither can be
@@ -215,7 +216,7 @@ public final class AxmlBulkReplaceEngine {
                         if (apply) {
                             counting.failed = true;
                             counting.error = "Could not read archive entry " + name
-                                    + ": " + messageOf(e);
+                                    + ": " + Exceptions.briefMessage(e);
                             break;
                         }
                         counting.skipped++;
@@ -239,7 +240,7 @@ public final class AxmlBulkReplaceEngine {
                             counting.cancelled = true;
                         } else if (apply) {
                             counting.failed = true;
-                            counting.error = messageOf(e);
+                            counting.error = Exceptions.briefMessage(e);
                         } else {
                             counting.skipped++;
                             continue;
@@ -262,7 +263,7 @@ public final class AxmlBulkReplaceEngine {
                             } catch (IOException e) {
                                 counting.failed = true;
                                 counting.error = "Could not stage replaced entry " + name
-                                        + ": " + messageOf(e);
+                                        + ": " + Exceptions.briefMessage(e);
                                 break;
                             }
                         }
@@ -283,7 +284,7 @@ public final class AxmlBulkReplaceEngine {
                     counting.cancelled = true;
                 } else {
                     counting.failed = true;
-                    counting.error = "Could not rewrite archive: " + messageOf(e);
+                    counting.error = "Could not rewrite archive: " + Exceptions.briefMessage(e);
                 }
             }
             return counting.outcome();
@@ -293,7 +294,7 @@ public final class AxmlBulkReplaceEngine {
         } catch (IOException e) {
             if (!counting.failed) {
                 counting.failed = true;
-                counting.error = "Could not read archive: " + messageOf(e);
+                counting.error = "Could not read archive: " + Exceptions.briefMessage(e);
             }
             return counting.outcome();
         } catch (RuntimeException e) {
@@ -301,7 +302,7 @@ public final class AxmlBulkReplaceEngine {
                 counting.cancelled = true;
             } else if (!counting.failed) {
                 counting.failed = true;
-                counting.error = messageOf(e);
+                counting.error = Exceptions.briefMessage(e);
             }
             return counting.outcome();
         } finally {
@@ -414,7 +415,7 @@ public final class AxmlBulkReplaceEngine {
                         }
                         if (apply) {
                             counting.failed = true;
-                            counting.error = "Could not read archive entry " + name + ": " + messageOf(e);
+                            counting.error = "Could not read archive entry " + name + ": " + Exceptions.briefMessage(e);
                             break;
                         }
                         counting.skipped++;
@@ -436,7 +437,7 @@ public final class AxmlBulkReplaceEngine {
                             counting.cancelled = true;
                         } else if (apply) {
                             counting.failed = true;
-                            counting.error = messageOf(e);
+                            counting.error = Exceptions.briefMessage(e);
                         } else {
                             counting.skipped++;
                             continue;
@@ -459,7 +460,7 @@ public final class AxmlBulkReplaceEngine {
                                         stageChangedBytes(archive, result.bytes())));
                             } catch (IOException e) {
                                 counting.failed = true;
-                                counting.error = "Could not stage replaced entry " + name + ": " + messageOf(e);
+                                counting.error = "Could not stage replaced entry " + name + ": " + Exceptions.briefMessage(e);
                                 break;
                             }
                         }
@@ -484,7 +485,7 @@ public final class AxmlBulkReplaceEngine {
                 counting.cancelled = true;
             } else if (!counting.failed) {
                 counting.failed = true;
-                counting.error = messageOf(e);
+                counting.error = Exceptions.briefMessage(e);
             }
             return counting.outcome();
         } finally {
@@ -759,11 +760,6 @@ public final class AxmlBulkReplaceEngine {
             throw new IOException("cannot replace archive");
         }
         backup.delete();
-    }
-
-    private static String messageOf(Throwable e) {
-        String message = e.getMessage();
-        return message != null && !message.isEmpty() ? message : e.toString();
     }
 
     private static final class Counting {

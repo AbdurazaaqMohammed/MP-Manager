@@ -17,6 +17,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.main.CopyConflictDialog;
 import io.github.abdurazaaqmohammed.ui.main.FileOperationsHelper;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingStore;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveUtil;
 import io.github.abdurazaaqmohammed.util.archive.ZipProgressPump;
@@ -83,6 +84,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.Future;
+import java.util.function.Consumer;
 
 /**
  * Rename/delete/compress entry dialogs extracted from MainFilesArrayAdapter.
@@ -354,7 +356,7 @@ public class EntryDialogs {
         Context dialogContext = deleteDialog.getContext();
         boolean targetInsideBinCalc = false;
         if (!isInZip) {
-            File curDir = pane1 ? context.pane1Folder : context.pane2Folder;
+            File curDir = context.paneFolder(pane1);
             if (curDir != null && RecycleBin.isInsideBin(context, curDir)) {
                 targetInsideBinCalc = true;
             } else if (multi) {
@@ -810,7 +812,7 @@ public class EntryDialogs {
                             throw new java.io.IOException("Cannot replace " + dest.getName());
                         }
                     } catch (Exception e) {
-                        String detail = e.getMessage() != null ? e.getMessage() : e.toString();
+                        String detail = Exceptions.briefMessage(e);
                         context.handler.post(() -> feedback(context, detail));
                         continue;
                     }
@@ -1094,12 +1096,21 @@ public class EntryDialogs {
 
         String[] archiveFormats = ArchiveUtil.getSupportedCreateExts();
         AutoCompleteTextView archiveFormatInput = compressView.findViewById(R.id.compress_format);
+        View pwContainer = compressView.findViewById(R.id.pw_container);
+        TextInputEditText pwEditText = compressView.findViewById(R.id.pw_edittext);
+        Consumer<String> updatePwVisibility = currentFormat -> {
+            boolean isZip = currentFormat != null && ".zip".equalsIgnoreCase(currentFormat.trim());
+            pwContainer.setVisibility(isZip ? View.VISIBLE : View.GONE);
+            if (!isZip) pwEditText.setText("");
+        };
         archiveFormatInput.setText(archiveFormats[0]);
+        updatePwVisibility.accept(archiveFormats[0]);
         archiveFormatInput.setAdapter(new ArrayAdapter<>(dialogContext, R.layout.dropdownitem, archiveFormats));
         // Keep the filename extension in sync with the picked format, so
         // "name.zip" + switching to .7z does not produce "name.zip.7z".
         archiveFormatInput.setOnItemClickListener((parent2, view2, position2, id2) -> {
             String picked = archiveFormats[position2];
+            updatePwVisibility.accept(picked);
             String current = filenameEditText.getText().toString().trim();
             String stripped = current;
             for (String ext : archiveFormats) {
@@ -1157,6 +1168,12 @@ public class EntryDialogs {
         // with a clear message instead of dying deep inside the archiver.
         if (isSingleFileFormat(format) && multi && state.selectedPositions().size() > 1) {
             feedback(context, context.rss.getString(R.string.compress_single_file_only, format));
+            return;
+        }
+        // Password encryption works only with ZIP archives.
+        CharSequence pwText = ((TextView) compressView.findViewById(R.id.pw_edittext)).getText();
+        if (!".zip".equalsIgnoreCase(format == null ? "" : format.trim()) && !TextUtils.isEmpty(pwText)) {
+            feedback(context, context.rss.getString(R.string.compress_password_zip_only));
             return;
         }
         // Compression honours the pause and cancel buttons.

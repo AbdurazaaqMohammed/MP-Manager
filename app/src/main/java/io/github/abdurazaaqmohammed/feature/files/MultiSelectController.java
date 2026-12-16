@@ -45,7 +45,7 @@ public class MultiSelectController {
 
     public void clearPaneSelection(boolean pane1) {
         try {
-            RecyclerView paneView = activity.findViewById(pane1 ? R.id.listViewPane1 : R.id.listViewPane2);
+            RecyclerView paneView = activity.paneView(pane1);
             if (paneView != null && paneView.getAdapter() instanceof MainFilesArrayAdapter a) a.clearSelection();
             else setMultiSelectModeUI(false);
         } catch (Exception ignored) {

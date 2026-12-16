@@ -99,6 +99,7 @@
     <string name="confirm_add_to_zip_f">هل أنت متأكد من أنك تريد إضافة %1$s إلى %2$s؟</string>
     <string name="plus_n_more">و %1$d أكثر</string>
     <string name="pw_zip">كلمة المرور (بدون تشفير إذا كان فارغاً)</string>
+    <string name="compress_password_zip_only">تشفير كلمة المرور يعمل مع أرشيفات ZIP فقط. امسح كلمة المرور أو اختر ZIP.</string>
     <string name="extract">استخراج</string>
     <string name="extracting_to_folder">استخراج إلى %1$s</string>
     <string name="archive_format">صيغة الأرشيف</string>

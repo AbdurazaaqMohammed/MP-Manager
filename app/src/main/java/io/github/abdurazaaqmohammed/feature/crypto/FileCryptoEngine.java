@@ -37,6 +37,8 @@ import javax.crypto.spec.SecretKeySpec;
 
 import net.lingala.zip4j.model.FileHeader;
 
+import io.github.abdurazaaqmohammed.util.Exceptions;
+
 /** Real content analysis for encoded, compressed and encrypted files. */
 public final class FileCryptoEngine {
 
@@ -276,7 +278,7 @@ public final class FileCryptoEngine {
                     f.kind = Kind.ENCRYPTION;
                     f.type = "Unreadable entry";
                     f.status = "Failed to read entry";
-                    f.detail = e.getMessage() == null ? e.toString() : e.getMessage();
+                    f.detail = Exceptions.briefMessage(e);
                     f.encrypted = true;
                     f.needsKey = true;
                     out.add(f);
@@ -291,7 +293,7 @@ public final class FileCryptoEngine {
             f.name = archive.getName();
             f.type = "Archive";
             f.status = "Failed to open archive";
-            f.detail = e.getMessage() == null ? e.toString() : e.getMessage();
+            f.detail = Exceptions.briefMessage(e);
             out.add(f);
         }
     }
@@ -321,7 +323,7 @@ public final class FileCryptoEngine {
             f.path = file.getAbsolutePath();
             f.name = file.getName();
             f.status = "Scan failed";
-            f.detail = e.getMessage() == null ? e.toString() : e.getMessage();
+            f.detail = Exceptions.briefMessage(e);
             return f;
         }
     }
@@ -635,7 +637,7 @@ public final class FileCryptoEngine {
             }
             return r;
         } catch (Exception e) {
-            return Result.fail("ZIP extraction failed: " + (e.getMessage() == null ? e.toString() : e.getMessage()), true);
+            return Result.fail("ZIP extraction failed: " + (Exceptions.briefMessage(e)), true);
         }
     }
 

@@ -33,6 +33,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -390,7 +391,7 @@ public final class QuickTransferDialog {
             } catch (TransferCancelledException ignored) {
                 cancelled = true;
             } catch (Exception e) {
-                failure = e.getMessage() == null ? e.toString() : e.getMessage();
+                failure = Exceptions.briefMessage(e);
             } finally {
                 progress.onFinished();
                 progress.dismiss();

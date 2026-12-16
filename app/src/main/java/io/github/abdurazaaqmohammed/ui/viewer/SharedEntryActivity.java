@@ -18,6 +18,7 @@ import io.github.abdurazaaqmohammed.ui.editor.HexEditorActivity;
 import io.github.abdurazaaqmohammed.ui.editor.TextEditorActivity;
 import io.github.abdurazaaqmohammed.ui.main.FileIconSpec;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.text.MimeUtil;
@@ -749,7 +750,7 @@ public class SharedEntryActivity extends BaseActivity {
                 finish();
             }
         } catch (Exception e) {
-            feedback(e.getMessage() != null ? e.getMessage() : e.toString());
+            feedback(Exceptions.briefMessage(e));
         }
     }
 
@@ -780,7 +781,7 @@ public class SharedEntryActivity extends BaseActivity {
             }
             finish();
         } catch (Exception e) {
-            feedback(e.getMessage() != null ? e.getMessage() : e.toString());
+            feedback(Exceptions.briefMessage(e));
         }
     }
 
@@ -840,7 +841,7 @@ public class SharedEntryActivity extends BaseActivity {
             startActivity(open);
             return true;
         } catch (Exception e) {
-            feedback(e.getMessage() != null ? e.getMessage() : e.toString());
+            feedback(Exceptions.briefMessage(e));
             return false;
         }
     }
@@ -881,7 +882,7 @@ public class SharedEntryActivity extends BaseActivity {
             startActivity(open);
             return true;
         } catch (Exception e) {
-            feedback(e.getMessage() != null ? e.getMessage() : e.toString());
+            feedback(Exceptions.briefMessage(e));
             return false;
         }
     }
@@ -928,7 +929,7 @@ public class SharedEntryActivity extends BaseActivity {
             startActivity(open);
             return true;
         } catch (Exception e) {
-            feedback(e.getMessage() != null ? e.getMessage() : e.toString());
+            feedback(Exceptions.briefMessage(e));
             return false;
         }
     }
@@ -1295,7 +1296,7 @@ public class SharedEntryActivity extends BaseActivity {
             });
             picker.show();
         } catch (Exception e) {
-            feedback(e.getMessage() != null ? e.getMessage() : e.toString());
+            feedback(Exceptions.briefMessage(e));
         }
     }
 
