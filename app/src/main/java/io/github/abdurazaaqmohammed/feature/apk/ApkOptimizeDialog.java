@@ -37,6 +37,8 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.re.apk.ApkDeepOptimizer;
@@ -45,6 +47,7 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.InvalidRegexDialog;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.main.UIHelper;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
@@ -325,6 +328,7 @@ public final class ApkOptimizeDialog {
         MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
         Context dialogContext = builder.getContext();
         TextInputLayout field = MpFields.outlinedText(dialogContext, null, null, false);
+        MpFields.allowLongText(field);
         EditText et = field.getEditText();
         LinearLayout column = new LinearLayout(dialogContext);
         column.setOrientation(LinearLayout.VERTICAL);
@@ -337,17 +341,57 @@ public final class ApkOptimizeDialog {
         builder.setTitle(R.string.add)
                 .setView(boundedScroll(dialogContext, column))
                 .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(android.R.string.ok, (d2, w2) -> {
-                    String entry = et.getText() == null ? "" : et.getText().toString().trim();
-                    if (!entry.isEmpty() && !filesFiDel.contains(entry)) {
-                        filesFiDel.add(entry);
-                        Collections.sort(filesFiDel);
-                        adapter.notifyDataSetChanged();
-                        updateListHeight(listView, filesFiDel.size(), dialogContext);
-                    }
-                });
+                .setPositiveButton(android.R.string.ok, null);
         AlertDialog dialog = DialogUtil.showHorizontal(builder);
         applyDialogChrome(dialog);
+        if (dialog != null && dialog.getButton(AlertDialog.BUTTON_POSITIVE) != null) {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+                field.setError(null);
+                String entry = et == null || et.getText() == null ? "" : et.getText().toString().trim();
+                String body = regexRuleBody(entry);
+                if (body != null) {
+                    try {
+                        Pattern.compile(body);
+                    } catch (PatternSyntaxException e) {
+                        String message = e.getIndex() >= 0
+                                ? context.getString(R.string.invalid_regex_at_index, e.getIndex())
+                                : context.getString(R.string.invalid_regex);
+                        field.setError(message);
+                        InvalidRegexDialog.show(context, e);
+                        return;
+                    }
+                }
+                if (!entry.isEmpty() && !filesFiDel.contains(entry)) {
+                    filesFiDel.add(entry);
+                    Collections.sort(filesFiDel);
+                    adapter.notifyDataSetChanged();
+                    updateListHeight(listView, filesFiDel.size(), dialogContext);
+                }
+                dialog.dismiss();
+            });
+        }
+    }
+
+    // Mirror the rule detection in RepackUtil.
+    private static String regexRuleBody(String entry) {
+        if (entry == null || entry.startsWith("assets/")) return null;
+        if (entry.startsWith("re:")) return entry.substring(3);
+        if (entry.startsWith("*") && !hasNonStarRegexSyntax(entry)) return null;
+        return containsRegexSyntax(entry) ? entry : null;
+    }
+
+    private static boolean containsRegexSyntax(String fd) {
+        for (int i = 0; i < fd.length(); i++) {
+            if ("\\[](){}*+?|^$".indexOf(fd.charAt(i)) >= 0) return true;
+        }
+        return false;
+    }
+
+    private static boolean hasNonStarRegexSyntax(String fd) {
+        for (int i = 0; i < fd.length(); i++) {
+            if ("\\[](){}+?|^$".indexOf(fd.charAt(i)) >= 0) return true;
+        }
+        return false;
     }
 
     /**

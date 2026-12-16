@@ -8,6 +8,7 @@ import io.github.abdurazaaqmohammed.re.apk.ArscTextActivity;
 import io.github.abdurazaaqmohammed.re.apk.ArscTreeAdapter;
 
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.InvalidRegexDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
@@ -94,6 +95,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.re.translation.TranslationExportDialog;
@@ -543,6 +545,10 @@ public class ArscEditorPlusActivity extends BaseActivity {
                 try {
                     if (matchCase) Pattern.compile(q);
                     else Pattern.compile(q, Pattern.CASE_INSENSITIVE);
+                } catch (PatternSyntaxException e) {
+                    etFind.setError(invalidRegexMessage(e));
+                    InvalidRegexDialog.show(this, e);
+                    return;
                 } catch (Exception e) {
                     Extensions.showMessage(dialog, R.string.bad_regex);
                     return;
@@ -627,13 +633,24 @@ public class ArscEditorPlusActivity extends BaseActivity {
         }
     }
 
-    private static boolean matchOne(String text, String find, boolean matchCase, boolean regex, boolean exact) {
+    /** Builds the field error text for an invalid pattern. */
+    private String invalidRegexMessage(PatternSyntaxException e) {
+        return e.getIndex() >= 0
+                ? getString(R.string.invalid_regex_at_index, e.getIndex())
+                : getString(R.string.invalid_regex);
+    }
+
+    private static boolean matchOne(String text, String find, boolean matchCase, boolean regex, boolean exact, Pattern pattern) {
         if (text == null || find == null) return false;
         try {
             if (regex) {
-                Pattern p = matchCase
-                        ? Pattern.compile(find)
-                        : Pattern.compile(find, Pattern.CASE_INSENSITIVE);
+                // Use the pattern from the caller.
+                // Compile the pattern here only as a fallback.
+                Pattern p = pattern != null
+                        ? pattern
+                        : (matchCase
+                                ? Pattern.compile(find)
+                                : Pattern.compile(find, Pattern.CASE_INSENSITIVE));
                 Matcher m = p.matcher(text);
                 return exact ? m.matches() : m.find();
             }
@@ -641,18 +658,24 @@ public class ArscEditorPlusActivity extends BaseActivity {
             return matchCase
                     ? text.contains(find)
                     : text.toLowerCase(Locale.US).contains(find.toLowerCase(Locale.US));
+        } catch (PatternSyntaxException e) {
+            throw e;
         } catch (Exception e) {
             return false;
         }
     }
 
-    private static String replaceOne(String text, String find, String repl, boolean matchCase, boolean regex, boolean exact) {
+    private static String replaceOne(String text, String find, String repl, boolean matchCase, boolean regex, boolean exact, Pattern pattern) {
         if (text == null || find == null || repl == null) return text;
         try {
             if (regex) {
-                Pattern p = matchCase
-                        ? Pattern.compile(find)
-                        : Pattern.compile(find, Pattern.CASE_INSENSITIVE);
+                // Use the pattern from the caller.
+                // Compile the pattern here only as a fallback.
+                Pattern p = pattern != null
+                        ? pattern
+                        : (matchCase
+                                ? Pattern.compile(find)
+                                : Pattern.compile(find, Pattern.CASE_INSENSITIVE));
                 Matcher m = p.matcher(text);
                 if (exact) return m.matches() ? m.replaceAll(repl) : text;
                 return m.replaceAll(repl);
@@ -662,6 +685,9 @@ public class ArscEditorPlusActivity extends BaseActivity {
             Matcher m = Pattern.compile(
                     Pattern.quote(find), Pattern.CASE_INSENSITIVE).matcher(text);
             return m.replaceAll(Matcher.quoteReplacement(repl));
+        } catch (IllegalArgumentException | IndexOutOfBoundsException e) {
+            // Do not hide a bad replacement as unchanged text.
+            throw e;
         } catch (Exception e) {
             return text;
         }
@@ -688,6 +714,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
         root.setPadding(pad, pad / 2, pad, 0);
         TextInputLayout box = UiFields.box(dialogContext, "Filter");
         EditText input = UiFields.field(box, InputType.TYPE_CLASS_TEXT);
+        MpFields.allowLongText(input);
         input.setText(stringsFilterQuery == null ? "" : stringsFilterQuery);
         root.addView(box);
         MaterialCheckBox cbCase = new MaterialCheckBox(dialogContext);
@@ -724,6 +751,10 @@ public class ArscEditorPlusActivity extends BaseActivity {
             if (cbRegex.isChecked() && !q.isEmpty()) {
                 try {
                     Pattern.compile(q);
+                } catch (PatternSyntaxException e) {
+                    input.setError(invalidRegexMessage(e));
+                    InvalidRegexDialog.show(this, e);
+                    return;
                 } catch (Exception e) {
                     Extensions.showMessage(dialog, R.string.bad_regex);
                     return;
@@ -761,9 +792,11 @@ public class ArscEditorPlusActivity extends BaseActivity {
         root.setPadding(pad, pad / 2, pad, 0);
         TextInputLayout findBox = UiFields.box(dialogContext, getString(R.string.find));
         EditText findInput = UiFields.field(findBox, InputType.TYPE_CLASS_TEXT);
+        MpFields.allowLongText(findInput);
         root.addView(findBox);
         TextInputLayout replBox = UiFields.box(dialogContext, getString(R.string.replace_with));
         EditText replInput = UiFields.field(replBox, InputType.TYPE_CLASS_TEXT);
+        MpFields.allowLongText(replInput);
         LinearLayout.LayoutParams replParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         replParams.topMargin = dp(8);
         root.addView(replBox, replParams);
@@ -804,6 +837,10 @@ public class ArscEditorPlusActivity extends BaseActivity {
             if (rx) {
                 try {
                     Pattern.compile(find);
+                } catch (PatternSyntaxException e) {
+                    findInput.setError(invalidRegexMessage(e));
+                    InvalidRegexDialog.show(this, e);
+                    return;
                 } catch (Exception e) {
                     Extensions.showMessage(dialog, R.string.bad_regex);
                     return;
@@ -817,17 +854,27 @@ public class ArscEditorPlusActivity extends BaseActivity {
             if (!find.trim().isEmpty()) {
                 SearchHistoryHelper.push(this, SearchHistoryHelper.KEY_ARSC_STRINGS_FILTER, find);
             }
-            stageStringsReplace(find, repl, mc, rx, ex);
-            dialog.dismiss();
+            stageStringsReplace(find, repl, mc, rx, ex, dialog, findInput, replInput);
         });
     }
 
-    private void stageStringsReplace(String find, String repl, boolean matchCase, boolean regex, boolean exact) {
-        if (data == null) return;
+    private void stageStringsReplace(String find, String repl, boolean matchCase, boolean regex, boolean exact,
+                                     AlertDialog dialog, EditText findInput, EditText replInput) {
+        if (data == null) {
+            if (dialog != null) dialog.dismiss();
+            return;
+        }
         feedback(R.string.matching);
         AppExecutors.io().execute(() -> {
             Map<ResourceEntry, String> staged = new LinkedHashMap<>();
             try {
+                // Compile the pattern once for all entries.
+                Pattern pattern = null;
+                if (regex) {
+                    pattern = matchCase
+                            ? Pattern.compile(find)
+                            : Pattern.compile(find, Pattern.CASE_INSENSITIVE);
+                }
                 for (ResourceEntry re : data.stringEntries("")) {
                     if (re == null) continue;
                     Entry e = data.defaultEntry(re);
@@ -844,14 +891,33 @@ public class ArscEditorPlusActivity extends BaseActivity {
                     } catch (Exception ignored) {
                     }
                     if (current == null) continue;
-                    if (!matchOne(current, find, matchCase, regex, exact)) continue;
-                    String next = exact && !regex ? repl : replaceOne(current, find, repl, matchCase, regex, exact);
+                    if (!matchOne(current, find, matchCase, regex, exact, pattern)) continue;
+                    String next = exact && !regex ? repl : replaceOne(current, find, repl, matchCase, regex, exact, pattern);
                     if (!next.equals(current)) staged.put(re, next);
                 }
+            } catch (PatternSyntaxException e) {
+                AppExecutors.runOnUiIfAlive(ArscEditorPlusActivity.this, () -> {
+                    if (findInput != null) {
+                        findInput.setError(ArscEditorPlusActivity.this.invalidRegexMessage(e));
+                    }
+                    InvalidRegexDialog.show(ArscEditorPlusActivity.this, e);
+                });
+                return;
+            } catch (IllegalArgumentException | IndexOutOfBoundsException e) {
+                AppExecutors.runOnUiIfAlive(ArscEditorPlusActivity.this, () -> {
+                    String reason = ArscEditorPlusActivity.this.getString(
+                            R.string.batch_replace_invalid_replacement);
+                    if (replInput != null) replInput.setError(reason);
+                    ArscEditorPlusActivity.this.feedback(
+                            e.getMessage() != null && !e.getMessage().isEmpty()
+                                    ? e.getMessage() : reason);
+                });
+                return;
             } catch (Exception ignored) {
             }
             final int n = staged.size();
             AppExecutors.runOnUiIfAlive(ArscEditorPlusActivity.this, () -> {
+                if (dialog != null) dialog.dismiss();
                 stringsAdapter.setStaged(staged);
                 updateStringsApply();
                 feedback(getString(R.string.staged_tap_apply_changes_to_apply, n));
@@ -1791,7 +1857,15 @@ public class ArscEditorPlusActivity extends BaseActivity {
         feedback(R.string.arsc_searching);
         AppExecutors.io().execute(() -> {
             final String[] SEARCH_TYPES = buildSearchTypes();
-            List<ArscData.SearchHit> hits = data.search(query, type, path, subfolders, matchCase, regex, SEARCH_TYPES);
+            List<ArscData.SearchHit> hits;
+            try {
+                hits = data.search(query, type, path, subfolders, matchCase, regex, SEARCH_TYPES);
+            } catch (PatternSyntaxException e) {
+                // Show the pattern error instead of zero results.
+                AppExecutors.runOnUiIfAlive(ArscEditorPlusActivity.this,
+                        () -> InvalidRegexDialog.show(ArscEditorPlusActivity.this, e));
+                return;
+            }
             AppExecutors.runOnUiIfAlive(ArscEditorPlusActivity.this, () -> {
                 searchAdapter.setHits(hits);
                 updateSearchInfo();
@@ -1874,6 +1948,19 @@ public class ArscEditorPlusActivity extends BaseActivity {
         final boolean rx = stringsRegex;
         final boolean ex = stringsExact;
         AppExecutors.io().execute(() -> {
+            // Compile the filter pattern once for all entries.
+            Pattern filterPattern = null;
+            if (rx && !q.isEmpty()) {
+                try {
+                    filterPattern = mc
+                            ? Pattern.compile(q)
+                            : Pattern.compile(q, Pattern.CASE_INSENSITIVE);
+                } catch (PatternSyntaxException e) {
+                    AppExecutors.runOnUiIfAlive(ArscEditorPlusActivity.this,
+                            () -> InvalidRegexDialog.show(ArscEditorPlusActivity.this, e));
+                    return;
+                }
+            }
             List<ResourceEntry> list = data.stringEntries("");
             Map<ResourceEntry, String> values = new LinkedHashMap<>();
             for (ResourceEntry re : list) {
@@ -1885,7 +1972,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
                     continue;
                 }
                 String v = data.entryDisplay(re);
-                if (q.isEmpty() || matchOne(name, q, mc, rx, ex) || matchOne(v, q, mc, rx, ex)) {
+                if (q.isEmpty() || matchOne(name, q, mc, rx, ex, filterPattern) || matchOne(v, q, mc, rx, ex, filterPattern)) {
                     values.put(re, v == null ? "" : v);
                 }
             }

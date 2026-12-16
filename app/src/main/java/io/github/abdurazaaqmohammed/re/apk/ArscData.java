@@ -894,11 +894,9 @@ public class ArscData {
         boolean isStringType = type.equals(types[2]) || "string".equalsIgnoreCase(type);
         Pattern pattern = null;
         if (regex && !q.isEmpty() && (isXmlType || isStringType)) {
-            try {
-                pattern = matchCase ? Pattern.compile(q) : Pattern.compile(q, Pattern.CASE_INSENSITIVE);
-            } catch (Exception e) {
-                return out;
-            }
+            // Do not hide an invalid pattern as zero results.
+            // Let PatternSyntaxException reach the caller.
+            pattern = matchCase ? Pattern.compile(q) : Pattern.compile(q, Pattern.CASE_INSENSITIVE);
         }
         try {
             if (type.equals(types[1])) { // resource id
