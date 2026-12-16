@@ -3641,6 +3641,7 @@ Layout Inspector
     <string name="reader_theme_day">日间</string>
     <string name="reader_theme_night">夜间</string>
     <string name="reader_theme_sepia">护眼棕</string>
+    <string name="reader_theme_action">阅读主题</string>
     <string name="reader_theme_console">控制台</string>
     <string name="reader_font_family">字体</string>
     <string name="reader_font_serif">衬线体</string>

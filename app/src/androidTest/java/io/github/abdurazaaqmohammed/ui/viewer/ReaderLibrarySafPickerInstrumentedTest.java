@@ -174,30 +174,29 @@ public class ReaderLibrarySafPickerInstrumentedTest {
 
     private void driveDocumentsUiPicker() throws Exception {
         UiDevice device = UiDevice.getInstance(instrumentation);
-        // Reach the Documents folder: already inside it, listed at the
-        // storage root, or behind the "Internal storage" root entry.
-        if (findQuiet(device, FOLDER_NAME, 3_000) == null) {
-            if (findQuiet(device, "Documents", 3_000) == null) {
-                clickText(device, "Internal storage", "internal storage root");
+        // DocumentsUI reopens at the last-used location, which may already
+        // be inside the fixture folder; otherwise navigate via Documents.
+        if (findQuiet(device, "picked.epub", 10_000) == null) {
+            if (findQuiet(device, FOLDER_NAME, 10_000) == null) {
+                if (findQuiet(device, "Documents", 10_000) == null) {
+                    clickText(device, "Internal storage", "internal storage root");
+                }
+                clickText(device, "Documents", "Documents folder");
             }
-            clickText(device, "Documents", "Documents folder");
+            clickText(device, FOLDER_NAME, "fixture folder");
         }
-        clickText(device, FOLDER_NAME, "fixture folder");
         clickText(device, "USE THIS FOLDER", "use this folder button");
-        UiObject2 allow = awaitObject(() -> {
-                    // Positive button by resource first: text searches can
-                    // match the dialog title ("Allow MP Manager to access...").
-                    UiObject2 byRes = device.findObject(By.res("android:id/button1"));
-                    if (byRes != null) return byRes;
-                    UiObject2 byText = device.findObject(By.text("Allow"));
-                    if (byText != null) return byText;
-                    return device.findObject(By.textContains("Allow"));
-                }, "allow access button", 20_000);
-        allow.click();
-        long dismissDeadline = SystemClock.uptimeMillis() + 20_000;
+        // Retry the grant click until the picker actually dismisses: a
+        // single injected click can be lost while the dialog is appearing.
+        // Positive button by resource first: text searches can match the
+        // dialog title ("Allow MP Manager to access...") instead.
+        long dismissDeadline = SystemClock.uptimeMillis() + 45_000;
         while (SystemClock.uptimeMillis() < dismissDeadline
                 && !context.getPackageName().equals(device().getCurrentPackageName())) {
-            Thread.sleep(200);
+            UiObject2 allow = device.findObject(By.res("android:id/button1"));
+            if (allow == null) allow = device.findObject(By.text("Allow"));
+            if (allow != null) allow.click();
+            Thread.sleep(700);
         }
         assertTrue("picker dismissed back to app; current="
                         + device().getCurrentPackageName()

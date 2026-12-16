@@ -329,6 +329,7 @@
     <string name="reader_theme_day">Day</string>
     <string name="reader_theme_night">Night</string>
     <string name="reader_theme_sepia">Sepia</string>
+    <string name="reader_theme_action">Reading theme</string>
     <string name="reader_theme_console">Console</string>
     <string name="reader_font_family">Font</string>
     <string name="reader_font_serif">Serif</string>

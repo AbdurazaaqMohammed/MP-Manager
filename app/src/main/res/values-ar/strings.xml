@@ -250,6 +250,7 @@
     <string name="reader_theme_day">نهاري</string>
     <string name="reader_theme_night">ليلي</string>
     <string name="reader_theme_sepia">بني داكن</string>
+    <string name="reader_theme_action">سمة القراءة</string>
     <string name="reader_theme_console">وحدة التحكم</string>
     <string name="reader_font_family">الخط</string>
     <string name="reader_font_serif">خط مزخرف</string>

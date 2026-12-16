@@ -130,6 +130,7 @@ public class UnifiedReaderActivity extends BaseActivity {
     private static final int MENU_OPEN_WITH = 11;
     private static final int MENU_ABOUT = 12;
     private static final int MENU_QUOTE_SELECTION = 13;
+    private static final int MENU_THEME = 14;
     private static final int MENU_ID_SELECTION_QUOTE = 1001;
 
     private static final String KEY_UNIT = "reader_unit";
@@ -212,7 +213,8 @@ public class UnifiedReaderActivity extends BaseActivity {
         setContentView(rootView);
         setSupportActionBar(toolbar);
         toolbar.setNavigationOnClickListener(v -> finish());
-        toolbar.setOnMenuItemClickListener(this::onToolbarMenu);
+        // Menu clicks route through onOptionsItemSelected below (support
+        // action bar owns the panel menu; see onCreateOptionsMenu).
         applyWindowSettings();
 
         if (bookFile == null || !bookFile.isFile()) {
@@ -249,33 +251,6 @@ public class UnifiedReaderActivity extends BaseActivity {
         toolbar = new Toolbar(this);
         toolbar.setTitle(displayName);
         toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
-        Menu menu = toolbar.getMenu();
-        menu.add(Menu.NONE, MENU_SEARCH, Menu.NONE, R.string.reader_search)
-                .setIcon(androidx.appcompat.R.drawable.abc_ic_search_api_material).setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_ALWAYS);
-        menu.add(Menu.NONE, MENU_TTS, Menu.NONE, R.string.reader_tts_read)
-                .setIcon(android.R.drawable.ic_media_play).setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_ALWAYS);
-        menu.add(Menu.NONE, MENU_CONTENTS, Menu.NONE, R.string.reader_contents)
-                .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_NEVER);
-        menu.add(Menu.NONE, MENU_BOOKMARKS, Menu.NONE, R.string.reader_bookmarks)
-                .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_NEVER);
-        menu.add(Menu.NONE, MENU_ADD_BOOKMARK, Menu.NONE, R.string.reader_add_bookmark)
-                .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_NEVER);
-        menu.add(Menu.NONE, MENU_QUOTES, Menu.NONE, R.string.reader_quotes)
-                .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_NEVER);
-        menu.add(Menu.NONE, MENU_ADD_QUOTE, Menu.NONE, R.string.reader_add_quote)
-                .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_NEVER);
-        menu.add(Menu.NONE, MENU_SETTINGS, Menu.NONE, R.string.reader_settings)
-                .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_NEVER);
-        menu.add(Menu.NONE, MENU_FULLSCREEN, Menu.NONE, R.string.reader_fullscreen)
-                .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_NEVER);
-        menu.add(Menu.NONE, MENU_SHARE, Menu.NONE, R.string.share)
-                .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_NEVER);
-        menu.add(Menu.NONE, MENU_OPEN_WITH, Menu.NONE, R.string.open_with)
-                .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_NEVER);
-        menu.add(Menu.NONE, MENU_ABOUT, Menu.NONE, R.string.reader_about_book)
-                .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_NEVER);
-        menu.add(Menu.NONE, MENU_QUOTE_SELECTION, Menu.NONE, R.string.reader_add_quote)
-                .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_NEVER);
         topChrome = toolbar;
         rootColumn.addView(toolbar, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -308,6 +283,72 @@ public class UnifiedReaderActivity extends BaseActivity {
         applyEyeOverlay();
     }
 
+    /**
+     * Populates the support-action-bar menu. Must run from
+     * onCreateOptionsMenu: AppCompat creates the panel menu when the
+     * activity starts and discards items added directly to
+     * toolbar.getMenu() before that point.
+     */
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        populateToolbarMenu(menu);
+        return true;
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(MenuItem item) {
+        return onToolbarMenu(item) || super.onOptionsItemSelected(item);
+    }
+
+    private void populateToolbarMenu(Menu menu) {
+        menu.add(Menu.NONE, MENU_SEARCH, Menu.NONE, R.string.reader_search)
+                .setIcon(R.drawable.baseline_search_24)
+                .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_ALWAYS)
+                .setContentDescription(getString(R.string.reader_search));
+        menu.add(Menu.NONE, MENU_THEME, Menu.NONE, R.string.reader_theme_action)
+                .setIcon(R.drawable.ic_night_mode)
+                .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_ALWAYS)
+                .setContentDescription(getString(R.string.reader_theme_action));
+        menu.add(Menu.NONE, MENU_SETTINGS, Menu.NONE, R.string.reader_settings)
+                .setIcon(R.drawable.baseline_settings_24)
+                .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_ALWAYS)
+                .setContentDescription(getString(R.string.reader_settings));
+        menu.add(Menu.NONE, MENU_TTS, Menu.NONE, R.string.reader_tts_read)
+                .setIcon(R.drawable.play_24px)
+                .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_ALWAYS);
+        menu.add(Menu.NONE, MENU_CONTENTS, Menu.NONE, R.string.reader_contents)
+                .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_NEVER);
+        menu.add(Menu.NONE, MENU_BOOKMARKS, Menu.NONE, R.string.reader_bookmarks)
+                .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_NEVER);
+        menu.add(Menu.NONE, MENU_ADD_BOOKMARK, Menu.NONE, R.string.reader_add_bookmark)
+                .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_NEVER);
+        menu.add(Menu.NONE, MENU_QUOTES, Menu.NONE, R.string.reader_quotes)
+                .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_NEVER);
+        menu.add(Menu.NONE, MENU_ADD_QUOTE, Menu.NONE, R.string.reader_add_quote)
+                .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_NEVER);
+        menu.add(Menu.NONE, MENU_FULLSCREEN, Menu.NONE, R.string.reader_fullscreen)
+                .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_NEVER);
+        menu.add(Menu.NONE, MENU_SHARE, Menu.NONE, R.string.share)
+                .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_NEVER);
+        menu.add(Menu.NONE, MENU_OPEN_WITH, Menu.NONE, R.string.open_with)
+                .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_NEVER);
+        menu.add(Menu.NONE, MENU_ABOUT, Menu.NONE, R.string.reader_about_book)
+                .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_NEVER);
+        menu.add(Menu.NONE, MENU_QUOTE_SELECTION, Menu.NONE, R.string.reader_add_quote)
+                .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_NEVER);
+    }
+
+    private void cycleTheme() {
+        ReaderSettings.ThemeMode[] modes = ReaderSettings.ThemeMode.values();
+        int next = (settings.themeMode().ordinal() + 1) % modes.length;
+        settings.setThemeMode(modes[next]);
+        applyTheme(true);
+        int[] labels = {R.string.reader_theme_system, R.string.reader_theme_day,
+                R.string.reader_theme_night, R.string.reader_theme_sepia,
+                R.string.reader_theme_console};
+        feedback(getString(labels[next]));
+    }
+
     private View buildBottomBar() {
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
@@ -315,7 +356,8 @@ public class UnifiedReaderActivity extends BaseActivity {
         int pad = dp(8);
         bar.setPadding(pad, dp(4), pad, dp(4));
 
-        prevButton = UiButtons.create(this, R.string.epub_previous, UiButtons.Variant.TEXT);
+        prevButton = UiButtons.createIcon(this, R.drawable.chevron_left_24px,
+                getString(R.string.epub_previous));
         prevButton.setOnClickListener(v -> goRelative(-1));
         bar.addView(prevButton, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -353,7 +395,8 @@ public class UnifiedReaderActivity extends BaseActivity {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         bar.addView(center, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        nextButton = UiButtons.create(this, R.string.epub_next, UiButtons.Variant.TEXT);
+        nextButton = UiButtons.createIcon(this, R.drawable.chevron_right_24px,
+                getString(R.string.epub_next));
         nextButton.setOnClickListener(v -> goRelative(1));
         bar.addView(nextButton, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -1527,6 +1570,7 @@ public class UnifiedReaderActivity extends BaseActivity {
         int id = item.getItemId();
         if (id == MENU_CONTENTS) { showContents(); return true; }
         if (id == MENU_SEARCH) { showSearchDialog(); return true; }
+        if (id == MENU_THEME) { cycleTheme(); return true; }
         if (id == MENU_BOOKMARKS) { showBookmarks(); return true; }
         if (id == MENU_ADD_BOOKMARK) { addBookmark(); return true; }
         if (id == MENU_QUOTES) { showQuotes(); return true; }
@@ -1931,11 +1975,10 @@ public class UnifiedReaderActivity extends BaseActivity {
                         settings.setAlignment(ReaderSettings.Alignment.values()[index]);
                         reloadChapterKeepingPosition();
                     });
-            box.addView(MpFields.switchControl(ctx, getString(R.string.reader_bold_text),
-                    settings.boldText(), value -> {
-                        settings.setBoldText(value);
-                        reloadChapterKeepingPosition();
-                    }));
+            box.addView(switchRow(ctx, R.string.reader_bold_text, settings.boldText(), value -> {
+                settings.setBoldText(value);
+                reloadChapterKeepingPosition();
+            }));
         }
 
         addSliderRow(box, ctx, R.string.pdf_settings_brightness, ReaderSettings.BRIGHTNESS_MIN, 100,
@@ -1971,20 +2014,18 @@ public class UnifiedReaderActivity extends BaseActivity {
                     settings.setOrientation(ReaderSettings.Orientation.values()[index]);
                     applyWindowSettings();
                 });
-        box.addView(MpFields.switchControl(ctx, getString(R.string.reader_keep_screen_on),
-                settings.keepScreenOn(), value -> {
-                    settings.setKeepScreenOn(value);
-                    applyWindowSettings();
-                }));
-        box.addView(MpFields.switchControl(ctx, getString(R.string.reader_tap_zones),
-                settings.tapZones(), value -> settings.setTapZones(value)));
-        box.addView(MpFields.switchControl(ctx, getString(R.string.reader_volume_keys),
-                settings.volumeKeys(), value -> settings.setVolumeKeys(value)));
-        box.addView(MpFields.switchControl(ctx, getString(R.string.reader_eye_protection),
-                settings.eyeProtection(), value -> {
-                    settings.setEyeProtection(value);
-                    applyEyeOverlay();
-                }));
+        box.addView(switchRow(ctx, R.string.reader_keep_screen_on, settings.keepScreenOn(), value -> {
+            settings.setKeepScreenOn(value);
+            applyWindowSettings();
+        }));
+        box.addView(switchRow(ctx, R.string.reader_tap_zones, settings.tapZones(),
+                value -> settings.setTapZones(value)));
+        box.addView(switchRow(ctx, R.string.reader_volume_keys, settings.volumeKeys(),
+                value -> settings.setVolumeKeys(value)));
+        box.addView(switchRow(ctx, R.string.reader_eye_protection, settings.eyeProtection(), value -> {
+            settings.setEyeProtection(value);
+            applyEyeOverlay();
+        }));
         addSliderRow(box, ctx, R.string.reader_eye_intensity, 0, 100, settings.eyeIntensity(), v -> v + "%", value -> {
             settings.setEyeIntensity(value);
             applyEyeOverlay();
@@ -2020,6 +2061,29 @@ public class UnifiedReaderActivity extends BaseActivity {
         AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
 
+    /**
+     * One-line settings row: label (weighted, ellipsized) + switch. Using the
+     * switch's own text label wraps to two lines in narrow dialogs; this
+     * row layout keeps every switch row on a single 48dp line.
+     */
+    private LinearLayout switchRow(Context ctx, int labelRes, boolean checked,
+                                   MpFields.ValueListener<Boolean> onChanged) {
+        LinearLayout row = new LinearLayout(ctx);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(48));
+        TextView label = new TextView(ctx);
+        label.setText(labelRes);
+        label.setTextSize(14f);
+        label.setSingleLine(true);
+        label.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        AppFont.applyTo(label);
+        row.addView(label, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        row.addView(MpFields.switchControl(ctx, null, checked, onChanged));
+        return row;
+    }
+
     private void addSliderRow(LinearLayout box, Context ctx, int labelRes, int min, int max,
                               int value, java.util.function.IntFunction<String> format,
                               java.util.function.IntConsumer onChange) {
@@ -2049,9 +2113,10 @@ public class UnifiedReaderActivity extends BaseActivity {
         label.setPadding(0, dp(12), 0, dp(2));
         AppFont.applyTo(label);
         box.addView(label);
+        boolean vertical = options.length > 3;
         RadioGroup group = new RadioGroup(ctx);
         group.setId(View.generateViewId());
-        group.setOrientation(RadioGroup.HORIZONTAL);
+        group.setOrientation(vertical ? LinearLayout.VERTICAL : RadioGroup.HORIZONTAL);
         label.setLabelFor(group.getId());
         int checkedId = View.NO_ID;
         for (int i = 0; i < options.length; i++) {
@@ -2059,10 +2124,14 @@ public class UnifiedReaderActivity extends BaseActivity {
             option.setId(View.generateViewId());
             option.setText(options[i]);
             option.setMinimumHeight(dp(48));
-            option.setSingleLine(false);
+            option.setSingleLine(vertical);
+            if (vertical) option.setEllipsize(android.text.TextUtils.TruncateAt.END);
             AppFont.applyTo(option);
-            group.addView(option, new RadioGroup.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            group.addView(option, vertical
+                    ? new RadioGroup.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                    : new RadioGroup.LayoutParams(
+                            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             if (i == current) checkedId = option.getId();
         }
         if (checkedId != View.NO_ID) group.check(checkedId);
