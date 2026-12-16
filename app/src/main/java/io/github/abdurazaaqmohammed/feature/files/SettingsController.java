@@ -1078,7 +1078,7 @@ public class SettingsController {
     private ArrayAdapter<String> dropdownAdapter(List<String> items) {
         List<String> all = new ArrayList<>(items);
         return new ArrayAdapter<>(activity,
-                android.R.layout.simple_dropdown_item_1line, new ArrayList<>(all)) {
+                R.layout.dropdownitem, new ArrayList<>(all)) {
             @Override
             public Filter getFilter() {
                 return new Filter() {
@@ -1291,7 +1291,7 @@ public class SettingsController {
         // Like every dropdown here, the adapter must not filter: see dropdownAdapter().
         final List<String> fontLabels = new ArrayList<>(labels);
         ArrayAdapter<String> adapter = new ArrayAdapter<>(activity,
-                android.R.layout.simple_dropdown_item_1line, new ArrayList<>(labels)) {
+                R.layout.dropdownitem, new ArrayList<>(labels)) {
             @Override
             public View getView(int position, View convertView, ViewGroup parent) {
                 View v = super.getView(position, convertView, parent);
