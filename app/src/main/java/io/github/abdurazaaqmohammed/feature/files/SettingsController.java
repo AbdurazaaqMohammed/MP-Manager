@@ -41,6 +41,7 @@ import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.RecycleBin;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.CloudBackupParser;
+import io.github.abdurazaaqmohammed.util.misc.EditorTasks;
 import io.github.abdurazaaqmohammed.feature.files.network.NetworkProfile;
 import io.github.abdurazaaqmohammed.util.misc.CloudBackupTrigger;
 import io.github.abdurazaaqmohammed.util.misc.RemoteCloudBackupHelper;
@@ -401,12 +402,30 @@ public class SettingsController {
 
         CompoundButton independentWindowsToggle = settingsDialog.findViewById(R.id.independentWindowsToggle);
         if (independentWindowsToggle != null) {
+            final boolean[] suppressIndependentWindowsListener = {false};
             independentWindowsToggle.setChecked(UiPrefs.isMultiWindow(activity));
             independentWindowsToggle.setOnCheckedChangeListener((buttonView, isChecked) -> {
-                UiPrefs.setMultiWindow(activity, isChecked);
-                // Apply immediately to editor tasks that are already open, so toggling
-                // the setting takes effect without waiting for files to be reopened.
-                io.github.abdurazaaqmohammed.util.misc.EditorTasks.updateRecentsVisibility(activity, isChecked);
+                if (suppressIndependentWindowsListener[0]) return;
+                if (!isChecked) {
+                    UiPrefs.setMultiWindow(activity, false);
+                    EditorTasks.updateRecentsVisibility(activity, false);
+                    return;
+                }
+                suppressIndependentWindowsListener[0] = true;
+                independentWindowsToggle.setChecked(false);
+                suppressIndependentWindowsListener[0] = false;
+                var warning = BaseDialog.builder(activity)
+                        .setTitle(R.string.multi_activity_windows_warning_title)
+                        .setMessage(R.string.multi_activity_windows_warning_message)
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .setPositiveButton(R.string.multi_activity_windows_enable, (dialog, which) -> {
+                            UiPrefs.setMultiWindow(activity, true);
+                            suppressIndependentWindowsListener[0] = true;
+                            independentWindowsToggle.setChecked(true);
+                            suppressIndependentWindowsListener[0] = false;
+                            EditorTasks.updateRecentsVisibility(activity, true);
+                        });
+                applyChrome(DialogUtil.showHorizontal(warning));
             });
         }
 
