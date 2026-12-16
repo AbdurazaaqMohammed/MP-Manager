@@ -42,6 +42,7 @@ import io.github.abdurazaaqmohammed.ui.editor.ChecksumDialogs;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.main.SwipeTouchListener;
 import io.github.abdurazaaqmohammed.ui.main.UIHelper;
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveUtil;
 import io.github.abdurazaaqmohammed.util.archive.SplitArchiveUtil;
@@ -2089,7 +2090,7 @@ final View.OnClickListener originalClickListener;
                     } catch (Exception e) {
                         AppExecutors.runOnUiIfAlive(context, () -> feedback(
                                 context.getString(R.string.swap_names_failed,
-                                        e.getMessage() == null ? e.toString() : e.getMessage())));
+                                        Exceptions.briefMessage(e))));
                     }
                 });
                 break;
@@ -2119,7 +2120,7 @@ final View.OnClickListener originalClickListener;
                     } catch (Exception e) {
                         AppExecutors.runOnUiIfAlive(context, () -> feedback(
                                 context.getString(R.string.export_list_failed,
-                                        e.getMessage() == null ? e.toString() : e.getMessage())));
+                                        Exceptions.briefMessage(e))));
                     }
                 });
                 break;

@@ -35,6 +35,7 @@ import io.github.abdurazaaqmohammed.feature.ftp.FtpProfile;
 import io.github.abdurazaaqmohammed.data.prefs.SidebarPins;
 import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.util.Exceptions;
 
 /** A single connection editor. Switching protocol never loses the other tab's input. */
 final class NetworkConnectionsDialog implements AutoCloseable {
@@ -251,7 +252,7 @@ final class NetworkConnectionsDialog implements AutoCloseable {
             try { profile.validate(); }
             catch (IllegalArgumentException e) {
                 // Point at the field the rule is about instead of always the address.
-                String message = e.getMessage() == null ? "" : e.getMessage();
+                String message = Exceptions.briefMessage(e);
                 if (protocol.equals("sftp") && message.contains("username")) {
                     form.username.setError(message); form.username.requestFocus();
                 } else if (protocol.equals("sftp") && message.contains("password")) {

@@ -75,6 +75,7 @@ import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.archive.JpegMetaStrip;
 import io.github.abdurazaaqmohammed.utils.JpegtranJni;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
@@ -225,7 +226,7 @@ public class ImageEditActivity extends BaseActivity {
                 if (dest != null && pm.isCancelling()) dest.delete();
                 AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> {
                     if (!pm.isCancelling()) {
-                        showError(e.getMessage() != null ? e.getMessage() : e.toString());
+                        showError(Exceptions.briefMessage(e));
                     }
                     finish();
                 });
@@ -642,7 +643,7 @@ public class ImageEditActivity extends BaseActivity {
                 });
             } catch (TransferCancelledException ignored) {
             } catch (Throwable e) {
-                AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> showError(e.getMessage() != null ? e.getMessage() : e.toString()));
+                AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> showError(Exceptions.briefMessage(e)));
             } finally {
                 pm.onFinished();
                 pm.dismiss();
@@ -715,8 +716,7 @@ public class ImageEditActivity extends BaseActivity {
                 final Exception finalPersistError = persistError;
                 AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> {
                     if (finalPersistError != null) {
-                        showError(finalPersistError.getMessage() != null
-                                ? finalPersistError.getMessage() : finalPersistError.toString());
+                        showError(Exceptions.briefMessage(finalPersistError));
                     }
                     reloadPreview();
                     resetCropToFull();
@@ -725,7 +725,7 @@ public class ImageEditActivity extends BaseActivity {
             } catch (Throwable e) {
                 if (e instanceof OutOfMemoryError) System.gc();
                 if (!TransferCancelledException.isCancellation(e) && !pm.isCancelling()) {
-                    AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> showError(e.getMessage() != null ? e.getMessage() : e.toString()));
+                    AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> showError(Exceptions.briefMessage(e)));
                 }
             } finally {
                 if (tmp != null) //noinspection ResultOfMethodCallIgnored
@@ -855,7 +855,7 @@ public class ImageEditActivity extends BaseActivity {
                     AppExecutors.runOnUiIfAlive(ImageEditActivity.this, this::finish);
                 } else {
                     AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> {
-                        showError(e.getMessage() != null ? e.getMessage() : e.toString());
+                        showError(Exceptions.briefMessage(e));
                         finish();
                     });
                 }
@@ -1045,7 +1045,7 @@ public class ImageEditActivity extends BaseActivity {
             } catch (Throwable e) {
                 if (e instanceof OutOfMemoryError) System.gc();
                 if (!TransferCancelledException.isCancellation(e) && !pm.isCancelling()) {
-                    AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> showError(e.getMessage() != null ? e.getMessage() : e.toString()));
+                    AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> showError(Exceptions.briefMessage(e)));
                 }
             } finally {
                 if (tmp != null) //noinspection ResultOfMethodCallIgnored
@@ -1348,7 +1348,7 @@ public class ImageEditActivity extends BaseActivity {
                                 showError(getString(R.string.img_exif_saved));
                             });
                         } catch (Exception e) {
-                            AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> showError(e.getMessage() != null ? e.getMessage() : e.toString()));
+                            AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> showError(Exceptions.briefMessage(e)));
                         }
                     });
                 }));
@@ -1434,7 +1434,7 @@ public class ImageEditActivity extends BaseActivity {
                             });
                         } catch (Exception e) {
                             if (!TransferCancelledException.isCancellation(e) && !pm.isCancelling()) {
-                                AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> showError(e.getMessage() != null ? e.getMessage() : e.toString()));
+                                AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> showError(Exceptions.briefMessage(e)));
                             }
                         } finally {
                             if (tmp != null) //noinspection ResultOfMethodCallIgnored
@@ -1598,7 +1598,7 @@ public class ImageEditActivity extends BaseActivity {
             } catch (Throwable e) {
                 if (e instanceof OutOfMemoryError) System.gc();
                 if (!TransferCancelledException.isCancellation(e) && !pm.isCancelling()) {
-                    AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> showError(e.getMessage() != null ? e.getMessage() : e.toString()));
+                    AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> showError(Exceptions.briefMessage(e)));
                 }
             } finally {
                 pm.onFinished();
@@ -1662,7 +1662,7 @@ public class ImageEditActivity extends BaseActivity {
                     if (dest != null && dest.exists()) //noinspection ResultOfMethodCallIgnored
                         dest.delete();
                 } else {
-                    AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> showError(e.getMessage() != null ? e.getMessage() : e.toString()));
+                    AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> showError(Exceptions.briefMessage(e)));
                 }
             } finally {
                 pm.onFinished();

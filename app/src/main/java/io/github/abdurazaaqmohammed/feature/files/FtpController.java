@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.files;
 
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 
 import android.Manifest;
@@ -304,7 +305,7 @@ public class FtpController {
         try {
             config = new SftpServerConfig(port, username, password, root);
         } catch (IllegalArgumentException e) {
-            feedback(e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
+            feedback(Exceptions.briefMessage(e));
             return;
         }
         if (SftpServerService.needsSharedRootConfirmation(activity, config.root)) {

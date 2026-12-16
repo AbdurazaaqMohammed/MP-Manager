@@ -40,6 +40,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.ninepatch.NinePatchChunk;
 import io.github.abdurazaaqmohammed.util.ninepatch.NinePatchPng;
@@ -87,7 +88,7 @@ public final class NinePatchEditorDialog {
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(activity, () ->
                         MpFeedback.show(activity, activity.getString(R.string.nine_patch_open_failed,
-                                e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()),
+                                Exceptions.briefMessage(e)),
                                 null));
                 return;
             }
@@ -237,8 +238,7 @@ public final class NinePatchEditorDialog {
                                 v.setEnabled(true);
                                 MpFeedback.show(activity,
                                         activity.getString(R.string.nine_patch_write_failed,
-                                                e.getMessage() == null ? e.getClass().getSimpleName()
-                                                        : e.getMessage()), null);
+                                                Exceptions.briefMessage(e)), null);
                             });
                             return;
                         }

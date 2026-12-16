@@ -57,6 +57,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -340,7 +341,7 @@ public class KeyValueViewerActivity extends BaseActivity {
                     loadPage();
                 });
             } catch (Exception e) {
-                String message = messageOf(e);
+                String message = Exceptions.briefMessage(e);
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     setBusy(false);
                     AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
@@ -393,7 +394,7 @@ public class KeyValueViewerActivity extends BaseActivity {
                     setBusy(false);
                 });
             } catch (Exception e) {
-                String message = messageOf(e);
+                String message = Exceptions.briefMessage(e);
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     if (token != loadToken) return;
                     setBusy(false);
@@ -605,7 +606,7 @@ public class KeyValueViewerActivity extends BaseActivity {
                     loadPage();
                 });
             } catch (Exception e) {
-                String message = messageOf(e);
+                String message = Exceptions.briefMessage(e);
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     setBusy(false);
                     showError(message);
@@ -633,7 +634,7 @@ public class KeyValueViewerActivity extends BaseActivity {
                     loadPage();
                 });
             } catch (Exception e) {
-                String message = messageOf(e);
+                String message = Exceptions.briefMessage(e);
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     setBusy(false);
                     showError(message);
@@ -663,7 +664,7 @@ public class KeyValueViewerActivity extends BaseActivity {
                                 loadPage();
                             });
                         } catch (Exception e) {
-                            String message = messageOf(e);
+                            String message = Exceptions.briefMessage(e);
                             AppExecutors.runOnUiIfAlive(this, () -> {
                                 setBusy(false);
                                 showError(message);
@@ -713,7 +714,7 @@ public class KeyValueViewerActivity extends BaseActivity {
                 if (TransferCancelledException.isCancellation(e) || saving.isCancelling()) {
                     cancelled = true;
                 } else {
-                    failure = messageOf(e);
+                    failure = Exceptions.briefMessage(e);
                 }
             } finally {
                 try {
@@ -721,7 +722,7 @@ public class KeyValueViewerActivity extends BaseActivity {
                     reopened.open();
                     editor = reopened;
                 } catch (Exception e) {
-                    if (!cancelled && failure == null) failure = messageOf(e);
+                    if (!cancelled && failure == null) failure = Exceptions.briefMessage(e);
                 }
             }
             if (!cancelled && failure == null) {
@@ -899,11 +900,5 @@ public class KeyValueViewerActivity extends BaseActivity {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(match(), wrap());
         lp.bottomMargin = bottomMargin;
         return lp;
-    }
-
-    private static String messageOf(Throwable t) {
-        String message = t.getMessage();
-        if (message == null || message.trim().isEmpty()) return t.getClass().getSimpleName();
-        return message;
     }
 }

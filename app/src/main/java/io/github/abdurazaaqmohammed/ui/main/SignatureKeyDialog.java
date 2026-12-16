@@ -12,6 +12,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.hash.PasswordEncryptor;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
@@ -888,7 +889,7 @@ public class SignatureKeyDialog {
                     }, () -> refreshProfilesAsync(activity, opened, profileAdapter, profiles, profileActv));
                 });
             } catch (Exception e) {
-                String message = e.getMessage() == null ? e.toString() : e.getMessage();
+                String message = Exceptions.briefMessage(e);
                 AppExecutors.runOnUiIfAlive(activity, () -> MpFeedback.show(activity,
                         activity.getString(R.string.signing_profiles_unavailable, message), null));
             }
@@ -935,7 +936,7 @@ public class SignatureKeyDialog {
                                             activity.getString(R.string.signing_profile_saved), null);
                                 });
                             } catch (Exception e) {
-                                String message = e.getMessage() == null ? e.toString() : e.getMessage();
+                                String message = Exceptions.briefMessage(e);
                                 AppExecutors.runOnUiIfAlive(activity, () -> MpFeedback.show(activity,
                                         activity.getString(R.string.signing_profile_save_failed, message), null));
                             }
@@ -1028,7 +1029,7 @@ public class SignatureKeyDialog {
             try {
                 aliases = KeystoreInspector.listKeyAliases(keyFile, effective);
             } catch (Exception e) {
-                error = e.getMessage() == null ? e.toString() : e.getMessage();
+                error = Exceptions.briefMessage(e);
             }
             final List<KeystoreInspector.KeyAlias> found = aliases;
             final String failure = error;

@@ -55,6 +55,7 @@ import io.github.abdurazaaqmohammed.data.prefs.ListPrefs;
 import io.github.abdurazaaqmohammed.domain.files.FileSorting;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 
 import java.io.File;
@@ -1238,7 +1239,7 @@ public class MediaPlayerActivity extends BaseActivity implements
                         }
                     }
                 });
-            } catch (Exception | LinkageError e) { failure = e.getMessage() != null ? e.getMessage() : e.toString(); }
+            } catch (Exception | LinkageError e) { failure = Exceptions.briefMessage(e); }
             final String error = failure;
             final boolean cancelled = Thread.currentThread().isInterrupted() || pm.isCancelling();
             pm.onFinished();

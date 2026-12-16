@@ -20,6 +20,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import io.github.abdurazaaqmohammed.util.Exceptions;
+
 /** Explicit, cancellable downloads of data only. No remote code or inference requests. */
 public final class OcrModelDownloads {
     public record State(String language, boolean running, long bytes, long total, String error) {}
@@ -52,7 +54,7 @@ public final class OcrModelDownloads {
                 downloadArtifact(app, language.id(), OcrModels.DETECTOR);
                 downloadArtifact(app, language.id(), language.model());
             } catch (Exception failure) {
-                if (!CANCELLED.get()) error = failure.getMessage() == null ? failure.toString() : failure.getMessage();
+                if (!CANCELLED.get()) error = Exceptions.briefMessage(failure);
             } finally {
                 publish(new State(language.id(), false, 0, 0, error));
             }

@@ -45,6 +45,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /** Statement console for one database file. Reports changes back to the viewer. */
@@ -111,7 +112,7 @@ public class SqliteQueryActivity extends BaseActivity {
                 editor = opened;
                 AppExecutors.runOnUiIfAlive(this, () -> setBusy(false));
             } catch (Exception e) {
-                String message = messageOf(e);
+                String message = Exceptions.briefMessage(e);
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     setBusy(false);
                     DialogUtil.showHorizontal(BaseDialog.builder(this)
@@ -277,7 +278,7 @@ public class SqliteQueryActivity extends BaseActivity {
                     showResult(result);
                 });
             } catch (Exception e) {
-                String message = messageOf(e);
+                String message = Exceptions.briefMessage(e);
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     setBusy(false);
                     DialogUtil.showHorizontal(BaseDialog.builder(this)
@@ -447,14 +448,6 @@ public class SqliteQueryActivity extends BaseActivity {
         progress.setVisibility(value ? View.VISIBLE : View.GONE);
         if (runButton != null) runButton.setEnabled(!value);
         if (historyButton != null) historyButton.setEnabled(!value);
-    }
-
-    private static String messageOf(Throwable throwable) {
-        String message = throwable.getMessage();
-        if (message == null || message.trim().isEmpty()) {
-            return throwable.getClass().getSimpleName();
-        }
-        return message;
     }
 
     private int color(int attr, int fallback) {

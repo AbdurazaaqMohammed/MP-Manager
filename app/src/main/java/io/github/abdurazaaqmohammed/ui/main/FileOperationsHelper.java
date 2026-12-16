@@ -16,6 +16,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.DeadManWarningDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.main.FtpFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveEntryCreation;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingSession;
@@ -1060,7 +1061,7 @@ public class FileOperationsHelper {
             } catch (Exception e) {
                 // A cancelled transfer must not be reported as a failure.
                 if (TransferCancelledException.isCancellation(e)) throw new TransferCancelledException();
-                feedback(e.getMessage() == null ? e.toString() : e.getMessage());
+                feedback(Exceptions.briefMessage(e));
             }
         }
         if (skipped > 0) feedback(R.string.saf_transfer_unsupported);
@@ -1108,7 +1109,7 @@ public class FileOperationsHelper {
                     try {
                         toUpload.add(PrivilegeManager.Staging.stageForRead(context, ((SafFile) item).getPath()));
                     } catch (Exception e) {
-                        feedback(e.getMessage() == null ? e.toString() : e.getMessage());
+                        feedback(Exceptions.briefMessage(e));
                     }
                 }
                 if (toUpload.isEmpty()) return true;
@@ -1134,7 +1135,7 @@ public class FileOperationsHelper {
                     } catch (Exception e) {
                         // A cancelled transfer must not be reported as a failure.
                         if (TransferCancelledException.isCancellation(e)) throw e;
-                        feedback(e.getMessage() == null ? e.toString() : e.getMessage());
+                        feedback(Exceptions.briefMessage(e));
                     }
                 }
             } else {
@@ -1162,7 +1163,7 @@ public class FileOperationsHelper {
                     } catch (Exception e) {
                         // A cancelled transfer must not be reported as a failure.
                         if (TransferCancelledException.isCancellation(e)) throw e;
-                        feedback(e.getMessage() == null ? e.toString() : e.getMessage());
+                        feedback(Exceptions.briefMessage(e));
                     }
                 }
             }

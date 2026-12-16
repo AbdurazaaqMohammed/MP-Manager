@@ -20,6 +20,7 @@ import io.github.abdurazaaqmohammed.plugins.api.ToolPlugin;
 import io.github.abdurazaaqmohammed.plugins.ext.AppExtension;
 import io.github.abdurazaaqmohammed.plugins.ext.ExtensionRegistry;
 import io.github.abdurazaaqmohammed.plugins.res.PackRes;
+import io.github.abdurazaaqmohammed.util.Exceptions;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -199,7 +200,7 @@ public final class PackManager {
                 LOADED_EXT.put(packId, extensions);
             }
         } catch (Throwable t) {
-            sLoadError = t.getMessage() != null ? t.getMessage() : t.toString();
+            sLoadError = Exceptions.briefMessage(t);
         }
         return loaded;
     }
@@ -393,7 +394,7 @@ public final class PackManager {
                 backup.delete();
             } catch (Exception ignored) {
             }
-            return e.getMessage() != null ? e.getMessage() : e.toString();
+            return Exceptions.briefMessage(e);
         } finally {
             if (replacement != null) replacement.delete();
         }
@@ -414,7 +415,7 @@ public final class PackManager {
             copy(picked, staging);
             return installDownloadedPack(context, pack, staging, requireChecksum);
         } catch (Exception error) {
-            return error.getMessage() == null ? error.toString() : error.getMessage();
+            return Exceptions.briefMessage(error);
         } finally {
             if (staging != null) staging.delete();
         }

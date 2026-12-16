@@ -13,6 +13,8 @@ import javax.crypto.Cipher;
 import javax.crypto.spec.IvParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 
+import io.github.abdurazaaqmohammed.util.Exceptions;
+
 /**
  * Lightweight in-app cryptographic & decoding helper for reverse engineering:
  * Supports AES (ECB/CBC), DES (ECB/CBC), 3DES, XOR, RC4, Base64, Hex, and ROT13 transformations,
@@ -277,7 +279,7 @@ public final class CryptoHelper {
 
             return formatOutput(resultBytes, outputFormat, cs);
         } catch (Exception e) {
-            return "Error: " + (e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName());
+            return "Error: " + (Exceptions.briefMessage(e));
         }
     }
 }

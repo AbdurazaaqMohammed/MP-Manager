@@ -17,6 +17,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.main.CopyConflictDialog;
 import io.github.abdurazaaqmohammed.ui.main.FileOperationsHelper;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingStore;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveUtil;
 import io.github.abdurazaaqmohammed.util.archive.ZipProgressPump;
@@ -810,7 +811,7 @@ public class EntryDialogs {
                             throw new java.io.IOException("Cannot replace " + dest.getName());
                         }
                     } catch (Exception e) {
-                        String detail = e.getMessage() != null ? e.getMessage() : e.toString();
+                        String detail = Exceptions.briefMessage(e);
                         context.handler.post(() -> feedback(context, detail));
                         continue;
                     }

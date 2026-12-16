@@ -31,6 +31,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 
@@ -102,7 +103,7 @@ public class ClassAccessEditActivity extends BaseActivity {
             try {
                 entries = ClassAccessEditor.list(file);
             } catch (Exception e) {
-                failure = e.getMessage() == null ? e.toString() : e.getMessage();
+                failure = Exceptions.briefMessage(e);
             }
             List<ClassAccessEditor.Entry> result = entries;
             String finalFailure = failure;
@@ -275,7 +276,7 @@ public class ClassAccessEditActivity extends BaseActivity {
             try {
                 ClassAccessEditor.save(file, entry.target, entry.name, entry.descriptor, requested);
             } catch (Exception e) {
-                failure = e.getMessage() == null ? e.toString() : e.getMessage();
+                failure = Exceptions.briefMessage(e);
             }
             String finalFailure = failure;
             AppExecutors.runOnUiIfAlive(this, () -> {
