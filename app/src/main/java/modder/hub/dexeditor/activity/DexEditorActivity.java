@@ -696,53 +696,6 @@ public class DexEditorActivity extends BaseActivity {
             }
         });
 
-        ImageButton btnUndo = findViewById(R.id.btn_undo);
-        ImageButton btnRedo = findViewById(R.id.btn_redo);
-        ImageButton btnSave = findViewById(R.id.btn_save);
-        ImageButton btnEdit = findViewById(R.id.btn_edit);
-        ImageButton btnFile = findViewById(R.id.btn_file);
-
-        // The toolbar ImageButtons ship with white sources: on a light toolbar
-        // they were white-on-white. Tint with the on-surface color and dim the
-        // disabled state (undo/redo start disabled) so both themes read well.
-        ColorStateList buttonTint = new ColorStateList(
-                new int[][]{ {-android.R.attr.state_enabled}, {} },
-                new int[]{ (onSurfaceColor() & 0x00FFFFFF) | 0x61000000, onSurfaceColor() });
-        ImageButton[] toolbarButtons = {btnUndo, btnRedo, btnSave, btnEdit, btnFile};
-        for (ImageButton button : toolbarButtons) {
-            if (button != null) button.setImageTintList(buttonTint);
-        }
-
-        if (btnUndo != null) btnUndo.setOnClickListener(v -> {
-            UnifiedEditorFragment f = getCurrentFragment();
-            if (f != null && f.getEditor() != null && f.getEditor().canUndo()) {
-                f.getEditor().undo();
-                handleUndoRedo();
-            }
-        });
-        if (btnRedo != null) btnRedo.setOnClickListener(v -> {
-            UnifiedEditorFragment f = getCurrentFragment();
-            if (f != null && f.getEditor() != null && f.getEditor().canRedo()) {
-                f.getEditor().redo();
-                handleUndoRedo();
-            }
-        });
-        if (btnSave != null) btnSave.setOnClickListener(v -> saveCurrentTab());
-        if (btnEdit != null) btnEdit.setOnClickListener(v -> {
-            UnifiedEditorFragment f = getCurrentFragment();
-            if (f != null) f.showEditMenu(btnEdit);
-        });
-        if (btnFile != null) {
-            btnFile.setOnClickListener(v -> {
-                UnifiedEditorFragment f = getCurrentFragment();
-                if (f != null) f.showFileMenu(btnFile);
-            });
-            btnFile.setOnLongClickListener(v -> {
-                minimizeThis();
-                return true;
-            });
-        }
-
         drawerToggle = new ActionBarDrawerToggle(this, drawerLayout, toolbar, R.string.navigation_drawer_open, R.string.navigation_drawer_close);
         drawerLayout.addDrawerListener(drawerToggle);
         drawerLayout.addDrawerListener(new DrawerLayout.SimpleDrawerListener() {
@@ -1002,17 +955,6 @@ public class DexEditorActivity extends BaseActivity {
             }
             setToolbarSubtitle(null);
         }
-        EditorTab currentTab = (editorVisible && currentTabIndex >= 0 && currentTabIndex < tabs.size())
-                ? tabs.get(currentTabIndex) : null;
-        boolean showSmaliBtns = currentTab != null && currentTab.type == 0;
-        boolean showFileBtn = currentTab != null && currentTab.type != 2;
-        int smaliBtnVis = showSmaliBtns ? View.VISIBLE : View.GONE;
-        findViewById(R.id.btn_undo).setVisibility(smaliBtnVis);
-        findViewById(R.id.btn_redo).setVisibility(smaliBtnVis);
-        findViewById(R.id.btn_save).setVisibility(smaliBtnVis);
-        findViewById(R.id.btn_edit).setVisibility(smaliBtnVis);
-        findViewById(R.id.btn_file).setVisibility(showFileBtn ? View.VISIBLE : View.GONE);
-
         drawerToggle.setDrawerIndicatorEnabled(true);
         getSupportActionBar().setDisplayHomeAsUpEnabled(true);
         drawerToggle.syncState();
@@ -1636,10 +1578,6 @@ public class DexEditorActivity extends BaseActivity {
                     redo.getIcon().setAlpha(redo.isEnabled() ? 255 : 100);
                 }
             }
-            ImageButton btnUndo = findViewById(R.id.btn_undo);
-            ImageButton btnRedo = findViewById(R.id.btn_redo);
-            if (btnUndo != null) btnUndo.setEnabled(fragment.getEditor().canUndo());
-            if (btnRedo != null) btnRedo.setEnabled(fragment.getEditor().canRedo());
         }
     }
 

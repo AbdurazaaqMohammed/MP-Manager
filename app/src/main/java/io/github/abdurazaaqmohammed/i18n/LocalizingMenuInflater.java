@@ -2,10 +2,11 @@ package io.github.abdurazaaqmohammed.i18n;
 
 import android.content.Context;
 import android.view.Menu;
-import android.view.MenuInflater;
+
+import androidx.appcompat.view.SupportMenuInflater;
 
 /** MenuInflater that translates XML menu titles from the active pack. */
-public final class LocalizingMenuInflater extends MenuInflater {
+public final class LocalizingMenuInflater extends SupportMenuInflater {
 
     private final Context context;
 

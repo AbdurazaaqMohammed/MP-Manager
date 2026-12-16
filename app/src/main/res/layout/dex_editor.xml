@@ -20,59 +20,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="?attr/actionBarSize"
                 app:subtitleTextAppearance="@style/ToolbarSmallSubtitle"
-                app:popupTheme="@style/AppTheme.PopupOverlay">
-
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="match_parent"
-                    android:layout_gravity="end"
-                    android:orientation="horizontal">
-
-                    <ImageButton
-                        android:id="@+id/btn_undo"
-                        android:enabled="false"
-                        android:layout_width="48dp"
-                        android:layout_height="match_parent"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:src="@drawable/undo_24px"
-                        android:contentDescription="@string/undo"/>
-
-                    <ImageButton
-                        android:id="@+id/btn_redo"
-                        android:enabled="false"
-                        android:layout_width="48dp"
-                        android:layout_height="match_parent"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:src="@drawable/undo_24px"
-                        android:scaleX="-1"
-                        android:contentDescription="@string/redo"/>
-
-                    <ImageButton
-                        android:id="@+id/btn_save"
-                        android:layout_width="48dp"
-                        android:layout_height="match_parent"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:src="@drawable/save_24px"
-                        android:contentDescription="@string/save"/>
-
-                    <ImageButton
-                        android:id="@+id/btn_edit"
-                        android:layout_width="48dp"
-                        android:layout_height="match_parent"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:src="@drawable/editor_text_select_start"
-                        android:contentDescription="@string/edit"/>
-
-                    <ImageButton
-                        android:id="@+id/btn_file"
-                        android:layout_width="48dp"
-                        android:layout_height="match_parent"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:src="@drawable/baseline_more_vert_24"
-                        android:contentDescription="@string/file_options"/>
-
-                </LinearLayout>
-            </androidx.appcompat.widget.Toolbar>
+                app:popupTheme="@style/AppTheme.PopupOverlay" />
         </com.google.android.material.appbar.AppBarLayout>
 
         <FrameLayout
