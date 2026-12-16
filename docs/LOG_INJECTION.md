@@ -197,6 +197,11 @@ The engine uses the in-memory patch primitives:
    zip structure, alignment and other entries untouched.
 8. Delete the scratch directory.
 
+The engine runs DEX tasks on a bounded pool when the heap allows. A byte
+budget caps the total size of DEX files in flight. Low-memory hosts keep the
+sequential path. One task claims the helper slot. An overflow releases the
+claim for a later DEX or a redo pass.
+
 In-memory rewriting is deliberate. No Smali file is written to disk. No Smali
 parser runs. The builder recomputes try/catch ranges and `goto` widths. The
 writer promotes string references to jumbo form when the index needs it. The
@@ -289,9 +294,10 @@ with zero skipped methods. After installation and launch, logcat showed the
 constructor, parameter, return and field lines. The try/catch handler exit line
 appeared after the caught exception. The demo process stayed alive.
 
-NOTE: The 47 MB LiteDebug APK injected with all switches on in about 27 s on
+NOTE: The 47 MB LiteDebug APK injected with all switches on in about 21 s on
 the desktop JVM. The measurement is scan plus patch with the reused selection.
-The dialog reuses the scan selection for the patch pass.
+The dialog reuses the scan selection for the patch pass. The same parallel
+output was installed on the API 37 emulator and launched without a crash.
 
 ## Limits
 

@@ -98,7 +98,9 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Pattern;
 
 import io.github.abdurazaaqmohammed.re.apk.FastDexPatch;
@@ -378,124 +380,65 @@ public final class LogInjector {
             }
             ProgressTracker tracker = new ProgressTracker(progress, dexWeights, reuseSelection);
             Map<String, File> replacements = new LinkedHashMap<>();
-            boolean helperEmitted = false;
-            ClassDef helper = null;
-            int dexIndex = 0;
-            for (String entry : entries) {
-                checkCancelled(control);
-                dexIndex++;
-                final int dexSlot = dexIndex - 1;
-                byte[] origBytes = readDex(zip, headers.get(entry));
-                DexBackedDexFile dex = new DexBackedDexFile(Opcodes.getDefault(), origBytes);
-                int api = FastDexPatch.detectDexApi(origBytes, Math.min(8, origBytes.length));
-
-                Set<String> descriptors = null;
-                if (reuseSelection) {
-                    // Reuse the scan selection instead of repeating its
-                    // per-class eligibility work for this DEX.
-                    descriptors = reusableScan.descriptorsByEntry.get(entry);
-                }
-                if (descriptors == null) {
-                    descriptors = new LinkedHashSet<>();
-                    boolean mayReferenceHelper = dexMayReferenceHelper(dex);
-                    Set<? extends ClassDef> allClasses = dex.getClasses();
-                    int totalClasses = allClasses.size();
-                    int scannedClasses = 0;
-                    for (ClassDef classDef : allClasses) {
-                        scannedClasses++;
-                        if (shouldConsiderClass(classDef, opts)
-                                && countEligibleMethods(classDef, opts, mayReferenceHelper) > 0) {
-                            descriptors.add(classDef.getType());
+            // DEX files are processed by a bounded task pool. A byte semaphore
+            // caps the total size of DEX files in flight, so peak memory stays
+            // within a fraction of the heap limit. Low-memory hosts and small
+            // APKs fall back to one DEX at a time through the same pipeline.
+            int dexParallelism = dexParallelism(headers);
+            long byteBudget = dexByteBudget();
+            Semaphore bytePermits = new Semaphore((int) byteBudget);
+            HelperSlot helperSlot = new HelperSlot();
+            AtomicInteger successSeq = new AtomicInteger();
+            DexContext context = new DexContext(opts, control, tracker, workDir, reuseSelection,
+                    reusableScan, helperSlot, successSeq,
+                    dexParallelism == 1 ? 8 : 2, entries.size());
+            ExecutorService dexExec = Executors.newFixedThreadPool(dexParallelism);
+            List<Future<DexOutcome>> futures = new ArrayList<>(entries.size());
+            try {
+                int submitIndex = 0;
+                for (String entry : entries) {
+                    submitIndex++;
+                    final int dexIndex = submitIndex;
+                    final int dexSlot = dexIndex - 1;
+                    checkCancelled(control);
+                    long uncompressed = headers.get(entry).getUncompressedSize();
+                    int permitBytes = (int) Math.min(Math.max(1L, uncompressed), byteBudget);
+                    acquirePermits(bytePermits, permitBytes, control);
+                    byte[] origBytes;
+                    try {
+                        origBytes = readDex(zip, headers.get(entry));
+                    } catch (IOException | RuntimeException e) {
+                        bytePermits.release(permitBytes);
+                        throw e;
+                    }
+                    final byte[] taskBytes = origBytes;
+                    futures.add(dexExec.submit(() -> {
+                        try {
+                            return processDex(entry, dexIndex, dexSlot, taskBytes, context);
+                        } finally {
+                            bytePermits.release(permitBytes);
                         }
-                        if (scannedClasses % 100 == 0) {
-                            tracker.selection(dexSlot, scannedClasses, totalClasses);
-                        }
-                    }
-                    tracker.selection(dexSlot, totalClasses, totalClasses);
+                    }));
                 }
-                if (descriptors.isEmpty()) {
-                    tracker.dexDone(dexSlot);
-                    continue;
+            } catch (IOException | RuntimeException | Error e) {
+                dexExec.shutdownNow();
+                awaitPool(dexExec);
+                throw e;
+            }
+            List<DexOutcome> outcomes = new ArrayList<>(futures.size());
+            try {
+                for (Future<DexOutcome> future : futures) {
+                    outcomes.add(getDexOutcome(future, dexExec, control));
                 }
-                log(logger, "dex " + dexIndex + "/" + entries.size()
-                        + ": scanning " + descriptors.size() + " classes");
-
-                Map<String, ClassDef> rewritten = new LinkedHashMap<>();
-                int dexMethods = 0;
-                int dexReturns = 0;
-                int dexFields = 0;
-                int dexTouchedMethods = 0;
-                int patchedCandidates = 0;
-                List<ClassDef> candidates = new ArrayList<>();
-                for (ClassDef classDef : dex.getClasses()) {
-                    if (descriptors.contains(classDef.getType())) candidates.add(classDef);
-                }
-                List<ClassPatch> classPatches = patchCandidates(candidates, opts, control);
-                for (int i = 0; i < candidates.size(); i++) {
-                    ClassDef classDef = candidates.get(i);
-                    ClassPatch classPatch = classPatches.get(i);
-                    Patch patch = classPatch.patch();
-                    dexMethods += patch.methods();
-                    dexReturns += patch.returns();
-                    dexFields += patch.fields();
-                    dexTouchedMethods += patch.touchedMethods();
-                    result.methodsSkipped += patch.skipped().size();
-                    for (String reason : patch.skipped()) {
-                        log(logger, "skipped " + classDef.getType() + " " + reason);
-                    }
-                    if (classPatch.rewritten() != classDef) {
-                        rewritten.put(classDef.getType(), classPatch.rewritten());
-                    }
-                    patchedCandidates++;
-                    tracker.patch(dexSlot, patchedCandidates, descriptors.size());
-                }
-                if (rewritten.isEmpty()) {
-                    tracker.dexDone(dexSlot);
-                    continue;
-                }
-
-                checkCancelled(control);
-                tracker.assembleStart(dexSlot);
-                DexPool pool = new DexPool(Opcodes.forApi(api));
-                for (ClassDef classDef : dex.getClasses()) {
-                    ClassDef replacement = rewritten.get(classDef.getType());
-                    pool.internClass(replacement != null ? replacement : classDef);
-                }
-                if (!helperEmitted) {
-                    if (helper == null) helper = buildHelper(opts);
-                    pool.internClass(helper);
-                }
-                byte[] merged;
-                try {
-                    MemoryDataStore store = new MemoryDataStore();
-                    pool.writeTo(store);
-                    merged = Arrays.copyOf(store.getData(), store.getSize());
-                } catch (RuntimeException e) {
-                    if (!isBranchOffsetOverflow(e)) throw e;
-                    // Writing the pool promoted a string reference to jumbo in
-                    // a method this run did not validate, and a conditional
-                    // branch no longer fits. Preserve this whole DEX.
-                    result.methodsSkipped += dexTouchedMethods;
-                    log(logger, "skipped " + entry + ": DEX serialization exceeds a signed 16-bit "
-                            + "branch offset; preserved original DEX, " + dexTouchedMethods
-                            + " additional methods skipped");
-                    tracker.dexDone(dexSlot);
-                    continue;
-                }
-                File mergedFile = new File(workDir, "dex_" + dexIndex + ".merged");
-                writeBytes(mergedFile, merged);
-                replacements.put(entry, mergedFile);
-                helperEmitted = true;
-                result.dexFilesPatched++;
-                result.classesPatched += rewritten.size();
-                result.methodsPatched += dexMethods;
-                result.returnSites += dexReturns;
-                result.fieldSites += dexFields;
-                log(logger, "dex " + dexIndex + ": injected " + dexMethods
-                        + " methods in " + rewritten.size() + " classes"
-                        + (dexReturns > 0 ? ", " + dexReturns + " return sites" : "")
-                        + (dexFields > 0 ? ", " + dexFields + " field sites" : ""));
-                tracker.dexDone(dexSlot);
+            } finally {
+                dexExec.shutdownNow();
+                awaitPool(dexExec);
+            }
+            for (DexOutcome outcome : outcomes) {
+                aggregateOutcome(outcome, result, replacements, logger, entries.size());
+            }
+            if (!replacements.isEmpty() && !helperSlot.isEmitted()) {
+                emitHelperWithRedo(outcomes, headers, zip, result, replacements, logger, context);
             }
 
             if (replacements.isEmpty()) {
@@ -535,18 +478,337 @@ public final class LogInjector {
         }
     }
 
+    /** Shared state for the per-DEX pipeline in {@link #inject}. */
+    private record DexContext(Options opts, TransferControl control, ProgressTracker tracker,
+                              File workDir, boolean reuseSelection, ScanResult reusableScan,
+                              HelperSlot helperSlot, AtomicInteger successSeq,
+                              int innerPatchThreads, int totalDexes) {
+    }
+
+    /** Result of one DEX task. Counter fields aggregate only on pool success. */
+    private static final class DexOutcome {
+        final String entry;
+        final int dexIndex;
+        final int dexSlot;
+        File mergedFile;
+        int rewrittenClasses;
+        int methods;
+        int returns;
+        int fields;
+        int touched;
+        int candidates;
+        final List<String> skippedLogs = new ArrayList<>();
+        boolean poolSucceeded;
+        boolean overflowPreserved;
+        // Retained only for the first successful DEX, for the helper redo path.
+        DexBackedDexFile retainedDex;
+        Map<String, ClassDef> retainedRewritten;
+        int retainedApi;
+
+        DexOutcome(String entry, int dexIndex, int dexSlot) {
+            this.entry = entry;
+            this.dexIndex = dexIndex;
+            this.dexSlot = dexSlot;
+        }
+    }
+
+    /**
+     * Single claim slot for the helper class. Exactly one DEX task claims the
+     * slot and interns a freshly built helper. A pool overflow releases the
+     * claim so a later DEX can host the helper instead.
+     */
+    private static final class HelperSlot {
+        private int state; // 0 none, 1 claimed, 2 emitted
+
+        synchronized boolean claim() {
+            if (state != 0) return false;
+            state = 1;
+            return true;
+        }
+
+        synchronized void emitted() {
+            state = 2;
+        }
+
+        synchronized void release() {
+            if (state == 1) state = 0;
+        }
+
+        synchronized boolean isEmitted() {
+            return state == 2;
+        }
+    }
+
+    private static int dexParallelism(Map<String, FileHeader> headers) {
+        long maxMemory = Runtime.getRuntime().maxMemory();
+        if (maxMemory != Long.MAX_VALUE && maxMemory < 384L * 1024 * 1024) return 1;
+        if (Runtime.getRuntime().availableProcessors() < 2) return 1;
+        long total = 0;
+        for (FileHeader header : headers.values()) {
+            if (header.getUncompressedSize() > 0) total += header.getUncompressedSize();
+        }
+        if (total < 8L * 1024 * 1024) return 1;
+        return Math.min(3, Runtime.getRuntime().availableProcessors());
+    }
+
+    /** Cap on in-flight DEX bytes: a fraction of the heap limit, clamped. */
+    private static long dexByteBudget() {
+        long maxMemory = Runtime.getRuntime().maxMemory();
+        long budget = maxMemory == Long.MAX_VALUE ? 64L * 1024 * 1024 : maxMemory / 12;
+        return Math.max(16L * 1024 * 1024, Math.min(96L * 1024 * 1024, budget));
+    }
+
+    private static void acquirePermits(Semaphore permits, int count, TransferControl control)
+            throws IOException {
+        try {
+            permits.acquire(count);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            if (control != null) throw new TransferCancelledException();
+            throw new IOException("Interrupted while queueing DEX files", e);
+        }
+    }
+
+    private static DexOutcome getDexOutcome(Future<DexOutcome> future, ExecutorService pool,
+                                            TransferControl control) throws Exception {
+        try {
+            return future.get();
+        } catch (ExecutionException e) {
+            pool.shutdownNow();
+            Throwable cause = e.getCause();
+            if (cause instanceof Error) throw (Error) cause;
+            if (cause instanceof Exception) throw (Exception) cause;
+            throw e;
+        } catch (CancellationException e) {
+            pool.shutdownNow();
+            if (control != null) throw new TransferCancelledException();
+            throw new IOException("DEX patching was cancelled", e);
+        } catch (InterruptedException e) {
+            pool.shutdownNow();
+            Thread.currentThread().interrupt();
+            if (control != null) throw new TransferCancelledException();
+            throw new IOException("Interrupted while patching DEX files", e);
+        }
+    }
+
+    private static DexOutcome processDex(String entry, int dexIndex, int dexSlot, byte[] origBytes,
+                                         DexContext context) throws Exception {
+        Options opts = context.opts();
+        TransferControl control = context.control();
+        DexOutcome outcome = new DexOutcome(entry, dexIndex, dexSlot);
+        DexBackedDexFile dex = new DexBackedDexFile(Opcodes.getDefault(), origBytes);
+        int api = FastDexPatch.detectDexApi(origBytes, Math.min(8, origBytes.length));
+
+        Set<String> descriptors = null;
+        if (context.reuseSelection()) {
+            descriptors = context.reusableScan().descriptorsByEntry.get(entry);
+        }
+        if (descriptors == null) {
+            descriptors = new LinkedHashSet<>();
+            boolean mayReferenceHelper = dexMayReferenceHelper(dex);
+            Set<? extends ClassDef> allClasses = dex.getClasses();
+            int totalClasses = allClasses.size();
+            int scannedClasses = 0;
+            for (ClassDef classDef : allClasses) {
+                scannedClasses++;
+                if (shouldConsiderClass(classDef, opts)
+                        && countEligibleMethods(classDef, opts, mayReferenceHelper) > 0) {
+                    descriptors.add(classDef.getType());
+                }
+                if (scannedClasses % 100 == 0) {
+                    context.tracker().selection(dexSlot, scannedClasses, totalClasses);
+                }
+            }
+            context.tracker().selection(dexSlot, totalClasses, totalClasses);
+        }
+        if (descriptors.isEmpty()) {
+            context.tracker().dexDone(dexSlot);
+            return outcome;
+        }
+        outcome.candidates = descriptors.size();
+
+        Map<String, ClassDef> rewritten = new LinkedHashMap<>();
+        List<ClassDef> candidates = new ArrayList<>();
+        for (ClassDef classDef : dex.getClasses()) {
+            if (descriptors.contains(classDef.getType())) candidates.add(classDef);
+        }
+        List<ClassPatch> classPatches = patchCandidates(candidates, opts, control,
+                context.innerPatchThreads());
+        int patchedCandidates = 0;
+        for (int i = 0; i < candidates.size(); i++) {
+            ClassDef classDef = candidates.get(i);
+            ClassPatch classPatch = classPatches.get(i);
+            Patch patch = classPatch.patch();
+            outcome.methods += patch.methods();
+            outcome.returns += patch.returns();
+            outcome.fields += patch.fields();
+            outcome.touched += patch.touchedMethods();
+            for (String reason : patch.skipped()) {
+                outcome.skippedLogs.add("skipped " + classDef.getType() + " " + reason);
+            }
+            if (classPatch.rewritten() != classDef) {
+                rewritten.put(classDef.getType(), classPatch.rewritten());
+            }
+            patchedCandidates++;
+            context.tracker().patch(dexSlot, patchedCandidates, descriptors.size());
+        }
+        if (rewritten.isEmpty()) {
+            context.tracker().dexDone(dexSlot);
+            return outcome;
+        }
+
+        checkCancelled(control);
+        context.tracker().assembleStart(dexSlot);
+        boolean claim = context.helperSlot().claim();
+        byte[] merged;
+        try {
+            merged = writeDexPool(dex, rewritten, api, claim, opts);
+        } catch (RuntimeException e) {
+            if (claim) context.helperSlot().release();
+            if (!isBranchOffsetOverflow(e)) throw e;
+            outcome.overflowPreserved = true;
+            context.tracker().dexDone(dexSlot);
+            return outcome;
+        }
+        File mergedFile = new File(context.workDir(), "dex_" + dexIndex + ".merged");
+        writeBytes(mergedFile, merged);
+        outcome.mergedFile = mergedFile;
+        outcome.poolSucceeded = true;
+        outcome.rewrittenClasses = rewritten.size();
+        if (claim) context.helperSlot().emitted();
+        if (context.successSeq().getAndIncrement() == 0) {
+            outcome.retainedDex = dex;
+            outcome.retainedRewritten = rewritten;
+            outcome.retainedApi = api;
+        }
+        context.tracker().dexDone(dexSlot);
+        return outcome;
+    }
+
+    /** Interns one DEX into a fresh pool and writes it. Builds a fresh helper per call. */
+    private static byte[] writeDexPool(DexBackedDexFile dex, Map<String, ClassDef> rewritten,
+                                       int api, boolean withHelper, Options opts) throws IOException {
+        DexPool pool = new DexPool(Opcodes.forApi(api));
+        for (ClassDef classDef : dex.getClasses()) {
+            ClassDef replacement = rewritten.get(classDef.getType());
+            pool.internClass(replacement != null ? replacement : classDef);
+        }
+        if (withHelper) pool.internClass(buildHelper(opts));
+        MemoryDataStore store = new MemoryDataStore();
+        pool.writeTo(store);
+        return Arrays.copyOf(store.getData(), store.getSize());
+    }
+
+    private static void aggregateOutcome(DexOutcome outcome, Result result,
+                                         Map<String, File> replacements, APKLogger logger,
+                                         int totalDexes) {
+        if (outcome.candidates > 0) {
+            log(logger, "dex " + outcome.dexIndex + "/" + totalDexes
+                    + ": scanning " + outcome.candidates + " classes");
+        }
+        result.methodsSkipped += outcome.skippedLogs.size();
+        for (String line : outcome.skippedLogs) log(logger, line);
+        if (outcome.overflowPreserved) {
+            result.methodsSkipped += outcome.touched;
+            logOverflowPreserved(outcome, logger);
+            return;
+        }
+        if (outcome.poolSucceeded) aggregateSuccess(outcome, result, replacements, logger);
+    }
+
+    private static void aggregateSuccess(DexOutcome outcome, Result result,
+                                         Map<String, File> replacements, APKLogger logger) {
+        replacements.put(outcome.entry, outcome.mergedFile);
+        result.dexFilesPatched++;
+        result.classesPatched += outcome.rewrittenClasses;
+        result.methodsPatched += outcome.methods;
+        result.returnSites += outcome.returns;
+        result.fieldSites += outcome.fields;
+        log(logger, "dex " + outcome.dexIndex + ": injected " + outcome.methods
+                + " methods in " + outcome.rewrittenClasses + " classes"
+                + (outcome.returns > 0 ? ", " + outcome.returns + " return sites" : "")
+                + (outcome.fields > 0 ? ", " + outcome.fields + " field sites" : ""));
+    }
+
+    private static void logOverflowPreserved(DexOutcome outcome, APKLogger logger) {
+        log(logger, "skipped " + outcome.entry + ": DEX serialization exceeds a signed 16-bit "
+                + "branch offset; preserved original DEX, " + outcome.touched
+                + " additional methods skipped");
+    }
+
+    /** Removes a counted replacement after its pool write overflowed on redo. */
+    private static void dropReplacement(DexOutcome outcome, Result result,
+                                        Map<String, File> replacements, APKLogger logger) {
+        if (replacements.remove(outcome.entry) == null) return;
+        result.dexFilesPatched--;
+        result.classesPatched -= outcome.rewrittenClasses;
+        result.methodsPatched -= outcome.methods;
+        result.returnSites -= outcome.returns;
+        result.fieldSites -= outcome.fields;
+        result.methodsSkipped += outcome.touched;
+        logOverflowPreserved(outcome, logger);
+    }
+
+    /**
+     * Safety net for the helper claim: if the claiming DEX overflowed after
+     * every other DEX already succeeded without the helper, rewrite a
+     * successful DEX with the helper, then reprocess further successes in
+     * entry order until one hosts it. Aborts the run when none can.
+     */
+    private static void emitHelperWithRedo(List<DexOutcome> outcomes,
+                                           Map<String, FileHeader> headers, ZipFile zip,
+                                           Result result, Map<String, File> replacements,
+                                           APKLogger logger, DexContext context) throws Exception {
+        for (DexOutcome outcome : outcomes) {
+            if (outcome.retainedRewritten == null) continue;
+            checkCancelled(context.control());
+            try {
+                byte[] merged = writeDexPool(outcome.retainedDex, outcome.retainedRewritten,
+                        outcome.retainedApi, true, context.opts());
+                writeBytes(outcome.mergedFile, merged);
+                context.helperSlot().emitted();
+                return;
+            } catch (RuntimeException e) {
+                if (!isBranchOffsetOverflow(e)) throw e;
+                outcome.retainedRewritten = null;
+                dropReplacement(outcome, result, replacements, logger);
+                break;
+            }
+        }
+        for (DexOutcome outcome : outcomes) {
+            if (context.helperSlot().isEmitted()) return;
+            if (!outcome.poolSucceeded || !replacements.containsKey(outcome.entry)) continue;
+            checkCancelled(context.control());
+            dropReplacement(outcome, result, replacements, logger);
+            byte[] bytes = readDex(zip, headers.get(outcome.entry));
+            DexOutcome fresh = processDex(outcome.entry, outcome.dexIndex, outcome.dexSlot,
+                    bytes, context);
+            if (fresh.poolSucceeded) {
+                aggregateSuccess(fresh, result, replacements, logger);
+            } else if (fresh.overflowPreserved) {
+                result.methodsSkipped += fresh.touched;
+                logOverflowPreserved(fresh, logger);
+            }
+        }
+        if (!context.helperSlot().isEmitted()) {
+            throw new IOException("No DEX file could host the log helper class "
+                    + "after branch-offset overflow");
+        }
+    }
+
     /**
      * Patches candidate classes on a bounded pool. Each task owns one class;
      * the pool joins before this method returns, so callers can intern the
      * results into a DexPool safely.
      */
     private static List<ClassPatch> patchCandidates(List<ClassDef> candidates, Options opts,
-                                                    TransferControl control) throws Exception {
+                                                    TransferControl control, int maxThreads) throws Exception {
         List<ClassPatch> results = new ArrayList<>(candidates.size());
         int total = candidates.size();
         if (total == 0) return results;
         int threads = total <= 1 ? 1
-                : Math.min(8, Math.min(Math.max(1, Runtime.getRuntime().availableProcessors()), total));
+                : Math.min(Math.max(1, maxThreads),
+                        Math.min(Math.max(1, Runtime.getRuntime().availableProcessors()), total));
         List<Callable<ClassPatch>> tasks = new ArrayList<>(total);
         for (ClassDef classDef : candidates) {
             tasks.add(() -> {
