@@ -3190,6 +3190,11 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
 
         public void navigateTo(int lineNum, String query) { navigateTo(lineNum, -1, query); }
 
+    /** Moves the cursor to a line and column without a search query. */
+    public void navigateToLine(int lineNum, int column) {
+        navigateTo(lineNum, column, null);
+    }
+
     public void navigateTo(final int lineNum, final int column, final String query) {
         navigateTo(lineNum, column, query, 0);
     }

@@ -213,9 +213,9 @@ public class SearchFragment extends Fragment {
                                 query = name;
                             }
                         }
-                        activity.openClassAtLine(node.getFullName(), node.getLineNumber(), query);
+                        activity.openSearchResultAtLine(node.getFullName(), node.getLineNumber(), -1, query);
                     } else if (!node.isDirectory()) {
-                        activity.openClass(node.getFullName());
+                        activity.openSearchResult(node.getFullName());
                     }
                 }
 
@@ -1464,7 +1464,7 @@ public class SearchFragment extends Fragment {
                     fragment.adapter.refreshVisibleNodes();
                 }
                 try {
-                    activity.showSearchTab();
+                    activity.revealSearchResultsTab();
                 } catch (Exception ignored) {
                 }
             }
