@@ -1419,6 +1419,7 @@
     <string name="manage_storage">إدارة التخزين</string>
     <string name="open_location">فتح الموقع</string>
     <string name="internal_storage">التخزين الداخلي</string>
+    <string name="fast_environment">البيئة السريعة</string>
     <string name="system">النظام</string>
     <string name="uff">%1$s/%2$s (%3$d%%) مستخدم · %4$s متاح</string>
     <string name="base64_encrypt_text">تشفير النص بـ Base64</string>
