@@ -139,6 +139,7 @@
     <string name="confirm_add_to_zip_f">Are you sure you want to add %1$s to %2$s?</string>
     <string name="plus_n_more">and %1$d more</string>
     <string name="pw_zip">Password (no encryption if empty)</string>
+    <string name="compress_password_zip_only">Password encryption works only with ZIP archives. Clear the password or pick ZIP.</string>
     <string name="extract">Extract</string>
     <string name="extracting_to_folder">Extracting to %1$s</string>
     <string name="password">Password</string>
