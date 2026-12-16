@@ -39,6 +39,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 
 /**
@@ -324,12 +325,6 @@ public final class DexControlFlowObfuscator {
     }
 
     private static void deleteTree(File file) {
-        if (file == null || !file.exists()) return;
-        File[] children = file.listFiles();
-        if (children != null) {
-            for (File child : children) deleteTree(child);
-        }
-        //noinspection ResultOfMethodCallIgnored
-        file.delete();
+        FileUtils.deleteTreeParallel(file, null);
     }
 }

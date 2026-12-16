@@ -21,6 +21,7 @@ import java.util.regex.Pattern;
 import io.github.abdurazaaqmohammed.re.apk.FastDexPatch;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 import io.github.abdurazaaqmohammed.util.archive.Aapt2Jni;
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 
@@ -327,9 +328,6 @@ public final class Aapt2ApkBuilder {
     }
 
     private static void deleteTree(File file) {
-        if (file == null || !file.exists()) return;
-        File[] children = file.listFiles();
-        if (children != null) for (File child : children) deleteTree(child);
-        file.delete();
+        FileUtils.deleteTreeParallel(file, null);
     }
 }

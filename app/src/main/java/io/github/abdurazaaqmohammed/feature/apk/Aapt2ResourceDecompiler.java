@@ -16,6 +16,7 @@ import java.util.zip.ZipFile;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.util.archive.Aapt2Jni;
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
 
 /**
@@ -190,9 +191,6 @@ public final class Aapt2ResourceDecompiler {
     }
 
     private static void deleteTreeQuietly(File file) {
-        if (file == null || !file.exists()) return;
-        File[] children = file.listFiles();
-        if (children != null) for (File child : children) deleteTreeQuietly(child);
-        file.delete();
+        FileUtils.deleteTreeParallel(file, null);
     }
 }

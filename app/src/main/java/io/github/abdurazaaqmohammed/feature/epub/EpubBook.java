@@ -1,5 +1,7 @@
 package io.github.abdurazaaqmohammed.feature.epub;
 
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
+
 import org.xmlpull.v1.XmlPullParser;
 import org.xmlpull.v1.XmlPullParserException;
 import org.xmlpull.v1.XmlPullParserFactory;
@@ -365,27 +367,7 @@ public final class EpubBook implements AutoCloseable {
     }
 
     private static void deleteTree(File file) {
-        try {
-            deleteTree(file, file.getCanonicalPath() + File.separator);
-        } catch (IOException ignored) {
-            file.delete();
-        }
-    }
-
-    private static void deleteTree(File file, String rootPrefix) {
-        try {
-            // Never follow a link out of the owned directory during failure/lifecycle cleanup.
-            String canonical = file.getCanonicalPath();
-            File parent = file.getParentFile();
-            boolean link = parent != null && !file.getCanonicalFile().equals(
-                    new File(parent.getCanonicalFile(), file.getName()));
-            File[] children = !link && (canonical + File.separator).startsWith(rootPrefix)
-                    ? file.listFiles() : null;
-            if (children != null) for (File child : children) deleteTree(child, rootPrefix);
-        } catch (IOException ignored) {
-            // Still attempt the owned entry's deletion and continue with its siblings.
-        }
-        file.delete();
+        FileUtils.deleteTreeParallel(file, null);
     }
 
     public String describe() {
