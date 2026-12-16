@@ -107,16 +107,23 @@ public class UnifiedSelectionQuoteInstrumentedTest {
             assertNotNull("copy object found", copyObject);
             copyObject.click();
         }
-        Thread.sleep(800);
-        String clipboard = onMain(() -> {
-            android.content.ClipboardManager cm = context.getSystemService(
-                    android.content.ClipboardManager.class);
-            if (cm == null || !cm.hasPrimaryClip()) return "<empty>";
-            android.content.ClipData clip = cm.getPrimaryClip();
-            if (clip == null || clip.getItemCount() == 0) return "<empty>";
-            CharSequence text = clip.getItemAt(0).coerceToText(context);
-            return text == null ? "<null>" : text.toString();
-        });
+        String clipboard = "";
+        {
+            long clipDeadline = SystemClock.uptimeMillis() + 6_000;
+            while (SystemClock.uptimeMillis() < clipDeadline) {
+                clipboard = onMain(() -> {
+                    android.content.ClipboardManager cm = context.getSystemService(
+                            android.content.ClipboardManager.class);
+                    if (cm == null || !cm.hasPrimaryClip()) return "";
+                    android.content.ClipData clip = cm.getPrimaryClip();
+                    if (clip == null || clip.getItemCount() == 0) return "";
+                    CharSequence text = clip.getItemAt(0).coerceToText(context);
+                    return text == null ? "" : text.toString();
+                });
+                if (clipboard.contains("QuokkaZebra")) break;
+                Thread.sleep(150);
+            }
+        }
         assertTrue("clipboard after UiAutomator Copy contains needle: " + clipboard
                 + "; " + touchDebug, clipboard.contains("QuokkaZebra"));
         assertTrue("clipboard is not whole document: " + clipboard,

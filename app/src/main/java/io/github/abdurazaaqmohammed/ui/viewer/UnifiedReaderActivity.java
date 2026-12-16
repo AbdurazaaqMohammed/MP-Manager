@@ -780,7 +780,7 @@ public class UnifiedReaderActivity extends BaseActivity {
             mode.getMenu().performIdentifierAction(android.R.id.copy, 0);
         } catch (Exception ignored) {
         }
-        pollClipboardForCopy(mode, before, SystemClock.uptimeMillis() + 1500);
+        pollClipboardForCopy(mode, before, SystemClock.uptimeMillis() + 3000);
     }
 
     private void pollClipboardForCopy(ActionMode mode, String before, long deadlineMs) {
