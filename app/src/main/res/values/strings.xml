@@ -4073,4 +4073,6 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="signing_key_file_missing">Signing key file not found: %1$s. Update the path in Sign Settings.</string>
     <string name="privacy_auditing">Auditing APK privacy…</string>
     <string name="flutter_extracting_strings">Extracting strings…</string>
+    <string name="independent_windows">Independent windows (multi-window)</string>
+    <string name="independent_windows_summary">Open each file as a separate window in Recent apps. Switch files from the system Recent apps screen or use split screen.</string>
 </resources>

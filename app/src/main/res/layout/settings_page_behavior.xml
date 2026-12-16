@@ -113,6 +113,20 @@
                     android:layout_marginBottom="8dp" />
 
                 <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/independentWindowsToggle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textSize="14sp"
+                    android:text="@string/independent_windows" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/independent_windows_summary"
+                    android:textSize="12sp"
+                    android:layout_marginBottom="8dp" />
+
+                <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/compressPathToggle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
