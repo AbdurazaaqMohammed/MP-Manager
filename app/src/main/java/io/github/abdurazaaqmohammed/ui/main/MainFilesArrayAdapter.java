@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.ui.main;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.FolderPins;
 import io.github.abdurazaaqmohammed.data.prefs.ListPrefs;
+import io.github.abdurazaaqmohammed.domain.files.FileTypes;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.feature.apk.ApkIconHelper;
 import io.github.abdurazaaqmohammed.feature.apk.FolderCompiler;
@@ -50,7 +51,6 @@ import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.PathGuards;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.SafFile;
-import io.github.abdurazaaqmohammed.util.io.SafFs;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.util.text.MimeUtil;
@@ -99,8 +99,6 @@ import io.github.abdurazaaqmohammed.feature.files.FileEncryptionDialog;
 import io.github.abdurazaaqmohammed.feature.files.FileEncryptionTool;
 import io.github.abdurazaaqmohammed.feature.files.FileToolsActions;
 import io.github.abdurazaaqmohammed.feature.files.FileToolsDialog;
-import io.github.abdurazaaqmohammed.feature.files.network.RemoteFile;
-import io.github.abdurazaaqmohammed.feature.ftp.FTPFileWrapper;
 import io.github.abdurazaaqmohammed.feature.lan.QuickTransferDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 
@@ -1178,7 +1176,7 @@ final View.OnClickListener originalClickListener;
                 visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.SYMLINK,
                         FileMenuOrder.labelFor(context, FileMenuOrder.SYMLINK, direction)));
             }
-            if (!multi && file != null && isPlainLocal(file)
+            if (!multi && file != null && FileTypes.isPlainLocal(file)
                     && ((file.isFile() && file.length() > 0) || file.isDirectory())) {
                 visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.SPLIT,
                         FileMenuOrder.labelFor(context, FileMenuOrder.SPLIT, direction)));
@@ -1188,7 +1186,7 @@ final View.OnClickListener originalClickListener;
                 boolean allLocalRegular = true;
                 for (int bp : selectedPositions) {
                     if (bp < 0 || bp >= values.length || !(values[bp] instanceof File candidate)
-                            || !candidate.isFile() || !isPlainLocal(candidate)) {
+                            || !candidate.isFile() || !FileTypes.isPlainLocal(candidate)) {
                         allLocalRegular = false;
                         break;
                     }
@@ -1410,7 +1408,7 @@ final View.OnClickListener originalClickListener;
             for (File selectedFile : pluginFiles) {
                 // SAF, Shizuku, root and remote rows cannot be streamed by the
                 // LAN sender directly, so they must not advertise quick transfer.
-                if (!selectedFile.isFile() || !isPlainLocal(selectedFile)) {
+                if (!selectedFile.isFile() || !FileTypes.isPlainLocal(selectedFile)) {
                     allPlainFiles = false;
                     break;
                 }
@@ -1738,7 +1736,7 @@ final View.OnClickListener originalClickListener;
                     SignatureKeyDialog.show(context, file, isSplitArchive);
                     return;
                 case FileMenuOrder.SPLIT:
-                    if (isInZip || multi || file == null || !isPlainLocal(file)) return;
+                    if (isInZip || multi || file == null || !FileTypes.isPlainLocal(file)) return;
                     SplitDialog.showSplit(context, file);
                     return;
                 case FileMenuOrder.MERGE_SPLIT:
@@ -1997,12 +1995,12 @@ final View.OnClickListener originalClickListener;
         File one = files.size() == 1 ? files.get(0) : null;
         boolean allRegular = !files.isEmpty();
         for (File candidate : files) {
-            if (!candidate.isFile() || !isPlainLocal(candidate)) {
+            if (!candidate.isFile() || !FileTypes.isPlainLocal(candidate)) {
                 allRegular = false;
                 break;
             }
         }
-        boolean splittable = one != null && isPlainLocal(one)
+        boolean splittable = one != null && FileTypes.isPlainLocal(one)
                 && ((one.isFile() && one.length() > 0) || one.isDirectory());
         // Merge streams two or more same-type split archive parts from the same series.
         boolean mergeable = allRegular && files.size() >= 2 && SplitArchiveUtil.areMergeableParts(files);
@@ -2018,7 +2016,7 @@ final View.OnClickListener originalClickListener;
         boolean twoSiblings = files.size() == 2 && allRegular && sameParent(files.get(0), files.get(1));
         File folder = context.paneFolder(pane1);
         boolean exportable = folder != null && folder.isDirectory()
-                && isPlainLocal(folder) && values.length > 1;
+                && FileTypes.isPlainLocal(folder) && values.length > 1;
         boolean extractable = one != null && !one.isDirectory()
                 && (ArchiveUtil.isSupportedArchive(one.getName())
                     || ArchiveBrowseUtil.isBrowsable(one)
@@ -2156,14 +2154,6 @@ final View.OnClickListener originalClickListener;
             context.reloadCurrentFolder();
             if (context.isSameLocationInPanes()) context.reloadPane(!pane1, false);
         });
-    }
-
-    private static boolean isPlainLocal(File file) {
-        return file != null && !SafFs.isSaf(file)
-                && !(file instanceof ShizukuFile)
-                && !(file instanceof RootFile)
-                && !(file instanceof RemoteFile)
-                && !(file instanceof FTPFileWrapper);
     }
 
     private static boolean sameParent(File first, File second) {

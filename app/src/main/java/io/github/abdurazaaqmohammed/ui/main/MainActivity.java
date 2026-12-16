@@ -2794,10 +2794,13 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         else pane2BuildType = buildType;
     }
 
-    /** Folder-type half of the plain-local guard (see isPlainLocalPaneShown). */
+    /**
+     * Folder-type half of the plain-local guard (see isPlainLocalPaneShown).
+     * Shizuku and root folders stay plain local here.
+     */
     private static boolean isPlainLocalBuildFolder(File folder) {
         return folder != null
-                && !(folder instanceof SafFile)
+                && !SafFs.isSaf(folder)
                 && !(folder instanceof RemoteFile)
                 && !(folder instanceof FTPFileWrapper);
     }
