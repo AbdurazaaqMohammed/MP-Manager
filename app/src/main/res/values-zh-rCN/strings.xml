@@ -1198,6 +1198,7 @@ Layout Inspector
     <string name="manage_storage">管理存储</string>
     <string name="open_location">打开位置</string>
     <string name="internal_storage">内部存储</string>
+    <string name="fast_environment">快速环境</string>
     <string name="system">系统</string>
     <string name="uff">%1$s/%2$s (%3$d%%) 已用 · %4$s 可用</string>
     <string name="base64_encrypt_text">Base64 加密文本</string>

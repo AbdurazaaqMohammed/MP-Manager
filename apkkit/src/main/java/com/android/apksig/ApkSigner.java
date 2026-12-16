@@ -86,6 +86,8 @@ public class ApkSigner {
 
     private static final short ANDROID_COMMON_PAGE_ALIGNMENT_BYTES = 4096;
 
+    private static final int ANDROID_16KB_PAGE_ALIGNMENT_BYTES = 16384;
+
     private static final short ANDROID_FILE_ALIGNMENT_BYTES = 4096;
 
     /** Name of the Android manifest ZIP entry in APKs. */
@@ -823,12 +825,24 @@ public class ApkSigner {
                     // Malformed
                     break;
                 }
-                return ZipUtils.getUnsignedInt16(extra);
+                int align = ZipUtils.getUnsignedInt16(extra);
+                if (align > 1) {
+                    return align;
+                }
+                break;
             }
         }
 
-        // Fall back to filename-based defaults
-        return (entry.getName().endsWith(".so")) ? ANDROID_COMMON_PAGE_ALIGNMENT_BYTES : 4;
+        // Fall back to filename-based defaults, preserving 16KB alignment when already present
+        String name = entry.getName();
+        if (name != null && (name.endsWith(".so")
+                || (name.startsWith("assets/") && name.endsWith("/origin.apk")))) {
+            long inputDataStart = entry.getStartOffsetInArchive() + entry.getDataStartOffsetInRecord();
+            return (inputDataStart % ANDROID_16KB_PAGE_ALIGNMENT_BYTES) == 0
+                    ? ANDROID_16KB_PAGE_ALIGNMENT_BYTES
+                    : ANDROID_COMMON_PAGE_ALIGNMENT_BYTES;
+        }
+        return 4;
     }
 
     private static ByteBuffer createExtraFieldToAlignData(
