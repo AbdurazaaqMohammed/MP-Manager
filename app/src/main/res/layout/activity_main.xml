@@ -589,6 +589,39 @@
                 android:layout_height="0dp"
                 android:layout_weight="1" />
 
+            <io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar
+                android:id="@+id/historyBar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="?attr/colorSurfaceVariant"
+                android:paddingStart="12dp"
+                android:paddingTop="8dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="8dp"
+                android:visibility="gone">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/historyClearButton"
+                    style="@style/Widget.MPManager.Button.Outlined"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:textColor="?attr/colorError"
+                    android:text="@string/clear_history"
+                    app:icon="@drawable/baseline_delete_24"
+                    app:iconSize="16dp"
+                    app:iconTint="?attr/colorError"
+                    app:strokeColor="?attr/colorError" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/historySettingsButton"
+                    style="@style/Widget.MPManager.Button.Tonal"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:text="@string/history_settings" />
+            </io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar>
+
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/bookmarksCloseButton"
                 style="@style/Widget.MPManager.Button.Outlined"

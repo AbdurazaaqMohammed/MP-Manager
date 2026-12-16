@@ -169,6 +169,12 @@
     <string name="more">More</string>
     <string name="bookmarks">Bookmarks</string>
     <string name="history">History</string>
+    <string name="clear_history">Clear history</string>
+    <string name="clear_history_confirm">Clear all navigation history in both panes?</string>
+    <string name="history_cleared">History cleared</string>
+    <string name="history_settings">History settings</string>
+    <string name="history_max_items">Maximum history items</string>
+    <string name="history_retention_days">Retention days (0 = never expire)</string>
     <string name="newFileOrFolder">New file or folder</string>
     <string name="search_activities">Search activities</string>
     <string name="framework_version">Framework Version</string>

@@ -110,6 +110,12 @@
     <string name="more">المزيد</string>
     <string name="bookmarks">الإشارات المرجعية</string>
     <string name="history">السجل</string>
+    <string name="clear_history">مسح السجل</string>
+    <string name="clear_history_confirm">هل تريد مسح كل سجل التنقل في كلتا اللوحتين؟</string>
+    <string name="history_cleared">تم مسح السجل</string>
+    <string name="history_settings">إعدادات السجل</string>
+    <string name="history_max_items">الحد الأقصى لعناصر السجل</string>
+    <string name="history_retention_days">أيام الاحتفاظ (0 = لا تنتهي أبدًا)</string>
     <string name="newFileOrFolder">ملف أو مجلد جديد</string>
     <string name="search_activities">البحث في الأنشطة</string>
     <string name="framework_version">إصدار إطار العمل (Framework)</string>

@@ -8,6 +8,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.text.Editable;
+import android.text.InputType;
 import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.view.LayoutInflater;
@@ -15,6 +16,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.ImageButton;
+import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.SeekBar;
 
@@ -278,6 +280,14 @@ public class BookmarksController {
         activity.findViewById(R.id.bookmarksReorderButton).setOnClickListener(v -> toggleOrganizeMode());
         activity.findViewById(R.id.bookmarksMenuButton).setOnClickListener(this::showBookmarksBarMenu);
         activity.findViewById(R.id.bookmarksCloseButton).setOnClickListener(v -> activity.closeBookmarksDrawer());
+        View historyClearButton = activity.findViewById(R.id.historyClearButton);
+        if (historyClearButton != null) {
+            historyClearButton.setOnClickListener(v -> showClearHistoryDialog());
+        }
+        View historySettingsButton = activity.findViewById(R.id.historySettingsButton);
+        if (historySettingsButton != null) {
+            historySettingsButton.setOnClickListener(v -> showHistorySettingsDialog());
+        }
         activity.findViewById(R.id.batchCopy).setOnClickListener(v -> batchCopyOrMove(true));
         activity.findViewById(R.id.batchMove).setOnClickListener(v -> batchCopyOrMove(false));
         activity.findViewById(R.id.batchDelete).setOnClickListener(v -> batchDeleteSelected());
@@ -740,11 +750,104 @@ public class BookmarksController {
         DialogUtil.showHorizontal(builder);
     }
 
+    private void showClearHistoryDialog() {
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        builder
+                .setMessage(activity.getString(R.string.clear_history_confirm))
+                .setTitle(R.string.history)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(activity.getString(R.string.clear_history), (dialog, which) -> {
+                    if (clearNavigationHistory()) {
+                        MpFeedback.show(activity, activity.getString(R.string.history_cleared),
+                                activity.findViewById(R.id.bottomBar));
+                    }
+                });
+        applyChrome(DialogUtil.showHorizontal(builder));
+    }
+
+    private boolean clearNavigationHistory() {
+        PaneNavigationController navigation = activity.getNavigation();
+        if (navigation == null) return false;
+        navigation.clearAllHistory();
+        return true;
+    }
+
+    private void showHistorySettingsDialog() {
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        Context dialogContext = builder.getContext();
+        LinearLayout content = new LinearLayout(dialogContext);
+        content.setOrientation(LinearLayout.VERTICAL);
+        float density = dialogContext.getResources().getDisplayMetrics().density;
+        int padH = Math.round(16 * density);
+        int padV = Math.round(8 * density);
+        content.setPadding(padH, padV, padH, padV);
+
+        TextInputLayout maxField = MpFields.outlinedText(dialogContext,
+                activity.getString(R.string.history_max_items), null, false);
+        EditText maxInput = maxField.getEditText();
+        TextInputLayout daysField = MpFields.outlinedText(dialogContext,
+                activity.getString(R.string.history_retention_days), null, false);
+        EditText daysInput = daysField.getEditText();
+        if (maxInput != null) {
+            maxInput.setInputType(InputType.TYPE_CLASS_NUMBER);
+            maxInput.setText(String.valueOf(NavigationHistoryStore.getMaxItems(activity)));
+            maxInput.setSelection(maxInput.length());
+        }
+        if (daysInput != null) {
+            daysInput.setInputType(InputType.TYPE_CLASS_NUMBER);
+            daysInput.setText(String.valueOf(NavigationHistoryStore.getRetentionDays(activity)));
+            daysInput.setSelection(daysInput.length());
+        }
+        content.addView(maxField);
+        content.addView(daysField);
+
+        builder
+                .setTitle(activity.getString(R.string.history_settings))
+                .setView(content)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok, null);
+        AlertDialog dialog = builder.create();
+        dialog.show();
+        DialogUtil.keepButtonsHorizontal(dialog);
+        applyChrome(dialog);
+        // Keep the dialog open on invalid input.
+        // The field error then stays visible to the user.
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            MpFields.setError(maxField, null);
+            MpFields.setError(daysField, null);
+            Integer maxItems = parseHistoryInt(maxInput, maxField);
+            Integer retentionDays = parseHistoryInt(daysInput, daysField);
+            if (maxItems == null || retentionDays == null) return;
+            PreferenceManager.getDefaultSharedPreferences(activity).edit()
+                    .putInt(NavigationHistoryStore.PREF_KEY_MAX_ITEMS,
+                            NavigationHistoryStore.clampMaxItems(maxItems))
+                    .putInt(NavigationHistoryStore.PREF_KEY_RETENTION_DAYS,
+                            NavigationHistoryStore.clampRetentionDays(retentionDays))
+                    .apply();
+            PaneNavigationController navigation = activity.getNavigation();
+            if (navigation != null) navigation.applyHistoryLimits();
+            MpFeedback.show(activity, activity.getString(R.string.saved),
+                    activity.findViewById(R.id.bottomBar));
+            dialog.dismiss();
+        });
+    }
+
+    private Integer parseHistoryInt(EditText input, TextInputLayout field) {
+        try {
+            String text = input == null || input.getText() == null ? "" : input.getText().toString().trim();
+            return Integer.valueOf(text);
+        } catch (NumberFormatException e) {
+            MpFields.setError(field, activity.getString(R.string.invalid_values));
+            return null;
+        }
+    }
+
     private void enterBookmarkBatchMode(BookmarkListController controller) {
         batchController = controller;
         batchSelected.clear();
         controller.adapter.notifyDataSetChanged();
         activity.findViewById(R.id.bookmarksBatchBar).setVisibility(View.VISIBLE);
+        updateHistoryBarVisibility(bookmarksTabs != null ? bookmarksTabs.getSelectedTabPosition() : 0);
     }
 
     private void exitBookmarkBatchMode() {
@@ -753,6 +856,7 @@ public class BookmarksController {
         batchSelected.clear();
         if (controller != null) controller.adapter.notifyDataSetChanged();
         activity.findViewById(R.id.bookmarksBatchBar).setVisibility(View.GONE);
+        updateHistoryBarVisibility(bookmarksTabs != null ? bookmarksTabs.getSelectedTabPosition() : 0);
     }
 
     private void batchDeleteSelected() {
@@ -843,9 +947,19 @@ public class BookmarksController {
 
     private void updateReorderButtonForTab(int tabPosition) {
         ImageButton btn = activity.findViewById(R.id.bookmarksReorderButton);
-        if (btn == null) return;
-        btn.setVisibility(tabPosition == 1 ? View.GONE : View.VISIBLE);
+        if (btn != null) {
+            btn.setVisibility(tabPosition == 1 ? View.GONE : View.VISIBLE);
+        }
+        updateHistoryBarVisibility(tabPosition);
         updateReorderButtonUi();
+    }
+
+    private void updateHistoryBarVisibility(int tabPosition) {
+        View historyBar = activity.findViewById(R.id.historyBar);
+        if (historyBar == null) return;
+        // Batch mode only runs on bookmark tabs.
+        // The history bar therefore stays hidden in batch mode.
+        historyBar.setVisibility(tabPosition == 1 && batchController == null ? View.VISIBLE : View.GONE);
     }
 
     private void updateReorderButtonUi() {

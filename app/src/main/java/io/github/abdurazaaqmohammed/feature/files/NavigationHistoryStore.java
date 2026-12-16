@@ -22,7 +22,15 @@ import io.github.abdurazaaqmohammed.util.io.SafFs;
 public final class NavigationHistoryStore {
 
     static final String PREF_KEY = "pane_navigation_history_v1";
+    static final String PREF_KEY_MAX_ITEMS = "navigation_history_max_items";
+    static final String PREF_KEY_RETENTION_DAYS = "navigation_history_retention_days";
     static final int MAX_ENTRIES_PER_PANE = 100;
+    static final int DEFAULT_MAX_ITEMS = 100;
+    static final int MIN_MAX_ITEMS = 10;
+    static final int MAX_MAX_ITEMS = 500;
+    static final int DEFAULT_RETENTION_DAYS = 0;
+    static final int MAX_RETENTION_DAYS = 3650;
+    private static final long MILLIS_PER_DAY = 86_400_000L;
     private static final String HEADER = "MPNAV1";
 
     private NavigationHistoryStore() {}
@@ -42,12 +50,94 @@ public final class NavigationHistoryStore {
         }
     }
 
+    /** Returns the configured per-pane item limit. */
+    public static int getMaxItems(Context context) {
+        try {
+            if (context == null) return DEFAULT_MAX_ITEMS;
+            int value = PreferenceManager.getDefaultSharedPreferences(context)
+                    .getInt(PREF_KEY_MAX_ITEMS, DEFAULT_MAX_ITEMS);
+            return clampMaxItems(value);
+        } catch (Exception e) {
+            return DEFAULT_MAX_ITEMS;
+        }
+    }
+
+    /** Returns the configured retention in days. Zero means never expire. */
+    public static int getRetentionDays(Context context) {
+        try {
+            if (context == null) return DEFAULT_RETENTION_DAYS;
+            int value = PreferenceManager.getDefaultSharedPreferences(context)
+                    .getInt(PREF_KEY_RETENTION_DAYS, DEFAULT_RETENTION_DAYS);
+            return clampRetentionDays(value);
+        } catch (Exception e) {
+            return DEFAULT_RETENTION_DAYS;
+        }
+    }
+
+    static int clampMaxItems(int value) {
+        if (value <= 0) return DEFAULT_MAX_ITEMS;
+        return Math.max(MIN_MAX_ITEMS, Math.min(value, MAX_MAX_ITEMS));
+    }
+
+    static int clampRetentionDays(int value) {
+        if (value < 0) return DEFAULT_RETENTION_DAYS;
+        return Math.min(value, MAX_RETENTION_DAYS);
+    }
+
+    /** Holds the trimmed entries and the remapped cursor index. */
+    public static final class PruneResult {
+        public final List<NavigationHistoryEntry> entries;
+        public final int index;
+
+        public PruneResult(List<NavigationHistoryEntry> entries, int index) {
+            this.entries = entries;
+            this.index = index;
+        }
+    }
+
+    /**
+     * Drops expired entries and then drops the oldest entries beyond the limit.
+     * The function keeps a legacy zero-time entry for the retention check.
+     * The function counts a legacy entry toward the item limit.
+     * The function maps the cursor to the nearest surviving entry.
+     */
+    public static PruneResult prune(List<NavigationHistoryEntry> entries, int cursor,
+                                     int maxItems, int retentionDays, long nowMillis) {
+        List<NavigationHistoryEntry> kept = new ArrayList<>();
+        List<Integer> keptOriginalIndices = new ArrayList<>();
+        if (entries != null) {
+            long retentionMillis = retentionDays > 0 ? retentionDays * MILLIS_PER_DAY : 0L;
+            for (int i = 0; i < entries.size(); i++) {
+                NavigationHistoryEntry entry = entries.get(i);
+                if (entry == null) continue;
+                long visitedAt = entry.visitedAtMillis();
+                boolean expired = retentionDays > 0 && visitedAt != 0L
+                        && nowMillis - visitedAt > retentionMillis;
+                if (expired) continue;
+                kept.add(entry);
+                keptOriginalIndices.add(i);
+            }
+        }
+        int limit = maxItems > 0 ? maxItems : DEFAULT_MAX_ITEMS;
+        if (kept.size() > limit) {
+            int start = kept.size() - limit;
+            kept = new ArrayList<>(kept.subList(start, kept.size()));
+            keptOriginalIndices = new ArrayList<>(keptOriginalIndices.subList(start, keptOriginalIndices.size()));
+        }
+        if (kept.isEmpty()) return new PruneResult(kept, -1);
+        int mapped = 0;
+        for (int i = 0; i < keptOriginalIndices.size(); i++) {
+            if (keptOriginalIndices.get(i) <= cursor) mapped = i;
+        }
+        return new PruneResult(kept, mapped);
+    }
+
     public static void save(Context context,
                             List<NavigationHistoryEntry> pane1, int pane1Index,
                             List<NavigationHistoryEntry> pane2, int pane2Index) {
         if (context == null) return;
         try {
-            String raw = encode(pane1, pane1Index, pane2, pane2Index);
+            String raw = encode(pane1, pane1Index, pane2, pane2Index, getMaxItems(context));
             PreferenceManager.getDefaultSharedPreferences(context)
                     .edit()
                     .putString(PREF_KEY, raw)
@@ -70,13 +160,18 @@ public final class NavigationHistoryStore {
 
     static String encode(List<NavigationHistoryEntry> pane1, int pane1Index,
                          List<NavigationHistoryEntry> pane2, int pane2Index) {
+        return encode(pane1, pane1Index, pane2, pane2Index, DEFAULT_MAX_ITEMS);
+    }
+
+    static String encode(List<NavigationHistoryEntry> pane1, int pane1Index,
+                         List<NavigationHistoryEntry> pane2, int pane2Index, int maxItems) {
         StringBuilder out = new StringBuilder(HEADER);
         int[] idx1 = {pane1Index};
-        List<String> lines1 = encodeList(pane1, idx1);
+        List<String> lines1 = encodeList(pane1, idx1, maxItems);
         out.append("\nP1\t").append(idx1[0]);
         for (String line : lines1) out.append('\n').append(line);
         int[] idx2 = {pane2Index};
-        List<String> lines2 = encodeList(pane2, idx2);
+        List<String> lines2 = encodeList(pane2, idx2, maxItems);
         out.append("\nP2\t").append(idx2[0]);
         for (String line : lines2) out.append('\n').append(line);
         return out.toString();
@@ -107,13 +202,14 @@ public final class NavigationHistoryStore {
         return new Snapshot(p1, clampIndex(i1, p1.size()), p2, clampIndex(i2, p2.size()));
     }
 
-    private static List<String> encodeList(List<NavigationHistoryEntry> list, int[] indexHolder) {
+    private static List<String> encodeList(List<NavigationHistoryEntry> list, int[] indexHolder, int maxItems) {
         List<String> out = new ArrayList<>();
         if (list == null || list.isEmpty()) {
             indexHolder[0] = -1;
             return out;
         }
-        int start = Math.max(0, list.size() - MAX_ENTRIES_PER_PANE);
+        int limit = maxItems > 0 ? maxItems : DEFAULT_MAX_ITEMS;
+        int start = Math.max(0, list.size() - limit);
         int origIdx = indexHolder[0];
         int mappedIdx = origIdx < start ? 0 : Integer.MAX_VALUE;
         for (int i = start; i < list.size(); i++) {
@@ -129,7 +225,8 @@ public final class NavigationHistoryStore {
             if (e.isOpenedFile()) flags.append('f');
             if (flags.length() == 0) flags.append('-');
             String zipPath = e.zipPath() == null ? "" : e.zipPath();
-            out.add(percentEncode(path) + '\t' + flags + '\t' + percentEncode(zipPath));
+            out.add(percentEncode(path) + '\t' + flags + '\t' + percentEncode(zipPath)
+                    + '\t' + e.visitedAtMillis());
         }
         indexHolder[0] = clampIndex(mappedIdx, out.size());
         return out;
@@ -146,11 +243,19 @@ public final class NavigationHistoryStore {
         boolean isFile = flags.indexOf('f') >= 0;
         String zipPath = parts.length > 2 ? percentDecode(parts[2]) : null;
         if (zipPath != null && zipPath.isEmpty()) zipPath = null;
+        long visitedAtMillis = 0L;
+        if (parts.length > 3) {
+            try {
+                visitedAtMillis = Long.parseLong(parts[3].trim());
+            } catch (Exception ignored) {
+                visitedAtMillis = 0L;
+            }
+        }
         File file = new File(path);
         // Restore provider documents as SafFile. Plain File breaks byte access.
         // The prefix check avoids loading SafFs for ordinary paths in tests.
         if (path.startsWith(SafFs.PREFIX)) file = SafFs.wrap(file);
-        return new NavigationHistoryEntry(file, isZip, zipPath, isFile);
+        return new NavigationHistoryEntry(file, isZip, zipPath, isFile, visitedAtMillis);
     }
 
     private static int parseIndex(String text, List<?> list) {

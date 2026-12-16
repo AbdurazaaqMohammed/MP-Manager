@@ -123,6 +123,12 @@
     <string name="more">更多</string>
     <string name="bookmarks">书签</string>
     <string name="history">历史</string>
+    <string name="clear_history">清除历史记录</string>
+    <string name="clear_history_confirm">清除两个窗格中的全部导航历史记录？</string>
+    <string name="history_cleared">历史记录已清除</string>
+    <string name="history_settings">历史记录设置</string>
+    <string name="history_max_items">历史记录最大数量</string>
+    <string name="history_retention_days">保留天数（0 = 永不过期）</string>
     <string name="newFileOrFolder">新建文件或文件夹</string>
     <string name="search_activities">搜索 Activity</string>
     <string name="framework_version">框架版本</string>

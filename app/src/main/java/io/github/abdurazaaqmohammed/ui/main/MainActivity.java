@@ -243,6 +243,10 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     public DialogUtil dialogUtil;
     public UIHelper uiHelper;
     private final PaneNavigationController navigation = new PaneNavigationController(this);
+
+    public PaneNavigationController getNavigation() {
+        return navigation;
+    }
     private HistoryAdapter historyAdapter;
     public DrawerLayout drawerLayout;
     private int touchedPane;

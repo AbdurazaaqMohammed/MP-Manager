@@ -159,6 +159,132 @@ public class PaneNavigationHistoryTest {
         assertEquals(pics, host.loadedFolders.get(host.loadedFolders.size() - 1));
     }
 
+    private static NavigationHistoryEntry entryAt(String path, long visitedAtMillis) {
+        return new NavigationHistoryEntry(new File(path), false, null, false, visitedAtMillis);
+    }
+
+    @Test
+    public void storeRoundTripsVisitTimestamp() {
+        long visitedAt = 1_700_000_000_000L;
+        List<NavigationHistoryEntry> p1 = List.of(entryAt("/sdcard", visitedAt));
+        List<NavigationHistoryEntry> p2 = List.of(entryAt("/sdcard/Download", 0L));
+
+        String raw = NavigationHistoryStore.encode(p1, 0, p2, 0);
+        NavigationHistoryStore.Snapshot snap = NavigationHistoryStore.decode(raw);
+
+        assertNotNull(snap);
+        assertEquals(visitedAt, snap.pane1.get(0).visitedAtMillis());
+        assertEquals(0L, snap.pane2.get(0).visitedAtMillis());
+    }
+
+    @Test
+    public void legacyThreeColumnEntryDecodesWithZeroTimestamp() {
+        String raw = "MPNAV1\nP1\t0\n/sdcard\t-\t\nP2\t-1\n";
+        NavigationHistoryStore.Snapshot snap = NavigationHistoryStore.decode(raw);
+
+        assertNotNull(snap);
+        assertEquals(1, snap.pane1.size());
+        assertEquals(0, snap.pane1Index);
+        assertEquals(new File("/sdcard").getPath(), snap.pane1.get(0).file().getPath());
+        assertEquals(0L, snap.pane1.get(0).visitedAtMillis());
+    }
+
+    @Test
+    public void equalsIgnoresVisitTimestamp() {
+        NavigationHistoryEntry first = entryAt("/sdcard", 111L);
+        NavigationHistoryEntry second = entryAt("/sdcard", 222L);
+
+        assertEquals(first, second);
+        assertEquals(first.hashCode(), second.hashCode());
+        assertEquals(0, List.of(first).indexOf(second));
+    }
+
+    @Test
+    public void pruneDropsOldestBeyondMaxItems() {
+        List<NavigationHistoryEntry> entries = new ArrayList<>();
+        for (int i = 0; i < 15; i++) entries.add(new NavigationHistoryEntry(new File("/sdcard/f" + i), false, null));
+
+        NavigationHistoryStore.PruneResult result =
+                NavigationHistoryStore.prune(entries, 14, 10, 0, 1_000_000L);
+
+        assertEquals(10, result.entries.size());
+        assertEquals(new File("/sdcard/f5"), result.entries.get(0).file());
+        assertEquals(new File("/sdcard/f14"), result.entries.get(9).file());
+        assertEquals(9, result.index);
+
+        NavigationHistoryStore.PruneResult empty =
+                NavigationHistoryStore.prune(List.of(), -1, 10, 0, 1_000_000L);
+        assertEquals(0, empty.entries.size());
+        assertEquals(-1, empty.index);
+    }
+
+    @Test
+    public void pruneDropsExpiredByRetention() {
+        long now = 100L * 86_400_000L;
+        List<NavigationHistoryEntry> entries = List.of(
+                entryAt("/sdcard/expired", now - 8L * 86_400_000L),
+                entryAt("/sdcard/boundary", now - 7L * 86_400_000L),
+                entryAt("/sdcard/fresh", now));
+
+        NavigationHistoryStore.PruneResult result =
+                NavigationHistoryStore.prune(entries, 2, 500, 7, now);
+
+        assertEquals(2, result.entries.size());
+        assertEquals(new File("/sdcard/boundary"), result.entries.get(0).file());
+        assertEquals(new File("/sdcard/fresh"), result.entries.get(1).file());
+        assertEquals(1, result.index);
+    }
+
+    @Test
+    public void pruneKeepsLegacyZeroTimeUnderRetention() {
+        long now = 100L * 86_400_000L;
+        List<NavigationHistoryEntry> entries = List.of(
+                entryAt("/sdcard/legacy", 0L),
+                entryAt("/sdcard/expired", now - 30L * 86_400_000L));
+
+        NavigationHistoryStore.PruneResult result =
+                NavigationHistoryStore.prune(entries, 1, 500, 7, now);
+
+        assertEquals(1, result.entries.size());
+        assertEquals(new File("/sdcard/legacy"), result.entries.get(0).file());
+        assertEquals(0, result.index);
+    }
+
+    @Test
+    public void pruneRemapsCursorAfterFrontTrim() {
+        List<NavigationHistoryEntry> entries = new ArrayList<>();
+        for (int i = 0; i < 12; i++) entries.add(new NavigationHistoryEntry(new File("/sdcard/f" + i), false, null));
+
+        NavigationHistoryStore.PruneResult result =
+                NavigationHistoryStore.prune(entries, 3, 10, 0, 1_000_000L);
+        assertEquals(10, result.entries.size());
+        assertEquals(new File("/sdcard/f3"), result.entries.get(result.index).file());
+        assertEquals(1, result.index);
+
+        NavigationHistoryStore.PruneResult dropped =
+                NavigationHistoryStore.prune(entries, 0, 10, 0, 1_000_000L);
+        assertEquals(0, dropped.index);
+        assertEquals(new File("/sdcard/f2"), dropped.entries.get(0).file());
+    }
+
+    @Test
+    public void pushedEntriesCarryVisitTimeAndClearEmptiesHistory() {
+        RecordingHost host = new RecordingHost();
+        PaneNavigationController nav = new PaneNavigationController(host);
+        File root = new File("/storage/emulated/0");
+
+        nav.push(true, new NavigationHistoryEntry(root, false, null));
+        assertTrue(nav.historyFor(true).get(0).visitedAtMillis() > 0L);
+
+        nav.push(false, new NavigationHistoryEntry(root, false, null));
+        nav.clearAllHistory();
+        assertEquals(0, nav.historyFor(true).size());
+        assertEquals(0, nav.historyFor(false).size());
+        nav.refreshButtons();
+        assertFalse(host.canBack);
+        assertFalse(host.canForward);
+    }
+
     @Test
     public void jumpToOpenedFileDoesNotDuplicateOnReopen() {
         RecordingHost host = new RecordingHost();

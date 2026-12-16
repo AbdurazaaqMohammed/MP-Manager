@@ -57,6 +57,9 @@ public class PaneNavigationController {
         pane2History.clear();
         pane2History.addAll(snap.pane2);
         pane2HistoryIndex = snap.pane2Index;
+        long now = System.currentTimeMillis();
+        boolean changed = prunePane(true, now) | prunePane(false, now);
+        if (changed) persist();
         refresh();
         refreshButtons();
     }
@@ -152,8 +155,9 @@ public class PaneNavigationController {
                 refresh();
                 return;
             }
-            history.add(insertPos, entry);
+            history.add(insertPos, stamped(entry));
             setIndex(pane1, insertPos);
+            if (prunePane(pane1, System.currentTimeMillis())) persist();
             refresh();
             return;
         }
@@ -172,11 +176,59 @@ public class PaneNavigationController {
         if (!history.isEmpty() && history.get(history.size() - 1).equals(entry)) {
             historyIndex = history.size() - 1;
         } else {
-            history.add(entry);
+            history.add(stamped(entry));
             historyIndex = history.size() - 1;
         }
         setIndex(pane1, historyIndex);
+        if (prunePane(pane1, System.currentTimeMillis())) persist();
         refresh();
+    }
+
+    /** Returns a copy of the entry with the current visit time. */
+    private static NavigationHistoryEntry stamped(NavigationHistoryEntry entry) {
+        return new NavigationHistoryEntry(entry.file(), entry.isZip(), entry.zipPath(),
+                entry.isOpenedFile(), System.currentTimeMillis());
+    }
+
+    /** Applies the configured limits to one pane. Returns true after a change. */
+    private boolean prunePane(boolean pane1, long nowMillis) {
+        List<NavigationHistoryEntry> history = historyFor(pane1);
+        int cursor = pane1 ? pane1HistoryIndex : pane2HistoryIndex;
+        int maxItems = persistenceContext != null
+                ? NavigationHistoryStore.getMaxItems(persistenceContext)
+                : NavigationHistoryStore.DEFAULT_MAX_ITEMS;
+        int retentionDays = persistenceContext != null
+                ? NavigationHistoryStore.getRetentionDays(persistenceContext)
+                : NavigationHistoryStore.DEFAULT_RETENTION_DAYS;
+        NavigationHistoryStore.PruneResult result =
+                NavigationHistoryStore.prune(history, cursor, maxItems, retentionDays, nowMillis);
+        boolean changed = result.entries.size() != history.size() || result.index != cursor;
+        if (!changed) return false;
+        history.clear();
+        history.addAll(result.entries);
+        if (pane1) pane1HistoryIndex = result.index;
+        else pane2HistoryIndex = result.index;
+        return true;
+    }
+
+    /** Clears both pane histories. The view keeps the current folder. */
+    public void clearAllHistory() {
+        pane1History.clear();
+        pane2History.clear();
+        pane1HistoryIndex = -1;
+        pane2HistoryIndex = -1;
+        persist();
+        refresh();
+        refreshButtons();
+    }
+
+    /** Prunes both panes with the configured limits and refreshes the views. */
+    public void applyHistoryLimits() {
+        long nowMillis = System.currentTimeMillis();
+        boolean changed = prunePane(true, nowMillis) | prunePane(false, nowMillis);
+        if (changed) persist();
+        refresh();
+        refreshButtons();
     }
 
     /**
@@ -191,7 +243,8 @@ public class PaneNavigationController {
         if (idx < 0 || idx >= history.size()) return;
         NavigationHistoryEntry cur = history.get(idx);
         if (cur.isZip() && zipFile.equals(cur.file())) {
-            history.set(idx, new NavigationHistoryEntry(zipFile, true, zipPath == null ? "" : zipPath));
+            history.set(idx, new NavigationHistoryEntry(zipFile, true, zipPath == null ? "" : zipPath,
+                    false, cur.visitedAtMillis()));
             persist();
         }
     }
@@ -217,7 +270,7 @@ public class PaneNavigationController {
         NavigationHistoryEntry candidate = history.get(scan);
         if (candidate.isZip() && targetOuterZip.equals(candidate.file())) {
             history.set(scan, new NavigationHistoryEntry(targetOuterZip, true,
-                    targetOuterPath == null ? "" : targetOuterPath));
+                    targetOuterPath == null ? "" : targetOuterPath, false, candidate.visitedAtMillis()));
             setIndex(pane1, scan);
             refresh();
             return true;
