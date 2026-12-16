@@ -41,7 +41,9 @@ import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.RecycleBin;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.CloudBackupParser;
+import io.github.abdurazaaqmohammed.feature.files.network.NetworkProfile;
 import io.github.abdurazaaqmohammed.util.misc.CloudBackupTrigger;
+import io.github.abdurazaaqmohammed.util.misc.RemoteCloudBackupHelper;
 import io.github.abdurazaaqmohammed.util.misc.SettingsAutoBackupManager;
 import io.github.abdurazaaqmohammed.util.misc.SettingsBackupHelper;
 import io.github.abdurazaaqmohammed.util.misc.UpdateUtil;
@@ -2309,6 +2311,70 @@ public class SettingsController {
     }
 
     private void performCloudBackupNow(View button) {
+        List<NetworkProfile> profiles = RemoteCloudBackupHelper.loadProfiles(activity);
+        if (profiles.isEmpty()) {
+            performBmgrCloudBackupNow(button);
+            return;
+        }
+        String[] options = new String[]{
+                activity.getString(R.string.cloud_backup_now),
+                "Upload backup to Network Storage (WebDAV / S3 / SFTP / SMB)",
+                "Restore backup from Network Storage"
+        };
+        AlertDialog chooser = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+                .setTitle(R.string.cloud_backup_now)
+                .setItems(options, (d, which) -> {
+                    if (which == 0) {
+                        performBmgrCloudBackupNow(button);
+                    } else {
+                        showRemoteCloudProfilePicker(profiles, which == 1);
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null));
+        applyChrome(chooser);
+    }
+
+    private void showRemoteCloudProfilePicker(List<NetworkProfile> profiles, boolean upload) {
+        String[] names = new String[profiles.size()];
+        for (int i = 0; i < profiles.size(); i++) {
+            NetworkProfile p = profiles.get(i);
+            names[i] = p.name + " (" + p.protocol + ")";
+        }
+        AlertDialog picker = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+                .setTitle(upload ? "Upload Cloud Backup" : "Restore Cloud Backup")
+                .setItems(names, (d, idx) -> {
+                    NetworkProfile chosen = profiles.get(idx);
+                    AppExecutors.io().execute(() -> {
+                        try {
+                            if (upload) {
+                                RemoteCloudBackupHelper.backupToProfile(
+                                        activity, chosen, RemoteCloudBackupHelper.DEFAULT_REMOTE_FILENAME);
+                                AppExecutors.runOnUiIfAlive(activity, () ->
+                                        MpFeedback.show(activity,
+                                                activity.getString(R.string.cloud_backup_now_success), null));
+                            } else {
+                                String locales = RemoteCloudBackupHelper.restoreFromProfile(
+                                        activity, chosen, RemoteCloudBackupHelper.DEFAULT_REMOTE_FILENAME);
+                                if (locales != null) {
+                                    SettingsBackupHelper.applyAppLocalesIfNeeded(locales);
+                                }
+                                AppExecutors.runOnUiIfAlive(activity, () ->
+                                        MpFeedback.show(activity,
+                                                activity.getString(R.string.settings_imported), null));
+                            }
+                        } catch (Throwable t) {
+                            String msg = t.getMessage() != null ? t.getMessage() : t.getClass().getSimpleName();
+                            AppExecutors.runOnUiIfAlive(activity, () ->
+                                    MpFeedback.show(activity,
+                                            activity.getString(R.string.cloud_backup_now_failed, msg), null));
+                        }
+                    });
+                })
+                .setNegativeButton(android.R.string.cancel, null));
+        applyChrome(picker);
+    }
+
+    private void performBmgrCloudBackupNow(View button) {
         if (!cloudBackupInFlight.compareAndSet(false, true)) return;
         button.setEnabled(false);
         if (button instanceof TextView) {

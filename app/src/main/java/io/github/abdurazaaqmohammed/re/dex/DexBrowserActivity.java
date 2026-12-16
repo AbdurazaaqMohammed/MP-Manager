@@ -225,16 +225,35 @@ public class DexBrowserActivity extends BaseActivity {
 
     private void decompileClassToJava(String classType, String dexEntryName) {
         if (source == null || classType == null || classType.isEmpty()) return;
+        MultiEngineDecompiler.Backend[] backends = MultiEngineDecompiler.Backend.values();
+        String[] labels = new String[backends.length];
+        for (int i = 0; i < backends.length; i++) {
+            labels[i] = backends[i].displayName;
+        }
+        AlertDialog engineDialog = BaseDialog.builder(this)
+                .setTitle("Smali to Java Decompiler")
+                .setItems(labels, (d, which) -> runDecompileClassToJava(classType, dexEntryName, backends[which]))
+                .setNegativeButton(android.R.string.cancel, null)
+                .create();
+        engineDialog.show();
+        DialogUtil.keepButtonsHorizontal(engineDialog);
+        applyDialogChrome(engineDialog);
+    }
+
+    private void runDecompileClassToJava(String classType, String dexEntryName,
+                                         MultiEngineDecompiler.Backend backend) {
+        if (source == null || classType == null || classType.isEmpty()) return;
         final ProgressManager pm = new ProgressManager(this, true)
                 .setOperation(R.string.decompiling)
-                .setText(DexBrowserDecompiler.descriptorToDotName(classType))
+                .setText(backend.displayName + ": " + DexBrowserDecompiler.descriptorToDotName(classType))
                 .setCancellable(true)
                 .setHideable(false)
                 .show();
 
         java.util.concurrent.Future<?> task = AppExecutors.io().submit(() -> {
             try {
-                String javaCode = DexBrowserDecompiler.decompileDexEntryClass(source, dexEntryName, classType);
+                String javaCode = DexBrowserDecompiler.decompileDexEntryClass(
+                        source, dexEntryName, classType, backend);
                 if (pm.isCancelling()) return;
                 AppExecutors.runOnUiIfAlive(this, () -> showDecompiledJavaDialog(classType, javaCode));
             } catch (Exception | LinkageError e) {
