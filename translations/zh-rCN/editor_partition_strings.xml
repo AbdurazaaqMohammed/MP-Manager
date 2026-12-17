@@ -29,7 +29,6 @@
     <string name="paged_editor_search_case">区分大小写</string>
     <string name="paged_editor_search_empty">请输入要搜索的文本</string>
     <string name="paged_editor_search_hint">要查找的文本</string>
-    <string name="paged_editor_search_no_results">未找到匹配项</string>
     <string name="paged_editor_search_result">第 %1$d 页 · 第 %2$d 行 · %3$s</string>
     <string name="paged_editor_search_results">%1$d 个匹配</string>
     <string name="paged_editor_search_scanning">正在搜索各页…</string>

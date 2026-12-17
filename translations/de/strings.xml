@@ -1282,10 +1282,8 @@ Die Strings werden an den von dir konfigurierten externen Dienst gesendet.</stri
 <string name="dex_decrypted_n">%1$d Strings in %2$s entschlüsselt</string>
 <string name="dex_no_strings_decrypted">Keine verschlüsselten Strings zum Entschlüsseln gefunden</string>
 <string name="dex_merge">Dex-Dateien zusammenführen</string>
-<string name="arsc_plus">ARSC Editor Plus</string>
 <string name="arsc_editor">ARSC-Editor</string>
 <string name="me_updated"> aktualisiert</string>
-<string name="arsc_loading">resources.arsc wird geladen…</string>
 <string name="arsc_loading_short">Wird geladen…</string>
 <string name="arsc_updated">Aktualisiert</string>
 <string name="arsc_invalid_value">Ungültiger Wert für %1$s</string>
@@ -2508,7 +2506,6 @@ Die Stub-Anwendung wird durch die im Dump gefundene echte ersetzt und alle injiz
     <string name="paged_editor_search_case">Groß-/Kleinschreibung beachten</string>
     <string name="paged_editor_search_scanning">Durchsuchen von Seiten…</string>
     <string name="paged_editor_search_empty">Geben Sie den zu suchenden Text ein</string>
-    <string name="paged_editor_search_no_results">Keine Treffer gefunden</string>
     <string name="paged_editor_search_results">%1$d Übereinstimmungen</string>
     <string name="paged_editor_search_result">Seite %1$d · Zeile %2$d · %3$s</string>
     <string name="shortcut_icon_rive">Rive-Animation</string>
@@ -2916,10 +2913,8 @@ Die Stub-Anwendung wird durch die im Dump gefundene echte ersetzt und alle injiz
     <string name="reader_pack_downloading">Engine-Paket wird heruntergeladen…</string>
     <string name="reader_pack_failed">Der Download des Engine-Pakets ist fehlgeschlagen. Überprüfen Sie die Verbindung und versuchen Sie es erneut.</string>
     <string name="reader_pack_install">Paket herunterladen</string>
-    <string name="reader_goto_page">Gehe zur Seite</string>
     <string name="reader_page_label">Seite %1$d von %2$d</string>
     <string name="reader_chapter_label">Kapitel %1$d von %2$d</string>
-    <string name="reader_swipe_brightness">Wischen Sie am linken Rand, um die Helligkeit zu ändern</string>
     <string name="library_title">Buchbibliothek</string>
     <string name="library_tool_title">Buchbibliothek</string>
     <string name="library_tool_subtitle">Bücher, Sammlungen und Lesefortschritt</string>
@@ -2927,13 +2922,11 @@ Die Stub-Anwendung wird durch die im Dump gefundene echte ersetzt und alle injiz
     <string name="library_scanning">Bücher scannen…</string>
     <string name="library_choose_folder">Ordner auswählen</string>
     <string name="library_rescan">Erneut scannen</string>
-    <string name="library_sort_by">Sortieren nach</string>
     <string name="library_sort_title">Titel</string>
     <string name="library_sort_author">Autor</string>
     <string name="library_sort_recent">Kürzlich gelesen</string>
     <string name="library_sort_format">Format</string>
     <string name="library_sort_size">Größe</string>
-    <string name="library_group_by">Gruppieren nach</string>
     <string name="library_group_none">Keine Gruppierung</string>
     <string name="library_group_author">Autor</string>
     <string name="library_group_format">Format</string>

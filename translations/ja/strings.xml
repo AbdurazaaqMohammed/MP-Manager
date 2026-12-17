@@ -1276,10 +1276,8 @@
 <string name="dex_decrypted_n">%2$s内の%1$d個の文字列を復号しました</string>
 <string name="dex_no_strings_decrypted">復号できる暗号化文字列が見つかりません</string>
 <string name="dex_merge">dexファイルをマージ</string>
-<string name="arsc_plus">ARSC Editor Plus</string>
 <string name="arsc_editor">ARSCエディター</string>
 <string name="me_updated"> 更新しました</string>
-<string name="arsc_loading">resources.arscを読み込み中…</string>
 <string name="arsc_loading_short">読み込み中…</string>
 <string name="arsc_updated">更新しました</string>
 <string name="arsc_invalid_value">%1$sの値が無効です</string>
@@ -2496,7 +2494,6 @@
     <string name="paged_editor_search_case">大文字と小文字を区別</string>
     <string name="paged_editor_search_scanning">ページを検索中…</string>
     <string name="paged_editor_search_empty">検索するテキストを入力してください</string>
-    <string name="paged_editor_search_no_results">一致するものが見つかりません</string>
     <string name="paged_editor_search_results">%1$d 個の一致</string>
     <string name="paged_editor_search_result">ページ %1$d · 行目 %2$d · %3$s</string>
     <string name="shortcut_icon_rive">ライブアニメーション</string>
@@ -2927,10 +2924,8 @@
     <string name="reader_pack_downloading">エンジン パックをダウンロード中…</string>
     <string name="reader_pack_failed">エンジン パックのダウンロードに失敗しました。接続を確認して再試行してください。</string>
     <string name="reader_pack_install">ダウンロードパック</string>
-    <string name="reader_goto_page">ページに移動</string>
     <string name="reader_page_label">ページ %1$d/%2$d</string>
     <string name="reader_chapter_label">章 %1$d/%2$d</string>
-    <string name="reader_swipe_brightness">左端をスワイプして明るさを変更します</string>
     <string name="library_title">本の図書館</string>
     <string name="library_tool_title">本の図書館</string>
     <string name="library_tool_subtitle">本、コレクション、読書の進捗状況</string>
@@ -2939,13 +2934,11 @@
     <string name="library_scanning">本をスキャン中…</string>
     <string name="library_choose_folder">フォルダーを選択してください</string>
     <string name="library_rescan">再スキャン</string>
-    <string name="library_sort_by">並べ替え</string>
     <string name="library_sort_title">タイトル</string>
     <string name="library_sort_author">著者</string>
     <string name="library_sort_recent">最近読んだもの</string>
     <string name="library_sort_format">形式</string>
     <string name="library_sort_size">サイズ</string>
-    <string name="library_group_by">グループ化</string>
     <string name="library_group_none">グループ化なし</string>
     <string name="library_group_author">著者</string>
     <string name="library_group_series">シリーズ</string>

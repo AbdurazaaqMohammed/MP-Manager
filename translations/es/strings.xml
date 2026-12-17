@@ -973,10 +973,8 @@ Layout Inspector
     <string name="img_standard_crop">Recorte estándar</string>
     <string name="dex_replace_strings">Reemplazar cadenas</string>
     <string name="dex_merge">Combinar archivos dex</string>
-    <string name="arsc_plus">Editor ARSC Plus</string>
     <string name="arsc_editor">Editor ARSC</string>
     <string name="me_updated"> actualizado</string>
-    <string name="arsc_loading">Cargando resources.arsc…</string>
     <string name="arsc_loading_short">Cargando…</string>
     <string name="arsc_updated">Actualizado</string>
     <string name="arsc_invalid_value">Valor no válido para %1$s</string>
@@ -2526,7 +2524,6 @@ Layout Inspector
     <string name="paged_editor_search_case">Distinguir mayúsculas</string>
     <string name="paged_editor_search_scanning">Buscando páginas…</string>
     <string name="paged_editor_search_empty">Introduce el texto a buscar</string>
-    <string name="paged_editor_search_no_results">No se encontraron coincidencias</string>
     <string name="paged_editor_search_results">%1$d coincidencias</string>
     <string name="paged_editor_search_result">Página %1$d · línea %2$d · %3$s</string>
     <string name="shortcut_icon_rive">animacion riviera</string>
@@ -2956,10 +2953,8 @@ Layout Inspector
     <string name="reader_pack_downloading">Descargando el paquete del motor…</string>
     <string name="reader_pack_failed">Falló la descarga del paquete del motor. Verifique la conexión y vuelva a intentarlo.</string>
     <string name="reader_pack_install">Descargar paquete</string>
-    <string name="reader_goto_page">ir a la pagina</string>
     <string name="reader_page_label">Página %1$d de %2$d</string>
     <string name="reader_chapter_label">Capítulo %1$d de %2$d</string>
-    <string name="reader_swipe_brightness">Desliza el dedo por el borde izquierdo para cambiar el brillo</string>
     <string name="library_title">biblioteca de libros</string>
     <string name="library_tool_title">biblioteca de libros</string>
     <string name="library_tool_subtitle">Libros, colecciones y progreso de lectura.</string>
@@ -2968,13 +2963,11 @@ Layout Inspector
     <string name="library_scanning">Escaneando libros…</string>
     <string name="library_choose_folder">Elige carpeta</string>
     <string name="library_rescan">Volver a escanear</string>
-    <string name="library_sort_by">Ordenar por</string>
     <string name="library_sort_title">Título</string>
     <string name="library_sort_author">Autor</string>
     <string name="library_sort_recent">leído recientemente</string>
     <string name="library_sort_format">Formato</string>
     <string name="library_sort_size">Tamaño</string>
-    <string name="library_group_by">Agrupar por</string>
     <string name="library_group_none">Sin agrupación</string>
     <string name="library_group_author">Autor</string>
     <string name="library_group_series">Serie</string>
