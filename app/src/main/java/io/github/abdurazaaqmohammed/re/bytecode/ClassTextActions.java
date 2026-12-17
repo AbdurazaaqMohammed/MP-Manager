@@ -16,6 +16,7 @@ import java.nio.file.Files;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /** Shared text actions for both class views; large text never enters an Intent. */
@@ -81,6 +82,6 @@ final class ClassTextActions {
 
     private static void failure(BaseActivity activity, Exception e) {
         MpFeedback.show(activity, activity.getString(R.string.jasm_text_action_failed,
-                e.getMessage() == null ? e.toString() : e.getMessage()), null);
+                Exceptions.briefMessage(e)), null);
     }
 }

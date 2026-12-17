@@ -1405,11 +1405,9 @@ public class ArscEditorPlusActivity extends BaseActivity {
             root.addView(box);
             fields.add(field);
         }
-        ScrollView scroll = new ScrollView(dialogContext);
-        scroll.addView(root);
-        applyDialogChrome(DialogUtil.showHorizontal(builder
+        AlertDialog translateDialog = DialogUtil.showHorizontal(builder
                 .setTitle(getString(R.string.translatex, re.getName()))
-                .setView(scroll)
+                .setView(KeyboardUtil.boundedScroll(dialogContext, root))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.save, (d, w) -> {
                     boolean ok = true;
@@ -1427,7 +1425,9 @@ public class ArscEditorPlusActivity extends BaseActivity {
                     } else {
                         feedback(R.string.some_values_invalid);
                     }
-                })));
+                }));
+        KeyboardUtil.resizeForIme(translateDialog);
+        applyDialogChrome(translateDialog);
     }
 
     private void showFolderMenu(ArscData.Node node, View anchor) {

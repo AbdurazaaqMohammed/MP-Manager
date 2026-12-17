@@ -38,6 +38,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.io.PagedPageCache;
 import io.github.abdurazaaqmohammed.util.io.PagedScrollTurnPolicy;
 import io.github.abdurazaaqmohammed.util.io.PagedSearch;
@@ -341,7 +342,7 @@ public class PagedTextEditorActivity extends BaseActivity
 
     private void showOpenFailure(Exception error) {
         if (!AppExecutors.isActivityAlive(this)) return;
-        String detail = error.getMessage() != null ? error.getMessage() : error.toString();
+        String detail = Exceptions.briefMessage(error);
         boolean utf8 = detail.contains("UTF-8");
         String message = utf8
                 ? getString(R.string.paged_editor_utf8_required)
@@ -639,7 +640,7 @@ public class PagedTextEditorActivity extends BaseActivity
     }
 
     private void showSaveFailure(Exception error) {
-        String detail = error.getMessage() != null ? error.getMessage() : error.toString();
+        String detail = Exceptions.briefMessage(error);
         DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.paged_editor_title)
                 .setMessage(getString(R.string.paged_editor_save_failed, detail))

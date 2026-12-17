@@ -23,6 +23,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.zip.CRC32;
 
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
 
 public class HashUtil {
@@ -355,7 +356,7 @@ public class HashUtil {
                     throw new io.github.abdurazaaqmohammed.util.io.TransferCancelledException("Verification cancelled");
                 }
                 r.valid = false;
-                r.error = ex.getMessage() == null ? ex.getClass().getSimpleName() : ex.getMessage();
+                r.error = Exceptions.briefMessage(ex);
             }
             results.add(r);
             done++;

@@ -627,21 +627,34 @@ public final class ApkZipAlignUtil {
         out.write(comment);
     }
 
+    private static boolean allZero(byte[] b, int from, int to) {
+        for (int i = from; i < to; i++) {
+            if (b[i] != 0) return false;
+        }
+        return true;
+    }
+
     private static byte[] stripAlignBlocks(byte[] extra) {
-        if (extra == null || extra.length < 4) return extra == null ? new byte[0] : extra;
+        if (extra == null || extra.length == 0) return new byte[0];
+        if (allZero(extra, 0, extra.length)) return new byte[0];
         try {
             ByteArrayOutputStream bos = new ByteArrayOutputStream(extra.length);
             int pos = 0;
             while (pos + 4 <= extra.length) {
                 int id = readU16(extra, pos);
                 int size = readU16(extra, pos + 2);
-                if (pos + 4 + size > extra.length) return extra; // malformed: keep as is
-                if (id != ALIGN_EXTRA_ID) {
+                if (pos + 4 + size > extra.length) {
+                    if (allZero(extra, pos, extra.length)) break;
+                    return extra; // malformed: keep as is
+                }
+                if (id != ALIGN_EXTRA_ID && !(id == 0 && size == 0)) {
                     bos.write(extra, pos, 4 + size);
                 }
                 pos += 4 + size;
             }
-            if (pos != extra.length) return extra; // trailing garbage: keep as is
+            if (pos < extra.length && !allZero(extra, pos, extra.length)) {
+                return extra; // trailing non-zero garbage: keep as is
+            }
             return bos.toByteArray();
         } catch (Exception ex) {
             return extra;
@@ -650,13 +663,15 @@ public final class ApkZipAlignUtil {
 
     private static byte[] appendAlignBlock(byte[] baseExtra, long pad, int align) throws IOException {
         if (pad == 0) return baseExtra;
+        int step = align <= 0 ? 4 : align;
         long ext = pad;
-        while (ext < 4) ext += align <= 0 ? 4 : align;
+        while (ext < 6) ext += step;
         ByteArrayOutputStream bos = new ByteArrayOutputStream(baseExtra.length + (int) ext);
         bos.write(baseExtra);
         writeU16(bos, ALIGN_EXTRA_ID);
         writeU16(bos, (int) (ext - 4));
-        for (long i = 4; i < ext; i++) bos.write(0);
+        writeU16(bos, step);
+        for (long i = 6; i < ext; i++) bos.write(0);
         return bos.toByteArray();
     }
 

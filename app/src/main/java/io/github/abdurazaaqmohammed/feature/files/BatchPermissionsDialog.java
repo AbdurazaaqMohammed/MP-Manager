@@ -25,6 +25,7 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -86,14 +87,14 @@ public final class BatchPermissionsDialog {
                 context.getString(R.string.batch_ops_recursive), false, null);
         box.addView(recursiveBox);
 
-        ScrollView scroll = new ScrollView(context);
-        scroll.addView(box);
+        android.view.View scroll = KeyboardUtil.boundedScroll(context, box);
 
         AlertDialog dialog = DialogUtil.showHorizontal(builder
                 .setTitle(activity.getString(R.string.batch_chmod_chown_title, selectedPaths.size()))
                 .setView(scroll)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, null));
+        KeyboardUtil.resizeForIme(dialog);
 
         // Keep the dialog open on invalid input instead of dismissing it and
         // losing the user's draft.

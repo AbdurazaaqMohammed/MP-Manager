@@ -159,7 +159,8 @@ public record FileIconSpec(int glyph, int background, int foreground, int label)
     }
 
     static boolean isWordExt(String ext) {
-        return ".doc".equals(ext) || ".docx".equals(ext) || ".odt".equals(ext) || ".rtf".equals(ext);
+        return ".doc".equals(ext) || ".docx".equals(ext) || ".odt".equals(ext) || ".rtf".equals(ext)
+                || ".fb2".equals(ext) || ".mobi".equals(ext) || ".azw3".equals(ext);
     }
 
     static boolean isSheetExt(String ext) {

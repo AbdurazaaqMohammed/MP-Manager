@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.files;
 
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 
 import android.Manifest;
@@ -46,6 +47,7 @@ import com.lilincpp.github.libezftp.EZFtpServer.Builder;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.ftp.FTPFileWrapper;
@@ -159,6 +161,7 @@ public class FtpController {
                 .setOnDismissListener(null)
                 .setPositiveButton(serverNotStarted ? start : stop, null)
                 .show();
+        KeyboardUtil.resizeForIme(ad);
 
         TextView toggleButton = ad.getButton(DialogInterface.BUTTON_POSITIVE);
 
@@ -304,7 +307,7 @@ public class FtpController {
         try {
             config = new SftpServerConfig(port, username, password, root);
         } catch (IllegalArgumentException e) {
-            feedback(e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
+            feedback(Exceptions.briefMessage(e));
             return;
         }
         if (SftpServerService.needsSharedRootConfirmation(activity, config.root)) {
@@ -488,7 +491,7 @@ public class FtpController {
     }
 
     public void fetchFtpDirAndLoad(String path, boolean pane1) {
-        File folder = pane1 ? activity.pane1Folder : activity.pane2Folder;
+        File folder = activity.paneFolder(pane1);
         FTPFileWrapper ftp = folder instanceof FTPFileWrapper ? (FTPFileWrapper) folder : null;
         activity.guardPaneArchiveExit(pane1, null, () ->
                 fetchFtpDirAndLoad(ftp != null && ftp.client != null ? ftp.client : ftpClient,
@@ -524,7 +527,7 @@ public class FtpController {
 
     /** Go to the parent of the current FTP directory (back-press / up flows). */
     public void ftpParent(boolean pane1) {
-        File current = pane1 ? activity.pane1Folder : activity.pane2Folder;
+        File current = activity.paneFolder(pane1);
         if (!(current instanceof FTPFileWrapper folder)) return;
         File parent = folder.getParentFile();
         if (parent instanceof FTPFileWrapper ftp) loadFtpFolderInPane(ftp, pane1);

@@ -73,7 +73,7 @@ public class UnifiedToolbarMenuInstrumentedTest {
                 "theme action visible", 15_000);
         View settingsButton = awaitView(
                 () -> findByContentDescription(activity,
-                        context.getString(R.string.reader_settings)),
+                        context.getString(R.string.pdf_reader_settings)),
                 "settings action visible", 15_000);
         assertNotNull("search action visible", findByContentDescription(activity,
                 context.getString(R.string.reader_search)));
@@ -90,7 +90,7 @@ public class UnifiedToolbarMenuInstrumentedTest {
         assertTrue("theme button cycles mode: " + before + " -> " + after, before != after);
 
         instrumentation.runOnMainSync(settingsButton::performClick);
-        awaitView(() -> findTextContaining(context.getString(R.string.reader_settings)),
+        awaitView(() -> findTextContaining(context.getString(R.string.pdf_reader_settings)),
                 "settings dialog shown", 15_000);
         View done = awaitView(() -> findDialogButton(), "settings done button", 10_000);
         instrumentation.runOnMainSync(done::performClick);

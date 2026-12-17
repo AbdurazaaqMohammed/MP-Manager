@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.re.translation;
 
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 
 import android.app.Activity;
@@ -14,6 +15,7 @@ import android.widget.TextView;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.StringRes;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
@@ -98,10 +100,10 @@ public class TranslationExportDialog {
         browseButton.setOnClickListener(v ->
                 dialogUtil.pickDirectory(activity, outputPathInput, dirPickerLauncher));
 
-        dialogUtil.getDialogBuilder()
+        AlertDialog dialog = dialogUtil.getDialogBuilder()
                 .setTitle(R.string.export_strings)
                 .setView(view)
-                .setPositiveButton(R.string.export, (dialog, which) -> {
+                .setPositiveButton(R.string.export, (dialogInterface, which) -> {
                     CharSequence outputCs = outputPathInput.getText();
                     String outputPath = outputCs == null ? "" : outputCs.toString().trim();
                     CharSequence formatCs = formatInput.getText();
@@ -126,6 +128,7 @@ public class TranslationExportDialog {
                 .setNegativeButton(android.R.string.cancel, null)
                 .setOnDismissListener(d -> outputPathTarget = null)
                 .show();
+        KeyboardUtil.resizeForIme(dialog);
     }
 
     /** Performs the actual export in a background thread. */

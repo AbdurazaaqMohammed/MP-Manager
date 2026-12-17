@@ -1,4 +1,4 @@
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<io.github.abdurazaaqmohammed.ui.common.views.DialogScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/_coordinator"
     android:orientation="vertical"
@@ -402,4 +402,4 @@
 			android:layout_gravity="center_horizontal|center_vertical"
             tools:ignore="HardcodedText" />
 	</LinearLayout>
-</ScrollView>
+</io.github.abdurazaaqmohammed.ui.common.views.DialogScrollView>

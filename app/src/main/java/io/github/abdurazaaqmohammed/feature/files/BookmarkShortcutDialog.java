@@ -56,6 +56,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
 import com.google.android.material.textfield.TextInputLayout;
@@ -169,8 +170,7 @@ public final class BookmarkShortcutDialog {
         }));
         button(content, R.string.shortcut_reset_icon, this::resetIcon);
 
-        ScrollView scroll = new ScrollView(dialogContext);
-        scroll.addView(content);
+        View scroll = KeyboardUtil.boundedScroll(dialogContext, content, 1f);
         dialog = builder.setTitle(R.string.plugin_create_shortcut).setView(scroll)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.create, null).create();
@@ -178,6 +178,7 @@ public final class BookmarkShortcutDialog {
             ++imageGeneration;
             images.shutdownNow();
         });
+        KeyboardUtil.resizeForIme(dialog);
         dialog.show();
         DialogUtil.keepButtonsHorizontal(dialog);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {

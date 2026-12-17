@@ -18,6 +18,7 @@ import io.github.abdurazaaqmohammed.feature.database.DatabaseBackups;
 import io.github.abdurazaaqmohammed.feature.database.DatabaseFiles;
 import io.github.abdurazaaqmohammed.feature.database.DatabaseFingerprint;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
 
 /**
  * Write-back for the database editor.
@@ -242,12 +243,7 @@ public final class SqliteSave {
     }
 
     public static boolean isSameFile(File a, @Nullable File b) {
-        if (a == null || b == null) return false;
-        try {
-            return a.getCanonicalPath().equals(b.getCanonicalPath());
-        } catch (IOException e) {
-            return a.getAbsolutePath().equals(b.getAbsolutePath());
-        }
+        return FileUtils.sameFile(a, b);
     }
 
     /** Copies a file into place through a sibling temp file and a rename. */

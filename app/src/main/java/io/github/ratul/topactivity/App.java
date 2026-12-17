@@ -24,7 +24,10 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.Configuration;
+import android.content.res.Resources;
 import android.os.Build;
+import android.view.LayoutInflater;
 import android.widget.Toast;
 
 import io.github.abdurazaaqmohammed.plugins.packs.PackManager;
@@ -39,6 +42,9 @@ import androidx.core.app.NotificationManagerCompat;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.i18n.LanguagePacks;
+import io.github.abdurazaaqmohammed.i18n.LocalizedResources;
+import io.github.abdurazaaqmohammed.i18n.LocalizingLayoutInflater;
 import io.github.abdurazaaqmohammed.data.DexWorkspaceStore;
 import io.github.abdurazaaqmohammed.util.misc.AppLogs;
 import io.github.ratul.topactivity.manager.NotificationUiManager;
@@ -53,9 +59,39 @@ public class App extends Application {
     public static final String REPO_URL = "https://github.com/" + REPO;
 
     private ClipboardManager clipboardManager;
+    private volatile Resources localizedResources;
+    private volatile LayoutInflater localizedInflater;
 
     public ClipboardManager getClipboardManager() {
         return clipboardManager;
+    }
+
+    @Override
+    public Resources getResources() {
+        Resources base = super.getResources();
+        if (base instanceof LocalizedResources) return base;
+        Resources wrapped = localizedResources;
+        if (wrapped instanceof LocalizedResources lr && lr.getBase() == base) return wrapped;
+        synchronized (this) {
+            if (!(localizedResources instanceof LocalizedResources lr) || lr.getBase() != base) {
+                localizedResources = new LocalizedResources(base);
+            }
+            return localizedResources;
+        }
+    }
+
+    @Override
+    public Object getSystemService(String name) {
+        Object service = super.getSystemService(name);
+        if (LAYOUT_INFLATER_SERVICE.equals(name) && service instanceof LayoutInflater inflater) {
+            LayoutInflater wrapped = localizedInflater;
+            if (wrapped == null || wrapped.getContext() != this) {
+                wrapped = LocalizingLayoutInflater.wrap(inflater, this);
+                localizedInflater = wrapped;
+            }
+            return wrapped;
+        }
+        return service;
     }
 
     public static App getInstance() {
@@ -73,6 +109,7 @@ public class App extends Application {
     public void onCreate() {
         super.onCreate();
         instance = this;
+        LanguagePacks.sync(this);
         io.github.abdurazaaqmohammed.util.misc.SettingsAutoBackupManager.init(this);
         ServiceLocator.init(this);
         // Reverse-engineering domain: bind the in-module gateway before any
@@ -124,6 +161,12 @@ public class App extends Application {
             channel.setDescription(getString(R.string.notification_channel_description));
             NotificationManagerCompat.from(this).createNotificationChannel(channel);
         }
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        LanguagePacks.sync(this);
     }
 
     public static void copyString(Context context, String str, String msg) {

@@ -67,6 +67,7 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import modder.hub.dexeditor.views.FastScrollerRecyclerView;
 
 public class FilePickerDialog {
@@ -229,7 +230,7 @@ public class FilePickerDialog {
         });
 
         builder.setTitle(title != null ? title : context.getString(R.string.select))
-                .setView(view)
+                .setView(KeyboardUtil.boundedScroll(dialogContext, view, 1f))
                 .setNegativeButton(android.R.string.cancel, null);
         if (props.allowFileNameInput) {
             builder.setPositiveButton(R.string.save, null);
@@ -239,6 +240,7 @@ public class FilePickerDialog {
             builder.setPositiveButton(R.string.select, (d, w) -> selectAndReturn(new String[]{currentDir.getAbsolutePath()}));
         }
         dialog = builder.create();
+        KeyboardUtil.resizeForIme(dialog);
         dialog.setOnDismissListener(d -> {
             loadGeneration.incrementAndGet();
             if (!delivered && cancelListener != null) cancelListener.run();

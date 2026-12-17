@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.re.apk;
 
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.utils.CertUtil;
 
 import com.android.apksig.ApkVerifier;
@@ -171,7 +172,7 @@ public final class ApkSignatureInfo {
             if (structural) status = STATUS_INVALID;
             else if (!certs.isEmpty()) status = STATUS_INVALID;
             else status = STATUS_UNKNOWN;
-            errors.add(t.getMessage() == null ? t.toString() : t.getMessage());
+            errors.add(Exceptions.briefMessage(t));
         }
         if (!verified || !anyScheme) {
             // Detect schemes structurally (like MT Manager) when verification fails or returns no verified schemes

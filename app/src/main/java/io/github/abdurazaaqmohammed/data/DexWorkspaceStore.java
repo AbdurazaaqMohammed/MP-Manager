@@ -1,5 +1,7 @@
 package io.github.abdurazaaqmohammed.data;
 
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
+
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -251,15 +253,6 @@ public final class DexWorkspaceStore {
     }
 
     private static void deleteTree(File directory) {
-        try {
-            // Never follow a symlink out of the app-owned directory during cleanup.
-            if (!directory.getCanonicalFile().equals(directory.getAbsoluteFile())) return;
-            if (directory.isDirectory()) {
-                File[] children = directory.listFiles();
-                if (children != null) for (File child : children) deleteTree(child);
-            }
-            directory.delete();
-        } catch (IOException ignored) {
-        }
+        FileUtils.deleteTreeParallel(directory, null);
     }
 }

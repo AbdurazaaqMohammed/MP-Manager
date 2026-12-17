@@ -133,7 +133,7 @@ public class ApkResultHandler {
             File zp = new File(zipFileExtra);
             if (zp.isFile()) resolvedZip = zp;
         }
-        if (resolvedZip == null) resolvedZip = pane1 ? activity.pane1Folder : activity.pane2Folder;
+        if (resolvedZip == null) resolvedZip = activity.paneFolder(pane1);
         final File zipFile = resolvedZip;
         if (path == null) {
             Log.w(TAG, "modified file result without a path; nothing to offer");

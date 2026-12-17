@@ -26,6 +26,7 @@ import com.reandroid.arsc.model.ResourceEntry;
 import com.reandroid.arsc.value.Entry;
 import com.reandroid.arsc.value.ValueType;
 
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
@@ -409,7 +410,7 @@ public class DeepOptimizer {
                     outFile.delete();
                     writeFallbackRepack(inputApk, outFile, filesToDelete, control);
                     report.fellBackToRepack = true;
-                    report.fallbackReason = e.getMessage() != null ? e.getMessage() : e.toString();
+                    report.fallbackReason = Exceptions.briefMessage(e);
                     log("Validation failed; wrote safe repack-only fallback output: " + outFile.getName());
                 }
             }

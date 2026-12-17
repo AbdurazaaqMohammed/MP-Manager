@@ -7,6 +7,8 @@ import android.net.nsd.NsdServiceInfo;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import io.github.abdurazaaqmohammed.util.Exceptions;
+
 /** mDNS advertisement and peer discovery for the LAN transfer screen. */
 public final class LanTransferNsd {
 
@@ -99,7 +101,7 @@ public final class LanTransferNsd {
                         }
                     });
                 } catch (Exception e) {
-                    if (active.get()) listener.onError(e.getMessage() == null ? e.toString() : e.getMessage());
+                    if (active.get()) listener.onError(Exceptions.briefMessage(e));
                 }
             }
 
@@ -121,7 +123,7 @@ public final class LanTransferNsd {
                     NsdManager.PROTOCOL_DNS_SD, discovery);
         } catch (Exception e) {
             active.set(false);
-            listener.onError(e.getMessage() == null ? e.toString() : e.getMessage());
+            listener.onError(Exceptions.briefMessage(e));
             return () -> {
             };
         }

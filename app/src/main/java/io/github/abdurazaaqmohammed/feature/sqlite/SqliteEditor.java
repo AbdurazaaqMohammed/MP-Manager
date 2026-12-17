@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.feature.sqlite.SqliteSqlUtils;
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
 
 /**
@@ -135,7 +136,7 @@ public final class SqliteEditor implements Closeable {
                 return c.getInt(0) == 0;
             }
         } catch (Exception e) {
-            throw new IllegalStateException("Could not checkpoint the database: " + message(e), e);
+            throw new IllegalStateException("Could not checkpoint the database: " + Exceptions.briefMessage(e), e);
         }
         return true;
     }
@@ -162,7 +163,7 @@ public final class SqliteEditor implements Closeable {
                 if (value != null && !"ok".equalsIgnoreCase(value)) problems.add(value);
             }
         } catch (Exception e) {
-            throw new IllegalStateException("Could not verify the database: " + message(e), e);
+            throw new IllegalStateException("Could not verify the database: " + Exceptions.briefMessage(e), e);
         }
         return problems;
     }
@@ -181,7 +182,7 @@ public final class SqliteEditor implements Closeable {
                 if (value != null && !"ok".equalsIgnoreCase(value)) problems.add(value);
             }
         } catch (Exception e) {
-            throw new IllegalStateException("Could not verify the database: " + message(e), e);
+            throw new IllegalStateException("Could not verify the database: " + Exceptions.briefMessage(e), e);
         }
         return problems;
     }
@@ -201,7 +202,7 @@ public final class SqliteEditor implements Closeable {
                 problems.add(table + " row " + rowId + " -> " + parent);
             }
         } catch (Exception e) {
-            throw new IllegalStateException("Could not check foreign keys: " + message(e), e);
+            throw new IllegalStateException("Could not check foreign keys: " + Exceptions.briefMessage(e), e);
         }
         return problems;
     }
@@ -492,7 +493,7 @@ public final class SqliteEditor implements Closeable {
             return readPragmaColumns(session, "PRAGMA table_info(" + argument + ")", false);
         } catch (Exception e) {
             IllegalStateException failure = new IllegalStateException(
-                    "Could not read columns for " + name + ": " + message(e), e);
+                    "Could not read columns for " + name + ": " + Exceptions.briefMessage(e), e);
             failure.addSuppressed(xinfoFailure);
             throw failure;
         }
@@ -1470,7 +1471,7 @@ public final class SqliteEditor implements Closeable {
                             affected, true, describeMutation(keyword, affected));
                 }
             } catch (Exception e) {
-                String message = message(e);
+                String message = Exceptions.briefMessage(e);
                 if (statements.size() > 1) message = "Statement " + index + ": " + message;
                 throw new IllegalStateException(message, e);
             }
@@ -1540,11 +1541,5 @@ public final class SqliteEditor implements Closeable {
             return affected + (affected == 1 ? " row affected" : " rows affected");
         }
         return "Statement executed";
-    }
-
-    private static String message(Throwable t) {
-        String m = t.getMessage();
-        if (m == null || m.trim().isEmpty()) return t.getClass().getSimpleName();
-        return m;
     }
 }

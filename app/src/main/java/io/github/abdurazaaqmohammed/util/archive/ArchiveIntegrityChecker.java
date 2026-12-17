@@ -15,6 +15,8 @@ import java.util.zip.CRC32;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
+import io.github.abdurazaaqmohammed.util.Exceptions;
+
 /**
  * Streams an archive and verifies every entry: CRC where the format exposes
  * one (ZIP, 7z) and declared size where it does not (TAR, RAR, single-stream
@@ -93,7 +95,7 @@ public final class ArchiveIntegrityChecker {
                     break;
             }
         } catch (IOException | RuntimeException e) {
-            run.fatal = messageOf(e);
+            run.fatal = Exceptions.briefMessage(e);
         }
         return new ArchiveIntegrityReport(name, type.name(), run.entries,
                 run.fatal, run.cancelled, run.bytes, millisSince(started),
@@ -205,7 +207,7 @@ public final class ArchiveIntegrityChecker {
                         return;
                     } catch (IOException | RuntimeException e) {
                         addEntry(new ArchiveIntegrityReport.Entry(entry.getName(), declared,
-                                -1, expectedCrc, -1, false, messageOf(e)));
+                                -1, expectedCrc, -1, false, Exceptions.briefMessage(e)));
                     }
                 }
             }
@@ -257,7 +259,7 @@ public final class ArchiveIntegrityChecker {
                         return;
                     } catch (IOException | RuntimeException e) {
                         addEntry(new ArchiveIntegrityReport.Entry(header.getFileName(), declared,
-                                -1, expectedCrc, -1, false, messageOf(e)));
+                                -1, expectedCrc, -1, false, Exceptions.briefMessage(e)));
                     }
                 }
             }
@@ -308,7 +310,7 @@ public final class ArchiveIntegrityChecker {
                         return;
                     } catch (IOException | RuntimeException e) {
                         addEntry(new ArchiveIntegrityReport.Entry(entry.getName(), declared,
-                                -1, expectedCrc, -1, false, messageOf(e)));
+                                -1, expectedCrc, -1, false, Exceptions.briefMessage(e)));
                     }
                 }
             }
@@ -339,7 +341,7 @@ public final class ArchiveIntegrityChecker {
                     return;
                 } catch (IOException | RuntimeException e) {
                     addEntry(new ArchiveIntegrityReport.Entry(entry.path(), entry.size(),
-                            -1, -1, -1, false, messageOf(e)));
+                            -1, -1, -1, false, Exceptions.briefMessage(e)));
                 }
             }
         }
@@ -399,14 +401,6 @@ public final class ArchiveIntegrityChecker {
     private static ArchiveIntegrityReport failure(String name, String format, String error) {
         return new ArchiveIntegrityReport(name, format, new ArrayList<>(),
                 error, false, 0, 0);
-    }
-
-    private static String messageOf(Throwable error) {
-        String message = error.getMessage();
-        if (message == null || message.trim().isEmpty()) {
-            return error.getClass().getSimpleName();
-        }
-        return message;
     }
 
     private static long millisSince(long startedNanos) {

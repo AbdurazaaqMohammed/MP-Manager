@@ -194,7 +194,7 @@ public class FtpFilesArrayAdapter extends RecyclerView.Adapter<FtpFilesArrayAdap
     }
 
     private boolean hasLocalDestination() {
-        File folder = pane1 ? context.pane2Folder : context.pane1Folder;
+        File folder = context.paneFolder(!pane1);
         MainFilesArrayAdapter adapter = context.paneFilesAdapter(!pane1);
         return adapter != null && !adapter.isInZip && folder != null
                 && !(folder instanceof SafFile) && !(folder instanceof FTPFileWrapper)
@@ -296,7 +296,7 @@ public class FtpFilesArrayAdapter extends RecyclerView.Adapter<FtpFilesArrayAdap
 
     private void copyToLocal(FTPFileWrapper file, boolean isMove) {
         if (file.isDirectory() || !hasLocalDestination()) return;
-        File destFolder = pane1 ? context.pane2Folder : context.pane1Folder;
+        File destFolder = context.paneFolder(!pane1);
         context.getNetwork().runOperation(context.getString(isMove ? R.string.move : android.R.string.copy), () -> {
             RemotePath.validateName(file.getName());
             File destination = new File(destFolder, file.getName());

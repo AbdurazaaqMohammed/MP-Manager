@@ -2,8 +2,13 @@ package io.github.abdurazaaqmohammed.ui.common.base;
 
 
 import android.content.Intent;
+import android.content.res.Configuration;
+import android.content.res.Resources;
 import android.os.Bundle;
 import android.text.TextUtils;
+import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
@@ -19,6 +24,11 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
+import io.github.abdurazaaqmohammed.i18n.LanguagePacks;
+import io.github.abdurazaaqmohammed.i18n.LocalizedResources;
+import io.github.abdurazaaqmohammed.i18n.LocalizingLayoutInflater;
+import io.github.abdurazaaqmohammed.i18n.LocalizingMenuInflater;
+import io.github.abdurazaaqmohammed.i18n.TranslationViews;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
@@ -33,12 +43,61 @@ public abstract class BaseActivity extends AppCompatActivity {
 
     private int appliedFontEpoch = -1;
     private int appliedThemeEpoch = -1;
+    private int appliedLangGeneration = -1;
     private String editorOwnerId;
     private Runnable themeListener;
     private volatile boolean resumed;
     private boolean explicitFinish;
     private boolean minimizedFinish;
     private MinimizedEditors.ParkedState pendingParkedState;
+    private volatile Resources localizedResources;
+    private volatile LayoutInflater localizedInflater;
+    private MenuInflater localizedMenuInflater;
+
+    @Override
+    public Resources getResources() {
+        Resources base = super.getResources();
+        if (base instanceof LocalizedResources) return base;
+        Resources wrapped = localizedResources;
+        if (wrapped instanceof LocalizedResources lr && lr.getBase() == base) return wrapped;
+        synchronized (this) {
+            if (!(localizedResources instanceof LocalizedResources lr) || lr.getBase() != base) {
+                localizedResources = new LocalizedResources(base);
+            }
+            return localizedResources;
+        }
+    }
+
+    @Override
+    public Object getSystemService(String name) {
+        Object service = super.getSystemService(name);
+        if (LAYOUT_INFLATER_SERVICE.equals(name) && service instanceof LayoutInflater inflater) {
+            LayoutInflater wrapped = localizedInflater;
+            if (wrapped == null) {
+                wrapped = LocalizingLayoutInflater.wrap(inflater, this);
+                localizedInflater = wrapped;
+            }
+            return wrapped;
+        }
+        return service;
+    }
+
+    @Override
+    public MenuInflater getMenuInflater() {
+        MenuInflater inflater = localizedMenuInflater;
+        if (inflater == null) {
+            inflater = new LocalizingMenuInflater(this);
+            localizedMenuInflater = inflater;
+        }
+        return inflater;
+    }
+
+    @Override
+    public boolean onCreatePanelMenu(int featureId, Menu menu) {
+        boolean shown = super.onCreatePanelMenu(featureId, menu);
+        TranslationViews.translateMenu(menu, getResources());
+        return shown;
+    }
 
     @Override
     protected void attachBaseContext(android.content.Context base) {
@@ -52,10 +111,14 @@ public abstract class BaseActivity extends AppCompatActivity {
             // Keep applySaved's defensive handling of external theme plugins.
         }
         super.attachBaseContext(base);
+        LanguagePacks.sync(this);
     }
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
+        LanguagePacks.registerActivity(this);
+        LanguagePacks.ensureInitialized(this);
+        appliedLangGeneration = LanguagePacks.generation();
         // Theme must be set before super.onCreate so inflation uses it.
         ThemeRegistry.applySaved(this);
         // Stacked accent overlay (also before super.onCreate).
@@ -102,7 +165,10 @@ public abstract class BaseActivity extends AppCompatActivity {
     protected void onPostCreate(@Nullable Bundle savedInstanceState) {
         super.onPostCreate(savedInstanceState);
         View decor = getWindow() == null ? null : getWindow().getDecorView();
-        if (decor != null) decor.post(() -> applyToolbarTitleFonts(decor));
+        if (decor != null) decor.post(() -> {
+            applyToolbarTitleFonts(decor);
+            TranslationViews.translateDecorMenus(decor, getResources());
+        });
     }
 
     @Override
@@ -211,6 +277,7 @@ public abstract class BaseActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         resumed = true;
+        LanguagePacks.registerActivity(this);
         EditorTasks.syncActivityTaskRecents(this);
         MinimizedEditors.unregister(this);
         ProgressManager.onActivityResumed(this);
@@ -218,8 +285,19 @@ public abstract class BaseActivity extends AppCompatActivity {
             getIntent().removeExtra("restore_progress");
             ProgressManager.restoreHidden();
         }
-        // Pick up a font changed in Settings while this activity was in background.
-        if (appliedFontEpoch != AppFont.currentEpoch()) recreate();
+        // Pick up a font or language pack changed in background before returning.
+        if (appliedFontEpoch != AppFont.currentEpoch()) {
+            appliedFontEpoch = AppFont.currentEpoch();
+            recreate();
+            return;
+        }
+        LanguagePacks.sync(this);
+        LanguagePacks.ensureInitialized(this);
+        if (appliedLangGeneration != LanguagePacks.generation()) {
+            appliedLangGeneration = LanguagePacks.generation();
+            recreate();
+            return;
+        }
         // Pick up a theme change that happened while backgrounded (the live
         // listener only fires while foregrounded).
         if (appliedThemeEpoch != ThemeRegistry.currentEpoch()) {
@@ -230,15 +308,19 @@ public abstract class BaseActivity extends AppCompatActivity {
         if (appliedFontEpoch == AppFont.currentEpoch()
                 && appliedThemeEpoch == ThemeRegistry.currentEpoch()) {
             View decor = getWindow() == null ? null : getWindow().getDecorView();
-            if (decor != null) decor.post(() -> applyToolbarTitleFonts(decor));
+            if (decor != null) decor.post(() -> {
+                applyToolbarTitleFonts(decor);
+                TranslationViews.translateDecorMenus(decor, getResources());
+            });
         }
     }
 
     @Override
-    public void onConfigurationChanged(android.content.res.Configuration newConfig) {
+    public void onConfigurationChanged(Configuration newConfig) {
         int previousNight = getResources().getConfiguration().uiMode
                 & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
         super.onConfigurationChanged(newConfig);
+        LanguagePacks.sync(this);
         ThemeRegistry.reload(this);
         if (previousNight != (newConfig.uiMode
                 & android.content.res.Configuration.UI_MODE_NIGHT_MASK)) handleThemeChanged();
@@ -247,6 +329,7 @@ public abstract class BaseActivity extends AppCompatActivity {
     @Override
     protected void onPause() {
         resumed = false;
+        LanguagePacks.unregisterActivity(this);
         super.onPause();
     }
 

@@ -8,6 +8,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.zip.InflaterInputStream;
@@ -161,30 +162,42 @@ public final class ReaderMetadata {
     // ---- FB2: title-info only (stop at first body) ----
 
     private static void fromFb2(File file, BookInfo info) throws Exception {
-        InputStream in;
-        ZipFile zip = null;
-        if (ReaderFormat.extensionOf(file.getName()).equals("zip")) {
-            zip = new ZipFile(file);
-            String entryName = null;
-            java.util.Enumeration<? extends ZipEntry> entries = zip.entries();
-            while (entries.hasMoreElements()) {
-                ZipEntry entry = entries.nextElement();
-                if (!entry.isDirectory()
-                        && entry.getName().toLowerCase(Locale.ROOT).endsWith(".fb2")) {
-                    entryName = entry.getName();
-                    break;
+        byte[] raw = null;
+        boolean zipped = ReaderFormat.extensionOf(file.getName()).equals("zip")
+                || TextBookEngine.isZipFileHead(file);
+        if (zipped) {
+            try (ZipFile zip = new ZipFile(file)) {
+                String entryName = null;
+                java.util.Enumeration<? extends ZipEntry> entries = zip.entries();
+                while (entries.hasMoreElements()) {
+                    ZipEntry entry = entries.nextElement();
+                    if (!entry.isDirectory()
+                            && entry.getName().toLowerCase(Locale.ROOT).endsWith(".fb2")) {
+                        entryName = entry.getName();
+                        break;
+                    }
+                }
+                if (entryName == null) return;
+                try (InputStream in = zip.getInputStream(zip.getEntry(entryName))) {
+                    raw = TextBookEngine.readUpToBytes(in, 512 * 1024);
                 }
             }
-            if (entryName == null) {
-                zip.close();
-                return;
-            }
-            in = zip.getInputStream(zip.getEntry(entryName));
         } else {
-            in = new FileInputStream(file);
+            try (InputStream in = new FileInputStream(file)) {
+                raw = TextBookEngine.readUpToBytes(in, 512 * 1024);
+            }
         }
+        if (raw == null || raw.length == 0) return;
+        String xml = TextBookEngine.sanitizeFb2Xml(TextBookEngine.decodeFb2Xml(raw));
         try {
-            XmlPullParser parser = xmlParser(in);
+            XmlPullParserFactory factory = XmlPullParserFactory.newInstance();
+            factory.setNamespaceAware(true);
+            XmlPullParser parser = factory.newPullParser();
+            try {
+                parser.setFeature(XmlPullParser.FEATURE_PROCESS_DOCDECL, false);
+            } catch (Exception ignored) {
+            }
+            parser.setInput(new StringReader(xml));
             boolean inTitleInfo = false;
             boolean inAuthor = false;
             StringBuilder text = new StringBuilder();
@@ -239,9 +252,15 @@ public final class ReaderMetadata {
                     }
                 }
             }
-        } finally {
-            in.close();
-            if (zip != null) zip.close();
+        } catch (Exception ignored) {
+            String[] fallback = TextBookEngine.extractFb2MetaLenient(xml);
+            if ((info.title.isEmpty() || info.title.equals(ReaderEngine.stripExtension(file.getName())))
+                    && !fallback[0].isEmpty()) {
+                info.title = fallback[0];
+            }
+            if (info.author.isEmpty() && !fallback[1].isEmpty()) {
+                info.author = fallback[1];
+            }
         }
     }
 

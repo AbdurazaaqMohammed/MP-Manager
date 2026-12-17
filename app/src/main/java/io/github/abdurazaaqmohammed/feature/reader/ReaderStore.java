@@ -1,5 +1,7 @@
 package io.github.abdurazaaqmohammed.feature.reader;
 
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
+
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileInputStream;
@@ -292,12 +294,7 @@ public final class ReaderStore {
     }
 
     public static void deleteTree(File file) {
-        if (file == null) return;
-        if (file.isDirectory()) {
-            File[] children = file.listFiles();
-            if (children != null) for (File child : children) deleteTree(child);
-        }
-        file.delete();
+        FileUtils.deleteTreeParallel(file, null);
     }
 
     public static String readTextFile(File file, long maxBytes) throws IOException {

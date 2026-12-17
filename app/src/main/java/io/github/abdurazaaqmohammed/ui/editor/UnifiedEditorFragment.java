@@ -23,6 +23,7 @@ import io.github.abdurazaaqmohammed.ui.editor.TextEditorActivity;
 import io.github.abdurazaaqmohammed.ui.editor.symbols.SoraSymbolActionHost;
 import io.github.abdurazaaqmohammed.ui.editor.symbols.SymbolDrawerActivity;
 import io.github.abdurazaaqmohammed.ui.editor.symbols.SymbolDrawerMigration;
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.io.CopyUtil;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
@@ -245,7 +246,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                                 }
                                 MpFeedback.show(act, getString(R.string.syntax_imported, info.displayName), null);
                             } else {
-                                String reason = err != null && err.getMessage() != null ? err.getMessage() : "";
+                                String reason = Exceptions.briefMessage(err);
                                 MpFeedback.show(act, getString(R.string.syntax_import_failed, reason), null);
                             }
                         });
@@ -2050,7 +2051,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 AppExecutors.runOnUiIfAlive(act, () -> {
                     if (loadingProgress != null) loadingProgress.setVisibility(View.GONE);
                     if (act != null && isAdded()) {
-                        String msg = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+                        String msg = Exceptions.briefMessage(e);
                         MpFeedback.show(act, getString(R.string.format_failed, msg), null);
                     }
                 });
@@ -2511,7 +2512,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             } catch (Exception e) {
                 Log.e("UnifiedEditor", "Failed to launch syntax import picker", e);
                 if (getActivity() != null) {
-                    String reason = e.getMessage() != null ? e.getMessage() : "";
+                    String reason = Exceptions.briefMessage(e);
                     MpFeedback.show(requireActivity(),
                             getString(R.string.syntax_import_failed, reason), null);
                 }
@@ -3188,6 +3189,11 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     }
 
         public void navigateTo(int lineNum, String query) { navigateTo(lineNum, -1, query); }
+
+    /** Moves the cursor to a line and column without a search query. */
+    public void navigateToLine(int lineNum, int column) {
+        navigateTo(lineNum, column, null);
+    }
 
     public void navigateTo(final int lineNum, final int column, final String query) {
         navigateTo(lineNum, column, query, 0);
