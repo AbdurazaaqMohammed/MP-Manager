@@ -11,6 +11,7 @@ import java.util.Map;
 import com.google.android.material.color.ThemePackColorLoaderBridge;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.i18n.LocalizedResources;
 
 /** Owns one host-generated exact-color loader per Resources (Android 11+). */
 final class ThemePackPalette {
@@ -85,7 +86,7 @@ final class ThemePackPalette {
      */
     static boolean apply(Activity activity, Map<String, Integer> colors, Integer accent) {
         Map<Integer, Integer> replacements = buildReplacements(colors, accent);
-        Resources resources = activity.getResources();
+        Resources resources = unwrapResources(activity.getResources());
         if (STATE.isCurrent(resources, replacements)) {
             // Same palette: overrides already installed, no new loader.
             applySlotStyles(activity, replacements);
@@ -115,8 +116,15 @@ final class ThemePackPalette {
      */
     public static void clear(Activity activity) {
         if (activity == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return;
-        Resources resources = activity.getResources();
+        Resources resources = unwrapResources(activity.getResources());
         uninstallStale(resources, STATE.previous(resources));
+    }
+
+    private static Resources unwrapResources(Resources resources) {
+        while (resources instanceof LocalizedResources lr) {
+            resources = lr.getBase();
+        }
+        return resources;
     }
 
     @androidx.annotation.RequiresApi(30)

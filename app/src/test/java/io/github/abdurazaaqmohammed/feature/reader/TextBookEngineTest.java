@@ -75,6 +75,113 @@ public class TextBookEngineTest {
     }
 
     @Test
+    public void parsesWindows1251AndEntitiesFb2Zip() throws Exception {
+        String xml = "<?xml version=\"1.0\" encoding=\"windows-1251\"?>"
+                + "<FictionBook>"
+                + "<description><title-info><book-title>Сказка &laquo;Огонь&raquo;</book-title></title-info></description>"
+                + "<body><section><title><p>Глава 1</p></title>"
+                + "<p>Привет&nbsp;мир &mdash; Том & Jerry.</p>"
+                + "</section></body></FictionBook>";
+        File book = folder.newFile("skazka.fb2.zip");
+        try (ZipOutputStream zip = new ZipOutputStream(new FileOutputStream(book))) {
+            zip.putNextEntry(new ZipEntry("skazka.fb2"));
+            zip.write(xml.getBytes("windows-1251"));
+            zip.closeEntry();
+        }
+        try (TextBookEngine engine = TextBookEngine.open(book, cacheDir())) {
+            assertEquals(ReaderFormat.FB2, engine.format());
+            assertEquals("Сказка «Огонь»", engine.title());
+            assertEquals(1, engine.unitCount());
+            assertEquals("Глава 1", engine.toc().get(0).title);
+            assertTrue(engine.unitText(0).contains("Привет"));
+            assertTrue(engine.unitText(0).contains("Том & Jerry"));
+        }
+    }
+
+    @Test
+    public void parsesMalformedFb2WithLenientFallback() throws Exception {
+        String broken = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+                + "<FictionBook><description><title-info><book-title>Broken & Co</book-title></title-info></description>"
+                + "<body><section><title>Part One</title><p>Readable line &#8212; <br>after &#x2014; unclosed tag.</section></body>"
+                + "<binary id=\"cover.jpg\">BASE64COVERJUNK</binary>";
+        File book = write("broken.fb2", broken.getBytes(StandardCharsets.UTF_8));
+        try (TextBookEngine engine = TextBookEngine.open(book, cacheDir())) {
+            assertEquals("Broken & Co", engine.title());
+            assertEquals(1, engine.unitCount());
+            String unit = engine.unitText(0);
+            assertTrue(unit.contains("Readable line — after — unclosed tag."));
+            assertTrue(!unit.contains("BASE64COVERJUNK"));
+        }
+    }
+
+    @Test
+    public void parsesMalformedFb2WithoutSectionsExcludesBinaryAndDescription() throws Exception {
+        String broken = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+                + "<FictionBook><description><title-info><book-title>Loose Book</book-title>"
+                + "<annotation><p>Desc only</p></annotation></title-info></description>"
+                + "<body><p>Body text &#8212; ok</p><br></body>"
+                + "<binary id=\"c.jpg\">BASE64JUNK</binary>";
+        File book = write("loose.fb2", broken.getBytes(StandardCharsets.UTF_8));
+        try (TextBookEngine engine = TextBookEngine.open(book, cacheDir())) {
+            assertEquals("Loose Book", engine.title());
+            assertEquals(1, engine.unitCount());
+            String unit = engine.unitText(0);
+            assertTrue(unit.contains("Body text — ok"));
+            assertTrue(!unit.contains("Desc only"));
+            assertTrue(!unit.contains("BASE64JUNK"));
+        }
+    }
+
+    @Test
+    public void fb2SkipsEmptySectionsStripsBinaryAndOmitsEmptyTitleParagraphs() throws Exception {
+        String xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+                + "<FictionBook xmlns:l=\"http://www.w3.org/1999/xlink\">"
+                + "<description><title-info><book-title>Clean FB2</book-title></title-info></description>"
+                + "<body>"
+                + "<section><image l:href=\"#cover.jpg\"/></section>"
+                + "<section><title><p>Part 1</p><p>Intro</p></title><p>Real body text.</p></section>"
+                + "</body>"
+                + "<binary id=\"cover.jpg\" content-type=\"image/jpeg\">AAAA&amp;BBBB&notanentity;</binary>"
+                + "<fb:binary id=\"pic.png\"/>"
+                + "</FictionBook>";
+        File book = write("clean.fb2", xml.getBytes(StandardCharsets.UTF_8));
+        try (TextBookEngine engine = TextBookEngine.open(book, cacheDir())) {
+            assertEquals("Clean FB2", engine.title());
+            assertEquals(1, engine.unitCount());
+            assertEquals("Part 1 Intro", engine.toc().get(0).title);
+            String html = Files.readString(engine.chapterFile(0).toPath(), StandardCharsets.UTF_8);
+            assertTrue(!html.contains("<p></p>"));
+            assertTrue(html.contains("<h2>Part 1 Intro</h2>"));
+            assertTrue(html.contains("<p>Real body text.</p>"));
+            assertTrue(!html.contains("AAAA"));
+        }
+    }
+
+    @Test
+    public void sanitizeFb2XmlHandlesEntitiesAndBareAmpersandsInSinglePass() {
+        String input = "\uFEFF<p>\u0007Tom & Jerry &amp; &laquo;Hi&raquo; &#8212; &#x2014; &#0; &#x0B; &unknown; &#; &#x;</p>";
+        String out = TextBookEngine.sanitizeFb2Xml(input);
+        assertEquals("<p>Tom &amp; Jerry &amp; \u00ABHi\u00BB &#8212; &#x2014;   &amp;unknown; &amp;#; &amp;#x;</p>", out);
+    }
+
+    @Test
+    public void splitSpeechChunksRespectsLimitAndPreservesWords() {
+        String sentence = "Глава первая. Наступила тихая ночь над городом! ";
+        StringBuilder longChapter = new StringBuilder();
+        for (int i = 0; i < 120; i++) longChapter.append(sentence);
+        List<String> chunks = ReaderEngine.splitSpeechChunks(longChapter.toString(), 500);
+        assertTrue(chunks.size() > 5);
+        StringBuilder rejoined = new StringBuilder();
+        for (String chunk : chunks) {
+            assertTrue(!chunk.isEmpty());
+            assertTrue("chunk exceeds limit: " + chunk.length(), chunk.length() <= 500);
+            if (rejoined.length() > 0) rejoined.append(' ');
+            rejoined.append(chunk);
+        }
+        assertEquals(longChapter.toString().trim(), rejoined.toString());
+    }
+
+    @Test
     public void parsesDocxHeadings() throws Exception {
         String documentXml = "<?xml version=\"1.0\"?>"
                 + "<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body>"

@@ -10,6 +10,7 @@ import java.io.OutputStream;
 import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Calendar;
 import java.util.List;
 import java.util.Map;
@@ -170,7 +171,15 @@ public final class ApkZipAlignUtil {
     private static CDEntry rawCopyEntry(RandomAccessFile raf, CDEntry e, CountingOut out) throws IOException {
         LocalHeader lh = readLocalHeader(raf, e.localOffset);
         long off = out.pos;
-        copyBytes(raf, e.localOffset, out, lh.headerLen);
+        int utf8Bit = ((e.flags | lh.flags) & FLAG_UTF8);
+        boolean headerMismatch = (lh.flags & FLAG_UTF8) != (e.flags & FLAG_UTF8)
+                || !Arrays.equals(lh.name, e.name);
+        if (headerMismatch) {
+            int lhFlags = (lh.flags & ~FLAG_UTF8) | utf8Bit;
+            writeLocalHeader(out, e, lh.method, lh.crc, lh.compSize, lh.uncompSize, lhFlags, e.name, lh.extra);
+        } else {
+            copyBytes(raf, e.localOffset, out, lh.headerLen);
+        }
         long dataLen = e.compSize;
         copyBytes(raf, e.localOffset + lh.headerLen, out, dataLen);
         if ((lh.flags & FLAG_DESCRIPTOR) != 0) {
@@ -178,6 +187,9 @@ public final class ApkZipAlignUtil {
         }
         CDEntry n = e.copy();
         n.localOffset = off;
+        if (headerMismatch) {
+            n.flags = (e.flags & ~FLAG_UTF8) | utf8Bit;
+        }
         return n;
     }
 
@@ -187,13 +199,15 @@ public final class ApkZipAlignUtil {
             return materializeStored(e, lh, out, streamOf(raf, e, lh), align);
         }
         byte[] baseExtra = stripAlignBlocks(lh.extra);
-        long headerLen0 = 30L + lh.name.length + baseExtra.length;
+        int utf8Bit = ((e.flags | lh.flags) & FLAG_UTF8);
+        byte[] nameBytes = e.name;
+        long headerLen0 = 30L + nameBytes.length + baseExtra.length;
         long dataOff0 = out.pos + headerLen0;
         long pad = align > 0 ? (align - (dataOff0 % align)) % align : 0;
         byte[] extra = appendAlignBlock(baseExtra, pad, align);
-        int flags = lh.flags & ~FLAG_DESCRIPTOR;
+        int flags = (lh.flags & ~(FLAG_DESCRIPTOR | FLAG_UTF8)) | utf8Bit;
         long off = out.pos;
-        writeLocalHeader(out, e, 0, lh.crc, e.compSize, e.compSize, flags, lh.name, extra);
+        writeLocalHeader(out, e, 0, lh.crc, e.compSize, e.compSize, flags, nameBytes, extra);
         copyBytes(raf, e.localOffset + lh.headerLen, out, e.compSize);
         assertAligned(dataOff0, extra.length - baseExtra.length, align, e.name());
         CDEntry n = e.copy();
