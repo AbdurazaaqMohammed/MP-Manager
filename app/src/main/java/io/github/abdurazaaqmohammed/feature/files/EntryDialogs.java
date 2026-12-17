@@ -516,7 +516,10 @@ public class EntryDialogs {
                                     },
                                     () -> AppExecutors.io().execute(() -> {
                                         // Expiry: now actually delete the files for good.
+                                        // The grace period already passed, so this silent delete
+                                        // offers no UI and cannot be cancelled mid-operation.
                                         ProgressManager deletePm = new ProgressManager(context, false);
+                                        deletePm.setCancellable(false);
                                         try {
                                             deletePlainFiles(deletePm, filesToDelete, false,
                                                     useElevatedForDelete, filesToDisplay);
