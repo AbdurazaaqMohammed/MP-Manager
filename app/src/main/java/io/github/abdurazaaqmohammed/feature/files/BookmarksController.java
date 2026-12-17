@@ -281,14 +281,6 @@ public class BookmarksController {
         activity.findViewById(R.id.bookmarksReorderButton).setOnClickListener(v -> toggleOrganizeMode());
         activity.findViewById(R.id.bookmarksMenuButton).setOnClickListener(this::showBookmarksBarMenu);
         activity.findViewById(R.id.bookmarksCloseButton).setOnClickListener(v -> activity.closeBookmarksDrawer());
-        View historyClearButton = activity.findViewById(R.id.historyClearButton);
-        if (historyClearButton != null) {
-            historyClearButton.setOnClickListener(v -> showClearHistoryDialog());
-        }
-        View historySettingsButton = activity.findViewById(R.id.historySettingsButton);
-        if (historySettingsButton != null) {
-            historySettingsButton.setOnClickListener(v -> showHistorySettingsDialog());
-        }
         activity.findViewById(R.id.batchCopy).setOnClickListener(v -> batchCopyOrMove(true));
         activity.findViewById(R.id.batchMove).setOnClickListener(v -> batchCopyOrMove(false));
         activity.findViewById(R.id.batchDelete).setOnClickListener(v -> batchDeleteSelected());
@@ -466,6 +458,22 @@ public class BookmarksController {
     }
 
     private void showBookmarksBarMenu(View anchor) {
+        if (currentBookmarkTab() == 1) {
+            PopupMenus.show(anchor, menu -> {
+                menu.add(0, 1, 0, R.string.clear_history)
+                        .setIcon(R.drawable.baseline_delete_24);
+                menu.add(0, 2, 1, R.string.history_settings)
+                        .setIcon(R.drawable.baseline_settings_24);
+            }, item -> {
+                switch (item.getItemId()) {
+                    case 1 -> showClearHistoryDialog();
+                    case 2 -> showHistorySettingsDialog();
+                    default -> { return false; }
+                }
+                return true;
+            });
+            return;
+        }
         String ag = activity.rss.getString(R.string.add_group);
         String ah = activity.rss.getString(R.string.adjust_height);
         PopupMenus.show(anchor, menu -> {
@@ -478,6 +486,13 @@ public class BookmarksController {
             else showAdjustHeightDialog();
             return true;
         });
+    }
+
+    private int currentBookmarkTab() {
+        TabLayout tabs = bookmarksTabs != null ? bookmarksTabs
+                : activity.findViewById(R.id.bookmarksTabs);
+        if (tabs == null) return 0;
+        return tabs.getSelectedTabPosition() == 1 ? 1 : 0;
     }
 
     private void showAddGroupDialog() {
@@ -849,7 +864,6 @@ public class BookmarksController {
         batchSelected.clear();
         controller.adapter.notifyDataSetChanged();
         activity.findViewById(R.id.bookmarksBatchBar).setVisibility(View.VISIBLE);
-        updateHistoryBarVisibility(bookmarksTabs != null ? bookmarksTabs.getSelectedTabPosition() : 0);
     }
 
     private void exitBookmarkBatchMode() {
@@ -858,7 +872,6 @@ public class BookmarksController {
         batchSelected.clear();
         if (controller != null) controller.adapter.notifyDataSetChanged();
         activity.findViewById(R.id.bookmarksBatchBar).setVisibility(View.GONE);
-        updateHistoryBarVisibility(bookmarksTabs != null ? bookmarksTabs.getSelectedTabPosition() : 0);
     }
 
     private void batchDeleteSelected() {
@@ -952,16 +965,7 @@ public class BookmarksController {
         if (btn != null) {
             btn.setVisibility(tabPosition == 1 ? View.GONE : View.VISIBLE);
         }
-        updateHistoryBarVisibility(tabPosition);
         updateReorderButtonUi();
-    }
-
-    private void updateHistoryBarVisibility(int tabPosition) {
-        View historyBar = activity.findViewById(R.id.historyBar);
-        if (historyBar == null) return;
-        // Batch mode only runs on bookmark tabs.
-        // The history bar therefore stays hidden in batch mode.
-        historyBar.setVisibility(tabPosition == 1 && batchController == null ? View.VISIBLE : View.GONE);
     }
 
     private void updateReorderButtonUi() {
