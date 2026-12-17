@@ -6,13 +6,17 @@ import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.content.res.TypedArray;
 import android.content.res.XmlResourceParser;
+import android.content.res.loader.ResourcesLoader;
 import android.graphics.Movie;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
+import android.os.Build;
 import android.os.Bundle;
 import android.util.AttributeSet;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
+
+import androidx.annotation.RequiresApi;
 
 import org.xmlpull.v1.XmlPullParserException;
 
@@ -369,5 +373,17 @@ public class LocalizedResources extends Resources {
     @Override
     public void updateConfiguration(Configuration config, DisplayMetrics metrics) {
         // The base resources own configuration updates.
+    }
+
+    @Override
+    @RequiresApi(Build.VERSION_CODES.R)
+    public void addLoaders(ResourcesLoader... loaders) {
+        base.addLoaders(loaders);
+    }
+
+    @Override
+    @RequiresApi(Build.VERSION_CODES.R)
+    public void removeLoaders(ResourcesLoader... loaders) {
+        base.removeLoaders(loaders);
     }
 }

@@ -18,7 +18,7 @@ import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import io.github.abdurazaaqmohammed.re.apk.FastDexPatch;
+import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 import io.github.abdurazaaqmohammed.util.archive.Aapt2Jni;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
@@ -249,7 +249,7 @@ public final class Aapt2ApkBuilder {
             String dexName = "smali".equals(smaliDir.getName())
                     ? "classes.dex"
                     : "classes" + smaliDir.getName().substring("smali_classes".length()) + ".dex";
-            File miniDex = FastDexPatch.assembleMiniDex(null, smaliDir, apiLevel, logger);
+            File miniDex = ReGatewayHolder.gateway().assembleMiniDex(smaliDir, apiLevel, logger);
             tempFiles.add(miniDex);
             additions.put(dexName, miniDex);
         }

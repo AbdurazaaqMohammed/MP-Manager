@@ -61,6 +61,13 @@ public enum ReaderFormat {
         return format != null && format != TXT;
     }
 
+    /** Formats opened directly by filename, including compound {@code .fb2.zip} archives. */
+    public static boolean isDirectReaderName(String fileName) {
+        if (fileName == null) return false;
+        if (fileName.toLowerCase(Locale.ROOT).endsWith(".fb2.zip")) return true;
+        return isDirectReaderExt(extensionOf(fileName));
+    }
+
     /**
      * Detect by extension, then resolve ZIP-based formats by inner entries.
      * A .zip/.fb2.zip holding a single FB2 document maps to FB2.

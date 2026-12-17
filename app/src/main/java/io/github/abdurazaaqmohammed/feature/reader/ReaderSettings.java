@@ -261,7 +261,7 @@ public final class ReaderSettings {
         public final int link;
         public final int selection;
 
-        Palette(int background, int foreground, int muted, int link, int selection) {
+        public Palette(int background, int foreground, int muted, int link, int selection) {
             this.background = background;
             this.foreground = foreground;
             this.muted = muted;
@@ -300,7 +300,11 @@ public final class ReaderSettings {
 
     /** Stylesheet injected into every reflowable chapter. Pure string logic (unit-testable). */
     public String readingStyle(boolean systemNight) {
-        Palette p = palette(systemNight);
+        return readingStyle(palette(systemNight));
+    }
+
+    /** Stylesheet for a resolved palette (supports custom theme pack overrides). */
+    public String readingStyle(Palette p) {
         String align = alignment() == Alignment.JUSTIFY ? "justify"
                 : alignment() == Alignment.CENTER ? "center" : "start";
         int m = marginDp();

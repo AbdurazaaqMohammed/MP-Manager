@@ -492,7 +492,8 @@ public class BookmarksController {
     }
 
     private void showBookmarksBarMenu(View anchor) {
-        if (isHistoryTab(selectedTabIndex())) {
+        int tabIndex = selectedTabIndex();
+        if (isHistoryTab(tabIndex)) {
             PopupMenus.show(anchor, menu -> {
                 menu.add(0, 1, 0, R.string.clear_history)
                         .setIcon(R.drawable.baseline_delete_24);
@@ -508,16 +509,22 @@ public class BookmarksController {
             });
             return;
         }
-        String ag = activity.rss.getString(R.string.add_group);
-        String ah = activity.rss.getString(R.string.adjust_height);
+        String currentGroup = groupForTab(tabIndex);
         PopupMenus.show(anchor, menu -> {
-            menu.add(ag);
-            menu.add(ah);
+            menu.add(0, 1, 0, R.string.add_group).setIcon(R.drawable.add_24px);
+            menu.add(0, 2, 1, R.string.adjust_height);
+            if (currentGroup != null) {
+                menu.add(0, 3, 2, R.string.delete_group).setIcon(R.drawable.baseline_delete_24);
+            }
         }, item -> {
-            CharSequence title = item.getTitle();
-            if (TextUtils.isEmpty(title)) ;
-            else if (ag.contentEquals(title)) showAddGroupDialog();
-            else showAdjustHeightDialog();
+            switch (item.getItemId()) {
+                case 1 -> showAddGroupDialog();
+                case 2 -> showAdjustHeightDialog();
+                case 3 -> {
+                    if (currentGroup != null) confirmDeleteGroup(currentGroup);
+                }
+                default -> { return false; }
+            }
             return true;
         });
     }
@@ -612,6 +619,64 @@ public class BookmarksController {
                 });
             });
         applyChrome(DialogUtil.showHorizontal(builder));
+    }
+
+    private void confirmDeleteGroup(String group) {
+        if (TextUtils.isEmpty(group) || !bookmarkGroups.contains(group)) return;
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity)
+                .setTitle(R.string.delete_group)
+                .setMessage(activity.getString(R.string.confirm_delete_group, group))
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.delete, (d, w) -> deleteBookmarkGroup(group));
+        applyChrome(DialogUtil.showHorizontal(builder));
+    }
+
+    private void deleteBookmarkGroup(String group) {
+        if (TextUtils.isEmpty(group) || !bookmarkGroups.contains(group)) return;
+        if (batchController != null) exitBookmarkBatchMode();
+        exitOrganizeModeIfActive();
+
+        List<File> removedItems = store.loadGroup(group);
+        bookmarkGroups.remove(group);
+        store.saveGroups(bookmarkGroups);
+        tabOrder.remove(TAB_GROUP_PREFIX + group);
+        store.saveTabOrder(tabOrder);
+        store.deleteGroup(group);
+
+        if (!removedItems.isEmpty() && !bookmarkLabels.isEmpty()) {
+            Set<String> retainedPaths = new HashSet<>();
+            for (File f : getBookmarks()) {
+                if (f != null) retainedPaths.add(SafFs.wrap(f).getPath());
+            }
+            for (String other : bookmarkGroups) {
+                for (File f : store.loadGroup(other)) {
+                    if (f != null) retainedPaths.add(SafFs.wrap(f).getPath());
+                }
+            }
+            boolean labelsChanged = false;
+            for (File f : removedItems) {
+                if (f == null) continue;
+                String path = SafFs.wrap(f).getPath();
+                if (!retainedPaths.contains(path) && bookmarkLabels.remove(path) != null) {
+                    labelsChanged = true;
+                }
+            }
+            if (labelsChanged) store.saveLabels(bookmarkLabels);
+        }
+
+        int targetTab = Math.max(0, tabIndexOf(TAB_BOOKMARKS));
+        PreferenceManager.getDefaultSharedPreferences(activity)
+                .edit().putInt("bookmarks_last_tab", targetTab).apply();
+        BottomBarShortcutCatalog.invalidateCache();
+        rebuildBookmarksPager();
+        bookmarksPager.post(() -> {
+            if (bookmarksTabs != null && bookmarksTabs.getTabAt(targetTab) != null) {
+                bookmarksTabs.getTabAt(targetTab).select();
+            }
+        });
+        activity.refreshSidebarAsync(activity.getSidebarSectionOrder());
+        MpFeedback.show(activity, activity.getString(R.string.group_deleted, group),
+                activity.findViewById(R.id.bottomBar));
     }
 
     // Inflated dialog title/message/buttons bypass the activity inflater's

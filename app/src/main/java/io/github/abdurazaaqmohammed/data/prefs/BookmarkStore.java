@@ -144,6 +144,14 @@ public final class BookmarkStore {
         }
     }
 
+    public void deleteGroup(String group) {
+        if (TextUtils.isEmpty(group)) return;
+        try {
+            prefs().edit().remove("bookmarks_group_" + group).commit();
+        } catch (Exception ignored) {
+        }
+    }
+
     public List<String> loadTabOrder() {
         List<String> out = new ArrayList<>();
         try {
