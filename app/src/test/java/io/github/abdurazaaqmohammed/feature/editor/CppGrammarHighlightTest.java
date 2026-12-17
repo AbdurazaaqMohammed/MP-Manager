@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.feature.editor;
 
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
 
 import org.eclipse.tm4e.core.grammar.IGrammar;
 import org.eclipse.tm4e.core.grammar.IStateStack;
@@ -70,6 +71,20 @@ public class CppGrammarHighlightTest {
                                 s.startsWith("comment."));
                     }
                 }
+            } else {
+                // Positive control: comment lines must get a comment scope.
+                // This assertion prevents a vacuous pass if the grammar
+                // silently drops every comment rule.
+                boolean foundCommentScope = false;
+                for (IToken token : res.getTokens()) {
+                    for (String s : token.getScopes()) {
+                        if (s.startsWith("comment.")) {
+                            foundCommentScope = true;
+                        }
+                    }
+                }
+                assertTrue("Line " + (i + 1) + " ('" + line + "') got no comment scope",
+                        foundCommentScope);
             }
         }
     }
