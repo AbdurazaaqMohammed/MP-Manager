@@ -161,26 +161,21 @@ an output APK. Exit and field site counts include only inserted logging calls.
 
 ## Helper class
 
-The engine builds `Lmpmanager/inject/AutoLog` in memory once per run. The
-engine interns the helper into the first patched DEX. It contains a private
-constructor, the entry/exit method `d`, and the typed value helpers `i`, `j`,
-`f`, `x`, `l`. Each value helper builds `prefix + value` through a
-`StringBuilder` and calls `Log.<level>`. The value is never boxed for primitive
-types. The chosen level is written into the helper at build time. No priority
-register is added to any call site.
+The engine builds `Lmpmanager/inject/AutoLog` once per run and interns it into
+the first patched DEX. By default (`OUTPUT_FILE_AND_LOGCAT`), `AutoLog` extends
+`java.lang.Thread`, queues `{timestamp, tag, message}` entries in a bounded
+background queue (`4096` entries), formats timestamps and writes `.log` files
+asynchronously through an `8 KiB` `BufferedOutputStream` to the configured path
+(defaulting to `[SDCARD]/Download/MP_Logs/[PACKAGE]_[TIME].log`, falling back
+via `ActivityThread.currentApplication().getExternalFilesDir("mp_logs")` or
+`getFilesDir()/mp_logs` on Android 11+, then direct legacy paths), and also
+forwards calls to `Log.<level>`. `OUTPUT_FILE_ONLY` omits the `android.util.Log`
+call, while `OUTPUT_LOGCAT_ONLY` builds the lightweight `Object` wrapper around
+`android.util.Log` only.
 
-```smali
-.method public static d(Ljava/lang/String;Ljava/lang/String;)V
-    .locals 0
-    invoke-static {p0, p1}, Landroid/util/Log;->d(Ljava/lang/String;Ljava/lang/String;)I
-    return-void
-.end method
-```
-
-The result APK has no dependency on MP Manager at runtime. The helper is a
-plain wrapper around `android.util.Log`. The engine checks the class name
-before patching. A run on an injected APK refuses new calls. The check makes
-the operation idempotent per class.
+The result APK has no dependency on MP Manager at runtime. The engine checks the
+class name before patching; a run on an injected APK refuses new calls so the
+operation stays idempotent per class.
 
 ## Pipeline
 

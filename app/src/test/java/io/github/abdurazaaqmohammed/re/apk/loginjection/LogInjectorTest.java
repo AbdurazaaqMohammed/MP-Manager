@@ -34,6 +34,7 @@ import java.util.zip.ZipOutputStream;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 public class LogInjectorTest {
@@ -384,6 +385,71 @@ public class LogInjectorTest {
         assertNotNull(findMethod(helper, "f"));
         assertNotNull(findMethod(helper, "x"));
         assertNotNull(findMethod(helper, "l"));
+    }
+
+    @Test
+    public void fileLoggingModeBuildsAsyncWriterHelper() throws Exception {
+        File apk = buildFixtureApk();
+        LogInjector.Options options = new LogInjector.Options();
+        options.outputMode = LogInjector.OUTPUT_FILE_AND_LOGCAT;
+        options.logFilePath = "[SDCARD]/Download/MP_Logs/[PACKAGE]_[TIME].log";
+        options.packageName = "com.example.demo";
+        LogInjector.Result result = LogInjector.inject(apk, new File(dir, "work-file-both"),
+                options, null);
+
+        assertEquals("/sdcard/Download/MP_Logs/com.example.demo_<timestamp>.log",
+                result.resolvedLogPath);
+        assertEquals("/sdcard/Android/data/com.example.demo/files/mp_logs/<timestamp>.log",
+                result.fallbackLogPath);
+        assertEquals("/sdcard/Download/MP_Logs",
+                LogInjector.copyableLogPath(result.resolvedLogPath));
+        assertEquals("/sdcard/Download/custom.log",
+                LogInjector.copyableLogPath("/sdcard/Download/custom.log"));
+
+        ClassDef helper = findClass(readClassesDex(result.apk), LogInjector.HELPER_TYPE);
+        assertNotNull(helper);
+        assertEquals("Ljava/lang/Thread;", helper.getSuperclass());
+        assertNotNull(findMethod(helper, "run"));
+        assertNotNull(findMethod(helper, "enqueue"));
+        assertNotNull(findMethod(helper, "currentApp"));
+        assertNotNull(findMethod(helper, "d"));
+    }
+
+    @Test
+    public void fileOnlyModeOmitsLogcatCalls() throws Exception {
+        File apk = buildFixtureApk();
+        LogInjector.Options options = new LogInjector.Options();
+        options.outputMode = LogInjector.OUTPUT_FILE_ONLY;
+        LogInjector.Result result = LogInjector.inject(apk, new File(dir, "work-file-only"),
+                options, null);
+
+        ClassDef helper = findClass(readClassesDex(result.apk), LogInjector.HELPER_TYPE);
+        assertNotNull(helper);
+        assertEquals("Ljava/lang/Thread;", helper.getSuperclass());
+        for (String name : new String[]{"d", "i", "j", "f", "x", "l"}) {
+            Method method = findMethod(helper, name);
+            assertNotNull(name, method);
+            for (Instruction instruction : instructions(method)) {
+                if (instruction instanceof ReferenceInstruction ri
+                        && ri.getReference() instanceof MethodReference mr) {
+                    assertFalse("Landroid/util/Log;".equals(mr.getDefiningClass()));
+                }
+            }
+        }
+    }
+
+    @Test
+    public void logcatOnlyModeBuildsMinimalHelper() throws Exception {
+        File apk = buildFixtureApk();
+        LogInjector.Options options = new LogInjector.Options();
+        options.outputMode = LogInjector.OUTPUT_LOGCAT_ONLY;
+        LogInjector.Result result = LogInjector.inject(apk, new File(dir, "work-logcat-only"),
+                options, null);
+
+        assertNull(result.resolvedLogPath);
+        ClassDef helper = findClass(readClassesDex(result.apk), LogInjector.HELPER_TYPE);
+        assertNotNull(helper);
+        assertEquals("Ljava/lang/Object;", helper.getSuperclass());
     }
 
     @Test
