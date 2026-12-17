@@ -460,7 +460,7 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
             return;
         }
         String path = f.getAbsolutePath();
-        if ("/".equals(path) || PathGuards.isRootOnlyPath(path) || PrivilegeManager.Shizuku.isAndroidDataPath(f)) {
+        if ("/".equals(path)) {
             context.clearGreen(pane1);
             context.setSelectedPane(pane1 ? 1 : 2);
             context.loadFolderInPaneAsync(f, pane1);

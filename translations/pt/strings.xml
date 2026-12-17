@@ -574,7 +574,6 @@
 <string name="class_copied">Classe copiada</string>
 <string name="stop">Parar</string>
 <string name="inspect_mode">Modo de inspeção</string>
-<string name="view_info">⠿ Ver informações</string>
 <string name="view_id">Nome do ID da vista</string>
 <string name="view_id_int">ID da vista</string>
 <string name="view_id_hex">ID da vista (hex)</string>
@@ -584,17 +583,13 @@
 <string name="view_bounds">Limites</string>
 <string name="view_location">Localização no ecrã</string>
 <string name="view_size">Tamanho</string>
-<string name="view_visibility">Visibilidade</string>
 <string name="view_enabled">Ativada</string>
 <string name="view_focusable">Focalizável</string>
 <string name="view_clickable">Clicável</string>
 <string name="view_long_clickable">Clique longo</string>
 <string name="view_focused">Com foco</string>
 <string name="view_selected">Selecionada</string>
-<string name="view_parent">Pai</string>
 <string name="view_children_count">N.º de filhos</string>
-<string name="view_children">Filhos</string>
-<string name="no_children">Sem filhos</string>
 <string name="tap_view_to_inspect">Toque numa vista para a inspecionar</string>
 <string name="inspect_stopped">Modo de inspeção parado</string>
 <string name="view_package">Pacote</string>
@@ -604,7 +599,6 @@
 <string name="restart_required">Reinício necessário</string>
 <string name="restart">Reiniciar</string>
 <string name="activity_history">Histórico de atividades</string>
-<string name="child_el_tx">• %1$s%2$s</string>
 <string name="color_picker_active">Seletor de cores em execução</string>
 <string name="color">Cor\n</string>
 <string name="coordinates">Coordenadas</string>

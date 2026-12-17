@@ -289,7 +289,6 @@
     <string name="checksums">درستی‌سنجی ها</string>
     <string name="checksums_for_multiple_zip_entries_not_supported">درستی‌سنجی برای چندین ورودی پرونده ZIP پشتیبانی نمی‌شود</string>
     <string name="checksums_of">درستی‌سنجیِ %1$s</string>
-    <string name="child_el_tx">‏• %1$s%2$s</string>
     <string name="choose_action">اقدامی را انتخاب کنید</string>
     <string name="choose_font">انتخاب قلم (ttf/otf)</string>
     <string name="choose_image">انتخاب تصویر</string>
@@ -1400,7 +1399,6 @@
     <string name="no_apk_files_found">هیچ پرونده apk در بایگانی یافت نشد</string>
     <string name="no_apk_for_translation">صدور ترجمه به APK نیاز دارد؛ پرونده را از داخل یک APK باز کنید</string>
     <string name="no_apps_found">هیچ برنامه‌ای پیدا نشد</string>
-    <string name="no_children">بدون فرزند</string>
     <string name="no_differences_found">هیچ تفاوتی پیدا نشد.</string>
     <string name="no_editable_value">بدون مقدار قابل ویرایش</string>
     <string name="no_files_found">هیچ پرونده‌ای پیدا نشد</string>
@@ -2351,7 +2349,6 @@
     <string name="version_name_unset">—</string>
     <string name="view">مشاهده</string>
     <string name="view_bounds">حاشیه‌ها</string>
-    <string name="view_children">فرزندان</string>
     <string name="view_children_count">تعداد فرزندان</string>
     <string name="view_class">کلاس</string>
     <string name="view_clickable">قابل لمس</string>
@@ -2363,7 +2360,6 @@
     <string name="view_id">مشاهده نام شناسه</string>
     <string name="view_id_hex">مشاهده شناسه Hex</string>
     <string name="view_id_int">مشاهده شناسه</string>
-    <string name="view_info">‏⠿ مشاهده اطلاعات</string>
     <string name="view_location">موقعیت روی صفحه نمایش</string>
     <string name="view_long_clickable">قابل لمس طولانی</string>
     <string name="view_mode">حالت نمایش</string>
@@ -2371,11 +2367,9 @@
     <string name="view_mode_side_by_side">در کنار هم</string>
     <string name="view_mode_unified">یکنواخت</string>
     <string name="view_package">بسته</string>
-    <string name="view_parent">والد</string>
     <string name="view_selected">انتخاب شده</string>
     <string name="view_size">اندازه</string>
     <string name="view_text">متن</string>
-    <string name="view_visibility">قابل دید</string>
     <string name="warn_delete_s">شما در حال حذف پرونده‌ها در یک شاخه/پوشه حساس دستگاه هستید. این ممکن است برنامه ها را خراب کند یا باعث ناپایداری عملکرد دستگاه شود. آیا کاملا مطمئن هستید؟</string>
     <string name="warn_sign">پس از ادغام، امضای اصلی APK باطل خواهد شد و برای نصب باید امضا شود. این کار به‌روزرسانی برنامه را از منابع رسمی غیر ممکن می‌سازد. برخی از برنامه‌ها اعتبار امضای APK را بررسی می‌کنند یا اقدامات دیگری را برای بررسی اینکه آیا برنامه اصلاح شده است یا خیر انجام می‌دهند، که ممکن است باعث از کار افتادن و خرابی برنامه شود.</string>
     <string name="warning">هشدار</string>

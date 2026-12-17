@@ -144,7 +144,6 @@
     <string name="checksums">Checksums</string>
     <string name="checksums_for_multiple_zip_entries_not_supported">ไม่รองรับ checksum สำหรับหลายรายการ zip</string>
     <string name="checksums_of">Checksum ของ %1$s</string>
-    <string name="child_el_tx">• %1$s%2$s</string>
     <string name="choose_action">เลือกการกระทำ</string>
     <string name="choose_font">เลือกฟอนต์ (ttf/otf)</string>
     <string name="choose_image">เลือกรูปภาพ</string>
@@ -724,7 +723,6 @@
     <string name="next_position">ตำแหน่งถัดไป</string>
     <string name="no_apk_files_found">ไม่พบไฟล์ APK ในไฟล์บีบอัด</string>
     <string name="no_apps_found">ไม่พบแอป</string>
-    <string name="no_children">ไม่มีรายการย่อย</string>
     <string name="no_differences_found">ไม่พบความแตกต่าง</string>
     <string name="no_editable_value">ไม่มีค่าที่แก้ไขได้</string>
     <string name="no_files_found">ไม่พบไฟล์</string>
@@ -1255,7 +1253,6 @@ androidx/
     <string name="version_name">ชื่อเวอร์ชัน</string>
     <string name="view">ดู</string>
     <string name="view_bounds">ขอบเขต</string>
-    <string name="view_children">รายการย่อย</string>
     <string name="view_children_count">จำนวนรายการย่อย</string>
     <string name="view_class">คลาส</string>
     <string name="view_clickable">คลิกได้</string>
@@ -1267,15 +1264,12 @@ androidx/
     <string name="view_id">ชื่อ View ID</string>
     <string name="view_id_hex">View ID Hex</string>
     <string name="view_id_int">View ID</string>
-    <string name="view_info">⠿ ข้อมูล View</string>
     <string name="view_location">ตำแหน่งบนหน้าจอ</string>
     <string name="view_long_clickable">กดค้างได้</string>
     <string name="view_package">แพ็กเกจ</string>
-    <string name="view_parent">รายการหลัก</string>
     <string name="view_selected">เลือกแล้ว</string>
     <string name="view_size">ขนาด</string>
     <string name="view_text">ข้อความ</string>
-    <string name="view_visibility">การมองเห็น</string>
     <string name="warn_delete_s">คุณกำลังจะลบไฟล์ในไดเรกทอรีระบบที่ละเอียดอ่อน ซึ่งอาจทำให้แอปเสียหายหรือระบบไม่เสถียร
 
 คุณแน่ใจจริงๆ หรือไม่?</string>
