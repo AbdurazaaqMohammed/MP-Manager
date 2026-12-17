@@ -259,6 +259,9 @@
 # CodecPackManager sets the pinned binding's native-load latch after absolute-path
 # loading. Its stock loader searches bundled JNI libraries and exits on failure.
 -keep class org.videolan.libvlc.LibVLC { private static boolean sLoaded; }
+# MuPDF fitz JNI bindings: libmupdf_java.so looks up Context$Log, Context.log,
+# and other fitz classes/fields/methods via JNI by exact class and member name.
+-keep class com.artifex.mupdf.fitz.** { *; }
 
 # --- Dhizuku (device-owner delegation) ---
 # Dhizuku.init() reflectively touches the hidden android.app.ActivityThread;
