@@ -20,13 +20,19 @@ import android.accessibilityservice.AccessibilityService;
 import android.annotation.SuppressLint;
 import android.content.Intent;
 import android.graphics.Rect;
+import android.os.Build;
+import android.util.DisplayMetrics;
 import android.util.LruCache;
+import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityWindowInfo;
 
 import java.util.ArrayList;
 import java.util.List;
 
+import io.github.ratul.topactivity.analysis.AndroidUiCapture;
+import io.github.ratul.topactivity.analysis.UiSnapshot;
 import io.github.ratul.topactivity.extensions.GenericExtensions;
 import io.github.ratul.topactivity.repository.DataRepository;
 
@@ -46,6 +52,96 @@ public class AccessibilityMonitoringService extends AccessibilityService {
 
     public long getContentVersion() {
         return contentVersion;
+    }
+
+    /**
+     * Capture the active window into an immutable UI snapshot.
+     * Call this method from a worker thread.
+     */
+    public UiSnapshot captureUiSnapshot() {
+        AccessibilityNodeInfo root = getCaptureRoot();
+        if (root == null) return null;
+        long captureVersion = contentVersion;
+        try {
+            DisplayMetrics metrics = getResources().getDisplayMetrics();
+            int width = metrics.widthPixels;
+            int height = metrics.heightPixels;
+            float density = metrics.density;
+            int orientation = getResources().getConfiguration().orientation;
+            WindowManager windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
+            if (windowManager != null) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    Rect bounds = windowManager.getCurrentWindowMetrics().getBounds();
+                    width = bounds.width();
+                    height = bounds.height();
+                } else {
+                    DisplayMetrics real = new DisplayMetrics();
+                    windowManager.getDefaultDisplay().getRealMetrics(real);
+                    width = real.widthPixels;
+                    height = real.heightPixels;
+                    if (real.density > 0f) density = real.density;
+                }
+            }
+            return AndroidUiCapture.capture(root, width, height, density, orientation,
+                    captureVersion);
+        } catch (RuntimeException e) {
+            return null;
+        } finally {
+            recycleNode(root);
+        }
+    }
+
+    private AccessibilityNodeInfo getCaptureRoot() {
+        AccessibilityNodeInfo active = null;
+        try {
+            active = getRootInActiveWindow();
+        } catch (RuntimeException ignored) {
+        }
+        if (active != null && !getPackageName().contentEquals(
+                String.valueOf(active.getPackageName()))) {
+            return active;
+        }
+        int excludeWindowId = active == null ? -1 : active.getWindowId();
+        AccessibilityNodeInfo target = findTargetApplicationRoot(excludeWindowId);
+        if (target != null) {
+            recycleNode(active);
+            return target;
+        }
+        return active;
+    }
+
+    private AccessibilityNodeInfo findTargetApplicationRoot(int excludeWindowId) {
+        AccessibilityNodeInfo firstRoot = null;
+        try {
+            List<AccessibilityWindowInfo> windows = getWindows();
+            if (windows == null) return null;
+            for (AccessibilityWindowInfo window : windows) {
+                if (window.getType() != AccessibilityWindowInfo.TYPE_APPLICATION) continue;
+                if (window.getId() == excludeWindowId) continue;
+                AccessibilityNodeInfo root = null;
+                try {
+                    root = window.getRoot();
+                } catch (RuntimeException ignored) {
+                }
+                if (root == null) continue;
+                if (window.isActive() || window.isFocused()) {
+                    recycleNode(firstRoot);
+                    return root;
+                }
+                if (firstRoot == null) firstRoot = root;
+                else recycleNode(root);
+            }
+        } catch (RuntimeException ignored) {
+        }
+        return firstRoot;
+    }
+
+    private static void recycleNode(AccessibilityNodeInfo node) {
+        if (node == null) return;
+        try {
+            node.recycle();
+        } catch (RuntimeException ignored) {
+        }
     }
 
     private final LruCache<String, Boolean> activityCache = new LruCache<>(500);
