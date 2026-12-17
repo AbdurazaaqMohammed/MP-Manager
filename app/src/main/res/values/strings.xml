@@ -139,6 +139,7 @@
     <string name="confirm_add_to_zip_f">Are you sure you want to add %1$s to %2$s?</string>
     <string name="plus_n_more">and %1$d more</string>
     <string name="pw_zip">Password (no encryption if empty)</string>
+    <string name="compress_password_zip_only">Password encryption works only with ZIP archives. Clear the password or pick ZIP.</string>
     <string name="extract">Extract</string>
     <string name="extracting_to_folder">Extracting to %1$s</string>
     <string name="password">Password</string>
@@ -327,9 +328,7 @@
     <string name="reader_add_quote">Add quote</string>
     <string name="reader_quote_added">Quote saved</string>
     <string name="reader_no_quotes">No quotes in this book</string>
-    <string name="reader_quote_note_hint">Note (optional)</string>
     <string name="reader_delete">Delete</string>
-    <string name="reader_settings">Reading settings</string>
     <string name="reader_theme">Color theme</string>
     <string name="reader_theme_system">System</string>
     <string name="reader_theme_day">Day</string>
@@ -377,10 +376,8 @@
     <string name="reader_pack_downloading">Downloading engine pack…</string>
     <string name="reader_pack_failed">Engine pack download failed. Check the connection and try again.</string>
     <string name="reader_pack_install">Download pack</string>
-    <string name="reader_goto_page">Go to page</string>
     <string name="reader_page_label">Page %1$d of %2$d</string>
     <string name="reader_chapter_label">Chapter %1$d of %2$d</string>
-    <string name="reader_swipe_brightness">Swipe at the left edge to change brightness</string>
 
     <!-- Book library -->
     <string name="library_title">Book library</string>
@@ -389,15 +386,12 @@
     <string name="library_search_hint">Search title, author, series</string>
     <string name="library_empty">No books found. Choose a folder or rescan.</string>
     <string name="library_scanning">Scanning books…</string>
-    <string name="library_choose_folder">Choose folder</string>
     <string name="library_rescan">Rescan</string>
-    <string name="library_sort_by">Sort by</string>
     <string name="library_sort_title">Title</string>
     <string name="library_sort_author">Author</string>
     <string name="library_sort_recent">Recently read</string>
     <string name="library_sort_format">Format</string>
     <string name="library_sort_size">Size</string>
-    <string name="library_group_by">Group by</string>
     <string name="library_group_none">No grouping</string>
     <string name="library_group_author">Author</string>
     <string name="library_group_series">Series</string>
@@ -1153,6 +1147,9 @@ Layout Inspector
     <string name="group_name">Group name</string>
     <string name="group_name_e">Group name cannot be empty</string>
     <string name="group_already_exists">Group already exists</string>
+    <string name="delete_group">Delete group</string>
+    <string name="confirm_delete_group">Delete bookmark group \"%1$s\" and its bookmarks?</string>
+    <string name="group_deleted">Deleted group \"%1$s\"</string>
     <string name="edit_bookmark">Edit</string>
     <string name="batch_operations">Batch operations</string>
     <string name="ask_bookmark_tab">Ask which tab to save bookmarks in</string>
@@ -1945,6 +1942,8 @@ Strings are sent to the external service you configured.</string>
     <string name="manage_storage">Manage storage</string>
     <string name="open_location">Open location</string>
     <string name="internal_storage">Internal storage</string>
+    <string name="fast_environment">Fast Environment</string>
+    <string name="fast_environment_explanation">Fast Environment is the app\'s private cache folder. Work with many files is faster in this folder. Android can clear this folder at any time. Do not keep important files here.</string>
     <string name="system">System</string>
     <string name="uff">%1$s/%2$s (%3$d%%) used · %4$s free</string>
     <string name="base64_encrypt_text">Base64 encrypt text</string>
@@ -2542,6 +2541,13 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="log_inject_arguments">Log parameter values on entry</string>
     <string name="log_inject_return_values">Log return values on exit</string>
     <string name="log_inject_level">Log level</string>
+    <string name="log_inject_output_mode">Log output</string>
+    <string name="log_inject_output_both">Log file + Logcat</string>
+    <string name="log_inject_output_file">Log file only</string>
+    <string name="log_inject_output_logcat">Logcat only</string>
+    <string name="log_inject_file_path">Log file path</string>
+    <string name="log_inject_file_path_helper">Supports [SDCARD], [PACKAGE], [TIME]. Falls back to Android/data/&lt;pkg&gt;/files/mp_logs/ on Android 11+.</string>
+    <string name="log_inject_path_preview">Output: %1$s</string>
     <string name="log_inject_level_verbose">Verbose</string>
     <string name="log_inject_level_debug">Debug</string>
     <string name="log_inject_level_info">Info</string>
@@ -2551,9 +2557,12 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="log_inject_skipped_count">%1$d methods skipped for safety; see the injection log for reasons.</string>
     <string name="log_inject_run">Inject</string>
     <string name="log_inject_docs">Details</string>
-    <string name="log_inject_docs_message">Injected code: const-string tag, const-string message, invoke-static AutoLog-&gt;d(String, String). Constructors are instrumented after the super call. With exits on, the same call is added before every return. Parameter values and return values can be appended through typed AutoLog helpers; the value is copied to fresh high registers first. Field reads are logged after iget/sget, field writes before iput/sput, through the same typed helpers. The log level is baked into the generated helper, so all lines use the selected priority. Output is saved as name_logged.apk and signed with the normal flow when autosign is on. Filter logcat by the MP/ tag prefix.</string>
+    <string name="log_inject_docs_message">Injected code: const-string tag, const-string message, invoke-static AutoLog-&gt;d(String, String). Constructors are instrumented after the super call. With exits on, the same call is added before every return. Parameter values and return values can be appended through typed AutoLog helpers; the value is copied to fresh high registers first. Field reads are logged after iget/sget, field writes before iput/sput, through the same typed helpers. The log level and output mode are baked into the generated helper, writing logs in a background thread to the configured log file (with automatic Android/data/&lt;pkg&gt;/files/mp_logs/ fallback) and optionally to Logcat (MP/ prefix). Output is saved as name_logged.apk and signed with the normal flow when autosign is on.</string>
     <string name="log_inject_running">Injecting logs into %1$s\u2026</string>
-    <string name="log_inject_done">%1$s: %2$d methods in %3$d classes. Run the app and filter logcat by MP/.</string>
+    <string name="log_inject_done">%1$s: %2$d methods in %3$d classes.</string>
+    <string name="log_inject_done_file_paths">Log file path:\n%1$s\n\nFallback (Android 11+ without storage permission):\n%2$s</string>
+    <string name="log_inject_done_logcat_only">Run the app and filter Logcat by MP/.</string>
+    <string name="log_inject_copy_path">Copy log path</string>
     <string name="log_inject_unsigned">Output is unsigned (patching invalidates the original signature) — sign it before installing.</string>
     <string name="settings_editor_title">Settings Editor</string>
     <string name="global_settings">Global</string>
@@ -2780,6 +2789,13 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="cloud_backup_now_rejected">Cloud backup was deferred by the system transport. Make sure you are online with a backup account and try again later.</string>
     <string name="cloud_backup_now_quota">Cloud backup failed: app data exceeded the system backup size quota.</string>
     <string name="cloud_backup_now_failed">Cloud backup failed: %1$s</string>
+    <string name="decompile_to_java_engine">Decompile to Java</string>
+    <string name="decompile_engine_title">Smali to Java Decompiler</string>
+    <string name="cloud_backup_upload_remote">Upload backup to Network Storage</string>
+    <string name="cloud_backup_restore_remote">Restore backup from Network Storage</string>
+    <string name="cloud_backup_upload_title">Upload Cloud Backup</string>
+    <string name="cloud_backup_restore_title">Restore Cloud Backup</string>
+    <string name="cloud_backup_restore_confirm">Restore settings from the cloud backup on this network storage? Your current settings will be replaced.</string>
     <string name="open_system_backup_settings">Open Backup settings</string>
     <string name="first_run_restore_title">Preferences Backup Found</string>
     <string name="first_run_restore_message">A previous automatic preferences backup was found:\n%1$s\n\nLast saved: %2$s\n\nDo you want to restore your previous preferences?</string>
@@ -4072,4 +4088,12 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="signing_key_file_missing">Signing key file not found: %1$s. Update the path in Sign Settings.</string>
     <string name="privacy_auditing">Auditing APK privacy…</string>
     <string name="flutter_extracting_strings">Extracting strings…</string>
+    <string name="independent_windows">Independent windows (multi-window)</string>
+    <string name="independent_windows_summary">Open each file as a separate window in Recent apps. Switch files from the system Recent apps screen or use split screen.</string>
+
+    <string name="multi_activity_windows_warning_title">Enable independent windows?</string>
+    <string name="multi_activity_windows_warning_message">Opening editors as separate tasks in Recent apps can conflict with or disable the built-in minimized processes system. Enable this setting anyway?</string>
+    <string name="multi_activity_windows_enable">Enable anyway</string>
+    <string name="language_pack_downloading">Downloading language pack…</string>
+    <string name="language_pack_download_failed">Could not download the language pack. Check your connection and try again.</string>
 </resources>

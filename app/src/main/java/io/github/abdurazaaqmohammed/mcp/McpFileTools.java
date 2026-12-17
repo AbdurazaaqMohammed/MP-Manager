@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.mcp;
 
 import io.github.abdurazaaqmohammed.util.hash.HashUtil;
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
 
 import android.os.Environment;
 import android.util.Base64;
@@ -745,13 +746,7 @@ public final class McpFileTools {
     }
 
     private static boolean deleteTree(File file) {
-        File[] children = file.listFiles();
-        if (children != null) {
-            for (File child : children) {
-                if (!deleteTree(child)) return false;
-            }
-        }
-        return file.delete();
+        return FileUtils.deleteTreeParallel(file, null);
     }
 
     private static byte[] readAll(File file) throws McpJson.McpToolException {

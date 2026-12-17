@@ -21,6 +21,8 @@ import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
+import io.github.abdurazaaqmohammed.util.Exceptions;
+
 /**
  * Multi-dex indexer used by the DEX browser.
  * Inspects class definitions, method counts, and field signatures without modifying the file.
@@ -227,6 +229,6 @@ public final class DexAnalyzer {
     }
 
     private static String safeMessage(Exception e) {
-        return e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+        return Exceptions.briefMessage(e);
     }
 }

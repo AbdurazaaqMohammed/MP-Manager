@@ -42,6 +42,7 @@ import io.github.abdurazaaqmohammed.re.elf.FileFacts;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
@@ -339,7 +340,7 @@ public class ElfCompareActivity extends BaseActivity {
                 postStatus(R.string.elf_compare_comparing, 90);
                 result = ElfComparer.compare(left, right);
             } catch (Exception e) {
-                error = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                error = Exceptions.briefMessage(e);
             }
             final ElfComparer.Diff computed = result;
             final String failure = error;

@@ -9,6 +9,7 @@ import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
 import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.main.UIHelper;
@@ -754,6 +755,7 @@ public class ApkManifestEditor {
                 .setNegativeButton(android.R.string.cancel, null)
                 .setView(quickEditDialog)
                 .create();
+        KeyboardUtil.resizeForIme(menuDialog);
         dialogUtil.styleAlertDialog(menuDialog);
     }
 
@@ -1240,7 +1242,13 @@ public class ApkManifestEditor {
 
     @SuppressLint("SetTextI18n")
     private void showManifestTreeDialog(File apkFile, List<XMLEntry> entries, List<ResEntry> resEntries) {
-        ListView listView = new ListView(context);
+        ListView listView = new ListView(context) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                super.onMeasure(widthMeasureSpec,
+                        KeyboardUtil.boundedHeightSpec(this, heightMeasureSpec, 0.55f));
+            }
+        };
         listView.setDividerHeight(1);
 
         BaseAdapter adapter = new BaseAdapter() {
@@ -1372,6 +1380,7 @@ public class ApkManifestEditor {
                     }
                 })
                 .create();
+        KeyboardUtil.resizeForIme(d);
         dialogUtil.styleAlertDialog(d);
     }
 
@@ -2019,6 +2028,7 @@ public class ApkManifestEditor {
         // is rewritten as UTF-16 and every manifest edit changes the file size for no reason.
         replaceZipEntry(apkFile, "AndroidManifest.xml",
                 new aXMLEncoder().encodeString(entries, context, resEntries, manifestPoolEncoding(apkFile)));
+        ApkZipAlignUtil.ensureInstallable(apkFile);
     }
 
     private StringPoolChunk.Encoding manifestPoolEncoding(File apkFile) {

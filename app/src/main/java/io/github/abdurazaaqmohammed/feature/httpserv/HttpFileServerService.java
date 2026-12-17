@@ -20,6 +20,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.util.Exceptions;
 
 /** User-started foreground service that keeps the HTTP file server alive. */
 public final class HttpFileServerService extends Service {
@@ -143,7 +144,7 @@ public final class HttpFileServerService extends Service {
 
     private void failStart(Throwable error) {
         if (owner != this) return;
-        lastError = error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage();
+        lastError = Exceptions.briefMessage(error);
         state = "error";
         MAIN.post(() -> {
             if (owner != this) return;
@@ -163,8 +164,7 @@ public final class HttpFileServerService extends Service {
                     server.close();
                 } catch (Exception e) {
                     if (owner == this) {
-                        lastError = e.getMessage() == null
-                                ? e.getClass().getSimpleName() : e.getMessage();
+                        lastError = Exceptions.briefMessage(e);
                     }
                 }
             }

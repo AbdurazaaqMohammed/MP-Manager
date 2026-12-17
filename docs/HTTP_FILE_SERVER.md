@@ -7,8 +7,7 @@ deletions and new folders** before starting. The implementation uses the JDK's
 own sockets and streams, so it adds no library, no native component, and no
 Gradle dependency.
 
-Open **Tools → HTTP file server** (it also ships in the **Tools** sidebar
-section) and set:
+Open **Tools Hub → HTTP file server** and set:
 
 - **Port** — default `8090`; any free port from 1024 to 65535.
 - **Shared folder** — the folder that becomes `/` for visitors. The default is

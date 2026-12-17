@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.feature.sqlite.SqliteSqlUtils;
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
 
 /**
@@ -135,7 +136,7 @@ public final class SqliteEditor implements Closeable {
                 return c.getInt(0) == 0;
             }
         } catch (Exception e) {
-            throw new IllegalStateException("Could not checkpoint the database: " + message(e), e);
+            throw new IllegalStateException("Could not checkpoint the database: " + Exceptions.briefMessage(e), e);
         }
         return true;
     }
@@ -162,7 +163,7 @@ public final class SqliteEditor implements Closeable {
                 if (value != null && !"ok".equalsIgnoreCase(value)) problems.add(value);
             }
         } catch (Exception e) {
-            throw new IllegalStateException("Could not verify the database: " + message(e), e);
+            throw new IllegalStateException("Could not verify the database: " + Exceptions.briefMessage(e), e);
         }
         return problems;
     }
@@ -181,7 +182,7 @@ public final class SqliteEditor implements Closeable {
                 if (value != null && !"ok".equalsIgnoreCase(value)) problems.add(value);
             }
         } catch (Exception e) {
-            throw new IllegalStateException("Could not verify the database: " + message(e), e);
+            throw new IllegalStateException("Could not verify the database: " + Exceptions.briefMessage(e), e);
         }
         return problems;
     }
@@ -201,7 +202,7 @@ public final class SqliteEditor implements Closeable {
                 problems.add(table + " row " + rowId + " -> " + parent);
             }
         } catch (Exception e) {
-            throw new IllegalStateException("Could not check foreign keys: " + message(e), e);
+            throw new IllegalStateException("Could not check foreign keys: " + Exceptions.briefMessage(e), e);
         }
         return problems;
     }
@@ -492,7 +493,7 @@ public final class SqliteEditor implements Closeable {
             return readPragmaColumns(session, "PRAGMA table_info(" + argument + ")", false);
         } catch (Exception e) {
             IllegalStateException failure = new IllegalStateException(
-                    "Could not read columns for " + name + ": " + message(e), e);
+                    "Could not read columns for " + name + ": " + Exceptions.briefMessage(e), e);
             failure.addSuppressed(xinfoFailure);
             throw failure;
         }
@@ -702,17 +703,34 @@ public final class SqliteEditor implements Closeable {
         return result;
     }
 
+    /** Returns true if {@code table} contains at least one row. */
+    public boolean hasAnyRow(@Nullable TableInfo table) {
+        if (db == null || table == null) return false;
+        String sql = "SELECT 1 FROM " + SqliteSqlUtils.quoteIdentifier(table.name) + " LIMIT 1";
+        try (Cursor c = db.rawQuery(sql, null)) {
+            return c.moveToFirst();
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
     // ------------------------------------------------------------------ data
 
     public static final class Cell {
         public final int type;
         public final String text;
         public final boolean numeric;
+        public final boolean truncated;
 
         Cell(int type, String text, boolean numeric) {
+            this(type, text, numeric, false);
+        }
+
+        Cell(int type, String text, boolean numeric, boolean truncated) {
             this.type = type;
             this.text = text;
             this.numeric = numeric;
+            this.truncated = truncated;
         }
 
         public boolean isNull() {
@@ -793,6 +811,23 @@ public final class SqliteEditor implements Closeable {
             while (hasColumn(table, ridAlias)) ridAlias += "_";
         }
 
+        String sql = buildRawPageSql(table, where, sortColumn, sortAscending, page, pageSize, ridAlias);
+        try {
+            return executePageQuery(table, sql, where.args, ridAlias, total, base, page, pageCount, pageSize, false);
+        } catch (RuntimeException e) {
+            if (!isCursorWindowOverflow(e) || table.columns.isEmpty()) throw e;
+            String safeSql = buildSafePageSql(table, where, sortColumn, sortAscending, page, pageSize, ridAlias);
+            return executePageQuery(table, safeSql, where.args, ridAlias, total, base, page, pageCount, pageSize, true);
+        }
+    }
+
+    private static final int PREVIEW_MAX_BYTES = 16384;
+    private static final int PREVIEW_TEXT_CHARS = 4096;
+    private static final String TRUNC_PREFIX = "_mp_trunc_";
+
+    private static String buildRawPageSql(TableInfo table, Filter where, @Nullable String sortColumn,
+                                          boolean sortAscending, int page, int pageSize,
+                                          @Nullable String ridAlias) {
         StringBuilder sql = new StringBuilder("SELECT ");
         if (ridAlias != null) {
             sql.append(SqliteSqlUtils.quoteIdentifier(table.rowIdAlias))
@@ -802,26 +837,113 @@ public final class SqliteEditor implements Closeable {
         if (!where.sql.isEmpty()) sql.append(" WHERE ").append(where.sql);
         appendOrder(sql, table, sortColumn, sortAscending, ridAlias);
         sql.append(" LIMIT ").append(pageSize).append(" OFFSET ").append(page * pageSize);
+        return sql.toString();
+    }
 
+    static String buildSafePageSql(TableInfo table, Filter where, @Nullable String sortColumn,
+                                           boolean sortAscending, int page, int pageSize,
+                                           @Nullable String ridAlias) {
+        String truncPrefix = TRUNC_PREFIX;
+        outer:
+        while (true) {
+            for (int i = 0; i < table.columns.size(); i++) {
+                if (hasColumn(table, truncPrefix + i)) { truncPrefix += "_"; continue outer; }
+            }
+            break;
+        }
+        StringBuilder sql = new StringBuilder("SELECT ");
+        if (ridAlias != null) {
+            sql.append(SqliteSqlUtils.quoteIdentifier(table.rowIdAlias))
+                    .append(" AS ").append(SqliteSqlUtils.quoteIdentifier(ridAlias)).append(", ");
+        }
+        for (int i = 0; i < table.columns.size(); i++) {
+            if (i > 0) sql.append(", ");
+            String qCol = SqliteSqlUtils.quoteIdentifier(table.columns.get(i).name);
+            sql.append("CASE WHEN typeof(").append(qCol).append(") = 'text' AND length(CAST(")
+                    .append(qCol).append(" AS BLOB)) > ").append(PREVIEW_MAX_BYTES)
+                    .append(" THEN substr(").append(qCol).append(", 1, ").append(PREVIEW_TEXT_CHARS).append(")")
+                    .append(" WHEN typeof(").append(qCol).append(") = 'blob' AND length(")
+                    .append(qCol).append(") > ").append(PREVIEW_MAX_BYTES)
+                    .append(" THEN zeroblob(0) ELSE ").append(qCol).append(" END AS ").append(qCol);
+            sql.append(", CASE WHEN (typeof(").append(qCol).append(") = 'text' OR typeof(")
+                    .append(qCol).append(") = 'blob') AND length(CAST(").append(qCol)
+                    .append(" AS BLOB)) > ").append(PREVIEW_MAX_BYTES)
+                    .append(" THEN length(CAST(").append(qCol).append(" AS BLOB)) ELSE -1 END AS ")
+                    .append(SqliteSqlUtils.quoteIdentifier(truncPrefix + i));
+        }
+        sql.append(" FROM ").append(SqliteSqlUtils.quoteIdentifier(table.name));
+        if (!where.sql.isEmpty()) sql.append(" WHERE ").append(where.sql);
+        appendOrder(sql, table, sortColumn, sortAscending, ridAlias);
+        sql.append(" LIMIT ").append(pageSize).append(" OFFSET ").append(page * pageSize);
+        return sql.toString();
+    }
+
+    private Page executePageQuery(TableInfo table, String sql, @Nullable String[] args,
+                                  @Nullable String ridAlias, int total, int base,
+                                  int page, int pageCount, int pageSize, boolean previewSafe) {
         List<String> names = new ArrayList<>();
         List<Cell[]> rows = new ArrayList<>();
         List<RowKey> keys = new ArrayList<>();
-        try (Cursor c = db.rawQuery(sql.toString(), where.args)) {
-            String[] cursorNames = c.getColumnNames();
-            int start = ridAlias == null ? 0 : 1;
-            for (int i = start; i < cursorNames.length; i++) names.add(cursorNames[i]);
-            while (c.moveToNext()) {
-                RowKey key = readRowKey(c, table, ridAlias);
-                Cell[] cells = new Cell[names.size()];
-                for (int i = 0; i < names.size(); i++) {
-                    int index = i + start;
-                    cells[i] = readCell(c, index);
+        try (Cursor c = db.rawQuery(sql, args)) {
+            if (!previewSafe) {
+                String[] cursorNames = c.getColumnNames();
+                int start = ridAlias == null ? 0 : 1;
+                for (int i = start; i < cursorNames.length; i++) names.add(cursorNames[i]);
+                while (c.moveToNext()) {
+                    RowKey key = readRowKey(c, table, ridAlias);
+                    Cell[] cells = new Cell[names.size()];
+                    for (int i = 0; i < names.size(); i++) {
+                        cells[i] = readCell(c, i + start);
+                    }
+                    keys.add(key);
+                    rows.add(cells);
                 }
-                keys.add(key);
-                rows.add(cells);
+            } else {
+                int start = ridAlias == null ? 0 : 1;
+                for (Column col : table.columns) names.add(col.name);
+                while (c.moveToNext()) {
+                    RowKey key = readRowKey(c, table, ridAlias);
+                    Cell[] cells = new Cell[names.size()];
+                    for (int i = 0; i < names.size(); i++) {
+                        int valIdx = start + i * 2;
+                        int truncIdx = valIdx + 1;
+                        long truncLen = c.isNull(truncIdx) ? -1L : c.getLong(truncIdx);
+                        if (truncLen >= 0) {
+                            int type = c.getType(valIdx);
+                            if (type == Cursor.FIELD_TYPE_BLOB) {
+                                cells[i] = new Cell(Cursor.FIELD_TYPE_BLOB,
+                                        "[BLOB · " + SqliteSqlUtils.formatBytes(truncLen) + "]",
+                                        false, true);
+                            } else {
+                                String preview = c.getString(valIdx);
+                                cells[i] = new Cell(Cursor.FIELD_TYPE_STRING,
+                                        (preview == null ? "" : preview)
+                                                + "\n… [truncated · " + SqliteSqlUtils.formatBytes(truncLen) + "]",
+                                        false, true);
+                            }
+                        } else {
+                            cells[i] = readCell(c, valIdx);
+                        }
+                    }
+                    keys.add(key);
+                    rows.add(cells);
+                }
             }
         }
         return new Page(table, names, rows, keys, total, base, page, pageCount, pageSize);
+    }
+
+    static boolean isCursorWindowOverflow(@Nullable Throwable t) {
+        while (t != null) {
+            String name = t.getClass().getSimpleName();
+            String msg = t.getMessage();
+            if ("SQLiteBlobTooBigException".equals(name)
+                    || (msg != null && (msg.contains("CursorWindow") || msg.contains("Row too big")))) {
+                return true;
+            }
+            t = t.getCause();
+        }
+        return false;
     }
 
     private static boolean hasColumn(TableInfo table, String name) {
@@ -829,7 +951,7 @@ public final class SqliteEditor implements Closeable {
         return false;
     }
 
-    private static final class Filter {
+    static final class Filter {
         final String sql;
         final String[] args;
 
@@ -1470,7 +1592,7 @@ public final class SqliteEditor implements Closeable {
                             affected, true, describeMutation(keyword, affected));
                 }
             } catch (Exception e) {
-                String message = message(e);
+                String message = Exceptions.briefMessage(e);
                 if (statements.size() > 1) message = "Statement " + index + ": " + message;
                 throw new IllegalStateException(message, e);
             }
@@ -1540,11 +1662,5 @@ public final class SqliteEditor implements Closeable {
             return affected + (affected == 1 ? " row affected" : " rows affected");
         }
         return "Statement executed";
-    }
-
-    private static String message(Throwable t) {
-        String m = t.getMessage();
-        if (m == null || m.trim().isEmpty()) return t.getClass().getSimpleName();
-        return m;
     }
 }

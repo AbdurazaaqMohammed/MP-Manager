@@ -53,6 +53,7 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.codehasan.colorpicker.extensions.Extensions;
@@ -250,7 +251,7 @@ public class RiveViewerActivity extends BaseActivity {
                 result.runtimeDownloadFailed = e.reason
                         != RiveRuntimeLibs.UnavailableException.Reason.NOT_DOWNLOADED;
             } catch (Throwable e) {
-                result.failure = e.getMessage() == null ? e.toString() : e.getMessage();
+                result.failure = Exceptions.briefMessage(e);
             }
             AppExecutors.runOnUiIfAlive(this, () -> attach(result));
         });
@@ -479,7 +480,7 @@ public class RiveViewerActivity extends BaseActivity {
             result.file.release();
         } catch (Throwable e) {
             showFailure(getString(R.string.rive_failed,
-                    e.getMessage() == null ? e.toString() : e.getMessage()));
+                    Exceptions.briefMessage(e)));
             return;
         }
 

@@ -79,6 +79,7 @@ import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
 import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.ui.editor.EditorSaveState;
 import io.github.abdurazaaqmohammed.ui.editor.HexEditorActivity;
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -4556,9 +4557,8 @@ public class Arm64DisassemblerActivity extends BaseActivity {
             try {
                 text = GhidraDecompiler.decompile(Arm64DisassemblerActivity.this, file, name, address);
             } catch (Throwable t) {
-                String message = t.getMessage();
                 text = "// Decompilation failed: "
-                        + (message == null ? t.getClass().getSimpleName() : message);
+                        + Exceptions.briefMessage(t);
             }
             final String result = text;
             AppExecutors.runOnUiIfAlive(Arm64DisassemblerActivity.this, () -> {

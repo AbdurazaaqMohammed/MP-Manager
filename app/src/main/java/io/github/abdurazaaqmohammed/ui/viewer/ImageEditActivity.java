@@ -41,6 +41,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
 
@@ -75,6 +76,7 @@ import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.archive.JpegMetaStrip;
 import io.github.abdurazaaqmohammed.utils.JpegtranJni;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
@@ -225,7 +227,7 @@ public class ImageEditActivity extends BaseActivity {
                 if (dest != null && pm.isCancelling()) dest.delete();
                 AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> {
                     if (!pm.isCancelling()) {
-                        showError(e.getMessage() != null ? e.getMessage() : e.toString());
+                        showError(Exceptions.briefMessage(e));
                     }
                     finish();
                 });
@@ -537,11 +539,12 @@ public class ImageEditActivity extends BaseActivity {
         });
 
         builder.setTitle(getString(R.string.resize_and_save))
-                .setView(root)
+                .setView(KeyboardUtil.boundedScroll(dialogContext, root))
                 .setPositiveButton(android.R.string.ok, null)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setNeutralButton(getString(R.string.preview), null);
         AlertDialog dialog = builder.create();
+        KeyboardUtil.resizeForIme(dialog);
 
         dialog.setOnShowListener(d -> {
             dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
@@ -642,7 +645,7 @@ public class ImageEditActivity extends BaseActivity {
                 });
             } catch (TransferCancelledException ignored) {
             } catch (Throwable e) {
-                AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> showError(e.getMessage() != null ? e.getMessage() : e.toString()));
+                AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> showError(Exceptions.briefMessage(e)));
             } finally {
                 pm.onFinished();
                 pm.dismiss();
@@ -715,8 +718,7 @@ public class ImageEditActivity extends BaseActivity {
                 final Exception finalPersistError = persistError;
                 AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> {
                     if (finalPersistError != null) {
-                        showError(finalPersistError.getMessage() != null
-                                ? finalPersistError.getMessage() : finalPersistError.toString());
+                        showError(Exceptions.briefMessage(finalPersistError));
                     }
                     reloadPreview();
                     resetCropToFull();
@@ -725,7 +727,7 @@ public class ImageEditActivity extends BaseActivity {
             } catch (Throwable e) {
                 if (e instanceof OutOfMemoryError) System.gc();
                 if (!TransferCancelledException.isCancellation(e) && !pm.isCancelling()) {
-                    AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> showError(e.getMessage() != null ? e.getMessage() : e.toString()));
+                    AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> showError(Exceptions.briefMessage(e)));
                 }
             } finally {
                 if (tmp != null) //noinspection ResultOfMethodCallIgnored
@@ -855,7 +857,7 @@ public class ImageEditActivity extends BaseActivity {
                     AppExecutors.runOnUiIfAlive(ImageEditActivity.this, this::finish);
                 } else {
                     AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> {
-                        showError(e.getMessage() != null ? e.getMessage() : e.toString());
+                        showError(Exceptions.briefMessage(e));
                         finish();
                     });
                 }
@@ -1045,7 +1047,7 @@ public class ImageEditActivity extends BaseActivity {
             } catch (Throwable e) {
                 if (e instanceof OutOfMemoryError) System.gc();
                 if (!TransferCancelledException.isCancellation(e) && !pm.isCancelling()) {
-                    AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> showError(e.getMessage() != null ? e.getMessage() : e.toString()));
+                    AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> showError(Exceptions.briefMessage(e)));
                 }
             } finally {
                 if (tmp != null) //noinspection ResultOfMethodCallIgnored
@@ -1197,7 +1199,7 @@ public class ImageEditActivity extends BaseActivity {
         root.setPadding(pad, pad / 2, pad, 0);
         LinearLayout fields = new LinearLayout(dialogContext);
         fields.setOrientation(LinearLayout.VERTICAL);
-        root.addView(boundedScroll(dialogContext, fields));
+        root.addView(KeyboardUtil.boundedScroll(dialogContext, fields));
         List<EditText> inputs = new ArrayList<>();
 
         TextInputLayout dateTakenField = MpFields.outlinedText(dialogContext, null, null, false);
@@ -1348,10 +1350,11 @@ public class ImageEditActivity extends BaseActivity {
                                 showError(getString(R.string.img_exif_saved));
                             });
                         } catch (Exception e) {
-                            AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> showError(e.getMessage() != null ? e.getMessage() : e.toString()));
+                            AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> showError(Exceptions.briefMessage(e)));
                         }
                     });
                 }));
+        KeyboardUtil.resizeForIme(exifDialog);
         applyChrome(exifDialog);
     }
 
@@ -1434,7 +1437,7 @@ public class ImageEditActivity extends BaseActivity {
                             });
                         } catch (Exception e) {
                             if (!TransferCancelledException.isCancellation(e) && !pm.isCancelling()) {
-                                AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> showError(e.getMessage() != null ? e.getMessage() : e.toString()));
+                                AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> showError(Exceptions.briefMessage(e)));
                             }
                         } finally {
                             if (tmp != null) //noinspection ResultOfMethodCallIgnored
@@ -1598,7 +1601,7 @@ public class ImageEditActivity extends BaseActivity {
             } catch (Throwable e) {
                 if (e instanceof OutOfMemoryError) System.gc();
                 if (!TransferCancelledException.isCancellation(e) && !pm.isCancelling()) {
-                    AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> showError(e.getMessage() != null ? e.getMessage() : e.toString()));
+                    AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> showError(Exceptions.briefMessage(e)));
                 }
             } finally {
                 pm.onFinished();
@@ -1662,7 +1665,7 @@ public class ImageEditActivity extends BaseActivity {
                     if (dest != null && dest.exists()) //noinspection ResultOfMethodCallIgnored
                         dest.delete();
                 } else {
-                    AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> showError(e.getMessage() != null ? e.getMessage() : e.toString()));
+                    AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> showError(Exceptions.briefMessage(e)));
                 }
             } finally {
                 pm.onFinished();
@@ -1755,46 +1758,6 @@ public class ImageEditActivity extends BaseActivity {
         AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
         AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
         AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
-
-    /**
-     * Bounded-scroll precedent (48dp minimum viewport, 55% cap): AppCompat
-     * replaces custom-view LayoutParams during attachment, so measurement
-     * is bounded instead, respecting the space left by the title/actions.
-     */
-    private NestedScrollView boundedScroll(Context context, View body) {
-        NestedScrollView scroll = new NestedScrollView(context) {
-            @Override
-            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-                int cap55 = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
-                int maxHeight = cap55;
-                if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
-                    int available = MeasureSpec.getSize(heightMeasureSpec);
-                    View buttons = getRootView().findViewById(androidx.appcompat.R.id.buttonPanel);
-                    if (buttons != null && buttons.getVisibility() != View.GONE) {
-                        available -= Math.max(0, buttons.getMeasuredHeight() - minimumHeight(buttons));
-                    }
-                    maxHeight = Math.min(maxHeight, Math.max(0, available));
-                }
-                int minViewport = Math.min(dp(48), Math.max(1, cap55));
-                maxHeight = Math.max(maxHeight, minViewport);
-                super.onMeasure(widthMeasureSpec,
-                        MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
-            }
-        };
-        scroll.setFillViewport(false);
-        scroll.addView(body, new NestedScrollView.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        return scroll;
-    }
-
-    // Match AlertDialogLayout's minimum-height lookup through a one-child panel.
-    private static int minimumHeight(View view) {
-        if (view.getMinimumHeight() > 0) return view.getMinimumHeight();
-        if (view instanceof ViewGroup group && group.getChildCount() == 1) {
-            return minimumHeight(group.getChildAt(0));
-        }
-        return 0;
     }
 
     private int dp(int value) {

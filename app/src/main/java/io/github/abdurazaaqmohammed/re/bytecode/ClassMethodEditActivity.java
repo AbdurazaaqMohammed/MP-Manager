@@ -39,6 +39,7 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /** Restricted method editor with a separate draft and save baseline. */
@@ -87,7 +88,7 @@ public class ClassMethodEditActivity extends BaseActivity {
                 List<ClassAssembler.MethodEntry> loaded = new ArrayList<>();
                 String failure = null;
                 try { loaded = ClassAssembler.listMethods(file); }
-                catch (Exception e) { failure = message(e); }
+                catch (Exception e) { failure = Exceptions.briefMessage(e); }
                 List<ClassAssembler.MethodEntry> result = loaded;
                 String finalFailure = failure;
                 AppExecutors.mainHandler().post(() -> {
@@ -122,7 +123,7 @@ public class ClassMethodEditActivity extends BaseActivity {
                 String body = null;
                 String failure = null;
                 try { body = ClassAssembler.readMethod(file, entry.name, entry.descriptor); }
-                catch (Exception e) { failure = message(e); }
+                catch (Exception e) { failure = Exceptions.briefMessage(e); }
                 String result = body;
                 String finalFailure = failure;
                 AppExecutors.mainHandler().post(() -> {
@@ -145,7 +146,7 @@ public class ClassMethodEditActivity extends BaseActivity {
             AppExecutors.io().execute(() -> {
                 String failure = null;
                 try { ClassAssembler.saveMethod(file, entry.name, entry.descriptor, snapshot); }
-                catch (Exception e) { failure = message(e); }
+                catch (Exception e) { failure = Exceptions.briefMessage(e); }
                 String finalFailure = failure;
                 AppExecutors.mainHandler().post(() -> {
                     saving = false;
@@ -158,8 +159,6 @@ public class ClassMethodEditActivity extends BaseActivity {
                 });
             });
         }
-
-        static String message(Exception e) { return e.getMessage() == null ? e.toString() : e.getMessage(); }
     }
 
     public static Intent intent(Context context, File file, @Nullable String label) {
@@ -183,7 +182,7 @@ public class ClassMethodEditActivity extends BaseActivity {
                 try {
                     state.restoredDraft = ClassMethodDraft.readFrom(draftFile);
                 } catch (IOException e) {
-                    MpFeedback.show(this, EditorState.message(e), null);
+                    MpFeedback.show(this, Exceptions.briefMessage(e), null);
                 }
             }
         }
@@ -254,7 +253,7 @@ public class ClassMethodEditActivity extends BaseActivity {
         if (state.position >= 0) outState.putString(STATE_METHOD, state.methods.get(state.position).signature());
         if (state.draft != null) {
             try { state.draft.writeTo(draftFile); }
-            catch (IOException e) { MpFeedback.show(this, EditorState.message(e), null); }
+            catch (IOException e) { MpFeedback.show(this, Exceptions.briefMessage(e), null); }
         } else {
             draftFile.delete();
         }

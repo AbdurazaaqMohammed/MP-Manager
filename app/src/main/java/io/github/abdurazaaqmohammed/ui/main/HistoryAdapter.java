@@ -28,14 +28,21 @@ public class HistoryAdapter extends ArrayAdapter<NavigationHistoryEntry> {
     public HistoryAdapter(MainActivity context, List<NavigationHistoryEntry> values) {
         super(context, android.R.layout.simple_list_item_1, new ArrayList<>());
         this.context = context;
-        if (values != null) addAll(values);
+        if (values != null) addNewestFirst(values);
     }
 
     public void setData(List<NavigationHistoryEntry> values) {
         setNotifyOnChange(false);
         clear();
-        if (values != null) addAll(values);
+        if (values != null) addNewestFirst(values);
         notifyDataSetChanged();
+    }
+
+    /** Shows the newest history entry first and older entries below it. */
+    private void addNewestFirst(List<NavigationHistoryEntry> values) {
+        for (int i = values.size() - 1; i >= 0; i--) {
+            add(values.get(i));
+        }
     }
 
     @NonNull

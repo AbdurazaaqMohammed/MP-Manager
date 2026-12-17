@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="install_locations">
+        <item>自動</item>
+        <item>内部のみ</item>
+        <item>外部を優先する</item>
+        <item>デフォルト</item>
+    </string-array>
+
+    <string-array name="font_styles">
+        <item>普通</item>
+        <item>等空間</item>
+    </string-array>
+
+    <string-array name="pref_magnifier_size_entries">
+        <item>大きい</item>
+        <item>中くらい</item>
+        <item>小さい</item>
+    </string-array>
+
+    <string-array name="pref_capture_range_entries">
+        <item>大きい</item>
+        <item>中くらい</item>
+        <item>小さい</item>
+    </string-array>
+
+    <string-array name="pref_capture_speed_entries">
+        <item>速い</item>
+        <item>普通</item>
+        <item>遅い</item>
+    </string-array>
+
+    <string-array name="line_spacing_entries">
+        <item>1.0倍（通常）</item>
+        <item>1.1x (デフォルト)</item>
+        <item>1.2倍</item>
+        <item>1.3倍</item>
+        <item>1.4倍</item>
+        <item>1.5倍</item>
+        <item>1.75倍</item>
+        <item>2.0倍</item>
+    </string-array>
+
+    <string-array name="native_re_tabs">
+        <item>概要</item>
+        <item>エルフ</item>
+        <item>機能</item>
+        <item>記号</item>
+        <item>輸入品</item>
+        <item>輸出</item>
+        <item>文字列</item>
+        <item>外部参照</item>
+        <item>JNI</item>
+        <item>報告</item>
+    </string-array>
+
+    <string-array name="network_sftp_auth_options">
+        <item>パスワード</item>
+        <item>秘密鍵</item>
+    </string-array>
+
+    <string-array name="ftp_security_options">
+        <item>FTP（なし）</item>
+        <item>FTPS（明示的TLS）</item>
+        <item>FTPS（暗黙的TLS）</item>
+        <item>SFTP (SSH)</item>
+    </string-array>
+</resources>

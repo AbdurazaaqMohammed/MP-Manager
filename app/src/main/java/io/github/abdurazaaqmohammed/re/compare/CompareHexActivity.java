@@ -46,6 +46,7 @@ import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -517,9 +518,9 @@ public class CompareHexActivity extends BaseActivity {
         rightField.setLayoutParams(rightParams);
         box.addView(rightField);
 
-        DialogUtil.showHorizontal(builder
+        androidx.appcompat.app.AlertDialog gotoDialog = DialogUtil.showHorizontal(builder
                 .setTitle(R.string.hex_diff_goto)
-                .setView(box)
+                .setView(KeyboardUtil.boundedScroll(dialogContext, box))
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> {
                     long left = parseHex(leftInput.getText().toString());
                     long right = parseHex(rightInput.getText().toString());
@@ -532,6 +533,7 @@ public class CompareHexActivity extends BaseActivity {
                     scrollToRow(row);
                 })
                 .setNegativeButton(android.R.string.cancel, null));
+        KeyboardUtil.resizeForIme(gotoDialog);
     }
 
     private static long parseHex(String raw) {

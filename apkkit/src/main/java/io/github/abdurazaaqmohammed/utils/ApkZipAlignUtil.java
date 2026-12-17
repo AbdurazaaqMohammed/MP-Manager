@@ -10,6 +10,7 @@ import java.io.OutputStream;
 import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Calendar;
 import java.util.List;
 import java.util.Map;
@@ -170,7 +171,15 @@ public final class ApkZipAlignUtil {
     private static CDEntry rawCopyEntry(RandomAccessFile raf, CDEntry e, CountingOut out) throws IOException {
         LocalHeader lh = readLocalHeader(raf, e.localOffset);
         long off = out.pos;
-        copyBytes(raf, e.localOffset, out, lh.headerLen);
+        int utf8Bit = ((e.flags | lh.flags) & FLAG_UTF8);
+        boolean headerMismatch = (lh.flags & FLAG_UTF8) != (e.flags & FLAG_UTF8)
+                || !Arrays.equals(lh.name, e.name);
+        if (headerMismatch) {
+            int lhFlags = (lh.flags & ~FLAG_UTF8) | utf8Bit;
+            writeLocalHeader(out, e, lh.method, lh.crc, lh.compSize, lh.uncompSize, lhFlags, e.name, lh.extra);
+        } else {
+            copyBytes(raf, e.localOffset, out, lh.headerLen);
+        }
         long dataLen = e.compSize;
         copyBytes(raf, e.localOffset + lh.headerLen, out, dataLen);
         if ((lh.flags & FLAG_DESCRIPTOR) != 0) {
@@ -178,6 +187,9 @@ public final class ApkZipAlignUtil {
         }
         CDEntry n = e.copy();
         n.localOffset = off;
+        if (headerMismatch) {
+            n.flags = (e.flags & ~FLAG_UTF8) | utf8Bit;
+        }
         return n;
     }
 
@@ -187,13 +199,15 @@ public final class ApkZipAlignUtil {
             return materializeStored(e, lh, out, streamOf(raf, e, lh), align);
         }
         byte[] baseExtra = stripAlignBlocks(lh.extra);
-        long headerLen0 = 30L + lh.name.length + baseExtra.length;
+        int utf8Bit = ((e.flags | lh.flags) & FLAG_UTF8);
+        byte[] nameBytes = e.name;
+        long headerLen0 = 30L + nameBytes.length + baseExtra.length;
         long dataOff0 = out.pos + headerLen0;
         long pad = align > 0 ? (align - (dataOff0 % align)) % align : 0;
         byte[] extra = appendAlignBlock(baseExtra, pad, align);
-        int flags = lh.flags & ~FLAG_DESCRIPTOR;
+        int flags = (lh.flags & ~(FLAG_DESCRIPTOR | FLAG_UTF8)) | utf8Bit;
         long off = out.pos;
-        writeLocalHeader(out, e, 0, lh.crc, e.compSize, e.compSize, flags, lh.name, extra);
+        writeLocalHeader(out, e, 0, lh.crc, e.compSize, e.compSize, flags, nameBytes, extra);
         copyBytes(raf, e.localOffset + lh.headerLen, out, e.compSize);
         assertAligned(dataOff0, extra.length - baseExtra.length, align, e.name());
         CDEntry n = e.copy();
@@ -627,21 +641,34 @@ public final class ApkZipAlignUtil {
         out.write(comment);
     }
 
+    private static boolean allZero(byte[] b, int from, int to) {
+        for (int i = from; i < to; i++) {
+            if (b[i] != 0) return false;
+        }
+        return true;
+    }
+
     private static byte[] stripAlignBlocks(byte[] extra) {
-        if (extra == null || extra.length < 4) return extra == null ? new byte[0] : extra;
+        if (extra == null || extra.length == 0) return new byte[0];
+        if (allZero(extra, 0, extra.length)) return new byte[0];
         try {
             ByteArrayOutputStream bos = new ByteArrayOutputStream(extra.length);
             int pos = 0;
             while (pos + 4 <= extra.length) {
                 int id = readU16(extra, pos);
                 int size = readU16(extra, pos + 2);
-                if (pos + 4 + size > extra.length) return extra; // malformed: keep as is
-                if (id != ALIGN_EXTRA_ID) {
+                if (pos + 4 + size > extra.length) {
+                    if (allZero(extra, pos, extra.length)) break;
+                    return extra; // malformed: keep as is
+                }
+                if (id != ALIGN_EXTRA_ID && !(id == 0 && size == 0)) {
                     bos.write(extra, pos, 4 + size);
                 }
                 pos += 4 + size;
             }
-            if (pos != extra.length) return extra; // trailing garbage: keep as is
+            if (pos < extra.length && !allZero(extra, pos, extra.length)) {
+                return extra; // trailing non-zero garbage: keep as is
+            }
             return bos.toByteArray();
         } catch (Exception ex) {
             return extra;
@@ -650,13 +677,15 @@ public final class ApkZipAlignUtil {
 
     private static byte[] appendAlignBlock(byte[] baseExtra, long pad, int align) throws IOException {
         if (pad == 0) return baseExtra;
+        int step = align <= 0 ? 4 : align;
         long ext = pad;
-        while (ext < 4) ext += align <= 0 ? 4 : align;
+        while (ext < 6) ext += step;
         ByteArrayOutputStream bos = new ByteArrayOutputStream(baseExtra.length + (int) ext);
         bos.write(baseExtra);
         writeU16(bos, ALIGN_EXTRA_ID);
         writeU16(bos, (int) (ext - 4));
-        for (long i = 4; i < ext; i++) bos.write(0);
+        writeU16(bos, step);
+        for (long i = 6; i < ext; i++) bos.write(0);
         return bos.toByteArray();
     }
 

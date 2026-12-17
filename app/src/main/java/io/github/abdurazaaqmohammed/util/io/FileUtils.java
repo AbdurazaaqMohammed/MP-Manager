@@ -139,7 +139,7 @@ public class FileUtils {
     public static final String[] ARCHIVE_EXTS = {
             ".zip", ".rar", ".7z", ".tar", ".gz", ".bz2", ".xz", ".zst", ".zstd", ".tar.zst", ".tzst",
             ".apex", ".capex", ".aar", ".jar", ".deb", ".rpm", ".cpio", ".cbr", ".cbz", ".epub",
-            ".fb2", ".mtz", ".obb", ".pak", ".unitypackage", ".squashfs"
+            ".mtz", ".obb", ".pak", ".unitypackage", ".squashfs"
     };
     public static final String[] TEXT_EXTS = {
             ".txt", ".log", ".xml", ".json", ".html", ".css", ".js", ".mjs", ".ts", ".jsx", ".tsx",
@@ -754,6 +754,21 @@ public class FileUtils {
     public static boolean isSymlink(File f) {
         if (f == null) return false;
         return OsConstants.S_ISLNK(lstatMode(f));
+    }
+
+    /**
+     * Returns true when {@code a} and {@code b} name the same file.
+     * Returns false when either argument is null.
+     * The method compares canonical files when possible.
+     * The method compares absolute files when a canonical call fails.
+     */
+    public static boolean sameFile(File a, File b) {
+        if (a == null || b == null) return false;
+        try {
+            return a.getCanonicalFile().equals(b.getCanonicalFile());
+        } catch (IOException e) {
+            return a.getAbsoluteFile().equals(b.getAbsoluteFile());
+        }
     }
 
     private static long safeLength(File f) {

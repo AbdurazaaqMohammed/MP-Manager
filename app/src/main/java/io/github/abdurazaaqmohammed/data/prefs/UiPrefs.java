@@ -371,6 +371,34 @@ public final class UiPrefs {
         }
     }
 
+    /**
+     * Independent-window (multi-window) mode. When enabled, every opened file becomes
+     * its own document task, shown as a separate, titled card in the system Recents
+     * screen and usable side by side in split screen. Switching between files is then
+     * handled entirely by the system (Recents / split screen) - no in-app tab manager.
+     * Defaults to false to preserve the original single-window behaviour.
+     */
+    public static final String MULTI_WINDOW_KEY = "multi_window";
+
+    public static boolean isMultiWindow(Context context) {
+        if (context == null) return false;
+        try {
+            return PreferenceManager.getDefaultSharedPreferences(context)
+                    .getBoolean(MULTI_WINDOW_KEY, false);
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    public static void setMultiWindow(Context context, boolean enabled) {
+        if (context == null) return;
+        try {
+            PreferenceManager.getDefaultSharedPreferences(context)
+                    .edit().putBoolean(MULTI_WINDOW_KEY, enabled).apply();
+        } catch (Exception ignored) {
+        }
+    }
+
     public static final String DEFERRED_ARCHIVE_SAVE_KEY = "deferred_archive_save";
 
     public static boolean deferredArchiveSave(Context context) {

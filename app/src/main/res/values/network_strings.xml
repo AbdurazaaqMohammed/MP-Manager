@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="network_connections">Network connections</string>
+    <string name="network_connections">Remote connections</string>
     <string name="network_ftp_tab">FTP</string>
     <string name="network_sftp_tab">SFTP</string>
     <string name="network_smb_tab">SMB</string>
@@ -59,7 +59,7 @@
     <string name="network_connection_saved">Connection saved</string>
     <string name="network_delete_connection">Delete saved connection</string>
     <string name="network_delete_connection_confirm">Delete “%1$s” and remove its sidebar pin? Server files are not affected.</string>
-    <string name="network_saved_connection_missing">Saved connection not found. Add it again in Network connections.</string>
+    <string name="network_saved_connection_missing">Saved connection not found. Add it again.</string>
     <string name="network_invalid_port">Enter a port from 1 to 65535</string>
     <string name="network_invalid_host">Enter a server hostname or IP address, without a URL path</string>
     <string name="network_storage_unavailable">%1$s · Server does not report storage space</string>

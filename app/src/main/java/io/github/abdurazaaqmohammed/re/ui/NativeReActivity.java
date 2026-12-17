@@ -53,6 +53,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.editor.HexEditorActivity;
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 import java.io.File;
@@ -708,7 +709,7 @@ public class NativeReActivity extends BaseActivity {
                     state.loading = false;
                     state.loaded = false;
                     state.error = appContext.getString(R.string.native_re_not_elf,
-                            e.getMessage() == null ? "" : e.getMessage());
+                            Exceptions.briefMessage(e));
                 }
                 postFinished();
             }
@@ -1337,7 +1338,7 @@ public class NativeReActivity extends BaseActivity {
             startActivityForResult(intent, REQ_EDIT_FILE);
         } catch (Exception e) {
             toast(getString(R.string.native_re_hex_unavailable,
-                    e.getMessage() == null ? "" : e.getMessage()));
+                    Exceptions.briefMessage(e)));
         }
     }
 

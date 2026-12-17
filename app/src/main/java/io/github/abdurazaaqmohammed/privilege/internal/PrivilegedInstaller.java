@@ -8,6 +8,7 @@ import io.github.abdurazaaqmohammed.privilege.internal.RootManager;
 import io.github.abdurazaaqmohammed.privilege.internal.ShizukuShell;
 import io.github.abdurazaaqmohammed.privilege.internal.ipc.IFileService;
 import io.github.abdurazaaqmohammed.privilege.internal.ipc.ShizukuConnection;
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.text.PackageGuards;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 
@@ -221,7 +222,7 @@ public final class PrivilegedInstaller {
                     new Intent(context, APKInstallService.class), PendingIntent.FLAG_MUTABLE);
             return service.installApks(paths, installer, flags, result.getIntentSender());
         } catch (Throwable t) {
-            return "err:" + (t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage());
+            return "err:" + (Exceptions.briefMessage(t));
         }
     }
 

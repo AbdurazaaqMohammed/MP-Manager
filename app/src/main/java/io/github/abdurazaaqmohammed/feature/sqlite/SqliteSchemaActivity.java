@@ -42,6 +42,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
@@ -242,7 +243,7 @@ public class SqliteSchemaActivity extends BaseActivity {
                     loaded.add(entry);
                 }
             } catch (Exception e) {
-                failure = e.getMessage() == null ? e.toString() : e.getMessage();
+                failure = Exceptions.briefMessage(e);
             }
             final String error = failure;
             final SqliteEditor opened = active;

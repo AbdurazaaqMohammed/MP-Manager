@@ -7,6 +7,7 @@ import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
 import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
 import io.github.abdurazaaqmohammed.ui.main.ColorWheelView;
@@ -2813,6 +2814,7 @@ public class ApkOverlayTools {
             overlayAudioPath = null;
         });
         overlayDialog.show();
+        KeyboardUtil.resizeForIme(overlayDialog);
     }
 
     private void syncUrlBox(MaterialAutoCompleteTextView actionTv, TextInputEditText urlInput) {

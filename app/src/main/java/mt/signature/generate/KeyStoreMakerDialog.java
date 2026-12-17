@@ -70,6 +70,7 @@ import androidx.appcompat.app.AlertDialog;
 
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 
 import java.io.File;
 import java.util.concurrent.Future;
@@ -164,6 +165,7 @@ public class KeyStoreMakerDialog extends DialogFragment {
         });
 
         AlertDialog dialog = builder.create();
+        KeyboardUtil.resizeForIme(dialog);
         dialog.setOnShowListener(d -> DialogUtil.keepButtonsHorizontal(dialog));
         return dialog;
     }

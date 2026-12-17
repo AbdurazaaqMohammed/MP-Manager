@@ -48,6 +48,7 @@ import com.google.android.material.textfield.TextInputLayout;
 
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
@@ -699,7 +700,7 @@ public class SqliteViewerActivity extends BaseActivity {
                 values = active.databaseInfo();
             } catch (Exception e) {
                 values = new LinkedHashMap<>();
-                values.put("Error", messageOf(e));
+                values.put("Error", Exceptions.briefMessage(e));
             }
             final Map<String, String> loaded = values;
             AppExecutors.runOnUiIfAlive(this, () -> {
@@ -857,9 +858,10 @@ public class SqliteViewerActivity extends BaseActivity {
                     opened.close();
                     throw e;
                 }
+                String preferredTable = restored ? null : pickInitialTable(opened, loaded);
                 editor = opened;
                 boolean ro = opened.isReadOnly();
-                AppExecutors.runOnUiIfAlive(this, () -> onDatabaseReady(loaded, ro, restored));
+                AppExecutors.runOnUiIfAlive(this, () -> onDatabaseReady(loaded, ro, restored, preferredTable));
             } catch (Exception e) {
                 if (TransferCancelledException.isCancellation(e)) {
                     AppExecutors.runOnUiIfAlive(this, () -> {
@@ -869,7 +871,7 @@ public class SqliteViewerActivity extends BaseActivity {
                     });
                     return;
                 }
-                String message = messageOf(e);
+                String message = Exceptions.briefMessage(e);
                 final boolean dependency = causeOf(e) instanceof SqlCipherLibraries.UnavailableException;
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     setBusy(false);
@@ -937,7 +939,7 @@ public class SqliteViewerActivity extends BaseActivity {
     private void showDependencyFailure(SqlCipherLibraries.UnavailableException failure) {
         MaterialAlertDialogBuilder builder = BaseDialog.builder(this)
                 .setTitle(R.string.sqlite_cipher_title)
-                .setMessage(messageOf(failure))
+                .setMessage(Exceptions.briefMessage(failure))
                 .setNegativeButton(android.R.string.cancel, (d, w) -> finish());
         if (failure.retryable()) {
             builder.setPositiveButton(R.string.sqlite_cipher_retry, (d, w) -> openDatabase());
@@ -1105,6 +1107,11 @@ public class SqliteViewerActivity extends BaseActivity {
     }
 
     private void onDatabaseReady(List<TableInfo> loaded, boolean ro, boolean restored) {
+        onDatabaseReady(loaded, ro, restored, null);
+    }
+
+    private void onDatabaseReady(List<TableInfo> loaded, boolean ro, boolean restored,
+                                 @Nullable String preferredTable) {
         tables = loaded;
         tableCount = loaded.size();
         readOnly = ro;
@@ -1137,6 +1144,14 @@ public class SqliteViewerActivity extends BaseActivity {
             sortColumn = restoreSortColumn;
             sortAsc = restoreSortAsc;
             pageIndex = restorePage;
+        }
+        if (table == null && !TextUtils.isEmpty(preferredTable)) {
+            for (TableInfo candidate : tables) {
+                if (candidate.name.equals(preferredTable)) {
+                    table = candidate;
+                    break;
+                }
+            }
         }
         if (table == null) {
             table = defaultTable();
@@ -1177,7 +1192,7 @@ public class SqliteViewerActivity extends BaseActivity {
                     renderPage(loaded);
                 });
             } catch (Exception e) {
-                String message = messageOf(e);
+                String message = Exceptions.briefMessage(e);
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     if (token != loadToken) return;
                     setBusy(false);
@@ -1438,6 +1453,23 @@ public class SqliteViewerActivity extends BaseActivity {
         loadPage();
     }
 
+    @Nullable
+    private static String pickInitialTable(SqliteEditor opened, List<TableInfo> loaded) {
+        if (loaded.isEmpty()) return null;
+        for (TableInfo candidate : loaded) {
+            if ("android_metadata".equals(candidate.name)) continue;
+            if (candidate.editable && candidate.rowIdAlias != null
+                    && !candidate.primaryKeyColumns.isEmpty() && opened.hasAnyRow(candidate)) {
+                return candidate.name;
+            }
+        }
+        for (TableInfo candidate : loaded) {
+            if ("android_metadata".equals(candidate.name)) continue;
+            if (opened.hasAnyRow(candidate)) return candidate.name;
+        }
+        return null;
+    }
+
     private TableInfo defaultTable() {
         TableInfo fallback = null;
         TableInfo rowIdTable = null;
@@ -1512,6 +1544,13 @@ public class SqliteViewerActivity extends BaseActivity {
             openBlobEditor(reference, column);
             return;
         }
+        if (cell.truncated) {
+            showDialog(BaseDialog.builder(this)
+                    .setTitle(column.name + " · " + column.typeLabel())
+                    .setMessage(cell.text)
+                    .setPositiveButton(android.R.string.ok, null));
+            return;
+        }
 
         MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
         Context dialogContext = builder.getContext();
@@ -1584,7 +1623,7 @@ public class SqliteViewerActivity extends BaseActivity {
                     loadPage();
                 });
             } catch (Exception e) {
-                String message = messageOf(e);
+                String message = Exceptions.briefMessage(e);
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     setBusy(false);
                     feedback(
@@ -1615,7 +1654,7 @@ public class SqliteViewerActivity extends BaseActivity {
                     showBlobDialog(reference, column, bytes);
                 });
             } catch (Exception e) {
-                String message = messageOf(e);
+                String message = Exceptions.briefMessage(e);
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     setBusy(false);
                     feedback(
@@ -1724,7 +1763,7 @@ public class SqliteViewerActivity extends BaseActivity {
                             .setPositiveButton(android.R.string.ok, null));
                 });
             } catch (Exception e) {
-                String message = messageOf(e);
+                String message = Exceptions.briefMessage(e);
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     setBusy(false);
                     feedback(
@@ -1798,7 +1837,7 @@ public class SqliteViewerActivity extends BaseActivity {
                 else rows = active.exportSql(target, writer);
                 writer.flush();
             } catch (Exception e) {
-                failure = messageOf(e);
+                failure = Exceptions.briefMessage(e);
             }
             final String error = failure;
             final int written = rows;
@@ -1847,7 +1886,7 @@ public class SqliteViewerActivity extends BaseActivity {
                 }
                 if (imported == 0) throw new IOException(getString(R.string.sqlite_import_empty));
             } catch (Exception e) {
-                failure = messageOf(e);
+                failure = Exceptions.briefMessage(e);
             }
             final String error = failure;
             final int count = imported;
@@ -1910,7 +1949,7 @@ public class SqliteViewerActivity extends BaseActivity {
                             workingFile = null;
                             dirty = false;
                         } catch (Exception e) {
-                            failure = messageOf(e);
+                            failure = Exceptions.briefMessage(e);
                         }
                         final String error = failure;
                         AppExecutors.runOnUiIfAlive(this, () -> {
@@ -2016,7 +2055,7 @@ public class SqliteViewerActivity extends BaseActivity {
                 }
             } catch (IOException e) {
                 throw new IllegalStateException("Could not read the CSV file: "
-                        + messageOf(e), e);
+                        + Exceptions.briefMessage(e), e);
             }
         }
     }
@@ -2086,7 +2125,7 @@ public class SqliteViewerActivity extends BaseActivity {
                     loadPage();
                 });
             } catch (Exception e) {
-                String message = messageOf(e);
+                String message = Exceptions.briefMessage(e);
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     setBusy(false);
                     feedback(
@@ -2120,7 +2159,7 @@ public class SqliteViewerActivity extends BaseActivity {
                     loadPage();
                 });
             } catch (Exception e) {
-                String message = messageOf(e);
+                String message = Exceptions.briefMessage(e);
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     setBusy(false);
                     feedback(
@@ -2164,7 +2203,8 @@ public class SqliteViewerActivity extends BaseActivity {
         for (SqliteEditor.Column column : table.columns) {
             if (column.generated) continue;
             Cell cell = current.get(column.name);
-            boolean blob = (cell != null && cell.isBlob()) || column.isBlobType();
+            boolean blob = (cell != null && cell.isBlob()) || column.isBlobType()
+                    || (cell != null && cell.truncated);
 
             TextView label = new TextView(dialogContext);
             label.setText(column.name + " · " + column.describe());
@@ -2244,7 +2284,7 @@ public class SqliteViewerActivity extends BaseActivity {
                     loadPage();
                 });
             } catch (Exception e) {
-                String message = messageOf(e);
+                String message = Exceptions.briefMessage(e);
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     setBusy(false);
                     feedback(
@@ -2268,7 +2308,7 @@ public class SqliteViewerActivity extends BaseActivity {
                     loadPage();
                 });
             } catch (Exception e) {
-                String message = messageOf(e);
+                String message = Exceptions.briefMessage(e);
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     setBusy(false);
                     feedback(
@@ -2357,7 +2397,7 @@ public class SqliteViewerActivity extends BaseActivity {
             try {
                 selected = active.loadTable(name);
             } catch (Exception e) {
-                failure = messageOf(e);
+                failure = Exceptions.briefMessage(e);
             }
             final TableInfo loaded = selected;
             final String error = failure;
@@ -2424,7 +2464,7 @@ public class SqliteViewerActivity extends BaseActivity {
                     loadPage();
                 });
             } catch (Exception e) {
-                String message = messageOf(e);
+                String message = Exceptions.briefMessage(e);
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     setBusy(false);
                     feedback( getString(R.string.sqlite_query_error, message));
@@ -2474,7 +2514,7 @@ public class SqliteViewerActivity extends BaseActivity {
                 result = SqliteSave.save(this, workingFile, originalPath, backup,
                         originalFingerprint);
             } catch (Exception e) {
-                failure = messageOf(e);
+                failure = Exceptions.briefMessage(e);
             }
             try {
                 SqliteEditor reopened = new SqliteEditor(this, workingFile, passphrase, null);
@@ -2492,7 +2532,7 @@ public class SqliteViewerActivity extends BaseActivity {
                     }
                 }
             } catch (Exception e) {
-                if (failure == null) failure = messageOf(e);
+                if (failure == null) failure = Exceptions.briefMessage(e);
             }
             final String error = failure;
             final SqliteSave.SaveResult saved = result;
@@ -2657,14 +2697,6 @@ public class SqliteViewerActivity extends BaseActivity {
             out.append(Character.isLetterOrDigit(c) || c == '.' || c == '-' || c == '_' ? c : '_');
         }
         return out.toString();
-    }
-
-    private static String messageOf(Throwable throwable) {
-        String message = throwable.getMessage();
-        if (message == null || message.trim().isEmpty()) {
-            return throwable.getClass().getSimpleName();
-        }
-        return message;
     }
 
     private int color(int attr, int fallback) {

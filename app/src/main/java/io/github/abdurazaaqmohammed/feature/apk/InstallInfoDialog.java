@@ -11,6 +11,7 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.io.CopyUtil;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
@@ -655,7 +656,7 @@ public final class InstallInfoDialog {
                     if (!rootAvail) {
                         msg = activity.getString(R.string.install_save_data_failed);
                     } else {
-                        String reason = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+                        String reason = Exceptions.briefMessage(e);
                         msg = activity.getString(R.string.install_backup_failed, reason);
                     }
                     AppExecutors.runOnUiIfAlive(activity, () -> new ErrorUtil(activity).showError(new Exception(msg, e)));
@@ -678,7 +679,7 @@ public final class InstallInfoDialog {
                     try {
                         AppReinstaller.restoreDataOrThrow(activity, pkg, archive, owner);
                     } catch (Exception e) {
-                        String reason = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+                        String reason = Exceptions.briefMessage(e);
                         String restoreMsg = activity.getString(R.string.install_restore_failed, reason);
                         AppExecutors.runOnUiIfAlive(activity, () -> new ErrorUtil(activity).showError(new Exception(restoreMsg, e)));
                     } finally {

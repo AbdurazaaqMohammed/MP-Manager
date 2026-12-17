@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="install_locations">
+        <item>Auto</item>
+        <item>Interne uniquement</item>
+        <item>Préférer l\'externe</item>
+        <item>Défaut</item>
+    </string-array>
+
+    <string-array name="font_styles">
+        <item>Normale</item>
+        <item>Monospace</item>
+    </string-array>
+
+    <string-array name="pref_magnifier_size_entries">
+        <item>Grand</item>
+        <item>Moyen</item>
+        <item>Petit</item>
+    </string-array>
+
+    <string-array name="pref_capture_range_entries">
+        <item>Grand</item>
+        <item>Moyen</item>
+        <item>Petit</item>
+    </string-array>
+
+    <string-array name="pref_capture_speed_entries">
+        <item>Rapide</item>
+        <item>Normale</item>
+        <item>Lent</item>
+    </string-array>
+
+    <string-array name="line_spacing_entries">
+        <item>1,0x (normal)</item>
+        <item>1,1x (par défaut)</item>
+        <item>1,2x</item>
+        <item>1,3x</item>
+        <item>1,4x</item>
+        <item>1,5x</item>
+        <item>1,75x</item>
+        <item>2,0x</item>
+    </string-array>
+
+    <string-array name="native_re_tabs">
+        <item>Aperçu</item>
+        <item>ELFE</item>
+        <item>Fonctions</item>
+        <item>Symboles</item>
+        <item>Importations</item>
+        <item>Exportations</item>
+        <item>Cordes</item>
+        <item>Xréfs</item>
+        <item>JNI</item>
+        <item>Rapport</item>
+    </string-array>
+
+    <string-array name="network_sftp_auth_options">
+        <item>Mot de passe</item>
+        <item>Clé privée</item>
+    </string-array>
+
+    <string-array name="ftp_security_options">
+        <item>FTP (aucun)</item>
+        <item>FTPS (TLS explicite)</item>
+        <item>FTPS (TLS implicite)</item>
+        <item>SFTP (SSH)</item>
+    </string-array>
+</resources>

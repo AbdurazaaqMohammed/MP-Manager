@@ -227,6 +227,9 @@ public class DexEditorActivity extends BaseActivity {
     /** The project path subtitle shown on non-translation tabs. */
     public String projectSubtitle;
     private final Stack<Integer> tabNavigationHistory = new Stack<>();
+    private final List<SearchOrigin> searchOrigins = new ArrayList<>();
+    private boolean preserveSearchOrigins;
+    private boolean suppressTabHistoryPush;
     private final ClassTree.CompilationOptions sessionOptions = new ClassTree.CompilationOptions();
     private final List<TreeNode> treeRoots = new ArrayList<>();
     private final List<TreeNode> modifiedNodes = new ArrayList<>();
@@ -453,6 +456,8 @@ public class DexEditorActivity extends BaseActivity {
         retainedView.tabs.addAll(tabs);
         retainedView.history.clear();
         retainedView.history.addAll(historyNodes);
+        retainedView.searchOrigins.clear();
+        retainedView.searchOrigins.addAll(searchOrigins);
         retainedView.selectedTab = currentTabIndex;
         retainedView.explorerTab = explorerViewPager.getCurrentItem();
         retainedView.editorVisible = viewPager.getVisibility() == View.VISIBLE;
@@ -464,6 +469,7 @@ public class DexEditorActivity extends BaseActivity {
     public static class EditorViewState extends ViewModel {
         final List<EditorTab> tabs = new ArrayList<>();
         final List<TreeNode> history = new ArrayList<>();
+        final List<SearchOrigin> searchOrigins = new ArrayList<>();
         int selectedTab = -1;
         int explorerTab;
         boolean editorVisible;
@@ -483,6 +489,14 @@ public class DexEditorActivity extends BaseActivity {
         if (isSelectionModeActive()) {
             cancelSelectionMode();
             return;
+        }
+
+        if (!searchOrigins.isEmpty()) {
+            if (viewPager != null && viewPager.getVisibility() == View.VISIBLE
+                    && viewPager.getTranslationX() != 0) {
+                return;
+            }
+            if (restoreSearchOrigin()) return;
         }
 
         if (viewPager.getVisibility() == View.VISIBLE) {
@@ -682,53 +696,6 @@ public class DexEditorActivity extends BaseActivity {
             }
         });
 
-        ImageButton btnUndo = findViewById(R.id.btn_undo);
-        ImageButton btnRedo = findViewById(R.id.btn_redo);
-        ImageButton btnSave = findViewById(R.id.btn_save);
-        ImageButton btnEdit = findViewById(R.id.btn_edit);
-        ImageButton btnFile = findViewById(R.id.btn_file);
-
-        // The toolbar ImageButtons ship with white sources: on a light toolbar
-        // they were white-on-white. Tint with the on-surface color and dim the
-        // disabled state (undo/redo start disabled) so both themes read well.
-        ColorStateList buttonTint = new ColorStateList(
-                new int[][]{ {-android.R.attr.state_enabled}, {} },
-                new int[]{ (onSurfaceColor() & 0x00FFFFFF) | 0x61000000, onSurfaceColor() });
-        ImageButton[] toolbarButtons = {btnUndo, btnRedo, btnSave, btnEdit, btnFile};
-        for (ImageButton button : toolbarButtons) {
-            if (button != null) button.setImageTintList(buttonTint);
-        }
-
-        if (btnUndo != null) btnUndo.setOnClickListener(v -> {
-            UnifiedEditorFragment f = getCurrentFragment();
-            if (f != null && f.getEditor() != null && f.getEditor().canUndo()) {
-                f.getEditor().undo();
-                handleUndoRedo();
-            }
-        });
-        if (btnRedo != null) btnRedo.setOnClickListener(v -> {
-            UnifiedEditorFragment f = getCurrentFragment();
-            if (f != null && f.getEditor() != null && f.getEditor().canRedo()) {
-                f.getEditor().redo();
-                handleUndoRedo();
-            }
-        });
-        if (btnSave != null) btnSave.setOnClickListener(v -> saveCurrentTab());
-        if (btnEdit != null) btnEdit.setOnClickListener(v -> {
-            UnifiedEditorFragment f = getCurrentFragment();
-            if (f != null) f.showEditMenu(btnEdit);
-        });
-        if (btnFile != null) {
-            btnFile.setOnClickListener(v -> {
-                UnifiedEditorFragment f = getCurrentFragment();
-                if (f != null) f.showFileMenu(btnFile);
-            });
-            btnFile.setOnLongClickListener(v -> {
-                minimizeThis();
-                return true;
-            });
-        }
-
         drawerToggle = new ActionBarDrawerToggle(this, drawerLayout, toolbar, R.string.navigation_drawer_open, R.string.navigation_drawer_close);
         drawerLayout.addDrawerListener(drawerToggle);
         drawerLayout.addDrawerListener(new DrawerLayout.SimpleDrawerListener() {
@@ -855,6 +822,7 @@ public class DexEditorActivity extends BaseActivity {
 
         tabs.clear();
         tabNavigationHistory.clear();
+        searchOrigins.clear();
         currentTabIndex = -1;
         isChanged = false;
         isSaved = false;
@@ -864,6 +832,7 @@ public class DexEditorActivity extends BaseActivity {
         if (retainedView.initialized) {
             tabs.addAll(retainedView.tabs);
             historyNodes.addAll(retainedView.history);
+            searchOrigins.addAll(retainedView.searchOrigins);
             isChanged = retainedView.changed;
             isSaved = retainedView.saved;
             explorerViewPager.setCurrentItem(retainedView.explorerTab, false);
@@ -986,17 +955,6 @@ public class DexEditorActivity extends BaseActivity {
             }
             setToolbarSubtitle(null);
         }
-        EditorTab currentTab = (editorVisible && currentTabIndex >= 0 && currentTabIndex < tabs.size())
-                ? tabs.get(currentTabIndex) : null;
-        boolean showSmaliBtns = currentTab != null && currentTab.type == 0;
-        boolean showFileBtn = currentTab != null && currentTab.type != 2;
-        int smaliBtnVis = showSmaliBtns ? View.VISIBLE : View.GONE;
-        findViewById(R.id.btn_undo).setVisibility(smaliBtnVis);
-        findViewById(R.id.btn_redo).setVisibility(smaliBtnVis);
-        findViewById(R.id.btn_save).setVisibility(smaliBtnVis);
-        findViewById(R.id.btn_edit).setVisibility(smaliBtnVis);
-        findViewById(R.id.btn_file).setVisibility(showFileBtn ? View.VISIBLE : View.GONE);
-
         drawerToggle.setDrawerIndicatorEnabled(true);
         getSupportActionBar().setDisplayHomeAsUpEnabled(true);
         drawerToggle.syncState();
@@ -1620,10 +1578,6 @@ public class DexEditorActivity extends BaseActivity {
                     redo.getIcon().setAlpha(redo.isEnabled() ? 255 : 100);
                 }
             }
-            ImageButton btnUndo = findViewById(R.id.btn_undo);
-            ImageButton btnRedo = findViewById(R.id.btn_redo);
-            if (btnUndo != null) btnUndo.setEnabled(fragment.getEditor().canUndo());
-            if (btnRedo != null) btnRedo.setEnabled(fragment.getEditor().canRedo());
         }
     }
 
@@ -1708,6 +1662,7 @@ public class DexEditorActivity extends BaseActivity {
 
     // open the class from the treenodes
     public void openClass(String className) {
+        if (!preserveSearchOrigins) searchOrigins.clear();
         // Add/Update history
         TreeNode existingNode = null;
         for (TreeNode node : historyNodes) {
@@ -1789,6 +1744,7 @@ public class DexEditorActivity extends BaseActivity {
     }
 
     public void openClassInSmali(String className) {
+        if (!preserveSearchOrigins) searchOrigins.clear();
         for (int i = 0; i < tabs.size(); i++) {
             if (tabs.get(i).className.equals(className) && tabs.get(i).type == 0) {
                 showEditor(i);
@@ -1842,6 +1798,102 @@ public class DexEditorActivity extends BaseActivity {
         }
     }
 
+    /** Opens a class from search results and keeps the search origin stack. */
+    public void openSearchResult(String className) {
+        boolean previous = preserveSearchOrigins;
+        preserveSearchOrigins = true;
+        try {
+            openClass(className);
+        } finally {
+            preserveSearchOrigins = previous;
+        }
+    }
+
+    /** Opens a search result line and keeps the search origin stack. */
+    public void openSearchResultAtLine(String className, int lineNumber, int column, String query) {
+        boolean previous = preserveSearchOrigins;
+        preserveSearchOrigins = true;
+        try {
+            openClassAtLine(className, lineNumber, column, query);
+        } finally {
+            preserveSearchOrigins = previous;
+        }
+    }
+
+    /** Saves the current class and cursor line before a search starts. */
+    private void captureSearchOrigin() {
+        if (viewPager == null || viewPager.getVisibility() != View.VISIBLE) return;
+        if (viewPager.getTranslationX() != 0) return;
+        if (currentTabIndex < 0 || currentTabIndex >= tabs.size()) return;
+        EditorTab tab = tabs.get(currentTabIndex);
+        if (tab == null || tab.className == null) return;
+        UnifiedEditorFragment fragment = getCurrentFragment();
+        if (fragment == null || fragment.getEditor() == null) return;
+        int line;
+        int column;
+        try {
+            line = fragment.getEditor().getCursor().getLeftLine();
+            column = fragment.getEditor().getCursor().getLeftColumn();
+            int firstVisible = fragment.getEditor().getFirstVisibleLine();
+            int lastVisible = fragment.getEditor().getLastVisibleLine();
+            if (firstVisible >= 0 && lastVisible >= firstVisible
+                    && (line < firstVisible || line > lastVisible)) {
+                line = firstVisible;
+                column = 0;
+            }
+        } catch (Exception ignored) {
+            return;
+        }
+        if (line < 0) return;
+        searchOrigins.add(new SearchOrigin(tab.className, tab.type, line, column));
+    }
+
+    /** Returns to the class and line from before the last search. */
+    private boolean restoreSearchOrigin() {
+        if (searchOrigins.isEmpty()) return false;
+        SearchOrigin origin = searchOrigins.remove(searchOrigins.size() - 1);
+        if (origin == null) return true;
+        int index = findTabIndex(origin.className, origin.type);
+        if (index < 0) {
+            boolean previousPreserve = preserveSearchOrigins;
+            boolean previousSuppress = suppressTabHistoryPush;
+            preserveSearchOrigins = true;
+            suppressTabHistoryPush = true;
+            try {
+                openClass(origin.className);
+            } finally {
+                preserveSearchOrigins = previousPreserve;
+                suppressTabHistoryPush = previousSuppress;
+            }
+            index = findTabIndex(origin.className, origin.type);
+            if (index < 0) index = findTabIndex(origin.className, 0);
+        } else {
+            showEditorInternal(index, false);
+        }
+        if (index < 0) return true;
+        EditorTab tab = tabs.get(index);
+        if (origin.type == 0) {
+            tab.pendingLine = origin.line;
+            tab.pendingColumn = origin.column;
+            tab.pendingQuery = null;
+            UnifiedEditorFragment fragment = getFragmentAtIndex(index);
+            if (fragment != null) retryPendingNavigation(fragment, 0);
+        } else {
+            UnifiedEditorFragment fragment = getFragmentAtIndex(index);
+            if (fragment != null) fragment.navigateToLine(origin.line, origin.column);
+        }
+        return true;
+    }
+
+    private int findTabIndex(String className, int type) {
+        if (className == null) return -1;
+        for (int i = 0; i < tabs.size(); i++) {
+            EditorTab tab = tabs.get(i);
+            if (className.equals(tab.className) && tab.type == type) return i;
+        }
+        return -1;
+    }
+
     private void retryPendingNavigation(UnifiedEditorFragment fragment, final int attempt) {
         if (fragment.consumePendingNavigation()) return;
         if (attempt >= 30) return; // ~3s; postInitialize/fragment recreation still consumes it
@@ -1889,6 +1941,11 @@ public class DexEditorActivity extends BaseActivity {
 
     @SuppressLint("NotifyDataSetChanged")
     public void showEditor(int index) {
+        showEditorInternal(index, true);
+    }
+
+    @SuppressLint("NotifyDataSetChanged")
+    private void showEditorInternal(int index, boolean recordHistory) {
         if (index < 0 || index >= tabs.size()) return;
 
         int oldIndex = currentTabIndex;
@@ -1932,7 +1989,7 @@ public class DexEditorActivity extends BaseActivity {
             tabsAdapter.notifyItemChanged(index);
             updateToolbar();
         } else if (oldIndex != index) {
-            tabNavigationHistory.push(oldIndex);
+            if (recordHistory && !suppressTabHistoryPush) tabNavigationHistory.push(oldIndex);
             viewPager.setCurrentItem(index, true);
         }
 
@@ -2504,6 +2561,7 @@ public class DexEditorActivity extends BaseActivity {
     private void exitActivity() {
         tabs.clear();
         tabNavigationHistory.clear();
+        searchOrigins.clear();
         currentTabIndex = -1;
         if (classTree != null) classTree.saveStateListener = (changed, saved) -> {};
         classTree = null;
@@ -2757,6 +2815,21 @@ public class DexEditorActivity extends BaseActivity {
         UIHelper.setMenuItemColor(menu.findItem(0), menu.findItem(0).isEnabled() ? onSurfaceColor() : Color.GRAY);
         UIHelper.setMenuItemColor(menu.findItem(1), menu.findItem(1).isEnabled() ? onSurfaceColor() : Color.GRAY);
         UIHelper.setMenuItemColor(menu.findItem(2), menu.findItem(2).isEnabled() ? onSurfaceColor() : Color.GRAY);
+    }
+
+    /** One class and cursor position to restore after a search. */
+    private static final class SearchOrigin {
+        final String className;
+        final int type;
+        final int line;
+        final int column;
+
+        SearchOrigin(String className, int type, int line, int column) {
+            this.className = className;
+            this.type = type;
+            this.line = line;
+            this.column = column;
+        }
     }
 
     public static class EditorTab {
@@ -3323,6 +3396,7 @@ public class DexEditorActivity extends BaseActivity {
 
     /** Switches to the Search tab and runs a "String" type search for the given exact text. */
     public void searchStringInClasses(String query) {
+        captureSearchOrigin();
         pendingStringSearchQuery = query;
         showSearchTab();
         Fragment f = getSupportFragmentManager().findFragmentByTag("f2002");
@@ -3335,6 +3409,7 @@ public class DexEditorActivity extends BaseActivity {
     }
 
     private void runUsageOnSearchTab(Runnable search) {
+        captureSearchOrigin();
         showSearchTab();
         Fragment f = getSupportFragmentManager().findFragmentByTag("f2002");
         if (f instanceof SearchFragment && f.isAdded()) {
@@ -3353,6 +3428,12 @@ public class DexEditorActivity extends BaseActivity {
             if (explorerViewPager != null) explorerViewPager.setCurrentItem(2, true);
         } catch (Exception ignored) {
         }
+    }
+
+    /** Reveals search results without closing an editor the user returned to. */
+    public void revealSearchResultsTab() {
+        if (viewPager != null && viewPager.getVisibility() == View.VISIBLE) return;
+        showSearchTab();
     }
 
     public void searchMethodUsages(String slashClass, String methodName, String proto, boolean includeOverrides) {
@@ -5034,6 +5115,7 @@ public class DexEditorActivity extends BaseActivity {
                     return;
                 }
 
+                searchOrigins.clear();
                 showEditor(currentPos);
                 drawerLayout.closeDrawer(GravityCompat.START);
             });
