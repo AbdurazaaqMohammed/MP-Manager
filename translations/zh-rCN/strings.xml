@@ -2731,7 +2731,7 @@ Layout Inspector
     <string name="checksum_generated">校验和文件已创建：%1$s</string>
     <string name="checksum_overwrite_confirm">%1$s 已存在。是否覆盖？</string>
     <string name="checksum_overwrite">覆盖</string>
-    <string name="checksum_same_folder_required">所选文件必须位于同一文件夹才能生成校验文件</string>
+    <string name="checksum_same_folder_required">所选文件必须位于同一文件夹才能生成校验和文件</string>
     <string name="checksum_verify_summary">%1$d 个有效，%2$d 个已更改，%3$d 个其他</string>
     <string name="checksum_verify_missing">文件缺失</string>
     <string name="checksum_error_invalid_path">无效的条目路径</string>
