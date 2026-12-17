@@ -90,6 +90,7 @@ import io.github.abdurazaaqmohammed.feature.reader.ReaderPackDownloader;
 import io.github.abdurazaaqmohammed.feature.reader.ReaderSettings;
 import io.github.abdurazaaqmohammed.feature.reader.ReaderStore;
 import io.github.abdurazaaqmohammed.feature.reader.TextBookEngine;
+import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -292,6 +293,7 @@ public class UnifiedReaderActivity extends BaseActivity {
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         populateToolbarMenu(menu);
+        ThemeRegistry.tintMenuIcons(this, menu);
         return true;
     }
 
@@ -948,7 +950,7 @@ public class UnifiedReaderActivity extends BaseActivity {
             if (file == null) return blocked();
             try {
                 String html = ReaderStore.readTextFile(file, 16L * 1024 * 1024);
-                String styled = html.replace("<!--READER_STYLE-->", settings.readingStyle(isSystemNight()));
+                String styled = html.replace("<!--READER_STYLE-->", settings.readingStyle(themePalette()));
                 return new WebResourceResponse("text/html", "UTF-8", 200, "OK",
                         Collections.singletonMap("Content-Security-Policy",
                                 "default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
@@ -976,7 +978,7 @@ public class UnifiedReaderActivity extends BaseActivity {
         currentUnit = unit;
         currentFraction = fraction;
         stopTtsIfPlaying();
-        String style = settings.readingStyle(isSystemNight());
+        String style = settings.readingStyle(themePalette());
         AppExecutors.io().execute(() -> {
             String url;
             try {
@@ -2157,7 +2159,17 @@ public class UnifiedReaderActivity extends BaseActivity {
     // ---------- Theme / window application ----------
 
     private ReaderSettings.Palette themePalette() {
-        return settings.palette(isSystemNight());
+        ReaderSettings.Palette base = settings.palette(isSystemNight());
+        if (settings.themeMode() == ReaderSettings.ThemeMode.SYSTEM
+                && ThemePacks.active(this) != null) {
+            int bg = ThemeRegistry.packColor(this, "colorSurface", base.background);
+            int fg = ThemeRegistry.packColor(this, "colorOnSurface", base.foreground);
+            int muted = ThemeRegistry.packColor(this, "colorOnSurfaceVariant", base.muted);
+            int link = ThemeRegistry.packColor(this, "colorPrimary", base.link);
+            int selection = ThemeRegistry.packColor(this, "colorPrimaryContainer", base.selection);
+            return new ReaderSettings.Palette(bg, fg, muted, link, selection);
+        }
+        return base;
     }
 
     private boolean isSystemNight() {
@@ -2185,6 +2197,24 @@ public class UnifiedReaderActivity extends BaseActivity {
     private void applyPalette(ReaderSettings.Palette palette) {
         if (contentContainer != null) contentContainer.setBackgroundColor(palette.background);
         if (webView != null) webView.setBackgroundColor(palette.background);
+        if (ThemePacks.active(this) != null) {
+            Integer packSurface = ThemeRegistry.packColorOrNull(this, "colorSurface");
+            Integer packOnSurface = ThemeRegistry.packColorOrNull(this, "colorOnSurface");
+            Integer packMuted = ThemeRegistry.packColorOrNull(this, "colorOnSurfaceVariant");
+            if (toolbar != null && packSurface != null) toolbar.setBackgroundColor(packSurface);
+            if (toolbar != null && packOnSurface != null) {
+                toolbar.setTitleTextColor(packOnSurface);
+                if (toolbar.getNavigationIcon() != null) {
+                    toolbar.getNavigationIcon().mutate().setTint(packOnSurface);
+                }
+                if (toolbar.getOverflowIcon() != null) {
+                    toolbar.getOverflowIcon().mutate().setTint(packOnSurface);
+                }
+            }
+            if (bottomBar != null && packSurface != null) bottomBar.setBackgroundColor(packSurface);
+            if (unitLabel != null && packOnSurface != null) unitLabel.setTextColor(packOnSurface);
+            if (percentLabel != null && packMuted != null) percentLabel.setTextColor(packMuted);
+        }
         if (brightnessOverlay != null) applyBrightnessOverlay();
     }
 
