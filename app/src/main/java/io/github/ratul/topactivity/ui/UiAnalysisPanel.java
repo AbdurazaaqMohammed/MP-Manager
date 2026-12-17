@@ -340,7 +340,7 @@ public final class UiAnalysisPanel {
     private void buildContent() {
         int pad = dp(8);
         root = new FrameLayout(context);
-        root.setPadding(pad, pad, pad, pad);
+        root.setPaddingRelative(pad, pad, pad, pad);
         root.setBackgroundColor(Color.TRANSPARENT);
         root.setClickable(true);
 
@@ -536,7 +536,7 @@ public final class UiAnalysisPanel {
         scroll.setClipToPadding(false);
         LinearLayout box = new LinearLayout(context);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(16), dp(10), dp(16), dp(16));
+        box.setPaddingRelative(dp(16), dp(10), dp(16), dp(16));
         scroll.addView(box, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -569,7 +569,7 @@ public final class UiAnalysisPanel {
         windowCard.setStrokeWidth(0);
         LinearLayout windowRows = new LinearLayout(context);
         windowRows.setOrientation(LinearLayout.VERTICAL);
-        windowRows.setPadding(dp(12), dp(8), dp(12), dp(8));
+        windowRows.setPaddingRelative(dp(12), dp(8), dp(12), dp(8));
         windowCard.addView(windowRows, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         overviewPackage = addInfoRow(windowRows, R.string.view_package);
@@ -581,7 +581,7 @@ public final class UiAnalysisPanel {
         overviewDuration = addInfoRow(windowRows, R.string.ui_analysis_window_duration);
         truncatedNotice = makeText("", 12f,
                 com.google.android.material.R.attr.colorError, false);
-        truncatedNotice.setPadding(0, dp(6), 0, 0);
+        truncatedNotice.setPaddingRelative(0, dp(6), 0, 0);
         windowRows.addView(truncatedNotice);
         box.addView(windowCard);
 
@@ -644,7 +644,7 @@ public final class UiAnalysisPanel {
 
         treeCount = makeText("", 12f,
                 com.google.android.material.R.attr.colorOnSurfaceVariant, false);
-        treeCount.setPadding(dp(16), 0, dp(16), dp(4));
+        treeCount.setPaddingRelative(dp(16), 0, dp(16), dp(4));
         page.addView(treeCount);
 
         FrameLayout listHolder = new FrameLayout(context);
@@ -667,14 +667,14 @@ public final class UiAnalysisPanel {
         treeList.setAdapter(treeAdapter);
         treeList.setItemAnimator(null);
         treeList.setClipToPadding(false);
-        treeList.setPadding(0, 0, 0, dp(8));
+        treeList.setPaddingRelative(0, 0, 0, dp(8));
         listHolder.addView(treeList, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         treeEmpty = makeText(context.getString(R.string.ui_analysis_no_nodes), 14f,
                 com.google.android.material.R.attr.colorOnSurfaceVariant, false);
         treeEmpty.setGravity(Gravity.CENTER);
-        treeEmpty.setPadding(dp(24), dp(24), dp(24), dp(24));
+        treeEmpty.setPaddingRelative(dp(24), dp(24), dp(24), dp(24));
         treeEmpty.setVisibility(View.GONE);
         listHolder.addView(treeEmpty, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -692,7 +692,7 @@ public final class UiAnalysisPanel {
         attributesScroll.setClipToPadding(false);
         LinearLayout content = new LinearLayout(context);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(0, dp(4), 0, dp(16));
+        content.setPaddingRelative(0, dp(4), 0, dp(16));
         attributesScroll.addView(content, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -716,7 +716,7 @@ public final class UiAnalysisPanel {
         attributesEmpty = makeText(context.getString(R.string.ui_analysis_attributes_empty),
                 14f, com.google.android.material.R.attr.colorOnSurfaceVariant, false);
         attributesEmpty.setGravity(Gravity.CENTER);
-        attributesEmpty.setPadding(dp(24), dp(24), dp(24), dp(24));
+        attributesEmpty.setPaddingRelative(dp(24), dp(24), dp(24), dp(24));
         attributesEmpty.setVisibility(View.GONE);
         content.addView(attributesEmpty);
 
@@ -735,7 +735,7 @@ public final class UiAnalysisPanel {
         page.setOrientation(LinearLayout.VERTICAL);
         issuesCount = makeText("", 13f,
                 com.google.android.material.R.attr.colorOnSurfaceVariant, false);
-        issuesCount.setPadding(dp(16), dp(10), dp(16), dp(4));
+        issuesCount.setPaddingRelative(dp(16), dp(10), dp(16), dp(4));
         page.addView(issuesCount);
 
         FrameLayout holder = new FrameLayout(context);
@@ -749,14 +749,14 @@ public final class UiAnalysisPanel {
         });
         issuesList.setAdapter(issueAdapter);
         issuesList.setClipToPadding(false);
-        issuesList.setPadding(0, 0, 0, dp(8));
+        issuesList.setPaddingRelative(0, 0, 0, dp(8));
         holder.addView(issuesList, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         issuesEmpty = makeText(context.getString(R.string.ui_analysis_issues_empty), 14f,
                 com.google.android.material.R.attr.colorOnSurfaceVariant, false);
         issuesEmpty.setGravity(Gravity.CENTER);
-        issuesEmpty.setPadding(dp(24), dp(24), dp(24), dp(24));
+        issuesEmpty.setPaddingRelative(dp(24), dp(24), dp(24), dp(24));
         issuesEmpty.setVisibility(View.GONE);
         holder.addView(issuesEmpty, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -777,7 +777,7 @@ public final class UiAnalysisPanel {
         card.setStrokeWidth(0);
         LinearLayout inner = new LinearLayout(context);
         inner.setOrientation(LinearLayout.VERTICAL);
-        inner.setPadding(dp(12), dp(10), dp(12), dp(10));
+        inner.setPaddingRelative(dp(12), dp(10), dp(12), dp(10));
         TextView value = makeText("0", 22f,
                 com.google.android.material.R.attr.colorOnSurface, true);
         TextView label = makeText(context.getString(labelRes), 12f,
@@ -797,7 +797,7 @@ public final class UiAnalysisPanel {
     private TextView addInfoRow(LinearLayout parent, int labelRes) {
         LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.VERTICAL);
-        row.setPadding(0, dp(6), 0, dp(6));
+        row.setPaddingRelative(0, dp(6), 0, dp(6));
         TextView label = makeText(context.getString(labelRes), 11f,
                 com.google.android.material.R.attr.colorOnSurfaceVariant, false);
         TextView value = makeText("", 14f,
@@ -1060,7 +1060,7 @@ public final class UiAnalysisPanel {
         for (UiNodeAttributes.Group group : groups) {
             TextView groupTitle = makeText(group.title, 13f,
                     com.google.android.material.R.attr.colorPrimary, true);
-            groupTitle.setPadding(dp(16), dp(12), dp(16), dp(4));
+            groupTitle.setPaddingRelative(dp(16), dp(12), dp(16), dp(4));
             attributesGroups.addView(groupTitle);
             for (UiNodeAttributes.Row attr : group.rows) {
                 View row = inflater.inflate(R.layout.item_ui_analysis_info_row,

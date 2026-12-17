@@ -352,18 +352,6 @@ public class InspectOverlayManager {
         }
     }
 
-    public void setHighlight(Rect bounds) {
-        if (overlayView != null) overlayView.setLegacyHighlight(bounds);
-    }
-
-    public boolean hasHighlight() {
-        return overlayView != null && overlayView.hasLegacyHighlight();
-    }
-
-    public void clearHighlight() {
-        if (overlayView != null) overlayView.clearLegacyHighlight();
-    }
-
     public void hide() {
         isInspecting = false;
         panelOpen = false;
@@ -442,8 +430,6 @@ public class InspectOverlayManager {
         private UiSnapshot snapshot;
         private int selectedNodeIndex = -1;
         private boolean drawing;
-        private Rect legacyHighlightBounds;
-        private boolean legacyHighlight;
 
         InspectOverlayView(Context context, InspectOverlayManager manager) {
             super(context);
@@ -490,8 +476,6 @@ public class InspectOverlayManager {
             snapshot = null;
             viewBoxes = Collections.emptyList();
             selectedNodeIndex = -1;
-            legacyHighlight = false;
-            legacyHighlightBounds = null;
             invalidate();
         }
 
@@ -518,32 +502,6 @@ public class InspectOverlayManager {
                     }
                 }
             }
-            invalidate();
-        }
-
-        void setLegacyHighlight(Rect bounds) {
-            if (bounds == null) {
-                clearLegacyHighlight();
-                return;
-            }
-            Rect adjusted = new Rect(bounds);
-            if (Build.VERSION.SDK_INT > 32) {
-                // Android 13 and later start overlay window coordinates below the status bar.
-                adjusted.top -= insetTop;
-                adjusted.bottom -= insetTop;
-            }
-            legacyHighlightBounds = adjusted;
-            legacyHighlight = true;
-            invalidate();
-        }
-
-        boolean hasLegacyHighlight() {
-            return legacyHighlight;
-        }
-
-        void clearLegacyHighlight() {
-            legacyHighlight = false;
-            legacyHighlightBounds = null;
             invalidate();
         }
 
@@ -617,9 +575,6 @@ public class InspectOverlayManager {
                 canvas.drawRect(b.left, b.top, b.right, b.bottom, highlightFillPaint);
                 canvas.drawRect(b.left, b.top, b.right, b.bottom, highlightPaint);
                 drawLabel(canvas, selectedBox, 255);
-            }
-            if (legacyHighlight && legacyHighlightBounds != null) {
-                canvas.drawRect(legacyHighlightBounds, highlightPaint);
             }
         }
 

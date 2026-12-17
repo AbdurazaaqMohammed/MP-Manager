@@ -574,7 +574,6 @@
 <string name="class_copied">클래스 복사됨</string>
 <string name="stop">중지</string>
 <string name="inspect_mode">검사 모드</string>
-<string name="view_info">⠿ 뷰 정보</string>
 <string name="view_id">뷰 ID 이름</string>
 <string name="view_id_int">뷰 ID</string>
 <string name="view_id_hex">뷰 ID HEX</string>
@@ -584,17 +583,13 @@
 <string name="view_bounds">경계</string>
 <string name="view_location">화면 상 위치</string>
 <string name="view_size">크기</string>
-<string name="view_visibility">표시 여부</string>
 <string name="view_enabled">사용 설정됨</string>
 <string name="view_focusable">포커스 가능</string>
 <string name="view_clickable">클릭 가능</string>
 <string name="view_long_clickable">길게 클릭 가능</string>
 <string name="view_focused">포커스됨</string>
 <string name="view_selected">선택됨</string>
-<string name="view_parent">상위</string>
 <string name="view_children_count">하위 개수</string>
-<string name="view_children">하위 항목</string>
-<string name="no_children">하위 항목 없음</string>
 <string name="tap_view_to_inspect">검사할 뷰를 탭하세요</string>
 <string name="inspect_stopped">검사 모드가 중지되었습니다</string>
 <string name="view_package">패키지</string>
@@ -604,7 +599,6 @@
 <string name="restart_required">재시작 필요</string>
 <string name="restart">재시작</string>
 <string name="activity_history">Activity 기록</string>
-<string name="child_el_tx">• %1$s%2$s</string>
 <string name="color_picker_active">색상 선택기 실행 중</string>
 <string name="color">색상\n</string>
 <string name="coordinates">좌표</string>

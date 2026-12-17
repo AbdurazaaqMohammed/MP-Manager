@@ -28,7 +28,6 @@ import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import io.github.ratul.topactivity.analysis.AndroidUiCapture;
@@ -59,9 +58,9 @@ public class AccessibilityMonitoringService extends AccessibilityService {
      * Call this method from a worker thread.
      */
     public UiSnapshot captureUiSnapshot() {
+        long captureVersion = contentVersion;
         AccessibilityNodeInfo root = getCaptureRoot();
         if (root == null) return null;
-        long captureVersion = contentVersion;
         try {
             DisplayMetrics metrics = getResources().getDisplayMetrics();
             int width = metrics.widthPixels;
@@ -185,151 +184,6 @@ public class AccessibilityMonitoringService extends AccessibilityService {
         if (isActivity) DataRepository.getInstance().updateData(pkg, cls);
     }
 
-    public static final class FoundView {
-        public final ViewInfo viewInfo;
-        public final int[] path;
-        public final ViewNodeSnapshot rootSnapshot;
-
-        public FoundView(ViewInfo viewInfo, int[] path, ViewNodeSnapshot rootSnapshot) {
-            this.viewInfo = viewInfo;
-            this.path = path;
-            this.rootSnapshot = rootSnapshot;
-        }
-    }
-
-    public FoundView findViewAt(int x, int y) {
-        // The search below communicates through a static field; never let a
-        // stale result from an earlier (possibly failed) search leak in.
-        finalPath = null;
-        AccessibilityNodeInfo root = getRootInActiveWindow();
-        if (root == null) return null;
-        int[] pathHolder = new int[1];
-        findViewAtRecursive(root, x, y, new int[0], pathHolder);
-        if (finalPath == null) {
-            recycleSubtree(root);
-            return null;
-        }
-        int[] path = finalPath;
-        finalPath = null;
-
-        ViewNodeSnapshot rootSnapshot = snapshot(root, new int[0]);
-
-        recycleSubtree(root);
-        ViewNodeSnapshot found = navigateToPath(rootSnapshot, path);
-        if (found == null) return null;
-        ViewInfo info = getViewInfo(found, path);
-        return new FoundView(info, path, rootSnapshot);
-    }
-
-    private static int[] finalPath;
-
-    private void findViewAtRecursive(AccessibilityNodeInfo node, int x, int y, int[] prefix, int[] pathLen) {
-        Rect bounds = new Rect();
-        node.getBoundsInScreen(bounds);
-
-        if (!bounds.contains(x, y)) {
-            return;
-        }
-
-        for (int i = 0; i < node.getChildCount(); i++) {
-            AccessibilityNodeInfo child = node.getChild(i);
-            if (child == null) continue;
-            int[] childPath = new int[prefix.length + 1];
-            System.arraycopy(prefix, 0, childPath, 0, prefix.length);
-            childPath[prefix.length] = i;
-            findViewAtRecursive(child, x, y, childPath, pathLen);
-            if (finalPath != null) {
-                return;
-            }
-        }
-
-        finalPath = prefix;
-        pathLen[0] = prefix.length;
-    }
-
-    private static ViewNodeSnapshot snapshot(AccessibilityNodeInfo node, int[] path) {
-        Rect bounds = new Rect();
-        node.getBoundsInScreen(bounds);
-
-        int[] location = new int[2];
-        location[0] = bounds.left;
-        location[1] = bounds.top;
-
-        AccessibilityNodeInfo parent = node.getParent();
-        String parentClass = parent != null && parent.getClassName() != null
-                ? parent.getClassName().toString() : "null";
-
-        String viewIdResourceName = node.getViewIdResourceName();
-        CharSequence pkgNameSeq = node.getPackageName();
-
-        ViewNodeSnapshot snap = new ViewNodeSnapshot(
-                bounds,
-                location,
-                node.getClassName() != null ? node.getClassName().toString() : "Unknown",
-                viewIdResourceName != null ? viewIdResourceName : "No ID",
-                node.getText() != null ? node.getText().toString() : "",
-                node.getContentDescription() != null ? node.getContentDescription().toString() : "",
-                parentClass,
-                pkgNameSeq != null ? pkgNameSeq.toString() : "",
-                node.isVisibleToUser(),
-                node.isEnabled(),
-                node.isFocusable(),
-                node.isClickable(),
-                node.isLongClickable(),
-                node.isFocused(),
-                node.isSelected(),
-                node.isChecked(),
-                node.getChildCount(),
-                path
-        );
-
-        for (int i = 0; i < node.getChildCount(); i++) {
-            AccessibilityNodeInfo child = node.getChild(i);
-            if (child == null) continue;
-            int[] childPath = new int[path.length + 1];
-            System.arraycopy(path, 0, childPath, 0, path.length);
-            childPath[path.length] = i;
-            snap.children.add(snapshot(child, childPath));
-        }
-        return snap;
-    }
-
-    public static ViewNodeSnapshot navigateToPath(ViewNodeSnapshot root, int[] path) {
-        ViewNodeSnapshot current = root;
-        for (int index : path) {
-            if (current == null) return null;
-            if (index < 0 || index >= current.children.size()) return null;
-            current = current.children.get(index);
-        }
-        return current;
-    }
-
-    public static List<int[]> getAllPaths(ViewNodeSnapshot root) {
-        List<int[]> result = new ArrayList<>();
-        collectPathsRecursive(root, result);
-        return result;
-    }
-
-    private static void collectPathsRecursive(ViewNodeSnapshot node, List<int[]> out) {
-        if (node.bounds.width() > 0 && node.bounds.height() > 0) {
-            out.add(node.path);
-        }
-        for (ViewNodeSnapshot child : node.children) {
-            collectPathsRecursive(child, out);
-        }
-    }
-
-    public static void recycleSubtree(AccessibilityNodeInfo node) {
-        if (node == null) return;
-        for (int i = 0; i < node.getChildCount(); i++) {
-            AccessibilityNodeInfo child = node.getChild(i);
-            if (child != null) {
-                recycleSubtree(child);
-                child.recycle();
-            }
-        }
-    }
-
     @Override
     public void onInterrupt() {
     }
@@ -358,29 +212,4 @@ public class AccessibilityMonitoringService extends AccessibilityService {
         super.onDestroy();
     }
 
-    public static ViewInfo getViewInfo(ViewNodeSnapshot node, int[] path) {
-        return new ViewInfo(
-                node.className,
-                node.resourceId,
-                node.text,
-                node.contentDescription,
-                new Rect(node.bounds),
-                new int[]{node.location[0], node.location[1]},
-                node.bounds.width(),
-                node.bounds.height(),
-                node.visible,
-                node.enabled,
-                node.focusable,
-                node.clickable,
-                node.longClickable,
-                node.focused,
-                node.selected,
-                node.checked,
-                node.parentClass,
-                node.childCount,
-                node.packageName,
-                null,
-                path
-        );
-    }
 }

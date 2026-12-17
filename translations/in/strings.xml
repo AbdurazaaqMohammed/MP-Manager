@@ -570,7 +570,6 @@
     <string name="class_copied">Kelas tersalin</string>
     <string name="stop">Hentikan</string>
     <string name="inspect_mode">Mode Inspeksi</string>
-    <string name="view_info">⠿ Info Tampilan</string>
     <string name="view_id">Nama ID Tampilan</string>
     <string name="view_id_int">ID Tampilan</string>
     <string name="view_id_hex">ID Tampilan Hex</string>
@@ -580,17 +579,13 @@
     <string name="view_bounds">Batas</string>
     <string name="view_location">Lokasi di Layar</string>
     <string name="view_size">Ukuran</string>
-    <string name="view_visibility">Visibilitas</string>
     <string name="view_enabled">Diaktifkan</string>
     <string name="view_focusable">Dapat Difokus</string>
     <string name="view_clickable">Dapat Diklik</string>
     <string name="view_long_clickable">Dapat Diklik Lama</string>
     <string name="view_focused">Terfokus</string>
     <string name="view_selected">Terpilih</string>
-    <string name="view_parent">Induk</string>
     <string name="view_children_count">Jumlah Anak</string>
-    <string name="view_children">Anak</string>
-    <string name="no_children">Tidak ada anak</string>
     <string name="tap_view_to_inspect">Ketuk tampilan mana pun untuk memeriksa</string>
     <string name="inspect_stopped">Mode inspeksi dihentikan</string>
     <string name="view_package">Paket</string>
@@ -600,7 +595,6 @@
     <string name="restart_required">Perlu Mulai Ulang</string>
     <string name="restart">Mulai ulang</string>
     <string name="activity_history">Riwayat Aktivitas</string>
-    <string name="child_el_tx">• %1$s%2$s</string>
     <string name="color_picker_active">Pengambil warna sedang berjalan</string>
     <string name="color">Warna\n</string>
     <string name="coordinates">Koordinat</string>

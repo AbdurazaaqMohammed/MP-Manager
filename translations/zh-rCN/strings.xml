@@ -587,7 +587,6 @@ Layout Inspector
     <string name="class_copied">类已复制</string>
     <string name="stop">停止</string>
     <string name="inspect_mode">检查模式</string>
-    <string name="view_info">⠿ 查看信息</string>
     <string name="view_id">视图 ID 名称</string>
     <string name="view_id_int">视图 ID</string>
     <string name="view_id_hex">视图 ID 十六进制</string>
@@ -597,17 +596,13 @@ Layout Inspector
     <string name="view_bounds">边界</string>
     <string name="view_location">屏幕位置</string>
     <string name="view_size">大小</string>
-    <string name="view_visibility">可见性</string>
     <string name="view_enabled">已启用</string>
     <string name="view_focusable">可聚焦</string>
     <string name="view_clickable">可点击</string>
     <string name="view_long_clickable">可长按</string>
     <string name="view_focused">已聚焦</string>
     <string name="view_selected">已选择</string>
-    <string name="view_parent">父级</string>
     <string name="view_children_count">子项数量</string>
-    <string name="view_children">子项</string>
-    <string name="no_children">无子项</string>
     <string name="tap_view_to_inspect">点击任意视图进行分析</string>
     <string name="inspect_stopped">检查模式已停止</string>
     <string name="view_package">包</string>
@@ -617,7 +612,6 @@ Layout Inspector
     <string name="restart_required">需要重启</string>
     <string name="restart">重启</string>
     <string name="activity_history">Activity 历史</string>
-    <string name="child_el_tx">• %1$s%2$s</string>
     <string name="color_picker_active">取色器正在运行</string>
     <string name="color">颜色\n</string>
     <string name="coordinates">坐标</string>

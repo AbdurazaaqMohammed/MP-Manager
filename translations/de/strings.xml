@@ -574,7 +574,6 @@
 <string name="class_copied">Klasse kopiert</string>
 <string name="stop">Stopp</string>
 <string name="inspect_mode">Inspektionsmodus</string>
-<string name="view_info">⠿ Element-Info</string>
 <string name="view_id">View-ID-Name</string>
 <string name="view_id_int">View-ID</string>
 <string name="view_id_hex">View-ID (hex)</string>
@@ -584,17 +583,13 @@
 <string name="view_bounds">Grenzen</string>
 <string name="view_location">Position auf dem Bildschirm</string>
 <string name="view_size">Größe</string>
-<string name="view_visibility">Sichtbarkeit</string>
 <string name="view_enabled">Aktiviert</string>
 <string name="view_focusable">Fokussierbar</string>
 <string name="view_clickable">Klickbar</string>
 <string name="view_long_clickable">Lange klickbar</string>
 <string name="view_focused">Fokussiert</string>
 <string name="view_selected">Ausgewählt</string>
-<string name="view_parent">Übergeordnet</string>
 <string name="view_children_count">Anzahl untergeordneter Elemente</string>
-<string name="view_children">Untergeordnete Elemente</string>
-<string name="no_children">Keine untergeordneten Elemente</string>
 <string name="tap_view_to_inspect">Tippe auf eine beliebige Ansicht, um sie zu inspizieren</string>
 <string name="inspect_stopped">Inspektionsmodus gestoppt</string>
 <string name="view_package">Paket</string>
@@ -604,7 +599,6 @@
 <string name="restart_required">Neustart erforderlich</string>
 <string name="restart">Neustart</string>
 <string name="activity_history">Activity-Verlauf</string>
-<string name="child_el_tx">• %1$s%2$s</string>
 <string name="color_picker_active">Farbauswahl läuft</string>
 <string name="color">Farbe\n</string>
 <string name="coordinates">Koordinaten</string>
