@@ -574,7 +574,6 @@
 <string name="class_copied">クラスをコピーしました</string>
 <string name="stop">停止</string>
 <string name="inspect_mode">インスペクトモード</string>
-<string name="view_info">⠿ 表示情報</string>
 <string name="view_id">View ID名</string>
 <string name="view_id_int">View ID</string>
 <string name="view_id_hex">View ID（16進）</string>
@@ -584,17 +583,13 @@
 <string name="view_bounds">境界</string>
 <string name="view_location">画面上の位置</string>
 <string name="view_size">サイズ</string>
-<string name="view_visibility">表示状態</string>
 <string name="view_enabled">有効</string>
 <string name="view_focusable">フォーカス可能</string>
 <string name="view_clickable">クリック可能</string>
 <string name="view_long_clickable">長押し可能</string>
 <string name="view_focused">フォーカス済み</string>
 <string name="view_selected">選択済み</string>
-<string name="view_parent">親</string>
 <string name="view_children_count">子の数</string>
-<string name="view_children">子</string>
-<string name="no_children">子なし</string>
 <string name="tap_view_to_inspect">ビューをタップして調査</string>
 <string name="inspect_stopped">インスペクトモードを停止しました</string>
 <string name="view_package">パッケージ</string>
@@ -604,7 +599,6 @@
 <string name="restart_required">再起動が必要です</string>
 <string name="restart">再起動</string>
 <string name="activity_history">アクティビティ履歴</string>
-<string name="child_el_tx">• %1$s%2$s</string>
 <string name="color_picker_active">カラーピッカー実行中</string>
 <string name="color">色\n</string>
 <string name="coordinates">座標</string>

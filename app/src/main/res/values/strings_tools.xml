@@ -13,7 +13,7 @@
     <string name="tool_network_subtitle">FTP, SFTP, WebDAV and SMB connections</string>
     <string name="archive_passwords_tool_title">Archive passwords</string>
     <string name="archive_passwords_tool_subtitle">Saved passwords for encrypted archives</string>
-    <string name="tool_layout_subtitle">Inspect the app and layout on screen</string>
+    <string name="tool_layout_subtitle">Inspect the accessibility tree, bounds, actions, and UI issues</string>
     <string name="tool_color_subtitle">Pick colors from any screen</string>
     <string name="screen_ocr_title">Copy text on screen</string>
     <string name="screen_ocr_subtitle">Offline OCR for screens and images</string>

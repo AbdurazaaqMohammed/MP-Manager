@@ -460,7 +460,6 @@
     <string name="class_copied">Класс скопирован</string>
     <string name="stop">Остановить</string>
     <string name="inspect_mode">Режим инспектирования</string>
-    <string name="view_info">⠿ Сведения</string>
     <string name="view_id">Имя ID представления</string>
     <string name="view_id_int">ID представления</string>
     <string name="view_id_hex">ID представления (hex)</string>
@@ -470,17 +469,13 @@
     <string name="view_bounds">Границы</string>
     <string name="view_location">Положение на экране</string>
     <string name="view_size">Размер</string>
-    <string name="view_visibility">Видимость</string>
     <string name="view_enabled">Включено</string>
     <string name="view_focusable">Фокусируемое</string>
     <string name="view_clickable">Кликабельное</string>
     <string name="view_long_clickable">Долгое нажатие</string>
     <string name="view_focused">В фокусе</string>
     <string name="view_selected">Выбрано</string>
-    <string name="view_parent">Родитель</string>
     <string name="view_children_count">Количество дочерних элементов</string>
-    <string name="view_children">Дочерние элементы</string>
-    <string name="no_children">Нет дочерних элементов</string>
     <string name="tap_view_to_inspect">Нажмите на любое представление для инспектирования</string>
     <string name="inspect_stopped">Режим инспектирования остановлен</string>
     <string name="view_package">Пакет</string>
@@ -490,7 +485,6 @@
     <string name="restart_required">Требуется перезапуск</string>
     <string name="restart">Перезапустить</string>
     <string name="activity_history">История Activity</string>
-    <string name="child_el_tx">• %1$s%2$s</string>
     <string name="color_picker_active">Выбор цвета запущен</string>
     <string name="color">Цвет\n</string>
     <string name="coordinates">Координаты</string>

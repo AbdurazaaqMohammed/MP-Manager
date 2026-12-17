@@ -571,7 +571,6 @@
     <string name="class_copied">Đã sao chép lớp</string>
     <string name="stop">Dừng</string>
     <string name="inspect_mode">Chế độ kiểm tra</string>
-    <string name="view_info">⠿ Xem thông tin</string>
     <string name="view_id">Tên ID của View</string>
     <string name="view_id_int">ID của View</string>
     <string name="view_id_hex">ID của View (hex)</string>
@@ -581,17 +580,13 @@
     <string name="view_bounds">Ranh giới</string>
     <string name="view_location">Vị trí trên màn hình</string>
     <string name="view_size">Kích thước</string>
-    <string name="view_visibility">Hiển thị</string>
     <string name="view_enabled">Đã bật</string>
     <string name="view_focusable">Có thể lấy tiêu điểm</string>
     <string name="view_clickable">Có thể nhấn</string>
     <string name="view_long_clickable">Có thể nhấn giữ</string>
     <string name="view_focused">Đang có tiêu điểm</string>
     <string name="view_selected">Đã chọn</string>
-    <string name="view_parent">Cha</string>
     <string name="view_children_count">Số phần tử con</string>
-    <string name="view_children">Phần tử con</string>
-    <string name="no_children">Không có phần tử con</string>
     <string name="tap_view_to_inspect">Nhấn vào bất kỳ View nào để kiểm tra</string>
     <string name="inspect_stopped">Đã dừng chế độ kiểm tra</string>
     <string name="view_package">Gói</string>
@@ -601,7 +596,6 @@
     <string name="restart_required">Cần khởi động lại</string>
     <string name="restart">Khởi động lại</string>
     <string name="activity_history">Lịch sử Activity</string>
-    <string name="child_el_tx">• %1$s%2$s</string>
     <string name="color_picker_active">Bộ chọn màu đang chạy</string>
     <string name="color">Màu\n</string>
     <string name="coordinates">Tọa độ</string>
