@@ -537,7 +537,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content">
 
-                <com.google.android.material.tabs.TabLayout
+                <io.github.abdurazaaqmohammed.ui.common.views.DraggableTabLayout
                     android:id="@+id/bookmarksTabs"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -554,7 +554,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/history" />
-                </com.google.android.material.tabs.TabLayout>
+                </io.github.abdurazaaqmohammed.ui.common.views.DraggableTabLayout>
 
                 <LinearLayout
                     android:layout_width="wrap_content"

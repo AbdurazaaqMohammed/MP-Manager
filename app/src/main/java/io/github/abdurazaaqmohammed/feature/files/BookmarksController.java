@@ -259,6 +259,10 @@ public class BookmarksController {
             }
         });
         rebuildBookmarksPager();
+        if (bookmarksTabs instanceof io.github.abdurazaaqmohammed.ui.common.views.DraggableTabLayout draggableTabs) {
+            draggableTabs.setMinDragIndex(2);
+            draggableTabs.setOnTabMoveListener(this::moveBookmarkGroup);
+        }
         bookmarksTabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
             @Override
             public void onTabSelected(TabLayout.Tab tab) {
@@ -493,6 +497,27 @@ public class BookmarksController {
                 : activity.findViewById(R.id.bookmarksTabs);
         if (tabs == null) return 0;
         return tabs.getSelectedTabPosition() == 1 ? 1 : 0;
+    }
+
+    private void moveBookmarkGroup(int fromTab, int toTab) {
+        int from = fromTab - 2;
+        int to = toTab - 2;
+        if (from < 0 || to < 0 || from >= bookmarkGroups.size()
+                || to >= bookmarkGroups.size() || from == to) {
+            return;
+        }
+        if (batchController != null) exitBookmarkBatchMode();
+        String moved = bookmarkGroups.remove(from);
+        bookmarkGroups.add(to, moved);
+        store.saveGroups(bookmarkGroups);
+        PreferenceManager.getDefaultSharedPreferences(activity)
+                .edit().putInt("bookmarks_last_tab", toTab).apply();
+        BottomBarShortcutCatalog.invalidateCache();
+        rebuildBookmarksPager();
+        bookmarksPager.post(() -> {
+            if (bookmarksTabs.getTabAt(toTab) != null) bookmarksTabs.getTabAt(toTab).select();
+        });
+        activity.refreshSidebarAsync(activity.getSidebarSectionOrder());
     }
 
     private void showAddGroupDialog() {
