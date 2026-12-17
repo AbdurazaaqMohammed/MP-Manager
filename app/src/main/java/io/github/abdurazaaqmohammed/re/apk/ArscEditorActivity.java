@@ -230,7 +230,7 @@ public class ArscEditorActivity extends BaseActivity {
     }
 
     private void loadAsync(File arsc, File apk, String entryPath) {
-        feedback(getString(R.string.arsc_loading));
+        feedback(getString(R.string.arsc_loading_resources));
         AppExecutors.io().execute(() -> {
             try {
                 ArscData loaded = ArscData.load(arsc, apk, entryPath);

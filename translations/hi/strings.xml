@@ -1282,10 +1282,8 @@
 <string name="dex_decrypted_n">%2$s में %1$d स्ट्रिंग डिक्रिप्ट हुईं</string>
 <string name="dex_no_strings_decrypted">डिक्रिप्ट करने के लिए कोई एन्क्रिप्टेड स्ट्रिंग नहीं मिली</string>
 <string name="dex_merge">dex फ़ाइलें मर्ज करें</string>
-<string name="arsc_plus">ARSC Editor Plus</string>
 <string name="arsc_editor">ARSC एडिटर</string>
 <string name="me_updated"> अपडेट हुआ</string>
-<string name="arsc_loading">resources.arsc लोड हो रहा है…</string>
 <string name="arsc_loading_short">लोड हो रहा है…</string>
 <string name="arsc_updated">अपडेट किया गया</string>
 <string name="arsc_invalid_value">%1$s के लिए अमान्य मान</string>
@@ -2508,7 +2506,6 @@
     <string name="paged_editor_search_case">अक्षर मेल खाएँ</string>
     <string name="paged_editor_search_scanning">पेज खोजे जा रहे हैं...</string>
     <string name="paged_editor_search_empty">खोजने के लिए पाठ दर्ज करें</string>
-    <string name="paged_editor_search_no_results">कोई मेल नहीं मिला</string>
     <string name="paged_editor_search_results">%1$d मिलान</string>
     <string name="paged_editor_search_result">पृष्ठ %1$d · पंक्ति %2$d · %3$s</string>
     <string name="shortcut_icon_rive">रिवाइव एनीमेशन</string>
@@ -2939,10 +2936,8 @@
     <string name="reader_pack_downloading">इंजन पैक डाउनलोड हो रहा है...</string>
     <string name="reader_pack_failed">इंजन पैक डाउनलोड विफल रहा. कनेक्शन की जाँच करें और पुनः प्रयास करें।</string>
     <string name="reader_pack_install">पैक डाउनलोड करें</string>
-    <string name="reader_goto_page">पृष्ठ पर जाओ</string>
     <string name="reader_page_label">%2$d में से पृष्ठ %1$d</string>
     <string name="reader_chapter_label">%2$d का अध्याय %1$d</string>
-    <string name="reader_swipe_brightness">चमक बदलने के लिए बाएँ किनारे पर स्वाइप करें</string>
     <string name="library_title">पुस्तक पुस्तकालय</string>
     <string name="library_tool_title">पुस्तक पुस्तकालय</string>
     <string name="library_tool_subtitle">पुस्तकें, संग्रह और पढ़ने की प्रगति</string>
@@ -2951,13 +2946,11 @@
     <string name="library_scanning">किताबें स्कैन कर रहा है...</string>
     <string name="library_choose_folder">फोल्डर को चुनो</string>
     <string name="library_rescan">पुन: स्कैन</string>
-    <string name="library_sort_by">क्रम आधार</string>
     <string name="library_sort_title">शीर्षक</string>
     <string name="library_sort_author">लेखक</string>
     <string name="library_sort_recent">हाल ही में पढ़ा</string>
     <string name="library_sort_format">प्रारूप</string>
     <string name="library_sort_size">आकार</string>
-    <string name="library_group_by">द्वारा समूह बनाएं</string>
     <string name="library_group_none">कोई समूहीकरण नहीं</string>
     <string name="library_group_author">लेखक</string>
     <string name="library_group_series">शृंखला</string>

@@ -1282,10 +1282,8 @@ Le stringhe vengono inviate al servizio esterno che hai configurato.</string>
 <string name="dex_decrypted_n">%1$d stringhe decrittografate in %2$s</string>
 <string name="dex_no_strings_decrypted">Nessuna stringa crittografata trovata da decrittografare</string>
 <string name="dex_merge">Unisci file dex</string>
-<string name="arsc_plus">ARSC Editor Plus</string>
 <string name="arsc_editor">ARSC Editor</string>
 <string name="me_updated"> aggiornato</string>
-<string name="arsc_loading">Caricamento di resources.arsc…</string>
 <string name="arsc_loading_short">Caricamento…</string>
 <string name="arsc_updated">Aggiornato</string>
 <string name="arsc_invalid_value">Valore non valido per %1$s</string>
@@ -2508,7 +2506,6 @@ L\'applicazione stub viene sostituita con quella reale trovata nel dump e tutte 
     <string name="paged_editor_search_case">Maiuscole/minuscole</string>
     <string name="paged_editor_search_scanning">Ricerca pagine…</string>
     <string name="paged_editor_search_empty">Inserisci il testo da cercare</string>
-    <string name="paged_editor_search_no_results">Nessuna corrispondenza trovata</string>
     <string name="paged_editor_search_results">%1$d corrispondenze</string>
     <string name="paged_editor_search_result">Pagina %1$d · riga %2$d · %3$s</string>
     <string name="shortcut_icon_rive">Animazione in riva</string>
@@ -2939,10 +2936,8 @@ L\'applicazione stub viene sostituita con quella reale trovata nel dump e tutte 
     <string name="reader_pack_downloading">Download del pacchetto motore in corso…</string>
     <string name="reader_pack_failed">Download del pacchetto motore non riuscito. Controlla la connessione e riprova.</string>
     <string name="reader_pack_install">Scarica il pacchetto</string>
-    <string name="reader_goto_page">Vai alla pagina</string>
     <string name="reader_page_label">Pagina %1$d di %2$d</string>
     <string name="reader_chapter_label">Capitolo %1$d di %2$d</string>
-    <string name="reader_swipe_brightness">Scorri verso il bordo sinistro per modificare la luminosità</string>
     <string name="library_title">Biblioteca di libri</string>
     <string name="library_tool_title">Biblioteca di libri</string>
     <string name="library_tool_subtitle">Libri, raccolte e progressi nella lettura</string>
@@ -2951,13 +2946,11 @@ L\'applicazione stub viene sostituita con quella reale trovata nel dump e tutte 
     <string name="library_scanning">Scansione di libri…</string>
     <string name="library_choose_folder">Scegli la cartella</string>
     <string name="library_rescan">Nuova scansione</string>
-    <string name="library_sort_by">Ordina per</string>
     <string name="library_sort_title">Titolo</string>
     <string name="library_sort_author">Autore</string>
     <string name="library_sort_recent">Letto di recente</string>
     <string name="library_sort_format">Formato</string>
     <string name="library_sort_size">Dimensioni</string>
-    <string name="library_group_by">Raggruppa per</string>
     <string name="library_group_none">Nessun raggruppamento</string>
     <string name="library_group_author">Autore</string>
     <string name="library_group_series">Serie</string>

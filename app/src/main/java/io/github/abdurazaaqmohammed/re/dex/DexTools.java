@@ -173,7 +173,7 @@ public class DexTools {
         AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
     private void showArscOpenWith(File arscFile, File zipFile, String entryPath) {
-        String[] options = {context.context().getString(R.string.arsc_plus), context.context().getString(R.string.arsc_editor), context.context().getString(R.string.translation_mode), context.context().getString(R.string.querier_title)};
+        String[] options = {context.context().getString(R.string.arsc_editor_plus), context.context().getString(R.string.arsc_editor), context.context().getString(R.string.translation_mode), context.context().getString(R.string.querier_title)};
         String[] modes = {
                 ArscEditorPlusActivity.MODE_PLUS,
                 ArscEditorPlusActivity.MODE_EDITOR,

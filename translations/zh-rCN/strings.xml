@@ -1014,10 +1014,8 @@ Layout Inspector
     <string name="img_standard_crop">标准裁剪</string>
     <string name="dex_replace_strings">替换字符串</string>
     <string name="dex_merge">合并 dex 文件</string>
-    <string name="arsc_plus">ARSC 编辑器 Plus</string>
     <string name="arsc_editor">ARSC 编辑器</string>
     <string name="me_updated"> 已更新</string>
-    <string name="arsc_loading">正在加载 resources.arsc…</string>
     <string name="arsc_loading_short">正在加载…</string>
     <string name="arsc_updated">已更新</string>
     <string name="arsc_invalid_value">%1$s 的值无效</string>
@@ -3706,10 +3704,8 @@ Layout Inspector
     <string name="reader_pack_downloading">正在下载引擎包…</string>
     <string name="reader_pack_failed">引擎包下载失败。请检查网络后重试。</string>
     <string name="reader_pack_install">下载引擎包</string>
-    <string name="reader_goto_page">跳转到页</string>
     <string name="reader_page_label">第 %1$d 页，共 %2$d 页</string>
     <string name="reader_chapter_label">第 %1$d 章，共 %2$d 章</string>
-    <string name="reader_swipe_brightness">在左边缘滑动可调节亮度</string>
 
     <!-- Book library -->
     <string name="library_title">书库</string>
@@ -3720,13 +3716,11 @@ Layout Inspector
     <string name="library_scanning">正在扫描书籍…</string>
     <string name="library_choose_folder">选择文件夹</string>
     <string name="library_rescan">重新扫描</string>
-    <string name="library_sort_by">排序方式</string>
     <string name="library_sort_title">标题</string>
     <string name="library_sort_author">作者</string>
     <string name="library_sort_recent">最近阅读</string>
     <string name="library_sort_format">格式</string>
     <string name="library_sort_size">大小</string>
-    <string name="library_group_by">分组方式</string>
     <string name="library_group_none">不分组</string>
     <string name="library_group_author">作者</string>
     <string name="library_group_series">系列</string>

@@ -189,12 +189,10 @@
     <string name="arsc_goto_id">رفتن به شناسه</string>
     <string name="arsc_hex_hint">مثال. 7f0b0015</string>
     <string name="arsc_invalid_value">مقدار نامعتبر برای %1$s</string>
-    <string name="arsc_loading">در حال بارگذاری resources.arsc…</string>
     <string name="arsc_loading_short">در حال بارگذاری…</string>
     <string name="arsc_more">بیشتر</string>
     <string name="arsc_no_value">بدون مقدار</string>
     <string name="arsc_not_found">پیدا نشد</string>
-    <string name="arsc_plus">ویرایش کامل ARSC</string>
     <string name="arsc_results_n">%1$d نتیجه</string>
     <string name="arsc_save">ذخیره</string>
     <string name="arsc_saved">ذخیره شد</string>
@@ -2597,7 +2595,6 @@
     <string name="paged_editor_search_case">مطابقت حروف</string>
     <string name="paged_editor_search_scanning">جستجوی صفحات…</string>
     <string name="paged_editor_search_empty">متنی را برای جستجو وارد کنید</string>
-    <string name="paged_editor_search_no_results">هیچ مورد منطبقی پیدا نشد</string>
     <string name="paged_editor_search_results">%1$d منطبق</string>
     <string name="paged_editor_search_result">صفحه %1$d · خط %2$d · %3$s</string>
     <string name="history_empty">بدون سابقه</string>
@@ -3116,10 +3113,8 @@
     <string name="reader_pack_downloading">در حال دانلود پک موتور…</string>
     <string name="reader_pack_failed">دانلود بسته موتور انجام نشد. اتصال را بررسی کنید و دوباره امتحان کنید.</string>
     <string name="reader_pack_install">دانلود بسته</string>
-    <string name="reader_goto_page">برو به صفحه</string>
     <string name="reader_page_label">صفحه %1$d از %2$d</string>
     <string name="reader_chapter_label">فصل %1$d از %2$d</string>
-    <string name="reader_swipe_brightness">برای تغییر روشنایی، انگشت خود را در لبه سمت چپ بکشید</string>
     <string name="library_title">کتابخانه کتاب</string>
     <string name="library_tool_title">کتابخانه کتاب</string>
     <string name="library_tool_subtitle">کتاب، مجموعه و پیشرفت خواندن</string>
@@ -3128,13 +3123,11 @@
     <string name="library_scanning">اسکن کتاب ها…</string>
     <string name="library_choose_folder">پوشه را انتخاب کنید</string>
     <string name="library_rescan">اسکن مجدد</string>
-    <string name="library_sort_by">ترتیب بر اساس</string>
     <string name="library_sort_title">عنوان</string>
     <string name="library_sort_author">نویسنده</string>
     <string name="library_sort_recent">اخیرا خوانده شده است</string>
     <string name="library_sort_format">قالب</string>
     <string name="library_sort_size">اندازه</string>
-    <string name="library_group_by">گروه بندی بر اساس</string>
     <string name="library_group_none">بدون گروه بندی</string>
     <string name="library_group_author">نویسنده</string>
     <string name="library_group_series">سری</string>

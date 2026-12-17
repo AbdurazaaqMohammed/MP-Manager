@@ -1267,10 +1267,8 @@
     <string name="dex_decrypted_n">Đã giải mã %1$d chuỗi trong %2$s</string>
     <string name="dex_no_strings_decrypted">Không tìm thấy chuỗi mã hóa để giải mã</string>
     <string name="dex_merge">Gộp các tệp dex</string>
-    <string name="arsc_plus">ARSC Editor Plus</string>
     <string name="arsc_editor">Trình chỉnh sửa ARSC</string>
     <string name="me_updated">đã cập nhật</string>
-    <string name="arsc_loading">Đang tải resources.arsc…</string>
     <string name="arsc_loading_short">Đang tải…</string>
     <string name="arsc_updated">Đã cập nhật</string>
     <string name="arsc_invalid_value">Giá trị không hợp lệ cho %1$s</string>
@@ -2988,7 +2986,6 @@
     <string name="paged_editor_search_case">Phân biệt chữ hoa/thường</string>
     <string name="paged_editor_search_scanning">Đang tìm kiếm trang…</string>
     <string name="paged_editor_search_empty">Nhập văn bản để tìm kiếm</string>
-    <string name="paged_editor_search_no_results">Không tìm thấy kết quả khớp</string>
     <string name="paged_editor_search_results">%1$d trùng khớp</string>
     <string name="paged_editor_search_result">Trang %1$d · dòng %2$d · %3$s</string>
     <string name="shortcut_icon_rive">Hoạt hình sông</string>
@@ -3418,10 +3415,8 @@
     <string name="reader_pack_downloading">Đang tải xuống gói công cụ…</string>
     <string name="reader_pack_failed">Tải xuống gói công cụ không thành công. Hãy kiểm tra kết nối và thử lại.</string>
     <string name="reader_pack_install">Tải xuống gói</string>
-    <string name="reader_goto_page">Tới trang</string>
     <string name="reader_page_label">Trang %1$d trên %2$d</string>
     <string name="reader_chapter_label">Chương %1$d của %2$d</string>
-    <string name="reader_swipe_brightness">Vuốt ở cạnh trái để thay đổi độ sáng</string>
     <string name="library_title">Thư viện sách</string>
     <string name="library_tool_title">Thư viện sách</string>
     <string name="library_tool_subtitle">Sách, bộ sưu tập và tiến độ đọc</string>
@@ -3430,13 +3425,11 @@
     <string name="library_scanning">Đang quét sách…</string>
     <string name="library_choose_folder">Chọn thư mục</string>
     <string name="library_rescan">Quét lại</string>
-    <string name="library_sort_by">Sắp xếp theo</string>
     <string name="library_sort_title">Tiêu đề</string>
     <string name="library_sort_author">Tác giả</string>
     <string name="library_sort_recent">Đã đọc gần đây</string>
     <string name="library_sort_format">Định dạng</string>
     <string name="library_sort_size">Kích thước</string>
-    <string name="library_group_by">Nhóm theo</string>
     <string name="library_group_none">Không nhóm</string>
     <string name="library_group_author">Tác giả</string>
     <string name="library_group_series">Loạt</string>

@@ -1282,10 +1282,8 @@ Les chaînes sont envoyées au service externe que vous avez configuré.</string
 <string name="dex_decrypted_n">%1$d chaînes décryptées dans %2$s</string>
 <string name="dex_no_strings_decrypted">Aucune chaîne chiffrée à décrypter n’a été trouvée</string>
 <string name="dex_merge">Fusionner les fichiers dex</string>
-<string name="arsc_plus">ARSC Editor Plus</string>
 <string name="arsc_editor">Éditeur ARSC</string>
 <string name="me_updated"> mis à jour</string>
-<string name="arsc_loading">Chargement de resources.arsc…</string>
 <string name="arsc_loading_short">Chargement…</string>
 <string name="arsc_updated">Mis à jour</string>
 <string name="arsc_invalid_value">Valeur invalide pour %1$s</string>
@@ -2508,7 +2506,6 @@ L’application stub est remplacée par la vraie application trouvée dans le du
     <string name="paged_editor_search_case">Respecter la casse</string>
     <string name="paged_editor_search_scanning">Recherche de pages…</string>
     <string name="paged_editor_search_empty">Saisissez le texte à rechercher</string>
-    <string name="paged_editor_search_no_results">Aucune correspondance trouvée</string>
     <string name="paged_editor_search_results">%1$d correspondances</string>
     <string name="paged_editor_search_result">Page %1$d · ligne %2$d · %3$s</string>
     <string name="shortcut_icon_rive">Animation de rive</string>
@@ -2939,10 +2936,8 @@ L’application stub est remplacée par la vraie application trouvée dans le du
     <string name="reader_pack_downloading">Téléchargement du pack moteur…</string>
     <string name="reader_pack_failed">Le téléchargement du pack moteur a échoué. Vérifiez la connexion et réessayez.</string>
     <string name="reader_pack_install">Télécharger le pack</string>
-    <string name="reader_goto_page">Aller à la page</string>
     <string name="reader_page_label">Page %1$d sur %2$d</string>
     <string name="reader_chapter_label">Chapitre %1$d de %2$d</string>
-    <string name="reader_swipe_brightness">Faites glisser votre doigt sur le bord gauche pour modifier la luminosité</string>
     <string name="library_title">Bibliothèque de livres</string>
     <string name="library_tool_title">Bibliothèque de livres</string>
     <string name="library_tool_subtitle">Livres, collections et progrès en lecture</string>
@@ -2951,13 +2946,11 @@ L’application stub est remplacée par la vraie application trouvée dans le du
     <string name="library_scanning">Scanner des livres…</string>
     <string name="library_choose_folder">Choisir un dossier</string>
     <string name="library_rescan">Nouvelle analyse</string>
-    <string name="library_sort_by">Trier par</string>
     <string name="library_sort_title">Titre</string>
     <string name="library_sort_author">Auteur</string>
     <string name="library_sort_recent">Lu récemment</string>
     <string name="library_sort_format">Format</string>
     <string name="library_sort_size">Taille</string>
-    <string name="library_group_by">Regrouper par</string>
     <string name="library_group_none">Aucun regroupement</string>
     <string name="library_group_author">Auteur</string>
     <string name="library_group_series">Série</string>

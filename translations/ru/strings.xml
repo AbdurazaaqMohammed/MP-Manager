@@ -867,10 +867,8 @@
     <string name="img_standard_crop">Стандартная обрезка</string>
     <string name="dex_replace_strings">Заменить строки</string>
     <string name="dex_merge">Объединить dex-файлы</string>
-    <string name="arsc_plus">ARSC Editor Plus</string>
     <string name="arsc_editor">Редактор ARSC</string>
     <string name="me_updated"> обновлено</string>
-    <string name="arsc_loading">Загрузка resources.arsc…</string>
     <string name="arsc_loading_short">Загрузка…</string>
     <string name="arsc_updated">Обновлено</string>
     <string name="arsc_invalid_value">Недопустимое значение для %1$s</string>
@@ -2518,7 +2516,6 @@
     <string name="paged_editor_search_case">Учитывать регистр</string>
     <string name="paged_editor_search_scanning">Поиск страниц…</string>
     <string name="paged_editor_search_empty">Введите текст для поиска</string>
-    <string name="paged_editor_search_no_results">Совпадений не найдено</string>
     <string name="paged_editor_search_results">%1$d совпадений</string>
     <string name="paged_editor_search_result">Страница %1$d · строка %2$d · %3$s</string>
     <string name="shortcut_icon_rive">Рив анимация</string>
@@ -2948,10 +2945,8 @@
     <string name="reader_pack_downloading">Загрузка пакета движка…</string>
     <string name="reader_pack_failed">Загрузка пакета двигателя не удалась. Проверьте соединение и повторите попытку.</string>
     <string name="reader_pack_install">Скачать пакет</string>
-    <string name="reader_goto_page">Перейти на страницу</string>
     <string name="reader_page_label">Страница %1$d из %2$d</string>
     <string name="reader_chapter_label">Глава %1$d из %2$d</string>
-    <string name="reader_swipe_brightness">Проведите пальцем по левому краю, чтобы изменить яркость.</string>
     <string name="library_title">Книжная библиотека</string>
     <string name="library_tool_title">Книжная библиотека</string>
     <string name="library_tool_subtitle">Книги, коллекции и прогресс чтения</string>
@@ -2960,13 +2955,11 @@
     <string name="library_scanning">Сканирование книг…</string>
     <string name="library_choose_folder">Выбрать папку</string>
     <string name="library_rescan">Повторное сканирование</string>
-    <string name="library_sort_by">Сортировать по</string>
     <string name="library_sort_title">Заголовок</string>
     <string name="library_sort_author">Автор</string>
     <string name="library_sort_recent">Недавно прочитал</string>
     <string name="library_sort_format">Формат</string>
     <string name="library_sort_size">Размер</string>
-    <string name="library_group_by">Группировать по</string>
     <string name="library_group_none">Нет группировки</string>
     <string name="library_group_author">Автор</string>
     <string name="library_group_series">Ряд</string>
