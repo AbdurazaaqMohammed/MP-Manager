@@ -2479,6 +2479,10 @@ Strings are sent to the external service you configured.</string>
     <string name="delete_forever_failed">Could not delete item</string>
     <string name="recycle_bin_purged_x">Recycle bin: removed %1$d expired item(s)</string>
     <string name="moved_to_recycle_bin">Moved to recycle bin</string>
+    <plurals name="deleted_undo_hint">
+        <item quantity="one">Deleted %1$d item</item>
+        <item quantity="other">Deleted %1$d items</item>
+    </plurals>
     <string name="delete_forever">Delete permanently</string>
     <string name="action_jump">Jump</string>
     <string name="restore_to_x">Restored to %1$s</string>

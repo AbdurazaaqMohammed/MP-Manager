@@ -276,6 +276,22 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     private List<ZipEntryInfo> currentPane1ZipEntries;
     private List<ZipEntryInfo> currentPane2ZipEntries;
     private final SortFilterController sortFilter = new SortFilterController(this);
+    // In-memory set of absolute paths hidden from listings during a timed undo window.
+    // Never persisted: a process death simply shows the files again (they were never deleted).
+    private final Set<String> pendingDeletes = ConcurrentHashMap.newKeySet();
+
+    public void addPendingDeletes(java.util.Collection<String> paths) {
+        if (paths != null) pendingDeletes.addAll(paths);
+    }
+
+    public void removePendingDeletes(java.util.Collection<String> paths) {
+        if (paths != null) pendingDeletes.removeAll(paths);
+    }
+
+    private boolean isPendingDelete(File f) {
+        return f != null && pendingDeletes.contains(f.getAbsolutePath());
+    }
+
     private final FileSearchController fileSearch = new FileSearchController(this);
     /** Right (more-options) drawer content; see RightMenuController. */
     private final RightMenuController rightMenu = new RightMenuController(this, fileSearch, sortFilter);
@@ -2620,7 +2636,12 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
      *         (the user has already been notified in that case).
      */
     private File[] filterNotHidden(File[] raw) {
-        return sortFilter.filterNotHidden(raw);
+        if (raw == null || pendingDeletes.isEmpty()) return sortFilter.filterNotHidden(raw);
+        List<File> kept = new ArrayList<>(raw.length);
+        for (File f : raw) {
+            if (!isPendingDelete(f)) kept.add(f);
+        }
+        return sortFilter.filterNotHidden(kept.toArray(new File[0]));
     }
 
     private File[] listPlainFolder(File folder, boolean pane1, long generation) {
@@ -5945,6 +5966,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     }
 
     public boolean isNotHidden(File f) {
+        if (isPendingDelete(f)) return false;
         return sortFilter.isNotHidden(f);
     }
 
