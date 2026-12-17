@@ -1164,6 +1164,14 @@ public final class ThemeRegistry {
         return resolveUserAccent(caller != null ? caller : app);
     }
 
+    /** Return a themed context for an overlay window. */
+    public static Context overlayContext(Context caller) {
+        if (caller == null) return null;
+        Context app = caller.getApplicationContext();
+        if (app == null) app = caller;
+        return resolvePaletteContext(app, caller);
+    }
+
     /**
      * Context whose Material attrs reflect the applied theme: the caller's
      * own (an Activity after applySaved/applyAccent already carries the

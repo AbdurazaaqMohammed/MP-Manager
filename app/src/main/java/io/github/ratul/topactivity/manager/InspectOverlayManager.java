@@ -28,25 +28,51 @@ import android.os.Looper;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.WindowManager;
-import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.FrameLayout;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
+import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.ratul.topactivity.App;
+import io.github.ratul.topactivity.analysis.UiBounds;
+import io.github.ratul.topactivity.analysis.UiHitTester;
+import io.github.ratul.topactivity.analysis.UiNode;
+import io.github.ratul.topactivity.analysis.UiSnapshot;
+import io.github.ratul.topactivity.analysis.UiText;
 import io.github.ratul.topactivity.services.AccessibilityMonitoringService;
-import io.github.ratul.topactivity.services.ViewNodeSnapshot;
-import io.github.ratul.topactivity.ui.ViewInspectorDialog;
+import io.github.ratul.topactivity.ui.UiAnalysisPanel;
 
 public class InspectOverlayManager {
 
+    private static final long POLL_INTERVAL_MS = 400L;
+
     private final Context context;
     private final WindowManager windowManager;
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final Runnable pollRunnable = this::pollLive;
+
     private InspectOverlayView overlayView;
-    private ViewInspectorDialog infoDialog;
-    private boolean isInspecting = false;
+    private UiAnalysisPanel panel;
+    private boolean isInspecting;
+    private boolean panelOpen;
     private Runnable onHideListener;
+
+    private ExecutorService captureExecutor;
+    private int captureToken;
+    private boolean captureInFlight;
+    private long lastObservedVersion = -1;
+
+    private UiSnapshot liveSnapshot;
+    private AccessibilityMonitoringService snapshotService;
+    private long snapshotVersion = -1;
+    private int selectedIndex = -1;
+    private List<UiNode> hitCandidates = Collections.emptyList();
+    private int candidatePos;
+    private int[] pendingTap;
 
     public void setOnHideListener(Runnable listener) {
         this.onHideListener = listener;
@@ -59,6 +85,18 @@ public class InspectOverlayManager {
 
     public void show() {
         if (overlayView != null) return;
+        captureToken++;
+        captureInFlight = false;
+        lastObservedVersion = -1;
+        pendingTap = null;
+        liveSnapshot = null;
+        snapshotService = null;
+        snapshotVersion = -1;
+        selectedIndex = -1;
+        hitCandidates = Collections.emptyList();
+        candidatePos = 0;
+        panelOpen = false;
+        panel = null;
 
         InspectOverlayView overlay = new InspectOverlayView(context, this);
         overlay.setLayoutParams(new FrameLayout.LayoutParams(
@@ -83,361 +121,424 @@ public class InspectOverlayManager {
         try {
             windowManager.addView(overlay, layoutParams);
         } catch (RuntimeException e) {
-            // Missing/denied overlay permission (BadTokenException /
-            // SecurityException): surface it instead of crashing or
-            // leaving the user staring at a screen where nothing happens.
+            // Surface missing overlay permission instead of crashing.
             isInspecting = false;
-            App.showToast(context, context.getString(io.github.abdurazaaqmohammed.MPManager.R.string.inspect_unavailable));
+            App.showToast(context, context.getString(R.string.inspect_unavailable));
             return;
         }
         overlayView = overlay;
         isInspecting = true;
-
-        overlay.startDrawingViewBoxes();
+        captureExecutor = Executors.newSingleThreadExecutor(r -> {
+            Thread thread = new Thread(r, "ui-analysis-capture");
+            thread.setDaemon(true);
+            return thread;
+        });
+        overlay.startDrawing();
+        mainHandler.post(pollRunnable);
     }
 
     public void inspectViewAt(int x, int y) {
-        AccessibilityMonitoringService accessibilityService = AccessibilityMonitoringService.getInstance();
-        if (accessibilityService == null) {
-            App.showToast(context, context.getString(io.github.abdurazaaqmohammed.MPManager.R.string.inspect_unavailable));
+        if (!isInspecting) return;
+        AccessibilityMonitoringService service = AccessibilityMonitoringService.getInstance();
+        if (service == null) {
+            feedback(context.getString(R.string.inspect_unavailable));
             return;
         }
-
-        ViewInspectorDialog existing = infoDialog;
-        if (existing != null) {
-            existing.hideWindow();
-
-            new Handler(Looper.getMainLooper()).postDelayed(() -> doInspect(x, y, existing, 0), 20);
+        if (panelOpen) {
+            if (liveSnapshot != null) processTapWithSnapshot(x, y, liveSnapshot);
+            else {
+                pendingTap = new int[]{x, y};
+                startCapture();
+            }
+            return;
+        }
+        if (liveSnapshot != null && service == snapshotService
+                && service.getContentVersion() == snapshotVersion) {
+            processTapWithSnapshot(x, y, liveSnapshot);
         } else {
-            doInspect(x, y, null, 0);
+            pendingTap = new int[]{x, y};
+            if (!captureInFlight) startCapture();
         }
     }
 
-    private void doInspect(int x, int y, ViewInspectorDialog existing, int retry) {
-        AccessibilityMonitoringService accessibilityService = AccessibilityMonitoringService.getInstance();
-        if (accessibilityService == null) {
-            if (existing != null) existing.showWindow();
-            else App.showToast(context, context.getString(io.github.abdurazaaqmohammed.MPManager.R.string.inspect_unavailable));
+    public void requestRefresh() {
+        if (!panelOpen || panel == null) return;
+        AccessibilityMonitoringService service = AccessibilityMonitoringService.getInstance();
+        if (service == null) {
+            panel.showFeedback(context.getString(R.string.inspect_unavailable));
             return;
         }
+        panel.setCapturing(true);
+        if (!captureInFlight) startCapture();
+    }
 
-        AccessibilityMonitoringService.FoundView found = accessibilityService.findViewAt(x, y);
-        if (found == null) {
-            if (existing != null) existing.showWindow();
-            else App.showToast(context, context.getString(io.github.abdurazaaqmohammed.MPManager.R.string.inspect_unavailable));
+    public void onPanelNodeSelected(UiNode node) {
+        if (!panelOpen || node == null) return;
+        selectedIndex = node.index;
+        hitCandidates = Collections.emptyList();
+        candidatePos = 0;
+        if (overlayView != null) overlayView.setSelectedNodeIndex(selectedIndex);
+    }
+
+    public void cycleOverlappingCandidates() {
+        if (!panelOpen || panel == null || liveSnapshot == null || hitCandidates.size() <= 1) return;
+        candidatePos = (candidatePos + 1) % hitCandidates.size();
+        selectedIndex = hitCandidates.get(candidatePos).index;
+        if (overlayView != null) overlayView.setSelectedNodeIndex(selectedIndex);
+        panel.updateSelection(liveSnapshot, selectedIndex, hitCandidates, candidatePos);
+    }
+
+    public void onPanelMinimize() {
+        if (!panelOpen) return;
+        UiAnalysisPanel oldPanel = panel;
+        panel = null;
+        panelOpen = false;
+        hitCandidates = Collections.emptyList();
+        candidatePos = 0;
+        selectedIndex = -1;
+        if (oldPanel != null) oldPanel.dismissWindow();
+        if (overlayView != null) overlayView.setSelectedNodeIndex(-1);
+        maybeStartLiveCapture(true);
+    }
+
+    public void onPanelDone() {
+        hide();
+    }
+
+    private void processTapWithSnapshot(int x, int y, UiSnapshot snapshot) {
+        if (snapshot == null) return;
+        List<UiNode> candidates = UiHitTester.findCandidates(snapshot, x, y);
+        if (candidates.isEmpty()) {
+            feedback(context.getString(R.string.ui_analysis_no_node_at_point));
             return;
         }
-
-
-        String pkg = found.viewInfo.getPackageName();
-        if (pkg != null && pkg.equals(context.getPackageName()) && retry < 3) {
-            new Handler(Looper.getMainLooper()).postDelayed(() -> doInspect(x, y, existing, retry + 1), 40);
-            return;
-        }
-
-        if (overlayView != null) {
-            overlayView.setInspectedSnapshot(found.rootSnapshot);
-            overlayView.setHighlight(found.viewInfo.getBounds());
-        }
-        isInspecting = true;
-
-        if (existing != null) {
-            existing.updateFoundView(found);
-            existing.showWindow();
+        hitCandidates = candidates;
+        candidatePos = 0;
+        selectedIndex = candidates.get(0).index;
+        if (overlayView != null) overlayView.setSnapshot(snapshot, selectedIndex);
+        if (panelOpen && panel != null) {
+            panel.updateSelection(snapshot, selectedIndex, hitCandidates, candidatePos);
         } else {
-            showInspectorDialog(found);
+            openPanel(snapshot, selectedIndex, hitCandidates, candidatePos);
         }
     }
 
-    public void setHighlight(Rect bounds) {
-        if (overlayView != null) overlayView.setHighlight(bounds);
+    private void openPanel(UiSnapshot snapshot, int index, List<UiNode> candidates, int pos) {
+        UiAnalysisPanel newPanel = null;
+        try {
+            newPanel = new UiAnalysisPanel(context, this);
+            panel = newPanel;
+            panelOpen = true;
+            newPanel.show(snapshot, index, candidates, pos);
+        } catch (RuntimeException e) {
+            if (newPanel != null) newPanel.dismissWindow();
+            panel = null;
+            panelOpen = false;
+            feedback(context.getString(R.string.inspect_unavailable));
+        }
     }
 
-    public boolean hasHighlight() {
-        return  (overlayView != null && overlayView.hasHighlight);
+    private void pollLive() {
+        if (!isInspecting || overlayView == null) return;
+        maybeStartLiveCapture(false);
+        mainHandler.postDelayed(pollRunnable, POLL_INTERVAL_MS);
     }
 
-    public void clearHighlight() {
-        if (overlayView != null) overlayView.clearHighlight();
+    private void maybeStartLiveCapture(boolean immediate) {
+        if (!isInspecting || panelOpen || captureInFlight) return;
+        AccessibilityMonitoringService service = AccessibilityMonitoringService.getInstance();
+        if (service == null) return;
+        long version = service.getContentVersion();
+        if (liveSnapshot == null || service != snapshotService) {
+            lastObservedVersion = version;
+            startCapture();
+            return;
+        }
+        if (version == snapshotVersion) {
+            lastObservedVersion = version;
+            return;
+        }
+        if (!immediate && version != lastObservedVersion) {
+            lastObservedVersion = version;
+            return;
+        }
+        lastObservedVersion = version;
+        startCapture();
     }
 
-    public void setInfoDialog(ViewInspectorDialog dialog) {
-        this.infoDialog = dialog;
+    private void startCapture() {
+        if (!isInspecting || captureInFlight) return;
+        AccessibilityMonitoringService service = AccessibilityMonitoringService.getInstance();
+        if (service == null) {
+            handleCaptureFailure();
+            return;
+        }
+        if (captureExecutor == null || captureExecutor.isShutdown()) {
+            handleCaptureFailure();
+            return;
+        }
+        captureInFlight = true;
+        lastObservedVersion = service.getContentVersion();
+        final int token = ++captureToken;
+        try {
+            captureExecutor.execute(() -> {
+                UiSnapshot captured = null;
+                try {
+                    if (service == AccessibilityMonitoringService.getInstance()) {
+                        captured = service.captureUiSnapshot();
+                    }
+                } catch (RuntimeException ignored) {
+                }
+                final UiSnapshot result = captured;
+                mainHandler.post(() -> finishCapture(token, service, result));
+            });
+        } catch (RuntimeException e) {
+            captureInFlight = false;
+            handleCaptureFailure();
+        }
+    }
+
+    private void handleCaptureFailure() {
+        if (panelOpen && panel != null) {
+            panel.setCapturing(false);
+            panel.showFeedback(context.getString(R.string.ui_analysis_capture_failed));
+        } else if (pendingTap != null) {
+            pendingTap = null;
+            feedback(context.getString(R.string.ui_analysis_capture_failed));
+        }
+    }
+
+    private void finishCapture(int token, AccessibilityMonitoringService service, UiSnapshot result) {
+        if (token != captureToken) return;
+        captureInFlight = false;
+        if (!isInspecting || overlayView == null) return;
+        if (result == null) {
+            handleCaptureFailure();
+            return;
+        }
+        int refreshedSelection = panelOpen && panel != null
+                ? resolveRefreshSelection(result) : -1;
+        liveSnapshot = result;
+        snapshotService = service;
+        snapshotVersion = result.contentVersion;
+        int[] tap = pendingTap;
+        pendingTap = null;
+
+        if (panelOpen && panel != null) {
+            selectedIndex = refreshedSelection;
+            hitCandidates = Collections.emptyList();
+            candidatePos = 0;
+            overlayView.setSnapshot(result, selectedIndex);
+            panel.updateSnapshot(result, selectedIndex);
+        } else if (tap != null) {
+            processTapWithSnapshot(tap[0], tap[1], result);
+        } else {
+            overlayView.setSnapshot(result, -1);
+        }
+    }
+
+    private int resolveRefreshSelection(UiSnapshot newSnapshot) {
+        if (newSnapshot == null) return 0;
+        UiNode oldNode = liveSnapshot == null ? null : liveSnapshot.nodeAt(selectedIndex);
+        UiNode node = oldNode == null ? null : newSnapshot.navigate(oldNode.path);
+        return node != null ? node.index : 0;
+    }
+
+    private void feedback(String message) {
+        if (panelOpen && panel != null && panel.isShowing()) {
+            panel.showFeedback(message);
+        } else {
+            App.showToast(context, message);
+        }
     }
 
     public void hide() {
-        if (infoDialog != null) {
-            infoDialog.hideWindow();
-            infoDialog = null;
-        }
         isInspecting = false;
+        panelOpen = false;
+        pendingTap = null;
+        mainHandler.removeCallbacks(pollRunnable);
+        captureToken++;
+        captureInFlight = false;
+        UiAnalysisPanel oldPanel = panel;
+        panel = null;
+        if (oldPanel != null) oldPanel.dismissWindow();
+        if (captureExecutor != null) {
+            captureExecutor.shutdownNow();
+            captureExecutor = null;
+        }
+        hitCandidates = Collections.emptyList();
+        candidatePos = 0;
+        selectedIndex = -1;
+        liveSnapshot = null;
+        snapshotService = null;
+        snapshotVersion = -1;
         if (overlayView != null) {
-            overlayView.stopDrawingViewBoxes();
+            overlayView.stopDrawing();
             try {
                 windowManager.removeView(overlayView);
             } catch (IllegalArgumentException ignored) {
-                // View was never attached (failed addView) or already removed.
+                // Ignore a view that is not attached.
             }
             overlayView = null;
         }
-        if (onHideListener != null) {
-            onHideListener.run();
-        }
+        if (onHideListener != null) onHideListener.run();
     }
 
     public boolean isShowing() {
         return isInspecting;
     }
 
-    private void showInspectorDialog(AccessibilityMonitoringService.FoundView found) {
-        new Handler(Looper.getMainLooper()).post(() -> {
-            try {
-                new ViewInspectorDialog(App.getInstance(), found, this).show();
-            } catch (RuntimeException e) {
-                App.showToast(context, context.getString(io.github.abdurazaaqmohammed.MPManager.R.string.inspect_unavailable));
-            }
-        });
-    }
-
     public boolean isInspecting() {
         return isInspecting;
     }
 
-    static class ViewBox {
+    static final class ViewBox {
+        final int nodeIndex;
         final Rect bounds;
         final String className;
-        final String resourceId;
-        /** Short label (class name without package/nesting), computed once at collect time. */
-        final String label;
-        /** Measured label width, computed once at collect time (not per frame). */
-        final float labelWidth;
+        String label;
+        float labelWidth;
 
-        ViewBox(Rect bounds, String className, String resourceId, String label, float labelWidth) {
+        ViewBox(int nodeIndex, Rect bounds, String className, String label,
+                float labelWidth) {
+            this.nodeIndex = nodeIndex;
             this.bounds = bounds;
             this.className = className;
-            this.resourceId = resourceId;
             this.label = label;
             this.labelWidth = labelWidth;
         }
     }
 
-    static class InspectOverlayView extends FrameLayout {
+    static final class InspectOverlayView extends FrameLayout {
 
-        final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        // Use annotation colors with high contrast over arbitrary app content.
+        private static final int COLOR_BOX = 0xFF00E5FF;
+        private static final int COLOR_SELECTED = 0xFFFFC400;
+        private static final int COLOR_LABEL_BG = 0xCC000000;
+        private static final int COLOR_LABEL_TEXT = 0xFFFFFFFF;
+
+        final Paint boxPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         final Paint textBgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         final Paint highlightPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final Paint highlightFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-        private List<ViewBox> viewBoxes = new ArrayList<>();
-        private boolean isDrawing = false;
-        private final Runnable drawRunnable = this::drawViewBoxes;
-        // Cache keys for the last collected boxes: a snapshot identity for
-        // the inspected-tree mode, or (service instance, contentVersion)
-        // for the live mode. Polling then only re-walks the accessibility
-        // tree when the window actually changed.
-        private ViewNodeSnapshot lastCollectedSnapshot;
-        private AccessibilityMonitoringService lastCollectedService;
-        private long lastCollectedVersion = -1;
-        private int insetTop = 0;
-        private int insetBottom = 0;
         private final InspectOverlayManager manager;
-
-        private ViewNodeSnapshot inspectedSnapshot;
-        private Rect highlightBounds;
-        private boolean hasHighlight = false;
+        private final int insetTop;
+        private final float density;
+        private List<ViewBox> viewBoxes = Collections.emptyList();
+        private UiSnapshot snapshot;
+        private int selectedNodeIndex = -1;
+        private boolean drawing;
 
         InspectOverlayView(Context context, InspectOverlayManager manager) {
             super(context);
             this.manager = manager;
+            density = context.getResources().getDisplayMetrics().density;
+            float scaled = density <= 0f ? 1f : density;
 
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(2f);
-            paint.setColor(Color.GREEN);
+            boxPaint.setStyle(Paint.Style.STROKE);
+            boxPaint.setStrokeWidth(1.5f * scaled);
+            boxPaint.setColor(COLOR_BOX);
 
-            fillPaint.setStyle(Paint.Style.FILL);
-            fillPaint.setColor(Color.TRANSPARENT);
-
-            textPaint.setColor(Color.WHITE);
-            textPaint.setTextSize(12f);
+            textPaint.setColor(COLOR_LABEL_TEXT);
+            textPaint.setTextSize(10f * scaled);
             textPaint.setFakeBoldText(false);
 
-            textBgPaint.setColor(Color.argb(180, 0, 0, 0));
+            textBgPaint.setColor(COLOR_LABEL_BG);
 
             highlightPaint.setStyle(Paint.Style.STROKE);
-            highlightPaint.setStrokeWidth(4f);
-            highlightPaint.setColor(Color.YELLOW);
+            highlightPaint.setStrokeWidth(3f * scaled);
+            highlightPaint.setColor(COLOR_SELECTED);
+
+            highlightFillPaint.setStyle(Paint.Style.FILL);
+            highlightFillPaint.setColor(COLOR_SELECTED);
+            highlightFillPaint.setAlpha(56);
 
             setBackgroundColor(Color.TRANSPARENT);
 
-            int resourceId = context.getResources().getIdentifier("status_bar_height", "dimen", "android");
+            int resourceId = context.getResources().getIdentifier(
+                    "status_bar_height", "dimen", "android");
             if (resourceId > 0) {
                 insetTop = context.getResources().getDimensionPixelSize(resourceId);
-            }
-
-            int navResourceId = context.getResources().getIdentifier("navigation_bar_height", "dimen", "android");
-            if (navResourceId > 0) {
-                insetBottom = context.getResources().getDimensionPixelSize(navResourceId);
-            }
-        }
-
-        void setInspectedSnapshot(ViewNodeSnapshot snapshot) {
-            this.inspectedSnapshot = snapshot;
-            this.lastCollectedSnapshot = null;
-        }
-
-        void setHighlight(Rect bounds) {
-            Rect adjusted = new Rect(bounds);
-            if (Build.VERSION.SDK_INT > 32) {
-                adjusted.top -= insetTop;
-                adjusted.bottom -= insetTop;
-            }
-            this.highlightBounds = adjusted;
-            this.hasHighlight = true;
-            invalidate();
-        }
-
-        void clearHighlight() {
-            this.hasHighlight = false;
-            this.highlightBounds = null;
-            invalidate();
-        }
-
-        void startDrawingViewBoxes() {
-            isDrawing = true;
-            drawViewBoxes();
-        }
-
-        void stopDrawingViewBoxes() {
-            isDrawing = false;
-            removeCallbacks(drawRunnable);
-            viewBoxes = new ArrayList<>();
-            lastCollectedSnapshot = null;
-            lastCollectedService = null;
-            lastCollectedVersion = -1;
-            invalidate();
-        }
-
-        /**
-         * Polls for tree changes. Walking the accessibility tree costs a
-         * Binder call per node property, so when nothing changed this is
-         * now just an identity/version comparison: the inspected snapshot
-         * is static by definition, and the live tree is only re-walked when
-         * the service's contentVersion moved (window/content changed) or
-         * the service instance changed.
-         */
-        private void drawViewBoxes() {
-            if (!isDrawing) return;
-
-            List<ViewBox> newBoxes;
-            if (inspectedSnapshot != null) {
-                if (inspectedSnapshot == lastCollectedSnapshot) {
-                    postDelayed(drawRunnable, 500);
-                    return;
-                }
-                newBoxes = collectViewBoxes(inspectedSnapshot);
-                lastCollectedSnapshot = inspectedSnapshot;
-                lastCollectedService = null;
-                lastCollectedVersion = -1;
             } else {
-                AccessibilityMonitoringService accessibilityService = AccessibilityMonitoringService.getInstance();
-                if (accessibilityService == null) {
-                    lastCollectedService = null;
-                    postDelayed(drawRunnable, 500);
-                    return;
-                }
-                long version = accessibilityService.getContentVersion();
-                if (accessibilityService == lastCollectedService
-                        && version == lastCollectedVersion) {
-                    postDelayed(drawRunnable, 500);
-                    return;
-                }
-                AccessibilityNodeInfo root = accessibilityService.getRootInActiveWindow();
-                if (root == null) {
-                    postDelayed(drawRunnable, 500);
-                    return;
-                }
-                // collectViewBoxes recycles every child it visits; only the
-                // root (owned by the caller) remains to recycle here. The
-                // old code additionally re-fetched and re-recycled the
-                // whole subtree via recycleSubtree for no benefit.
-                newBoxes = collectViewBoxes(root);
-                root.recycle();
-                lastCollectedService = accessibilityService;
-                lastCollectedVersion = version;
-                lastCollectedSnapshot = null;
+                insetTop = 0;
             }
+        }
 
-            viewBoxes = newBoxes;
+        void startDrawing() {
+            drawing = true;
             invalidate();
-            postDelayed(drawRunnable, 500);
         }
 
-        private ViewBox newViewBox(Rect bounds, String className, String resourceId) {
-            String label = className == null ? "Unknown" : className;
-            int lastDot = label.lastIndexOf('.');
-            if (lastDot >= 0) label = label.substring(lastDot + 1);
-            int lastDollar = label.lastIndexOf('$');
-            if (lastDollar >= 0) label = label.substring(lastDollar + 1);
-            return new ViewBox(bounds, className, resourceId, label, textPaint.measureText(label));
+        void stopDrawing() {
+            drawing = false;
+            snapshot = null;
+            viewBoxes = Collections.emptyList();
+            selectedNodeIndex = -1;
+            invalidate();
         }
 
-        private List<ViewBox> collectViewBoxes(ViewNodeSnapshot node) {
-            List<ViewBox> boxes = new ArrayList<>();
-
-            Rect adjustedBounds = new Rect(node.bounds);
-            if (Build.VERSION.SDK_INT > 32) {
-                // I got no idea what is real cause of this problem this is what work in my android 13 device
-                // I checked no problem in android 12 emulator or android 10 phone
-                adjustedBounds.top -= insetTop;
-                adjustedBounds.bottom -= insetTop;
+        void setSnapshot(UiSnapshot snapshot, int selectedNodeIndex) {
+            if (this.snapshot == snapshot) {
+                setSelectedNodeIndex(selectedNodeIndex);
+                return;
             }
-
-            if (adjustedBounds.width() > 0 && adjustedBounds.height() > 0) {
-                boxes.add(newViewBox(adjustedBounds, node.className, node.resourceId));
-            }
-
-            for (ViewNodeSnapshot child : node.children) {
-                boxes.addAll(collectViewBoxes(child));
-            }
-
-            return boxes;
+            this.snapshot = snapshot;
+            this.selectedNodeIndex = selectedNodeIndex;
+            rebuildBoxes();
+            invalidate();
         }
 
-        private List<ViewBox> collectViewBoxes(AccessibilityNodeInfo node) {
-            List<ViewBox> boxes = new ArrayList<>();
-            Rect bounds = new Rect();
-            node.getBoundsInScreen(bounds);
-
-            Rect adjustedBounds = new Rect(bounds);
-            if (Build.VERSION.SDK_INT > 32) {
-                adjustedBounds.top -= insetTop;
-                adjustedBounds.bottom -= insetTop;
+        void setSelectedNodeIndex(int nodeIndex) {
+            if (selectedNodeIndex == nodeIndex) return;
+            selectedNodeIndex = nodeIndex;
+            if (nodeIndex >= 0) {
+                for (ViewBox box : viewBoxes) {
+                    if (box.nodeIndex == nodeIndex && box.label == null) {
+                        box.label = labelFor(box.className);
+                        box.labelWidth = textPaint.measureText(box.label);
+                        break;
+                    }
+                }
             }
+            invalidate();
+        }
 
-            if (adjustedBounds.width() > 0 && adjustedBounds.height() > 0) {
-                boxes.add(newViewBox(
-                        adjustedBounds,
-                        node.getClassName() != null ? node.getClassName().toString() : "Unknown",
-                        node.getViewIdResourceName()));
+        private void rebuildBoxes() {
+            if (!drawing || snapshot == null) {
+                viewBoxes = Collections.emptyList();
+                return;
             }
-
-            for (int i = 0; i < node.getChildCount(); i++) {
-                AccessibilityNodeInfo child = node.getChild(i);
-                if (child == null) continue;
-                boxes.addAll(collectViewBoxes(child));
-                child.recycle();
+            List<ViewBox> boxes = new ArrayList<>(Math.min(snapshot.nodeCount(), 2048));
+            for (UiNode node : snapshot.nodes()) {
+                if (!node.visibleToUser) continue;
+                UiBounds bounds = node.bounds;
+                if (bounds.isEmpty()) continue;
+                Rect adjusted = new Rect(bounds.left, bounds.top, bounds.right, bounds.bottom);
+                if (Build.VERSION.SDK_INT > 32) {
+                    // Android 13 and later start overlay window coordinates below the status bar.
+                    adjusted.top -= insetTop;
+                    adjusted.bottom -= insetTop;
+                }
+                if (adjusted.width() <= 0 || adjusted.height() <= 0) continue;
+                String label = null;
+                float labelWidth = 0f;
+                if (node.index == selectedNodeIndex) {
+                    label = labelFor(node.className);
+                    labelWidth = textPaint.measureText(label);
+                }
+                boxes.add(new ViewBox(node.index, adjusted, node.className, label, labelWidth));
             }
-
-            return boxes;
+            viewBoxes = boxes;
         }
 
         @Override
         public boolean onTouchEvent(MotionEvent event) {
             if (!manager.isInspecting()) return false;
-
-            switch (event.getAction()) {
+            switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
+                case MotionEvent.ACTION_MOVE:
                 case MotionEvent.ACTION_CANCEL:
                     return true;
                 case MotionEvent.ACTION_UP:
@@ -445,49 +546,63 @@ public class InspectOverlayManager {
                     int y = (int) event.getRawY();
                     manager.inspectViewAt(x, y);
                     return true;
+                default:
+                    return super.onTouchEvent(event);
             }
-            return super.onTouchEvent(event);
         }
 
         @Override
         protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
-
-            for (ViewBox box : viewBoxes) {
-                Rect b = box.bounds;
-
-                boolean isSelected = hasHighlight && highlightBounds != null
-                        && b.left == highlightBounds.left && b.top == highlightBounds.top
-                        && b.right == highlightBounds.right && b.bottom == highlightBounds.bottom;
-
-                if (hasHighlight && !isSelected) {
-                    paint.setAlpha(60);
-                    textPaint.setAlpha(60);
-                    textBgPaint.setAlpha(60);
-                } else {
-                    paint.setAlpha(255);
-                    textPaint.setAlpha(255);
-                    textBgPaint.setAlpha(180);
-                }
-
-                canvas.drawRect(b.left, b.top, b.right, b.bottom, fillPaint);
-                canvas.drawRect(b.left, b.top, b.right, b.bottom, paint);
-
-                float textX = b.left + 4f;
-                float textY = b.top - 4f;
-
-                canvas.drawRect(
-                        textX - 2f, textY - textPaint.getTextSize() - 2f,
-                        textX + box.labelWidth + 4f, textY + 2f,
-                        textBgPaint
-                );
-
-                canvas.drawText(box.label, textX, textY, textPaint);
-
-                if (isSelected) {
-                    canvas.drawRect(b.left, b.top, b.right, b.bottom, highlightPaint);
+            ViewBox selectedBox = null;
+            if (selectedNodeIndex >= 0) {
+                for (ViewBox box : viewBoxes) {
+                    if (box.nodeIndex == selectedNodeIndex) {
+                        selectedBox = box;
+                        break;
+                    }
                 }
             }
+            boolean hasSelection = selectedBox != null;
+            boxPaint.setAlpha(hasSelection ? 80 : 180);
+            for (ViewBox box : viewBoxes) {
+                if (box == selectedBox) continue;
+                Rect b = box.bounds;
+                canvas.drawRect(b.left, b.top, b.right, b.bottom, boxPaint);
+            }
+            if (selectedBox != null) {
+                Rect b = selectedBox.bounds;
+                canvas.drawRect(b.left, b.top, b.right, b.bottom, highlightFillPaint);
+                canvas.drawRect(b.left, b.top, b.right, b.bottom, highlightPaint);
+                drawLabel(canvas, selectedBox, 255);
+            }
+        }
+
+        private String labelFor(String className) {
+            String shortName = UiText.shortClassName(className);
+            if (!shortName.isEmpty()) return shortName;
+            return getContext().getString(android.R.string.unknownName);
+        }
+
+        private void drawLabel(Canvas canvas, ViewBox box, int alpha) {
+            if (box.label == null) return;
+            Rect b = box.bounds;
+            float textSize = textPaint.getTextSize();
+            float textX = b.left + 4f;
+            float textY = b.top - 4f;
+            if (textY - textSize - 2f < 0f) {
+                textY = b.top + textSize + 4f;
+            }
+            float maxX = getWidth() - box.labelWidth - 8f;
+            if (textX > maxX) textX = Math.max(4f, maxX);
+            float left = textX - 2f;
+            float top = textY - textSize - 2f;
+            float right = textX + box.labelWidth + 4f;
+            float bottom = textY + 2f;
+            textPaint.setAlpha(alpha);
+            textBgPaint.setAlpha(alpha == 255 ? 204 : (int) (204 * alpha / 255f));
+            canvas.drawRect(left, top, right, bottom, textBgPaint);
+            canvas.drawText(box.label, textX, textY, textPaint);
         }
     }
 }
