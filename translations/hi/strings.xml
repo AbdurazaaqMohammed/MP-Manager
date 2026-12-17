@@ -574,7 +574,6 @@
 <string name="class_copied">क्लास कॉपी की गई</string>
 <string name="stop">रोकें</string>
 <string name="inspect_mode">निरीक्षण मोड</string>
-<string name="view_info">⠿ दृश्य जानकारी</string>
 <string name="view_id">व्यू ID नाम</string>
 <string name="view_id_int">व्यू ID</string>
 <string name="view_id_hex">व्यू ID हेक्स</string>
@@ -584,17 +583,13 @@
 <string name="view_bounds">सीमाएँ</string>
 <string name="view_location">स्क्रीन पर स्थान</string>
 <string name="view_size">आकार</string>
-<string name="view_visibility">दृश्यता</string>
 <string name="view_enabled">सक्षम</string>
 <string name="view_focusable">फ़ोकस योग्य</string>
 <string name="view_clickable">क्लिक योग्य</string>
 <string name="view_long_clickable">लंबा क्लिक योग्य</string>
 <string name="view_focused">फ़ोकस्ड</string>
 <string name="view_selected">चयनित</string>
-<string name="view_parent">ऊपरी</string>
 <string name="view_children_count">चाइल्ड संख्या</string>
-<string name="view_children">चाइल्ड</string>
-<string name="no_children">कोई चाइल्ड नहीं</string>
 <string name="tap_view_to_inspect">निरीक्षण के लिए किसी भी व्यू पर टैप करें</string>
 <string name="inspect_stopped">निरीक्षण मोड रुक गया</string>
 <string name="view_package">पैकेज</string>
@@ -604,7 +599,6 @@
 <string name="restart_required">रीस्टार्ट आवश्यक</string>
 <string name="restart">रीस्टार्ट करें</string>
 <string name="activity_history">Activity इतिहास</string>
-<string name="child_el_tx">• %1$s%2$s</string>
 <string name="color_picker_active">रंग चयनकर्ता चल रहा है</string>
 <string name="color">रंग\n</string>
 <string name="coordinates">निर्देशांक</string>

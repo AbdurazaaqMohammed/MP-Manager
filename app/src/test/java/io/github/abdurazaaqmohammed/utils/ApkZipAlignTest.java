@@ -240,6 +240,93 @@ public class ApkZipAlignTest {
         throw new AssertionError("entry not found: " + name);
     }
 
+    @Test
+    public void normalizesLfhAndCdUtf8FlagMismatch() throws Exception {
+        String nonAsciiName = "\u06e5\u06e8\u06e0.xml";
+        Map<String, byte[]> payloads = new LinkedHashMap<>();
+        payloads.put("AndroidManifest.xml", bytes(100, 1));
+        payloads.put("resources.arsc", bytes(1000, 2));
+        payloads.put(nonAsciiName, bytes(200, 3));
+        File apk = writeTestApk(payloads, false);
+
+        // Clear FLAG_UTF8 (0x800) in the Central Directory header for nonAsciiName
+        // while leaving it set in the Local File Header, reproducing apksig's
+        // "Name mismatch between Local File Header and Central Directory" error.
+        try (RandomAccessFile raf = new RandomAccessFile(apk, "rw")) {
+            long fileLen = raf.length();
+            long searchStart = Math.max(0, fileLen - 70000);
+            int len = (int) (fileLen - searchStart);
+            byte[] tail = new byte[len];
+            raf.seek(searchStart);
+            raf.readFully(tail);
+            int eocd = -1;
+            for (int i = len - 22; i >= 0; i--) {
+                if (u32(tail, i) == 0x06054b50L) {
+                    eocd = i;
+                    break;
+                }
+            }
+            if (eocd < 0) throw new AssertionError("no EOCD");
+            int count = u16(tail, eocd + 10);
+            long pos = u32(tail, eocd + 16);
+            for (int i = 0; i < count; i++) {
+                raf.seek(pos);
+                byte[] h = new byte[46];
+                raf.readFully(h);
+                int nl = u16(h, 28), el = u16(h, 30), cl = u16(h, 32);
+                byte[] nm = new byte[nl];
+                raf.readFully(nm);
+                if (nonAsciiName.equals(new String(nm, StandardCharsets.UTF_8))) {
+                    int flags = u16(h, 8) & ~0x800;
+                    raf.seek(pos + 8);
+                    raf.write(flags & 0xFF);
+                    raf.write((flags >>> 8) & 0xFF);
+                    break;
+                }
+                pos += 46 + nl + el + cl;
+            }
+        }
+
+        File rebuilt = File.createTempFile("rebuilt", ".apk", apk.getParentFile());
+        rebuilt.deleteOnExit();
+        ApkZipAlignUtil.rebuildApk(apk, rebuilt, null, null, null, null);
+        assertLocalNamesMatchCentralDirectory(rebuilt);
+        try (RandomAccessFile raf = new RandomAccessFile(rebuilt, "r")) {
+            long fileLen = raf.length();
+            long searchStart = Math.max(0, fileLen - 70000);
+            int len = (int) (fileLen - searchStart);
+            byte[] tail = new byte[len];
+            raf.seek(searchStart);
+            raf.readFully(tail);
+            int eocd = -1;
+            for (int i = len - 22; i >= 0; i--) {
+                if (u32(tail, i) == 0x06054b50L) {
+                    eocd = i;
+                    break;
+                }
+            }
+            int count = u16(tail, eocd + 10);
+            long pos = u32(tail, eocd + 16);
+            boolean checked = false;
+            for (int i = 0; i < count; i++) {
+                raf.seek(pos);
+                byte[] h = new byte[46];
+                raf.readFully(h);
+                int nl = u16(h, 28), el = u16(h, 30), cl = u16(h, 32);
+                byte[] nm = new byte[nl];
+                raf.readFully(nm);
+                if (nonAsciiName.equals(new String(nm, StandardCharsets.UTF_8))) {
+                    int cdFlags = u16(h, 8);
+                    assertTrue("CD UTF-8 flag must be restored", (cdFlags & 0x800) != 0);
+                    checked = true;
+                    break;
+                }
+                pos += 46 + nl + el + cl;
+            }
+            assertTrue("non-ASCII entry should be present in rebuilt CD", checked);
+        }
+    }
+
     private static int u16(byte[] b, int o) {
         return (b[o] & 0xFF) | ((b[o + 1] & 0xFF) << 8);
     }

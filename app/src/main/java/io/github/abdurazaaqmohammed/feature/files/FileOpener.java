@@ -2274,6 +2274,15 @@ public class FileOpener {
                     || fileName.endsWith(".realm")
                     || isDatabaseFile(file, fileName)) {
                 openSqliteViewer(file);
+            } else if (DatabaseOpen.isSqliteSidecarName(fileName)) {
+                File candidate = DatabaseOpen.mainDatabaseCandidateForSidecar(file);
+                if (candidate != null
+                        && PrivilegeManager.Files.exists(context, candidate.getAbsolutePath())) {
+                    feedback("Opening main database: " + candidate.getName());
+                    openSqliteViewer(candidate);
+                } else {
+                    withReadableCopy(file, readable -> DatabaseOpen.openFile(context, readable, file));
+                }
             } else if (isCompareDiffContent(file)) {
                 openCompareDex(file);
             } else if (ArchiveBrowseUtil.isBrowsable(file)) {
@@ -3085,15 +3094,15 @@ public class FileOpener {
         pm.bindFuture(future);
     }
 
-    private static boolean appReadable(File file) {
+    static boolean appReadable(File file) {
         if (file == null) return false;
         try {
             if (PrivilegeManager.Shizuku.isAndroidDataPath(file) || file.getClass() != File.class) {
                 return new File(file.getAbsolutePath()).canRead();
             }
-            return true;
+            return file.canRead();
         } catch (Exception e) {
-            return true;
+            return false;
         }
     }
 
