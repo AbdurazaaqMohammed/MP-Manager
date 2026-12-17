@@ -29,7 +29,6 @@
     <string name="paged_editor_search_case">区分大小写</string>
     <string name="paged_editor_search_empty">请输入要搜索的文本</string>
     <string name="paged_editor_search_hint">要查找的文本</string>
-    <string name="paged_editor_search_no_results">未找到匹配项</string>
     <string name="paged_editor_search_result">第 %1$d 页 · 第 %2$d 行 · %3$s</string>
     <string name="paged_editor_search_results">%1$d 个匹配</string>
     <string name="paged_editor_search_scanning">正在搜索各页…</string>
@@ -46,7 +45,7 @@
 %3$s</string>
     <string name="partition_backup_result_title">备份结果</string>
     <string name="partition_batch_start">正在备份分区…</string>
-    <string name="partition_both_slots">双插槽（A 和 B）</string>
+    <string name="partition_both_slots">双槽位（A 和 B）</string>
     <string name="partition_compatibility_warning">镜像类型或大小与目标分区不一致。过小的镜像可能无法填充分区，过大的镜像可能无法写入。请确认后再继续。</string>
     <string name="partition_desc_boot">Android 内核与启动 ramdisk。</string>
     <string name="partition_desc_bootloader">底层引导加载组件。</string>
@@ -73,23 +72,23 @@
 块设备：%3$s
 目标节点：%4$s
 大小：%5$s
-插槽：%6$s
+槽位：%6$s
 类型：%7$s
 
 %8$s</string>
     <string name="partition_discovery_failed">无法发现分区：%1$s</string>
-    <string name="partition_flash_failed">无法准备刷写：%1$s</string>
-    <string name="partition_flash_result">已刷写 %2$d 个分区中的 %1$d 个。</string>
+    <string name="partition_flash_failed">无法准备刷入：%1$s</string>
+    <string name="partition_flash_result">已刷入 %2$d 个分区中的 %1$d 个。</string>
     <string name="partition_flash_review">镜像：%1$s
 展开后大小：%2$s
 检测到的类型：%3$s
 
 目标分区：%4$s
 
-刷写不可撤销，请确认目标无误。</string>
-    <string name="partition_flash_start">正在刷写分区…</string>
+刷入不可撤销，请确认目标无误。</string>
+    <string name="partition_flash_start">正在刷入分区…</string>
     <string name="partition_image_boot">Android boot 镜像（基于头部识别）</string>
-    <string name="partition_image_changed">检查后镜像已发生变更，请在刷写前重新选择。</string>
+    <string name="partition_image_changed">检查后镜像已发生变更，请在刷入前重新选择。</string>
     <string name="partition_image_dtbo">设备树叠加层</string>
     <string name="partition_image_erofs">EROFS 文件系统镜像</string>
     <string name="partition_image_ext4">EXT 文件系统镜像</string>
@@ -110,7 +109,7 @@
     <string name="partition_operation_cancelled">操作已取消。</string>
     <string name="partition_physical">物理</string>
     <string name="partition_reboot_message">重启设备以应用更改。</string>
-    <string name="partition_select_slot">选择插槽</string>
+    <string name="partition_select_slot">选择槽位</string>
     <string name="partition_shared">共享</string>
     <string name="partition_slot_size">%1$s：%2$s</string>
     <string name="partition_sparse_explanation">这是 Android sparse 稀疏镜像，写入分区时会自动展开。</string>

@@ -1276,10 +1276,8 @@
 <string name="dex_decrypted_n">문자열 %1$d개가 %2$s에서 복호화됨</string>
 <string name="dex_no_strings_decrypted">복호화할 암호화 문자열이 없습니다</string>
 <string name="dex_merge">dex 파일 병합</string>
-<string name="arsc_plus">ARSC Editor Plus</string>
 <string name="arsc_editor">ARSC Editor</string>
 <string name="me_updated"> 업데이트됨</string>
-<string name="arsc_loading">resources.arsc 로드 중…</string>
 <string name="arsc_loading_short">로드 중…</string>
 <string name="arsc_updated">업데이트됨</string>
 <string name="arsc_invalid_value">%1$s의 값이 잘못되었습니다</string>
@@ -2502,7 +2500,6 @@
     <string name="paged_editor_search_case">대/소문자 구분</string>
     <string name="paged_editor_search_scanning">페이지 검색 중…</string>
     <string name="paged_editor_search_empty">검색할 텍스트를 입력하세요.</string>
-    <string name="paged_editor_search_no_results">일치하는 항목이 없습니다</string>
     <string name="paged_editor_search_results">%1$d개 일치</string>
     <string name="paged_editor_search_result">페이지 %1$d · 줄 %2$d · %3$s</string>
     <string name="shortcut_icon_rive">라이브 애니메이션</string>

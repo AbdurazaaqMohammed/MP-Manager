@@ -861,10 +861,8 @@
     <string name="img_standard_crop">Стандартная обрезка</string>
     <string name="dex_replace_strings">Заменить строки</string>
     <string name="dex_merge">Объединить dex-файлы</string>
-    <string name="arsc_plus">ARSC Editor Plus</string>
     <string name="arsc_editor">Редактор ARSC</string>
     <string name="me_updated"> обновлено</string>
-    <string name="arsc_loading">Загрузка resources.arsc…</string>
     <string name="arsc_loading_short">Загрузка…</string>
     <string name="arsc_updated">Обновлено</string>
     <string name="arsc_invalid_value">Недопустимое значение для %1$s</string>
@@ -2512,7 +2510,6 @@
     <string name="paged_editor_search_case">Учитывать регистр</string>
     <string name="paged_editor_search_scanning">Поиск страниц…</string>
     <string name="paged_editor_search_empty">Введите текст для поиска</string>
-    <string name="paged_editor_search_no_results">Совпадений не найдено</string>
     <string name="paged_editor_search_results">%1$d совпадений</string>
     <string name="paged_editor_search_result">Страница %1$d · строка %2$d · %3$s</string>
     <string name="shortcut_icon_rive">Рив анимация</string>

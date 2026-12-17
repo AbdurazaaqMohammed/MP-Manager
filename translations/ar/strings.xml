@@ -1253,10 +1253,8 @@
     <string name="dex_decrypted_n">تم فك تشفير %1$d نص في %2$s</string>
     <string name="dex_no_strings_decrypted">لم يتم العثور على نصوص مشفرة لفكها</string>
     <string name="dex_merge">دمج ملفات dex</string>
-    <string name="arsc_plus">محرر ARSC بلس</string>
     <string name="arsc_editor">محرر ARSC</string>
     <string name="me_updated"> تم التحديث</string>
-    <string name="arsc_loading">جارٍ تحميل resources.arsc…</string>
     <string name="arsc_loading_short">جارٍ التحميل…</string>
     <string name="arsc_updated">تم التحديث</string>
     <string name="arsc_invalid_value">قيمة غير صالحة لـ %1$s</string>
@@ -3312,7 +3310,6 @@
     <string name="paged_editor_search_case">تطابق حالة الأحرف</string>
     <string name="paged_editor_search_scanning">صفحات البحث...</string>
     <string name="paged_editor_search_empty">أدخل النص للبحث عنه</string>
-    <string name="paged_editor_search_no_results">لم يتم العثور على تطابقات</string>
     <string name="paged_editor_search_results">%1$d تطابقات</string>
     <string name="paged_editor_search_result">الصفحة %1$d · السطر %2$d · %3$s</string>
     <string name="shortcut_icon_rive">الرسوم المتحركة ريف</string>

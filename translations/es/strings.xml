@@ -967,10 +967,8 @@ Layout Inspector
     <string name="img_standard_crop">Recorte estándar</string>
     <string name="dex_replace_strings">Reemplazar cadenas</string>
     <string name="dex_merge">Combinar archivos dex</string>
-    <string name="arsc_plus">Editor ARSC Plus</string>
     <string name="arsc_editor">Editor ARSC</string>
     <string name="me_updated"> actualizado</string>
-    <string name="arsc_loading">Cargando resources.arsc…</string>
     <string name="arsc_loading_short">Cargando…</string>
     <string name="arsc_updated">Actualizado</string>
     <string name="arsc_invalid_value">Valor no válido para %1$s</string>
@@ -2520,7 +2518,6 @@ Layout Inspector
     <string name="paged_editor_search_case">Distinguir mayúsculas</string>
     <string name="paged_editor_search_scanning">Buscando páginas…</string>
     <string name="paged_editor_search_empty">Introduce el texto a buscar</string>
-    <string name="paged_editor_search_no_results">No se encontraron coincidencias</string>
     <string name="paged_editor_search_results">%1$d coincidencias</string>
     <string name="paged_editor_search_result">Página %1$d · línea %2$d · %3$s</string>
     <string name="shortcut_icon_rive">animacion riviera</string>
