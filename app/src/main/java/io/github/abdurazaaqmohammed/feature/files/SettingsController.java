@@ -1041,15 +1041,17 @@ public class SettingsController {
                     : LocaleListCompat.forLanguageTags(targetTag);
             String packTag = targetTag.isEmpty() ? LanguagePacks.systemLocaleTag() : targetTag;
             String packName = LanguagePacks.packNameForTag(packTag);
-            boolean packMissing = packName != null && !LanguagePacks.isInstalled(activity, packName);
-            if (targetLocales.equals(AppCompatDelegate.getApplicationLocales()) && !packMissing) {
+            boolean packMissing = packName != null && !LanguagePacks.isPackReady(activity, packName);
+            if (targetLocales.equals(AppCompatDelegate.getApplicationLocales())
+                    && !packMissing
+                    && (packName == null || LanguagePacks.activePack() != null)) {
                 return;
             }
             if (packMissing) {
                 downloadLanguagePackAndApply(targetTag, packTag);
                 return;
             }
-            applyLanguageChoice(targetTag);
+            applyLanguageChoice(targetTag, false);
         });
     }
 
@@ -1067,17 +1069,18 @@ public class SettingsController {
             if (activity.isFinishing() || activity.isDestroyed()) return;
             if (success) {
                 LanguagePacks.sync(activity);
-                applyLanguageChoice(targetTag);
+                applyLanguageChoice(targetTag, true);
             } else {
                 MpFeedback.show(activity, activity.getString(R.string.language_pack_download_failed), null);
             }
         });
     }
 
-    private void applyLanguageChoice(String targetTag) {
+    private void applyLanguageChoice(String targetTag, boolean forceRecreate) {
         LocaleListCompat targetLocales = targetTag.isEmpty()
                 ? LocaleListCompat.getEmptyLocaleList()
                 : LocaleListCompat.forLanguageTags(targetTag);
+        boolean localesUnchanged = targetLocales.equals(AppCompatDelegate.getApplicationLocales());
         int oldDir = activity.getResources().getConfiguration().getLayoutDirection();
         Locale targetLocale = targetTag.isEmpty()
                 ? resolveSystemLocale()
@@ -1098,6 +1101,8 @@ public class SettingsController {
                 activity.startActivity(mainIntent);
             }
             activity.overridePendingTransition(0, 0);
+        } else if ((forceRecreate || localesUnchanged) && !activity.isFinishing() && !activity.isDestroyed()) {
+            activity.recreate();
         }
     }
 

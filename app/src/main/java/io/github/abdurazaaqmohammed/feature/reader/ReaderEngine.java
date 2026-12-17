@@ -163,6 +163,58 @@ public interface ReaderEngine extends AutoCloseable {
         return chunks;
     }
 
+    /**
+     * Split plain text into TTS-safe chunks capped at {@code maxChars}, preferring
+     * sentence boundaries and then whitespace so Android's TTS length limit never
+     * silently rejects long chapters.
+     */
+    static List<String> splitSpeechChunks(String text, int maxChars) {
+        List<String> chunks = new ArrayList<>();
+        if (text == null) return chunks;
+        String trimmed = text.trim();
+        if (trimmed.isEmpty()) return chunks;
+        int limit = Math.max(1, maxChars);
+        int len = trimmed.length();
+        int start = 0;
+        while (start < len) {
+            while (start < len && Character.isWhitespace(trimmed.charAt(start))) start++;
+            if (start >= len) break;
+            if (len - start <= limit) {
+                String tail = trimmed.substring(start).trim();
+                if (!tail.isEmpty()) chunks.add(tail);
+                break;
+            }
+            int end = start + limit;
+            int minSentence = start + Math.max(1, limit / 2);
+            int cut = -1;
+            for (int i = end - 1; i >= minSentence; i--) {
+                char c = trimmed.charAt(i);
+                if (c == '\n') {
+                    cut = i + 1;
+                    break;
+                }
+                if ((c == '.' || c == '!' || c == '?' || c == '\u2026')
+                        && (i + 1 >= len || Character.isWhitespace(trimmed.charAt(i + 1)))) {
+                    cut = i + 1;
+                    break;
+                }
+            }
+            if (cut <= start) {
+                for (int i = end; i > start; i--) {
+                    if (Character.isWhitespace(trimmed.charAt(i - 1))) {
+                        cut = i;
+                        break;
+                    }
+                }
+            }
+            if (cut <= start) cut = end;
+            String piece = trimmed.substring(start, cut).trim();
+            if (!piece.isEmpty()) chunks.add(piece);
+            start = cut;
+        }
+        return chunks;
+    }
+
     static String stripExtension(String name) {
         int dot = name.lastIndexOf('.');
         return dot > 0 ? name.substring(0, dot) : name;

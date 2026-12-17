@@ -70,12 +70,14 @@ import com.android.tools.smali.dexlib2.immutable.reference.ImmutableTypeReferenc
 import com.android.tools.smali.dexlib2.writer.io.MemoryDataStore;
 import com.android.tools.smali.dexlib2.writer.pool.DexPool;
 import com.reandroid.apk.APKLogger;
+import com.reandroid.arsc.chunk.xml.AndroidManifestBlock;
 
 import net.lingala.zip4j.ZipFile;
 import net.lingala.zip4j.model.FileHeader;
 
 import org.apache.commons.io.FilenameUtils;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -145,6 +147,10 @@ import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 public final class LogInjector {
 
     public static final String HELPER_TYPE = "Lmpmanager/inject/AutoLog;";
+    public static final String OUTPUT_FILE_AND_LOGCAT = "both";
+    public static final String OUTPUT_FILE_ONLY = "file";
+    public static final String OUTPUT_LOGCAT_ONLY = "logcat";
+    public static final String DEFAULT_LOG_PATH = "[SDCARD]/Download/MP_Logs/[PACKAGE]_[TIME].log";
 
     /** Package prefixes skipped unless the caller turns library skipping off. */
     private static final String[] LIBRARY_PREFIXES = {
@@ -202,6 +208,12 @@ public final class LogInjector {
         public boolean logReturnValues = false;
         /** android.util.Log level letter: v, d, i, w or e. */
         public String logLevel = "d";
+        /** Output target: {@link #OUTPUT_FILE_AND_LOGCAT}, {@link #OUTPUT_FILE_ONLY} or {@link #OUTPUT_LOGCAT_ONLY}. */
+        public String outputMode = OUTPUT_FILE_AND_LOGCAT;
+        /** Target file path template supporting [SDCARD], [PACKAGE] and [TIME]. */
+        public String logFilePath = DEFAULT_LOG_PATH;
+        /** Resolved APK application package name, used for [PACKAGE] placeholders. */
+        public String packageName = "";
 
         public Options copy() {
             Options o = new Options();
@@ -216,14 +228,65 @@ public final class LogInjector {
             o.logArguments = logArguments;
             o.logReturnValues = logReturnValues;
             o.logLevel = logLevel;
+            o.outputMode = outputMode;
+            o.logFilePath = logFilePath;
+            o.packageName = packageName;
             return o;
         }
+    }
+
+    public static String normalizeOutputMode(String mode) {
+        if (OUTPUT_FILE_ONLY.equals(mode) || OUTPUT_LOGCAT_ONLY.equals(mode)) {
+            return mode;
+        }
+        return OUTPUT_FILE_AND_LOGCAT;
+    }
+
+    public static String normalizeLogPath(String pathTemplate) {
+        if (pathTemplate == null || pathTemplate.trim().isEmpty()) {
+            return DEFAULT_LOG_PATH;
+        }
+        return pathTemplate.trim();
+    }
+
+    static String sanitizePackageName(String pkg) {
+        if (pkg == null) return "app";
+        String cleaned = pkg.trim().replaceAll("[^a-zA-Z0-9._-]", "_");
+        while (cleaned.startsWith(".")) cleaned = cleaned.substring(1);
+        return cleaned.isEmpty() ? "app" : cleaned;
+    }
+
+    public static String previewLogPath(String template, String pkg) {
+        String normalized = normalizeLogPath(template);
+        String resolvedPkg = sanitizePackageName(pkg);
+        return normalized
+                .replace("[SDCARD]", "/sdcard")
+                .replace("[PACKAGE]", resolvedPkg)
+                .replace("[TIME]", "<timestamp>")
+                .replace('\\', '/')
+                .replace("//", "/");
+    }
+
+    public static String previewFallbackPath(String pkg) {
+        return "/sdcard/Android/data/" + sanitizePackageName(pkg) + "/files/mp_logs/<timestamp>.log";
+    }
+
+    /** Returns a directory path when the resolved path contains a timestamp placeholder. */
+    public static String copyableLogPath(String resolvedPath) {
+        if (resolvedPath == null) return "";
+        if (resolvedPath.contains("<timestamp>")) {
+            int slash = resolvedPath.lastIndexOf('/');
+            if (slash > 0) return resolvedPath.substring(0, slash);
+        }
+        return resolvedPath;
     }
 
     public static final class ScanResult {
         public int dexFiles;
         public int classes;
         public int methods;
+        /** APK package name from AndroidManifest.xml, if readable. */
+        public String packageName = "";
         /** Candidate class descriptors per dex entry, from the scan pass. */
         public final Map<String, Set<String>> descriptorsByEntry = new LinkedHashMap<>();
         /** Options the scan selection was computed with (selection fields). */
@@ -253,6 +316,10 @@ public final class LogInjector {
         public int fieldSites;
         /** Candidate methods left unchanged by method or DEX serialization safety checks. */
         public int methodsSkipped;
+        /** Resolved primary log file path pattern when file logging is active; null otherwise. */
+        public String resolvedLogPath;
+        /** Resolved Android 11+ app-private fallback log path when file logging is active. */
+        public String fallbackLogPath;
     }
 
     /** Counts candidates without writing; patch-time safety checks can reduce these counts. */
@@ -271,6 +338,7 @@ public final class LogInjector {
         // One ZipFile for the whole pass: reopening the APK per DEX entry pays
         // the central-directory parse once per file.
         try (ZipFile zip = new ZipFile(apk)) {
+            result.packageName = readPackageName(zip);
             Map<String, FileHeader> headers = dexHeaders(zip);
             result.dexFiles = headers.size();
             int totalDex = headers.size();
@@ -365,6 +433,21 @@ public final class LogInjector {
             // One ZipFile for the whole pass: reopening the APK per DEX entry
             // pays the central-directory parse once per file.
             zip = new ZipFile(inputApk);
+            String rawPkg = opts.packageName != null && !opts.packageName.trim().isEmpty()
+                    ? opts.packageName
+                    : readPackageName(zip);
+            String pkg = rawPkg.trim().isEmpty()
+                    ? sanitizePackageName(FilenameUtils.getBaseName(inputApk.getName()))
+                    : sanitizePackageName(rawPkg);
+            opts.packageName = pkg;
+            opts.outputMode = normalizeOutputMode(opts.outputMode);
+            opts.logFilePath = normalizeLogPath(opts.logFilePath);
+            ClassDef helperClass = OUTPUT_LOGCAT_ONLY.equals(opts.outputMode)
+                    ? buildHelper(opts)
+                    : AutoLogHelperTemplate.build(opts.logLevel,
+                            OUTPUT_FILE_AND_LOGCAT.equals(opts.outputMode),
+                            opts.logFilePath, pkg, workDir);
+
             Map<String, FileHeader> headers = dexHeaders(zip);
             List<String> entries = new ArrayList<>(headers.keySet());
             if (entries.isEmpty()) throw new IOException("APK contains no classes*.dex entries");
@@ -389,8 +472,8 @@ public final class LogInjector {
             Semaphore bytePermits = new Semaphore((int) byteBudget);
             HelperSlot helperSlot = new HelperSlot();
             AtomicInteger successSeq = new AtomicInteger();
-            DexContext context = new DexContext(opts, control, tracker, workDir, reuseSelection,
-                    reusableScan, helperSlot, successSeq,
+            DexContext context = new DexContext(opts, helperClass, control, tracker, workDir,
+                    reuseSelection, reusableScan, helperSlot, successSeq,
                     dexParallelism == 1 ? 8 : 2, entries.size());
             ExecutorService dexExec = Executors.newFixedThreadPool(dexParallelism);
             List<Future<DexOutcome>> futures = new ArrayList<>(entries.size());
@@ -463,6 +546,10 @@ public final class LogInjector {
                 throw new TransferCancelledException();
             }
             result.apk = output;
+            if (!OUTPUT_LOGCAT_ONLY.equals(opts.outputMode)) {
+                result.resolvedLogPath = previewLogPath(opts.logFilePath, pkg);
+                result.fallbackLogPath = previewFallbackPath(pkg);
+            }
             log(logger, "wrote " + output.getName() + ": " + result.methodsPatched
                     + " methods in " + result.classesPatched + " classes; "
                     + result.methodsSkipped + " methods skipped by safety checks");
@@ -479,10 +566,10 @@ public final class LogInjector {
     }
 
     /** Shared state for the per-DEX pipeline in {@link #inject}. */
-    private record DexContext(Options opts, TransferControl control, ProgressTracker tracker,
-                              File workDir, boolean reuseSelection, ScanResult reusableScan,
-                              HelperSlot helperSlot, AtomicInteger successSeq,
-                              int innerPatchThreads, int totalDexes) {
+    private record DexContext(Options opts, ClassDef helperClass, TransferControl control,
+                              ProgressTracker tracker, File workDir, boolean reuseSelection,
+                              ScanResult reusableScan, HelperSlot helperSlot,
+                              AtomicInteger successSeq, int innerPatchThreads, int totalDexes) {
     }
 
     /** Result of one DEX task. Counter fields aggregate only on pool success. */
@@ -662,7 +749,7 @@ public final class LogInjector {
         boolean claim = context.helperSlot().claim();
         byte[] merged;
         try {
-            merged = writeDexPool(dex, rewritten, api, claim, opts);
+            merged = writeDexPool(dex, rewritten, api, claim, context.helperClass(), opts);
         } catch (RuntimeException e) {
             if (claim) context.helperSlot().release();
             if (!isBranchOffsetOverflow(e)) throw e;
@@ -685,15 +772,16 @@ public final class LogInjector {
         return outcome;
     }
 
-    /** Interns one DEX into a fresh pool and writes it. Builds a fresh helper per call. */
+    /** Interns one DEX into a fresh pool and writes it using the shared helper ClassDef. */
     private static byte[] writeDexPool(DexBackedDexFile dex, Map<String, ClassDef> rewritten,
-                                       int api, boolean withHelper, Options opts) throws IOException {
+                                       int api, boolean withHelper, ClassDef helperClass,
+                                       Options opts) throws IOException {
         DexPool pool = new DexPool(Opcodes.forApi(api));
         for (ClassDef classDef : dex.getClasses()) {
             ClassDef replacement = rewritten.get(classDef.getType());
             pool.internClass(replacement != null ? replacement : classDef);
         }
-        if (withHelper) pool.internClass(buildHelper(opts));
+        if (withHelper) pool.internClass(helperClass != null ? helperClass : buildHelper(opts));
         MemoryDataStore store = new MemoryDataStore();
         pool.writeTo(store);
         return Arrays.copyOf(store.getData(), store.getSize());
@@ -764,7 +852,7 @@ public final class LogInjector {
             checkCancelled(context.control());
             try {
                 byte[] merged = writeDexPool(outcome.retainedDex, outcome.retainedRewritten,
-                        outcome.retainedApi, true, context.opts());
+                        outcome.retainedApi, true, context.helperClass(), context.opts());
                 writeBytes(outcome.mergedFile, merged);
                 context.helperSlot().emitted();
                 return;
@@ -2298,6 +2386,20 @@ public final class LogInjector {
     private static MethodReference logReference(String level) {
         return new ImmutableMethodReference("Landroid/util/Log;", level,
                 List.of("Ljava/lang/String;", "Ljava/lang/String;"), "I");
+    }
+
+    private static String readPackageName(ZipFile zip) {
+        if (zip == null) return "";
+        try {
+            FileHeader header = zip.getFileHeader("AndroidManifest.xml");
+            if (header == null) return "";
+            byte[] manifestBytes = readDex(zip, header);
+            AndroidManifestBlock manifest = AndroidManifestBlock.load(new ByteArrayInputStream(manifestBytes));
+            String pkg = manifest != null ? manifest.getPackageName() : null;
+            return pkg != null ? pkg.trim() : "";
+        } catch (Exception ignored) {
+            return "";
+        }
     }
 
     private static void writeBytes(File file, byte[] bytes) throws IOException {

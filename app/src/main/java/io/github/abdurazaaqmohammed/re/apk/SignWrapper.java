@@ -395,32 +395,20 @@ public class SignWrapper {
         File v4File = v4 ? getV4SignatureOutputFile(inputApk, actualOutput) : null;
 
         try {
-            checkpoint();
-            if (pm != null) pm.control().checkpoint();
-            ApkSigner.Builder builder = new ApkSigner.Builder(Collections.singletonList(createSignerConfig()))
-                    .setInputApk(actualInput)
-                    .setOutputApk(actualOutput)
-                    .setCreatedBy(TextUtils.isEmpty(signedBy) ? DEFAULT_SIGNED_BY : signedBy)
-                    .setV1SigningEnabled(v1)
-                    .setV2SigningEnabled(v2)
-                    .setV3SigningEnabled(v3)
-                    .setV4SigningEnabled(v4);
-            if (pm != null) {
-                builder.setProgressCallback((done, total) -> {
-                    checkpoint();
-                    pm.control().checkpoint();
-                    pm.setScaledProgress(done, Math.max(1, total), startPct, endPct);
-                });
+            try {
+                signWithApkSigner(actualInput, actualOutput, v4File, v1, v2, v3, v4, pm, startPct, endPct);
+            } catch (Throwable t) {
+                if (alignedCopy == null && isZipHeaderMismatch(t)) {
+                    alignedCopy = alignedCopyOf(inputApk, actualOutput);
+                    if (alignedCopy != null) {
+                        signWithApkSigner(alignedCopy, actualOutput, v4File, v1, v2, v3, v4, pm, startPct, endPct);
+                    } else {
+                        throw t;
+                    }
+                } else {
+                    throw t;
+                }
             }
-            if (v4File != null) {
-                builder.setV4SignatureOutputFile(v4File);
-            }
-            // apksig uses RandomAccessFile directly, so repair a previously
-            // root-deleted destination before handing it to the signer.
-            FileUtils.createNewFile(actualOutput);
-            checkpoint();
-            builder.build().sign();
-            if (pm != null) pm.control().checkpoint();
         } catch (Throwable t) {
             if (inPlace || !outputPreExisted) {
                 try {
@@ -449,6 +437,47 @@ public class SignWrapper {
         if (inPlace) {
             finishInPlaceSign(inputApk, actualOutput);
         }
+    }
+
+    private void signWithApkSigner(File inputApk, File outputApk, File v4File,
+                                   boolean v1, boolean v2, boolean v3, boolean v4,
+                                   ProgressManager pm, int startPct, int endPct) throws Exception {
+        checkpoint();
+        if (pm != null) pm.control().checkpoint();
+        ApkSigner.Builder builder = new ApkSigner.Builder(Collections.singletonList(createSignerConfig()))
+                .setInputApk(inputApk)
+                .setOutputApk(outputApk)
+                .setCreatedBy(TextUtils.isEmpty(signedBy) ? DEFAULT_SIGNED_BY : signedBy)
+                .setV1SigningEnabled(v1)
+                .setV2SigningEnabled(v2)
+                .setV3SigningEnabled(v3)
+                .setV4SigningEnabled(v4);
+        if (pm != null) {
+            builder.setProgressCallback((done, total) -> {
+                checkpoint();
+                pm.control().checkpoint();
+                pm.setScaledProgress(done, Math.max(1, total), startPct, endPct);
+            });
+        }
+        if (v4File != null) {
+            builder.setV4SignatureOutputFile(v4File);
+        }
+        // apksig uses RandomAccessFile directly, so repair a previously
+        // root-deleted destination before handing it to the signer.
+        FileUtils.createNewFile(outputApk);
+        checkpoint();
+        builder.build().sign();
+        if (pm != null) pm.control().checkpoint();
+    }
+
+    private static boolean isZipHeaderMismatch(Throwable t) {
+        for (Throwable cur = t; cur != null; cur = cur.getCause()) {
+            if (cur instanceof com.android.apksig.zip.ZipFormatException
+                    || cur instanceof com.android.apksig.apk.ApkFormatException) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

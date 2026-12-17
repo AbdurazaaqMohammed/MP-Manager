@@ -43,9 +43,12 @@ public final class LanguagePacks {
             "https://raw.githubusercontent.com/AbdurazaaqMohammed/MP-Manager/main/language-packs/";
     private static final String FALLBACK_BASE_URL =
             "https://cdn.jsdelivr.net/gh/AbdurazaaqMohammed/MP-Manager@main/language-packs/";
+    private static final String FASTLY_FALLBACK_BASE_URL =
+            "https://fastly.jsdelivr.net/gh/AbdurazaaqMohammed/MP-Manager@main/language-packs/";
     private static final long MAX_PACK_BYTES = 2L * 1024L * 1024L;
-    private static final int CONNECT_TIMEOUT_MS = 15000;
-    private static final int READ_TIMEOUT_MS = 20000;
+    private static final int CONNECT_TIMEOUT_MS = 8000;
+    private static final int READ_TIMEOUT_MS = 15000;
+    private static final long AUTO_RETRY_COOLDOWN_MS = 15000L;
 
     private static final Map<String, String> TAG_TO_PACK = new HashMap<>();
 
@@ -174,6 +177,10 @@ public final class LanguagePacks {
         return file.isFile() && file.length() > 0;
     }
 
+    public static boolean isPackReady(Context context, String packName) {
+        return isInstalled(context, packName) && loadCached(context.getApplicationContext(), packName) != null;
+    }
+
     public static boolean needsPack(Context context, String appTag) {
         String pack = packNameForTag(appTag);
         return pack != null && !isInstalled(context, pack);
@@ -189,10 +196,16 @@ public final class LanguagePacks {
             CachedPack cached = loadCached(app, packName);
             if (cached != null) pack = cached.pack;
         }
-        boolean changed = !Objects.equals(activePackName, packName)
+        boolean packChanged = !Objects.equals(activePackName, packName);
+        boolean changed = packChanged
                 || activePack != pack
                 || !Objects.equals(activeTag, tag);
         if (!changed) return;
+        if (packChanged) {
+            synchronized (LanguagePacks.class) {
+                lastAutoAttemptMs = 0L;
+            }
+        }
         activePack = pack;
         activePackName = packName;
         activeTag = tag;
@@ -298,12 +311,15 @@ public final class LanguagePacks {
         if (!installed || stale) {
             synchronized (LanguagePacks.class) {
                 long now = android.os.SystemClock.elapsedRealtime();
-                if (lastAutoAttemptMs != 0 && now - lastAutoAttemptMs < 60000L) return;
+                if (lastAutoAttemptMs != 0 && now - lastAutoAttemptMs < AUTO_RETRY_COOLDOWN_MS) return;
                 lastAutoAttemptMs = now;
             }
             String tag = activeTag;
             downloadPack(app, tag, success -> {
                 if (success) {
+                    synchronized (LanguagePacks.class) {
+                        lastAutoAttemptMs = 0L;
+                    }
                     sync(app);
                     recreateForeground();
                 }
@@ -382,7 +398,7 @@ public final class LanguagePacks {
 
     private static byte[] fetchPackBytes(String packName) throws IOException {
         IOException last = null;
-        for (String base : new String[]{PACK_BASE_URL, FALLBACK_BASE_URL}) {
+        for (String base : new String[]{PACK_BASE_URL, FALLBACK_BASE_URL, FASTLY_FALLBACK_BASE_URL}) {
             try {
                 byte[] data = fetchBytes(base + packName + ".json");
                 LanguagePack pack = LanguagePack.parse(new String(data, StandardCharsets.UTF_8));
