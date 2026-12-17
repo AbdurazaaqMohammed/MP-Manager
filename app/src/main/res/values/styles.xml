@@ -350,6 +350,54 @@
         <item name="android:scaleType">centerInside</item>
     </style>
 
+    <!-- M3 segmented icon button for the theme mode toggle group. MaterialButtonToggleGroup
+         rounds the outer corners automatically; selected state gets the tonal fill. -->
+    <style name="Widget.MPManager.SegmentedIconButton" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="iconPadding">0dp</item>
+        <item name="iconSize">32dp</item>
+        <item name="android:paddingStart">20dp</item>
+        <item name="android:paddingEnd">20dp</item>
+        <item name="cornerRadius">24dp</item>
+    </style>
+
+    <!-- Unified exposed dropdown box with explicit, consistent corner radius across settings pages. -->
+    <style name="Widget.MPManager.Dropdown" parent="Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
+        <item name="boxCornerRadiusTopStart">12dp</item>
+        <item name="boxCornerRadiusTopEnd">12dp</item>
+        <item name="boxCornerRadiusBottomStart">12dp</item>
+        <item name="boxCornerRadiusBottomEnd">12dp</item>
+    </style>
+
+    <!-- Borderless dropdown that blends into a segmented group container. -->
+    <style name="Widget.MPManager.Dropdown.Segmented" parent="Widget.MPManager.Dropdown">
+        <item name="boxStrokeWidth">0dp</item>
+        <item name="boxStrokeWidthFocused">0dp</item>
+        <item name="boxBackgroundColor">@android:color/transparent</item>
+    </style>
+
+    <!-- Plain outlined text field matching the dropdown corner radius for a consistent look. -->
+    <style name="Widget.MPManager.TextField" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="boxCornerRadiusTopStart">12dp</item>
+        <item name="boxCornerRadiusTopEnd">12dp</item>
+        <item name="boxCornerRadiusBottomStart">12dp</item>
+        <item name="boxCornerRadiusBottomEnd">12dp</item>
+    </style>
+
+    <!-- Borderless action button used inside the vertical segmented group. -->
+    <style name="Widget.MPManager.SegmentedActionButton" parent="Widget.Material3.Button.TextButton">
+        <item name="android:minHeight">48dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">?attr/colorPrimary</item>
+    </style>
+
     <style name="Widget.MPManager.Dialog.PositiveButton" parent="Widget.Material3.Button.TonalButton">
         <item name="cornerRadius">20dp</item>
         <item name="android:minHeight">42dp</item>

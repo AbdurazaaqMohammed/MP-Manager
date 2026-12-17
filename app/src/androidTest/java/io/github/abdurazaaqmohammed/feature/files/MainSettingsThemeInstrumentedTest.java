@@ -17,6 +17,7 @@ import android.widget.AutoCompleteTextView;
 import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.ScrollView;
+import android.widget.SeekBar;
 import android.widget.TextView;
 
 import androidx.core.graphics.ColorUtils;
@@ -125,6 +126,14 @@ public class MainSettingsThemeInstrumentedTest {
                     assertEquals(2, pager().getCurrentItem());
                     assertEquals(R.id.nav_general, nav().getSelectedItemId());
                     assertEquals(TAB_IDS.length, nav().getMenu().size());
+                    SeekBar fileSizeSeek = activity.findViewById(R.id.fileSizeSeek);
+                    assertEquals("File size slider keeps its configured maximum", 80,
+                            fileSizeSeek.getMax());
+                    View accentColorRow = activity.findViewById(R.id.accentColorRow);
+                    int minimumTouchTarget = Math.round(48f * activity.getResources()
+                            .getDisplayMetrics().density);
+                    assertTrue("Accent color row meets the 48dp touch target",
+                            accentColorRow.getHeight() >= minimumTouchTarget);
                     int navSurface = pixelAt(screenshot, nav(), 2, nav().getHeight() / 2);
                     for (int i = 0; i < TAB_IDS.length; i++) {
                         assertEquals(TAB_IDS[i], nav().getMenu().getItem(i).getItemId());
