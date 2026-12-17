@@ -64,7 +64,15 @@ public class UpdateUtil {
 
     private static void feedback(android.app.Activity activity, CharSequence message) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+        Runnable show = () -> {
+            if (activity.isFinishing() || activity.isDestroyed()) return;
+            MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+        };
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            show.run();
+        } else {
+            MAIN_HANDLER.post(show);
+        }
     }
 
     private static void feedback(android.app.Activity activity,
@@ -127,17 +135,18 @@ public class UpdateUtil {
                 }
                 String filename = release.apkName;
                 String link = release.apkUrl;
-                Markwon markwon = Markwon.create(context);
-
-                DisplayMetrics dm = rss.getDisplayMetrics();
-                MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
-                MaterialTextView tv = new MaterialTextView(builder.getContext());
-                tv.setMaxHeight(dm.heightPixels / 2);
-                markwon.setMarkdown(tv, release.changelog);
-                int p = (int) (16 * dm.density + 0.5f);
-                tv.setPadding(p, p, p, p);
 
                 MAIN_HANDLER.post(() -> {
+                    if (context.isFinishing() || context.isDestroyed()) return;
+                    Markwon markwon = Markwon.create(context);
+                    DisplayMetrics dm = rss.getDisplayMetrics();
+                    MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
+                    MaterialTextView tv = new MaterialTextView(builder.getContext());
+                    tv.setMaxHeight(dm.heightPixels / 2);
+                    markwon.setMarkdown(tv, release.changelog);
+                    int p = (int) (16 * dm.density + 0.5f);
+                    tv.setPadding(p, p, p, p);
+
                     AlertDialog alertDialog = builder
                             .setTitle(rss.getString(R.string.new_ver, release.version)).setView(tv)
                             .setPositiveButton(rss.getString(R.string.download), (dialog, which) -> {

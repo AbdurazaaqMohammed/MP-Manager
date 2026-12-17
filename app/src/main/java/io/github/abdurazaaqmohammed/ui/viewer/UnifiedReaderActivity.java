@@ -170,6 +170,7 @@ public class UnifiedReaderActivity extends BaseActivity {
     private ProgressBar loadingBar;
     private FrameLayout contentContainer;
     private WebView webView;
+    private GeneratedBookClient generatedBookClient;
     private ViewPager2 viewPager;
     private RecyclerView pageList;
     private PageAdapter pagerAdapter;
@@ -484,6 +485,7 @@ public class UnifiedReaderActivity extends BaseActivity {
             webView.destroy();
             webView = null;
         }
+        generatedBookClient = null;
         if (opened.isFixedPage()) {
             buildFixedContent(opened);
         } else {
@@ -502,8 +504,9 @@ public class UnifiedReaderActivity extends BaseActivity {
                     (index, fragment) -> goToUnit(index, 0f, fragment)));
         } else if (opened instanceof TextBookEngine) {
             TextBookEngine text = (TextBookEngine) opened;
-            webView.setWebViewClient(new GeneratedBookClient(text.sessionDir(),
-                    index -> goToUnit(index, 0f, null)));
+            generatedBookClient = new GeneratedBookClient(text.sessionDir(),
+                    index -> goToUnit(index, 0f, null));
+            webView.setWebViewClient(generatedBookClient);
         }
         webView.setOnScrollChangeListener((v, scrollX, scrollY, oldX, oldY) -> {
             currentFraction = webFraction();
@@ -986,9 +989,9 @@ public class UnifiedReaderActivity extends BaseActivity {
                             ((EpubEngine) session).prepareChapter(unit, style), unit);
                     url = ((EpubEngine) session).resourceUrl(display);
                 } else {
-                    if (webView == null) throw new java.io.IOException("webview unavailable");
+                    GeneratedBookClient client = generatedBookClient;
+                    if (client == null) throw new java.io.IOException("reader client unavailable");
                     display = wrapQuotesInChapter(session.chapterFile(unit), unit);
-                    GeneratedBookClient client = (GeneratedBookClient) webView.getWebViewClient();
                     url = client.urlFor(display);
                 }
             } catch (Exception e) {
@@ -2716,6 +2719,7 @@ public class UnifiedReaderActivity extends BaseActivity {
             webView.destroy();
             webView = null;
         }
+        generatedBookClient = null;
         if (closing != null) AppExecutors.io().execute(closing::close);
         super.onDestroy();
     }

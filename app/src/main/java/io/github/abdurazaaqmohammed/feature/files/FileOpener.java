@@ -3086,15 +3086,15 @@ public class FileOpener {
         pm.bindFuture(future);
     }
 
-    private static boolean appReadable(File file) {
+    static boolean appReadable(File file) {
         if (file == null) return false;
         try {
             if (PrivilegeManager.Shizuku.isAndroidDataPath(file) || file.getClass() != File.class) {
                 return new File(file.getAbsolutePath()).canRead();
             }
-            return true;
+            return file.canRead();
         } catch (Exception e) {
-            return true;
+            return false;
         }
     }
 
