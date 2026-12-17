@@ -879,6 +879,9 @@
     <string name="group_name">اسم المجموعة</string>
     <string name="group_name_e">لا يمكن أن يكون اسم المجموعة فارغاً</string>
     <string name="group_already_exists">المجموعة موجودة بالفعل</string>
+    <string name="delete_group">حذف المجموعة</string>
+    <string name="confirm_delete_group">هل تريد حذف مجموعة الإشارات المرجعية \"%1$s\" وعلاماتها؟</string>
+    <string name="group_deleted">تم حذف المجموعة \"%1$s\"</string>
     <string name="edit_bookmark">تعديل</string>
     <string name="batch_operations">عمليات مجمعة</string>
     <string name="ask_bookmark_tab">السؤال عن التبويب المراد حفظ الإشارات المرجعية فيه</string>

@@ -1154,6 +1154,9 @@ Layout Inspector
     <string name="group_name">Group name</string>
     <string name="group_name_e">Group name cannot be empty</string>
     <string name="group_already_exists">Group already exists</string>
+    <string name="delete_group">Delete group</string>
+    <string name="confirm_delete_group">Delete bookmark group \"%1$s\" and its bookmarks?</string>
+    <string name="group_deleted">Deleted group \"%1$s\"</string>
     <string name="edit_bookmark">Edit</string>
     <string name="batch_operations">Batch operations</string>
     <string name="ask_bookmark_tab">Ask which tab to save bookmarks in</string>
