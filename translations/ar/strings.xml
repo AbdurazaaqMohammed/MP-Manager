@@ -249,9 +249,7 @@
     <string name="reader_add_quote">إضافة اقتباس</string>
     <string name="reader_quote_added">تم حفظ الاقتباس</string>
     <string name="reader_no_quotes">لا توجد اقتباسات في هذا الكتاب</string>
-    <string name="reader_quote_note_hint">ملاحظة (اختياري)</string>
     <string name="reader_delete">حذف</string>
-    <string name="reader_settings">إعدادات القراءة</string>
     <string name="reader_theme">لون السمة</string>
     <string name="reader_theme_system">النظام</string>
     <string name="reader_theme_day">نهاري</string>
@@ -299,10 +297,8 @@
     <string name="reader_pack_downloading">جار تنزيل حزمة المحرك…</string>
     <string name="reader_pack_failed">فشل تنزيل حزمة المحرك. تحقق من الاتصال وحاول مرة أخرى.</string>
     <string name="reader_pack_install">تنزيل الحزمة</string>
-    <string name="reader_goto_page">الانتقال إلى صفحة</string>
     <string name="reader_page_label">الصفحة %1$d من %2$d</string>
     <string name="reader_chapter_label">الفصل %1$d من %2$d</string>
-    <string name="reader_swipe_brightness">مرر على الحافة اليسرى لتغيير السطوع</string>
 
     <!-- Book library -->
     <string name="library_title">مكتبة الكتب</string>
@@ -311,15 +307,12 @@
     <string name="library_search_hint">ابحث بالعنوان أو المؤلف أو السلسلة</string>
     <string name="library_empty">لم يتم العثور على كتب. اختر مجلدًا أو أعد المسح.</string>
     <string name="library_scanning">جار مسح الكتب…</string>
-    <string name="library_choose_folder">اختر مجلدًا</string>
     <string name="library_rescan">إعادة المسح</string>
-    <string name="library_sort_by">الفرز حسب</string>
     <string name="library_sort_title">العنوان</string>
     <string name="library_sort_author">المؤلف</string>
     <string name="library_sort_recent">قرئت مؤخرًا</string>
     <string name="library_sort_format">التنسيق</string>
     <string name="library_sort_size">الحجم</string>
-    <string name="library_group_by">التجميع حسب</string>
     <string name="library_group_none">بدون تجميع</string>
     <string name="library_group_author">المؤلف</string>
     <string name="library_group_series">السلسلة</string>

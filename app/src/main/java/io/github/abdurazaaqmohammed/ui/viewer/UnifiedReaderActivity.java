@@ -100,6 +100,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
@@ -311,10 +312,10 @@ public class UnifiedReaderActivity extends BaseActivity {
                 .setIcon(R.drawable.ic_night_mode)
                 .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_ALWAYS)
                 .setContentDescription(getString(R.string.reader_theme_action));
-        menu.add(Menu.NONE, MENU_SETTINGS, Menu.NONE, R.string.reader_settings)
+        menu.add(Menu.NONE, MENU_SETTINGS, Menu.NONE, R.string.pdf_reader_settings)
                 .setIcon(R.drawable.baseline_settings_24)
                 .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_ALWAYS)
-                .setContentDescription(getString(R.string.reader_settings));
+                .setContentDescription(getString(R.string.pdf_reader_settings));
         menu.add(Menu.NONE, MENU_TTS, Menu.NONE, R.string.reader_tts_read)
                 .setIcon(R.drawable.play_24px)
                 .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_ALWAYS);
@@ -1807,7 +1808,7 @@ public class UnifiedReaderActivity extends BaseActivity {
         AppFont.applyTo(quoteText);
         box.addView(quoteText);
         com.google.android.material.textfield.TextInputLayout note = MpFields.outlinedText(
-                botoContext(box), getString(R.string.reader_quote_note_hint), "", true);
+                botoContext(box), getString(R.string.archive_password_note), "", true);
         box.addView(note);
         AlertDialog dialog = DialogUtil.showHorizontal(builder
                 .setTitle(R.string.reader_add_quote)
@@ -2046,7 +2047,7 @@ public class UnifiedReaderActivity extends BaseActivity {
         ScrollView scroll = new ScrollView(ctx);
         scroll.addView(box);
         AlertDialog dialog = DialogUtil.showHorizontal(builder
-                .setTitle(R.string.reader_settings)
+                .setTitle(R.string.pdf_reader_settings)
                 .setView(scroll)
                 .setPositiveButton(R.string.done, null)
                 .setNeutralButton(R.string.pdf_settings_reset, (d, which) -> {
@@ -2478,36 +2479,17 @@ public class UnifiedReaderActivity extends BaseActivity {
     }
 
     private void downloadPack(boolean pdfText, Runnable onReady) {
-        ProgressBar bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
-        bar.setIndeterminate(true);
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
-        LinearLayout box = dialogBox(builder.getContext());
-        TextView status = new TextView(botoContext(box));
-        status.setText(R.string.reader_pack_downloading);
-        AppFont.applyTo(status);
-        box.addView(status);
-        box.addView(bar, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        AlertDialog dialog = DialogUtil.showHorizontal(builder
-                .setTitle(R.string.reader_pack_title)
-                .setView(box)
-                .setNegativeButton(android.R.string.cancel, (d, which) -> {
-                    Future<?> future = packFuture;
-                    if (future != null) future.cancel(true);
-                }));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        packFuture = packExecutor.submit(() -> {
+        ProgressManager pm = new ProgressManager(this, true)
+                .setCancellable(true)
+                .setOperation(R.string.reader_pack_title)
+                .setText(getString(R.string.reader_pack_downloading))
+                .show();
+        Future<?> future = packExecutor.submit(() -> {
             boolean ok;
             try {
-                ReaderPackDownloader.Progress progress = (done, total) -> handler.post(() -> {
-                    if (dialog.isShowing()) {
-                        bar.setIndeterminate(total <= 0);
-                        if (total > 0) {
-                            bar.setMax(1000);
-                            bar.setProgress((int) Math.min(1000, done * 1000L / total));
-                        }
-                    }
-                });
+                ReaderPackDownloader.Progress progress = (done, total) -> {
+                    if (total > 0) pm.setBytes(done, total);
+                };
                 if (pdfText) {
                     MupdfPack.ensureInstalled(this, progress);
                 } else {
@@ -2517,12 +2499,14 @@ public class UnifiedReaderActivity extends BaseActivity {
             } catch (Exception e) {
                 ok = false;
             }
-            boolean success = ok;
+            boolean cancelled = pm.isCancelling() || Thread.currentThread().isInterrupted();
+            boolean success = ok && !cancelled;
             handler.post(() -> {
-                if (dialog.isShowing()) dialog.dismiss();
+                pm.onFinished();
+                pm.dismiss();
                 if (destroyed) return;
                 if (!success) {
-                    feedback(getString(R.string.reader_pack_failed));
+                    if (!cancelled) feedback(getString(R.string.reader_pack_failed));
                     if (!pdfText) finish();
                     return;
                 }
@@ -2551,6 +2535,8 @@ public class UnifiedReaderActivity extends BaseActivity {
                 }
             });
         });
+        packFuture = future;
+        pm.bindFuture(future);
     }
 
     // ---------- Text to speech ----------

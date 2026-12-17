@@ -257,7 +257,7 @@ public class ReaderLibraryActivity extends BaseActivity {
         Menu menu = scaffold.toolbar().getMenu();
         menu.add(Menu.NONE, MENU_RESCAN, Menu.NONE, R.string.library_rescan)
                 .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_NEVER);
-        menu.add(Menu.NONE, MENU_CHOOSE_FOLDER, Menu.NONE, R.string.library_choose_folder)
+        menu.add(Menu.NONE, MENU_CHOOSE_FOLDER, Menu.NONE, R.string.http_server_choose_root)
                 .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_NEVER);
         int[] sortLabels = {R.string.library_sort_title, R.string.library_sort_author,
                 R.string.library_sort_recent, R.string.library_sort_format, R.string.library_sort_size};
