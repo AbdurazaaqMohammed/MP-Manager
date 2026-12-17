@@ -34,7 +34,7 @@
     <string name="network_browse_hint">使用文件夹列表浏览此连接。已保存的连接可从侧栏进入。</string>
     <string name="network_connection_name">连接名称（可选）</string>
     <string name="network_connection_saved">连接已保存</string>
-    <string name="network_connections">网络连接</string>
+    <string name="network_connections">远程连接</string>
     <string name="network_delete_connection">删除已保存的连接</string>
     <string name="network_delete_connection_confirm">删除「%1$s」并移除其侧栏固定项？服务器上的文件不受影响。</string>
     <string name="network_discover">发现服务器</string>
@@ -61,7 +61,7 @@
     <string name="network_s3_address">https://endpoint/bucket/prefix</string>
     <string name="network_s3_help">路径式 S3 端点：源站、存储桶和可选前缀。用户名即访问密钥，密码即私密密钥。</string>
     <string name="network_s3_region">区域</string>
-    <string name="network_saved_connection_missing">找不到已保存的连接。请在「网络连接」中重新添加。</string>
+    <string name="network_saved_connection_missing">找不到已保存的连接。请重新添加。</string>
     <string name="network_saved_connections">已保存的连接</string>
     <string name="network_scan_smb">重新扫描</string>
     <string name="network_sftp_address">sftp://server</string>
