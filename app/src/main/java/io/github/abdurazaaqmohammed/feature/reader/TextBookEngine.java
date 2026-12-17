@@ -208,10 +208,9 @@ public final class TextBookEngine implements ReaderEngine {
     // ---- FB2 ----
 
     private static final int FB2_MAX_BYTES = 64 * 1024 * 1024;
+    private static final int MAX_ENTITY_LEN = 16;
     private static final Pattern XML_ENCODING_PATTERN = Pattern.compile(
             "encoding\\s*=\\s*[\"']([A-Za-z0-9._-]+)[\"']", Pattern.CASE_INSENSITIVE);
-    private static final Pattern BARE_AMP_PATTERN = Pattern.compile(
-            "&(?!(?:lt|gt|amp|quot|apos|#\\d+|#x[0-9a-fA-F]+);)");
     private static final Pattern LENIENT_BOOK_TITLE = Pattern.compile(
             "<(?:[\\w.-]+:)?book-title\\b[^>]*>(.*?)</(?:[\\w.-]+:)?book-title>",
             Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
@@ -400,25 +399,162 @@ public final class TextBookEngine implements ReaderEngine {
 
     static String sanitizeFb2Xml(String xml) {
         if (xml == null || xml.isEmpty()) return "";
-        StringBuilder cleaned = new StringBuilder(xml.length());
+        int len = xml.length();
         int start = xml.charAt(0) == '\uFEFF' ? 1 : 0;
-        for (int i = start; i < xml.length(); i++) {
+        StringBuilder out = new StringBuilder(len - start);
+        for (int i = start; i < len; i++) {
             char c = xml.charAt(i);
-            if (c >= 0x20 || c == '\t' || c == '\n' || c == '\r') {
-                cleaned.append(c);
+            if (c == '&') {
+                int semi = findEntityEnd(xml, i, len);
+                if (semi > i) {
+                    String entity = xml.substring(i, semi + 1);
+                    int numeric = classifyNumericEntity(entity);
+                    if (numeric > 0 || isBuiltinXmlEntity(entity)) {
+                        out.append(entity);
+                        i = semi;
+                        continue;
+                    }
+                    if (numeric < 0) {
+                        // Drop illegal XML 1.0 numeric control-char refs (e.g. &#0;, &#x0B;).
+                        i = semi;
+                        continue;
+                    }
+                    String mapped = HTML_ENTITIES.get(entity);
+                    if (mapped != null) {
+                        out.append(mapped);
+                        i = semi;
+                        continue;
+                    }
+                }
+                out.append("&amp;");
+            } else if (c >= 0x20 || c == '\t' || c == '\n' || c == '\r') {
+                out.append(c);
             }
         }
-        String s = cleaned.toString();
-        for (Map.Entry<String, String> e : HTML_ENTITIES.entrySet()) {
-            if (s.contains(e.getKey())) s = s.replace(e.getKey(), e.getValue());
+        return out.toString();
+    }
+
+    private static int findEntityEnd(String s, int ampIndex, int len) {
+        int max = Math.min(len, ampIndex + MAX_ENTITY_LEN);
+        for (int j = ampIndex + 1; j < max; j++) {
+            char ch = s.charAt(j);
+            if (ch == ';') return j;
+            if (ch == '&' || ch == '<' || Character.isWhitespace(ch)) return -1;
         }
-        return BARE_AMP_PATTERN.matcher(s).replaceAll("&amp;");
+        return -1;
+    }
+
+    private static boolean isBuiltinXmlEntity(String entity) {
+        return entity.equals("&lt;") || entity.equals("&gt;") || entity.equals("&amp;")
+                || entity.equals("&quot;") || entity.equals("&apos;");
+    }
+
+    /** Returns 1 for a legal XML 1.0 numeric ref, -1 for an illegal control-char ref, 0 if not numeric. */
+    private static int classifyNumericEntity(String entity) {
+        int len = entity.length();
+        if (len < 4 || entity.charAt(1) != '#') return 0;
+        boolean hex = entity.charAt(2) == 'x';
+        int digitsStart = hex ? 3 : 2;
+        if (digitsStart >= len - 1) return 0;
+        int cp = 0;
+        for (int i = digitsStart; i < len - 1; i++) {
+            char c = entity.charAt(i);
+            int d;
+            if (c >= '0' && c <= '9') d = c - '0';
+            else if (hex && c >= 'a' && c <= 'f') d = 10 + (c - 'a');
+            else if (hex && c >= 'A' && c <= 'F') d = 10 + (c - 'A');
+            else return 0;
+            cp = cp * (hex ? 16 : 10) + d;
+            if (cp > 0x10FFFF) return -1;
+        }
+        boolean legal = cp == 0x9 || cp == 0xA || cp == 0xD
+                || (cp >= 0x20 && cp <= 0xD7FF)
+                || (cp >= 0xE000 && cp <= 0xFFFD)
+                || (cp >= 0x10000 && cp <= 0x10FFFF);
+        return legal ? 1 : -1;
+    }
+
+    /**
+     * Removes embedded {@code <binary>...</binary>} base64 image payloads in a
+     * single linear pass before sanitizing/parsing so multi-megabyte covers do
+     * not bloat XML memory or CPU time.
+     */
+    static String stripFb2BinaryBlocks(String xml) {
+        if (xml == null || xml.isEmpty()) return "";
+        int len = xml.length();
+        StringBuilder out = null;
+        int copyFrom = 0;
+        int i = 0;
+        while (i < len) {
+            int lt = xml.indexOf('<', i);
+            if (lt < 0) break;
+            int openEnd = matchBinaryOpenTagEnd(xml, lt, len);
+            if (openEnd < 0) {
+                i = lt + 1;
+                continue;
+            }
+            if (out == null) out = new StringBuilder(Math.min(len, lt + 4096));
+            out.append(xml, copyFrom, lt);
+            boolean selfClosing = openEnd > lt + 1 && xml.charAt(openEnd - 1) == '/';
+            if (selfClosing) {
+                copyFrom = openEnd + 1;
+                i = copyFrom;
+                continue;
+            }
+            int closeEnd = findBinaryCloseTagEnd(xml, openEnd + 1, len);
+            if (closeEnd < 0) {
+                copyFrom = len;
+                break;
+            }
+            copyFrom = closeEnd + 1;
+            i = copyFrom;
+        }
+        if (out == null) return xml;
+        if (copyFrom < len) out.append(xml, copyFrom, len);
+        return out.toString();
+    }
+
+    private static int matchBinaryOpenTagEnd(String xml, int lt, int len) {
+        int p = lt + 1;
+        if (p >= len || xml.charAt(p) == '/' || xml.charAt(p) == '!' || xml.charAt(p) == '?') return -1;
+        int localStart = p;
+        while (p < len) {
+            char c = xml.charAt(p);
+            if (c == '>' || c == '/' || Character.isWhitespace(c)) break;
+            if (c == ':') localStart = p + 1;
+            p++;
+        }
+        if (p - localStart != 6 || !xml.regionMatches(true, localStart, "binary", 0, 6)) return -1;
+        return xml.indexOf('>', p);
+    }
+
+    private static int findBinaryCloseTagEnd(String xml, int from, int len) {
+        int i = from;
+        while (i < len) {
+            int lt = xml.indexOf("</", i);
+            if (lt < 0) return -1;
+            int p = lt + 2;
+            while (p < len && Character.isWhitespace(xml.charAt(p))) p++;
+            int localStart = p;
+            while (p < len) {
+                char c = xml.charAt(p);
+                if (c == '>' || Character.isWhitespace(c)) break;
+                if (c == ':') localStart = p + 1;
+                p++;
+            }
+            if (p - localStart == 6 && xml.regionMatches(true, localStart, "binary", 0, 6)) {
+                int gt = xml.indexOf('>', p);
+                if (gt >= 0) return gt;
+            }
+            i = lt + 2;
+        }
+        return -1;
     }
 
     /** Returns [bookTitle, chapterTitle1, chapterHtml1, chapterTitle2, chapterHtml2, ...]. */
     static String[] parseFb2(InputStream in) throws Exception {
         byte[] raw = readUpToBytes(in, FB2_MAX_BYTES);
-        String xml = sanitizeFb2Xml(decodeFb2Xml(raw));
+        String xml = sanitizeFb2Xml(stripFb2BinaryBlocks(decodeFb2Xml(raw)));
         try {
             String[] parsed = parseFb2Strict(xml);
             if (parsed.length > 1) return parsed;
@@ -468,16 +604,18 @@ public final class TextBookEngine implements ReaderEngine {
                     if (name.equals("title")) {
                         inSectionTitle = true;
                         sectionTitle.setLength(0);
-                    } else if (name.equals("p") || name.equals("subtitle") || name.equals("v")) {
-                        body.append("\n<p>");
-                    } else if (name.equals("empty-line")) {
-                        body.append("\n<br/>\n");
-                    } else if (name.equals("emphasis")) {
-                        body.append("<em>");
-                    } else if (name.equals("strikethrough")) {
-                        body.append("<s>");
-                    } else if (name.equals("strong")) {
-                        body.append("<strong>");
+                    } else if (!inSectionTitle) {
+                        if (name.equals("p") || name.equals("subtitle") || name.equals("v")) {
+                            body.append("\n<p>");
+                        } else if (name.equals("empty-line")) {
+                            body.append("\n<br/>\n");
+                        } else if (name.equals("emphasis")) {
+                            body.append("<em>");
+                        } else if (name.equals("strikethrough")) {
+                            body.append("<s>");
+                        } else if (name.equals("strong")) {
+                            body.append("<strong>");
+                        }
                     }
                 }
             } else if (event == XmlPullParser.TEXT) {
@@ -500,9 +638,11 @@ public final class TextBookEngine implements ReaderEngine {
                 } else if (inBody) {
                     if (name.equals("section")) {
                         if (sectionDepth == 1) {
-                            String title = outerTitle.toString().trim();
-                            result.add(title);
-                            result.add(body.toString());
+                            if (!stripTags(body.toString()).isEmpty()) {
+                                String title = outerTitle.toString().trim();
+                                result.add(title);
+                                result.add(body.toString());
+                            }
                             body.setLength(0);
                             outerTitle.setLength(0);
                         }
@@ -517,13 +657,13 @@ public final class TextBookEngine implements ReaderEngine {
                                     .append(ReaderEngine.escapeHtml(t))
                                     .append("</").append(tag).append(">");
                         }
-                    } else if (name.equals("p") || name.equals("subtitle") || name.equals("v")) {
+                    } else if (!inSectionTitle && (name.equals("p") || name.equals("subtitle") || name.equals("v"))) {
                         body.append("</p>\n");
-                    } else if (name.equals("emphasis")) {
+                    } else if (!inSectionTitle && name.equals("emphasis")) {
                         body.append("</em>");
-                    } else if (name.equals("strikethrough")) {
+                    } else if (!inSectionTitle && name.equals("strikethrough")) {
                         body.append("</s>");
-                    } else if (name.equals("strong")) {
+                    } else if (!inSectionTitle && name.equals("strong")) {
                         body.append("</strong>");
                     } else if (name.equals("body")) {
                         inBody = false;

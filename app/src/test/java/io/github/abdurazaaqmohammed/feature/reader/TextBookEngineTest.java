@@ -133,6 +133,55 @@ public class TextBookEngineTest {
     }
 
     @Test
+    public void fb2SkipsEmptySectionsStripsBinaryAndOmitsEmptyTitleParagraphs() throws Exception {
+        String xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+                + "<FictionBook xmlns:l=\"http://www.w3.org/1999/xlink\">"
+                + "<description><title-info><book-title>Clean FB2</book-title></title-info></description>"
+                + "<body>"
+                + "<section><image l:href=\"#cover.jpg\"/></section>"
+                + "<section><title><p>Part 1</p><p>Intro</p></title><p>Real body text.</p></section>"
+                + "</body>"
+                + "<binary id=\"cover.jpg\" content-type=\"image/jpeg\">AAAA&amp;BBBB&notanentity;</binary>"
+                + "<fb:binary id=\"pic.png\"/>"
+                + "</FictionBook>";
+        File book = write("clean.fb2", xml.getBytes(StandardCharsets.UTF_8));
+        try (TextBookEngine engine = TextBookEngine.open(book, cacheDir())) {
+            assertEquals("Clean FB2", engine.title());
+            assertEquals(1, engine.unitCount());
+            assertEquals("Part 1 Intro", engine.toc().get(0).title);
+            String html = Files.readString(engine.chapterFile(0).toPath(), StandardCharsets.UTF_8);
+            assertTrue(!html.contains("<p></p>"));
+            assertTrue(html.contains("<h2>Part 1 Intro</h2>"));
+            assertTrue(html.contains("<p>Real body text.</p>"));
+            assertTrue(!html.contains("AAAA"));
+        }
+    }
+
+    @Test
+    public void sanitizeFb2XmlHandlesEntitiesAndBareAmpersandsInSinglePass() {
+        String input = "\uFEFF<p>\u0007Tom & Jerry &amp; &laquo;Hi&raquo; &#8212; &#x2014; &#0; &#x0B; &unknown; &#; &#x;</p>";
+        String out = TextBookEngine.sanitizeFb2Xml(input);
+        assertEquals("<p>Tom &amp; Jerry &amp; \u00ABHi\u00BB &#8212; &#x2014;   &amp;unknown; &amp;#; &amp;#x;</p>", out);
+    }
+
+    @Test
+    public void splitSpeechChunksRespectsLimitAndPreservesWords() {
+        String sentence = "Глава первая. Наступила тихая ночь над городом! ";
+        StringBuilder longChapter = new StringBuilder();
+        for (int i = 0; i < 120; i++) longChapter.append(sentence);
+        List<String> chunks = ReaderEngine.splitSpeechChunks(longChapter.toString(), 500);
+        assertTrue(chunks.size() > 5);
+        StringBuilder rejoined = new StringBuilder();
+        for (String chunk : chunks) {
+            assertTrue(!chunk.isEmpty());
+            assertTrue("chunk exceeds limit: " + chunk.length(), chunk.length() <= 500);
+            if (rejoined.length() > 0) rejoined.append(' ');
+            rejoined.append(chunk);
+        }
+        assertEquals(longChapter.toString().trim(), rejoined.toString());
+    }
+
+    @Test
     public void parsesDocxHeadings() throws Exception {
         String documentXml = "<?xml version=\"1.0\"?>"
                 + "<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body>"

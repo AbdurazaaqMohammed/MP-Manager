@@ -156,6 +156,10 @@ public class UnifiedReaderActivity extends BaseActivity {
     private boolean chromeVisible = true;
     private boolean fullscreen;
     private boolean ttsPlaying;
+    private long ttsGeneration;
+    private List<String> ttsChunks = Collections.emptyList();
+    private int ttsChunkIndex;
+    private String ttsExpectedUtteranceId;
     private boolean selectionActive;
     private String activePdfSearchQuery;
     private TextToSpeech tts;
@@ -172,6 +176,7 @@ public class UnifiedReaderActivity extends BaseActivity {
     private ProgressBar loadingBar;
     private FrameLayout contentContainer;
     private WebView webView;
+    private GeneratedBookClient generatedBookClient;
     private ViewPager2 viewPager;
     private RecyclerView pageList;
     private PageAdapter pagerAdapter;
@@ -483,6 +488,7 @@ public class UnifiedReaderActivity extends BaseActivity {
 
     private void buildEngineContent(ReaderEngine opened) {
         contentContainer.removeAllViews();
+        generatedBookClient = null;
         if (webView != null) {
             webView.destroy();
             webView = null;
@@ -500,13 +506,16 @@ public class UnifiedReaderActivity extends BaseActivity {
         webView = new WebView(this);
         configureWebView(webView);
         if (opened instanceof EpubEngine) {
+            generatedBookClient = null;
             EpubEngine epub = (EpubEngine) opened;
             webView.setWebViewClient(new EpubWebViewClient(epub::book,
                     (index, fragment) -> goToUnit(index, 0f, fragment)));
         } else if (opened instanceof TextBookEngine) {
             TextBookEngine text = (TextBookEngine) opened;
-            webView.setWebViewClient(new GeneratedBookClient(text.sessionDir(),
-                    index -> goToUnit(index, 0f, null)));
+            generatedBookClient = new GeneratedBookClient(text.sessionDir(),
+                    index -> goToUnit(index, 0f, null));
+            generatedBookClient.setStyle(settings.readingStyle(themePalette()));
+            webView.setWebViewClient(generatedBookClient);
         }
         webView.setOnScrollChangeListener((v, scrollX, scrollY, oldX, oldY) -> {
             currentFraction = webFraction();
@@ -893,6 +902,7 @@ public class UnifiedReaderActivity extends BaseActivity {
         private final String rootPrefix;
         private final String urlPrefix;
         private final java.util.function.IntConsumer navigation;
+        private volatile String style = "";
 
         GeneratedBookClient(File rootDir, java.util.function.IntConsumer navigation) {
             File canonical;
@@ -905,6 +915,10 @@ public class UnifiedReaderActivity extends BaseActivity {
             this.rootPrefix = this.root.getPath() + File.separator;
             this.urlPrefix = "/" + this.root.getName() + "/";
             this.navigation = navigation;
+        }
+
+        void setStyle(String css) {
+            this.style = css == null ? "" : css;
         }
 
         String urlFor(File file) throws java.io.IOException, java.net.URISyntaxException {
@@ -939,19 +953,28 @@ public class UnifiedReaderActivity extends BaseActivity {
 
         private boolean navigate(String url) {
             File target = resolve(url);
-            if (target != null) {
-                int index = textIndexOf(target, (TextBookEngine) engine);
+            ReaderEngine current = engine;
+            if (target != null && current instanceof TextBookEngine) {
+                int index = textIndexOf(target, (TextBookEngine) current);
                 if (index >= 0) navigation.accept(index);
             }
             return true;
         }
 
         @Override public WebResourceResponse shouldInterceptRequest(WebView view, String url) {
+            return serve(url);
+        }
+
+        @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+            return "GET".equals(request.getMethod()) ? serve(request.getUrl().toString()) : blocked();
+        }
+
+        private WebResourceResponse serve(String url) {
             File file = resolve(url);
             if (file == null) return blocked();
             try {
                 String html = ReaderStore.readTextFile(file, 16L * 1024 * 1024);
-                String styled = html.replace("<!--READER_STYLE-->", settings.readingStyle(themePalette()));
+                String styled = html.replace("<!--READER_STYLE-->", style);
                 return new WebResourceResponse("text/html", "UTF-8", 200, "OK",
                         Collections.singletonMap("Content-Security-Policy",
                                 "default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
@@ -980,6 +1003,8 @@ public class UnifiedReaderActivity extends BaseActivity {
         currentFraction = fraction;
         stopTtsIfPlaying();
         String style = settings.readingStyle(themePalette());
+        GeneratedBookClient textClient = generatedBookClient;
+        if (textClient != null) textClient.setStyle(style);
         AppExecutors.io().execute(() -> {
             String url;
             try {
@@ -989,10 +1014,9 @@ public class UnifiedReaderActivity extends BaseActivity {
                             ((EpubEngine) session).prepareChapter(unit, style), unit);
                     url = ((EpubEngine) session).resourceUrl(display);
                 } else {
-                    if (webView == null) throw new java.io.IOException("webview unavailable");
+                    if (textClient == null) throw new java.io.IOException("webview unavailable");
                     display = wrapQuotesInChapter(session.chapterFile(unit), unit);
-                    GeneratedBookClient client = (GeneratedBookClient) webView.getWebViewClient();
-                    url = client.urlFor(display);
+                    url = textClient.urlFor(display);
                 }
             } catch (Exception e) {
                 AppExecutors.mainHandler().post(() -> {
@@ -1003,6 +1027,9 @@ public class UnifiedReaderActivity extends BaseActivity {
             AppExecutors.mainHandler().post(() -> {
                 if (!isCurrentLoad(session, generation) || webView == null) return;
                 Uri.Builder uri = Uri.parse(url).buildUpon();
+                if (!(session instanceof EpubEngine)) {
+                    uri.appendQueryParameter("v", Integer.toHexString(style.hashCode()));
+                }
                 if (fragment != null) uri.fragment(fragment);
                 webView.loadUrl(uri.build().toString());
                 webView.setBackgroundColor(themePalette().background);
@@ -2562,37 +2589,72 @@ public class UnifiedReaderActivity extends BaseActivity {
     }
 
     private void ensureTts(Runnable onReady) {
-        if (ttsReady) {
+        if (ttsReady && tts != null) {
             onReady.run();
             return;
         }
-        if (tts == null) {
-            tts = new TextToSpeech(getApplicationContext(), status -> {
-                if (status == TextToSpeech.SUCCESS) {
-                    ttsReady = true;
-                    applyTtsPace();
-                    tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
-                        @Override public void onStart(String utteranceId) { }
-                        @Override public void onDone(String utteranceId) {
+        if (tts != null) return;
+        long initGen = ++ttsGeneration;
+        tts = new TextToSpeech(getApplicationContext(), status -> handler.post(() -> {
+            if (destroyed || tts == null) return;
+            if (status == TextToSpeech.SUCCESS) {
+                ttsReady = true;
+                applyTtsPace();
+                tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                    @Override public void onStart(String utteranceId) { }
+
+                    @Override public void onDone(String utteranceId) {
+                        handler.post(() -> {
                             if (!ttsPlaying || destroyed) return;
-                            handler.post(() -> {
-                                ReaderEngine session = engine;
-                                if (session == null || currentUnit + 1 >= session.unitCount()) {
-                                    ttsPlaying = false;
-                                    return;
-                                }
-                                goToUnit(currentUnit + 1, 0f, null);
-                                speakCurrentUnit();
-                            });
-                        }
-                        @Override public void onError(String utteranceId) { ttsPlaying = false; }
-                    });
-                    handler.post(onReady);
-                } else {
-                    handler.post(() -> feedback(getString(R.string.reader_tts_unavailable)));
+                            if (utteranceId == null || !utteranceId.equals(ttsExpectedUtteranceId)) return;
+                            if (ttsChunkIndex + 1 < ttsChunks.size()) {
+                                ttsChunkIndex++;
+                                speakCurrentTtsChunk();
+                                return;
+                            }
+                            ReaderEngine session = engine;
+                            if (session == null) {
+                                stopTtsIfPlaying();
+                                return;
+                            }
+                            int nextUnit = currentUnit + 1;
+                            while (nextUnit < session.unitCount()) {
+                                String nextText = session.unitText(nextUnit);
+                                if (nextText != null && !nextText.trim().isEmpty()) break;
+                                nextUnit++;
+                            }
+                            if (nextUnit >= session.unitCount()) {
+                                stopTtsIfPlaying();
+                                return;
+                            }
+                            goToUnit(nextUnit, 0f, null);
+                            speakCurrentUnit();
+                        });
+                    }
+
+                    @Override public void onError(String utteranceId) {
+                        handler.post(() -> {
+                            if (utteranceId != null && utteranceId.equals(ttsExpectedUtteranceId)) {
+                                stopTtsIfPlaying();
+                            }
+                        });
+                    }
+
+                    @Override public void onError(String utteranceId, int errorCode) {
+                        onError(utteranceId);
+                    }
+                });
+                if (ttsGeneration == initGen) onReady.run();
+            } else {
+                try {
+                    tts.shutdown();
+                } catch (Exception ignored) {
                 }
-            });
-        }
+                tts = null;
+                ttsReady = false;
+                feedback(getString(R.string.reader_tts_unavailable));
+            }
+        }));
     }
 
     private void applyTtsPace() {
@@ -2607,19 +2669,51 @@ public class UnifiedReaderActivity extends BaseActivity {
         if (session == null || tts == null || !ttsReady) return;
         String text = session.unitText(currentUnit);
         if (text == null || text.trim().isEmpty()) {
-            ttsPlaying = false;
+            stopTtsIfPlaying();
             feedback(getString(R.string.reader_tts_unavailable));
             return;
         }
         int offset = (int) (currentFraction * text.length());
         offset = ReaderSettings.clamp(offset, 0, text.length());
+        while (offset > 0 && offset < text.length() && !Character.isWhitespace(text.charAt(offset - 1))) {
+            offset--;
+        }
         String speak = text.substring(offset).trim();
-        if (speak.isEmpty()) speak = text;
+        if (speak.isEmpty()) speak = text.trim();
+        int maxChars = Math.min(1500, Math.max(200, TextToSpeech.getMaxSpeechInputLength() - 200));
+        List<String> chunks = ReaderEngine.splitSpeechChunks(speak, maxChars);
+        if (chunks.isEmpty()) {
+            stopTtsIfPlaying();
+            feedback(getString(R.string.reader_tts_unavailable));
+            return;
+        }
+        ttsGeneration++;
+        ttsChunks = chunks;
+        ttsChunkIndex = 0;
         ttsPlaying = true;
-        tts.speak(speak, TextToSpeech.QUEUE_FLUSH, null, "reader-tts-" + currentUnit);
+        speakCurrentTtsChunk();
+    }
+
+    private void speakCurrentTtsChunk() {
+        if (!ttsPlaying || tts == null || !ttsReady || ttsChunkIndex < 0 || ttsChunkIndex >= ttsChunks.size()) {
+            ttsPlaying = false;
+            ttsExpectedUtteranceId = null;
+            return;
+        }
+        String utteranceId = "reader-tts-" + ttsGeneration + "-" + currentUnit + "-" + ttsChunkIndex;
+        ttsExpectedUtteranceId = utteranceId;
+        int result = tts.speak(ttsChunks.get(ttsChunkIndex), TextToSpeech.QUEUE_FLUSH, null, utteranceId);
+        if (result == TextToSpeech.ERROR) {
+            stopTtsIfPlaying();
+            feedback(getString(R.string.reader_tts_unavailable));
+        }
     }
 
     private void stopTtsIfPlaying() {
+        ++ttsGeneration;
+        ttsChunks = Collections.emptyList();
+        ttsChunkIndex = 0;
+        ttsExpectedUtteranceId = null;
         if (ttsPlaying && tts != null) {
             tts.stop();
         }
@@ -2726,6 +2820,7 @@ public class UnifiedReaderActivity extends BaseActivity {
         bitmapCache.evictAll();
         ReaderEngine closing = engine;
         engine = null;
+        generatedBookClient = null;
         if (webView != null) {
             webView.stopLoading();
             webView.setWebViewClient(new WebViewClient());
