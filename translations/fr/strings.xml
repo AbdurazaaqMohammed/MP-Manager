@@ -2886,9 +2886,7 @@ L’application stub est remplacée par la vraie application trouvée dans le du
     <string name="reader_add_quote">Ajouter un devis</string>
     <string name="reader_quote_added">Devis enregistré</string>
     <string name="reader_no_quotes">Aucune citation dans ce livre</string>
-    <string name="reader_quote_note_hint">Remarque (facultatif)</string>
     <string name="reader_delete">Supprimer</string>
-    <string name="reader_settings">Paramètres de lecture</string>
     <string name="reader_theme">Thème de couleur</string>
     <string name="reader_theme_system">Système</string>
     <string name="reader_theme_day">Jour</string>
@@ -2944,7 +2942,6 @@ L’application stub est remplacée par la vraie application trouvée dans le du
     <string name="library_search_hint">Rechercher un titre, un auteur, une série</string>
     <string name="library_empty">Aucun livre trouvé. Choisissez un dossier ou effectuez une nouvelle analyse.</string>
     <string name="library_scanning">Scanner des livres…</string>
-    <string name="library_choose_folder">Choisir un dossier</string>
     <string name="library_rescan">Nouvelle analyse</string>
     <string name="library_sort_title">Titre</string>
     <string name="library_sort_author">Auteur</string>

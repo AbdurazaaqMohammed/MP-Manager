@@ -33,6 +33,9 @@ public class ReaderFormatTest {
         assertTrue(ReaderFormat.isDirectReaderExt("fb2"));
         assertFalse(ReaderFormat.isDirectReaderExt("txt"));
         assertFalse(ReaderFormat.isDirectReaderExt("zip"));
+        assertTrue(ReaderFormat.isDirectReaderName("tale.fb2.zip"));
+        assertTrue(ReaderFormat.isDirectReaderName("BOOK.FB2.ZIP"));
+        assertFalse(ReaderFormat.isDirectReaderName("archive.zip"));
     }
 
     @Test

@@ -2886,9 +2886,7 @@ L\'applicazione stub viene sostituita con quella reale trovata nel dump e tutte 
     <string name="reader_add_quote">Aggiungi citazione</string>
     <string name="reader_quote_added">Citazione salvata</string>
     <string name="reader_no_quotes">Nessuna citazione in questo libro</string>
-    <string name="reader_quote_note_hint">Nota (facoltativa)</string>
     <string name="reader_delete">Elimina</string>
-    <string name="reader_settings">Impostazioni di lettura</string>
     <string name="reader_theme">Tema del colore</string>
     <string name="reader_theme_system">Sistema</string>
     <string name="reader_theme_day">Giorno</string>
@@ -2944,7 +2942,6 @@ L\'applicazione stub viene sostituita con quella reale trovata nel dump e tutte 
     <string name="library_search_hint">Cerca titolo, autore, serie</string>
     <string name="library_empty">Nessun libro trovato. Scegli una cartella o esegui nuovamente la scansione.</string>
     <string name="library_scanning">Scansione di libri…</string>
-    <string name="library_choose_folder">Scegli la cartella</string>
     <string name="library_rescan">Nuova scansione</string>
     <string name="library_sort_title">Titolo</string>
     <string name="library_sort_author">Autore</string>

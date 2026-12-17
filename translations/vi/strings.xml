@@ -3365,9 +3365,7 @@
     <string name="reader_add_quote">Thêm trích dẫn</string>
     <string name="reader_quote_added">Đã lưu báo giá</string>
     <string name="reader_no_quotes">Không có trích dẫn trong cuốn sách này</string>
-    <string name="reader_quote_note_hint">Lưu ý (tùy chọn)</string>
     <string name="reader_delete">Xóa</string>
-    <string name="reader_settings">Cài đặt đọc</string>
     <string name="reader_theme">Chủ đề màu sắc</string>
     <string name="reader_theme_system">Hệ thống</string>
     <string name="reader_theme_day">Ngày</string>
@@ -3423,7 +3421,6 @@
     <string name="library_search_hint">Tìm kiếm tiêu đề, tác giả, bộ truyện</string>
     <string name="library_empty">Không tìm thấy sách nào. Chọn một thư mục hoặc quét lại.</string>
     <string name="library_scanning">Đang quét sách…</string>
-    <string name="library_choose_folder">Chọn thư mục</string>
     <string name="library_rescan">Quét lại</string>
     <string name="library_sort_title">Tiêu đề</string>
     <string name="library_sort_author">Tác giả</string>

@@ -2903,9 +2903,7 @@ Layout Inspector
     <string name="reader_add_quote">Agregar cotización</string>
     <string name="reader_quote_added">Cotización guardada</string>
     <string name="reader_no_quotes">No hay comillas en este libro.</string>
-    <string name="reader_quote_note_hint">Nota (opcional)</string>
     <string name="reader_delete">Eliminar</string>
-    <string name="reader_settings">Configuración de lectura</string>
     <string name="reader_theme">Tema de color</string>
     <string name="reader_theme_system">Sistema</string>
     <string name="reader_theme_day">Día</string>
@@ -2961,7 +2959,6 @@ Layout Inspector
     <string name="library_search_hint">Buscar título, autor, serie.</string>
     <string name="library_empty">No se encontraron libros. Elija una carpeta o vuelva a escanear.</string>
     <string name="library_scanning">Escaneando libros…</string>
-    <string name="library_choose_folder">Elige carpeta</string>
     <string name="library_rescan">Volver a escanear</string>
     <string name="library_sort_title">Título</string>
     <string name="library_sort_author">Autor</string>

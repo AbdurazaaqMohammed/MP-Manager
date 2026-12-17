@@ -2895,9 +2895,7 @@
     <string name="reader_add_quote">Добавить цитату</string>
     <string name="reader_quote_added">Цитата сохранена.</string>
     <string name="reader_no_quotes">В этой книге нет цитат</string>
-    <string name="reader_quote_note_hint">Примечание (необязательно)</string>
     <string name="reader_delete">Удалить</string>
-    <string name="reader_settings">Чтение настроек</string>
     <string name="reader_theme">Цветовая тема</string>
     <string name="reader_theme_system">Система</string>
     <string name="reader_theme_day">День</string>
@@ -2953,7 +2951,6 @@
     <string name="library_search_hint">Поиск по названию, автору, серии</string>
     <string name="library_empty">Книги не найдены. Выберите папку или повторите сканирование.</string>
     <string name="library_scanning">Сканирование книг…</string>
-    <string name="library_choose_folder">Выбрать папку</string>
     <string name="library_rescan">Повторное сканирование</string>
     <string name="library_sort_title">Заголовок</string>
     <string name="library_sort_author">Автор</string>

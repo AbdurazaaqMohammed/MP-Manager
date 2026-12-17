@@ -2884,9 +2884,7 @@
     <string name="reader_add_quote">Tambahkan kutipan</string>
     <string name="reader_quote_added">Kutipan disimpan</string>
     <string name="reader_no_quotes">Tidak ada kutipan dalam buku ini</string>
-    <string name="reader_quote_note_hint">Catatan (opsional)</string>
     <string name="reader_delete">Hapus</string>
-    <string name="reader_settings">Pengaturan membaca</string>
     <string name="reader_theme">Tema warna</string>
     <string name="reader_theme_system">Sistem</string>
     <string name="reader_theme_day">Hari</string>
@@ -2942,7 +2940,6 @@
     <string name="library_search_hint">Cari judul, penulis, seri</string>
     <string name="library_empty">Tidak ada buku yang ditemukan. Pilih folder atau pindai ulang.</string>
     <string name="library_scanning">Memindai buku…</string>
-    <string name="library_choose_folder">Pilih map</string>
     <string name="library_rescan">Pindai ulang</string>
     <string name="library_sort_title">Judul</string>
     <string name="library_sort_author">Pengarang</string>

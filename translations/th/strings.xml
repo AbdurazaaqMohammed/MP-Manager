@@ -2923,9 +2923,7 @@ androidx/
     <string name="reader_add_quote">เพิ่มใบเสนอราคา</string>
     <string name="reader_quote_added">บันทึกใบเสนอราคาแล้ว</string>
     <string name="reader_no_quotes">ไม่มีคำคมในหนังสือเล่มนี้</string>
-    <string name="reader_quote_note_hint">หมายเหตุ (ไม่บังคับ)</string>
     <string name="reader_delete">ลบ</string>
-    <string name="reader_settings">การตั้งค่าการอ่าน</string>
     <string name="reader_theme">ธีมสี</string>
     <string name="reader_theme_system">ระบบ</string>
     <string name="reader_theme_day">วัน</string>
@@ -2981,7 +2979,6 @@ androidx/
     <string name="library_search_hint">ค้นหาชื่อเรื่อง ผู้แต่ง ซีรีส์</string>
     <string name="library_empty">ไม่พบหนังสือ เลือกโฟลเดอร์หรือสแกนใหม่</string>
     <string name="library_scanning">กำลังสแกนหนังสือ...</string>
-    <string name="library_choose_folder">เลือกโฟลเดอร์</string>
     <string name="library_rescan">สแกนอีกครั้ง</string>
     <string name="library_sort_title">ชื่อเรื่อง</string>
     <string name="library_sort_author">ผู้เขียน</string>

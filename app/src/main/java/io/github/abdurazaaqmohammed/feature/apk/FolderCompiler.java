@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
-import io.github.abdurazaaqmohammed.re.apk.FastDexPatch;
+import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
 
@@ -170,7 +170,7 @@ public final class FolderCompiler {
         if (manifest != null) {
             minSdk = Aapt2ApkBuilder.parseSdkVersion(manifest, Aapt2ApkBuilder.MIN_SDK_PATTERN);
         }
-        File miniDex = FastDexPatch.assembleMiniDex(null, smaliDir, minSdk != null ? minSdk : 24, logger);
+        File miniDex = ReGatewayHolder.gateway().assembleMiniDex(smaliDir, minSdk != null ? minSdk : 24, logger);
         File parent = smaliDir.getAbsoluteFile().getParentFile();
         File output = FileUtils.getUnusedFile(new File(parent, dexNameFor(smaliDir.getName())));
         try (InputStream in = new FileInputStream(miniDex);

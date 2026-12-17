@@ -249,9 +249,7 @@
     <string name="reader_add_quote">إضافة اقتباس</string>
     <string name="reader_quote_added">تم حفظ الاقتباس</string>
     <string name="reader_no_quotes">لا توجد اقتباسات في هذا الكتاب</string>
-    <string name="reader_quote_note_hint">ملاحظة (اختياري)</string>
     <string name="reader_delete">حذف</string>
-    <string name="reader_settings">إعدادات القراءة</string>
     <string name="reader_theme">لون السمة</string>
     <string name="reader_theme_system">النظام</string>
     <string name="reader_theme_day">نهاري</string>
@@ -309,7 +307,6 @@
     <string name="library_search_hint">ابحث بالعنوان أو المؤلف أو السلسلة</string>
     <string name="library_empty">لم يتم العثور على كتب. اختر مجلدًا أو أعد المسح.</string>
     <string name="library_scanning">جار مسح الكتب…</string>
-    <string name="library_choose_folder">اختر مجلدًا</string>
     <string name="library_rescan">إعادة المسح</string>
     <string name="library_sort_title">العنوان</string>
     <string name="library_sort_author">المؤلف</string>
@@ -875,6 +872,9 @@
     <string name="group_name">اسم المجموعة</string>
     <string name="group_name_e">لا يمكن أن يكون اسم المجموعة فارغاً</string>
     <string name="group_already_exists">المجموعة موجودة بالفعل</string>
+    <string name="delete_group">حذف المجموعة</string>
+    <string name="confirm_delete_group">هل تريد حذف مجموعة الإشارات المرجعية \"%1$s\" وعلاماتها؟</string>
+    <string name="group_deleted">تم حذف المجموعة \"%1$s\"</string>
     <string name="edit_bookmark">تعديل</string>
     <string name="batch_operations">عمليات مجمعة</string>
     <string name="ask_bookmark_tab">السؤال عن التبويب المراد حفظ الإشارات المرجعية فيه</string>
@@ -3204,7 +3204,7 @@
     <string name="dex_rename_processing">جاري إعادة التسمية...</string>
     <string name="dex_rename_result_fmt">تم الاستبدال %1$d مرة في %2$d كلاس.</string>
     <string name="dex_rename_target_failed">تم إلغاء إعادة التسمية بسبب فشل تجميع الكلاس المُعاد تسميته:\n%1$s</string>
-    <string name="log_inject_docs_message">الكود المحقون: const-string tag، وconst-string message، وinvoke-static AutoLog-&gt;d(String, String). يتم حقن البناة (Constructors) بعد استدعاء super. عند تفعيل تسجيل الخروج، يُضاف نفس الاستدعاء قبل كل return. يمكن إلحاق قيم المعاملات وقيم الإرجاع عبر دوال AutoLog المساعدة المصنفة حسب النوع؛ حيث تُنسخ القيمة إلى سجلات عالية جديدة أولاً. تُسجّل قراءات الحقول بعد iget/sget وكتاباتها قبل iput/sput عبر نفس الدوال المساعدة. يُدمج مستوى السجل (Log) داخل الدالة المساعدة المُولّدة، لذلك تستخدم كل الأسطر الأولوية المختارة. يُحفظ الناتج باسم name_logged.apk ويُوقَّع بالمسار المعتاد عند تفعيل التوقيع التلقائي. يمكنك تصفية logcat ببادئة الوسم MP/.</string>
+    <string name="log_inject_docs_message">الكود المحقون: استدعاء الدوال المساعدة AutoLog-&gt;d(String, String) عند الدخول وقبل كل return عند التفعيل، مع دوال مصنفة حسب النوع لمعاملات الإدخال وقيم الإرجاع وحقول القراءة والكتابة. يكتب المساعد السجلات في خيط خلفي إلى ملف السجل المحدد (مع التحويل التلقائي إلى Android/data/&lt;pkg&gt;/files/mp_logs/ عند تعذر المسار المخصص) واختيارياً إلى Logcat ببادئة MP/.</string>
 
     <!-- Deferred archive save -->
     <string name="deferred_archive_save">زر الحفظ العائم للأرشيفات</string>
@@ -3881,6 +3881,13 @@
     <string name="log_inject_arguments">سجل قيم المعلمات عند الإدخال</string>
     <string name="log_inject_return_values">سجل قيم الإرجاع عند الخروج</string>
     <string name="log_inject_level">مستوى السجل</string>
+    <string name="log_inject_output_mode">وجهة السجل</string>
+    <string name="log_inject_output_both">ملف السجل + Logcat</string>
+    <string name="log_inject_output_file">ملف السجل فقط</string>
+    <string name="log_inject_output_logcat">Logcat فقط</string>
+    <string name="log_inject_file_path">مسار ملف السجل</string>
+    <string name="log_inject_file_path_helper">يدعم [SDCARD] و[PACKAGE] و[TIME]. يتحول تلقائياً إلى Android/data/&lt;pkg&gt;/files/mp_logs/ على أندرويد 11+.</string>
+    <string name="log_inject_path_preview">المسار الناتج: %1$s</string>
     <string name="log_inject_level_verbose">مطول</string>
     <string name="log_inject_level_debug">تصحيح</string>
     <string name="log_inject_level_info">معلومات</string>
@@ -3891,7 +3898,10 @@
     <string name="log_inject_run">حقن</string>
     <string name="log_inject_docs">التفاصيل</string>
     <string name="log_inject_running">جارٍ إدخال السجلات في %1$s...</string>
-    <string name="log_inject_done">%1$s: %2$d طريقة في %3$d فئة. قم بتشغيل التطبيق وتصفية logcat بواسطة MP/.</string>
+    <string name="log_inject_done">%1$s: %2$d طريقة في %3$d فئة.</string>
+    <string name="log_inject_done_file_paths">مسار ملف السجل:\n%1$s\n\nالمسار البديل (أندرويد 11+ بدون إذن تخزين):\n%2$s</string>
+    <string name="log_inject_done_logcat_only">شغّل التطبيق وفلتر Logcat ببادئة MP/.</string>
+    <string name="log_inject_copy_path">نسخ مسار السجل</string>
     <string name="log_inject_unsigned">الإخراج غير موقع (التصحيح يبطل التوقيع الأصلي) - قم بالتوقيع عليه قبل التثبيت.</string>
     <string name="tasks">المهام</string>
     <string name="tasks_empty">لا توجد مهام نشطة</string>

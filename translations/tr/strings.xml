@@ -2956,9 +2956,7 @@ Saplama uygulaması dökümde bulunan gerçek uygulamayla değiştirilir ve ekle
     <string name="reader_add_quote">Teklif ekle</string>
     <string name="reader_quote_added">Teklif kaydedildi</string>
     <string name="reader_no_quotes">Bu kitapta alıntı yok</string>
-    <string name="reader_quote_note_hint">Not (isteğe bağlı)</string>
     <string name="reader_delete">Sil</string>
-    <string name="reader_settings">Okuma ayarları</string>
     <string name="reader_theme">Renk teması</string>
     <string name="reader_theme_system">Sistem</string>
     <string name="reader_theme_day">Gün</string>
@@ -3014,7 +3012,6 @@ Saplama uygulaması dökümde bulunan gerçek uygulamayla değiştirilir ve ekle
     <string name="library_search_hint">Arama başlığı, yazar, seri</string>
     <string name="library_empty">Kitap bulunamadı. Bir klasör seçin veya yeniden tarayın.</string>
     <string name="library_scanning">Kitaplar taranıyor…</string>
-    <string name="library_choose_folder">Klasör seç</string>
     <string name="library_rescan">Yeniden tara</string>
     <string name="library_sort_title">Başlık</string>
     <string name="library_sort_author">Yazar</string>

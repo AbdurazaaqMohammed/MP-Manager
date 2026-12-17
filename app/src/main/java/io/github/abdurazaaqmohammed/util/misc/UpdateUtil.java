@@ -63,14 +63,30 @@ public class UpdateUtil {
     }
 
     private static void feedback(android.app.Activity activity, CharSequence message) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+        if (activity == null || message == null) return;
+        Runnable show = () -> {
+            if (activity.isFinishing() || activity.isDestroyed()) return;
+            MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+        };
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            show.run();
+        } else {
+            MAIN_HANDLER.post(show);
+        }
     }
 
     private static void feedback(android.app.Activity activity,
                                  @androidx.annotation.StringRes int resId) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        feedback(activity, activity.getString(resId));
+        if (activity == null) return;
+        Runnable show = () -> {
+            if (activity.isFinishing() || activity.isDestroyed()) return;
+            MpFeedback.show(activity, activity.getString(resId), activity.findViewById(R.id.bottomBar));
+        };
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            show.run();
+        } else {
+            MAIN_HANDLER.post(show);
+        }
     }
 
     // Inflated dialog title/message/buttons bypass the activity inflater's
@@ -102,22 +118,7 @@ public class UpdateUtil {
                     if (toast) feedback(context, R.string.no_update_found);
                     return;
                 }
-                char[] curr = TextUtils.isEmpty(currentVer) ? new char[] { '1', '0', '9' }
-                        : currentVer.replace(".", "").toCharArray();
-                char[] latest = release.version.replace(".", "").toCharArray();
-                boolean newVer = false;
-                int maxLength = Math.max(curr.length, latest.length);
-                for (int i = 0; i < maxLength; i++) {
-                    char currChar = i < curr.length ? curr[i] : '0';
-                    char latestChar = i < latest.length ? latest[i] : '0';
-
-                    if (latestChar > currChar) {
-                        newVer = true;
-                        break;
-                    } else if (latestChar < currChar) {
-                        break;
-                    }
-                }
+                boolean newVer = isNewerVersion(currentVer, release.version);
                 if (!newVer) {
                     if (toast) feedback(context, R.string.no_update_found);
                     return;
@@ -127,17 +128,19 @@ public class UpdateUtil {
                 }
                 String filename = release.apkName;
                 String link = release.apkUrl;
-                Markwon markwon = Markwon.create(context);
-
-                DisplayMetrics dm = rss.getDisplayMetrics();
-                MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
-                MaterialTextView tv = new MaterialTextView(builder.getContext());
-                tv.setMaxHeight(dm.heightPixels / 2);
-                markwon.setMarkdown(tv, release.changelog);
-                int p = (int) (16 * dm.density + 0.5f);
-                tv.setPadding(p, p, p, p);
+                String changelog = release.changelog != null ? release.changelog : "";
 
                 MAIN_HANDLER.post(() -> {
+                    if (context.isFinishing() || context.isDestroyed()) return;
+                    DisplayMetrics dm = rss.getDisplayMetrics();
+                    MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
+                    MaterialTextView tv = new MaterialTextView(builder.getContext());
+                    tv.setMaxHeight(dm.heightPixels / 2);
+                    Markwon markwon = Markwon.create(context);
+                    markwon.setMarkdown(tv, changelog);
+                    int p = (int) (16 * dm.density + 0.5f);
+                    tv.setPadding(p, p, p, p);
+
                     AlertDialog alertDialog = builder
                             .setTitle(rss.getString(R.string.new_ver, release.version)).setView(tv)
                             .setPositiveButton(rss.getString(R.string.download), (dialog, which) -> {
@@ -150,22 +153,28 @@ public class UpdateUtil {
                                         .setNotificationVisibility(
                                                 DownloadManager.Request.VISIBILITY_VISIBLE
                                                         | DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-                                long downloadId = ((DownloadManager) context.getSystemService(DOWNLOAD_SERVICE)).enqueue(request);
-                                                prefs.edit().putLong(PREF_DOWNLOAD_ID, downloadId).apply();
-                                            })
-                                    .setNegativeButton("Go to GitHub Release", (dialog, which) -> context
-                                            .startActivity(new Intent(Intent.ACTION_VIEW).setData(Uri.parse(
-                                                    "https://github.com/AbdurazaaqMohammed/MP-Manager/releases/tag/" + release.version))))
-                                    .setNeutralButton(rss.getString(android.R.string.cancel), null).create();
+                                DownloadManager dmSvc = (DownloadManager) context.getSystemService(DOWNLOAD_SERVICE);
+                                if (dmSvc != null) {
+                                    long downloadId = dmSvc.enqueue(request);
+                                    prefs.edit().putLong(PREF_DOWNLOAD_ID, downloadId).apply();
+                                }
+                            })
+                            .setNegativeButton("Go to GitHub Release", (dialog, which) -> context
+                                    .startActivity(new Intent(Intent.ACTION_VIEW).setData(Uri.parse(
+                                            "https://github.com/AbdurazaaqMohammed/MP-Manager/releases/tag/" + release.version))))
+                            .setNeutralButton(rss.getString(android.R.string.cancel), null).create();
                     alertDialog.setOnDismissListener(dialog -> prefs.edit()
                             .putString(PREF_LAST_VER_CHECKED, release.version).apply());
                     alertDialog.show();
                     DialogUtil.keepButtonsHorizontal(alertDialog);
                     applyDialogChrome(alertDialog);
-                    alertDialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnLongClickListener(v -> {
-                        feedback(context, link);
-                        return false;
-                    });
+                    android.widget.Button positive = alertDialog.getButton(DialogInterface.BUTTON_POSITIVE);
+                    if (positive != null) {
+                        positive.setOnLongClickListener(v -> {
+                            feedback(context, link);
+                            return false;
+                        });
+                    }
                 });
             } catch (Exception e) {
                 if (toast) feedback(context, R.string.failed_to_check_for_update);
@@ -206,6 +215,43 @@ public class UpdateUtil {
         return null;
     }
 
+    static boolean isNewerVersion(String currentVer, String latestVer) {
+        if (latestVer == null || latestVer.trim().isEmpty()) return false;
+        String baseCurr = (currentVer == null || currentVer.trim().isEmpty()) ? "1.0.9" : currentVer;
+        long[] curr = parseVersionParts(baseCurr);
+        long[] latest = parseVersionParts(latestVer);
+        int maxLength = Math.max(curr.length, latest.length);
+        for (int i = 0; i < maxLength; i++) {
+            long c = i < curr.length ? curr[i] : 0L;
+            long l = i < latest.length ? latest[i] : 0L;
+            if (l > c) return true;
+            if (l < c) return false;
+        }
+        return false;
+    }
+
+    private static long[] parseVersionParts(String raw) {
+        String s = raw == null ? "" : raw.trim();
+        if (s.startsWith("v") || s.startsWith("V")) s = s.substring(1);
+        String[] parts = s.split("\\.");
+        long[] out = new long[parts.length];
+        for (int i = 0; i < parts.length; i++) {
+            String part = parts[i].trim();
+            int end = 0;
+            while (end < part.length() && Character.isDigit(part.charAt(end))) end++;
+            if (end == 0) {
+                out[i] = 0L;
+            } else {
+                try {
+                    out[i] = Long.parseLong(part.substring(0, end));
+                } catch (NumberFormatException ignored) {
+                    out[i] = 0L;
+                }
+            }
+        }
+        return out;
+    }
+
     private static String read(HttpURLConnection conn) throws IOException {
         try (InputStream inputStream = conn.getInputStream();
              InputStreamReader in = new InputStreamReader(inputStream);
@@ -221,6 +267,8 @@ public class UpdateUtil {
     private static HttpURLConnection getHttpURLConnection() throws IOException {
         HttpURLConnection conn = (HttpURLConnection) new URL("https://api.github.com/repos/AbdurazaaqMohammed/MP-Manager/releases").openConnection();
         conn.setRequestMethod("GET");
+        conn.setConnectTimeout(15_000);
+        conn.setReadTimeout(15_000);
         conn.setRequestProperty("User-Agent",
                 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36 Edg/128.0.0.0");
         conn.setRequestProperty("Accept", "application/vnd.github+json");

@@ -2874,9 +2874,7 @@
     <string name="reader_add_quote">Adicionar cotação</string>
     <string name="reader_quote_added">Cotação salva</string>
     <string name="reader_no_quotes">Não há citações neste livro</string>
-    <string name="reader_quote_note_hint">Nota (opcional)</string>
     <string name="reader_delete">Excluir</string>
-    <string name="reader_settings">Configurações de leitura</string>
     <string name="reader_theme">Tema de cores</string>
     <string name="reader_theme_system">Sistema</string>
     <string name="reader_theme_day">Dia</string>
@@ -2932,7 +2930,6 @@
     <string name="library_search_hint">Pesquisar título, autor, série</string>
     <string name="library_empty">Nenhum livro encontrado. Escolha uma pasta ou verifique novamente.</string>
     <string name="library_scanning">Digitalizando livros…</string>
-    <string name="library_choose_folder">Escolha a pasta</string>
     <string name="library_rescan">Digitalizar novamente</string>
     <string name="library_sort_title">Título</string>
     <string name="library_sort_author">Autor</string>

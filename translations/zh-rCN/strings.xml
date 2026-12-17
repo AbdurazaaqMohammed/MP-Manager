@@ -3654,9 +3654,7 @@ Layout Inspector
     <string name="reader_add_quote">添加引文</string>
     <string name="reader_quote_added">引文已保存</string>
     <string name="reader_no_quotes">本书尚无引文</string>
-    <string name="reader_quote_note_hint">笔记（可选）</string>
     <string name="reader_delete">删除</string>
-    <string name="reader_settings">阅读设置</string>
     <string name="reader_theme">颜色主题</string>
     <string name="reader_theme_system">跟随系统</string>
     <string name="reader_theme_day">日间</string>
@@ -3714,7 +3712,6 @@ Layout Inspector
     <string name="library_search_hint">搜索标题、作者、系列</string>
     <string name="library_empty">未找到书籍。请选择文件夹或重新扫描。</string>
     <string name="library_scanning">正在扫描书籍…</string>
-    <string name="library_choose_folder">选择文件夹</string>
     <string name="library_rescan">重新扫描</string>
     <string name="library_sort_title">标题</string>
     <string name="library_sort_author">作者</string>

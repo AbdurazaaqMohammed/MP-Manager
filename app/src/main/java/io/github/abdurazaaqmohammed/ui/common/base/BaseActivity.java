@@ -43,6 +43,7 @@ public abstract class BaseActivity extends AppCompatActivity {
 
     private int appliedFontEpoch = -1;
     private int appliedThemeEpoch = -1;
+    private int appliedLangGeneration = -1;
     private String editorOwnerId;
     private Runnable themeListener;
     private volatile boolean resumed;
@@ -115,7 +116,9 @@ public abstract class BaseActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
+        LanguagePacks.registerActivity(this);
         LanguagePacks.ensureInitialized(this);
+        appliedLangGeneration = LanguagePacks.generation();
         // Theme must be set before super.onCreate so inflation uses it.
         ThemeRegistry.applySaved(this);
         // Stacked accent overlay (also before super.onCreate).
@@ -282,8 +285,19 @@ public abstract class BaseActivity extends AppCompatActivity {
             getIntent().removeExtra("restore_progress");
             ProgressManager.restoreHidden();
         }
-        // Pick up a font changed in Settings while this activity was in background.
-        if (appliedFontEpoch != AppFont.currentEpoch()) recreate();
+        // Pick up a font or language pack changed in background before returning.
+        if (appliedFontEpoch != AppFont.currentEpoch()) {
+            appliedFontEpoch = AppFont.currentEpoch();
+            recreate();
+            return;
+        }
+        LanguagePacks.sync(this);
+        LanguagePacks.ensureInitialized(this);
+        if (appliedLangGeneration != LanguagePacks.generation()) {
+            appliedLangGeneration = LanguagePacks.generation();
+            recreate();
+            return;
+        }
         // Pick up a theme change that happened while backgrounded (the live
         // listener only fires while foregrounded).
         if (appliedThemeEpoch != ThemeRegistry.currentEpoch()) {

@@ -2886,9 +2886,7 @@
     <string name="reader_add_quote">उद्धरण जोड़ें</string>
     <string name="reader_quote_added">उद्धरण सहेजा गया</string>
     <string name="reader_no_quotes">इस पुस्तक में कोई उद्धरण नहीं</string>
-    <string name="reader_quote_note_hint">नोट (वैकल्पिक)</string>
     <string name="reader_delete">हटाएँ</string>
-    <string name="reader_settings">सेटिंग पढ़ना</string>
     <string name="reader_theme">रंग थीम</string>
     <string name="reader_theme_system">सिस्टम</string>
     <string name="reader_theme_day">दिन</string>
@@ -2944,7 +2942,6 @@
     <string name="library_search_hint">शीर्षक, लेखक, श्रृंखला खोजें</string>
     <string name="library_empty">कोई किताब नहीं मिली. कोई फ़ोल्डर चुनें या पुनः स्कैन करें.</string>
     <string name="library_scanning">किताबें स्कैन कर रहा है...</string>
-    <string name="library_choose_folder">फोल्डर को चुनो</string>
     <string name="library_rescan">पुन: स्कैन</string>
     <string name="library_sort_title">शीर्षक</string>
     <string name="library_sort_author">लेखक</string>

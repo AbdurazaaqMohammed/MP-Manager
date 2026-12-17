@@ -3063,9 +3063,7 @@
     <string name="reader_add_quote">اضافه کردن نقل قول</string>
     <string name="reader_quote_added">نقل قول ذخیره شد</string>
     <string name="reader_no_quotes">هیچ نقل قولی در این کتاب وجود ندارد</string>
-    <string name="reader_quote_note_hint">توجه (اختیاری)</string>
     <string name="reader_delete">حذف</string>
-    <string name="reader_settings">خواندن تنظیمات</string>
     <string name="reader_theme">تم رنگی</string>
     <string name="reader_theme_system">دستگاه</string>
     <string name="reader_theme_day">روز</string>
@@ -3121,7 +3119,6 @@
     <string name="library_search_hint">جستجوی عنوان، نویسنده، سریال</string>
     <string name="library_empty">هیچ کتابی پیدا نشد یک پوشه را انتخاب کنید یا دوباره اسکن کنید.</string>
     <string name="library_scanning">اسکن کتاب ها…</string>
-    <string name="library_choose_folder">پوشه را انتخاب کنید</string>
     <string name="library_rescan">اسکن مجدد</string>
     <string name="library_sort_title">عنوان</string>
     <string name="library_sort_author">نویسنده</string>
