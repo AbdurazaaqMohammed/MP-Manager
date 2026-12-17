@@ -1512,6 +1512,13 @@ public class SqliteViewerActivity extends BaseActivity {
             openBlobEditor(reference, column);
             return;
         }
+        if (cell.truncated) {
+            showDialog(BaseDialog.builder(this)
+                    .setTitle(column.name + " · " + column.typeLabel())
+                    .setMessage(cell.text)
+                    .setPositiveButton(android.R.string.ok, null));
+            return;
+        }
 
         MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
         Context dialogContext = builder.getContext();
