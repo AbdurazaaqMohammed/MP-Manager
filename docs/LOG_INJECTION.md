@@ -161,26 +161,30 @@ an output APK. Exit and field site counts include only inserted logging calls.
 
 ## Helper class
 
-The engine builds `Lmpmanager/inject/AutoLog` in memory once per run. The
-engine interns the helper into the first patched DEX. It contains a private
-constructor, the entry/exit method `d`, and the typed value helpers `i`, `j`,
-`f`, `x`, `l`. Each value helper builds `prefix + value` through a
-`StringBuilder` and calls `Log.<level>`. The value is never boxed for primitive
-types. The chosen level is written into the helper at build time. No priority
-register is added to any call site.
+The engine builds `Lmpmanager/inject/AutoLog` once per run.
+The engine interns the helper into the first patched DEX.
+By default, `AutoLog` extends `java.lang.Thread`.
+`AutoLog` queues entries in a bounded background queue.
+The queue holds a maximum of 4096 entries.
+Each entry holds a timestamp, a tag, and a message.
+`AutoLog` formats the timestamps.
+`AutoLog` writes `.log` files asynchronously.
+An `8 KiB` `BufferedOutputStream` buffers the writes.
+The default path is `[SDCARD]/Download/MP_Logs/[PACKAGE]_[TIME].log`.
+The helper uses `getExternalFilesDir("mp_logs")` as the first fallback.
+The helper uses `getFilesDir()/mp_logs` as the second fallback.
+The helper tries direct legacy paths last.
+The helper calls `ActivityThread.currentApplication()` for the fallbacks.
+The fallbacks apply on Android 11 and later versions.
+`AutoLog` also forwards each call to `Log.<level>`.
+The `OUTPUT_FILE_ONLY` mode omits the `android.util.Log` call.
+The `OUTPUT_LOGCAT_ONLY` mode builds a lightweight `Object` wrapper.
+The wrapper uses only `android.util.Log` calls.
 
-```smali
-.method public static d(Ljava/lang/String;Ljava/lang/String;)V
-    .locals 0
-    invoke-static {p0, p1}, Landroid/util/Log;->d(Ljava/lang/String;Ljava/lang/String;)I
-    return-void
-.end method
-```
-
-The result APK has no dependency on MP Manager at runtime. The helper is a
-plain wrapper around `android.util.Log`. The engine checks the class name
-before patching. A run on an injected APK refuses new calls. The check makes
-the operation idempotent per class.
+The result APK has no dependency on MP Manager at runtime.
+The engine checks the class name before patching.
+A run on an injected APK refuses new calls.
+The refusal keeps the operation idempotent per class.
 
 ## Pipeline
 

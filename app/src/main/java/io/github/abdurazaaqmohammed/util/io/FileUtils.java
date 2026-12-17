@@ -139,7 +139,7 @@ public class FileUtils {
     public static final String[] ARCHIVE_EXTS = {
             ".zip", ".rar", ".7z", ".tar", ".gz", ".bz2", ".xz", ".zst", ".zstd", ".tar.zst", ".tzst",
             ".apex", ".capex", ".aar", ".jar", ".deb", ".rpm", ".cpio", ".cbr", ".cbz", ".epub",
-            ".fb2", ".mtz", ".obb", ".pak", ".unitypackage", ".squashfs"
+            ".mtz", ".obb", ".pak", ".unitypackage", ".squashfs"
     };
     public static final String[] TEXT_EXTS = {
             ".txt", ".log", ".xml", ".json", ".html", ".css", ".js", ".mjs", ".ts", ".jsx", ".tsx",
