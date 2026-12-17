@@ -190,4 +190,55 @@ public class ApkCoexistenceClonerTest {
         assertEquals("com.orig.app.clone",
                 activity.searchAttributeByName("permission").getValueAsString());
     }
+
+    @Test
+    public void rewritesSelfTargetingOverlayAndInstrumentationTargetPackage() {
+        AndroidManifestBlock manifest = new AndroidManifestBlock();
+        manifest.setPackageName("com.google.android.contactkeys");
+
+        ResXmlElement root = manifest.getManifestElement();
+        ResXmlElement overlay = root.newElement("overlay");
+        overlay.getOrCreateAndroidAttribute("targetPackage", 0x01010021)
+                .setValueAsString("com.google.android.contactkeys");
+
+        ResXmlElement instrumentation = root.newElement("instrumentation");
+        instrumentation.getOrCreateAndroidAttribute("targetPackage", 0x01010021)
+                .setValueAsString("com.google.android.contactkeys");
+
+        ApkModule module = new ApkModule();
+        module.setManifest(manifest);
+
+        ApkCoexistenceCloner.CloneReport report =
+                ApkCoexistenceCloner.cloneManifestForCoexistence(
+                        module, "com.google.android.verifier");
+
+        assertTrue(report.validStructure);
+        assertEquals("com.google.android.verifier", manifest.getPackageName());
+        assertEquals("com.google.android.verifier",
+                overlay.searchAttributeByResourceId(0x01010021).getValueAsString());
+        assertEquals("com.google.android.verifier",
+                instrumentation.searchAttributeByResourceId(0x01010021).getValueAsString());
+    }
+
+    @Test
+    public void preservesExternalOverlayTargetPackage() {
+        AndroidManifestBlock manifest = new AndroidManifestBlock();
+        manifest.setPackageName("com.example.theme");
+
+        ResXmlElement root = manifest.getManifestElement();
+        ResXmlElement overlay = root.newElement("overlay");
+        overlay.getOrCreateAndroidAttribute("targetPackage", 0x01010021)
+                .setValueAsString("com.other.app");
+
+        ApkModule module = new ApkModule();
+        module.setManifest(manifest);
+
+        ApkCoexistenceCloner.CloneReport report =
+                ApkCoexistenceCloner.cloneManifestForCoexistence(module, "com.example.theme.clone");
+
+        assertTrue(report.validStructure);
+        assertEquals("com.example.theme.clone", manifest.getPackageName());
+        assertEquals("com.other.app",
+                overlay.searchAttributeByResourceId(0x01010021).getValueAsString());
+    }
 }

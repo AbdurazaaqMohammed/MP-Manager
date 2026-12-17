@@ -27,6 +27,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.security.Credential;
 import io.github.abdurazaaqmohammed.util.security.SigningKeyStore;
@@ -203,7 +204,7 @@ public final class SigningProfilesDialog {
                             try {
                                 store.delete(entry.id);
                             } catch (Exception e) {
-                                error = e.getMessage() == null ? e.toString() : e.getMessage();
+                                error = Exceptions.briefMessage(e);
                             }
                             String message = error;
                             AppExecutors.runOnUiIfAlive(activity, () -> {
@@ -267,7 +268,7 @@ public final class SigningProfilesDialog {
                             AppExecutors.runOnUiIfAlive(activity, () -> MpFeedback.show(activity,
                                     activity.getString(R.string.signing_export_done, files), null));
                         } catch (Exception e) {
-                            String message = e.getMessage() == null ? e.toString() : e.getMessage();
+                            String message = Exceptions.briefMessage(e);
                             AppExecutors.runOnUiIfAlive(activity, () -> MpFeedback.show(activity,
                                     activity.getString(R.string.signing_export_failed, message), null));
                         }
@@ -333,8 +334,7 @@ public final class SigningProfilesDialog {
                                     refresh.run();
                                 });
                             } catch (Exception e) {
-                                String message = e.getMessage() == null
-                                        ? e.toString() : e.getMessage();
+                                String message = Exceptions.briefMessage(e);
                                 AppExecutors.runOnUiIfAlive(activity, () -> MpFeedback.show(
                                         activity, activity.getString(
                                                 R.string.signing_import_failed, message), null));
@@ -351,7 +351,7 @@ public final class SigningProfilesDialog {
     }
 
     private static void unavailable(Activity activity, Exception error) {
-        String message = error.getMessage() == null ? error.toString() : error.getMessage();
+        String message = Exceptions.briefMessage(error);
         MpFeedback.show(activity,
                 activity.getString(R.string.signing_profiles_unavailable, message), null);
     }

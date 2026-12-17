@@ -37,6 +37,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 import io.github.abdurazaaqmohammed.util.text.FileSize;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
@@ -446,10 +447,9 @@ public final class SplitDialog {
 
         updatePreview.run();
 
-        ScrollView scroll = new ScrollView(context);
-        scroll.addView(root);
+        View scroll = KeyboardUtil.boundedScroll(context, root);
 
-        return DialogUtil.showHorizontal(builder
+        AlertDialog splitDialog = DialogUtil.showHorizontal(builder
                 .setTitle(R.string.split_dialog_title)
                 .setIcon(R.drawable.call_split_24px)
                 .setView(scroll)
@@ -462,6 +462,8 @@ public final class SplitDialog {
 
                     onConfirmed.onConfirmed(partSizeBytes, namingStyle, del);
                 }));
+        KeyboardUtil.resizeForIme(splitDialog);
+        return splitDialog;
     }
 
     public static void showMerge(MainActivity context, List<File> selectedParts) {
@@ -558,8 +560,7 @@ public final class SplitDialog {
                 context.getString(R.string.delete_parts_after_merge), false, null);
         root.addView(deleteParts);
 
-        ScrollView scroll = new ScrollView(context);
-        scroll.addView(root);
+        View scroll = KeyboardUtil.boundedScroll(context, root);
 
         Drawable mergeIcon = AppCompatResources.getDrawable(context, R.drawable.baseline_compress_24);
         if (mergeIcon != null) {
@@ -568,7 +569,7 @@ public final class SplitDialog {
                     ThemeRegistry.elevatedSurfaceColor(context)));
         }
 
-        return DialogUtil.showHorizontal(builder
+        AlertDialog mergeDialog = DialogUtil.showHorizontal(builder
                 .setTitle(R.string.merge_split_files)
                 .setIcon(mergeIcon)
                 .setView(scroll)
@@ -592,6 +593,8 @@ public final class SplitDialog {
 
                     onConfirmed.onConfirmed(toMerge, outFile, del);
                 }));
+        KeyboardUtil.resizeForIme(mergeDialog);
+        return mergeDialog;
     }
 
     private static int findDefaultPreset(long fileLen) {

@@ -22,6 +22,8 @@ import java.util.List;
  */
 public final class ApkCoexistenceCloner {
 
+    private static final int ID_TARGET_PACKAGE = 0x01010021;
+
     public static final class CloneReport {
         @NonNull public final String originalPackage;
         @NonNull public final String clonedPackage;
@@ -93,6 +95,11 @@ public final class ApkCoexistenceCloner {
                             updatedPermissions++;
                         }
                     }
+                } else if ("overlay".equals(tag) || "instrumentation".equals(tag)) {
+                    ResXmlAttribute targetPkgAttr = findTargetPackageAttr(child);
+                    if (targetPkgAttr != null && oldPkg.equals(targetPkgAttr.getValueAsString())) {
+                        targetPkgAttr.setValueAsString(trimmedPkg);
+                    }
                 }
             }
 
@@ -148,6 +155,16 @@ public final class ApkCoexistenceCloner {
         if (!newPkg.equals(manifest.getPackageName())) {
             warnings.add("Manifest package mismatch: " + manifest.getPackageName());
         }
+        ResXmlElement root = manifest.getManifestElement();
+        if (root != null) {
+            for (ResXmlElement overlay : root.listElements("overlay")) {
+                ResXmlAttribute targetPkgAttr = findTargetPackageAttr(overlay);
+                if (targetPkgAttr != null && oldPkg.equals(targetPkgAttr.getValueAsString())) {
+                    warnings.add("Overlay targetPackage still references original package: " + oldPkg);
+                    break;
+                }
+            }
+        }
         ResXmlElement app = manifest.getApplicationElement();
         if (app != null) {
             for (ResXmlElement comp : app.listElements("provider")) {
@@ -168,6 +185,12 @@ public final class ApkCoexistenceCloner {
             }
         }
         return warnings;
+    }
+
+    @Nullable
+    private static ResXmlAttribute findTargetPackageAttr(@NonNull ResXmlElement element) {
+        ResXmlAttribute attr = element.searchAttributeByResourceId(ID_TARGET_PACKAGE);
+        return attr != null ? attr : element.searchAttributeByName("targetPackage");
     }
 
     @Nullable

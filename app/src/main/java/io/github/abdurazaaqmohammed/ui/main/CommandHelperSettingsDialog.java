@@ -42,6 +42,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 
 public class CommandHelperSettingsDialog extends DialogFragment {
@@ -160,12 +161,15 @@ public class CommandHelperSettingsDialog extends DialogFragment {
         addButton.setOnClickListener(v -> showAddDialog());
         root.addView(addButton, addParams);
 
-        ScrollView managerScroll = boundedScroll(dialogContext, root, 0.72f, 560);
+        View managerScroll = KeyboardUtil.boundedScroll(dialogContext, root, 0.72f);
         builder.setTitle(R.string.settings)
                 .setView(managerScroll)
                 .setPositiveButton(R.string.close, null);
         AlertDialog dialog = builder.create();
-        dialog.setOnShowListener(ignored -> DialogUtil.keepButtonsHorizontal(dialog));
+        dialog.setOnShowListener(ignored -> {
+            DialogUtil.keepButtonsHorizontal(dialog);
+            KeyboardUtil.resizeForIme(dialog);
+        });
         return dialog;
     }
 
@@ -229,7 +233,7 @@ public class CommandHelperSettingsDialog extends DialogFragment {
         fields.addView(helpButton, helpParams);
         helpButton.setOnClickListener(v -> showPlaceholderHelp(dialogContext));
 
-        builder.setView(boundedScroll(dialogContext, fields, 0.62f, 440));
+        builder.setView(KeyboardUtil.boundedScroll(dialogContext, fields, 0.62f));
         builder.setPositiveButton(R.string.save, (dialog, which) -> {
             String name = nameInput.getText().toString().trim();
             String command = commandInput.getText().toString().trim();
@@ -249,7 +253,7 @@ public class CommandHelperSettingsDialog extends DialogFragment {
         if (index >= 0) {
             builder.setNeutralButton(R.string.delete, (dialog, which) -> showDeleteDialog(index));
         }
-        DialogUtil.showHorizontal(builder);
+        KeyboardUtil.resizeForIme(DialogUtil.showHorizontal(builder));
     }
 
     private void showPlaceholderHelp(Context parentDialogContext) {
@@ -309,7 +313,7 @@ public class CommandHelperSettingsDialog extends DialogFragment {
         rows.addView(example, exampleParams);
 
         builder.setTitle(R.string.command_template_placeholders)
-                .setView(boundedScroll(dialogContext, rows, 0.66f, 480))
+                .setView(KeyboardUtil.boundedScroll(dialogContext, rows, 0.66f))
                 .setPositiveButton(R.string.close, null);
         DialogUtil.showHorizontal(builder);
     }
@@ -334,19 +338,6 @@ public class CommandHelperSettingsDialog extends DialogFragment {
         return divider;
     }
 
-    private static ScrollView boundedScroll(Context context, View content,
-                                            float screenFraction, int maxHeightDp) {
-        BoundedScrollView scroll = new BoundedScrollView(context,
-                Math.min(dp(context, maxHeightDp), Math.round(
-                        context.getResources().getDisplayMetrics().heightPixels * screenFraction)));
-        scroll.setFillViewport(false);
-        scroll.addView(content, new ScrollView.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        scroll.setLayoutParams(new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        return scroll;
-    }
-
     private static int onSurfaceColor(Context context) {
         int surface = MaterialColors.getColor(context,
                 com.google.android.material.R.attr.colorSurface, 0xFFFFFFFF);
@@ -362,24 +353,5 @@ public class CommandHelperSettingsDialog extends DialogFragment {
     private static int dp(Context context, int value) {
         return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP,
                 value, context.getResources().getDisplayMetrics()));
-    }
-
-    private static final class BoundedScrollView extends ScrollView {
-        private final int maxHeight;
-
-        BoundedScrollView(Context context, int maxHeight) {
-            super(context);
-            this.maxHeight = maxHeight;
-        }
-
-        @Override
-        protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-            int mode = MeasureSpec.getMode(heightMeasureSpec);
-            int size = MeasureSpec.getSize(heightMeasureSpec);
-            if (mode == MeasureSpec.UNSPECIFIED || size > maxHeight) {
-                heightMeasureSpec = MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST);
-            }
-            super.onMeasure(widthMeasureSpec, heightMeasureSpec);
-        }
     }
 }

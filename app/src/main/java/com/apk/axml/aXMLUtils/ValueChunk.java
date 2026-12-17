@@ -6,6 +6,9 @@ import android.os.Build;
 import androidx.annotation.RequiresApi;
 
 import java.io.IOException;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -18,6 +21,47 @@ public class ValueChunk extends Chunk<Chunk.EmptyHeader> {
     byte type = -1;
     int data = -1;
     private static final String ANDROID_NAMESPACE = "http://schemas.android.com/apk/res/android";
+    private static final Set<String> STRING_MANIFEST_ATTRS = new HashSet<>(Arrays.asList(
+            "versionName",
+            "compileSdkVersionCodename",
+            "platformBuildVersionName",
+            "package",
+            "sharedUserId",
+            "label",
+            "description",
+            "name",
+            "authorities",
+            "process",
+            "taskAffinity",
+            "permission",
+            "readPermission",
+            "writePermission",
+            "targetActivity",
+            "targetPackage",
+            "parentActivityName",
+            "permissionGroup",
+            "host",
+            "scheme",
+            "port",
+            "path",
+            "pathPrefix",
+            "pathPattern",
+            "pathSuffix",
+            "pathAdvancedPattern",
+            "mimeType",
+            "split",
+            "configForSplit",
+            "requiredSplitTypes",
+            "splitTypes"
+    ));
+
+    static boolean isStringTypedManifestAttr(String namespace, String attrName, String rawValue) {
+        if (attrName == null || rawValue == null || rawValue.isEmpty()) return false;
+        char c0 = rawValue.charAt(0);
+        if (c0 == '@' || c0 == '?') return false;
+        if (namespace != null && !namespace.isEmpty() && !ANDROID_NAMESPACE.equals(namespace)) return false;
+        return STRING_MANIFEST_ATTRS.contains(attrName);
+    }
 
     static class ValPair {
         final int pos;
@@ -162,6 +206,13 @@ public class ValueChunk extends Chunk<Chunk.EmptyHeader> {
                 throw new RuntimeException();
             }
         } else {
+            if (attrChunk != null && isStringTypedManifestAttr(
+                    attrChunk.namespace, attrChunk.name, attrChunk.rawValue)) {
+                type = 0x03;
+                realString = attrChunk.rawValue;
+                stringPool().addString(realString);
+                return;
+            }
             // Framework attributes with a symbolic value set (layout_gravity,
             // layout_width, screenOrientation, ...) must not degrade into a raw
             // string: the platform reads them as integers.

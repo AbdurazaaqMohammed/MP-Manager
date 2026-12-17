@@ -1,10 +1,12 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePackContracts;
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
 
 import org.junit.Test;
 
@@ -36,6 +38,15 @@ public class FileIconSpecTest {
         assertEquals(FileIconSpec.TEXT, FileIconSpec.forPath("/notes.txt", false));
         assertEquals(FileIconSpec.TEXT, FileIconSpec.forPath("/README.md", false));
         assertNull(FileIconSpec.codeSpecForExt(".txt"));
+    }
+
+    @Test
+    public void classifiesPlainEbooksAsDocumentsNotArchives() {
+        assertFalse(FileUtils.matchExt(".fb2", FileUtils.ARCHIVE_EXTS));
+        assertEquals(FileIconSpec.DOCUMENT, FileIconSpec.forPath("/Download/13\u044f \u043a\u0430\u0440\u0442\u0430.fb2", false));
+        assertEquals(FileIconSpec.DOCUMENT, FileIconSpec.forPath("/Books/novel.mobi", false));
+        assertEquals(FileIconSpec.DOCUMENT, FileIconSpec.forPath("/Books/novel.azw3", false));
+        assertEquals(FileIconSpec.ARCHIVE, FileIconSpec.forPath("/Books/book.fb2.zip", false));
     }
 
     @Test

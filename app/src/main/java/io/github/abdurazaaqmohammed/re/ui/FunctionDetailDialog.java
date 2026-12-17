@@ -29,6 +29,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.re.decompile.GhidraDecompiler;
 import io.github.abdurazaaqmohammed.re.disasm.NativeAnalyzer;
 import io.github.abdurazaaqmohammed.re.pseudocode.Pseudocode;import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 import java.io.File;
@@ -215,9 +216,8 @@ public final class FunctionDetailDialog {
                     try {
                         text = GhidraDecompiler.decompile(activity, elf, label, address);
                     } catch (Throwable t) {
-                        String message = t.getMessage();
                         text = activity.getString(R.string.native_re_decompile_failed,
-                                message == null ? t.getClass().getSimpleName() : message);
+                                Exceptions.briefMessage(t));
                     }
                     final String output = text;
                     AppExecutors.runOnUiIfAlive(activity, () -> {

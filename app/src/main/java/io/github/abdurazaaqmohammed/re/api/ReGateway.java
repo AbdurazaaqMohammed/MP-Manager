@@ -3,7 +3,10 @@ package io.github.abdurazaaqmohammed.re.api;
 import android.content.Context;
 import android.content.Intent;
 
+import com.reandroid.apk.APKLogger;
+
 import java.io.File;
+import java.io.IOException;
 
 import androidx.annotation.Nullable;
 
@@ -82,6 +85,10 @@ public interface ReGateway {
     @Nullable
     DexToolsFacade newDexTools(android.content.Context host, ReHost capabilities,
                                boolean pane1, DexToolsFacade.OpenWith openWith);
+
+    /** Assembles a smali directory into a temporary mini DEX file. */
+    File assembleMiniDex(File smaliDir, int apiLevel, @Nullable APKLogger logger)
+            throws IOException;
 
     /** Awaitable result of {@link #preExtractAllDex}. */
     interface DexPreExtractHandle {

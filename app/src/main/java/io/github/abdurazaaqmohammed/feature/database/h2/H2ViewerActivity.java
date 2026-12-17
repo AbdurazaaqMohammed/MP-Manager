@@ -59,7 +59,9 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -373,7 +375,7 @@ public class H2ViewerActivity extends BaseActivity {
                 readOnly = opened.isReadOnly();
                 AppExecutors.runOnUiIfAlive(this, () -> onDatabaseReady(loaded, reuse));
             } catch (Exception e) {
-                String message = messageOf(e);
+                String message = Exceptions.briefMessage(e);
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     setBusy(false);
                     AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
@@ -460,7 +462,7 @@ public class H2ViewerActivity extends BaseActivity {
                     setBusy(false);
                 });
             } catch (Exception e) {
-                String message = messageOf(e);
+                String message = Exceptions.briefMessage(e);
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     if (token != loadToken) return;
                     setBusy(false);
@@ -622,8 +624,7 @@ public class H2ViewerActivity extends BaseActivity {
         body.setOrientation(LinearLayout.VERTICAL);
         int pad = dp(20);
         body.setPadding(pad, dp(8), pad, 0);
-        ScrollView scroll = new ScrollView(dialogContext);
-        scroll.addView(body);
+        View scroll = KeyboardUtil.boundedScroll(dialogContext, body);
         List<TextInputEditText> inputs = new ArrayList<>();
         List<Column> editableColumns = new ArrayList<>();
         for (Column column : table.columns) {
@@ -673,6 +674,7 @@ public class H2ViewerActivity extends BaseActivity {
                     if (insert) insertRow(values);
                     else updateRow(key, values);
                 }));
+        KeyboardUtil.resizeForIme(dialog);
         dialog.show();
         DialogUtil.keepButtonsHorizontal(dialog);
         applyDialogChrome(dialog);
@@ -692,7 +694,7 @@ public class H2ViewerActivity extends BaseActivity {
                     loadPage();
                 });
             } catch (Exception e) {
-                String message = messageOf(e);
+                String message = Exceptions.briefMessage(e);
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     setBusy(false);
                     showError(message);
@@ -715,7 +717,7 @@ public class H2ViewerActivity extends BaseActivity {
                     loadPage();
                 });
             } catch (Exception e) {
-                String message = messageOf(e);
+                String message = Exceptions.briefMessage(e);
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     setBusy(false);
                     showError(message);
@@ -755,7 +757,7 @@ public class H2ViewerActivity extends BaseActivity {
                                 loadPage();
                             });
                         } catch (Exception e) {
-                            String message = messageOf(e);
+                            String message = Exceptions.briefMessage(e);
                             AppExecutors.runOnUiIfAlive(this, () -> {
                                 setBusy(false);
                                 showError(message);
@@ -811,7 +813,7 @@ public class H2ViewerActivity extends BaseActivity {
                     showSqlResult(result);
                 });
             } catch (Exception e) {
-                String message = messageOf(e);
+                String message = Exceptions.briefMessage(e);
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     setBusy(false);
                     showError(message);
@@ -900,7 +902,7 @@ public class H2ViewerActivity extends BaseActivity {
                     else loadPage();
                 });
             } catch (Exception e) {
-                String message = messageOf(e);
+                String message = Exceptions.briefMessage(e);
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     setBusy(false);
                     showError(message);
@@ -948,7 +950,7 @@ public class H2ViewerActivity extends BaseActivity {
                 if (TransferCancelledException.isCancellation(e) || saving.isCancelling()) {
                     cancelled = true;
                 } else {
-                    failure = messageOf(e);
+                    failure = Exceptions.briefMessage(e);
                 }
             } finally {
                 try {
@@ -956,7 +958,7 @@ public class H2ViewerActivity extends BaseActivity {
                     reopened.open();
                     editor = reopened;
                 } catch (Exception e) {
-                    if (!cancelled && failure == null) failure = messageOf(e);
+                    if (!cancelled && failure == null) failure = Exceptions.briefMessage(e);
                 }
             }
             if (!cancelled && failure == null) {
@@ -1140,11 +1142,5 @@ public class H2ViewerActivity extends BaseActivity {
 
     private int wrap() {
         return ViewGroup.LayoutParams.WRAP_CONTENT;
-    }
-
-    private static String messageOf(Throwable t) {
-        String message = t.getMessage();
-        if (message == null || message.trim().isEmpty()) return t.getClass().getSimpleName();
-        return message;
     }
 }

@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.util.io;
 
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 
 import io.github.abdurazaaqmohammed.util.io.SafFile;
@@ -325,7 +326,7 @@ public final class SafFs {
             created = DocumentsContract.createDocument(resolver(), documentUri(parent),
                     mimeType == null ? "application/octet-stream" : mimeType, source.getName());
         } catch (Exception e) {
-            throw new IOException(e.getMessage() == null ? e.toString() : e.getMessage());
+            throw new IOException(Exceptions.briefMessage(e));
         }
         if (created == null) throw new IOException("The provider refused to create " + source.getName());
         InputStream in = null;
@@ -558,7 +559,7 @@ public final class SafFs {
             created = DocumentsContract.createDocument(resolver(), documentUri(parent),
                     mimeType == null ? "application/octet-stream" : mimeType, name);
         } catch (Exception e) {
-            throw new IOException(e.getMessage() == null ? e.toString() : e.getMessage());
+            throw new IOException(Exceptions.briefMessage(e));
         }
         if (created == null) throw new IOException("The provider refused to create " + name);
         return fromCreatedUri(parent, created);

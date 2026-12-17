@@ -46,6 +46,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
@@ -554,8 +555,7 @@ public final class PrivacyAuditDialog {
                             }
                             // Keep the sanitized unsigned APK; report failure honestly below.
                             signFailed = true;
-                            signFailureDetail = signErr.getMessage() != null
-                                    ? signErr.getMessage() : signErr.toString();
+                            signFailureDetail = Exceptions.briefMessage(signErr);
                         }
                     }
 

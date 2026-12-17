@@ -8,6 +8,7 @@ import io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 import io.github.abdurazaaqmohammed.data.prefs.WorkingModePrefs;
 import io.github.abdurazaaqmohammed.feature.apk.InstallerConfig;
+import io.github.abdurazaaqmohammed.i18n.LanguagePacks;
 import io.github.abdurazaaqmohammed.feature.files.BottomBarButtonCatalog.BarScope;
 import io.github.abdurazaaqmohammed.feature.system.DeadManProtectedRulesDialog;
 import io.github.abdurazaaqmohammed.plugins.ext.ExtensionRegistry;
@@ -41,7 +42,10 @@ import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.RecycleBin;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.CloudBackupParser;
+import io.github.abdurazaaqmohammed.util.misc.EditorTasks;
+import io.github.abdurazaaqmohammed.feature.files.network.NetworkProfile;
 import io.github.abdurazaaqmohammed.util.misc.CloudBackupTrigger;
+import io.github.abdurazaaqmohammed.util.misc.RemoteCloudBackupHelper;
 import io.github.abdurazaaqmohammed.util.misc.SettingsAutoBackupManager;
 import io.github.abdurazaaqmohammed.util.misc.SettingsBackupHelper;
 import io.github.abdurazaaqmohammed.util.misc.UpdateUtil;
@@ -396,6 +400,35 @@ public class SettingsController {
         backNavigatesFoldersToggle.setChecked(settings.getBoolean("back_navigates_folders", true));
         backNavigatesFoldersToggle.setOnCheckedChangeListener((buttonView, isChecked) ->
                 settings.edit().putBoolean("back_navigates_folders", isChecked).apply());
+
+        CompoundButton independentWindowsToggle = settingsDialog.findViewById(R.id.independentWindowsToggle);
+        if (independentWindowsToggle != null) {
+            final boolean[] suppressIndependentWindowsListener = {false};
+            independentWindowsToggle.setChecked(UiPrefs.isMultiWindow(activity));
+            independentWindowsToggle.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                if (suppressIndependentWindowsListener[0]) return;
+                if (!isChecked) {
+                    UiPrefs.setMultiWindow(activity, false);
+                    EditorTasks.updateRecentsVisibility(activity, false);
+                    return;
+                }
+                suppressIndependentWindowsListener[0] = true;
+                independentWindowsToggle.setChecked(false);
+                suppressIndependentWindowsListener[0] = false;
+                var warning = BaseDialog.builder(activity)
+                        .setTitle(R.string.multi_activity_windows_warning_title)
+                        .setMessage(R.string.multi_activity_windows_warning_message)
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .setPositiveButton(R.string.multi_activity_windows_enable, (dialog, which) -> {
+                            UiPrefs.setMultiWindow(activity, true);
+                            suppressIndependentWindowsListener[0] = true;
+                            independentWindowsToggle.setChecked(true);
+                            suppressIndependentWindowsListener[0] = false;
+                            EditorTasks.updateRecentsVisibility(activity, true);
+                        });
+                applyChrome(DialogUtil.showHorizontal(warning));
+            });
+        }
 
         CompoundButton compressPathToggle = settingsDialog.findViewById(R.id.compressPathToggle);
         compressPathToggle.setChecked(settings.getBoolean("compress_path_display", false));
@@ -1002,33 +1035,75 @@ public class SettingsController {
         int selected = matchLocaleTagIndex(langTags, current);
         languageTv.setText(langLabels[selected], false);
         languageTv.setOnItemClickListener((p, v, pos, id) -> {
-            LocaleListCompat targetLocales = langTags[pos].isEmpty()
+            String targetTag = langTags[pos];
+            LocaleListCompat targetLocales = targetTag.isEmpty()
                     ? LocaleListCompat.getEmptyLocaleList()
-                    : LocaleListCompat.forLanguageTags(langTags[pos]);
-            if (targetLocales.equals(AppCompatDelegate.getApplicationLocales())) {
+                    : LocaleListCompat.forLanguageTags(targetTag);
+            String packTag = targetTag.isEmpty() ? LanguagePacks.systemLocaleTag() : targetTag;
+            String packName = LanguagePacks.packNameForTag(packTag);
+            boolean packMissing = packName != null && !LanguagePacks.isPackReady(activity, packName);
+            if (targetLocales.equals(AppCompatDelegate.getApplicationLocales())
+                    && !packMissing
+                    && (packName == null || LanguagePacks.activePack() != null)) {
                 return;
             }
-            int oldDir = activity.getResources().getConfiguration().getLayoutDirection();
-            Locale targetLocale = langTags[pos].isEmpty()
-                    ? resolveSystemLocale()
-                    : Locale.forLanguageTag(langTags[pos]);
-            int newDir = TextUtils.getLayoutDirectionFromLocale(targetLocale);
+            if (packMissing) {
+                downloadLanguagePackAndApply(targetTag, packTag);
+                return;
+            }
+            applyLanguageChoice(targetTag, false);
+        });
+    }
 
-            AppCompatDelegate.setApplicationLocales(targetLocales);
-            SettingsAutoBackupManager.scheduleAutoBackup();
-
-            if (oldDir != newDir) {
-                Intent mainIntent = new Intent(activity, MainActivity.class)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                if (activity instanceof MainSettingsActivity) {
-                    Intent settingsIntent = new Intent(activity, MainSettingsActivity.class);
-                    activity.startActivities(new Intent[]{mainIntent, settingsIntent});
-                } else {
-                    activity.startActivity(mainIntent);
-                }
-                activity.overridePendingTransition(0, 0);
+    private void downloadLanguagePackAndApply(String targetTag, String packTag) {
+        AlertDialog progress = BaseDialog.builder(activity)
+                .setMessage(R.string.language_pack_downloading)
+                .setCancelable(false)
+                .create();
+        progress.show();
+        LanguagePacks.downloadPack(activity, packTag, success -> {
+            try {
+                if (progress.isShowing()) progress.dismiss();
+            } catch (Exception ignored) {
+            }
+            if (activity.isFinishing() || activity.isDestroyed()) return;
+            if (success) {
+                LanguagePacks.sync(activity);
+                applyLanguageChoice(targetTag, true);
+            } else {
+                MpFeedback.show(activity, activity.getString(R.string.language_pack_download_failed), null);
             }
         });
+    }
+
+    private void applyLanguageChoice(String targetTag, boolean forceRecreate) {
+        LocaleListCompat targetLocales = targetTag.isEmpty()
+                ? LocaleListCompat.getEmptyLocaleList()
+                : LocaleListCompat.forLanguageTags(targetTag);
+        boolean localesUnchanged = targetLocales.equals(AppCompatDelegate.getApplicationLocales());
+        int oldDir = activity.getResources().getConfiguration().getLayoutDirection();
+        Locale targetLocale = targetTag.isEmpty()
+                ? resolveSystemLocale()
+                : Locale.forLanguageTag(targetTag);
+        int newDir = TextUtils.getLayoutDirectionFromLocale(targetLocale);
+
+        AppCompatDelegate.setApplicationLocales(targetLocales);
+        LanguagePacks.sync(activity);
+        SettingsAutoBackupManager.scheduleAutoBackup();
+
+        if (oldDir != newDir) {
+            Intent mainIntent = new Intent(activity, MainActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            if (activity instanceof MainSettingsActivity) {
+                Intent settingsIntent = new Intent(activity, MainSettingsActivity.class);
+                activity.startActivities(new Intent[]{mainIntent, settingsIntent});
+            } else {
+                activity.startActivity(mainIntent);
+            }
+            activity.overridePendingTransition(0, 0);
+        } else if ((forceRecreate || localesUnchanged) && !activity.isFinishing() && !activity.isDestroyed()) {
+            activity.recreate();
+        }
     }
 
     private static Locale resolveSystemLocale() {
@@ -1076,7 +1151,7 @@ public class SettingsController {
     private ArrayAdapter<String> dropdownAdapter(List<String> items) {
         List<String> all = new ArrayList<>(items);
         return new ArrayAdapter<>(activity,
-                android.R.layout.simple_dropdown_item_1line, new ArrayList<>(all)) {
+                R.layout.dropdownitem, new ArrayList<>(all)) {
             @Override
             public Filter getFilter() {
                 return new Filter() {
@@ -1289,7 +1364,7 @@ public class SettingsController {
         // Like every dropdown here, the adapter must not filter: see dropdownAdapter().
         final List<String> fontLabels = new ArrayList<>(labels);
         ArrayAdapter<String> adapter = new ArrayAdapter<>(activity,
-                android.R.layout.simple_dropdown_item_1line, new ArrayList<>(labels)) {
+                R.layout.dropdownitem, new ArrayList<>(labels)) {
             @Override
             public View getView(int position, View convertView, ViewGroup parent) {
                 View v = super.getView(position, convertView, parent);
@@ -2309,6 +2384,102 @@ public class SettingsController {
     }
 
     private void performCloudBackupNow(View button) {
+        List<NetworkProfile> profiles = RemoteCloudBackupHelper.loadProfiles(activity);
+        if (profiles.isEmpty()) {
+            performBmgrCloudBackupNow(button);
+            return;
+        }
+        String[] options = new String[]{
+                activity.getString(R.string.cloud_backup_now),
+                activity.getString(R.string.cloud_backup_upload_remote),
+                activity.getString(R.string.cloud_backup_restore_remote)
+        };
+        AlertDialog chooser = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+                .setTitle(R.string.cloud_backup_now)
+                .setItems(options, (d, which) -> {
+                    if (which == 0) {
+                        performBmgrCloudBackupNow(button);
+                    } else {
+                        showRemoteCloudProfilePicker(profiles, which == 1);
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null));
+        applyChrome(chooser);
+    }
+
+    private void showRemoteCloudProfilePicker(List<NetworkProfile> profiles, boolean upload) {
+        String[] names = new String[profiles.size()];
+        for (int i = 0; i < profiles.size(); i++) {
+            NetworkProfile p = profiles.get(i);
+            names[i] = p.name + " (" + p.protocol + ")";
+        }
+        AlertDialog picker = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+                .setTitle(upload ? R.string.cloud_backup_upload_title : R.string.cloud_backup_restore_title)
+                .setItems(names, (d, idx) -> {
+                    NetworkProfile chosen = profiles.get(idx);
+                    if (upload) {
+                        startRemoteCloudBackup(chosen, true);
+                    } else {
+                        // Restore replaces every preference. A profile tap
+                        // must never do that without explicit confirmation,
+                        // unlike the deliberate local file pick below.
+                        AlertDialog confirm = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+                                .setTitle(R.string.cloud_backup_restore_title)
+                                .setMessage(R.string.cloud_backup_restore_confirm)
+                                .setPositiveButton(android.R.string.ok,
+                                        (dd, w) -> startRemoteCloudBackup(chosen, false))
+                                .setNegativeButton(android.R.string.cancel, null));
+                        applyChrome(confirm);
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null));
+        applyChrome(picker);
+    }
+
+    private void startRemoteCloudBackup(NetworkProfile chosen, boolean upload) {
+        if (!cloudBackupInFlight.compareAndSet(false, true)) return;
+        AppExecutors.io().execute(() -> {
+            try {
+                if (upload) {
+                    RemoteCloudBackupHelper.backupToProfile(
+                            activity, chosen, RemoteCloudBackupHelper.DEFAULT_REMOTE_FILENAME);
+                    cloudBackupInFlight.set(false);
+                    AppExecutors.runOnUiIfAlive(activity, () ->
+                            MpFeedback.show(activity,
+                                    activity.getString(R.string.cloud_backup_now_success), null));
+                } else {
+                    String restoredLocales = RemoteCloudBackupHelper.restoreFromProfile(
+                            activity, chosen, RemoteCloudBackupHelper.DEFAULT_REMOTE_FILENAME);
+                    SettingsAutoBackupManager.onAppPathDirChanged(activity);
+                    cloudBackupInFlight.set(false);
+                    AppExecutors.runOnUiIfAlive(activity, () -> {
+                        MpFeedback.show(activity, activity.getString(R.string.settings_imported), null);
+                        updateAutoBackupPathText();
+                        refreshTheme();
+                        AppFont.invalidate();
+                        refreshFileLists();
+                        refreshSidebar();
+                        if (refreshBottomBarsUi != null) refreshBottomBarsUi.run();
+                        boolean localeChanged = SettingsBackupHelper.applyAppLocalesIfNeeded(restoredLocales);
+                        if (!localeChanged) {
+                            if (host != null && host != activity && !host.isFinishing() && !host.isDestroyed()) {
+                                host.recreate();
+                            }
+                            activity.recreate();
+                        }
+                    });
+                }
+            } catch (Throwable t) {
+                cloudBackupInFlight.set(false);
+                String msg = t.getMessage() != null ? t.getMessage() : t.getClass().getSimpleName();
+                AppExecutors.runOnUiIfAlive(activity, () ->
+                        MpFeedback.show(activity,
+                                activity.getString(R.string.cloud_backup_now_failed, msg), null));
+            }
+        });
+    }
+
+    private void performBmgrCloudBackupNow(View button) {
         if (!cloudBackupInFlight.compareAndSet(false, true)) return;
         button.setEnabled(false);
         if (button instanceof TextView) {

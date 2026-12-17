@@ -3,7 +3,10 @@ package io.github.abdurazaaqmohammed.re.impl;
 import android.content.Context;
 import android.content.Intent;
 
+import com.reandroid.apk.APKLogger;
+
 import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 
 import androidx.annotation.Nullable;
@@ -15,6 +18,7 @@ import io.github.abdurazaaqmohammed.re.api.ReGateway;
 import io.github.abdurazaaqmohammed.re.api.ReHost;
 import io.github.abdurazaaqmohammed.re.apk.ArscEditorActivity;
 import io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity;
+import io.github.abdurazaaqmohammed.re.apk.FastDexPatch;
 import io.github.abdurazaaqmohammed.re.arm64.Arm64DisassemblerActivity;
 import io.github.abdurazaaqmohammed.re.compare.CompareDexActivity;
 import io.github.abdurazaaqmohammed.re.dex.DexTools;
@@ -212,5 +216,11 @@ public final class DefaultReGateway implements ReGateway {
                                      @Nullable File zipFile, @Nullable String entryPath, boolean javaMode) {
             dex.openDexPlusFiles(new ArrayList<>(paths), openTab, zipFile, entryPath, javaMode);
         }
+    }
+
+    @Override
+    public File assembleMiniDex(File smaliDir, int apiLevel, @Nullable APKLogger logger)
+            throws IOException {
+        return FastDexPatch.assembleMiniDex(null, smaliDir, apiLevel, logger);
     }
 }

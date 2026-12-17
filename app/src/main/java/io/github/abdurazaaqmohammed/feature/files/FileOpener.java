@@ -2161,8 +2161,7 @@ public class FileOpener {
     /** Ordinary dispatch after explicit defaults and backup routing have been resolved. */
     private void dispatchFileClick(File file, String fileName) {
         String ext = '.' + FilenameUtils.getExtension(fileName).toLowerCase();
-        if (io.github.abdurazaaqmohammed.feature.reader.ReaderFormat.isDirectReaderExt(
-                ext.length() > 1 ? ext.substring(1) : ext)) {
+        if (io.github.abdurazaaqmohammed.feature.reader.ReaderFormat.isDirectReaderName(fileName)) {
             // Unified reader formats (pdf/epub/fb2/mobi/azw3/djvu/docx/odt/rtf/cbz/cbr).
             // TXT intentionally stays with the text editor above all reader routing.
             showUnifiedReader(file, fileName);

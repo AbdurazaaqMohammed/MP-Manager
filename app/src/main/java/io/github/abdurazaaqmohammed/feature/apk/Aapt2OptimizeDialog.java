@@ -32,9 +32,11 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.main.UIHelper;
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -99,6 +101,7 @@ final class Aapt2OptimizeDialog {
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.opt, null)
                 .create();
+        KeyboardUtil.resizeForIme(dialog);
         dialog.setOnShowListener(ignored -> {
             DialogUtil.keepButtonsHorizontal(dialog);
             dialog.getButton(AlertDialog.BUTTON_POSITIVE)
@@ -427,7 +430,7 @@ final class Aapt2OptimizeDialog {
                 : activity.getString(R.string.aapt2_profile_last_used));
 
         builder.setTitle(index >= 0 ? R.string.aapt2_profile_edit : R.string.aapt2_profile_add)
-                .setView(edit)
+                .setView(KeyboardUtil.boundedScroll(builder.getContext(), edit))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                     Aapt2Profile profile = currentProfile(view);
@@ -459,6 +462,7 @@ final class Aapt2OptimizeDialog {
             });
         }
         AlertDialog editDialog = builder.show();
+        KeyboardUtil.resizeForIme(editDialog);
         DialogUtil.keepButtonsHorizontal(editDialog);
         applyChrome(editDialog);
     }
@@ -534,7 +538,7 @@ final class Aapt2OptimizeDialog {
                     AlertDialog failed = DialogUtil.showHorizontal(BaseDialog.builder(activity)
                             .setTitle(R.string.aapt2_install_title)
                             .setMessage(activity.getString(R.string.aapt2_install_failed,
-                                    e.getMessage() == null ? e.toString() : e.getMessage()))
+                                    Exceptions.briefMessage(e)))
                             .setPositiveButton(android.R.string.ok, null));
                     applyChrome(failed);
                 });

@@ -90,6 +90,7 @@ import io.github.abdurazaaqmohammed.feature.reader.ReaderPackDownloader;
 import io.github.abdurazaaqmohammed.feature.reader.ReaderSettings;
 import io.github.abdurazaaqmohammed.feature.reader.ReaderStore;
 import io.github.abdurazaaqmohammed.feature.reader.TextBookEngine;
+import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -99,6 +100,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
@@ -154,6 +156,10 @@ public class UnifiedReaderActivity extends BaseActivity {
     private boolean chromeVisible = true;
     private boolean fullscreen;
     private boolean ttsPlaying;
+    private long ttsGeneration;
+    private List<String> ttsChunks = Collections.emptyList();
+    private int ttsChunkIndex;
+    private String ttsExpectedUtteranceId;
     private boolean selectionActive;
     private String activePdfSearchQuery;
     private TextToSpeech tts;
@@ -170,6 +176,7 @@ public class UnifiedReaderActivity extends BaseActivity {
     private ProgressBar loadingBar;
     private FrameLayout contentContainer;
     private WebView webView;
+    private GeneratedBookClient generatedBookClient;
     private ViewPager2 viewPager;
     private RecyclerView pageList;
     private PageAdapter pagerAdapter;
@@ -292,6 +299,7 @@ public class UnifiedReaderActivity extends BaseActivity {
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         populateToolbarMenu(menu);
+        ThemeRegistry.tintMenuIcons(this, menu);
         return true;
     }
 
@@ -309,10 +317,10 @@ public class UnifiedReaderActivity extends BaseActivity {
                 .setIcon(R.drawable.ic_night_mode)
                 .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_ALWAYS)
                 .setContentDescription(getString(R.string.reader_theme_action));
-        menu.add(Menu.NONE, MENU_SETTINGS, Menu.NONE, R.string.reader_settings)
+        menu.add(Menu.NONE, MENU_SETTINGS, Menu.NONE, R.string.pdf_reader_settings)
                 .setIcon(R.drawable.baseline_settings_24)
                 .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_ALWAYS)
-                .setContentDescription(getString(R.string.reader_settings));
+                .setContentDescription(getString(R.string.pdf_reader_settings));
         menu.add(Menu.NONE, MENU_TTS, Menu.NONE, R.string.reader_tts_read)
                 .setIcon(R.drawable.play_24px)
                 .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_ALWAYS);
@@ -416,7 +424,7 @@ public class UnifiedReaderActivity extends BaseActivity {
             ReaderEngine opened;
             try {
                 opened = openEngineOnIo();
-            } catch (Exception e) {
+            } catch (Exception | LinkageError e) {
                 AppExecutors.mainHandler().post(() -> {
                     if (!isCurrentOpen(generation)) return;
                     loadingBar.setVisibility(View.GONE);
@@ -480,6 +488,7 @@ public class UnifiedReaderActivity extends BaseActivity {
 
     private void buildEngineContent(ReaderEngine opened) {
         contentContainer.removeAllViews();
+        generatedBookClient = null;
         if (webView != null) {
             webView.destroy();
             webView = null;
@@ -497,13 +506,16 @@ public class UnifiedReaderActivity extends BaseActivity {
         webView = new WebView(this);
         configureWebView(webView);
         if (opened instanceof EpubEngine) {
+            generatedBookClient = null;
             EpubEngine epub = (EpubEngine) opened;
             webView.setWebViewClient(new EpubWebViewClient(epub::book,
                     (index, fragment) -> goToUnit(index, 0f, fragment)));
         } else if (opened instanceof TextBookEngine) {
             TextBookEngine text = (TextBookEngine) opened;
-            webView.setWebViewClient(new GeneratedBookClient(text.sessionDir(),
-                    index -> goToUnit(index, 0f, null)));
+            generatedBookClient = new GeneratedBookClient(text.sessionDir(),
+                    index -> goToUnit(index, 0f, null));
+            generatedBookClient.setStyle(settings.readingStyle(themePalette()));
+            webView.setWebViewClient(generatedBookClient);
         }
         webView.setOnScrollChangeListener((v, scrollX, scrollY, oldX, oldY) -> {
             currentFraction = webFraction();
@@ -890,6 +902,7 @@ public class UnifiedReaderActivity extends BaseActivity {
         private final String rootPrefix;
         private final String urlPrefix;
         private final java.util.function.IntConsumer navigation;
+        private volatile String style = "";
 
         GeneratedBookClient(File rootDir, java.util.function.IntConsumer navigation) {
             File canonical;
@@ -902,6 +915,10 @@ public class UnifiedReaderActivity extends BaseActivity {
             this.rootPrefix = this.root.getPath() + File.separator;
             this.urlPrefix = "/" + this.root.getName() + "/";
             this.navigation = navigation;
+        }
+
+        void setStyle(String css) {
+            this.style = css == null ? "" : css;
         }
 
         String urlFor(File file) throws java.io.IOException, java.net.URISyntaxException {
@@ -936,19 +953,28 @@ public class UnifiedReaderActivity extends BaseActivity {
 
         private boolean navigate(String url) {
             File target = resolve(url);
-            if (target != null) {
-                int index = textIndexOf(target, (TextBookEngine) engine);
+            ReaderEngine current = engine;
+            if (target != null && current instanceof TextBookEngine) {
+                int index = textIndexOf(target, (TextBookEngine) current);
                 if (index >= 0) navigation.accept(index);
             }
             return true;
         }
 
         @Override public WebResourceResponse shouldInterceptRequest(WebView view, String url) {
+            return serve(url);
+        }
+
+        @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+            return "GET".equals(request.getMethod()) ? serve(request.getUrl().toString()) : blocked();
+        }
+
+        private WebResourceResponse serve(String url) {
             File file = resolve(url);
             if (file == null) return blocked();
             try {
                 String html = ReaderStore.readTextFile(file, 16L * 1024 * 1024);
-                String styled = html.replace("<!--READER_STYLE-->", settings.readingStyle(isSystemNight()));
+                String styled = html.replace("<!--READER_STYLE-->", style);
                 return new WebResourceResponse("text/html", "UTF-8", 200, "OK",
                         Collections.singletonMap("Content-Security-Policy",
                                 "default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
@@ -976,7 +1002,9 @@ public class UnifiedReaderActivity extends BaseActivity {
         currentUnit = unit;
         currentFraction = fraction;
         stopTtsIfPlaying();
-        String style = settings.readingStyle(isSystemNight());
+        String style = settings.readingStyle(themePalette());
+        GeneratedBookClient textClient = generatedBookClient;
+        if (textClient != null) textClient.setStyle(style);
         AppExecutors.io().execute(() -> {
             String url;
             try {
@@ -986,10 +1014,9 @@ public class UnifiedReaderActivity extends BaseActivity {
                             ((EpubEngine) session).prepareChapter(unit, style), unit);
                     url = ((EpubEngine) session).resourceUrl(display);
                 } else {
-                    if (webView == null) throw new java.io.IOException("webview unavailable");
+                    if (textClient == null) throw new java.io.IOException("webview unavailable");
                     display = wrapQuotesInChapter(session.chapterFile(unit), unit);
-                    GeneratedBookClient client = (GeneratedBookClient) webView.getWebViewClient();
-                    url = client.urlFor(display);
+                    url = textClient.urlFor(display);
                 }
             } catch (Exception e) {
                 AppExecutors.mainHandler().post(() -> {
@@ -1000,6 +1027,9 @@ public class UnifiedReaderActivity extends BaseActivity {
             AppExecutors.mainHandler().post(() -> {
                 if (!isCurrentLoad(session, generation) || webView == null) return;
                 Uri.Builder uri = Uri.parse(url).buildUpon();
+                if (!(session instanceof EpubEngine)) {
+                    uri.appendQueryParameter("v", Integer.toHexString(style.hashCode()));
+                }
                 if (fragment != null) uri.fragment(fragment);
                 webView.loadUrl(uri.build().toString());
                 webView.setBackgroundColor(themePalette().background);
@@ -1708,7 +1738,7 @@ public class UnifiedReaderActivity extends BaseActivity {
             java.util.Map<Integer, List<float[]>> quads;
             try {
                 quads = MupdfPack.extractSearchQuads(this, bookFile, query);
-            } catch (Exception e) {
+            } catch (Exception | LinkageError e) {
                 quads = java.util.Collections.emptyMap();
             }
             java.util.Map<Integer, List<float[]>> results = quads;
@@ -1805,7 +1835,7 @@ public class UnifiedReaderActivity extends BaseActivity {
         AppFont.applyTo(quoteText);
         box.addView(quoteText);
         com.google.android.material.textfield.TextInputLayout note = MpFields.outlinedText(
-                botoContext(box), getString(R.string.reader_quote_note_hint), "", true);
+                botoContext(box), getString(R.string.archive_password_note), "", true);
         box.addView(note);
         AlertDialog dialog = DialogUtil.showHorizontal(builder
                 .setTitle(R.string.reader_add_quote)
@@ -2044,7 +2074,7 @@ public class UnifiedReaderActivity extends BaseActivity {
         ScrollView scroll = new ScrollView(ctx);
         scroll.addView(box);
         AlertDialog dialog = DialogUtil.showHorizontal(builder
-                .setTitle(R.string.reader_settings)
+                .setTitle(R.string.pdf_reader_settings)
                 .setView(scroll)
                 .setPositiveButton(R.string.done, null)
                 .setNeutralButton(R.string.pdf_settings_reset, (d, which) -> {
@@ -2157,7 +2187,17 @@ public class UnifiedReaderActivity extends BaseActivity {
     // ---------- Theme / window application ----------
 
     private ReaderSettings.Palette themePalette() {
-        return settings.palette(isSystemNight());
+        ReaderSettings.Palette base = settings.palette(isSystemNight());
+        if (settings.themeMode() == ReaderSettings.ThemeMode.SYSTEM
+                && ThemePacks.active(this) != null) {
+            int bg = ThemeRegistry.packColor(this, "colorSurface", base.background);
+            int fg = ThemeRegistry.packColor(this, "colorOnSurface", base.foreground);
+            int muted = ThemeRegistry.packColor(this, "colorOnSurfaceVariant", base.muted);
+            int link = ThemeRegistry.packColor(this, "colorPrimary", base.link);
+            int selection = ThemeRegistry.packColor(this, "colorPrimaryContainer", base.selection);
+            return new ReaderSettings.Palette(bg, fg, muted, link, selection);
+        }
+        return base;
     }
 
     private boolean isSystemNight() {
@@ -2185,6 +2225,24 @@ public class UnifiedReaderActivity extends BaseActivity {
     private void applyPalette(ReaderSettings.Palette palette) {
         if (contentContainer != null) contentContainer.setBackgroundColor(palette.background);
         if (webView != null) webView.setBackgroundColor(palette.background);
+        if (ThemePacks.active(this) != null) {
+            Integer packSurface = ThemeRegistry.packColorOrNull(this, "colorSurface");
+            Integer packOnSurface = ThemeRegistry.packColorOrNull(this, "colorOnSurface");
+            Integer packMuted = ThemeRegistry.packColorOrNull(this, "colorOnSurfaceVariant");
+            if (toolbar != null && packSurface != null) toolbar.setBackgroundColor(packSurface);
+            if (toolbar != null && packOnSurface != null) {
+                toolbar.setTitleTextColor(packOnSurface);
+                if (toolbar.getNavigationIcon() != null) {
+                    toolbar.getNavigationIcon().mutate().setTint(packOnSurface);
+                }
+                if (toolbar.getOverflowIcon() != null) {
+                    toolbar.getOverflowIcon().mutate().setTint(packOnSurface);
+                }
+            }
+            if (bottomBar != null && packSurface != null) bottomBar.setBackgroundColor(packSurface);
+            if (unitLabel != null && packOnSurface != null) unitLabel.setTextColor(packOnSurface);
+            if (percentLabel != null && packMuted != null) percentLabel.setTextColor(packMuted);
+        }
         if (brightnessOverlay != null) applyBrightnessOverlay();
     }
 
@@ -2374,7 +2432,7 @@ public class UnifiedReaderActivity extends BaseActivity {
                         if (!destroyed && engine == pdf) pdf.setPageTexts(texts);
                     });
                 }
-            } catch (Exception ignored) {
+            } catch (Exception | LinkageError ignored) {
             }
         });
     }
@@ -2448,36 +2506,17 @@ public class UnifiedReaderActivity extends BaseActivity {
     }
 
     private void downloadPack(boolean pdfText, Runnable onReady) {
-        ProgressBar bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
-        bar.setIndeterminate(true);
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
-        LinearLayout box = dialogBox(builder.getContext());
-        TextView status = new TextView(botoContext(box));
-        status.setText(R.string.reader_pack_downloading);
-        AppFont.applyTo(status);
-        box.addView(status);
-        box.addView(bar, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        AlertDialog dialog = DialogUtil.showHorizontal(builder
-                .setTitle(R.string.reader_pack_title)
-                .setView(box)
-                .setNegativeButton(android.R.string.cancel, (d, which) -> {
-                    Future<?> future = packFuture;
-                    if (future != null) future.cancel(true);
-                }));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        packFuture = packExecutor.submit(() -> {
+        ProgressManager pm = new ProgressManager(this, true)
+                .setCancellable(true)
+                .setOperation(R.string.reader_pack_title)
+                .setText(getString(R.string.reader_pack_downloading))
+                .show();
+        Future<?> future = packExecutor.submit(() -> {
             boolean ok;
             try {
-                ReaderPackDownloader.Progress progress = (done, total) -> handler.post(() -> {
-                    if (dialog.isShowing()) {
-                        bar.setIndeterminate(total <= 0);
-                        if (total > 0) {
-                            bar.setMax(1000);
-                            bar.setProgress((int) Math.min(1000, done * 1000L / total));
-                        }
-                    }
-                });
+                ReaderPackDownloader.Progress progress = (done, total) -> {
+                    if (total > 0) pm.setBytes(done, total);
+                };
                 if (pdfText) {
                     MupdfPack.ensureInstalled(this, progress);
                 } else {
@@ -2487,12 +2526,14 @@ public class UnifiedReaderActivity extends BaseActivity {
             } catch (Exception e) {
                 ok = false;
             }
-            boolean success = ok;
+            boolean cancelled = pm.isCancelling() || Thread.currentThread().isInterrupted();
+            boolean success = ok && !cancelled;
             handler.post(() -> {
-                if (dialog.isShowing()) dialog.dismiss();
+                pm.onFinished();
+                pm.dismiss();
                 if (destroyed) return;
                 if (!success) {
-                    feedback(getString(R.string.reader_pack_failed));
+                    if (!cancelled) feedback(getString(R.string.reader_pack_failed));
                     if (!pdfText) finish();
                     return;
                 }
@@ -2511,7 +2552,7 @@ public class UnifiedReaderActivity extends BaseActivity {
                                     if (!destroyed && engine == pdf) pdf.setPageTexts(texts);
                                     if (onReady != null) onReady.run();
                                 });
-                            } catch (Exception e) {
+                            } catch (Exception | LinkageError e) {
                                 handler.post(() -> feedback(getString(R.string.reader_pack_failed)));
                             }
                         });
@@ -2521,6 +2562,8 @@ public class UnifiedReaderActivity extends BaseActivity {
                 }
             });
         });
+        packFuture = future;
+        pm.bindFuture(future);
     }
 
     // ---------- Text to speech ----------
@@ -2546,37 +2589,72 @@ public class UnifiedReaderActivity extends BaseActivity {
     }
 
     private void ensureTts(Runnable onReady) {
-        if (ttsReady) {
+        if (ttsReady && tts != null) {
             onReady.run();
             return;
         }
-        if (tts == null) {
-            tts = new TextToSpeech(getApplicationContext(), status -> {
-                if (status == TextToSpeech.SUCCESS) {
-                    ttsReady = true;
-                    applyTtsPace();
-                    tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
-                        @Override public void onStart(String utteranceId) { }
-                        @Override public void onDone(String utteranceId) {
+        if (tts != null) return;
+        long initGen = ++ttsGeneration;
+        tts = new TextToSpeech(getApplicationContext(), status -> handler.post(() -> {
+            if (destroyed || tts == null) return;
+            if (status == TextToSpeech.SUCCESS) {
+                ttsReady = true;
+                applyTtsPace();
+                tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                    @Override public void onStart(String utteranceId) { }
+
+                    @Override public void onDone(String utteranceId) {
+                        handler.post(() -> {
                             if (!ttsPlaying || destroyed) return;
-                            handler.post(() -> {
-                                ReaderEngine session = engine;
-                                if (session == null || currentUnit + 1 >= session.unitCount()) {
-                                    ttsPlaying = false;
-                                    return;
-                                }
-                                goToUnit(currentUnit + 1, 0f, null);
-                                speakCurrentUnit();
-                            });
-                        }
-                        @Override public void onError(String utteranceId) { ttsPlaying = false; }
-                    });
-                    handler.post(onReady);
-                } else {
-                    handler.post(() -> feedback(getString(R.string.reader_tts_unavailable)));
+                            if (utteranceId == null || !utteranceId.equals(ttsExpectedUtteranceId)) return;
+                            if (ttsChunkIndex + 1 < ttsChunks.size()) {
+                                ttsChunkIndex++;
+                                speakCurrentTtsChunk();
+                                return;
+                            }
+                            ReaderEngine session = engine;
+                            if (session == null) {
+                                stopTtsIfPlaying();
+                                return;
+                            }
+                            int nextUnit = currentUnit + 1;
+                            while (nextUnit < session.unitCount()) {
+                                String nextText = session.unitText(nextUnit);
+                                if (nextText != null && !nextText.trim().isEmpty()) break;
+                                nextUnit++;
+                            }
+                            if (nextUnit >= session.unitCount()) {
+                                stopTtsIfPlaying();
+                                return;
+                            }
+                            goToUnit(nextUnit, 0f, null);
+                            speakCurrentUnit();
+                        });
+                    }
+
+                    @Override public void onError(String utteranceId) {
+                        handler.post(() -> {
+                            if (utteranceId != null && utteranceId.equals(ttsExpectedUtteranceId)) {
+                                stopTtsIfPlaying();
+                            }
+                        });
+                    }
+
+                    @Override public void onError(String utteranceId, int errorCode) {
+                        onError(utteranceId);
+                    }
+                });
+                if (ttsGeneration == initGen) onReady.run();
+            } else {
+                try {
+                    tts.shutdown();
+                } catch (Exception ignored) {
                 }
-            });
-        }
+                tts = null;
+                ttsReady = false;
+                feedback(getString(R.string.reader_tts_unavailable));
+            }
+        }));
     }
 
     private void applyTtsPace() {
@@ -2591,19 +2669,51 @@ public class UnifiedReaderActivity extends BaseActivity {
         if (session == null || tts == null || !ttsReady) return;
         String text = session.unitText(currentUnit);
         if (text == null || text.trim().isEmpty()) {
-            ttsPlaying = false;
+            stopTtsIfPlaying();
             feedback(getString(R.string.reader_tts_unavailable));
             return;
         }
         int offset = (int) (currentFraction * text.length());
         offset = ReaderSettings.clamp(offset, 0, text.length());
+        while (offset > 0 && offset < text.length() && !Character.isWhitespace(text.charAt(offset - 1))) {
+            offset--;
+        }
         String speak = text.substring(offset).trim();
-        if (speak.isEmpty()) speak = text;
+        if (speak.isEmpty()) speak = text.trim();
+        int maxChars = Math.min(1500, Math.max(200, TextToSpeech.getMaxSpeechInputLength() - 200));
+        List<String> chunks = ReaderEngine.splitSpeechChunks(speak, maxChars);
+        if (chunks.isEmpty()) {
+            stopTtsIfPlaying();
+            feedback(getString(R.string.reader_tts_unavailable));
+            return;
+        }
+        ttsGeneration++;
+        ttsChunks = chunks;
+        ttsChunkIndex = 0;
         ttsPlaying = true;
-        tts.speak(speak, TextToSpeech.QUEUE_FLUSH, null, "reader-tts-" + currentUnit);
+        speakCurrentTtsChunk();
+    }
+
+    private void speakCurrentTtsChunk() {
+        if (!ttsPlaying || tts == null || !ttsReady || ttsChunkIndex < 0 || ttsChunkIndex >= ttsChunks.size()) {
+            ttsPlaying = false;
+            ttsExpectedUtteranceId = null;
+            return;
+        }
+        String utteranceId = "reader-tts-" + ttsGeneration + "-" + currentUnit + "-" + ttsChunkIndex;
+        ttsExpectedUtteranceId = utteranceId;
+        int result = tts.speak(ttsChunks.get(ttsChunkIndex), TextToSpeech.QUEUE_FLUSH, null, utteranceId);
+        if (result == TextToSpeech.ERROR) {
+            stopTtsIfPlaying();
+            feedback(getString(R.string.reader_tts_unavailable));
+        }
     }
 
     private void stopTtsIfPlaying() {
+        ++ttsGeneration;
+        ttsChunks = Collections.emptyList();
+        ttsChunkIndex = 0;
+        ttsExpectedUtteranceId = null;
         if (ttsPlaying && tts != null) {
             tts.stop();
         }
@@ -2710,6 +2820,7 @@ public class UnifiedReaderActivity extends BaseActivity {
         bitmapCache.evictAll();
         ReaderEngine closing = engine;
         engine = null;
+        generatedBookClient = null;
         if (webView != null) {
             webView.stopLoading();
             webView.setWebViewClient(new WebViewClient());

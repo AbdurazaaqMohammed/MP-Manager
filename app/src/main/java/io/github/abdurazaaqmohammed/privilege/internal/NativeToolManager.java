@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.privilege.internal;
 
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 
 import io.github.abdurazaaqmohammed.utils.JpegtranJni;
@@ -463,7 +464,7 @@ public class NativeToolManager {
     }
 
     public static String explainExecError(Context context, File bin, Exception e) {
-        String base = e.getMessage() != null ? e.getMessage() : e.toString();
+        String base = Exceptions.briefMessage(e);
         if (!base.contains("Permission denied") && !base.contains("error=13")) return base;
         return base + "\n\nThis device forbids running downloaded binaries from app storage"
                 + " even though the file is executable. Install a build with bundled native libs"

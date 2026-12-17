@@ -150,8 +150,13 @@ public final class EditorTasks {
         return false;
     }
 
+    /**
+     * Whether editors are shown as independent tasks in the system Recents screen.
+     * Driven by the "Independent windows (multi-window)" setting. Kept as a single
+     * source of truth so both the launch flags and the Recents visibility stay in sync.
+     */
     public static boolean showEditorTasksInRecents(Context context) {
-        return false;
+        return io.github.abdurazaaqmohammed.data.prefs.UiPrefs.isMultiWindow(context);
     }
 
     public static void updateRecentsVisibility(Context context, boolean showInRecents) {
@@ -191,11 +196,23 @@ public final class EditorTasks {
     /** Configures standalone task and Recents visibility flags without altering result tokens. */
     public static void applyTaskFlags(Context context, Intent intent) {
         if (intent == null) return;
-        int flags = (intent.getFlags() & ~(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
-                | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP))
-                | Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_MULTIPLE_TASK;
-        if (!showEditorTasksInRecents(context)) {
-            flags |= Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS;
+        // Strip all task-shaping flags first so the two modes are mutually exclusive.
+        int flags = intent.getFlags() & ~(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
+                | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS | Intent.FLAG_ACTIVITY_NEW_TASK
+                | Intent.FLAG_ACTIVITY_NEW_DOCUMENT | Intent.FLAG_ACTIVITY_MULTIPLE_TASK
+                | Intent.FLAG_ACTIVITY_RETAIN_IN_RECENTS);
+        if (showEditorTasksInRecents(context)) {
+            // Independent-window mode: each file becomes a document task -> its own
+            // titled card in Recents, side-by-side split screen, card kept after close.
+            // NEW_DOCUMENT cannot be combined with startActivityForResult, so callers
+            // launch these intents with plain startActivity (see BaseActivity).
+            flags |= Intent.FLAG_ACTIVITY_NEW_DOCUMENT | Intent.FLAG_ACTIVITY_MULTIPLE_TASK
+                    | Intent.FLAG_ACTIVITY_RETAIN_IN_RECENTS;
+        } else {
+            // Original behaviour: one independent task per editor, hidden from Recents.
+            flags |= Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_MULTIPLE_TASK
+                    | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS;
         }
         intent.setFlags(flags);
     }
@@ -205,7 +222,9 @@ public final class EditorTasks {
         if (intent == null) return;
         intent.setFlags(intent.getFlags() & ~(Intent.FLAG_ACTIVITY_NEW_TASK
                 | Intent.FLAG_ACTIVITY_MULTIPLE_TASK
-                | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS));
+                | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS
+                | Intent.FLAG_ACTIVITY_NEW_DOCUMENT
+                | Intent.FLAG_ACTIVITY_RETAIN_IN_RECENTS));
     }
 
     public static Intent prepareSingleTask(Intent source, int requestCode) {

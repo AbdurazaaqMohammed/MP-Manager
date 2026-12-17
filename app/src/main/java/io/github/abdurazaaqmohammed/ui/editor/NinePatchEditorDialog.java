@@ -39,7 +39,9 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.ninepatch.NinePatchChunk;
 import io.github.abdurazaaqmohammed.util.ninepatch.NinePatchPng;
@@ -87,7 +89,7 @@ public final class NinePatchEditorDialog {
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(activity, () ->
                         MpFeedback.show(activity, activity.getString(R.string.nine_patch_open_failed,
-                                e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()),
+                                Exceptions.briefMessage(e)),
                                 null));
                 return;
             }
@@ -108,9 +110,7 @@ public final class NinePatchEditorDialog {
         body.setPadding(pad, dp(context, 8), pad, 0);
         // The padding fields pushed the editor past a short screen; keep the
         // canvas and the fields reachable without shrinking the preview.
-        androidx.core.widget.NestedScrollView scroll =
-                new androidx.core.widget.NestedScrollView(context);
-        scroll.addView(body);
+        View scroll = KeyboardUtil.boundedScroll(context, body);
 
         TextView hint = new TextView(context);
         hint.setText(R.string.nine_patch_hint);
@@ -237,8 +237,7 @@ public final class NinePatchEditorDialog {
                                 v.setEnabled(true);
                                 MpFeedback.show(activity,
                                         activity.getString(R.string.nine_patch_write_failed,
-                                                e.getMessage() == null ? e.getClass().getSimpleName()
-                                                        : e.getMessage()), null);
+                                                Exceptions.briefMessage(e)), null);
                             });
                             return;
                         }
@@ -250,6 +249,7 @@ public final class NinePatchEditorDialog {
                     });
                 }));
         dialog.setOnDismissListener(d -> bitmap.recycle());
+        KeyboardUtil.resizeForIme(dialog);
         dialog.show();
         DialogUtil.keepButtonsHorizontal(dialog);
     }

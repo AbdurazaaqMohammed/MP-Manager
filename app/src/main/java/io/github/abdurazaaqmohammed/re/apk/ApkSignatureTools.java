@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.re.apk;
 import io.github.abdurazaaqmohammed.re.apk.SignatureInfoDialog;
 
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
 import io.github.abdurazaaqmohammed.ui.main.SignatureKeyDialog;
@@ -284,7 +285,7 @@ public class ApkSignatureTools {
         try {
             result = new ApkVerifier.Builder(apk).build().verify();
         } catch (Exception e) {
-            verifyError = e.getMessage() != null ? e.getMessage() : e.toString();
+            verifyError = Exceptions.briefMessage(e);
         }
         String v1;
         String v2;
@@ -328,7 +329,7 @@ public class ApkSignatureTools {
             if (certs == null || certs.isEmpty()) certs = CertUtil.getCertificates(apk);
             if (certs != null && !certs.isEmpty()) sha256 = CertUtil.getSha256(certs.get(0));
         } catch (Exception e) {
-            sha256 = "error: " + (e.getMessage() != null ? e.getMessage() : e.toString());
+            sha256 = "error: " + (Exceptions.briefMessage(e));
         }
         sb.append("Cert SHA-256: ").append(sha256);
         return sb.toString();

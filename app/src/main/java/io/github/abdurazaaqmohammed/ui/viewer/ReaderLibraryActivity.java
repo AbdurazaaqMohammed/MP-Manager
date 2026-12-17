@@ -44,6 +44,7 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.components.ListPageScaffold;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
@@ -143,6 +144,7 @@ public class ReaderLibraryActivity extends BaseActivity {
         scaffold = ListPageScaffold.bind(this, getString(R.string.library_title));
         buildHeader();
         buildToolbarMenu();
+        applyLibraryThemeChrome();
         adapter = new LibraryAdapter();
         scaffold.list().setAdapter(adapter);
         scaffold.setEmptyText(getString(R.string.library_scanning));
@@ -255,7 +257,7 @@ public class ReaderLibraryActivity extends BaseActivity {
         Menu menu = scaffold.toolbar().getMenu();
         menu.add(Menu.NONE, MENU_RESCAN, Menu.NONE, R.string.library_rescan)
                 .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_NEVER);
-        menu.add(Menu.NONE, MENU_CHOOSE_FOLDER, Menu.NONE, R.string.library_choose_folder)
+        menu.add(Menu.NONE, MENU_CHOOSE_FOLDER, Menu.NONE, R.string.http_server_choose_root)
                 .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_NEVER);
         int[] sortLabels = {R.string.library_sort_title, R.string.library_sort_author,
                 R.string.library_sort_recent, R.string.library_sort_format, R.string.library_sort_size};
@@ -301,6 +303,25 @@ public class ReaderLibraryActivity extends BaseActivity {
             }
             return false;
         });
+    }
+
+    private void applyLibraryThemeChrome() {
+        Integer packSurface = ThemeRegistry.packColorOrNull(this, "colorSurface");
+        if (packSurface != null) scaffold.toolbar().setBackgroundColor(packSurface);
+        Integer packOnSurface = ThemeRegistry.packColorOrNull(this, "colorOnSurface");
+        if (packOnSurface != null) {
+            scaffold.toolbar().setTitleTextColor(packOnSurface);
+            tintDrawable(scaffold.toolbar().getNavigationIcon(), packOnSurface);
+            tintDrawable(scaffold.toolbar().getOverflowIcon(), packOnSurface);
+        }
+        Integer packOnSurfaceVariant = ThemeRegistry.packColorOrNull(this, "colorOnSurfaceVariant");
+        if (packOnSurfaceVariant != null) scaffold.emptyView().setTextColor(packOnSurfaceVariant);
+        ThemeRegistry.tintMenuIcons(this, scaffold.toolbar().getMenu());
+    }
+
+    private static void tintDrawable(@Nullable android.graphics.drawable.Drawable drawable, int color) {
+        if (drawable == null) return;
+        drawable.mutate().setTint(color);
     }
 
     private static void checkOnly(Menu menu, int groupId, int checkedId) {
@@ -416,9 +437,10 @@ public class ReaderLibraryActivity extends BaseActivity {
                 header.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
                 header.setMinHeight(UiButtons.dp(parent.getContext(), 40));
                 header.setPaddingRelative(UiButtons.dp(parent.getContext(), 16), 0, 0, 0);
-                header.setTextColor(MaterialColors.getColor(header.getContext(),
-                        com.google.android.material.R.attr.colorPrimary,
-                        scaffold.onSurfaceColor()));
+                header.setTextColor(ThemeRegistry.packColor(header.getContext(), "colorPrimary",
+                        MaterialColors.getColor(header.getContext(),
+                                com.google.android.material.R.attr.colorPrimary,
+                                scaffold.onSurfaceColor())));
                 AppFont.applyTo(header);
                 header.setLayoutParams(new RecyclerView.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -434,20 +456,21 @@ public class ReaderLibraryActivity extends BaseActivity {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             TextView title = new TextView(parent.getContext());
             title.setTextSize(16f);
-            title.setTextColor(MaterialColors.getColor(title.getContext(),
-                    com.google.android.material.R.attr.colorOnSurface, scaffold.onSurfaceColor()));
+            title.setTextColor(ThemeRegistry.packColor(title.getContext(), "colorOnSurface",
+                    MaterialColors.getColor(title.getContext(),
+                            com.google.android.material.R.attr.colorOnSurface, scaffold.onSurfaceColor())));
             AppFont.applyTo(title);
+            int variantColor = ThemeRegistry.packColor(parent.getContext(), "colorOnSurfaceVariant",
+                    MaterialColors.getColor(parent.getContext(),
+                            com.google.android.material.R.attr.colorOnSurfaceVariant,
+                            scaffold.onSurfaceColor()));
             TextView subtitle = new TextView(parent.getContext());
             subtitle.setTextSize(12f);
-            subtitle.setTextColor(MaterialColors.getColor(subtitle.getContext(),
-                    com.google.android.material.R.attr.colorOnSurfaceVariant,
-                    scaffold.onSurfaceColor()));
+            subtitle.setTextColor(variantColor);
             AppFont.applyTo(subtitle);
             TextView status = new TextView(parent.getContext());
             status.setTextSize(12f);
-            status.setTextColor(MaterialColors.getColor(status.getContext(),
-                    com.google.android.material.R.attr.colorOnSurfaceVariant,
-                    scaffold.onSurfaceColor()));
+            status.setTextColor(variantColor);
             AppFont.applyTo(status);
             column.addView(title);
             column.addView(subtitle);
