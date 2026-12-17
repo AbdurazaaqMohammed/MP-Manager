@@ -598,7 +598,6 @@ Layout Inspector
     <string name="class_copied">Sınıf kopyalandı</string>
     <string name="stop">Durdur</string>
     <string name="inspect_mode">Denetim Modu</string>
-    <string name="view_info">⠿ Görünüm Bilgisi</string>
     <string name="view_id">Görünüm Kimliği Adı</string>
     <string name="view_id_int">Görünüm Kimliği</string>
     <string name="view_id_hex">Görünüm Kimliği Hex</string>
@@ -608,17 +607,13 @@ Layout Inspector
     <string name="view_bounds">Sınırlar</string>
     <string name="view_location">Ekrandaki Konum</string>
     <string name="view_size">Boyut</string>
-    <string name="view_visibility">Görünürlük</string>
     <string name="view_enabled">Etkin</string>
     <string name="view_focusable">Odaklanabilir</string>
     <string name="view_clickable">Tıklanabilir</string>
     <string name="view_long_clickable">Uzun Tıklanabilir</string>
     <string name="view_focused">Odaklanmış</string>
     <string name="view_selected">Seçili</string>
-    <string name="view_parent">Üst Öğe</string>
     <string name="view_children_count">Alt Öğe Sayısı</string>
-    <string name="view_children">Alt Öğeler</string>
-    <string name="no_children">Alt öğe yok</string>
     <string name="tap_view_to_inspect">Denetlemek için herhangi bir görünüme dokunun</string>
     <string name="inspect_stopped">Denetim modu durduruldu</string>
     <string name="view_package">Paket</string>
@@ -628,7 +623,6 @@ Layout Inspector
     <string name="restart_required">Yeniden Başlatma Gerekli</string>
     <string name="restart">Yeniden Başlat</string>
     <string name="activity_history">Etkinlik Geçmişi</string>
-    <string name="child_el_tx">• %1$s%2$s</string>
     <string name="color_picker_active">Renk seçici çalışıyor</string>
     <string name="color">Renk\n</string>
     <string name="coordinates">Koordinatlar</string>
