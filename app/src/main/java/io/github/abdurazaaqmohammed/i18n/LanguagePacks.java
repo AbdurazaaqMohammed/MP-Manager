@@ -108,19 +108,16 @@ public final class LanguagePacks {
         String tag = raw.trim().replace('_', '-');
         if (tag.isEmpty()) return null;
         String lower = tag.toLowerCase(Locale.ROOT);
-        if (lower.startsWith("zh")) {
-            if (lower.contains("hant") || lower.contains("tw")
-                    || lower.contains("hk") || lower.contains("mo")) {
-                return null;
-            }
+        int dash = lower.indexOf('-');
+        String primary = dash < 0 ? lower : lower.substring(0, dash);
+        if ("zh".equals(primary)) {
+            // Traditional Chinese tags use the Simplified Chinese pack.
             return "zh-CN";
         }
         if (lower.equals("in") || lower.startsWith("in-")
                 || lower.equals("id") || lower.startsWith("id-")) {
             return "id";
         }
-        int dash = lower.indexOf('-');
-        String primary = dash < 0 ? lower : lower.substring(0, dash);
         if ("en".equals(primary)) return null;
         return TAG_TO_PACK.containsKey(primary) ? primary : null;
     }
