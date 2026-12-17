@@ -92,6 +92,9 @@ public class DraggableTabLayout extends TabLayout {
             downRawX = lastRawX = event.getRawX();
             downRawY = event.getRawY();
             downTab = findTabIndexAt(event.getRawX(), event.getRawY());
+            // Keep a vertical parent drag, such as a bottom sheet, from
+            // stealing a horizontal tab swipe with small vertical drift.
+            requestDisallowInterceptTouchEvent(true);
             if (canDragTab(downTab)) {
                 postDelayed(longPressRunnable, ViewConfiguration.getLongPressTimeout());
             } else {
@@ -118,6 +121,7 @@ public class DraggableTabLayout extends TabLayout {
         }
         if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
             cancelPendingLongPress();
+            requestDisallowInterceptTouchEvent(false);
             if (draggingTab >= 0) {
                 finishDrag(action == MotionEvent.ACTION_UP, event.getRawX());
                 return true;

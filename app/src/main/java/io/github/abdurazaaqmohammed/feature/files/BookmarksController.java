@@ -65,11 +65,16 @@ import java.util.Set;
  */
 public class BookmarksController {
 
+    private static final String TAB_BOOKMARKS = "builtin:bookmarks";
+    private static final String TAB_HISTORY = "builtin:history";
+    private static final String TAB_GROUP_PREFIX = "group:";
+
     private final MainActivity activity;
     private final BookmarkStore store;
 
     private ArrayList<File> bookmarks;
     private final List<String> bookmarkGroups = new ArrayList<>();
+    private final List<String> tabOrder = new ArrayList<>();
     private final Map<String, String> bookmarkLabels = new HashMap<>();
     private BookmarkListController mainBookmarkController;
     private final Map<String, BookmarkListController> groupControllers = new LinkedHashMap<>();
@@ -260,8 +265,8 @@ public class BookmarksController {
         });
         rebuildBookmarksPager();
         if (bookmarksTabs instanceof io.github.abdurazaaqmohammed.ui.common.views.DraggableTabLayout draggableTabs) {
-            draggableTabs.setMinDragIndex(2);
-            draggableTabs.setOnTabMoveListener(this::moveBookmarkGroup);
+            draggableTabs.setMinDragIndex(0);
+            draggableTabs.setOnTabMoveListener(this::moveBookmarkTab);
         }
         bookmarksTabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
             @Override
@@ -323,21 +328,28 @@ public class BookmarksController {
     }
 
     public void addBookmark(File toBookmark) {
+        ensureBookmarkMeta();
         if (PreferenceManager.getDefaultSharedPreferences(activity).getBoolean("ask_bookmark_tab", false)) {
             showBookmarkTargetDialog(toBookmark);
             return;
         }
-        addBookmarkToTab(store.lastTabIndex(bookmarkGroups.size()), toBookmark);
+        addBookmarkToTab(lastBookmarkTargetTab(), toBookmark);
     }
 
-    private int getLastBookmarkTabIndex() {
-        return store.lastTabIndex(bookmarkGroups.size());
+    private int lastBookmarkTargetTab() {
+        int saved = store.lastTabIndex(bookmarkGroups.size());
+        String token = tabTokenAt(saved);
+        if (token == null || TAB_HISTORY.equals(token)) {
+            int bookmarksTab = tabIndexOf(TAB_BOOKMARKS);
+            return bookmarksTab >= 0 ? bookmarksTab : 0;
+        }
+        return saved;
     }
 
     private void addBookmarkToTab(int tabIndex, File file) {
         File resolved = SafFs.wrap(file);
-        if (tabIndex >= 2 && tabIndex - 2 < bookmarkGroups.size()) {
-            String group = bookmarkGroups.get(tabIndex - 2);
+        String group = groupForTab(tabIndex);
+        if (group != null) {
             List<File> items = store.loadGroup(group);
             items.add(resolved);
             store.saveGroup(group, items);
@@ -353,15 +365,28 @@ public class BookmarksController {
 
     private void showBookmarkTargetDialog(File file) {
         List<String> targets = new ArrayList<>();
-        targets.add(activity.rss.getString(R.string.bookmarks));
-        targets.addAll(bookmarkGroups);
+        List<Integer> indices = new ArrayList<>();
+        for (int i = 0; i < tabOrder.size(); i++) {
+            String token = tabOrder.get(i);
+            if (TAB_BOOKMARKS.equals(token)) {
+                targets.add(activity.rss.getString(R.string.bookmarks));
+                indices.add(i);
+            } else if (token.startsWith(TAB_GROUP_PREFIX)) {
+                targets.add(token.substring(TAB_GROUP_PREFIX.length()));
+                indices.add(i);
+            }
+        }
         int[] selected = {0};
         MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
         builder
                 .setTitle(activity.rss.getString(R.string.bookmarks))
                 .setSingleChoiceItems(targets.toArray(new String[0]), 0, (d, w) -> selected[0] = w)
                 .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(android.R.string.ok, (d, w) -> addBookmarkToTab(selected[0], file));
+                .setPositiveButton(android.R.string.ok, (d, w) -> {
+                    if (selected[0] >= 0 && selected[0] < indices.size()) {
+                        addBookmarkToTab(indices.get(selected[0]), file);
+                    }
+                });
         DialogUtil.showHorizontal(builder);
     }
 
@@ -380,13 +405,18 @@ public class BookmarksController {
         groupControllers.clear();
         pagerPages.clear();
         List<String> titles = new ArrayList<>();
-        pagerPages.add(bookmarksList);
-        titles.add(activity.rss.getString(R.string.bookmarks));
-        pagerPages.add(historyList);
-        titles.add(activity.rss.getString(R.string.history));
-        for (String group : bookmarkGroups) {
-            pagerPages.add(createGroupListView(group));
-            titles.add(group);
+        for (String token : tabOrder) {
+            if (TAB_BOOKMARKS.equals(token)) {
+                pagerPages.add(bookmarksList);
+                titles.add(activity.rss.getString(R.string.bookmarks));
+            } else if (TAB_HISTORY.equals(token)) {
+                pagerPages.add(historyList);
+                titles.add(activity.rss.getString(R.string.history));
+            } else if (token.startsWith(TAB_GROUP_PREFIX)) {
+                String group = token.substring(TAB_GROUP_PREFIX.length());
+                pagerPages.add(createGroupListView(group));
+                titles.add(group);
+            }
         }
 
         bookmarksPager.setAdapter(new RecyclerView.Adapter<>() {
@@ -462,7 +492,7 @@ public class BookmarksController {
     }
 
     private void showBookmarksBarMenu(View anchor) {
-        if (currentBookmarkTab() == 1) {
+        if (isHistoryTab(selectedTabIndex())) {
             PopupMenus.show(anchor, menu -> {
                 menu.add(0, 1, 0, R.string.clear_history)
                         .setIcon(R.drawable.baseline_delete_24);
@@ -492,24 +522,50 @@ public class BookmarksController {
         });
     }
 
-    private int currentBookmarkTab() {
+    private int selectedTabIndex() {
         TabLayout tabs = bookmarksTabs != null ? bookmarksTabs
                 : activity.findViewById(R.id.bookmarksTabs);
         if (tabs == null) return 0;
-        return tabs.getSelectedTabPosition() == 1 ? 1 : 0;
+        return tabs.getSelectedTabPosition();
     }
 
-    private void moveBookmarkGroup(int fromTab, int toTab) {
-        int from = fromTab - 2;
-        int to = toTab - 2;
-        if (from < 0 || to < 0 || from >= bookmarkGroups.size()
-                || to >= bookmarkGroups.size() || from == to) {
+    private boolean isHistoryTab(int tabIndex) {
+        return TAB_HISTORY.equals(tabTokenAt(tabIndex));
+    }
+
+    private String tabTokenAt(int index) {
+        return index >= 0 && index < tabOrder.size() ? tabOrder.get(index) : null;
+    }
+
+    private int tabIndexOf(String token) {
+        return tabOrder.indexOf(token);
+    }
+
+    private String groupForTab(int tabIndex) {
+        String token = tabTokenAt(tabIndex);
+        if (token != null && token.startsWith(TAB_GROUP_PREFIX)) {
+            return token.substring(TAB_GROUP_PREFIX.length());
+        }
+        return null;
+    }
+
+    private BookmarkListController controllerForTab(int tabIndex) {
+        String token = tabTokenAt(tabIndex);
+        if (TAB_BOOKMARKS.equals(token)) return mainBookmarkController;
+        String group = groupForTab(tabIndex);
+        return group != null ? groupControllers.get(group) : null;
+    }
+
+    private void moveBookmarkTab(int fromTab, int toTab) {
+        if (fromTab < 0 || toTab < 0 || fromTab >= tabOrder.size()
+                || toTab >= tabOrder.size() || fromTab == toTab) {
             return;
         }
         if (batchController != null) exitBookmarkBatchMode();
-        String moved = bookmarkGroups.remove(from);
-        bookmarkGroups.add(to, moved);
-        store.saveGroups(bookmarkGroups);
+        String moved = tabOrder.remove(fromTab);
+        tabOrder.add(toTab, moved);
+        store.saveTabOrder(tabOrder);
+        syncGroupOrderFromTabs();
         PreferenceManager.getDefaultSharedPreferences(activity)
                 .edit().putInt("bookmarks_last_tab", toTab).apply();
         BottomBarShortcutCatalog.invalidateCache();
@@ -541,14 +597,18 @@ public class BookmarksController {
                     MpFeedback.show(activity, activity.getString(R.string.group_already_exists), activity.findViewById(R.id.bottomBar));
                     return;
                 }
-                 bookmarkGroups.add(name);
-                 store.saveGroups(bookmarkGroups);
-                 rebuildBookmarksPager();
-                 activity.refreshSidebarAsync(activity.getSidebarSectionOrder());
+                bookmarkGroups.add(name);
+                store.saveGroups(bookmarkGroups);
+                tabOrder.add(TAB_GROUP_PREFIX + name);
+                store.saveTabOrder(tabOrder);
+                rebuildBookmarksPager();
+                activity.refreshSidebarAsync(activity.getSidebarSectionOrder());
 
                 bookmarksPager.post(() -> {
-                    int tab = bookmarkGroups.size() + 1;
-                    if (bookmarksTabs.getTabAt(tab) != null) bookmarksTabs.getTabAt(tab).select();
+                    int tab = tabIndexOf(TAB_GROUP_PREFIX + name);
+                    if (tab >= 0 && bookmarksTabs.getTabAt(tab) != null) {
+                        bookmarksTabs.getTabAt(tab).select();
+                    }
                 });
             });
         applyChrome(DialogUtil.showHorizontal(builder));
@@ -757,17 +817,30 @@ public class BookmarksController {
 
     private List<String> bookmarkTargetTabs(BookmarkListController source) {
         List<String> targets = new ArrayList<>();
-        if (!source.key.equals("bookmarks")) targets.add(activity.rss.getString(R.string.bookmarks));
-        for (String group : bookmarkGroups)
-            if (!group.equals(source.key)) targets.add(group);
+        for (String token : tabOrder) {
+            if (TAB_BOOKMARKS.equals(token)) {
+                if (!"bookmarks".equals(source.key)) {
+                    targets.add(activity.rss.getString(R.string.bookmarks));
+                }
+            } else if (token.startsWith(TAB_GROUP_PREFIX)) {
+                String group = token.substring(TAB_GROUP_PREFIX.length());
+                if (!group.equals(source.key)) targets.add(group);
+            }
+        }
         return targets;
     }
 
     private List<Integer> bookmarkTargetIndices(BookmarkListController source) {
         List<Integer> indices = new ArrayList<>();
-        if (!source.key.equals("bookmarks")) indices.add(0);
-        for (int i = 0; i < bookmarkGroups.size(); i++)
-            if (!bookmarkGroups.get(i).equals(source.key)) indices.add(2 + i);
+        for (int i = 0; i < tabOrder.size(); i++) {
+            String token = tabOrder.get(i);
+            if (TAB_BOOKMARKS.equals(token)) {
+                if (!"bookmarks".equals(source.key)) indices.add(i);
+            } else if (token.startsWith(TAB_GROUP_PREFIX)) {
+                String group = token.substring(TAB_GROUP_PREFIX.length());
+                if (!group.equals(source.key)) indices.add(i);
+            }
+        }
         return indices;
     }
 
@@ -954,13 +1027,7 @@ public class BookmarksController {
             return;
         }
         int currentTab = bookmarksTabs != null ? bookmarksTabs.getSelectedTabPosition() : 0;
-        BookmarkListController controller = null;
-        if (currentTab == 0) {
-            controller = mainBookmarkController;
-        } else if (currentTab >= 2 && currentTab - 2 < bookmarkGroups.size()) {
-            String group = bookmarkGroups.get(currentTab - 2);
-            controller = groupControllers.get(group);
-        }
+        BookmarkListController controller = controllerForTab(currentTab);
         if (controller == null || controller.items.isEmpty()) {
             MpFeedback.show(activity, activity.rss.getString(R.string.cannot_open_item), activity.findViewById(R.id.bottomBar));
             return;
@@ -988,7 +1055,7 @@ public class BookmarksController {
     private void updateReorderButtonForTab(int tabPosition) {
         ImageButton btn = activity.findViewById(R.id.bookmarksReorderButton);
         if (btn != null) {
-            btn.setVisibility(tabPosition == 1 ? View.GONE : View.VISIBLE);
+            btn.setVisibility(isHistoryTab(tabPosition) ? View.GONE : View.VISIBLE);
         }
         updateReorderButtonUi();
     }
@@ -1042,6 +1109,45 @@ public class BookmarksController {
     private void loadBookmarkGroups() {
         bookmarkGroups.clear();
         bookmarkGroups.addAll(store.loadGroups());
+        loadTabOrder();
+        syncGroupOrderFromTabs();
+    }
+
+    private void loadTabOrder() {
+        tabOrder.clear();
+        List<String> saved = store.loadTabOrder();
+        Set<String> valid = new HashSet<>();
+        valid.add(TAB_BOOKMARKS);
+        valid.add(TAB_HISTORY);
+        for (String group : bookmarkGroups) valid.add(TAB_GROUP_PREFIX + group);
+        for (String token : saved) {
+            if (token != null && valid.remove(token)) tabOrder.add(token);
+        }
+        List<String> defaults = new ArrayList<>();
+        defaults.add(TAB_BOOKMARKS);
+        defaults.add(TAB_HISTORY);
+        for (String group : bookmarkGroups) defaults.add(TAB_GROUP_PREFIX + group);
+        for (String token : defaults) {
+            if (!tabOrder.contains(token)) tabOrder.add(token);
+        }
+        if (!tabOrder.equals(saved)) store.saveTabOrder(tabOrder);
+    }
+
+    private void syncGroupOrderFromTabs() {
+        List<String> ordered = new ArrayList<>();
+        for (String token : tabOrder) {
+            if (token.startsWith(TAB_GROUP_PREFIX)) {
+                String group = token.substring(TAB_GROUP_PREFIX.length());
+                if (bookmarkGroups.contains(group)) ordered.add(group);
+            }
+        }
+        for (String group : bookmarkGroups) {
+            if (!ordered.contains(group)) ordered.add(group);
+        }
+        if (ordered.equals(bookmarkGroups)) return;
+        bookmarkGroups.clear();
+        bookmarkGroups.addAll(ordered);
+        store.saveGroups(bookmarkGroups);
     }
 
     public int findBookmarkIndex(String key, String path) {
