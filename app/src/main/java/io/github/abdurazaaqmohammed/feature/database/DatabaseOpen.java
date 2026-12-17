@@ -42,24 +42,36 @@ public final class DatabaseOpen {
     }
 
     /**
-     * When {@code sidecar} is a {@code -wal}, {@code -shm}, or {@code -journal}
-     * file whose companion main database exists in the same directory, returns
-     * that main file; otherwise {@code null}.
+     * Returns the companion main database file for a {@code -wal}, {@code -shm},
+     * or {@code -journal} sidecar, without checking that it exists. Returns
+     * {@code null} when {@code sidecar} is not a sidecar file or has no parent.
+     * Callers that can see elevated listings should check existence themselves.
      */
     @Nullable
-    public static File resolveMainDatabaseForSidecar(@Nullable File sidecar) {
+    public static File mainDatabaseCandidateForSidecar(@Nullable File sidecar) {
         if (sidecar == null) return null;
         String name = sidecar.getName();
         String lower = name.toLowerCase(Locale.ROOT);
         for (String suffix : SQLITE_SIDECAR_SUFFIXES) {
             if (lower.endsWith(suffix) && name.length() > suffix.length()) {
                 File parent = sidecar.getParentFile();
+                if (parent == null) return null;
                 String mainName = name.substring(0, name.length() - suffix.length());
-                File mainFile = parent != null ? new File(parent, mainName) : new File(mainName);
-                if (mainFile.isFile()) return mainFile;
-                return null;
+                return new File(parent, mainName);
             }
         }
+        return null;
+    }
+
+    /**
+     * When {@code sidecar} is a {@code -wal}, {@code -shm}, or {@code -journal}
+     * file whose companion main database exists in the same directory, returns
+     * that main file; otherwise {@code null}.
+     */
+    @Nullable
+    public static File resolveMainDatabaseForSidecar(@Nullable File sidecar) {
+        File mainFile = mainDatabaseCandidateForSidecar(sidecar);
+        if (mainFile != null && mainFile.isFile()) return mainFile;
         return null;
     }
 

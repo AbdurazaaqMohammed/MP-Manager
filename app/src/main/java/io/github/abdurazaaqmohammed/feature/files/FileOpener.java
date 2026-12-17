@@ -2276,10 +2276,11 @@ public class FileOpener {
                     || isDatabaseFile(file, fileName)) {
                 openSqliteViewer(file);
             } else if (DatabaseOpen.isSqliteSidecarName(fileName)) {
-                File mainDb = DatabaseOpen.resolveMainDatabaseForSidecar(file);
-                if (mainDb != null) {
-                    feedback("Opening main database: " + mainDb.getName());
-                    openSqliteViewer(mainDb);
+                File candidate = DatabaseOpen.mainDatabaseCandidateForSidecar(file);
+                if (candidate != null
+                        && PrivilegeManager.Files.exists(context, candidate.getAbsolutePath())) {
+                    feedback("Opening main database: " + candidate.getName());
+                    openSqliteViewer(candidate);
                 } else {
                     withReadableCopy(file, readable -> DatabaseOpen.openFile(context, readable, file));
                 }

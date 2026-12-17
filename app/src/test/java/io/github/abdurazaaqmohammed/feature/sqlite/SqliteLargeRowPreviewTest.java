@@ -59,6 +59,27 @@ public class SqliteLargeRowPreviewTest {
     }
 
     @Test
+    public void safePageSqlAvoidsTruncAliasCollisionWithRealColumn() {
+        SqliteEditor.TableInfo table = new SqliteEditor.TableInfo(
+                "t",
+                "table",
+                "CREATE TABLE t (_mp_trunc_0 TEXT)",
+                false,
+                false,
+                false,
+                Collections.singletonList(
+                        new SqliteEditor.Column("_mp_trunc_0", "TEXT", false, 0, null, false, false)),
+                Collections.emptyList(),
+                "rowid",
+                true);
+
+        String sql = SqliteEditor.buildSafePageSql(
+                table, new SqliteEditor.Filter("", null), null, true, 0, 100, "_mp_rid");
+        assertFalse(sql.contains("ELSE -1 END AS \"_mp_trunc_0\""));
+        assertTrue(sql.contains("ELSE -1 END AS \"_mp_trunc__0\""));
+    }
+
+    @Test
     public void resolvesMainDatabaseForWalAndShmSidecars() throws Exception {
         File dir = tmp.newFolder("sessions");
         File mainDb = new File(dir, "opencode-android-termux.db");

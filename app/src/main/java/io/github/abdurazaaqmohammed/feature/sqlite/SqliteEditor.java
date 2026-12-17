@@ -842,6 +842,14 @@ public final class SqliteEditor implements Closeable {
     static String buildSafePageSql(TableInfo table, Filter where, @Nullable String sortColumn,
                                            boolean sortAscending, int page, int pageSize,
                                            @Nullable String ridAlias) {
+        String truncPrefix = TRUNC_PREFIX;
+        outer:
+        while (true) {
+            for (int i = 0; i < table.columns.size(); i++) {
+                if (hasColumn(table, truncPrefix + i)) { truncPrefix += "_"; continue outer; }
+            }
+            break;
+        }
         StringBuilder sql = new StringBuilder("SELECT ");
         if (ridAlias != null) {
             sql.append(SqliteSqlUtils.quoteIdentifier(table.rowIdAlias))
@@ -860,7 +868,7 @@ public final class SqliteEditor implements Closeable {
                     .append(qCol).append(") = 'blob') AND length(CAST(").append(qCol)
                     .append(" AS BLOB)) > ").append(PREVIEW_MAX_BYTES)
                     .append(" THEN length(CAST(").append(qCol).append(" AS BLOB)) ELSE -1 END AS ")
-                    .append(SqliteSqlUtils.quoteIdentifier(TRUNC_PREFIX + i));
+                    .append(SqliteSqlUtils.quoteIdentifier(truncPrefix + i));
         }
         sql.append(" FROM ").append(SqliteSqlUtils.quoteIdentifier(table.name));
         if (!where.sql.isEmpty()) sql.append(" WHERE ").append(where.sql);

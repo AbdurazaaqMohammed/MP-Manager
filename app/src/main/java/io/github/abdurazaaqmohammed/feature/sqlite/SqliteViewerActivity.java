@@ -2202,7 +2202,8 @@ public class SqliteViewerActivity extends BaseActivity {
         for (SqliteEditor.Column column : table.columns) {
             if (column.generated) continue;
             Cell cell = current.get(column.name);
-            boolean blob = (cell != null && cell.isBlob()) || column.isBlobType();
+            boolean blob = (cell != null && cell.isBlob()) || column.isBlobType()
+                    || (cell != null && cell.truncated);
 
             TextView label = new TextView(dialogContext);
             label.setText(column.name + " · " + column.describe());
