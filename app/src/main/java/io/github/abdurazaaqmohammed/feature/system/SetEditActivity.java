@@ -65,6 +65,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -731,16 +732,13 @@ public class SetEditActivity extends BaseActivity {
                 .setNegativeButton(android.R.string.cancel, null));
     }
 
-    private ScrollView scrollDialogBody(LinearLayout body) {
-        ScrollView scroll = new ScrollView(body.getContext());
-        scroll.setFillViewport(true);
-        scroll.addView(body, new ScrollView.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        return scroll;
+    private android.view.View scrollDialogBody(LinearLayout body) {
+        return KeyboardUtil.boundedScroll(body.getContext(), body, 1f);
     }
 
     private void showSettingDialog(MaterialAlertDialogBuilder builder) {
         AlertDialog dialog = DialogUtil.showHorizontal(builder);
+        KeyboardUtil.resizeForIme(dialog);
         AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
         AppFont.applyTo(dialog.findViewById(android.R.id.message));
         for (int which : new int[]{AlertDialog.BUTTON_POSITIVE,

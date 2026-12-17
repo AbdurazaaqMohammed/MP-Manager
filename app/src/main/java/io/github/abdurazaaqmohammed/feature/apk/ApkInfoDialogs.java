@@ -42,6 +42,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
 import io.github.abdurazaaqmohammed.ui.main.ApkManifestEditor;
@@ -337,7 +338,7 @@ public class ApkInfoDialogs {
             settings.edit().putString("il2cpp_target", target[0]).apply();
         });
 
-        dialogUtil.getDialogBuilder()
+        AlertDialog il2cppDialog = dialogUtil.getDialogBuilder()
                 .setTitle(R.string.il2cpp_dump_title)
                 .setView(ll)
                 .setPositiveButton(R.string.patch_apk, (d, w) -> {
@@ -408,6 +409,7 @@ public class ApkInfoDialogs {
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
+        KeyboardUtil.resizeForIme(il2cppDialog);
     }
 
     /** Dropdown text for an injection point, prefixed by what kind of class it is. */
@@ -501,7 +503,7 @@ public class ApkInfoDialogs {
             }
         });
 
-        dialogUtil.getDialogBuilder()
+        AlertDialog libPatcherDialog = dialogUtil.getDialogBuilder()
                 .setTitle(R.string.libpatcher_title)
                 .setView(ll)
                 .setPositiveButton(R.string.patch_apk, (d, w) -> {
@@ -601,6 +603,7 @@ public class ApkInfoDialogs {
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
+        KeyboardUtil.resizeForIme(libPatcherDialog);
     }
 
     /**
@@ -963,10 +966,11 @@ public class ApkInfoDialogs {
             layout.addView(fixTypesSwitch);
             layout.addView(forceSwitch);
 
-            AlertDialog ad = builder.setView(layout)
+            AlertDialog ad = builder.setView(KeyboardUtil.boundedScroll(dialogContext, layout))
                     .setNegativeButton(android.R.string.cancel, null)
                     .setPositiveButton(R.string.refactor, null)
                     .create();
+            KeyboardUtil.resizeForIme(ad);
             // Keep-open OK (§8.151): dismiss only when validation passes.
             ad.setOnShowListener(d -> ad.getButton(DialogInterface.BUTTON_POSITIVE)
                     .setOnClickListener(v -> {
@@ -1026,7 +1030,8 @@ public class ApkInfoDialogs {
             layout.addView(confuseZipView);
             layout.addView(dexLevelView);
             layout.addView(forceView);
-            dialogUtil.styleAlertDialog(dialogUtil.getDialogBuilder().setView(layout)
+            AlertDialog protectDialog = dialogUtil.getDialogBuilder()
+                    .setView(KeyboardUtil.boundedScroll(context, layout))
                     .setNegativeButton(android.R.string.cancel, null)
                     .setPositiveButton(R.string.protect, (dialog2, which3) -> {
                         options.skipManifest = settings.getBoolean("skipManifest", false);
@@ -1086,7 +1091,9 @@ public class ApkInfoDialogs {
                             }
                         });
                         pm.bindFuture(future);
-                    }).create());
+                    }).create();
+            KeyboardUtil.resizeForIme(protectDialog);
+            dialogUtil.styleAlertDialog(protectDialog);
         } else if (ApkMoreMenuOrder.CLONE.equals(actionId)) {
             MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
             android.content.Context dialogContext = builder.getContext();
@@ -1101,7 +1108,7 @@ public class ApkInfoDialogs {
             autosign.setChecked(sign[0] = settings.getBoolean("autosign", true));
             autosign.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("autosign", sign[0] = isChecked).apply());
             ll.findViewById(R.id.sign_settings).setOnClickListener(uiHelper.showSignSettingsDialog());
-            AlertDialog cloneDialog = builder.setView(ll)
+            AlertDialog cloneDialog = builder.setView(KeyboardUtil.boundedScroll(dialogContext, ll))
                     .setNegativeButton(context.rss.getString(android.R.string.cancel), null)
                     .setPositiveButton(context.rss.getString(R.string.clone), null)
                     .create();
@@ -1175,6 +1182,7 @@ public class ApkInfoDialogs {
                         cloneDialog.dismiss();
                     }));
             DialogUtil.keepButtonsHorizontal(cloneDialog);
+            KeyboardUtil.resizeForIme(cloneDialog);
             cloneDialog.show();
             applyChrome(cloneDialog);
         } else if (ApkMoreMenuOrder.ADD_TOAST.equals(actionId)) {
@@ -1578,6 +1586,7 @@ public class ApkInfoDialogs {
                 .setPositiveButton(R.string.decompile, null)
                 .setNegativeButton(android.R.string.cancel, null);
         AlertDialog decompileDialog = builder.show();
+        KeyboardUtil.resizeForIme(decompileDialog);
         DialogUtil.keepButtonsHorizontal(decompileDialog);
         applyChrome(decompileDialog);
         applyBodyChrome(dialogView);

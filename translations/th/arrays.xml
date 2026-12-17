@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="install_locations">
+        <item>อัตโนมัติ</item>
+        <item>ภายในเท่านั้น</item>
+        <item>ชอบภายนอก</item>
+        <item>ค่าเริ่มต้น</item>
+    </string-array>
+
+    <string-array name="font_styles">
+        <item>ปกติ</item>
+        <item>โมโนสเปซ</item>
+    </string-array>
+
+    <string-array name="pref_magnifier_size_entries">
+        <item>ใหญ่</item>
+        <item>ปานกลาง</item>
+        <item>เล็ก</item>
+    </string-array>
+
+    <string-array name="pref_capture_range_entries">
+        <item>ใหญ่</item>
+        <item>ปานกลาง</item>
+        <item>เล็ก</item>
+    </string-array>
+
+    <string-array name="pref_capture_speed_entries">
+        <item>เร็ว</item>
+        <item>ปกติ</item>
+        <item>ช้า</item>
+    </string-array>
+
+    <string-array name="line_spacing_entries">
+        <item>1.0x (ปกติ)</item>
+        <item>1.1x (ค่าเริ่มต้น)</item>
+        <item>1.2x</item>
+        <item>1.3x</item>
+        <item>1.4x</item>
+        <item>1.5x</item>
+        <item>1.75x</item>
+        <item>2.0x</item>
+    </string-array>
+
+    <string-array name="native_re_tabs">
+        <item>ภาพรวม</item>
+        <item>เอลฟ์</item>
+        <item>ฟังก์ชั่น</item>
+        <item>สัญลักษณ์</item>
+        <item>นำเข้า</item>
+        <item>การส่งออก</item>
+        <item>สตริง</item>
+        <item>เอ็กซ์เรฟส์</item>
+        <item>เจเอ็นไอ</item>
+        <item>รายงาน</item>
+    </string-array>
+
+    <string-array name="network_sftp_auth_options">
+        <item>รหัสผ่าน</item>
+        <item>รหัสส่วนตัว</item>
+    </string-array>
+</resources>

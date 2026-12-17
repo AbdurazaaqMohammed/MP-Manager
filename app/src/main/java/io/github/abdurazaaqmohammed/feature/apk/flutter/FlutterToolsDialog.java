@@ -6,6 +6,7 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.archive.ZipCompat;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
@@ -66,6 +67,7 @@ public final class FlutterToolsDialog {
 
     private static AlertDialog showDialog(MaterialAlertDialogBuilder builder) {
         AlertDialog dialog = DialogUtil.showHorizontal(builder);
+        KeyboardUtil.resizeForIme(dialog);
         applyDialogChrome(dialog);
         return dialog;
     }
@@ -490,7 +492,7 @@ public final class FlutterToolsDialog {
 
         showDialog(builder
                 .setTitle(R.string.flutter_extract_strings)
-                .setView(root)
+                .setView(KeyboardUtil.boundedScroll(dialogContext, root))
                 .setNeutralButton("Export .txt", (dialog, which) -> {
                     File out = new File(targetFile.getParentFile(), targetFile.getName() + "_strings.txt");
                     try {

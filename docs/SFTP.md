@@ -1,6 +1,6 @@
 # SFTP connections
 
-Open **Network connections → SFTP**, enter `sftp://server` (or
+Open **Remote connections → SFTP**, enter `sftp://server` (or
 `sftp://server:2222` for a custom port), then enter the account's username and
 choose the authentication method: a password, or a private key. Port 22 is the
 default. Browsing starts in the account's home directory; the address does not

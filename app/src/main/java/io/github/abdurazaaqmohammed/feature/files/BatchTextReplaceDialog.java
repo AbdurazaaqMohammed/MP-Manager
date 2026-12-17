@@ -27,6 +27,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.InvalidRegexDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingSession;
@@ -132,10 +133,7 @@ public final class BatchTextReplaceDialog {
             root.addView(note);
         }
 
-        NestedScrollView scroll = new NestedScrollView(dialogContext);
-        scroll.setFillViewport(false);
-        scroll.addView(root, new NestedScrollView.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        NestedScrollView scroll = KeyboardUtil.boundedScroll(dialogContext, root);
 
         AlertDialog dialog = builder
                 .setTitle(R.string.batch_replace)
@@ -144,6 +142,7 @@ public final class BatchTextReplaceDialog {
                 .setNegativeButton(android.R.string.cancel, null)
                 .create();
         DialogUtil.keepButtonsHorizontal(dialog);
+        KeyboardUtil.resizeForIme(dialog);
         dialog.show();
         applyChrome(dialog);
 

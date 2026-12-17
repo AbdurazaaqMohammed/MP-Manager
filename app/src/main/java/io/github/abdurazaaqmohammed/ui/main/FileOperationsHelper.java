@@ -16,6 +16,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.DeadManWarningDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.main.FtpFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveEntryCreation;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingSession;
@@ -564,7 +565,7 @@ public class FileOperationsHelper {
     }
 
     private boolean moveToDestination(List<Object> items) throws IOException {
-        return moveToDestination(items, adapter.pane1 ? context.pane2Folder : context.pane1Folder);
+        return moveToDestination(items, context.paneFolder(!adapter.pane1));
     }
 
     private boolean moveToDestination(List<Object> items, File destinationFolder) throws IOException {
@@ -575,7 +576,7 @@ public class FileOperationsHelper {
         }
         if (items.stream().anyMatch(item -> item instanceof SafFile) && !confirmMoveSources(items)) return true;
         if (transferFromSafPane(items, true)) return true;
-        RecyclerView.Adapter rvAdapter = ((RecyclerView) context.findViewById(adapter.pane1 ? R.id.listViewPane2 : R.id.listViewPane1)).getAdapter();
+        RecyclerView.Adapter rvAdapter = ((RecyclerView) context.paneView(!adapter.pane1)).getAdapter();
         if (rvAdapter instanceof FtpFilesArrayAdapter) {
             if (!confirmMoveSources(items)) return true;
             ((FtpFilesArrayAdapter) rvAdapter).uploadFiles(items);
@@ -828,7 +829,7 @@ public class FileOperationsHelper {
             // Source pane also changed after a move (files deleted) — reload only source without clearing dest highlights
             try {
                 if (destPane1 != adapter.pane1) {
-                    context.loadFolderInPane(adapter.pane1 ? context.pane1Folder : context.pane2Folder, adapter.pane1);
+                    context.loadFolderInPane(context.paneFolder(adapter.pane1), adapter.pane1);
                 }
             } catch (Exception ignored) { }
         });
@@ -960,7 +961,7 @@ public class FileOperationsHelper {
     }
 
     private boolean copyToDestination(List<Object> items) throws IOException {
-        return copyToDestination(items, adapter.pane1 ? context.pane2Folder : context.pane1Folder);
+        return copyToDestination(items, context.paneFolder(!adapter.pane1));
     }
 
     private boolean copyToDestination(List<Object> items, File destinationFolder) throws IOException {
@@ -969,7 +970,7 @@ public class FileOperationsHelper {
             return true;
         }
         if (transferFromSafPane(items, false)) return true;
-        RecyclerView.Adapter rvAdapter = ((RecyclerView) context.findViewById(adapter.pane1 ? R.id.listViewPane2 : R.id.listViewPane1)).getAdapter();
+        RecyclerView.Adapter rvAdapter = ((RecyclerView) context.paneView(!adapter.pane1)).getAdapter();
         if (rvAdapter instanceof FtpFilesArrayAdapter) {
             ((FtpFilesArrayAdapter) rvAdapter).uploadFiles(items);
             return true;
@@ -1000,7 +1001,7 @@ public class FileOperationsHelper {
      */
     private boolean isArchivePaneTarget(MainFilesArrayAdapter otherPaneAdapter, File destinationFolder) {
         if (otherPaneAdapter == null || !otherPaneAdapter.isInZip) return false;
-        File otherPaneFolder = adapter.pane1 ? context.pane2Folder : context.pane1Folder;
+        File otherPaneFolder = context.paneFolder(!adapter.pane1);
         if (otherPaneFolder == null || destinationFolder == null) return false;
         return io.github.abdurazaaqmohammed.util.io.RenameHelper.sameFile(
                 destinationFolder, otherPaneFolder);
@@ -1060,7 +1061,7 @@ public class FileOperationsHelper {
             } catch (Exception e) {
                 // A cancelled transfer must not be reported as a failure.
                 if (TransferCancelledException.isCancellation(e)) throw new TransferCancelledException();
-                feedback(e.getMessage() == null ? e.toString() : e.getMessage());
+                feedback(Exceptions.briefMessage(e));
             }
         }
         if (skipped > 0) feedback(R.string.saf_transfer_unsupported);
@@ -1087,8 +1088,8 @@ public class FileOperationsHelper {
         }
         if (!anySaf) return false;
 
-        File destinationFolder = adapter.pane1 ? context.pane2Folder : context.pane1Folder;
-        RecyclerView.Adapter rvAdapter = ((RecyclerView) context.findViewById(adapter.pane1 ? R.id.listViewPane2 : R.id.listViewPane1)).getAdapter();
+        File destinationFolder = context.paneFolder(!adapter.pane1);
+        RecyclerView.Adapter rvAdapter = ((RecyclerView) context.paneView(!adapter.pane1)).getAdapter();
         final MeasureInfo info = measureInfo(items);
         final int totalFiles = info.total.files;
         final FileUtils.TransferListener listener = transferListener();
@@ -1108,7 +1109,7 @@ public class FileOperationsHelper {
                     try {
                         toUpload.add(PrivilegeManager.Staging.stageForRead(context, ((SafFile) item).getPath()));
                     } catch (Exception e) {
-                        feedback(e.getMessage() == null ? e.toString() : e.getMessage());
+                        feedback(Exceptions.briefMessage(e));
                     }
                 }
                 if (toUpload.isEmpty()) return true;
@@ -1134,7 +1135,7 @@ public class FileOperationsHelper {
                     } catch (Exception e) {
                         // A cancelled transfer must not be reported as a failure.
                         if (TransferCancelledException.isCancellation(e)) throw e;
-                        feedback(e.getMessage() == null ? e.toString() : e.getMessage());
+                        feedback(Exceptions.briefMessage(e));
                     }
                 }
             } else {
@@ -1162,13 +1163,13 @@ public class FileOperationsHelper {
                     } catch (Exception e) {
                         // A cancelled transfer must not be reported as a failure.
                         if (TransferCancelledException.isCancellation(e)) throw e;
-                        feedback(e.getMessage() == null ? e.toString() : e.getMessage());
+                        feedback(Exceptions.briefMessage(e));
                     }
                 }
             }
         } finally {
             if (skipped > 0) feedback(R.string.saf_transfer_unsupported);
-            File sourcePane = adapter.pane1 ? context.pane1Folder : context.pane2Folder;
+            File sourcePane = context.paneFolder(adapter.pane1);
             if (move && sourcePane instanceof SafFile) {
                 context.handler.post(() -> context.loadFolderInPane(sourcePane, adapter.pane1, false));
             }
@@ -2193,14 +2194,14 @@ public class FileOperationsHelper {
     }
 
     private boolean copyFromZip(List<Object> items) throws IOException {
-        File destinationFolder = adapter.pane1 ? context.pane2Folder : context.pane1Folder;
+        File destinationFolder = context.paneFolder(!adapter.pane1);
         if (destinationFolder instanceof RemoteFile) {
             feedback(R.string.network_extract_first);
             // Move callers delete archive sources only when this returns true.
             return false;
         }
         RecyclerView.Adapter destAdapter = ((RecyclerView) context
-                .findViewById(adapter.pane1 ? R.id.listViewPane2 : R.id.listViewPane1)).getAdapter();
+                .paneView(!adapter.pane1)).getAdapter();
         if (SafFs.isSaf(destinationFolder)) {
             // Entries have to be extracted before they can be streamed into a
             // provider folder, which this path does not do yet.
@@ -2474,7 +2475,7 @@ public class FileOperationsHelper {
         // not loaded yet, browsing an archive (the pane folder is the archive
         // file itself), or a remote/FTP pane this writer cannot reach.
         File sourceParent = archive.getParentFile();
-        File otherFolder = adapter.pane1 ? context.pane2Folder : context.pane1Folder;
+        File otherFolder = context.paneFolder(!adapter.pane1);
         boolean useOther = otherFolder != null
                 && !(otherFolder instanceof RemoteFile)
                 && !(otherFolder instanceof FTPFileWrapper)

@@ -120,6 +120,9 @@ import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
  */
 public class SidebarController {
 
+    /** Built-in hideable bookmark pointing to the app's fast internal {@code code_cache} directory. */
+    public static final String FAST_ENVIRONMENT_PIN_ID = "fast_environment";
+
     private final MainActivity activity;
     private SidebarAdapter sidebarAdapter;
     private RecyclerView sidebarList;
@@ -166,6 +169,12 @@ public class SidebarController {
 
             @Override
             public void onEntryStorageLongPressed(SidebarAdapter.SidebarEntry entry, View view) {
+                String path = entry.storage() != null ? entry.storage().path : null;
+                if (path == null && FAST_ENVIRONMENT_PIN_ID.equals(entry.id())) {
+                    File dir = ensureFastEnvironmentDir();
+                    if (dir != null) path = dir.getAbsolutePath();
+                }
+                final String targetPath = path;
                 PopupMenus.show(view, menu -> {
                     menu.add(0, R.string.manage_storage, 0, R.string.manage_storage);
                     menu.add(0, R.string.open_location, 1, R.string.open_location);
@@ -173,9 +182,9 @@ public class SidebarController {
                     if (item.getItemId() == R.string.manage_storage) {
                         activity.runFromDrawer(GravityCompat.START, () ->
                                 activity.startActivity(new Intent(activity, StorageManagerActivity.class)));
-                    } else {
+                    } else if (targetPath != null) {
                         activity.runFromDrawer(GravityCompat.START, () ->
-                                activity.loadFolderInPane(new File(entry.storage().path), activity.lastPaneSelected == 1));
+                                activity.loadFolderInPane(new File(targetPath), activity.lastPaneSelected == 1));
                     }
                     return true;
                 });
@@ -183,7 +192,10 @@ public class SidebarController {
 
             @Override
             public void onEntryLongPressed(SidebarAdapter.SidebarEntry entry, View view) {
-                if (!sidebarOrganizeMode && entry.type() == SidebarAdapter.EntryType.BOOKMARK) {
+                if (!sidebarOrganizeMode && FAST_ENVIRONMENT_PIN_ID.equals(entry.id())) {
+                    ensureFastEnvironmentDir();
+                    onEntryStorageLongPressed(entry, view);
+                } else if (!sidebarOrganizeMode && entry.type() == SidebarAdapter.EntryType.BOOKMARK) {
                     showSidebarBookmarkMenu(entry, view);
                 } else if (!sidebarOrganizeMode && "recycle_bin".equals(entry.id())) {
                     showRecycleBinOptionsDialog();
@@ -248,7 +260,8 @@ public class SidebarController {
         sidebarAdapter.setToolOrder(toolOrder);
         sidebarAdapter.setAddedTools(prefs.getStringSet(
                 SidebarToolSelection.PREF_ADDED_TOOLS, Collections.emptySet()));
-        sidebarAdapter.setHiddenItems(prefs.getStringSet("sidebar_hidden_items", Collections.emptySet()));
+        sidebarAdapter.setHiddenItems(normalizeHiddenItems(
+                prefs.getStringSet("sidebar_hidden_items", Collections.emptySet())));
         Set<String> collapsed = prefs.getStringSet("sidebar_collapsed_sections", Collections.emptySet());
         for (String section : new String[]{"storage", "bookmarks", "tools", "plugins"}) {
             sidebarAdapter.setCollapsedState(section, collapsed.contains(section));
@@ -618,7 +631,7 @@ public class SidebarController {
         if (type == SidebarAdapter.EntryType.HEADER) {
             prefs.edit().putString("sidebar_section_order", AppGson.get().toJson(sidebarAdapter.getSectionOrder())).apply();
         } else if (type == SidebarAdapter.EntryType.PIN) {
-            SidebarPins.saveOrder(activity, sidebarAdapter.getPinnedOrderIds());
+            SidebarPins.saveOrder(activity, filterUserPinnedIds(sidebarAdapter.getPinnedOrderIds()));
         } else if (type == SidebarAdapter.EntryType.TOOL) {
             prefs.edit().putString("sidebar_tool_order", AppGson.get().toJson(sidebarAdapter.getToolOrder())).apply();
         } else if (type == SidebarAdapter.EntryType.BOOKMARK && section != null) {
@@ -774,6 +787,7 @@ public class SidebarController {
         sidebarAdapter.setToolOrder(data.toolOrder);
         sidebarAdapter.setAddedTools(data.addedTools);
         sidebarAdapter.setHiddenItems(data.hiddenItems);
+        sidebarAdapter.setBuiltinBookmarks(data.builtinBookmarks);
         sidebarAdapter.setHideSectionHeaders(data.hideSectionHeaders);
         sidebarAdapter.setData(data.order, data.showBookmarks, data.showGroups,
                 data.storage, data.bookmarks, data.groups, data.labels,
@@ -796,7 +810,7 @@ public class SidebarController {
         }
         data.toolOrder = toolOrder;
         data.addedTools = prefs.getStringSet(SidebarToolSelection.PREF_ADDED_TOOLS, Collections.emptySet());
-        data.hiddenItems = prefs.getStringSet("sidebar_hidden_items", Collections.emptySet());
+        data.hiddenItems = normalizeHiddenItems(prefs.getStringSet("sidebar_hidden_items", Collections.emptySet()));
         try {
             data.showBookmarks = prefs.getBoolean("sidebar_show_bookmarks", true);
         } catch (Exception ignored) {
@@ -843,6 +857,9 @@ public class SidebarController {
         // Pinned provider locations and FTP profiles, shown after the volumes.
         // Resolves names here: this runs on the sidebar-load background thread,
         // where the DocumentsContract lookup is allowed.
+        data.builtinBookmarks = new ArrayList<>();
+        SidebarAdapter.SidebarEntry fastEnv = fastEnvironmentBookmark();
+        if (fastEnv != null) data.builtinBookmarks.add(fastEnv);
         data.pinned = new ArrayList<>();
         Map<String, NetworkProfile> networkProfiles = new LinkedHashMap<>();
         try {
@@ -901,6 +918,59 @@ public class SidebarController {
                 name, R.drawable.cloud_download_24px, null, info);
     }
 
+    private File ensureFastEnvironmentDir() {
+        File dir = activity.getCodeCacheDir();
+        if (dir == null) {
+            File cache = activity.getCacheDir();
+            dir = cache != null ? new File(cache.getParentFile(), "code_cache") : null;
+        }
+        if (dir != null && !dir.exists()) {
+            //noinspection ResultOfMethodCallIgnored
+            dir.mkdirs();
+        }
+        return dir;
+    }
+
+    private SidebarAdapter.SidebarEntry fastEnvironmentBookmark() {
+        File dir = ensureFastEnvironmentDir();
+        if (dir == null) return null;
+        String title = activity.getString(R.string.fast_environment);
+        return new SidebarAdapter.SidebarEntry(
+                SidebarAdapter.EntryType.BOOKMARK,
+                "bookmarks",
+                FAST_ENVIRONMENT_PIN_ID,
+                title,
+                R.drawable.folder_24px,
+                dir,
+                null);
+    }
+
+    /** Moves a legacy Fast Environment hide key from the old PIN type to the bookmark type. */
+    static Set<String> normalizeHiddenItems(Set<String> items) {
+        Set<String> normalized = new HashSet<>();
+        if (items == null) return normalized;
+        for (String item : items) {
+            if (item == null) continue;
+            if (("PIN\u0001" + FAST_ENVIRONMENT_PIN_ID).equals(item)) {
+                normalized.add("BOOKMARK\u0001" + FAST_ENVIRONMENT_PIN_ID);
+            } else {
+                normalized.add(item);
+            }
+        }
+        return normalized;
+    }
+
+    static List<String> filterUserPinnedIds(List<String> ids) {
+        List<String> filtered = new ArrayList<>();
+        if (ids == null) return filtered;
+        for (String id : ids) {
+            if (id != null && !id.isEmpty() && !FAST_ENVIRONMENT_PIN_ID.equals(id)) {
+                filtered.add(id);
+            }
+        }
+        return filtered;
+    }
+
     private static final class SidebarData {
         List<String> order;
         List<String> toolOrder;
@@ -914,6 +984,7 @@ public class SidebarController {
         List<File> bookmarks;
         Map<String, List<File>> groups;
         Map<String, String> labels;
+        List<SidebarAdapter.SidebarEntry> builtinBookmarks;
         List<SidebarAdapter.SidebarEntry> pinned;
     }
 
@@ -921,7 +992,9 @@ public class SidebarController {
         if (sidebarOrganizeMode) return;
         if (entry == null || entry.type() == SidebarAdapter.EntryType.HEADER) return;
         activity.runFromDrawer(GravityCompat.START, () -> {
-            if (entry.type() == SidebarAdapter.EntryType.STORAGE) {
+            if (FAST_ENVIRONMENT_PIN_ID.equals(entry.id())) {
+                showFastEnvironmentDialog();
+            } else if (entry.type() == SidebarAdapter.EntryType.STORAGE) {
                 activity.loadFolderInPaneAsync(new File(entry.storage().path), activity.lastPaneSelected == 1, true);
             } else if (entry.type() == SidebarAdapter.EntryType.BOOKMARK) {
                 File file = entry.file();
@@ -936,6 +1009,14 @@ public class SidebarController {
 
     private boolean openPinnedEntry(String id) {
         if (id == null) return false;
+        if (FAST_ENVIRONMENT_PIN_ID.equals(id)) {
+            File dir = ensureFastEnvironmentDir();
+            if (dir != null) {
+                activity.loadFolderInPaneAsync(dir, activity.lastPaneSelected == 1, true);
+                return true;
+            }
+            return false;
+        }
         if (id.startsWith(SidebarPins.SAF_PREFIX)) {
             activity.openSafTree(id.substring(SidebarPins.SAF_PREFIX.length()));
             return true;
@@ -952,6 +1033,18 @@ public class SidebarController {
             return true;
         }
         return false;
+    }
+
+    private void showFastEnvironmentDialog() {
+        File dir = ensureFastEnvironmentDir();
+        if (dir == null) return;
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        DialogUtil.showHorizontal(builder
+                .setTitle(R.string.fast_environment)
+                .setMessage(R.string.fast_environment_explanation)
+                .setPositiveButton(R.string.open_in_pane, (d, w) ->
+                        activity.loadFolderInPaneAsync(dir, activity.lastPaneSelected == 1, true))
+                .setNegativeButton(android.R.string.cancel, null));
     }
 
     /** Executes any Left-Menu shortcut target encoded via {@link io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts}. */
@@ -1109,7 +1202,8 @@ public class SidebarController {
         if (sidebarAdapter != null) {
             for (int i = 0; i < sidebarAdapter.getItemCount(); i++) {
                 SidebarAdapter.SidebarEntry se = sidebarAdapter.getEntry(i);
-                if (se != null && se.type() == SidebarAdapter.EntryType.PIN) rows.add(se);
+                if (se != null && se.type() == SidebarAdapter.EntryType.PIN
+                        && !FAST_ENVIRONMENT_PIN_ID.equals(se.id())) rows.add(se);
             }
         }
         if (rows.size() <= 1) return;
@@ -1219,7 +1313,7 @@ public class SidebarController {
                     for (SidebarAdapter.SidebarEntry se : rows) {
                         if (se.id() != null) newIds.add(se.id());
                     }
-                    SidebarPins.saveOrder(activity, newIds);
+                    SidebarPins.saveOrder(activity, filterUserPinnedIds(newIds));
                     refreshSidebarAsync(getSidebarSectionOrder());
                 })
                 .show();

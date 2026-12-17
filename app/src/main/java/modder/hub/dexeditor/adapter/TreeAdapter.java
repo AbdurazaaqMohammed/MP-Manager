@@ -756,7 +756,7 @@ public class TreeAdapter extends RecyclerView.Adapter<TreeAdapter.ViewHolder> {
             switch (item.getItemId()) {
                 case 1:
                     int targetLine = node.getMethodLineNumber() >= 0 ? node.getMethodLineNumber() : node.getLineNumber();
-                    activity.openClassAtLine(node.getFullName(), targetLine, null);
+                    activity.openSearchResultAtLine(node.getFullName(), targetLine, -1, null);
                     break;
                 case 2:
                     if (encMethod != null) {

@@ -25,6 +25,7 @@ import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.i18n.TranslationViews;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.components.SettingsPageScaffold;
@@ -149,6 +150,7 @@ public class EditorSettingsActivity extends BaseActivity {
         public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
             getPreferenceManager().setSharedPreferencesName("editor_prefs");
             setPreferencesFromResource(R.xml.editor_preferences, rootKey);
+            TranslationViews.translatePreferences(getPreferenceScreen(), requireContext().getResources());
 
             Preference floatingMenu = findPreference("edit_floating_menus");
             if (floatingMenu != null) {

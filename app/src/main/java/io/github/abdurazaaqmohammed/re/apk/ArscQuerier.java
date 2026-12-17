@@ -38,6 +38,7 @@ import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 
 public final class ArscQuerier {
 
@@ -227,7 +228,7 @@ public final class ArscQuerier {
 
         AlertDialog dialog = builder
                 .setCustomTitle(titleRow)
-                .setView(root)
+                .setView(KeyboardUtil.boundedScroll(dialogContext, root))
                 .setNeutralButton(activity.getString(R.string.querier_search_string), null)
                 .setNegativeButton(activity.getString(R.string.querier_close), null)
                 .setPositiveButton(activity.getString(R.string.querier_query), null)
@@ -250,6 +251,7 @@ public final class ArscQuerier {
                 result.setText(runQuery(activity, q));
             });
         });
+        KeyboardUtil.resizeForIme(dialog);
         dialog.show();
         DialogUtil.keepButtonsHorizontal(dialog);
         applyDialogChrome(dialog);

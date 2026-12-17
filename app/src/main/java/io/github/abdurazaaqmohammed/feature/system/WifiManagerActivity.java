@@ -73,6 +73,7 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
@@ -157,46 +158,6 @@ public class WifiManagerActivity extends BaseActivity {
         AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE));
         AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE));
         AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL));
-    }
-
-    /**
-     * Bounded-scroll precedent (48dp minimum viewport, 55% cap): AppCompat
-     * replaces custom-view LayoutParams during attachment, so measurement
-     * is bounded instead, respecting the space left by the title/actions.
-     */
-    private NestedScrollView boundedScroll(Context context, View body) {
-        NestedScrollView scroll = new NestedScrollView(context) {
-            @Override
-            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-                int cap55 = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
-                int maxHeight = cap55;
-                if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
-                    int available = MeasureSpec.getSize(heightMeasureSpec);
-                    View buttons = getRootView().findViewById(androidx.appcompat.R.id.buttonPanel);
-                    if (buttons != null && buttons.getVisibility() != View.GONE) {
-                        available -= Math.max(0, buttons.getMeasuredHeight() - minimumHeight(buttons));
-                    }
-                    maxHeight = Math.min(maxHeight, Math.max(0, available));
-                }
-                int minViewport = Math.min(dp(48), Math.max(1, cap55));
-                maxHeight = Math.max(maxHeight, minViewport);
-                super.onMeasure(widthMeasureSpec,
-                        MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
-            }
-        };
-        scroll.setFillViewport(false);
-        scroll.addView(body, new NestedScrollView.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        return scroll;
-    }
-
-    // Match AlertDialogLayout's minimum-height lookup through a one-child panel.
-    private static int minimumHeight(View view) {
-        if (view.getMinimumHeight() > 0) return view.getMinimumHeight();
-        if (view instanceof ViewGroup group && group.getChildCount() == 1) {
-            return minimumHeight(group.getChildAt(0));
-        }
-        return 0;
     }
 
     private TextView sectionTitle(LinearLayout box, String text) {
@@ -417,7 +378,7 @@ public class WifiManagerActivity extends BaseActivity {
         form.addView(hostBox);
         androidx.appcompat.app.AlertDialog profileDialog = DialogUtil.showHorizontal(builder
                 .setTitle(getString(R.string.wifi_new_profile))
-                .setView(boundedScroll(dialogContext, form))
+                .setView(KeyboardUtil.boundedScroll(dialogContext, form))
                 .setPositiveButton(getString(R.string.save), (d, w) -> {
                     String n = name.getText() == null ? "" : name.getText().toString().trim();
                     String h = host.getText() == null ? "" : host.getText().toString().trim();
@@ -429,6 +390,7 @@ public class WifiManagerActivity extends BaseActivity {
                     refreshDns();
                 })
                 .setNegativeButton(android.R.string.cancel, null));
+        KeyboardUtil.resizeForIme(profileDialog);
         applyChrome(profileDialog);
     }
 
@@ -690,7 +652,7 @@ public class WifiManagerActivity extends BaseActivity {
             qrBox.addView(secView);
             androidx.appcompat.app.AlertDialog qrDialog = DialogUtil.showHorizontal(builder
                     .setTitle(getString(R.string.wifi_share_wifi))
-                    .setView(boundedScroll(dialogContext, qrBox))
+                    .setView(KeyboardUtil.boundedScroll(dialogContext, qrBox))
                     .setPositiveButton(getString(R.string.share), (d, w) -> shareWifiText(config))
                     .setNeutralButton(getString(R.string.wifi_save_image), (d, w) -> AppExecutors.io().execute(() -> {
                         try {

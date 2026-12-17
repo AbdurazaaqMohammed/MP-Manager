@@ -11,15 +11,16 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Sidebar default shipping rules: seven hub-only registry tools must not
- * appear by default while every other shipped default stays untouched, and
- * hub-only tools keep their section membership so explicit adds land where
- * they used to live.
+ * Sidebar default shipping rules: hub-only registry tools must not appear by
+ * default while every other shipped default stays untouched, and hub-only
+ * tools keep their section membership so explicit adds land where they used
+ * to live.
  */
 public class ToolRegistrySidebarDefaultsTest {
 
     private static final List<String> HUB_ONLY = Arrays.asList(
-            "screen_ocr", "partition_dumper", "app_ops", "set_edit", "wifi", "frida_console");
+            "screen_ocr", "partition_dumper", "app_ops", "set_edit", "wifi", "frida_console",
+            "reader_library", "http_server", "lan_transfer");
 
     @Test
     public void hubOnlyToolsAreNoLongerDefaultSidebarEntries() {
@@ -36,6 +37,9 @@ public class ToolRegistrySidebarDefaultsTest {
         assertEquals("tools", sectionOf("set_edit"));
         assertEquals("plugins", sectionOf("wifi"));
         assertEquals("plugins", sectionOf("frida_console"));
+        assertEquals("tools", sectionOf("reader_library"));
+        assertEquals("tools", sectionOf("http_server"));
+        assertEquals("tools", sectionOf("lan_transfer"));
     }
 
     private static String sectionOf(String id) {
@@ -49,8 +53,7 @@ public class ToolRegistrySidebarDefaultsTest {
     public void remainingDefaultToolsSectionIsUnchanged() {
         List<String> ids = ToolRegistry.sidebarIds("tools");
         assertEquals(Arrays.asList("tools", "extract", "documents", "recycle_bin",
-                "reader_library", "ftp_server", "http_server", "lan_transfer",
-                "network_client", "command_shell", "web_preview_studio"), ids);
+                "ftp_server", "network_client", "command_shell", "web_preview_studio"), ids);
     }
 
     @Test
@@ -102,6 +105,9 @@ public class ToolRegistrySidebarDefaultsTest {
     public void isDefaultSidebarToolAcceptsAliases() {
         assertTrue(ToolRegistry.isDefaultSidebarTool("extract"));
         assertTrue(ToolRegistry.isDefaultSidebarTool("ftp_server"));
+        assertFalse(ToolRegistry.isDefaultSidebarTool("reader_library"));
+        assertFalse(ToolRegistry.isDefaultSidebarTool("http_server"));
+        assertFalse(ToolRegistry.isDefaultSidebarTool("lan_transfer"));
         assertFalse(ToolRegistry.isDefaultSidebarTool("unknown_tool"));
     }
 }

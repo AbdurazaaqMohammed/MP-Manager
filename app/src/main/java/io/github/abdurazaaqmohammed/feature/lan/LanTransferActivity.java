@@ -50,6 +50,7 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
@@ -284,7 +285,7 @@ public class LanTransferActivity extends BaseActivity {
                 if (error != null) {
                     server = null; // The startup worker already closed this failed receiver.
                     serverSwitch.setChecked(false);
-                    serverStatus.setText(getString(R.string.lan_server_error, message(error)));
+                    serverStatus.setText(getString(R.string.lan_server_error, Exceptions.briefMessage(error)));
                     return;
                 }
                 for (File file : sharedFiles) {
@@ -372,7 +373,7 @@ public class LanTransferActivity extends BaseActivity {
             final Exception error = failure;
             AppExecutors.runOnUiIfAlive(this, () -> {
                 if (error != null) {
-                    MpFeedback.show(this, getString(R.string.lan_error, message(error)), null);
+                    MpFeedback.show(this, getString(R.string.lan_error, Exceptions.briefMessage(error)), null);
                     return;
                 }
                 sharedFiles.add(copied);
@@ -498,7 +499,7 @@ public class LanTransferActivity extends BaseActivity {
             AppExecutors.runOnUiIfAlive(this, () -> {
                 hideProgress();
                 if (error != null) {
-                    sendStatus.setText(getString(R.string.lan_error, message(error)));
+                    sendStatus.setText(getString(R.string.lan_error, Exceptions.briefMessage(error)));
                     return;
                 }
                 sendStatus.setText(getString(R.string.lan_sent, uploaded.name()));
@@ -526,8 +527,8 @@ public class LanTransferActivity extends BaseActivity {
             final Exception copyError = failure;
             if (copyError != null) {
                 AppExecutors.runOnUiIfAlive(this, () -> {
-                    sendStatus.setText(getString(R.string.lan_error, message(copyError)));
-                    MpFeedback.show(this, getString(R.string.lan_error, message(copyError)), null);
+                    sendStatus.setText(getString(R.string.lan_error, Exceptions.briefMessage(copyError)));
+                    MpFeedback.show(this, getString(R.string.lan_error, Exceptions.briefMessage(copyError)), null);
                 });
                 return;
             }
@@ -550,7 +551,7 @@ public class LanTransferActivity extends BaseActivity {
             AppExecutors.runOnUiIfAlive(this, () -> {
                 hideProgress();
                 if (error != null) {
-                    sendStatus.setText(getString(R.string.lan_error, message(error)));
+                    sendStatus.setText(getString(R.string.lan_error, Exceptions.briefMessage(error)));
                     return;
                 }
                 sendStatus.setText(getString(R.string.lan_sent, uploaded.name()));
@@ -579,7 +580,7 @@ public class LanTransferActivity extends BaseActivity {
             AppExecutors.runOnUiIfAlive(this, () -> {
                 sendStatus.setText("");
                 if (error != null) {
-                    sendStatus.setText(getString(R.string.lan_error, message(error)));
+                    sendStatus.setText(getString(R.string.lan_error, Exceptions.briefMessage(error)));
                     return;
                 }
                 if (found == null || found.isEmpty()) {
@@ -627,7 +628,7 @@ public class LanTransferActivity extends BaseActivity {
             AppExecutors.runOnUiIfAlive(this, () -> {
                 hideProgress();
                 if (error != null) {
-                    sendStatus.setText(getString(R.string.lan_error, message(error)));
+                    sendStatus.setText(getString(R.string.lan_error, Exceptions.briefMessage(error)));
                     return;
                 }
                 sendStatus.setText(getString(R.string.lan_downloaded,
@@ -710,7 +711,7 @@ public class LanTransferActivity extends BaseActivity {
                 LanTransferClient.Info info = client.info(peer.host(), peer.port());
                 detail = getString(R.string.lan_peer_info, info.name(), info.version());
             } catch (Exception e) {
-                detail = getString(R.string.lan_error, message(e));
+                detail = getString(R.string.lan_error, Exceptions.briefMessage(e));
             }
             final String text = detail;
             AppExecutors.runOnUiIfAlive(this, () -> sendStatus.setText(text));
@@ -878,11 +879,6 @@ public class LanTransferActivity extends BaseActivity {
 
     private static String text(TextInputEditText input) {
         return input == null || input.getText() == null ? "" : input.getText().toString();
-    }
-
-    private static String message(Exception error) {
-        String detail = error.getMessage();
-        return detail == null || detail.isEmpty() ? error.toString() : detail;
     }
 
     private static String formatBytes(long bytes) {

@@ -27,14 +27,10 @@ android {
         versionCode 14
         versionName "1.1.4"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
-        // Locale pruning, opt-in via -PresLocales=en,zh-rCN passed explicitly
-        // on the Gradle command line. Unset (IDE/debug builds) keeps every
-        // language so development and instrumented tests are untouched.
-        def resLocales = project.findProperty('resLocales')
-        if (resLocales != null) {
-            resourceConfigurations += resLocales.split(',')
-                    .collect { it.trim() }.findAll { !it.isEmpty() }
-        }
+        // The APK ships English resources only. Translated strings load from
+        // downloadable language packs in app-private storage. Prune library
+        // locale resources too, because no other locale is bundled.
+        resourceConfigurations += ['en']
         // Sentinel CMake arguments: part of AGP's native configuration hash,
         // so adding/removing the arm64 prebuilts forces a CMake reconfigure
         // instead of silently reusing a stale .cxx cache built the other way.
@@ -352,10 +348,13 @@ dependencies {
     implementation 'io.github.skylot:jadx-plugins-api:1.4.7'
     implementation 'io.github.skylot:jadx-dex-input:1.4.7'
     implementation 'io.github.skylot:jadx-java-input:1.4.7'
+    implementation 'org.benf:cfr:0.152'
+    implementation 'io.github.nbauma109:jd-core:1.3.7'
     // Jasm: JVM class-file disassembly and frame-preserving editing. BSD-3-Clause.
     // 9.8 is already on the graph transitively through dex2jar; declaring the
     // same version here keeps a single ASM line instead of a mixed classpath.
     implementation 'org.ow2.asm:asm:9.8'
+    implementation 'org.ow2.asm:asm-commons:9.8'
     implementation 'org.ow2.asm:asm-tree:9.8'
     implementation 'org.ow2.asm:asm-util:9.8'
     implementation('de.femtopedia.dex2jar:dex2jar:2.4.28') {

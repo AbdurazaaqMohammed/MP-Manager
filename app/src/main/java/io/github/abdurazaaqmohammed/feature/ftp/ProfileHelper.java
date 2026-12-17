@@ -30,6 +30,7 @@ import java.util.List;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
@@ -236,7 +237,7 @@ public class ProfileHelper {
         }
 
         builder.setTitle(dialogTitle)
-                .setView(view)
+                .setView(KeyboardUtil.boundedScroll(dialogContext, view))
                 .setPositiveButton(context.rss.getString(R.string.save), (dialog, which) -> {
                     String name = nameInput.getText().toString().trim();
                     String ip = ipInput.getText().toString().trim();
@@ -271,6 +272,8 @@ public class ProfileHelper {
             } : null);
         }
 
-        DialogUtil.showHorizontal(builder).getButton(DialogInterface.BUTTON_NEUTRAL).setEnabled(allowDelete);
+        AlertDialog dialog = DialogUtil.showHorizontal(builder);
+        KeyboardUtil.resizeForIme(dialog);
+        dialog.getButton(DialogInterface.BUTTON_NEUTRAL).setEnabled(allowDelete);
     }
 }

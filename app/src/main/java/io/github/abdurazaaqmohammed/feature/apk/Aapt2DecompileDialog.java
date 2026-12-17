@@ -15,6 +15,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -75,7 +76,7 @@ public final class Aapt2DecompileDialog {
                     AlertDialog failed = DialogUtil.showHorizontal(BaseDialog.builder(activity)
                             .setTitle(R.string.aapt2_install_title)
                             .setMessage(activity.getString(R.string.aapt2_install_failed,
-                                    e.getMessage() == null ? e.toString() : e.getMessage()))
+                                    Exceptions.briefMessage(e)))
                             .setPositiveButton(android.R.string.ok, null));
                     applyChrome(failed);
                 });

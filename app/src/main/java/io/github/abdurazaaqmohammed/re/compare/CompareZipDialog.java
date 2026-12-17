@@ -53,6 +53,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.util.archive.ZipCompat;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
@@ -381,8 +382,9 @@ public class CompareZipDialog {
 
         AlertDialog dialog = DialogUtil.showHorizontal(builder
                 .setTitle(R.string.zip_differences)
-                .setView(root)
+                .setView(KeyboardUtil.boundedScroll(dlgCtx, root, 1f))
                 .setPositiveButton(android.R.string.ok, null));
+        KeyboardUtil.resizeForIme(dialog);
         // Ownership cleanup: this dialog outlives the nested viewers it
         // launched (they stack on top of it), so deleting the extracted
         // pairs here is safe. Inputs are only deleted when they are this
