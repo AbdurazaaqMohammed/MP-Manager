@@ -25,6 +25,7 @@ import java.util.concurrent.atomic.AtomicLong;
 
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.privilege.api.ShellProgress;
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 import rikka.shizuku.Shizuku;
 import rikka.shizuku.ShizukuProcessFactory;
@@ -207,7 +208,7 @@ public final class ShizukuShell {
             return new Result(p.exitValue() == 0, out.toString(), err.toString(), p.exitValue());
         } catch (Throwable t) {
             Log.d(TAG, "exec failed: " + command, t);
-            return new Result(false, "", t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage(), -1);
+            return new Result(false, "", Exceptions.briefMessage(t), -1);
         }
     }
 
@@ -380,7 +381,7 @@ public final class ShizukuShell {
             p = (ShizukuRemoteProcess) new ShizukuProcessFactory()
                     .newProcess(new String[]{"sh", "-c", command}, null, "/");
         } catch (Throwable t) {
-            throw new IOException(t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage(), t);
+            throw new IOException(Exceptions.briefMessage(t), t);
         }
         ByteArrayOutputStream bos = new ByteArrayOutputStream();
         boolean[] truncated = new boolean[1];
@@ -580,7 +581,7 @@ public final class ShizukuShell {
             return (ShizukuRemoteProcess) new ShizukuProcessFactory()
                     .newProcess(new String[]{"sh", "-c", command}, null, "/");
         } catch (Throwable t) {
-            throw new IOException(t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage(), t);
+            throw new IOException(Exceptions.briefMessage(t), t);
         }
     }
 

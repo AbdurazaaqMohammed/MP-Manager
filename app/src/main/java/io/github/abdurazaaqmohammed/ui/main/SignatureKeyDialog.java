@@ -10,8 +10,10 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.hash.PasswordEncryptor;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
@@ -262,19 +264,17 @@ public class SignatureKeyDialog {
             fpd.show();
         });
 
-        ScrollView scrollView = new ScrollView(dialogContext);
-        scrollView.setFillViewport(true);
         // Full width: a plain addView() would let the content wrap, and the
         // dialog's first UNSPECIFIED-width measure pass then collapses weighted
         // rows to zero width (text renders one character per line in Russian).
-        scrollView.addView(view, new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        // The bounded scroll also keeps the form above the keyboard.
         builder.setTitle(R.string.signature_key)
-                .setView(scrollView)
+                .setView(KeyboardUtil.boundedScroll(dialogContext, view, 1f))
                 .setPositiveButton(android.R.string.ok, null)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setNeutralButton(R.string.new_key, null); // Note: Need to set it after otherwise the dialog auto close
         AlertDialog ad = DialogUtil.showHorizontal(builder);
+        KeyboardUtil.resizeForIme(ad);
         ad.getButton(DialogInterface.BUTTON_NEUTRAL).setOnClickListener(v -> {
             KeyStoreMakerDialog ksmd = KeyStoreMakerDialog.newInstance();
             ksmd.setOnKeyGeneratedListener(new KeyStoreMakerDialog.OnKeyGeneratedListener() {
@@ -888,7 +888,7 @@ public class SignatureKeyDialog {
                     }, () -> refreshProfilesAsync(activity, opened, profileAdapter, profiles, profileActv));
                 });
             } catch (Exception e) {
-                String message = e.getMessage() == null ? e.toString() : e.getMessage();
+                String message = Exceptions.briefMessage(e);
                 AppExecutors.runOnUiIfAlive(activity, () -> MpFeedback.show(activity,
                         activity.getString(R.string.signing_profiles_unavailable, message), null));
             }
@@ -935,7 +935,7 @@ public class SignatureKeyDialog {
                                             activity.getString(R.string.signing_profile_saved), null);
                                 });
                             } catch (Exception e) {
-                                String message = e.getMessage() == null ? e.toString() : e.getMessage();
+                                String message = Exceptions.briefMessage(e);
                                 AppExecutors.runOnUiIfAlive(activity, () -> MpFeedback.show(activity,
                                         activity.getString(R.string.signing_profile_save_failed, message), null));
                             }
@@ -1028,7 +1028,7 @@ public class SignatureKeyDialog {
             try {
                 aliases = KeystoreInspector.listKeyAliases(keyFile, effective);
             } catch (Exception e) {
-                error = e.getMessage() == null ? e.toString() : e.getMessage();
+                error = Exceptions.briefMessage(e);
             }
             final List<KeystoreInspector.KeyAlias> found = aliases;
             final String failure = error;

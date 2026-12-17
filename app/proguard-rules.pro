@@ -259,9 +259,11 @@
 # CodecPackManager sets the pinned binding's native-load latch after absolute-path
 # loading. Its stock loader searches bundled JNI libraries and exits on failure.
 -keep class org.videolan.libvlc.LibVLC { private static boolean sLoaded; }
-# MuPDF fitz JNI bindings: libmupdf_java.so looks up Context$Log, Context.log,
-# and other fitz classes/fields/methods via JNI by exact class and member name.
+# Optional reader packs (MuPDF + DjVuLibre) load native .so libraries at runtime
+# whose JNI_OnLoad / initNative resolve Java classes, inner classes, fields, and
+# constructors by name (e.g., Context$Log, Context.log, DjvuLibre$Page).
 -keep class com.artifex.mupdf.fitz.** { *; }
+-keep class com.github.axet.djvulibre.** { *; }
 
 # --- Dhizuku (device-owner delegation) ---
 # Dhizuku.init() reflectively touches the hidden android.app.ActivityThread;

@@ -18,9 +18,10 @@ import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import io.github.abdurazaaqmohammed.re.apk.FastDexPatch;
+import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 import io.github.abdurazaaqmohammed.util.archive.Aapt2Jni;
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 
@@ -248,7 +249,7 @@ public final class Aapt2ApkBuilder {
             String dexName = "smali".equals(smaliDir.getName())
                     ? "classes.dex"
                     : "classes" + smaliDir.getName().substring("smali_classes".length()) + ".dex";
-            File miniDex = FastDexPatch.assembleMiniDex(null, smaliDir, apiLevel, logger);
+            File miniDex = ReGatewayHolder.gateway().assembleMiniDex(smaliDir, apiLevel, logger);
             tempFiles.add(miniDex);
             additions.put(dexName, miniDex);
         }
@@ -327,9 +328,6 @@ public final class Aapt2ApkBuilder {
     }
 
     private static void deleteTree(File file) {
-        if (file == null || !file.exists()) return;
-        File[] children = file.listFiles();
-        if (children != null) for (File child : children) deleteTree(child);
-        file.delete();
+        FileUtils.deleteTreeParallel(file, null);
     }
 }

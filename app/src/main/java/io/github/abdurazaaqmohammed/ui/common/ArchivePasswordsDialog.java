@@ -33,6 +33,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.archive.ArchivePasswordStore;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -236,7 +237,7 @@ public final class ArchivePasswordsDialog {
 
         AlertDialog dialog = builder
                 .setTitle(R.string.archive_password_add)
-                .setView(form)
+                .setView(KeyboardUtil.boundedScroll(context, form))
                 .setPositiveButton(R.string.archive_password_save, null)
                 .setNegativeButton(android.R.string.cancel, null)
                 .create();
@@ -264,6 +265,7 @@ public final class ArchivePasswordsDialog {
                         showUnavailable(activity);
                     }
                 }));
+        KeyboardUtil.resizeForIme(dialog);
         dialog.show();
         DialogUtil.keepButtonsHorizontal(dialog);
     }

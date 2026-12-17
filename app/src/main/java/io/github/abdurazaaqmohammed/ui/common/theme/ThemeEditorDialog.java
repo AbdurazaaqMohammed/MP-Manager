@@ -50,6 +50,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.plugins.themes.LocalThemes;
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePackContracts;
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;
@@ -140,7 +141,7 @@ public final class ThemeEditorDialog {
                 builder.setTitle(R.string.my_themes)
                         .setNegativeButton(android.R.string.cancel, null)
                         .setNeutralButton(R.string.theme_editor_new, null)
-                        .setView(boundedScroll(dialogContext, root));
+                        .setView(KeyboardUtil.boundedScroll(dialogContext, root));
                 if (themes.isEmpty()) {
                     builder.setMessage(R.string.theme_editor_empty);
                 }
@@ -318,7 +319,7 @@ public final class ThemeEditorDialog {
             root.setOrientation(LinearLayout.VERTICAL);
             root.setPadding(dp(dialogContext, 4), dp(dialogContext, 4),
                     dp(dialogContext, 4), dp(dialogContext, 4));
-            View scroll = boundedScroll(dialogContext, root);
+            View scroll = KeyboardUtil.boundedScroll(dialogContext, root);
 
             // Live preview (editable before Apply: follows every edit).
             preview.setContentDescription(
@@ -441,6 +442,7 @@ public final class ThemeEditorDialog {
                             LocalThemes.discard(draft))
                     .setNeutralButton(R.string.theme_editor_apply, null);
             dialog = builder.create();
+            KeyboardUtil.resizeForIme(dialog);
             dialog.setOnCancelListener(d -> LocalThemes.discard(draft));
             dialog.show();
             applyChrome(dialog);
@@ -682,7 +684,7 @@ public final class ThemeEditorDialog {
 
             builder.setTitle(syntax ? syntaxLabel(activity, token)
                             : colorLabel(activity, token))
-                    .setView(root)
+                    .setView(KeyboardUtil.boundedScroll(dialogContext, root))
                     .setPositiveButton(android.R.string.ok, (d, w) -> {
                         store.put(token, chosen[0]);
                         // LocalThemes mirrors this field over the token on save.
@@ -701,7 +703,7 @@ public final class ThemeEditorDialog {
                     updateChip(key, token, store);
                 });
             }
-            DialogUtil.showHorizontal(builder);
+            KeyboardUtil.resizeForIme(DialogUtil.showHorizontal(builder));
         }
 
         // ----- image rows -----
@@ -831,26 +833,14 @@ public final class ThemeEditorDialog {
         private void showFileTypeIconsDialog() {
             MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
             Context subContext = builder.getContext();
-            // Cap the list's own measurement (55% cap, button-panel aware, as
-            // in boundedScroll): a ListView nested in a scroll container only
-            // binds its header, so bounding must happen here instead.
+            // Cap the list's own measurement (55% cap, button-panel aware):
+            // a ListView nested in a scroll container only binds its header,
+            // so bounding must happen here instead.
             ListView list = new ListView(subContext) {
                 @Override
                 protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-                    int cap55 = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
-                    int maxHeight = cap55;
-                    if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
-                        int available = MeasureSpec.getSize(heightMeasureSpec);
-                        View buttons = getRootView().findViewById(androidx.appcompat.R.id.buttonPanel);
-                        if (buttons != null && buttons.getVisibility() != View.GONE) {
-                            available -= Math.max(0, buttons.getMeasuredHeight() - minimumHeight(buttons));
-                        }
-                        maxHeight = Math.min(cap55, Math.max(0, available));
-                    }
-                    int minViewport = Math.min(dp(getContext(), 48), Math.max(1, cap55));
-                    maxHeight = Math.max(maxHeight, minViewport);
                     super.onMeasure(widthMeasureSpec,
-                            MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
+                            KeyboardUtil.boundedHeightSpec(this, heightMeasureSpec, 0.55f));
                 }
             };
             list.setDivider(null);
@@ -1897,45 +1887,5 @@ public final class ThemeEditorDialog {
         AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
         AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
         AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
-
-    /**
-     * Bounded-scroll precedent (48dp minimum viewport, 55% cap): AppCompat
-     * replaces custom-view LayoutParams during attachment, so measurement
-     * is bounded instead, respecting the space left by the title/actions.
-     */
-    private static NestedScrollView boundedScroll(Context context, View body) {
-        NestedScrollView scroll = new NestedScrollView(context) {
-            @Override
-            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-                int cap55 = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
-                int maxHeight = cap55;
-                if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
-                    int available = MeasureSpec.getSize(heightMeasureSpec);
-                    View buttons = getRootView().findViewById(androidx.appcompat.R.id.buttonPanel);
-                    if (buttons != null && buttons.getVisibility() != View.GONE) {
-                        available -= Math.max(0, buttons.getMeasuredHeight() - minimumHeight(buttons));
-                    }
-                    maxHeight = Math.min(cap55, Math.max(0, available));
-                }
-                int minViewport = Math.min(dp(getContext(), 48), Math.max(1, cap55));
-                maxHeight = Math.max(maxHeight, minViewport);
-                super.onMeasure(widthMeasureSpec,
-                        MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
-            }
-        };
-        scroll.setFillViewport(false);
-        scroll.addView(body, new NestedScrollView.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        return scroll;
-    }
-
-    // Match AlertDialogLayout's minimum-height lookup through a one-child panel.
-    private static int minimumHeight(View view) {
-        if (view.getMinimumHeight() > 0) return view.getMinimumHeight();
-        if (view instanceof ViewGroup group && group.getChildCount() == 1) {
-            return minimumHeight(group.getChildAt(0));
-        }
-        return 0;
     }
 }

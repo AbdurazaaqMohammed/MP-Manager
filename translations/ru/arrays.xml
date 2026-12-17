@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="install_locations">
+        <item>Авто</item>
+        <item>Только внутренний</item>
+        <item>Предпочитаю внешний</item>
+        <item>По умолчанию</item>
+    </string-array>
+
+    <string-array name="font_styles">
+        <item>Нормальный</item>
+        <item>Моноширинный</item>
+    </string-array>
+
+    <string-array name="pref_magnifier_size_entries">
+        <item>Большой</item>
+        <item>Середина</item>
+        <item>Маленький</item>
+    </string-array>
+
+    <string-array name="pref_capture_range_entries">
+        <item>Большой</item>
+        <item>Середина</item>
+        <item>Маленький</item>
+    </string-array>
+
+    <string-array name="pref_capture_speed_entries">
+        <item>Быстрый</item>
+        <item>Нормальный</item>
+        <item>Медленный</item>
+    </string-array>
+
+    <string-array name="line_spacing_entries">
+        <item>1,0x (нормальный)</item>
+        <item>1,1x (по умолчанию)</item>
+        <item>1,2x</item>
+        <item>1,3x</item>
+        <item>1,4x</item>
+        <item>1,5x</item>
+        <item>1,75x</item>
+        <item>2,0x</item>
+    </string-array>
+
+    <string-array name="native_re_tabs">
+        <item>Обзор</item>
+        <item>ЭЛЬФ</item>
+        <item>Функции</item>
+        <item>Символы</item>
+        <item>Импорт</item>
+        <item>Экспорт</item>
+        <item>Струны</item>
+        <item>Внешние ссылки</item>
+        <item>JNI</item>
+        <item>Отчет</item>
+    </string-array>
+
+    <string-array name="network_sftp_auth_options">
+        <item>Пароль</item>
+        <item>Закрытый ключ</item>
+    </string-array>
+</resources>

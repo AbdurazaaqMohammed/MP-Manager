@@ -18,6 +18,7 @@ import io.github.abdurazaaqmohammed.re.jasm.ClassArchiveEditSession;
 import io.github.abdurazaaqmohammed.re.jasm.ClassFileInfo;
 import io.github.abdurazaaqmohammed.re.jasm.ClassFileParser;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
@@ -224,7 +225,7 @@ public class ClassFileViewerActivity extends BaseActivity {
                 ClassFileInfo info = ClassFileParser.parse(target);
                 text = info.toDisplayText();
             } catch (Exception e) {
-                String message = e.getMessage() == null ? e.toString() : e.getMessage();
+                String message = Exceptions.briefMessage(e);
                 text = getString(R.string.class_file_unreadable, message);
             }
             String finalText = text;

@@ -26,8 +26,8 @@ import java.util.stream.Stream;
  * cannot rot back:
  *
  * 1. No orphan translations: every locale <string>/<string-array> key
- *    (scanned in every *.xml file of every values-* dir, including
- *    per-feature files such as strings_font_preview.xml or
+ *    (scanned in every *.xml file of every translations/<locale> dir,
+ *    including per-feature files such as strings_font_preview.xml or
  *    editor_partition_strings.xml, not just strings.xml) must exist in the
  *    default values dir (single source of truth).
  * 2. No unreferenced default strings: every default key is referenced from
@@ -146,10 +146,12 @@ public class StringGovernanceTest {
         Set<String> base = defaultKeys(res);
         assertFalse("default strings must not be empty", base.isEmpty());
         List<String> violations = new ArrayList<>();
-        try (Stream<Path> locales = Files.list(res)) {
+        Path translations = repoRoot().resolve("translations");
+        try (Stream<Path> locales = Files.isDirectory(translations)
+                ? Files.list(translations) : Stream.empty()) {
             for (Path d : locales.toArray(Path[]::new)) {
                 String name = d.getFileName().toString();
-                if (!name.startsWith("values-") || !Files.isDirectory(d)) continue;
+                if (!Files.isDirectory(d)) continue;
                 // Every *.xml file in the locale dir: strings.xml AND the
                 // per-feature files (strings_tools.xml, network_strings.xml,
                 // editor_partition_strings.xml, ...). Scanning only
@@ -185,10 +187,12 @@ public class StringGovernanceTest {
         }
         List<String> violations = new ArrayList<>();
         int compared = 0;
-        try (Stream<Path> locales = Files.list(res)) {
+        Path translations = repoRoot().resolve("translations");
+        try (Stream<Path> locales = Files.isDirectory(translations)
+                ? Files.list(translations) : Stream.empty()) {
             for (Path d : locales.toArray(Path[]::new)) {
                 String name = d.getFileName().toString();
-                if (!name.startsWith("values-") || !Files.isDirectory(d)) continue;
+                if (!Files.isDirectory(d)) continue;
                 try (Stream<Path> files = Files.list(d)) {
                     for (Path f : files.filter(p -> p.toString().endsWith(".xml"))
                             .toArray(Path[]::new)) {

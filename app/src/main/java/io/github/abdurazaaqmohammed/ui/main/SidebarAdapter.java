@@ -109,6 +109,7 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
     private final Map<String, String> labels = new LinkedHashMap<>();
     private final Set<String> hiddenItems = new HashSet<>();
     private final List<SidebarEntry> pinned = new ArrayList<>();
+    private final List<SidebarEntry> builtinBookmarks = new ArrayList<>();
     private String animateToggleSection;
     private boolean marqueeActive;
 
@@ -221,6 +222,16 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
         rebuild();
     }
 
+    /**
+     * Built-in bookmark rows shown after the user bookmarks. They use
+     * {@link EntryType#BOOKMARK} with an id that is not a saved bookmark path,
+     * so bookmark order sync ignores them.
+     */
+    public void setBuiltinBookmarks(List<SidebarEntry> rows) {
+        builtinBookmarks.clear();
+        if (rows != null) builtinBookmarks.addAll(rows);
+    }
+
     public void setOrganizeMode(boolean enabled) {
         organizeMode = enabled;
         rebuild();
@@ -307,6 +318,9 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
                 }
             } else if ("bookmarks".equals(section)) {
                 addBookmarks("bookmarks", section, defaultBookmarks);
+                for (SidebarEntry builtin : builtinBookmarks) {
+                    if (organizeMode || !hiddenItems.contains(entryKey(builtin))) entries.add(builtin);
+                }
             } else if (section.startsWith(BOOKMARK_GROUP_PREFIX)) {
                 String group = section.substring(BOOKMARK_GROUP_PREFIX.length());
                 addBookmarks(group, section, groups.getOrDefault(group, new ArrayList<>()));
@@ -589,8 +603,15 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
         rebuild();
     }
 
+    /** True for a built-in bookmark row that is not part of the saved bookmark list. */
+    private static boolean isBuiltinBookmark(@Nullable SidebarEntry entry) {
+        return entry != null && entry.type == EntryType.BOOKMARK
+                && (entry.id == null || !entry.id.startsWith("bookmark\u0001"));
+    }
+
     public boolean moveEntry(SidebarEntry source, SidebarEntry target) {
         if (source == null || target == null || !source.section.equals(target.section)) return false;
+        if (isBuiltinBookmark(source) || isBuiltinBookmark(target)) return false;
         int from = indexOf(source);
         int to = indexOf(target);
         if (from < 0 || to < 0 || from == to) return false;
@@ -608,6 +629,7 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
     /** Returns true when {@code dragged} can interactively swap across {@code target} in-place. */
     public boolean canDragMove(@Nullable SidebarEntry dragged, @Nullable SidebarEntry target) {
         if (dragged == null || target == null || dragged.type == EntryType.STORAGE) return false;
+        if (isBuiltinBookmark(dragged) || isBuiltinBookmark(target)) return false;
         if (dragged.type == EntryType.HEADER) return target.type == EntryType.HEADER;
         return dragged.type == target.type && Objects.equals(dragged.section, target.section);
     }
@@ -930,7 +952,8 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
         view.setAlpha(hidden ? 0.7f : 1f);
         view.setTranslationY(0f);
         view.setElevation(0f);
-        holder.optionDragHandle.setVisibility(organizeMode && entry.type != EntryType.STORAGE ? View.VISIBLE : View.INVISIBLE);
+        holder.optionDragHandle.setVisibility(organizeMode && entry.type != EntryType.STORAGE
+                && !isBuiltinBookmark(entry) ? View.VISIBLE : View.INVISIBLE);
         holder.optionHideButton.setVisibility(organizeMode && entry.type != EntryType.STORAGE ? View.VISIBLE : View.INVISIBLE);
         holder.optionHideButton.setContentDescription(context.getString(hidden ? R.string.restore_sidebar_item : R.string.hide));
         holder.optionHideButton.setOnClickListener(v -> {

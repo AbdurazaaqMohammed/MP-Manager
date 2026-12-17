@@ -17,6 +17,7 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.main.AppRecyclerViewAdapter;
 import io.github.abdurazaaqmohammed.ui.main.ExtractOptionAdapter;
 import io.github.abdurazaaqmohammed.ui.main.SignatureKeyDialog;
@@ -417,13 +418,13 @@ public class APKExtractorActivity extends BaseActivity {
             AppFont.applyTo(title);
             title.setText(rss.getString(R.string.settings));
             title.setTextSize(25);
-            styleAlertDialog(
-                    settingsBuilder
-                            .setCustomTitle(title)
-                            .setView(settingsMenu)
-                            .setPositiveButton(rss.getString(R.string.close), (dialog, which) -> dialog.dismiss())
-                            .create()
-            );
+            AlertDialog settingsDialog = settingsBuilder
+                    .setCustomTitle(title)
+                    .setView(settingsMenu)
+                    .setPositiveButton(rss.getString(R.string.close), (dialog, which) -> dialog.dismiss())
+                    .create();
+            KeyboardUtil.resizeForIme(settingsDialog);
+            styleAlertDialog(settingsDialog);
         });
     }
 
@@ -1022,7 +1023,8 @@ public class APKExtractorActivity extends BaseActivity {
                                 View dialogView = getLayoutInflater().inflate(R.layout.dialog_label_search, null);
                                 EditText searchEt = dialogView.findViewById(R.id.searchEt);
 
-                                builder.setView(dialogView);
+                                builder.setView(KeyboardUtil.boundedScroll(
+                                        builder.getContext(), dialogView));
 
                                 AlertDialog dialog = builder.create();
 
@@ -1080,6 +1082,7 @@ public class APKExtractorActivity extends BaseActivity {
                                     }
                                 });
 
+                                KeyboardUtil.resizeForIme(dialog);
                                 dialog.show();
                                 DialogUtil.keepButtonsHorizontal(dialog);
                                 applyDialogChrome(dialog);

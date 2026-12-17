@@ -24,6 +24,7 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 
 import org.json.JSONArray;
@@ -62,6 +63,7 @@ public final class FridaModuleDialog {
 
     private static AlertDialog showDialog(MaterialAlertDialogBuilder builder) {
         AlertDialog dialog = DialogUtil.showHorizontal(builder);
+        KeyboardUtil.resizeForIme(dialog);
         applyDialogChrome(dialog);
         return dialog;
     }
@@ -116,20 +118,9 @@ public final class FridaModuleDialog {
             root.addView(row);
         }
 
-        int maxHeight = (int) (dialogContext.getResources().getDisplayMetrics().heightPixels * 0.75);
-        ScrollView scroller = new ScrollView(dialogContext);
-        scroller.addView(root, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
-        LinearLayout wrapper = new LinearLayout(dialogContext);
-        wrapper.setOrientation(LinearLayout.VERTICAL);
-        scroller.measure(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        wrapper.addView(scroller, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                Math.min(maxHeight, Math.max(pad, scroller.getMeasuredHeight()))));
-
         showDialog(builder
                 .setTitle(R.string.frida_modules_title)
-                .setView(wrapper)
+                .setView(KeyboardUtil.boundedScroll(dialogContext, root, 0.75f))
                 .setNeutralButton(R.string.frida_cfg_reset, (d, w) -> {
                     config.reset(context);
                     if (onChanged != null) onChanged.run();
@@ -322,11 +313,9 @@ public final class FridaModuleDialog {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             inputs.add(input);
         }
-        ScrollView scroller = new ScrollView(dialogContext);
-        scroller.addView(root);
         showDialog(builder
                 .setTitle(module.titleRes)
-                .setView(scroller)
+                .setView(KeyboardUtil.boundedScroll(dialogContext, root))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                     JSONObject updated = new JSONObject();
@@ -444,11 +433,9 @@ public final class FridaModuleDialog {
         });
         root.addView(add);
 
-        ScrollView scroller = new ScrollView(dialogContext);
-        scroller.addView(root);
         showDialog(builder
                 .setTitle(module.titleRes)
-                .setView(scroller)
+                .setView(KeyboardUtil.boundedScroll(dialogContext, root))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                     flushInputs.run();
@@ -637,11 +624,9 @@ public final class FridaModuleDialog {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             inputs.add(input);
         }
-        ScrollView scroller = new ScrollView(dialogContext);
-        scroller.addView(root);
         showDialog(builder
                 .setTitle(module.titleRes)
-                .setView(scroller)
+                .setView(KeyboardUtil.boundedScroll(dialogContext, root))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                     config.putBoolean(FridaConfig.DEVICE_ID_RANDOM_KEY, randomSwitch.isChecked());
@@ -714,11 +699,9 @@ public final class FridaModuleDialog {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             inputs.add(input);
         }
-        ScrollView scroller = new ScrollView(dialogContext);
-        scroller.addView(root);
         showDialog(builder
                 .setTitle(module.titleRes)
-                .setView(scroller)
+                .setView(KeyboardUtil.boundedScroll(dialogContext, root))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                     JSONArray updatedFilter = new JSONArray();

@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.feature.dumper;
 
 import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -125,6 +126,7 @@ public final class PartitionDumperDialog {
 
     private static AlertDialog showDialog(MaterialAlertDialogBuilder builder) {
         AlertDialog dialog = DialogUtil.showHorizontal(builder);
+        KeyboardUtil.resizeForIme(dialog);
         applyDialogChrome(dialog);
         return dialog;
     }
@@ -470,7 +472,8 @@ public final class PartitionDumperDialog {
                         : activity.getString(R.string.partition_count_summary, matchedPartitions));
             }
         });
-        showDialog(builder.setTitle(R.string.partition_dumper_title).setView(content)
+        showDialog(builder.setTitle(R.string.partition_dumper_title)
+                .setView(KeyboardUtil.boundedScroll(dialogContext, content))
                 .setPositiveButton(android.R.string.ok, null)
                 .setNeutralButton(R.string.partition_refresh, (d, w) -> load(activity)));
     }

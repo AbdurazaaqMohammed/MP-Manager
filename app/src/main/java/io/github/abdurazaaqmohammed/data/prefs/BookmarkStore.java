@@ -144,9 +144,38 @@ public final class BookmarkStore {
         }
     }
 
+    public void deleteGroup(String group) {
+        if (TextUtils.isEmpty(group)) return;
+        try {
+            prefs().edit().remove("bookmarks_group_" + group).commit();
+        } catch (Exception ignored) {
+        }
+    }
+
+    public List<String> loadTabOrder() {
+        List<String> out = new ArrayList<>();
+        try {
+            String json = prefs().getString("bookmarks_tab_order", "");
+            if (!TextUtils.isEmpty(json)) {
+                List<String> order = gson.fromJson(json,
+                        new TypeToken<List<String>>() {}.getType());
+                if (order != null) out.addAll(order);
+            }
+        } catch (Exception ignored) {
+        }
+        return out;
+    }
+
+    public void saveTabOrder(List<String> order) {
+        try {
+            prefs().edit().putString("bookmarks_tab_order", gson.toJson(order)).commit();
+        } catch (Exception ignored) {
+        }
+    }
+
     public int lastTabIndex(int groupCount) {
         int last = prefs().getInt("bookmarks_last_tab", 0);
-        if (last == 1) last = 0;
+        if (last < 0) last = 0;
         return Math.min(last, 1 + groupCount);
     }
 }

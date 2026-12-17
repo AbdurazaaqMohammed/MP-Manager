@@ -422,20 +422,49 @@ public final class IncrementalZipUpdater {
         long pad = (align - (dataOffset0 % align)) % align;
         if (pad == 0) return stripped;
         long ext = pad;
-        while (ext < 4) ext += align;
+        while (ext < 6) ext += align;
         ByteArrayOutputStream out = new ByteArrayOutputStream(stripped.length + (int) ext);
         out.write(stripped, 0, stripped.length);
         out.write(ALIGN_EXTRA_ID & 0xFF);
         out.write((ALIGN_EXTRA_ID >>> 8) & 0xFF);
-        out.write((int) ((ext - 4) & 0xFF));
-        out.write((int) (((ext - 4) >>> 8) & 0xFF));
-        for (long i = 4; i < ext; i++) out.write(0);
+        int payloadSize = (int) (ext - 4);
+        out.write(payloadSize & 0xFF);
+        out.write((payloadSize >>> 8) & 0xFF);
+        out.write(align & 0xFF);
+        out.write((align >>> 8) & 0xFF);
+        for (long i = 6; i < ext; i++) out.write(0);
         return out.toByteArray();
     }
 
-    /** Removes zipalign padding blocks (id 0xD935); malformed extras are kept as-is. */
+    private static boolean isAllZero(@NonNull byte[] b, int from, int to) {
+        for (int i = from; i < to; i++) {
+            if (b[i] != 0) return false;
+        }
+        return true;
+    }
+
+    /** Removes zipalign padding blocks (0xD935) and legacy zero-byte padding; malformed extras are kept as-is. */
     private static byte[] stripAlignExtraBlocks(@NonNull byte[] extra) {
-        return stripExtraBlocks(extra, ALIGN_EXTRA_ID);
+        if (extra.length == 0) return extra;
+        if (isAllZero(extra, 0, extra.length)) return new byte[0];
+        ByteArrayOutputStream out = new ByteArrayOutputStream(extra.length);
+        int offset = 0;
+        while (offset + 4 <= extra.length) {
+            int id = (extra[offset] & 0xFF) | ((extra[offset + 1] & 0xFF) << 8);
+            int size = (extra[offset + 2] & 0xFF) | ((extra[offset + 3] & 0xFF) << 8);
+            if (offset + 4 + size > extra.length) {
+                if (isAllZero(extra, offset, extra.length)) break;
+                return extra;
+            }
+            if (id != ALIGN_EXTRA_ID && !(id == 0 && size == 0)) {
+                out.write(extra, offset, 4 + size);
+            }
+            offset += 4 + size;
+        }
+        if (offset < extra.length && !isAllZero(extra, offset, extra.length)) {
+            return extra;
+        }
+        return out.toByteArray();
     }
 
     /** Removes every extra block with {@code strippedId}; malformed extras are kept as-is. */

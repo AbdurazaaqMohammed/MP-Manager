@@ -11,6 +11,7 @@ import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
+import android.widget.ListView;
 import android.widget.TextView;
 
 import androidx.preference.PreferenceManager;
@@ -151,7 +152,7 @@ public class DexBrowserDialogsInstrumentedTest {
             }
         });
         View dialog = pollWindows(() -> findWindowWithButton(
-                context.getString(R.string.decompile_to_java_jadx)), "Detail viewer shown");
+                context.getString(R.string.decompile_to_java_engine)), "Detail viewer shown");
         assertNotNull("Decompile action present", dialog.findViewById(android.R.id.button1));
         assertNotNull("Copy-name action present", dialog.findViewById(android.R.id.button3));
         View close = dialog.findViewById(android.R.id.button2);
@@ -172,6 +173,14 @@ public class DexBrowserDialogsInstrumentedTest {
                 throw new RuntimeException(e);
             }
         });
+        // The decompile action now opens an engine chooser first.
+        // Select the first engine (JADX) to reach the progress dialog.
+        View chooser = pollByTitle(context.getString(R.string.decompile_engine_title), 15_000);
+        assertNotNull("Decompile engine chooser shown", chooser);
+        ListView engines = first(chooser, ListView.class);
+        assertNotNull("Decompile engine list present", engines);
+        instrumentation.runOnMainSync(() -> engines.performItemClick(
+                engines.getChildAt(0), 0, engines.getAdapter().getItemId(0)));
         View dialog = pollByTitle(context.getString(R.string.decompiling), 15_000);
         assertNotNull("Decompile progress shown", dialog);
         View cancel = dialog.findViewById(android.R.id.button2);

@@ -22,6 +22,7 @@ import io.github.abdurazaaqmohammed.plugins.api.ocr.OcrToolPlugin;
 import io.github.abdurazaaqmohammed.plugins.packs.PackCatalog;
 import io.github.abdurazaaqmohammed.plugins.packs.PackDescriptor;
 import io.github.abdurazaaqmohammed.plugins.packs.PackManager;
+import io.github.abdurazaaqmohammed.util.Exceptions;
 
 /**
  * Ephemeral, process-local capture/result handoff. Nothing is serialized to disk
@@ -132,7 +133,7 @@ final class OcrSession {
                 // A newer capture, cancellation or activity close owns the UI now.
             } catch (Exception | LinkageError | OutOfMemoryError failure) {
                 closeEngine();
-                String reason = failure.getMessage() == null ? failure.toString() : failure.getMessage();
+                String reason = Exceptions.briefMessage(failure);
                 MAIN.post(() -> {
                     if (GENERATION.get() != generation) return;
                     error = reason;

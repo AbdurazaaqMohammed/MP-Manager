@@ -265,6 +265,7 @@ public class FileSearchController {
             try {
                 if (dialog.getWindow() != null)
                     dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+                KeyboardUtil.resizeForIme(dialog);
                 InputMethodManager imm =
                         (InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE);
                 if (imm != null) imm.showSoftInput(searchQuery, InputMethodManager.SHOW_IMPLICIT);
@@ -1475,7 +1476,7 @@ public class FileSearchController {
         root.addView(scope);
         AlertDialog findDialog = builder
                 .setTitle(activity.getString(R.string.find_in_files))
-                .setView(root)
+                .setView(KeyboardUtil.boundedScroll(dialogContext, root))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.search_go, null)
                 .create();
@@ -1660,7 +1661,7 @@ public class FileSearchController {
 
         AlertDialog xmlDialog = builder
                 .setTitle(activity.getString(R.string.xml_search))
-                .setView(root)
+                .setView(KeyboardUtil.boundedScroll(dialogContext, root))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, null)
                 .create();

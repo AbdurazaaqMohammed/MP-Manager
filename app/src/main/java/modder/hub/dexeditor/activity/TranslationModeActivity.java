@@ -1285,8 +1285,11 @@ public class TranslationModeActivity extends BaseActivity {
             keyLayout.setVisibility(isDict ? View.GONE : View.VISIBLE);
             warning.setVisibility(isDict ? View.GONE : View.VISIBLE);
             targetInfo.setVisibility(isDict ? View.GONE : View.VISIBLE);
-            modelLayout.setVisibility(!isDict && p == AutoTranslateClient.PROVIDER_OPENAI
-                    ? View.VISIBLE : View.GONE);
+            boolean showModel = !isDict && (p == AutoTranslateClient.PROVIDER_OPENAI
+                    || p == AutoTranslateClient.PROVIDER_YANDEX
+                    || p == AutoTranslateClient.PROVIDER_BAIDU
+                    || p == AutoTranslateClient.PROVIDER_PLUGIN);
+            modelLayout.setVisibility(showModel ? View.VISIBLE : View.GONE);
             if (!isDict && endpointLayout.getEditText() != null
                     && endpointLayout.getEditText().getText().length() == 0) {
                 endpointLayout.getEditText().setText(AutoTranslateClient.defaultEndpoint(p));
