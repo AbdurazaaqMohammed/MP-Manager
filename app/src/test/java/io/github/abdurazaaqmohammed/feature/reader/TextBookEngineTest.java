@@ -75,6 +75,64 @@ public class TextBookEngineTest {
     }
 
     @Test
+    public void parsesWindows1251AndEntitiesFb2Zip() throws Exception {
+        String xml = "<?xml version=\"1.0\" encoding=\"windows-1251\"?>"
+                + "<FictionBook>"
+                + "<description><title-info><book-title>Сказка &laquo;Огонь&raquo;</book-title></title-info></description>"
+                + "<body><section><title><p>Глава 1</p></title>"
+                + "<p>Привет&nbsp;мир &mdash; Том & Jerry.</p>"
+                + "</section></body></FictionBook>";
+        File book = folder.newFile("skazka.fb2.zip");
+        try (ZipOutputStream zip = new ZipOutputStream(new FileOutputStream(book))) {
+            zip.putNextEntry(new ZipEntry("skazka.fb2"));
+            zip.write(xml.getBytes("windows-1251"));
+            zip.closeEntry();
+        }
+        try (TextBookEngine engine = TextBookEngine.open(book, cacheDir())) {
+            assertEquals(ReaderFormat.FB2, engine.format());
+            assertEquals("Сказка «Огонь»", engine.title());
+            assertEquals(1, engine.unitCount());
+            assertEquals("Глава 1", engine.toc().get(0).title);
+            assertTrue(engine.unitText(0).contains("Привет"));
+            assertTrue(engine.unitText(0).contains("Том & Jerry"));
+        }
+    }
+
+    @Test
+    public void parsesMalformedFb2WithLenientFallback() throws Exception {
+        String broken = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+                + "<FictionBook><description><title-info><book-title>Broken & Co</book-title></title-info></description>"
+                + "<body><section><title>Part One</title><p>Readable line &#8212; <br>after &#x2014; unclosed tag.</section></body>"
+                + "<binary id=\"cover.jpg\">BASE64COVERJUNK</binary>";
+        File book = write("broken.fb2", broken.getBytes(StandardCharsets.UTF_8));
+        try (TextBookEngine engine = TextBookEngine.open(book, cacheDir())) {
+            assertEquals("Broken & Co", engine.title());
+            assertEquals(1, engine.unitCount());
+            String unit = engine.unitText(0);
+            assertTrue(unit.contains("Readable line — after — unclosed tag."));
+            assertTrue(!unit.contains("BASE64COVERJUNK"));
+        }
+    }
+
+    @Test
+    public void parsesMalformedFb2WithoutSectionsExcludesBinaryAndDescription() throws Exception {
+        String broken = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+                + "<FictionBook><description><title-info><book-title>Loose Book</book-title>"
+                + "<annotation><p>Desc only</p></annotation></title-info></description>"
+                + "<body><p>Body text &#8212; ok</p><br></body>"
+                + "<binary id=\"c.jpg\">BASE64JUNK</binary>";
+        File book = write("loose.fb2", broken.getBytes(StandardCharsets.UTF_8));
+        try (TextBookEngine engine = TextBookEngine.open(book, cacheDir())) {
+            assertEquals("Loose Book", engine.title());
+            assertEquals(1, engine.unitCount());
+            String unit = engine.unitText(0);
+            assertTrue(unit.contains("Body text — ok"));
+            assertTrue(!unit.contains("Desc only"));
+            assertTrue(!unit.contains("BASE64JUNK"));
+        }
+    }
+
+    @Test
     public void parsesDocxHeadings() throws Exception {
         String documentXml = "<?xml version=\"1.0\"?>"
                 + "<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body>"
