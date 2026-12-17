@@ -424,7 +424,7 @@ public class UnifiedReaderActivity extends BaseActivity {
             ReaderEngine opened;
             try {
                 opened = openEngineOnIo();
-            } catch (Exception e) {
+            } catch (Exception | LinkageError e) {
                 AppExecutors.mainHandler().post(() -> {
                     if (!isCurrentOpen(generation)) return;
                     loadingBar.setVisibility(View.GONE);
@@ -1738,7 +1738,7 @@ public class UnifiedReaderActivity extends BaseActivity {
             java.util.Map<Integer, List<float[]>> quads;
             try {
                 quads = MupdfPack.extractSearchQuads(this, bookFile, query);
-            } catch (Exception e) {
+            } catch (Exception | LinkageError e) {
                 quads = java.util.Collections.emptyMap();
             }
             java.util.Map<Integer, List<float[]>> results = quads;
@@ -2432,7 +2432,7 @@ public class UnifiedReaderActivity extends BaseActivity {
                         if (!destroyed && engine == pdf) pdf.setPageTexts(texts);
                     });
                 }
-            } catch (Exception ignored) {
+            } catch (Exception | LinkageError ignored) {
             }
         });
     }
@@ -2552,7 +2552,7 @@ public class UnifiedReaderActivity extends BaseActivity {
                                     if (!destroyed && engine == pdf) pdf.setPageTexts(texts);
                                     if (onReady != null) onReady.run();
                                 });
-                            } catch (Exception e) {
+                            } catch (Exception | LinkageError e) {
                                 handler.post(() -> feedback(getString(R.string.reader_pack_failed)));
                             }
                         });
