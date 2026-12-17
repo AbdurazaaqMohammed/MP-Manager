@@ -858,9 +858,10 @@ public class SqliteViewerActivity extends BaseActivity {
                     opened.close();
                     throw e;
                 }
+                String preferredTable = restored ? null : pickInitialTable(opened, loaded);
                 editor = opened;
                 boolean ro = opened.isReadOnly();
-                AppExecutors.runOnUiIfAlive(this, () -> onDatabaseReady(loaded, ro, restored));
+                AppExecutors.runOnUiIfAlive(this, () -> onDatabaseReady(loaded, ro, restored, preferredTable));
             } catch (Exception e) {
                 if (TransferCancelledException.isCancellation(e)) {
                     AppExecutors.runOnUiIfAlive(this, () -> {
@@ -1106,6 +1107,11 @@ public class SqliteViewerActivity extends BaseActivity {
     }
 
     private void onDatabaseReady(List<TableInfo> loaded, boolean ro, boolean restored) {
+        onDatabaseReady(loaded, ro, restored, null);
+    }
+
+    private void onDatabaseReady(List<TableInfo> loaded, boolean ro, boolean restored,
+                                 @Nullable String preferredTable) {
         tables = loaded;
         tableCount = loaded.size();
         readOnly = ro;
@@ -1138,6 +1144,14 @@ public class SqliteViewerActivity extends BaseActivity {
             sortColumn = restoreSortColumn;
             sortAsc = restoreSortAsc;
             pageIndex = restorePage;
+        }
+        if (table == null && !TextUtils.isEmpty(preferredTable)) {
+            for (TableInfo candidate : tables) {
+                if (candidate.name.equals(preferredTable)) {
+                    table = candidate;
+                    break;
+                }
+            }
         }
         if (table == null) {
             table = defaultTable();
@@ -1439,6 +1453,23 @@ public class SqliteViewerActivity extends BaseActivity {
         loadPage();
     }
 
+    @Nullable
+    private static String pickInitialTable(SqliteEditor opened, List<TableInfo> loaded) {
+        if (loaded.isEmpty()) return null;
+        for (TableInfo candidate : loaded) {
+            if ("android_metadata".equals(candidate.name)) continue;
+            if (candidate.editable && candidate.rowIdAlias != null
+                    && !candidate.primaryKeyColumns.isEmpty() && opened.hasAnyRow(candidate)) {
+                return candidate.name;
+            }
+        }
+        for (TableInfo candidate : loaded) {
+            if ("android_metadata".equals(candidate.name)) continue;
+            if (opened.hasAnyRow(candidate)) return candidate.name;
+        }
+        return null;
+    }
+
     private TableInfo defaultTable() {
         TableInfo fallback = null;
         TableInfo rowIdTable = null;
@@ -1511,6 +1542,13 @@ public class SqliteViewerActivity extends BaseActivity {
         }
         if (cell.isBlob() || column.isBlobType()) {
             openBlobEditor(reference, column);
+            return;
+        }
+        if (cell.truncated) {
+            showDialog(BaseDialog.builder(this)
+                    .setTitle(column.name + " · " + column.typeLabel())
+                    .setMessage(cell.text)
+                    .setPositiveButton(android.R.string.ok, null));
             return;
         }
 
@@ -2165,7 +2203,8 @@ public class SqliteViewerActivity extends BaseActivity {
         for (SqliteEditor.Column column : table.columns) {
             if (column.generated) continue;
             Cell cell = current.get(column.name);
-            boolean blob = (cell != null && cell.isBlob()) || column.isBlobType();
+            boolean blob = (cell != null && cell.isBlob()) || column.isBlobType()
+                    || (cell != null && cell.truncated);
 
             TextView label = new TextView(dialogContext);
             label.setText(column.name + " · " + column.describe());

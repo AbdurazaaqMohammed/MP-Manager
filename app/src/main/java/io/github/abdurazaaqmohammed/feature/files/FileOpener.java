@@ -2274,6 +2274,15 @@ public class FileOpener {
                     || fileName.endsWith(".realm")
                     || isDatabaseFile(file, fileName)) {
                 openSqliteViewer(file);
+            } else if (DatabaseOpen.isSqliteSidecarName(fileName)) {
+                File candidate = DatabaseOpen.mainDatabaseCandidateForSidecar(file);
+                if (candidate != null
+                        && PrivilegeManager.Files.exists(context, candidate.getAbsolutePath())) {
+                    feedback("Opening main database: " + candidate.getName());
+                    openSqliteViewer(candidate);
+                } else {
+                    withReadableCopy(file, readable -> DatabaseOpen.openFile(context, readable, file));
+                }
             } else if (isCompareDiffContent(file)) {
                 openCompareDex(file);
             } else if (ArchiveBrowseUtil.isBrowsable(file)) {
