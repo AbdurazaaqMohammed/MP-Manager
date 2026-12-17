@@ -30,6 +30,39 @@ public final class DatabaseOpen {
     private DatabaseOpen() {
     }
 
+    private static final String[] SQLITE_SIDECAR_SUFFIXES = {"-wal", "-shm", "-journal"};
+
+    public static boolean isSqliteSidecarName(@Nullable String name) {
+        if (name == null) return false;
+        String lower = name.toLowerCase(Locale.ROOT);
+        for (String suffix : SQLITE_SIDECAR_SUFFIXES) {
+            if (lower.endsWith(suffix)) return true;
+        }
+        return false;
+    }
+
+    /**
+     * When {@code sidecar} is a {@code -wal}, {@code -shm}, or {@code -journal}
+     * file whose companion main database exists in the same directory, returns
+     * that main file; otherwise {@code null}.
+     */
+    @Nullable
+    public static File resolveMainDatabaseForSidecar(@Nullable File sidecar) {
+        if (sidecar == null) return null;
+        String name = sidecar.getName();
+        String lower = name.toLowerCase(Locale.ROOT);
+        for (String suffix : SQLITE_SIDECAR_SUFFIXES) {
+            if (lower.endsWith(suffix) && name.length() > suffix.length()) {
+                File parent = sidecar.getParentFile();
+                String mainName = name.substring(0, name.length() - suffix.length());
+                File mainFile = parent != null ? new File(parent, mainName) : new File(mainName);
+                if (mainFile.isFile()) return mainFile;
+                return null;
+            }
+        }
+        return null;
+    }
+
     /**
      * @param readable staged copy that can be read by the editor
      * @param original the path the save must land on

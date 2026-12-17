@@ -857,9 +857,10 @@ public class SqliteViewerActivity extends BaseActivity {
                     opened.close();
                     throw e;
                 }
+                String preferredTable = restored ? null : pickInitialTable(opened, loaded);
                 editor = opened;
                 boolean ro = opened.isReadOnly();
-                AppExecutors.runOnUiIfAlive(this, () -> onDatabaseReady(loaded, ro, restored));
+                AppExecutors.runOnUiIfAlive(this, () -> onDatabaseReady(loaded, ro, restored, preferredTable));
             } catch (Exception e) {
                 if (TransferCancelledException.isCancellation(e)) {
                     AppExecutors.runOnUiIfAlive(this, () -> {
@@ -1105,6 +1106,11 @@ public class SqliteViewerActivity extends BaseActivity {
     }
 
     private void onDatabaseReady(List<TableInfo> loaded, boolean ro, boolean restored) {
+        onDatabaseReady(loaded, ro, restored, null);
+    }
+
+    private void onDatabaseReady(List<TableInfo> loaded, boolean ro, boolean restored,
+                                 @Nullable String preferredTable) {
         tables = loaded;
         tableCount = loaded.size();
         readOnly = ro;
@@ -1137,6 +1143,14 @@ public class SqliteViewerActivity extends BaseActivity {
             sortColumn = restoreSortColumn;
             sortAsc = restoreSortAsc;
             pageIndex = restorePage;
+        }
+        if (table == null && !TextUtils.isEmpty(preferredTable)) {
+            for (TableInfo candidate : tables) {
+                if (candidate.name.equals(preferredTable)) {
+                    table = candidate;
+                    break;
+                }
+            }
         }
         if (table == null) {
             table = defaultTable();
@@ -1436,6 +1450,23 @@ public class SqliteViewerActivity extends BaseActivity {
         }
         pageIndex = 0;
         loadPage();
+    }
+
+    @Nullable
+    private static String pickInitialTable(SqliteEditor opened, List<TableInfo> loaded) {
+        if (loaded.isEmpty()) return null;
+        for (TableInfo candidate : loaded) {
+            if ("android_metadata".equals(candidate.name)) continue;
+            if (candidate.editable && candidate.rowIdAlias != null
+                    && !candidate.primaryKeyColumns.isEmpty() && opened.hasAnyRow(candidate)) {
+                return candidate.name;
+            }
+        }
+        for (TableInfo candidate : loaded) {
+            if ("android_metadata".equals(candidate.name)) continue;
+            if (opened.hasAnyRow(candidate)) return candidate.name;
+        }
+        return null;
     }
 
     private TableInfo defaultTable() {

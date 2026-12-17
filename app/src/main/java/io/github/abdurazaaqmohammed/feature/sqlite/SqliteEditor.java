@@ -702,6 +702,17 @@ public final class SqliteEditor implements Closeable {
         return result;
     }
 
+    /** Returns true if {@code table} contains at least one row. */
+    public boolean hasAnyRow(@Nullable TableInfo table) {
+        if (db == null || table == null) return false;
+        String sql = "SELECT 1 FROM " + SqliteSqlUtils.quoteIdentifier(table.name) + " LIMIT 1";
+        try (Cursor c = db.rawQuery(sql, null)) {
+            return c.moveToFirst();
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
     // ------------------------------------------------------------------ data
 
     public static final class Cell {
