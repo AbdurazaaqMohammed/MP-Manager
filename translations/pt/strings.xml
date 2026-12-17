@@ -1270,10 +1270,8 @@
 <string name="dex_decrypted_n">%1$d strings desencriptadas em %2$s</string>
 <string name="dex_no_strings_decrypted">Nenhuma string encriptada encontrada para desencriptar</string>
 <string name="dex_merge">Fusionar ficheiros dex</string>
-<string name="arsc_plus">ARSC Editor Plus</string>
 <string name="arsc_editor">Editor ARSC</string>
 <string name="me_updated"> atualizado</string>
-<string name="arsc_loading">A carregar resources.arsc…</string>
 <string name="arsc_loading_short">A carregar…</string>
 <string name="arsc_updated">Atualizado</string>
 <string name="arsc_invalid_value">Valor inválido para %1$s</string>
@@ -2490,7 +2488,6 @@
     <string name="paged_editor_search_case">Correspondência de maiúsculas e minúsculas</string>
     <string name="paged_editor_search_scanning">Pesquisando páginas…</string>
     <string name="paged_editor_search_empty">Digite o texto para pesquisar</string>
-    <string name="paged_editor_search_no_results">Nenhuma correspondência encontrada</string>
     <string name="paged_editor_search_results">%1$d correspondências</string>
     <string name="paged_editor_search_result">Página %1$d · linha %2$d · %3$s</string>
     <string name="shortcut_icon_rive">Animação Rive</string>

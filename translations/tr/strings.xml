@@ -1295,10 +1295,8 @@ Dizeler yapılandırdığınız harici hizmete gönderilir.</string>
     <string name="dex_decrypted_n">%2$s içinde %1$d dizenin şifresi çözüldü</string>
     <string name="dex_no_strings_decrypted">Şifresi çözülecek şifreli dize bulunamadı</string>
     <string name="dex_merge">Dex dosyalarını birleştir</string>
-    <string name="arsc_plus">ARSC Düzenleyici Plus</string>
     <string name="arsc_editor">ARSC Düzenleyici</string>
     <string name="me_updated"> güncellendi</string>
-    <string name="arsc_loading">resources.arsc yükleniyor…</string>
     <string name="arsc_loading_short">Yükleniyor…</string>
     <string name="arsc_updated">Güncellendi</string>
     <string name="arsc_invalid_value">%1$s için geçersiz değer</string>
@@ -2573,7 +2571,6 @@ Saplama uygulaması dökümde bulunan gerçek uygulamayla değiştirilir ve ekle
     <string name="paged_editor_search_case">Büyük/küçük harf eşleştir</string>
     <string name="paged_editor_search_scanning">Sayfalar aranıyor…</string>
     <string name="paged_editor_search_empty">Aranacak metni girin</string>
-    <string name="paged_editor_search_no_results">Eşleşme bulunamadı</string>
     <string name="paged_editor_search_results">%1$d eşleşme</string>
     <string name="paged_editor_search_result">Sayfa %1$d · satır %2$d · %3$s</string>
     <string name="shortcut_icon_rive">Nehir animasyonu</string>

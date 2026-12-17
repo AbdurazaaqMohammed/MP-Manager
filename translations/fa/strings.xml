@@ -189,12 +189,10 @@
     <string name="arsc_goto_id">رفتن به شناسه</string>
     <string name="arsc_hex_hint">مثال. 7f0b0015</string>
     <string name="arsc_invalid_value">مقدار نامعتبر برای %1$s</string>
-    <string name="arsc_loading">در حال بارگذاری resources.arsc…</string>
     <string name="arsc_loading_short">در حال بارگذاری…</string>
     <string name="arsc_more">بیشتر</string>
     <string name="arsc_no_value">بدون مقدار</string>
     <string name="arsc_not_found">پیدا نشد</string>
-    <string name="arsc_plus">ویرایش کامل ARSC</string>
     <string name="arsc_results_n">%1$d نتیجه</string>
     <string name="arsc_save">ذخیره</string>
     <string name="arsc_saved">ذخیره شد</string>
@@ -2591,7 +2589,6 @@
     <string name="paged_editor_search_case">مطابقت حروف</string>
     <string name="paged_editor_search_scanning">جستجوی صفحات…</string>
     <string name="paged_editor_search_empty">متنی را برای جستجو وارد کنید</string>
-    <string name="paged_editor_search_no_results">هیچ مورد منطبقی پیدا نشد</string>
     <string name="paged_editor_search_results">%1$d منطبق</string>
     <string name="paged_editor_search_result">صفحه %1$d · خط %2$d · %3$s</string>
     <string name="history_empty">بدون سابقه</string>

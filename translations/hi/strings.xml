@@ -1276,10 +1276,8 @@
 <string name="dex_decrypted_n">%2$s में %1$d स्ट्रिंग डिक्रिप्ट हुईं</string>
 <string name="dex_no_strings_decrypted">डिक्रिप्ट करने के लिए कोई एन्क्रिप्टेड स्ट्रिंग नहीं मिली</string>
 <string name="dex_merge">dex फ़ाइलें मर्ज करें</string>
-<string name="arsc_plus">ARSC Editor Plus</string>
 <string name="arsc_editor">ARSC एडिटर</string>
 <string name="me_updated"> अपडेट हुआ</string>
-<string name="arsc_loading">resources.arsc लोड हो रहा है…</string>
 <string name="arsc_loading_short">लोड हो रहा है…</string>
 <string name="arsc_updated">अपडेट किया गया</string>
 <string name="arsc_invalid_value">%1$s के लिए अमान्य मान</string>
@@ -2502,7 +2500,6 @@
     <string name="paged_editor_search_case">अक्षर मेल खाएँ</string>
     <string name="paged_editor_search_scanning">पेज खोजे जा रहे हैं...</string>
     <string name="paged_editor_search_empty">खोजने के लिए पाठ दर्ज करें</string>
-    <string name="paged_editor_search_no_results">कोई मेल नहीं मिला</string>
     <string name="paged_editor_search_results">%1$d मिलान</string>
     <string name="paged_editor_search_result">पृष्ठ %1$d · पंक्ति %2$d · %3$s</string>
     <string name="shortcut_icon_rive">रिवाइव एनीमेशन</string>

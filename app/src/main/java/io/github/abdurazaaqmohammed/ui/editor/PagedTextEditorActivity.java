@@ -1011,7 +1011,7 @@ public class PagedTextEditorActivity extends BaseActivity
 
     private void showSearchResults(List<PagedSearch.Match> matches) {
         if (matches == null || matches.isEmpty()) {
-            MpFeedback.show(this, getString(R.string.paged_editor_search_no_results), null);
+            MpFeedback.show(this, getString(R.string.no_matches_found), null);
             return;
         }
         CharSequence[] labels = new CharSequence[matches.size()];

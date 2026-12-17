@@ -1270,10 +1270,8 @@
 <string name="dex_decrypted_n">%2$s内の%1$d個の文字列を復号しました</string>
 <string name="dex_no_strings_decrypted">復号できる暗号化文字列が見つかりません</string>
 <string name="dex_merge">dexファイルをマージ</string>
-<string name="arsc_plus">ARSC Editor Plus</string>
 <string name="arsc_editor">ARSCエディター</string>
 <string name="me_updated"> 更新しました</string>
-<string name="arsc_loading">resources.arscを読み込み中…</string>
 <string name="arsc_loading_short">読み込み中…</string>
 <string name="arsc_updated">更新しました</string>
 <string name="arsc_invalid_value">%1$sの値が無効です</string>
@@ -2490,7 +2488,6 @@
     <string name="paged_editor_search_case">大文字と小文字を区別</string>
     <string name="paged_editor_search_scanning">ページを検索中…</string>
     <string name="paged_editor_search_empty">検索するテキストを入力してください</string>
-    <string name="paged_editor_search_no_results">一致するものが見つかりません</string>
     <string name="paged_editor_search_results">%1$d 個の一致</string>
     <string name="paged_editor_search_result">ページ %1$d · 行目 %2$d · %3$s</string>
     <string name="shortcut_icon_rive">ライブアニメーション</string>

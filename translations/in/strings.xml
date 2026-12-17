@@ -1133,10 +1133,8 @@
     <string name="img_standard_crop">Pemotongan standar</string>
     <string name="dex_replace_strings">Ganti string</string>
     <string name="dex_merge">Gabungkan berkas dex</string>
-    <string name="arsc_plus">ARSC Editor Plus</string>
     <string name="arsc_editor">ARSC Editor</string>
     <string name="me_updated"> diperbarui</string>
-    <string name="arsc_loading">Memuatkan resources.arsc…</string>
     <string name="arsc_loading_short">Memuatkan…</string>
     <string name="arsc_updated">Diperbarui</string>
     <string name="arsc_invalid_value">Nilai tidak valid untuk %1$s</string>
@@ -2501,7 +2499,6 @@
     <string name="paged_editor_search_case">Cocokkan huruf besar/kecil</string>
     <string name="paged_editor_search_scanning">Mencari halaman…</string>
     <string name="paged_editor_search_empty">Masukkan teks yang akan dicari</string>
-    <string name="paged_editor_search_no_results">Tidak ada kecocokan ditemukan</string>
     <string name="paged_editor_search_results">%1$d cocok</string>
     <string name="paged_editor_search_result">Halaman %1$d · baris %2$d · %3$s</string>
     <string name="shortcut_icon_rive">Animasi sungai</string>

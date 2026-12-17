@@ -1722,10 +1722,8 @@ Strings are sent to the external service you configured.</string>
     <string name="dex_need_two_to_merge">Need at least 2 dex files to merge</string>
     <string name="dex_anti_confuse_noop">Anti Confuse: no confuser junk found — dex left unchanged (%1$d methods scanned, 0 payloads removed)</string>
     <string name="dex_merge">Merge dex files</string>
-    <string name="arsc_plus">ARSC Editor Plus</string>
     <string name="arsc_editor">ARSC Editor</string>
     <string name="me_updated"> updated</string>
-    <string name="arsc_loading">Loading resources.arsc…</string>
     <string name="arsc_loading_short">Loading…</string>
     <string name="arsc_updated">Updated</string>
     <string name="arsc_invalid_value">Invalid value for %1$s</string>
