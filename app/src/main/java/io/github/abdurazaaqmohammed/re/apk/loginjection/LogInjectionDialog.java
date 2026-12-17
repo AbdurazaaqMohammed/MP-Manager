@@ -349,6 +349,7 @@ public final class LogInjectionDialog {
                                             R.string.signing, finalResult.apk.getName())).show();
                             Future<?> signFuture = AppExecutors.io().submit(() -> {
                                 boolean signedOk = false;
+                                boolean signCancelled = false;
                                 try {
                                     wrapper.setControl(signPm.control());
                                     wrapper.signApk(finalResult.apk, signPm);
@@ -356,22 +357,27 @@ public final class LogInjectionDialog {
                                     signedOk = true;
                                 } catch (Exception e) {
                                     if (TransferCancelledException.isCancellation(e) || signPm.isCancelling()) {
-                                        AppExecutors.runOnUiIfAlive(context, () ->
-                                                MpFeedback.show(context, context.getString(R.string.cancelled), null));
-                                        return;
+                                        signCancelled = true;
+                                    } else {
+                                        new ErrorUtil(context).showError(e);
                                     }
-                                    new ErrorUtil(context).showError(e);
                                 } finally {
                                     signPm.onFinished();
                                     signPm.dismiss();
                                 }
-                                if (signedOk) {
-                                    context.handler.post(() -> showCompletionDialog(
-                                            context, finalResult, options, false));
+                                if (signCancelled) {
+                                    AppExecutors.runOnUiIfAlive(context, () ->
+                                            MpFeedback.show(context, context.getString(R.string.cancelled), null));
                                 }
+                                // The injected APK exists on disk in every outcome.
+                                // Always report its path and the log file paths.
+                                boolean unsigned = !signedOk;
+                                context.handler.post(() -> showCompletionDialog(
+                                        context, finalResult, options, unsigned));
                             });
                             signPm.bindFuture(signFuture);
-                        });
+                        }, () -> context.handler.post(() -> showCompletionDialog(
+                                context, finalResult, options, true)));
                     } else {
                         showCompletionDialog(context, finalResult, options, true);
                     }

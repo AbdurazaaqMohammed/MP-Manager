@@ -198,6 +198,7 @@ public class DraggableTabLayout extends TabLayout {
         savedTabBackground = tab.view.getBackground();
         GradientDrawable pill = new GradientDrawable();
         pill.setCornerRadius(dp(10f));
+        // Intentional literal: fallback only if the theme lacks the token.
         pill.setColor(MaterialColors.getColor(tab.view,
                 com.google.android.material.R.attr.colorSecondaryContainer,
                 Color.argb(48, 128, 128, 128)));
