@@ -56,6 +56,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
@@ -546,7 +547,7 @@ public class KeyValueViewerActivity extends BaseActivity {
         }
 
         builder.setTitle(insert ? R.string.database_add_entry : R.string.database_edit_entry)
-                .setView(body)
+                .setView(KeyboardUtil.boundedScroll(dialogContext, body))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.save, null);
         AlertDialog dialog = builder.create();
@@ -572,6 +573,7 @@ public class KeyValueViewerActivity extends BaseActivity {
                     if (insert) insertEntry(keyBytes, valueBytes);
                     else updateEntry(existing.key, keyBytes, valueBytes);
                 }));
+        KeyboardUtil.resizeForIme(dialog);
         dialog.show();
         DialogUtil.keepButtonsHorizontal(dialog);
         applyDialogChrome(dialog);

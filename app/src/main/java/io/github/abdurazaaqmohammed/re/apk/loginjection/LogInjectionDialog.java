@@ -28,6 +28,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
@@ -205,6 +206,7 @@ public final class LogInjectionDialog {
                     run(context, file, options, scan);
                 });
         AlertDialog dialog = DialogUtil.showHorizontal(builder);
+        KeyboardUtil.resizeForIme(dialog);
         scroll.setDialogWindow(dialog.getWindow());
     }
 

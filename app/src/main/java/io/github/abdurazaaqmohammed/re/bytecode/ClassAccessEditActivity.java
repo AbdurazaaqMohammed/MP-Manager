@@ -31,6 +31,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.codehasan.colorpicker.extensions.Extensions;
@@ -224,31 +225,7 @@ public class ClassAccessEditActivity extends BaseActivity {
                 }
             });
         }
-        // Bound measurement because AppCompat replaces custom-view LayoutParams.
-        NestedScrollView scroll = new NestedScrollView(dialogContext) {
-            @Override
-            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-                int cap55 = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
-                int maxHeight = cap55;
-                if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
-                    int available = MeasureSpec.getSize(heightMeasureSpec);
-                    View buttons = getRootView().findViewById(androidx.appcompat.R.id.buttonPanel);
-                    if (buttons != null && buttons.getVisibility() != View.GONE) {
-                        // AlertDialogLayout initially reserves only the footer minimum.
-                        available -= Math.max(0, buttons.getMeasuredHeight() - minimumHeight(buttons));
-                    }
-                    maxHeight = Math.min(maxHeight, Math.max(0, available));
-                }
-                int minViewport = Math.min(Extensions.dp2px(getContext(), 48),
-                        Math.max(1, cap55));
-                maxHeight = Math.max(maxHeight, minViewport);
-                super.onMeasure(widthMeasureSpec,
-                        MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
-            }
-        };
-        scroll.setFillViewport(false);
-        scroll.addView(box, new NestedScrollView.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        NestedScrollView scroll = KeyboardUtil.boundedScroll(dialogContext, box);
 
         int backgroundInset = Extensions.dp2px(dialogContext, 24);
         builder.setBackgroundInsetTop(backgroundInset)
@@ -266,6 +243,7 @@ public class ClassAccessEditActivity extends BaseActivity {
                     }
                     saveFlags(entry, requested);
                 }));
+        KeyboardUtil.resizeForIme(activeDialog);
         applyChrome(activeDialog);
     }
 

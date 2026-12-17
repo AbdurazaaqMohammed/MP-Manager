@@ -11,6 +11,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.InvalidRegexDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingSession;
@@ -225,6 +226,7 @@ public class RenameUtil {
                 .setNeutralButton(R.string.preview, null)
                 .setPositiveButton(R.string.rename, null);
         AlertDialog dialog = DialogUtil.showHorizontal(builder);
+        KeyboardUtil.resizeForIme(dialog);
 
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
             String find = findInput.getText() == null ? "" : findInput.getText().toString();

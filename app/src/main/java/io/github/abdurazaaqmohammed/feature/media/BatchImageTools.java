@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.feature.media;
 
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 
 import android.graphics.Bitmap;
@@ -155,9 +156,9 @@ public class BatchImageTools {
         hInput.setInputType(InputType.TYPE_CLASS_NUMBER);
         hInput.setSingleLine(true);
         root.addView(hInput);
-        dialogUtil.styleAlertDialog(dialogUtil.getDialogBuilder()
+        androidx.appcompat.app.AlertDialog cropDialog = dialogUtil.getDialogBuilder()
                 .setTitle(context.getString(R.string.crop_X_imgs, images.size()))
-                .setView(root)
+                .setView(KeyboardUtil.boundedScroll(context, root))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.crop, (d, w) -> {
                     int reqW;
@@ -197,7 +198,9 @@ public class BatchImageTools {
                     } else {
                         runBatchCrop(targets, reqW, reqH, false);
                     }
-                }).create());
+                }).create();
+        KeyboardUtil.resizeForIme(cropDialog);
+        dialogUtil.styleAlertDialog(cropDialog);
     }
 
     private void runBatchCrop(List<File> images, int reqW, int reqH, boolean forceLossy) {
@@ -347,9 +350,8 @@ public class BatchImageTools {
             root.addView(input);
             inputs.add(input);
         }
-        ScrollView scroll = new ScrollView(context);
-        scroll.addView(root);
-        dialogUtil.styleAlertDialog(dialogUtil.getDialogBuilder()
+        android.view.View scroll = KeyboardUtil.boundedScroll(context, root);
+        androidx.appcompat.app.AlertDialog exifDialog = dialogUtil.getDialogBuilder()
                 .setTitle(R.string.set_exif_tags)
                 .setView(scroll)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -359,7 +361,9 @@ public class BatchImageTools {
                         vals[i] = inputs.get(i).getText() == null ? "" : inputs.get(i).getText().toString();
                     }
                     runBatchExif(new ArrayList<>(images), tags, vals);
-                }).create());
+                }).create();
+        KeyboardUtil.resizeForIme(exifDialog);
+        dialogUtil.styleAlertDialog(exifDialog);
     }
 
     private void runBatchExif(List<File> images, String[] tags, String[] vals) {

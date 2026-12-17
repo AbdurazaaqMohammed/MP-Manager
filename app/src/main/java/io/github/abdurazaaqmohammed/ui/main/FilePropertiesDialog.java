@@ -601,8 +601,7 @@ public class FilePropertiesDialog {
         Context dialogContext = builder.getContext();
         PermissionsEditorHelper editor = new PermissionsEditorHelper(dialogContext);
         View editorView = editor.createPermissionsEditor("0000");
-        ScrollView scroll = new ScrollView(dialogContext);
-        scroll.addView(editorView);
+        View scroll = KeyboardUtil.boundedScroll(dialogContext, editorView);
 
         AppExecutors.io().execute(() -> {
             String perms = PrivilegeManager.Root.getPermissions(context, file.getAbsolutePath());
@@ -639,6 +638,7 @@ public class FilePropertiesDialog {
                             }));
                 })
                 .create();
+        KeyboardUtil.resizeForIme(permDialog);
         dialogUtil.styleAlertDialog(permDialog);
     }
 

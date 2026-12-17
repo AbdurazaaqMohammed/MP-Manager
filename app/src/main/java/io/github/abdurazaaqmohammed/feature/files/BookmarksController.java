@@ -4,6 +4,7 @@ package io.github.abdurazaaqmohammed.feature.files;
 import io.github.abdurazaaqmohammed.data.prefs.FolderPins;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -577,7 +578,7 @@ public class BookmarksController {
 
         builder
                 .setTitle(activity.getString(R.string.adjust_height))
-                .setView(view)
+                .setView(KeyboardUtil.boundedScroll(dialogContext, view))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, (d, which) -> {
                     try {
@@ -589,7 +590,7 @@ public class BookmarksController {
                 });
         // Cancel restores the saved height after any live preview
         builder.setOnDismissListener(d -> applyBookmarksBarHeight(settings.getInt("bookmarks_bar_pct", 35)));
-        applyChrome(DialogUtil.showHorizontal(builder));
+        KeyboardUtil.resizeForIme(DialogUtil.showHorizontal(builder));
     }
 
     private boolean handleBookmarkListClick(BookmarkListController controller, int position) {
@@ -667,7 +668,7 @@ public class BookmarksController {
         pathInput.setText(initialDisplayPath);
         builder
                 .setTitle(activity.rss.getString(R.string.edit_bookmark))
-                .setView(view)
+                .setView(KeyboardUtil.boundedScroll(builder.getContext(), view))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                     String newName = nameInput.getText().toString().trim();
@@ -689,7 +690,7 @@ public class BookmarksController {
                     controller.adapter.notifyDataSetChanged();
                     activity.refreshSidebarAsync(activity.getSidebarSectionOrder());
                 });
-        DialogUtil.showHorizontal(builder);
+        KeyboardUtil.resizeForIme(DialogUtil.showHorizontal(builder));
     }
 
     private void showMoveBookmarkDialog(BookmarkListController controller, int position) {
@@ -803,10 +804,11 @@ public class BookmarksController {
 
         builder
                 .setTitle(activity.getString(R.string.history_settings))
-                .setView(content)
+                .setView(KeyboardUtil.boundedScroll(dialogContext, content))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, null);
         AlertDialog dialog = builder.create();
+        KeyboardUtil.resizeForIme(dialog);
         dialog.show();
         DialogUtil.keepButtonsHorizontal(dialog);
         applyChrome(dialog);

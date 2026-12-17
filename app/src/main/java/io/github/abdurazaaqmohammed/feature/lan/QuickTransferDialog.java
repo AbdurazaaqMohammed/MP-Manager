@@ -32,6 +32,7 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
@@ -142,7 +143,7 @@ public final class QuickTransferDialog {
         int backgroundInset = dp(24);
         builder.setBackgroundInsetTop(backgroundInset)
                 .setBackgroundInsetBottom(backgroundInset);
-        builder.setView(boundedScroll(column));
+        builder.setView(KeyboardUtil.boundedScroll(dialogContext, column));
     }
 
     public static void show(MainActivity activity, List<File> selected) {
@@ -162,6 +163,7 @@ public final class QuickTransferDialog {
     private void open() {
         dialog = DialogUtil.showHorizontal(builder);
         if (dialog != null) {
+            KeyboardUtil.resizeForIme(dialog);
             applyDialogChrome(dialog);
             dialog.setOnDismissListener(d -> stopDiscovery());
         }
@@ -254,10 +256,11 @@ public final class QuickTransferDialog {
         int backgroundInset = dp(pinContext, 24);
         pinBuilder.setBackgroundInsetTop(backgroundInset)
                 .setBackgroundInsetBottom(backgroundInset);
-        pinBuilder.setView(boundedScroll(pinContext, column));
+        pinBuilder.setView(KeyboardUtil.boundedScroll(pinContext, column));
         AlertDialog pinDialog = DialogUtil.showHorizontal(
                 pinBuilder.setPositiveButton(R.string.quick_transfer_send, null));
         if (pinDialog != null) {
+            KeyboardUtil.resizeForIme(pinDialog);
             applyDialogChrome(pinDialog);
             // showHorizontal already showed the dialog, so install now; the
             // listener reinstalls on any re-show. This keeps validation open.
@@ -311,11 +314,12 @@ public final class QuickTransferDialog {
         int backgroundInset = dp(manualContext, 24);
         manualBuilder.setBackgroundInsetTop(backgroundInset)
                 .setBackgroundInsetBottom(backgroundInset);
-        manualBuilder.setView(boundedScroll(manualContext, column));
+        manualBuilder.setView(KeyboardUtil.boundedScroll(manualContext, column));
 
         AlertDialog manual = DialogUtil.showHorizontal(
                 manualBuilder.setPositiveButton(R.string.quick_transfer_send, null));
         if (manual != null) {
+            KeyboardUtil.resizeForIme(manual);
             applyDialogChrome(manual);
             // showHorizontal already showed the dialog, so install now; the
             // listener reinstalls on any re-show. This keeps validation open.
@@ -420,58 +424,6 @@ public final class QuickTransferDialog {
 
     private static int dp(Context context, int value) {
         return Math.round(value * context.getResources().getDisplayMetrics().density);
-    }
-
-    /**
-     * Wraps a dialog body in the bounded-scroll precedent (48dp minimum
-     * viewport, 55% cap): AppCompat replaces custom-view LayoutParams
-     * during attachment, so measurement is bounded instead, respecting
-     * the space left by the title/actions.
-     */
-    private NestedScrollView boundedScroll(View body) {
-        // The peer list grows with discoveries; the main dialog body uses
-        // this dialog's own builder context.
-        return boundedScroll(dialogContext, body);
-    }
-
-    private static NestedScrollView boundedScroll(Context context, View body) {
-        NestedScrollView scroll = new NestedScrollView(context) {
-            @Override
-            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-                int cap55 = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
-                int maxHeight = cap55;
-                if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
-                    int available = MeasureSpec.getSize(heightMeasureSpec);
-                    View buttons = getRootView().findViewById(androidx.appcompat.R.id.buttonPanel);
-                    if (buttons != null && buttons.getVisibility() != View.GONE) {
-                        // AlertDialogLayout reserves only the footer minimum
-                        // before measuring us. Leave room for its full height,
-                        // including the shared action bar's stacked fallback.
-                        available -= Math.max(0, buttons.getMeasuredHeight() - minimumHeight(buttons));
-                    }
-                    maxHeight = Math.min(maxHeight, Math.max(0, available));
-                }
-                // Never let panel/inset accounting collapse the viewport to
-                // nothing: keep a 48dp minimum, still within the 55% cap.
-                int minViewport = Math.min(dp(getContext(), 48), Math.max(1, cap55));
-                maxHeight = Math.max(maxHeight, minViewport);
-                super.onMeasure(widthMeasureSpec,
-                        MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
-            }
-        };
-        scroll.setFillViewport(false);
-        scroll.addView(body, new NestedScrollView.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        return scroll;
-    }
-
-    // Match AlertDialogLayout's minimum-height lookup through a one-child panel.
-    private static int minimumHeight(View view) {
-        if (view.getMinimumHeight() > 0) return view.getMinimumHeight();
-        if (view instanceof ViewGroup group && group.getChildCount() == 1) {
-            return minimumHeight(group.getChildAt(0));
-        }
-        return 0;
     }
 
     // The inflated alert title/buttons bypass the activity inflater Factory2

@@ -3558,37 +3558,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         autosign.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("autosign", sign[0] = isChecked).apply());
         content.findViewById(R.id.sign_settings).setOnClickListener(uiHelper.showSignSettingsDialog());
 
-        // AppCompat replaces custom-view LayoutParams during attachment. Bound
-        // measurement instead, respecting the space left by the title/actions
-        // (HardeningDialog / TranslationModeActivity 55%-cap precedent).
-        NestedScrollView scroll = new NestedScrollView(dialogContext) {
-            @Override
-            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-                int cap55 = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
-                int maxHeight = cap55;
-                if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
-                    int available = MeasureSpec.getSize(heightMeasureSpec);
-                    View buttons = getRootView().findViewById(androidx.appcompat.R.id.buttonPanel);
-                    if (buttons != null && buttons.getVisibility() != View.GONE) {
-                        // AlertDialogLayout reserves only the footer minimum
-                        // before measuring us. Leave room for its full height,
-                        // including the shared action bar's stacked fallback.
-                        available -= Math.max(0, buttons.getMeasuredHeight() - minimumHeight(buttons));
-                    }
-                    maxHeight = Math.min(maxHeight, Math.max(0, available));
-                }
-                // Never let panel/inset accounting collapse the viewport to
-                // nothing: keep a 48dp minimum, still within the 55% cap.
-                int minViewport = Math.min(Extensions.dp2px(getContext(), 48),
-                        Math.max(1, cap55));
-                maxHeight = Math.max(maxHeight, minViewport);
-                super.onMeasure(widthMeasureSpec,
-                        MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
-            }
-        };
-        scroll.setFillViewport(false);
-        scroll.addView(content, new NestedScrollView.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        NestedScrollView scroll = KeyboardUtil.boundedScroll(dialogContext, content);
 
         // Material's default portrait background insets (80dp top/bottom) eat
         // most of a short window before the title/actions get any room. Use
@@ -3597,7 +3567,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         builder.setBackgroundInsetTop(backgroundInset)
                 .setBackgroundInsetBottom(backgroundInset);
 
-        DialogUtil.showHorizontal(builder
+        AlertDialog buildOptionsDialog = DialogUtil.showHorizontal(builder
                 .setTitle(getString(R.string.build_options))
                 .setView(scroll)
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> {
@@ -3699,6 +3669,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     else afterGates.run();
                 })
                 .setNegativeButton(android.R.string.cancel, (dialog, which) -> dialog.dismiss()));
+        KeyboardUtil.resizeForIme(buildOptionsDialog);
     }
 
     /** Compiles a res/resources folder to resources.arsc beside it (AAPT2). */
@@ -3765,15 +3736,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             if (values[i].equals(value)) return i;
         }
         return fallback;
-    }
-
-    // Match AlertDialogLayout's minimum-height lookup through a one-child panel.
-    private static int minimumHeight(View view) {
-        if (view.getMinimumHeight() > 0) return view.getMinimumHeight();
-        if (view instanceof ViewGroup group && group.getChildCount() == 1) {
-            return minimumHeight(group.getChildAt(0));
-        }
-        return 0;
     }
 
     public void loadZipFolderInPane(File zipFile, String path, boolean pane1, boolean addToHistory) {

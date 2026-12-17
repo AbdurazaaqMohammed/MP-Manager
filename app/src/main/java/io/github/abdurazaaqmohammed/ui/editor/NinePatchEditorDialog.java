@@ -39,6 +39,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -109,9 +110,7 @@ public final class NinePatchEditorDialog {
         body.setPadding(pad, dp(context, 8), pad, 0);
         // The padding fields pushed the editor past a short screen; keep the
         // canvas and the fields reachable without shrinking the preview.
-        androidx.core.widget.NestedScrollView scroll =
-                new androidx.core.widget.NestedScrollView(context);
-        scroll.addView(body);
+        View scroll = KeyboardUtil.boundedScroll(context, body);
 
         TextView hint = new TextView(context);
         hint.setText(R.string.nine_patch_hint);
@@ -250,6 +249,7 @@ public final class NinePatchEditorDialog {
                     });
                 }));
         dialog.setOnDismissListener(d -> bitmap.recycle());
+        KeyboardUtil.resizeForIme(dialog);
         dialog.show();
         DialogUtil.keepButtonsHorizontal(dialog);
     }

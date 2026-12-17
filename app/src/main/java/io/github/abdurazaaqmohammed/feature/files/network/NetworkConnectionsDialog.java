@@ -6,9 +6,10 @@ import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.ViewParent;
-import android.view.WindowManager;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -35,6 +36,7 @@ import io.github.abdurazaaqmohammed.feature.ftp.FtpProfile;
 import io.github.abdurazaaqmohammed.data.prefs.SidebarPins;
 import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.util.Exceptions;
 
 /** A single connection editor. Switching protocol never loses the other tab's input. */
@@ -74,10 +76,14 @@ final class NetworkConnectionsDialog implements AutoCloseable {
         // Four tabs are wider than three: auto fills the row where they fit and scrolls where they
         // do not, instead of squeezing or clipping labels on narrow screens.
         tabs.setTabMode(TabLayout.MODE_AUTO);
-        scroll = root.findViewById(R.id.networkScroll);
-        // Bound the custom view on small/landscape screens; the form scrolls above the keyboard.
-        scroll.getLayoutParams().height = Math.min(dp(440), activity.getResources().getDisplayMetrics().heightPixels * 3 / 5);
+        // Bounded scroll: the viewport re-measures against the space the dialog
+        // leaves above the keyboard, so every field stays reachable.
+        FrameLayout scrollHost = root.findViewById(R.id.networkScrollHost);
         LinearLayout container = root.findViewById(R.id.networkForms);
+        scrollHost.removeView(container);
+        scroll = KeyboardUtil.boundedScroll(activity, container);
+        scrollHost.addView(scroll, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         protocols.add(FTP);
         protocols.addAll(NetworkProtocolRegistry.ids());
         for (String p : protocols) {
@@ -108,8 +114,7 @@ final class NetworkConnectionsDialog implements AutoCloseable {
         dialog.setOnShowListener(d -> {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> submit(true));
             dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> submit(false));
-            if (dialog.getWindow() != null)
-                dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+            KeyboardUtil.resizeForIme(dialog);
         });
         tabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
             @Override public void onTabSelected(TabLayout.Tab tab) { select(protocols.get(tab.getPosition())); }

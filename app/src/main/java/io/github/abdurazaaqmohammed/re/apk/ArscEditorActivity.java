@@ -649,7 +649,7 @@ public class ArscEditorActivity extends BaseActivity {
 
         AlertDialog valueDialog = builder
                 .setTitle(getString(R.string.arsc_search_value))
-                .setView(root)
+                .setView(KeyboardUtil.boundedScroll(dialogContext, root))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(getString(R.string.search), (d, w) -> {
                     String q = query.getText() == null ? "" : query.getText().toString();

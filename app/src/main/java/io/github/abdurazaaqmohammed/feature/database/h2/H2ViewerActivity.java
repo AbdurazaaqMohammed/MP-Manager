@@ -59,6 +59,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
@@ -623,8 +624,7 @@ public class H2ViewerActivity extends BaseActivity {
         body.setOrientation(LinearLayout.VERTICAL);
         int pad = dp(20);
         body.setPadding(pad, dp(8), pad, 0);
-        ScrollView scroll = new ScrollView(dialogContext);
-        scroll.addView(body);
+        View scroll = KeyboardUtil.boundedScroll(dialogContext, body);
         List<TextInputEditText> inputs = new ArrayList<>();
         List<Column> editableColumns = new ArrayList<>();
         for (Column column : table.columns) {
@@ -674,6 +674,7 @@ public class H2ViewerActivity extends BaseActivity {
                     if (insert) insertRow(values);
                     else updateRow(key, values);
                 }));
+        KeyboardUtil.resizeForIme(dialog);
         dialog.show();
         DialogUtil.keepButtonsHorizontal(dialog);
         applyDialogChrome(dialog);

@@ -10,6 +10,7 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.util.Exceptions;
@@ -263,19 +264,17 @@ public class SignatureKeyDialog {
             fpd.show();
         });
 
-        ScrollView scrollView = new ScrollView(dialogContext);
-        scrollView.setFillViewport(true);
         // Full width: a plain addView() would let the content wrap, and the
         // dialog's first UNSPECIFIED-width measure pass then collapses weighted
         // rows to zero width (text renders one character per line in Russian).
-        scrollView.addView(view, new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        // The bounded scroll also keeps the form above the keyboard.
         builder.setTitle(R.string.signature_key)
-                .setView(scrollView)
+                .setView(KeyboardUtil.boundedScroll(dialogContext, view, 1f))
                 .setPositiveButton(android.R.string.ok, null)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setNeutralButton(R.string.new_key, null); // Note: Need to set it after otherwise the dialog auto close
         AlertDialog ad = DialogUtil.showHorizontal(builder);
+        KeyboardUtil.resizeForIme(ad);
         ad.getButton(DialogInterface.BUTTON_NEUTRAL).setOnClickListener(v -> {
             KeyStoreMakerDialog ksmd = KeyStoreMakerDialog.newInstance();
             ksmd.setOnKeyGeneratedListener(new KeyStoreMakerDialog.OnKeyGeneratedListener() {

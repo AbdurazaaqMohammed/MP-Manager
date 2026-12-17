@@ -47,6 +47,7 @@ import com.lilincpp.github.libezftp.EZFtpServer.Builder;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.ftp.FTPFileWrapper;
@@ -160,6 +161,7 @@ public class FtpController {
                 .setOnDismissListener(null)
                 .setPositiveButton(serverNotStarted ? start : stop, null)
                 .show();
+        KeyboardUtil.resizeForIme(ad);
 
         TextView toggleButton = ad.getButton(DialogInterface.BUTTON_POSITIVE);
 

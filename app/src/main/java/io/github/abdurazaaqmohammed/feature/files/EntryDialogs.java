@@ -14,6 +14,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.DeadManWarningDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.main.CopyConflictDialog;
 import io.github.abdurazaaqmohammed.ui.main.FileOperationsHelper;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
@@ -1152,7 +1153,7 @@ public class EntryDialogs {
             }
             runCompress(outputZip, format, file, fileName, multi, compressView);
         });
-        context.handler.post(() -> DialogUtil.showHorizontal(compressDialog));
+        context.handler.post(() -> KeyboardUtil.resizeForIme(DialogUtil.showHorizontal(compressDialog)));
     }
 
     /** Formats that compress exactly one stream (no container), so they only
