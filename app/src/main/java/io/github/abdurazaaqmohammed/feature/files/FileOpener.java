@@ -2120,7 +2120,8 @@ public class FileOpener {
         // Read only a header to recognize a native container; never restore a staged copy.
         AppExecutors.io().execute(() -> {
             boolean nativeBackup = BackupOpenPolicy.isNativeBackup(file, fileName);
-            boolean needsReadable = SafFs.isSaf(file) || !file.canRead();
+            boolean needsReadable = SafFs.isSaf(file)
+                    || PrivilegeManager.Staging.needsReadableCopy(context, file);
             context.handler.post(() -> {
                 if (needsReadable) {
                     withReadableCopy(file, readable -> completeBackupClick(file, readable, fileName));
@@ -2891,7 +2892,7 @@ public class FileOpener {
                     for (File sf : plainFiles) {
                         pm.control().checkpoint();
                         File readableFile = sf;
-                        if (SafFs.isSaf(sf) || !(sf.exists() && sf.canRead() && appReadable(sf))) {
+                        if (SafFs.isSaf(sf) || PrivilegeManager.Staging.needsReadableCopy(context, sf)) {
                             if (PrivilegeManager.Files.fileOpsOn(context)) {
                                 readableFile = PrivilegeManager.Staging.stageForRead(context, sf.getAbsolutePath());
                             }
@@ -3095,15 +3096,7 @@ public class FileOpener {
     }
 
     static boolean appReadable(File file) {
-        if (file == null) return false;
-        try {
-            if (PrivilegeManager.Shizuku.isAndroidDataPath(file) || file.getClass() != File.class) {
-                return new File(file.getAbsolutePath()).canRead();
-            }
-            return file.canRead();
-        } catch (Exception e) {
-            return false;
-        }
+        return PrivilegeManager.Staging.canReadDirectly(file);
     }
 
     public void withReadableCopy(File file, ReadableCallback cb) {
@@ -3147,7 +3140,8 @@ public class FileOpener {
                         return;
                     }
                 }
-                if (file.exists() && file.canRead() && appReadable(file)) {
+                if (file.exists() && file.canRead() && appReadable(file)
+                        && !PrivilegeManager.Staging.needsReadableCopy(context, file)) {
                     cb.onReady(file);
                     return;
                 }

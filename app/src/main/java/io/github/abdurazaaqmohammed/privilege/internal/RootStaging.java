@@ -200,6 +200,75 @@ public final class RootStaging {
         return tag;
     }
 
+    public static boolean canReadDirectly(File file) {
+        if (file == null) return false;
+        File plain = file.getClass() == File.class ? file : new File(file.getAbsolutePath());
+        try {
+            if (!plain.isFile() || !plain.canRead()) return false;
+            try (FileInputStream in = new FileInputStream(plain)) {
+                return true;
+            }
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /**
+     * True when a tool should work on a staged copy even if the app process
+     * can open the source. Media extractors run in a stricter SELinux domain
+     * and read-only elevated folders still need write-back through staging.
+     */
+    public static boolean needsReadableCopy(Context context, File file) {
+        if (context == null || file == null) return false;
+        if (isStagingFile(context, file)) return false;
+        if (SafFs.isSaf(file)) return true;
+        if (!canReadDirectly(file)) return true;
+        if (ShizukuFile.isAndroidDataPath(file.getAbsolutePath())) return true;
+        return needsStaging(context, file);
+    }
+
+    /**
+     * Return a readable local file for a tool. Directly readable files stay
+     * untouched. Staged copies stay in place. Anything else is staged through
+     * the active elevated backend when one is granted.
+     */
+    public static File ensureReadable(Context context, File file) throws IOException {
+        if (file == null) throw new IOException("Null file");
+        if (context != null && isStagingFile(context, file)
+                && file.isFile() && file.canRead()) {
+            return file;
+        }
+        if (!needsReadableCopy(context, file) && canReadDirectly(file)) return file;
+        if (context == null) throw new IOException("Cannot read file");
+        if (SafFs.isSaf(file)) return stageForRead(context, file.getAbsolutePath());
+        if (!AccessManager.fileOpsOn(context)) {
+            throw new IOException("Permission denied");
+        }
+        return stageForRead(context, file.getAbsolutePath());
+    }
+
+    /**
+     * Original device path of a staged copy, or null when the file was not
+     * staged by this process. Tools use this to show the real name, find
+     * sibling files and write edits back to the source.
+     */
+    public static String originOf(File stagedFile) {
+        if (stagedFile == null) return null;
+        return originOf(stagedFile.getAbsolutePath());
+    }
+
+    public static String originOf(String stagedPath) {
+        if (stagedPath == null || stagedPath.isEmpty()) return null;
+        String origin = STAGED_ORIGINS.get(stagedPath);
+        if (origin != null) return origin;
+        try {
+            String canonical = canonicalOrAbsolute(new File(stagedPath));
+            if (!canonical.equals(stagedPath)) return STAGED_ORIGINS.get(canonical);
+        } catch (Exception ignored) {
+        }
+        return null;
+    }
+
     public static void registerStaged(String srcPath, File stagedFile) {
         if (stagedFile == null) return;
         String norm = normalizeOriginPath(srcPath);

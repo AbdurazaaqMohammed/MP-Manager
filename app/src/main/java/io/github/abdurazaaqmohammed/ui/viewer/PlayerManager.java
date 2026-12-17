@@ -15,6 +15,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.view.Surface;
 
 import androidx.preference.PreferenceManager;
@@ -45,6 +46,7 @@ public class PlayerManager {
     private PlaybackEngine mediaPlayer;
     private final java.util.Set<String> softwarePaths = new java.util.HashSet<>();
     private boolean softwareRetryAvailable;
+    private String softwarePromptedPath;
     private int playGeneration;
     private int softwareLoadGeneration = -1;
     private PlayState state = PlayState.IDLE;
@@ -59,6 +61,8 @@ public class PlayerManager {
     private boolean isMuted;
     private int skipDuration = 10000;
     private Surface videoSurface;
+    private long lastSurfaceChangeMs;
+    private long playbackStartedMs;
     private boolean isVideo;
     private int lastVideoWidth;
     private int lastVideoHeight;
@@ -269,8 +273,8 @@ public class PlayerManager {
     public boolean setExternalSubtitle(String absPath) {
         MediaItem item = getCurrentItem();
         if (item == null || !item.isVideo || absPath == null) return false;
+        if (!canUseSubtitlePath(absPath)) return false;
         File f = new File(absPath);
-        if (!f.isFile() || !f.canRead() || !SubtitleUtil.isSupportedExternal(f.getName())) return false;
         manualExternalSubtitle = absPath;
         manualExternalForPath = item.path;
         activeExternalLabel = f.getName();
@@ -278,6 +282,31 @@ public class PlayerManager {
         saveSettings();
         loadExternalCuesAsync(absPath, true);
         return true;
+    }
+
+    private String logicalPathFor(String path) {
+        if (path == null) return null;
+        try {
+            String origin = PrivilegeManager.Staging.originOf(path);
+            if (origin != null && !origin.isEmpty()) return origin;
+        } catch (Exception ignored) {
+        }
+        return path;
+    }
+
+    private boolean canUseSubtitlePath(String absPath) {
+        if (absPath == null) return false;
+        File f = new File(absPath);
+        if (!SubtitleUtil.isSupportedExternal(f.getName())) return false;
+        if (PrivilegeManager.Staging.canReadDirectly(f)) return true;
+        if (PrivilegeManager.Staging.isStagingPath(appContext, absPath)) return true;
+        try {
+            if (PrivilegeManager.Files.fileOpsOn(appContext)) {
+                return PrivilegeManager.Files.isFile(appContext, absPath);
+            }
+        } catch (Exception ignored) {
+        }
+        return false;
     }
 
     /** Number of parsed external cues for the current file (0 when none). */
@@ -297,7 +326,10 @@ public class PlayerManager {
         AppExecutors.io().execute(() -> {
             List<SubtitleUtil.Cue> cues = new ArrayList<>();
             try {
-                cues = SubtitleUtil.parse(new File(absPath));
+                File readable = PrivilegeManager.Staging.ensureReadable(appContext, new File(absPath));
+                if (readable != null && readable.isFile() && readable.canRead()) {
+                    cues = SubtitleUtil.parse(readable);
+                }
             } catch (Exception e) {
                 cues = new ArrayList<>();
             }
@@ -421,9 +453,7 @@ public class PlayerManager {
         if (item == null || !item.isVideo || item.path == null) return;
         String manual = null;
         if (manualExternalSubtitle != null && item.path.equals(manualExternalForPath)) {
-            File mf = new File(manualExternalSubtitle);
-            if (mf.isFile() && mf.canRead()
-                    && SubtitleUtil.isSupportedExternal(mf.getName())) {
+            if (canUseSubtitlePath(manualExternalSubtitle)) {
                 manual = manualExternalSubtitle;
             }
         }
@@ -442,9 +472,24 @@ public class PlayerManager {
         }
         // Scan the video directory off the main thread.
         final String videoPath = item.path;
+        final String logicalVideoPath = logicalPathFor(videoPath);
         final int gen = externalParseGen;
         AppExecutors.io().execute(() -> {
-            List<File> sidecars = SubtitleUtil.findSidecars(videoPath);
+            List<File> sidecars;
+            if (logicalVideoPath != null && !logicalVideoPath.equals(videoPath)) {
+                File logicalVideo = new File(logicalVideoPath);
+                File dir = logicalVideo.getParentFile();
+                File[] siblings = null;
+                try {
+                    if (dir != null && PrivilegeManager.Files.fileOpsOn(appContext)) {
+                        siblings = PrivilegeManager.Files.listWithStat(appContext, dir.getAbsolutePath());
+                    }
+                } catch (Exception ignored) {
+                }
+                sidecars = SubtitleUtil.findSidecars(logicalVideo.getName(), siblings);
+            } else {
+                sidecars = SubtitleUtil.findSidecars(videoPath);
+            }
             handler.post(() -> {
                 if (gen != externalParseGen) return;
                 MediaItem cur = getCurrentItem();
@@ -481,6 +526,17 @@ public class PlayerManager {
 
     public boolean isUsingSoftwareDecoder() { return mediaPlayer != null && mediaPlayer.isSoftware(); }
     public boolean canRetryWithSoftwareDecoder() { return softwareRetryAvailable; }
+
+    /**
+     * Returns true only once for the current item so activity recreation or
+     * a transient error does not show the same codec dialog again.
+     */
+    public boolean markSoftwareDecoderPrompted(MediaItem item) {
+        if (item == null || item.path == null) return false;
+        if (item.path.equals(softwarePromptedPath)) return false;
+        softwarePromptedPath = item.path;
+        return true;
+    }
 
     /** Called after explicit user consent and successful off-thread native loading. */
     public void retryWithSoftwareDecoder() {
@@ -897,8 +953,14 @@ public class PlayerManager {
         }
     }
 
+    public void markSurfaceChanging() {
+        lastSurfaceChangeMs = SystemClock.elapsedRealtime();
+    }
+
     public void setSurface(Surface surface) {
+        boolean changed = surface != videoSurface;
         this.videoSurface = surface;
+        if (changed) lastSurfaceChangeMs = SystemClock.elapsedRealtime();
         if (mediaPlayer != null) {
             try {
                 mediaPlayer.setSurface(surface);
@@ -920,6 +982,7 @@ public class PlayerManager {
         MediaItem item = queue.get(currentIndex);
         isVideo = item.isVideo;
         softwareRetryAvailable = false;
+        softwarePromptedPath = null;
         lastVideoWidth = lastVideoHeight = 0;
         int generation = ++playGeneration;
 
@@ -983,6 +1046,7 @@ public class PlayerManager {
                 try { mp.setPlaybackParams(mp.getPlaybackParams().setSpeed(playbackSpeed)); } catch (Exception ignored) {}
             }
             mp.start();
+            playbackStartedMs = SystemClock.elapsedRealtime();
             notifyState(PlayState.PLAYING);
             startProgressUpdater();
             try { appContext.startService(new Intent(appContext, MusicService.class)); } catch (Exception ignored) {}
@@ -1004,14 +1068,14 @@ public class PlayerManager {
         });
         newPlayer.setOnErrorListener((mp, what, extra) -> {
             if (mp != mediaPlayer) return true;
-            handleDecoderFailure(mp);
+            handleDecoderFailure(mp, isCodecFailure(what));
             return true;
         });
         newPlayer.setOnInfoListener((mp, what, extra) -> {
             if (mp != mediaPlayer) return false;
             if (what == MediaPlayer.MEDIA_INFO_BUFFERING_START) notifyBuffer(0);
             else if (what == MediaPlayer.MEDIA_INFO_BUFFERING_END) notifyBuffer(100);
-            else if (what == MediaPlayer.MEDIA_INFO_VIDEO_NOT_PLAYING) handleDecoderFailure(mp);
+            else if (what == MediaPlayer.MEDIA_INFO_VIDEO_NOT_PLAYING) onVideoNotPlaying(mp);
             return false;
         });
         newPlayer.setOnVideoSizeChangedListener((mp, w, h) -> {
@@ -1029,7 +1093,7 @@ public class PlayerManager {
         } catch (IOException | IllegalStateException e) {
             if (newPlayer == mediaPlayer) {
                 notifyError("Cannot play file: " + e.getMessage());
-                handleDecoderFailure(newPlayer);
+                handleDecoderFailure(newPlayer, false);
             }
         }
     }
@@ -1116,13 +1180,41 @@ public class PlayerManager {
         maybeAutoLoadExternal(item);
     }
 
-    private void handleDecoderFailure(PlaybackEngine failed) {
+    private static boolean isCodecFailure(int what) {
+        return what == MediaPlayer.MEDIA_ERROR_MALFORMED
+                || what == MediaPlayer.MEDIA_ERROR_UNSUPPORTED
+                || what == MediaPlayer.MEDIA_ERROR_UNKNOWN;
+    }
+
+    /**
+     * MEDIA_INFO_VIDEO_NOT_PLAYING also fires while a surface is detached or
+     * reattached. Only treat it as a codec hint when playback is stable.
+     */
+    private void onVideoNotPlaying(PlaybackEngine mp) {
+        if (mp != mediaPlayer || mp.isSoftware() || state != PlayState.PLAYING) return;
+        long now = SystemClock.elapsedRealtime();
+        if (videoSurface == null || !videoSurface.isValid()) return;
+        if (now - lastSurfaceChangeMs < 2500L || now - playbackStartedMs < 1500L) return;
+        int duration = getDuration();
+        if (duration > 0 && getCurrentPosition() >= duration - 500) return;
+        softwareRetryAvailable = true;
+        handler.post(() -> {
+            if (mp != mediaPlayer || state != PlayState.PLAYING) return;
+            MediaItem item = getCurrentItem();
+            if (item == null) return;
+            for (PlaybackCallback cb : new ArrayList<>(callbacks)) {
+                cb.onSoftwareDecoderSuggested(item);
+            }
+        });
+    }
+
+    private void handleDecoderFailure(PlaybackEngine failed, boolean codecFailure) {
         if (failed != mediaPlayer || softwareLoadGeneration == playGeneration
                 || state == PlayState.ERROR) return;
         stopProgressUpdater();
         resumePosition = Math.max(resumePosition, getCurrentPosition());
         abandonAudioFocus();
-        softwareRetryAvailable = !failed.isSoftware();
+        softwareRetryAvailable = codecFailure && !failed.isSoftware();
         notifyState(PlayState.ERROR);
         if (softwareRetryAvailable) {
             // Leave the failed framework callback before replacing its player.
@@ -1243,10 +1335,19 @@ public class PlayerManager {
         return dot >= 0 && FileUtils.matchExt(lower.substring(dot), FileUtils.VIDEO_EXTS);
     }
 
+    private static String logicalNameFor(String filePath) {
+        try {
+            String origin = PrivilegeManager.Staging.originOf(filePath);
+            if (origin != null && origin.startsWith("/")) return new File(origin).getName();
+        } catch (Exception ignored) {
+        }
+        String name = filePath.substring(filePath.lastIndexOf('/') + 1);
+        return filePath.lastIndexOf('\\') >= 0 ? filePath.substring(filePath.lastIndexOf('\\') + 1) : name;
+    }
+
     public static MediaItem buildMediaItemFast(String filePath) {
         Uri uri = Uri.fromFile(new File(filePath));
-        String name = filePath.substring(filePath.lastIndexOf('/') + 1);
-        String title = filePath.lastIndexOf('\\') >= 0 ? filePath.substring(filePath.lastIndexOf('\\') + 1) : name;
+        String title = logicalNameFor(filePath);
         boolean isVideo = isVideoPath(filePath);
         return new MediaItem(uri, filePath, title, null, null, 0, isVideo);
     }
@@ -1275,8 +1376,7 @@ public class PlayerManager {
             mmr.release();
         } catch (Exception ignored) { try { mmr.release(); } catch (Exception ignored2) {} }
         if (title == null || title.isEmpty()) {
-            String name = filePath.substring(filePath.lastIndexOf('/') + 1);
-            title = filePath.lastIndexOf('\\') >= 0 ? filePath.substring(filePath.lastIndexOf('\\') + 1) : name;
+            title = logicalNameFor(filePath);
         }
         return new MediaItem(uri, filePath, title, artist, album, duration, isVideo);
     }

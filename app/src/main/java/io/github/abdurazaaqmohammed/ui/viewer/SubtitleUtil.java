@@ -73,30 +73,51 @@ public final class SubtitleUtil {
 
     /** All usable sidecars next to the video, best match first. */
     public static List<File> findSidecars(String videoPath) {
-        List<File> exact = new ArrayList<>();
-        List<File> tagged = new ArrayList<>();
-        if (videoPath == null || videoPath.isEmpty()) return exact;
+        List<File> none = new ArrayList<>();
+        if (videoPath == null || videoPath.isEmpty()) return none;
         File video = new File(videoPath);
         File dir = video.getParentFile();
-        if (dir == null || !dir.isDirectory()) return exact;
-        String name = video.getName();
-        int dot = name.lastIndexOf('.');
-        String base = dot > 0 ? name.substring(0, dot) : name;
+        if (dir == null || !dir.isDirectory()) return none;
         File[] files;
         try {
             files = dir.listFiles();
         } catch (SecurityException e) {
-            return exact;
+            return none;
         }
-        if (files == null) return exact;
+        if (files == null) return none;
+        return findSidecars(video.getName(), files);
+    }
+
+    /**
+     * Matches sidecars from a directory listing. The caller supplies the
+     * listing so elevated folders can use the active privilege backend.
+     */
+    public static List<File> findSidecars(String videoName, File[] files) {
+        List<File> exact = new ArrayList<>();
+        List<File> tagged = new ArrayList<>();
+        if (videoName == null || videoName.isEmpty() || files == null) return exact;
+        int dot = videoName.lastIndexOf('.');
+        String base = dot > 0 ? videoName.substring(0, dot) : videoName;
         String baseLower = base.toLowerCase(Locale.ROOT);
         for (File f : files) {
-            if (f == null || !f.isFile() || !f.canRead()) continue;
+            if (f == null) continue;
+            boolean regular;
+            try {
+                regular = f.isFile();
+            } catch (Exception ignored) {
+                continue;
+            }
+            if (!regular) continue;
             String n = f.getName();
             String nl = n.toLowerCase(Locale.ROOT);
             int d = nl.lastIndexOf('.');
             if (d <= 0) continue;
-            if (f.length() <= 0 || f.length() > 8L * 1024L * 1024L) continue;
+            long length = 0;
+            try {
+                length = f.length();
+            } catch (Exception ignored) {
+            }
+            if (length > 8L * 1024L * 1024L) continue;
             if (!isSupportedExternal(n)) continue;
             String stem = nl.substring(0, d);
             if (stem.equals(baseLower)) {

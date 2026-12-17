@@ -693,6 +693,16 @@ public final class PrivilegeManager {
 
         public static File stageForRead(Context context, String srcAbsPath) throws IOException { return RootStaging.stageForRead(context, srcAbsPath); }
 
+        public static boolean canReadDirectly(File file) { return RootStaging.canReadDirectly(file); }
+
+        public static boolean needsReadableCopy(Context context, File file) { return RootStaging.needsReadableCopy(context, file); }
+
+        public static File ensureReadable(Context context, File file) throws IOException { return RootStaging.ensureReadable(context, file); }
+
+        public static String originOf(File stagedFile) { return RootStaging.originOf(stagedFile); }
+
+        public static String originOf(String stagedPath) { return RootStaging.originOf(stagedPath); }
+
         public static InputStream openInputStream(Context context, File file) throws IOException { return RootStaging.openInputStream(context, file); }
 
         public static void writeBack(Context context, File stagedCopy, String originalAbsPath) throws IOException { RootStaging.writeBack(context, stagedCopy, originalAbsPath); }

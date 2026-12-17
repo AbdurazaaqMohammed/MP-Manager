@@ -624,12 +624,23 @@ public class ImageViewerActivity extends BaseActivity {
         return Math.abs(firstCenter - mid) < Math.abs(lastCenter - mid) ? first : last;
     }
 
+    private static String logicalPathFor(String path) {
+        try {
+            String origin = PrivilegeManager.Staging.originOf(path);
+            if (origin != null && origin.startsWith("/")) return origin;
+        } catch (Exception ignored) {
+        }
+        return path;
+    }
+
     private void updateForPosition(int pos) {
         if (pos < 0 || pos >= imagePaths.size()) return;
         currentIndex = pos;
         String path = imagePaths.get(pos);
+        String displayPath = logicalPathFor(path);
         File file = new File(path);
-        titleText.setText(file.getName());
+        File displayFile = new File(displayPath);
+        titleText.setText(displayFile.getName());
         counterText.setText((pos + 1) + "/" + imagePaths.size());
 
         String resolution = "";
@@ -648,8 +659,13 @@ public class ImageViewerActivity extends BaseActivity {
         }
 
         String modDate = "";
-        if (file.exists()) {
-            modDate = DateFormat.getDateFormat(this).format(new Date(file.lastModified()));
+        long modified = file.lastModified();
+        if (!displayPath.equals(path)) {
+            long elevated = PrivilegeManager.Files.getMtime(this, displayPath);
+            if (elevated > 0) modified = elevated;
+        }
+        if (modified > 0) {
+            modDate = DateFormat.getDateFormat(this).format(new Date(modified));
         }
 
         subtitleText.setText(modDate + (resolution.isEmpty() ? "" : "  " + resolution));
@@ -666,15 +682,25 @@ public class ImageViewerActivity extends BaseActivity {
     private void showProperties(int pos) {
         if (pos < 0 || pos >= imagePaths.size()) return;
         String path = imagePaths.get(pos);
+        String displayPath = logicalPathFor(path);
         File file = new File(path);
+        File displayFile = new File(displayPath);
+        long size = file.length();
+        long modified = file.lastModified();
+        if (!displayPath.equals(path)) {
+            long elevatedSize = PrivilegeManager.Files.getSize(this, displayPath);
+            if (elevatedSize >= 0) size = elevatedSize;
+            long elevatedMtime = PrivilegeManager.Files.getMtime(this, displayPath);
+            if (elevatedMtime > 0) modified = elevatedMtime;
+        }
 
         StringBuilder sb = new StringBuilder();
-        sb.append("File: ").append(file.getName()).append("\n");
-        sb.append("Path: ").append(file.getAbsolutePath()).append("\n");
-        sb.append("Size: ").append(formatFileSize(file.length())).append("\n");
+        sb.append("File: ").append(displayFile.getName()).append("\n");
+        sb.append("Path: ").append(displayFile.getAbsolutePath()).append("\n");
+        sb.append("Size: ").append(formatFileSize(size)).append("\n");
 
         SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault());
-        sb.append("Modified: ").append(sdf.format(new Date(file.lastModified()))).append("\n");
+        sb.append("Modified: ").append(sdf.format(new Date(modified))).append("\n");
 
         if (SvgRenderer.isSvgName(path)) {
             int[] svgSize = SvgRenderer.measureFile(path);

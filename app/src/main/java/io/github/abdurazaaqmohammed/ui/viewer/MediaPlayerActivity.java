@@ -96,6 +96,7 @@ public class MediaPlayerActivity extends BaseActivity implements
     private ProgressManager codecProgressDialog;
     private volatile java.util.concurrent.Future<?> codecTask;
     private volatile int codecGeneration;
+    private int prepareGeneration;
     private MediaItem pendingSoftwareItem;
     private int videoW;
     private int videoH;
@@ -145,7 +146,9 @@ public class MediaPlayerActivity extends BaseActivity implements
 
         String playPath = getIntent().getStringExtra("play_path");
         if (playPath != null) {
-            playPathWithSiblings(playPath);
+            if (!isCurrentlyLoadedPath(playPath)) {
+                playPathWithSiblings(playPath);
+            }
         } else if (playerManager.getState() == PlayerManager.PlayState.IDLE && playerManager.getQueue().isEmpty()) {
             finish();
         }
@@ -655,7 +658,7 @@ public class MediaPlayerActivity extends BaseActivity implements
         fitVideo();
     }
     @Override public void surfaceDestroyed(@NonNull SurfaceHolder holder) {
-        playerManager.setSurface(null);
+        if (!isChangingConfigurations()) playerManager.setSurface(null);
     }
 
     private void setupQueueList() {
@@ -1059,10 +1062,19 @@ public class MediaPlayerActivity extends BaseActivity implements
             FilePickerDialog.Properties props2 = new FilePickerDialog.Properties();
             props2.selection_mode = FilePickerDialog.SINGLE_MODE;
             props2.selection_type = FilePickerDialog.FILE_SELECT;
-            File videoDir = item.path != null ? new File(item.path).getParentFile() : null;
+            String logicalVideo = PrivilegeManager.Staging.originOf(item.path);
+            if (logicalVideo == null || !logicalVideo.startsWith("/")) logicalVideo = item.path;
+            File videoDir = logicalVideo != null ? new File(logicalVideo).getParentFile() : null;
             File root = Environment.getExternalStorageDirectory();
             props2.root = root;
-            props2.offset = videoDir != null && videoDir.isDirectory() ? videoDir : root;
+            boolean elevatedDir = false;
+            try {
+                elevatedDir = videoDir != null && PrivilegeManager.Files.isDirectory(
+                        this, videoDir.getAbsolutePath());
+            } catch (Exception ignored) {
+            }
+            props2.offset = videoDir != null && (videoDir.isDirectory() || elevatedDir)
+                    ? videoDir : root;
             props2.extensions = SubtitleUtil.getSupportedExtensions();
             props2.preferenceKey = "media_player_subtitles";
             FilePickerDialog picker = new FilePickerDialog(this, props2);
@@ -1153,7 +1165,8 @@ public class MediaPlayerActivity extends BaseActivity implements
         // process restart. Only a missing pack needs download consent.
         if (CodecPackManager.isLoaded() || CodecPackManager.isInstalled(this)) return;
         if (!codecBusy && !pipActive && item != null && item != codecPromptedItem
-                && playerManager.canRetryWithSoftwareDecoder() && !isFinishing() && !isDestroyed()) {
+                && playerManager.canRetryWithSoftwareDecoder() && !isFinishing() && !isDestroyed()
+                && playerManager.markSoftwareDecoderPrompted(item)) {
             codecPromptedItem = item;
             showSoftwareDecoderDialog();
         }
@@ -1278,9 +1291,50 @@ public class MediaPlayerActivity extends BaseActivity implements
         }
     }
 
+    private boolean isCurrentlyLoadedPath(String playPath) {
+        if (playPath == null) return false;
+        MediaItem current = playerManager.getCurrentItem();
+        if (current == null || playerManager.getState() == PlayerManager.PlayState.IDLE) return false;
+        if (playPath.equals(current.path)) return true;
+        String origin = PrivilegeManager.Staging.originOf(current.path);
+        return playPath.equals(origin);
+    }
+
     private void playPathWithSiblings(String playPath) {
+        if (playPath == null) return;
+        File cur = new File(playPath);
+        boolean stagingCopy = PrivilegeManager.Staging.isStagingFile(this, cur);
+        if (!stagingCopy && PrivilegeManager.Staging.needsReadableCopy(this, cur)
+                && PrivilegeManager.Files.fileOpsOn(this)) {
+            final int generation = ++prepareGeneration;
+            if (bufferingIndicator != null) {
+                bufferingIndicator.setText(R.string.loading);
+                bufferingIndicator.setVisibility(View.VISIBLE);
+            }
+            AppExecutors.io().execute(() -> {
+                try {
+                    File staged = PrivilegeManager.Staging.stageForRead(this, playPath);
+                    AppExecutors.runOnUiIfAlive(this, () -> {
+                        if (generation != prepareGeneration || isFinishing() || isDestroyed()) return;
+                        if (bufferingIndicator != null) bufferingIndicator.setVisibility(View.GONE);
+                        playResolvedPath(staged);
+                    });
+                } catch (Exception e) {
+                    AppExecutors.runOnUiIfAlive(this, () -> {
+                        if (generation != prepareGeneration || isFinishing() || isDestroyed()) return;
+                        if (bufferingIndicator != null) bufferingIndicator.setVisibility(View.GONE);
+                        MpFeedback.show(this, Exceptions.briefMessage(e), null);
+                        finish();
+                    });
+                }
+            });
+            return;
+        }
+        playResolvedPath(cur);
+    }
+
+    private void playResolvedPath(File cur) {
         try {
-            File cur = new File(playPath);
             if (!PrivilegeManager.Staging.isStagingFile(this, cur)) {
                 File dir = cur.getParentFile();
                 if (dir != null && dir.isDirectory()) {
@@ -1321,7 +1375,7 @@ public class MediaPlayerActivity extends BaseActivity implements
                 }
             }
         } catch (Exception ignored) {}
-        playerManager.play(PlayerManager.buildMediaItem(this, playPath));
+        playerManager.play(PlayerManager.buildMediaItem(this, cur.getAbsolutePath()));
     }
 
     @Override
@@ -1377,7 +1431,11 @@ public class MediaPlayerActivity extends BaseActivity implements
         autoHideHandler.removeCallbacks(autoHideRunnable);
         if (isFinishing() && !isMinimizing) {
             stopPlaybackAndService();
-        } else if (!isInPipMode() && playerManager.isPlayingVideo() && !playerManager.isVideoBackgroundPlay() && playerManager.getState() == PlayerManager.PlayState.PLAYING) {
+        } else if (isChangingConfigurations()) {
+            playerManager.markSurfaceChanging();
+        } else if (!isInPipMode()
+                && playerManager.isPlayingVideo() && !playerManager.isVideoBackgroundPlay()
+                && playerManager.getState() == PlayerManager.PlayState.PLAYING) {
             playerManager.pause();
             pausedForBackground = true;
         }
@@ -1393,9 +1451,11 @@ public class MediaPlayerActivity extends BaseActivity implements
         if (codecProgressDialog != null) codecProgressDialog.dismiss();
         playerManager.unregisterCallback(this);
         playerManager.unregisterSubtitleListener(this);
-        playerManager.setVideoSizeChangedListener(null);
+        if (!isChangingConfigurations()) {
+            playerManager.setVideoSizeChangedListener(null);
+            playerManager.setSurface(null);
+        }
         autoHideHandler.removeCallbacks(autoHideRunnable);
-        playerManager.setSurface(null);
         if (isFinishing() && !isMinimizing) {
             try {
                 playerManager.clearQueue();

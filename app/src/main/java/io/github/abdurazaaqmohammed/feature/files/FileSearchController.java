@@ -2005,6 +2005,7 @@ public class FileSearchController {
         AppExecutors.io().execute(() -> {
             try {
                 File target = hit.file();
+                File readableTarget = PrivilegeManager.Staging.ensureReadable(activity, target);
                 String entryPath = hit.displayPath();
                 Intent intent = new Intent(activity, TextEditorActivity.class);
                 String searchQuery = query;
@@ -2020,7 +2021,7 @@ public class FileSearchController {
                 intent.putExtra("searchRegex", isRegex);
                 intent.putExtra("searchMatchCase", matchCase);
 
-                boolean isArchive = target.isFile() && (target.getName().toLowerCase().endsWith(".apk")
+                boolean isArchive = readableTarget.isFile() && (target.getName().toLowerCase().endsWith(".apk")
                         || target.getName().toLowerCase().endsWith(".zip"))
                         && entryPath != null && !entryPath.isEmpty() && !entryPath.equals(target.getName());
 
@@ -2033,7 +2034,7 @@ public class FileSearchController {
                         cacheDir.mkdirs();
                         String entryFileName = new File(entryPath).getName();
                         File tempFile = new File(cacheDir, entryFileName);
-                        try (InputStream is = ZipCompat.openEntry(target, entryPath);
+                        try (InputStream is = ZipCompat.openEntry(readableTarget, entryPath);
                              FileOutputStream fos = new FileOutputStream(tempFile)) {
                             byte[] buf = new byte[8192];
                             int n;
@@ -2052,7 +2053,7 @@ public class FileSearchController {
                             intent.putExtra("axml", true);
                             try {
                                 File tmpRss = new File(cacheDir, "resources.arsc");
-                                try (InputStream ris = ZipCompat.openEntry(target, "resources.arsc");
+                                try (InputStream ris = ZipCompat.openEntry(readableTarget, "resources.arsc");
                                      FileOutputStream rfos = new FileOutputStream(tmpRss)) {
                                     byte[] buf = new byte[8192];
                                     int n;
@@ -2069,8 +2070,11 @@ public class FileSearchController {
                         return;
                     }
                 } else {
-                    File file = target;
+                    File file = readableTarget;
                     intent.putExtra("path", file.getAbsolutePath());
+                    if (!file.getAbsolutePath().equals(target.getAbsolutePath())) {
+                        intent.putExtra("rootOriginalPath", target.getAbsolutePath());
+                    }
                     boolean isAxml = false;
                     boolean isAbx = false;
                     try (InputStream is = FileUtils.getInputStream(file)) {

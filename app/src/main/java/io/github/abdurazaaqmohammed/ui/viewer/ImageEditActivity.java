@@ -91,6 +91,7 @@ public class ImageEditActivity extends BaseActivity {
     public static String sessionPath;
 
     private String originalPath;
+    private String saveTargetPath;
     private File workingFile;
     private boolean isJpeg;
     private String sharedName;
@@ -114,6 +115,7 @@ public class ImageEditActivity extends BaseActivity {
         ParkedImageState parked = takeParkedState(ParkedImageState.class);
         if (parked != null && parked.originalPath != null) {
             originalPath = parked.originalPath;
+            saveTargetPath = parked.saveTargetPath;
             workingFile = parked.workingFile;
             sharedName = parked.sharedName;
             isJpeg = parked.isJpeg;
@@ -129,6 +131,7 @@ public class ImageEditActivity extends BaseActivity {
         }
         originalPath = sessionPath;
         sessionPath = null;
+        saveTargetPath = null;
         Uri incoming = getIntent().getData();
         if (incoming == null && Intent.ACTION_SEND.equals(getIntent().getAction())) {
             try {
@@ -145,6 +148,56 @@ public class ImageEditActivity extends BaseActivity {
             return;
         }
         initEditor();
+    }
+
+    private String resolveSaveTargetPath(String sourcePath) {
+        if (sourcePath == null) return null;
+        try {
+            String origin = PrivilegeManager.Staging.originOf(sourcePath);
+            if (origin != null && !origin.isEmpty() && !origin.equals(sourcePath)) {
+                return origin;
+            }
+        } catch (Exception ignored) {
+        }
+        return sourcePath;
+    }
+
+    private String getSaveTargetPath() {
+        if (saveTargetPath == null) saveTargetPath = resolveSaveTargetPath(originalPath);
+        return saveTargetPath != null ? saveTargetPath : originalPath;
+    }
+
+    private boolean isStagedSource() {
+        String source = originalPath;
+        String target = getSaveTargetPath();
+        return source != null && target != null && !target.equals(source);
+    }
+
+    private String displayName() {
+        String target = getSaveTargetPath();
+        if (target != null && target.startsWith("/")) return new File(target).getName();
+        if (originalPath != null) return new File(originalPath).getName();
+        return target != null ? new File(target).getName() : null;
+    }
+
+    private long logicalLastModified(File sourceFile) {
+        String target = getSaveTargetPath();
+        if (isStagedSource() && target != null) {
+            try {
+                long elevated = PrivilegeManager.Files.getMtime(this, target);
+                if (elevated > 0) return elevated;
+            } catch (Exception ignored) {
+            }
+        }
+        return sourceFile != null ? sourceFile.lastModified() : 0;
+    }
+
+    private void writeToTarget(File source, File target) throws Exception {
+        if (isStagedSource()) {
+            PrivilegeManager.Staging.writeBack(this, source, target.getAbsolutePath());
+            return;
+        }
+        copyFile(source, target);
     }
 
     private String toPhysicalPathIfRoot(String path) {
@@ -245,7 +298,7 @@ public class ImageEditActivity extends BaseActivity {
         LinearLayout main = new LinearLayout(this);
         main.setOrientation(LinearLayout.VERTICAL);
         toolbar = new MaterialToolbar(this);
-        toolbar.setTitle(new File(originalPath).getName());
+        toolbar.setTitle(displayName());
         toolbar.setSubtitle(R.string.image_editor);
         toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
         toolbar.setNavigationOnClickListener(v -> onBackPressed());
@@ -741,14 +794,14 @@ public class ImageEditActivity extends BaseActivity {
 
     @Override
     protected String getMinimizeTitle() {
-        String name = originalPath != null ? new File(originalPath).getName() : null;
+        String name = displayName();
         return MinimizedEditors.composeLabel(this, R.string.image_editor, name);
     }
 
     @Override
     public MinimizedEditors.ParkedState createParkedStateForMinimize() {
         return new ParkedImageState(
-                originalPath, workingFile, sharedName, isJpeg, fromShared,
+                originalPath, getSaveTargetPath(), workingFile, sharedName, isJpeg, fromShared,
                 dirty, hasPixelEdits, targetMtime, aspect,
                 cropImageRect != null ? new RectF(cropImageRect) : null);
     }
@@ -772,6 +825,7 @@ public class ImageEditActivity extends BaseActivity {
 
     private static final class ParkedImageState implements MinimizedEditors.ParkedState {
         final String originalPath;
+        final String saveTargetPath;
         final File workingFile;
         final String sharedName;
         final boolean isJpeg;
@@ -782,10 +836,11 @@ public class ImageEditActivity extends BaseActivity {
         final float aspect;
         final RectF cropRect;
 
-        ParkedImageState(String originalPath, File workingFile, String sharedName,
-                         boolean isJpeg, boolean fromShared, boolean dirty,
-                         boolean hasPixelEdits, long targetMtime, float aspect, RectF cropRect) {
+        ParkedImageState(String originalPath, String saveTargetPath, File workingFile, String sharedName,
+                         boolean isJpeg, boolean fromShared, boolean dirty, boolean hasPixelEdits,
+                         long targetMtime, float aspect, RectF cropRect) {
             this.originalPath = originalPath;
+            this.saveTargetPath = saveTargetPath;
             this.workingFile = workingFile;
             this.sharedName = sharedName;
             this.isJpeg = isJpeg;
@@ -1157,18 +1212,29 @@ public class ImageEditActivity extends BaseActivity {
      *  surface the error instead of silently leaving the edit in cache only. */
     private void persistWorkingToOriginal() throws Exception {
         File original = new File(originalPath);
-        long mtimeToPreserve = targetMtime > 0 ? targetMtime : original.lastModified();
+        String targetPath = getSaveTargetPath();
+        File target = new File(targetPath);
+        long mtimeToPreserve = targetMtime > 0 ? targetMtime : logicalLastModified(original);
         try {
-            File bak = new File(originalPath + ".bak");
-            copyFile(original, bak);
-            if (mtimeToPreserve > 0) bak.setLastModified(mtimeToPreserve);
+            File bak = new File(targetPath + ".bak");
+            writeToTarget(original, bak);
+            if (mtimeToPreserve > 0) {
+                bak.setLastModified(mtimeToPreserve);
+                PrivilegeManager.Files.touchMtime(this, bak.getAbsolutePath(), mtimeToPreserve);
+            }
         } catch (Exception ignored) {
         }
-        copyFile(workingFile, original);
+        writeToTarget(workingFile, target);
+        if (isStagedSource()) {
+            try {
+                copyFile(workingFile, original);
+            } catch (Exception ignored) {
+            }
+        }
         if (mtimeToPreserve > 0) {
             try {
-                original.setLastModified(mtimeToPreserve);
-                PrivilegeManager.Files.touchMtime(ImageEditActivity.this, originalPath, mtimeToPreserve);
+                target.setLastModified(mtimeToPreserve);
+                PrivilegeManager.Files.touchMtime(this, targetPath, mtimeToPreserve);
             } catch (Exception ignored) {
             }
         }
@@ -1257,10 +1323,16 @@ public class ImageEditActivity extends BaseActivity {
 
             long curMtime = targetMtime > 0 ? targetMtime : -1L;
             if (curMtime <= 0 && originalPath != null) {
-                curMtime = new File(originalPath).lastModified();
+                String targetPath = getSaveTargetPath();
+                if (isStagedSource() && targetPath != null) {
+                    try {
+                        curMtime = PrivilegeManager.Files.getMtime(this, targetPath);
+                    } catch (Exception ignored) {}
+                }
+                if (curMtime <= 0) curMtime = new File(originalPath).lastModified();
                 if (curMtime <= 0) {
                     try {
-                        curMtime = PrivilegeManager.Files.getMtime(this, originalPath);
+                        curMtime = PrivilegeManager.Files.getMtime(this, targetPath != null ? targetPath : originalPath);
                     } catch (Exception ignored) {}
                 }
             }
@@ -1333,15 +1405,17 @@ public class ImageEditActivity extends BaseActivity {
                             if (parsedMtime > 0) {
                                 workingFile.setLastModified(parsedMtime);
                                 if (originalPath != null) {
-                                    new File(originalPath).setLastModified(parsedMtime);
+                                    String targetPath = getSaveTargetPath();
+                                    new File(targetPath != null ? targetPath : originalPath).setLastModified(parsedMtime);
                                     try {
-                                        PrivilegeManager.Files.touchMtime(ImageEditActivity.this, originalPath, parsedMtime);
+                                        PrivilegeManager.Files.touchMtime(ImageEditActivity.this, targetPath != null ? targetPath : originalPath, parsedMtime);
                                     } catch (Exception ignored) {}
                                 }
                             }
 
                             if (originalPath != null) {
-                                scanMediaFile(originalPath);
+                                String targetPath = getSaveTargetPath();
+                                scanMediaFile(targetPath != null ? targetPath : originalPath);
                             }
 
                             dirty = true;
@@ -1574,26 +1648,37 @@ public class ImageEditActivity extends BaseActivity {
                     return;
                 }
                 File original = new File(originalPath);
-                long mtimeToPreserve = targetMtime > 0 ? targetMtime : original.lastModified();
+                String targetPath = getSaveTargetPath();
+                File target = new File(targetPath);
+                long mtimeToPreserve = targetMtime > 0 ? targetMtime : logicalLastModified(original);
                 if (hasCrop || hasPixelEdits) {
                     try {
-                        File bak = new File(originalPath + ".bak");
-                        copyFile(original, bak);
-                        if (mtimeToPreserve > 0) bak.setLastModified(mtimeToPreserve);
+                        File bak = new File(targetPath + ".bak");
+                        writeToTarget(original, bak);
+                        if (mtimeToPreserve > 0) {
+                            bak.setLastModified(mtimeToPreserve);
+                            PrivilegeManager.Files.touchMtime(this, bak.getAbsolutePath(), mtimeToPreserve);
+                        }
                         scanMediaFile(bak.getAbsolutePath());
                     } catch (Exception ignored) {
                     }
                 }
                 pm.control().checkpoint();
-                copyFile(workingFile, original);
-                if (mtimeToPreserve > 0) {
+                writeToTarget(workingFile, target);
+                if (isStagedSource()) {
                     try {
-                        original.setLastModified(mtimeToPreserve);
-                        PrivilegeManager.Files.touchMtime(ImageEditActivity.this, originalPath, mtimeToPreserve);
+                        copyFile(workingFile, original);
                     } catch (Exception ignored) {
                     }
                 }
-                scanMediaFile(originalPath);
+                if (mtimeToPreserve > 0) {
+                    try {
+                        target.setLastModified(mtimeToPreserve);
+                        PrivilegeManager.Files.touchMtime(this, targetPath, mtimeToPreserve);
+                    } catch (Exception ignored) {
+                    }
+                }
+                scanMediaFile(targetPath);
                 AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> {
                     setResult(RESULT_OK);
                     finish();
