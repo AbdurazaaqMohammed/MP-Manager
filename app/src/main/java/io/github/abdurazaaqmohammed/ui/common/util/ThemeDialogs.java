@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.ui.common.util;
 import android.R;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -10,11 +11,13 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
-import android.widget.ArrayAdapter;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.preference.PreferenceManager;
+import androidx.recyclerview.widget.GridLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.color.MaterialColors;
@@ -61,87 +64,135 @@ public final class ThemeDialogs {
                 .setNegativeButton(R.string.cancel, null));
     }
 
-    /** Accent color dialog: follow material color, the last 5 colors the
-     *  user used, or a full color-wheel picker. Applied as a stacked theme
-     *  overlay on every BaseActivity. */
+    /** Accent color palette dialog: preset color swatches plus a system-color
+     *  option and a custom color wheel. Tapping any swatch applies the accent
+     *  immediately; there are no confirm/cancel buttons. Applied as a stacked
+     *  theme overlay on every BaseActivity. */
     public static void showAccentChooser(final Context context) {
-        List<Integer> history = ThemeRegistry.getAccentHistory(context);
-        String[] names = new String[history.size() + 2];
-        names[0] = "Follow material color";
-        for (int i = 0; i < history.size(); i++) {
-            names[i + 1] = String.format("#%06X", history.get(i) & 0xFFFFFF);
-        }
-        names[names.length - 1] = "Custom color\u2026";
+        final String[][] presets = ThemeRegistry.ACCENT_PRESETS;
+        final int followIndex = presets.length;
+        final int customIndex = presets.length + 1;
+
         String current = null;
-        int currentColor = 0;
         try {
             SharedPreferences prefs =
                     PreferenceManager.getDefaultSharedPreferences(context);
             current = prefs.getString(ThemeRegistry.ACCENT_PREF_KEY, null);
-            currentColor = prefs.getInt(ThemeRegistry.ACCENT_CUSTOM_PREF_KEY, 0);
         } catch (Exception ignored) {
         }
-        int checked = 0;
-        if ("custom".equals(current) && currentColor != 0) {
-            for (int i = 0; i < history.size(); i++) {
-                if (history.get(i) == currentColor) {
-                    checked = i + 1;
+
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
+        int selected = -1;
+        if (current == null || current.isEmpty() || "follow".equals(current)) {
+            selected = followIndex;
+        } else if ("custom".equals(current)) {
+            selected = customIndex;
+        } else {
+            for (int i = 0; i < presets.length; i++) {
+                // Accept both "preset:Blue" and legacy bare "Blue".
+                if (("preset:" + presets[i][0]).equalsIgnoreCase(current)
+                        || presets[i][0].equalsIgnoreCase(current)) {
+                    selected = i;
                     break;
                 }
             }
         }
-        final List<Integer> historyFinal = history;
-        final int[] selected = {checked};
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
-        ArrayAdapter<String> choices = new ArrayAdapter<String>(builder.getContext(),
-                com.google.android.material.R.layout.mtrl_alert_select_dialog_singlechoice,
-                R.id.text1, names) {
+        final int selectedIndex = selected;
+
+        Context dialogContext = builder.getContext();
+        RecyclerView grid = new RecyclerView(dialogContext);
+        grid.setLayoutManager(new GridLayoutManager(dialogContext, 4));
+        int gridPad = UiButtons.dp(dialogContext, 12);
+        grid.setPadding(gridPad, gridPad, gridPad, gridPad);
+
+        final AlertDialog[] dialogHolder = new AlertDialog[1];
+        grid.setAdapter(new RecyclerView.Adapter<RecyclerView.ViewHolder>() {
             @Override
-            public View getView(int position, View convertView, ViewGroup parent) {
-                TextView row = (TextView) super.getView(position, convertView, parent);
-                Context themedContext = row.getContext();
-                row.setTextColor(MaterialColors.getColor(themedContext,
-                        com.google.android.material.R.attr.colorOnSurface, 0));
-                AppFont.applyTo(row);
-                GradientDrawable swatch = null;
-                if (position > 0 && position <= historyFinal.size()) {
-                    swatch = new GradientDrawable();
-                    swatch.setShape(GradientDrawable.OVAL);
-                    swatch.setColor(historyFinal.get(position - 1));
-                    swatch.setStroke(UiButtons.dp(themedContext, 1), MaterialColors.getColor(
-                            themedContext, com.google.android.material.R.attr.colorOutline, 0));
-                    int size = UiButtons.dp(themedContext, 24);
-                    swatch.setBounds(0, 0, size, size);
-                }
-                // Always bind all drawables: recycled non-history rows have no swatch.
-                row.setCompoundDrawablesRelative(null, null, swatch, null);
-                row.setCompoundDrawablePadding(UiButtons.dp(themedContext, 12));
-                return row;
+            public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup parent, int viewType) {
+                Context themed = parent.getContext();
+                LinearLayout cell = new LinearLayout(themed);
+                cell.setOrientation(LinearLayout.VERTICAL);
+                cell.setGravity(Gravity.CENTER);
+                int swatchSize = UiButtons.dp(themed, 48);
+                View dot = new View(themed);
+                cell.addView(dot, swatchSize, swatchSize);
+                TextView label = new TextView(themed);
+                label.setGravity(Gravity.CENTER);
+                label.setTextSize(12);
+                AppFont.applyTo(label);
+                int labelTop = UiButtons.dp(themed, 6);
+                LinearLayout.LayoutParams labelParams =
+                        new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
+                                LinearLayout.LayoutParams.WRAP_CONTENT);
+                labelParams.topMargin = labelTop;
+                cell.addView(label, labelParams);
+                RecyclerView.ViewHolder holder = new RecyclerView.ViewHolder(cell) {
+                };
+                cell.setOnClickListener(v -> {
+                    int position = holder.getAdapterPosition();
+                    if (position == RecyclerView.NO_POSITION) return;
+                    dialogHolder[0].dismiss();
+                    if (position == customIndex) {
+                        showCustomAccentPicker(context);
+                    } else if (position == followIndex) {
+                        applyAccentMode(context, null);
+                    } else {
+                        applyAccentMode(context, "preset:" + presets[position][0]);
+                    }
+                });
+                return holder;
             }
-        };
-        builder.setTitle("Accent color")
-                        .setSingleChoiceItems(choices, checked, (d, which) -> selected[0] = which)
-                        .setPositiveButton(R.string.ok, (d, which) -> {
-                            if (selected[0] == 0) {
-                                applyAccentMode(context, null); // follow material color
-                            } else if (selected[0] == names.length - 1) {
-                                showCustomAccentPicker(context);
-                            } else {
-                                int color = historyFinal.get(selected[0] - 1);
-                                ThemeRegistry.pushAccentHistory(context, color);
-                                try {
-                                    PreferenceManager.getDefaultSharedPreferences(context)
-                                            .edit()
-                                            .putString(ThemeRegistry.ACCENT_PREF_KEY, "custom")
-                                            .putInt(ThemeRegistry.ACCENT_CUSTOM_PREF_KEY, color)
-                                            .apply();
-                                } catch (Exception ignored) {
-                                }
-                                applyAccentMode(context, "custom");
-                            }
-                        })
-                        .setNegativeButton(R.string.cancel, null);
-        DialogUtil.showHorizontal(builder);
+
+            @Override
+            public void onBindViewHolder(RecyclerView.ViewHolder holder, int position) {
+                LinearLayout cell = (LinearLayout) holder.itemView;
+                Context themed = cell.getContext();
+                View dot = cell.getChildAt(0);
+                TextView label = (TextView) cell.getChildAt(1);
+
+                boolean isFollow = position == followIndex;
+                boolean isCustom = position == customIndex;
+                GradientDrawable swatch = new GradientDrawable();
+                swatch.setShape(GradientDrawable.OVAL);
+                if (isFollow) {
+                    swatch.setColor(MaterialColors.getColor(themed,
+                            com.google.android.material.R.attr.colorPrimary, 0));
+                } else if (isCustom) {
+                    swatch.setColor(MaterialColors.getColor(themed,
+                            com.google.android.material.R.attr.colorSurface, 0));
+                } else {
+                    swatch.setColor((int) Long.parseLong(presets[position][1].substring(1), 16));
+                }
+                if (position == selectedIndex) {
+                    swatch.setStroke(UiButtons.dp(themed, 3), MaterialColors.getColor(
+                            themed, com.google.android.material.R.attr.colorOnSurface, 0));
+                } else {
+                    swatch.setStroke(UiButtons.dp(themed, 1), MaterialColors.getColor(
+                            themed, com.google.android.material.R.attr.colorOutline, 0));
+                }
+                dot.setBackground(swatch);
+
+                label.setTextColor(MaterialColors.getColor(themed,
+                        com.google.android.material.R.attr.colorOnSurface, 0));
+                if (isFollow) {
+                    label.setText("System");
+                } else if (isCustom) {
+                    label.setText("Custom");
+                } else {
+                    label.setText(presets[position][0]);
+                }
+                label.setTypeface(position == selectedIndex ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+            }
+
+            @Override
+            public int getItemCount() {
+                return presets.length + 2;
+            }
+        });
+
+        dialogHolder[0] = DialogUtil.showHorizontal(builder
+                .setTitle("Accent color")
+                .setView(grid));
     }
 
     private static void applyAccentMode(Context context, String mode) {
@@ -150,7 +201,7 @@ public final class ThemeDialogs {
                     .edit().putString(ThemeRegistry.ACCENT_PREF_KEY, mode).apply();
         } catch (Exception ignored) {
         }
-        ThemeRegistry.reload(context);
+        ThemeRegistry.invalidate();
     }
 
     /** Custom accent picker: the app's color wheel with hex input and the
@@ -233,7 +284,6 @@ public final class ThemeDialogs {
                 .setView(root)
                 .setPositiveButton(R.string.ok, (d, w) -> {
                     int color = chosen[0] | 0xFF000000;
-                    ThemeRegistry.pushAccentHistory(context, color);
                     try {
                         PreferenceManager.getDefaultSharedPreferences(context)
                                 .edit()
@@ -242,7 +292,7 @@ public final class ThemeDialogs {
                                 .apply();
                     } catch (Exception ignored) {
                     }
-                    ThemeRegistry.reload(context);
+                    ThemeRegistry.invalidate();
                 })
                 .setNegativeButton(R.string.cancel, null));
     }

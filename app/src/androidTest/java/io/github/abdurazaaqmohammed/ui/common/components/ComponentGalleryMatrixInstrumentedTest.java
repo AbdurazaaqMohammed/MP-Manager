@@ -153,8 +153,9 @@ public class ComponentGalleryMatrixInstrumentedTest {
             createdThemes.add(id);
             review(dark ? "pack_dark_rtl_large" : "pack_light", BuiltInThemes.LIGHT_ID,
                     dark, dark ? 1.3f : 1f, false);
-            assertEquals("Pack palette wins over user accent", (int) draft.colors.get("colorPrimary"),
-                    color(activity, com.google.android.material.R.attr.colorPrimary));
+            // A user-picked accent overrides the pack's primary roles, while the
+            // pack's remaining slots (surface/tertiary/wallpaper) are preserved.
+            assertAccent(0xFF00695C);
             close();
             ThemePacks.deactivate(context);
         }

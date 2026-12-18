@@ -128,7 +128,7 @@ public final class ThemeRegistry {
         // Bridge ThemePacks transitions into epoch bumps + UI notifications.
         // ThemePacks notifies outside its locks on real transitions only.
         try {
-            ThemePacks.addListener(snapshot -> onPackState());
+            ThemePacks.addListener(ThemeRegistry::onPackState);
         } catch (Throwable ignored) {
         }
     }
@@ -205,7 +205,7 @@ public final class ThemeRegistry {
         }
     }
 
-    private static void onPackState() {
+    private static void onPackState(ThemePacks.Snapshot snapshot) {
         clearWallpaperCache();
         Context context = sAppContext;
         if (context == null) {
@@ -214,7 +214,23 @@ public final class ThemeRegistry {
             notifyThemeChanged();
             return;
         }
+        // Selecting a theme pack means "use this theme's own palette". Drop any
+        // accent override from before, so the pack's colors show through until
+        // the user explicitly picks a new accent on top of it.
+        if (snapshot != null) clearAccentPref(context);
         applyState(captureState(context));
+    }
+
+    /** Clears the user-picked accent so a freshly selected theme pack keeps its own palette. */
+    private static void clearAccentPref(Context context) {
+        try {
+            PreferenceManager.getDefaultSharedPreferences(context)
+                    .edit()
+                    .remove(ACCENT_PREF_KEY)
+                    .remove(ACCENT_CUSTOM_PREF_KEY)
+                    .apply();
+        } catch (Exception ignored) {
+        }
     }
 
     /**
@@ -532,6 +548,21 @@ public final class ThemeRegistry {
     public static void applyAccent(Activity activity) {
         ThemePacks.Snapshot pack = ThemePacks.active(activity);
         if (pack != null && ThemePackPalette.contributes(pack.colors, pack.accent)) {
+            // Keep the active theme as the base, but let a user-picked accent
+            // override only the primary/secondary roles. Surface, tertiary,
+            // outline, wallpaper and status-bar colors stay theme-owned, so
+            // changing the accent never discards the custom theme.
+            int userAccent = resolveUserAccent(activity);
+            if (userAccent != 0) {
+                try {
+                    Map<String, Integer> merged = new HashMap<>(pack.colors);
+                    merged.putAll(accentRoleColors(activity, userAccent));
+                    Integer mergedPrimary = merged.get("colorPrimary");
+                    if (ThemePackPalette.apply(activity, merged, mergedPrimary)) return;
+                } catch (RuntimeException ignored) {
+                    // Fall through to the unmodified theme palette.
+                }
+            }
             try {
                 if (ThemePackPalette.apply(activity, pack.colors, pack.accent)) return;
             } catch (RuntimeException ignored) {
@@ -580,20 +611,28 @@ public final class ThemeRegistry {
         }
     }
 
+    /** Material role colors generated from an accent seed under the current
+     *  theme (light/dark aware). Shared by the standalone-accent path and the
+     *  theme-pack override path so both produce identical role mappings. */
+    private static Map<String, Integer> accentRoleColors(Activity activity, int argb) {
+        ColorRoles roles = MaterialColors.getColorRoles(activity, argb);
+        Map<String, Integer> colors = new HashMap<>();
+        colors.put("colorPrimary", roles.getAccent());
+        colors.put("colorOnPrimary", roles.getOnAccent());
+        colors.put("colorPrimaryContainer", roles.getAccentContainer());
+        colors.put("colorOnPrimaryContainer", roles.getOnAccentContainer());
+        colors.put("colorSecondary", roles.getAccent());
+        colors.put("colorOnSecondary", roles.getOnAccent());
+        colors.put("colorSecondaryContainer", roles.getAccentContainer());
+        colors.put("colorOnSecondaryContainer", roles.getOnAccentContainer());
+        colors.put("colorAccent", roles.getAccent());
+        return colors;
+    }
+
     private static boolean applyRuntimeAccentRoles(Activity activity, int argb) {
         try {
-            ColorRoles roles = MaterialColors.getColorRoles(activity, argb);
-            Map<String, Integer> colors = new HashMap<>();
-            colors.put("colorPrimary", roles.getAccent());
-            colors.put("colorOnPrimary", roles.getOnAccent());
-            colors.put("colorPrimaryContainer", roles.getAccentContainer());
-            colors.put("colorOnPrimaryContainer", roles.getOnAccentContainer());
-            colors.put("colorSecondary", roles.getAccent());
-            colors.put("colorOnSecondary", roles.getOnAccent());
-            colors.put("colorSecondaryContainer", roles.getAccentContainer());
-            colors.put("colorOnSecondaryContainer", roles.getOnAccentContainer());
-            colors.put("colorAccent", roles.getAccent());
-            return ThemePackPalette.apply(activity, colors, roles.getAccent());
+            Map<String, Integer> colors = accentRoleColors(activity, argb);
+            return ThemePackPalette.apply(activity, colors, colors.get("colorPrimary"));
         } catch (RuntimeException ignored) {
             return false;
         }
