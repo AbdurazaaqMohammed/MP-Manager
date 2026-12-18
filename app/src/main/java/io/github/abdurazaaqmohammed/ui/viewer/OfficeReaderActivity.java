@@ -1,11 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.viewer;
 
 import android.annotation.SuppressLint;
-import android.content.ClipData;
-import android.content.Intent;
-import android.graphics.Bitmap;
 import android.graphics.Color;
-import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -23,14 +19,11 @@ import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.Toolbar;
-import androidx.core.content.FileProvider;
 
-import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import com.google.android.material.color.MaterialColors;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -42,44 +35,30 @@ import io.github.abdurazaaqmohammed.feature.reader.OfficeDocEngine;
 import io.github.abdurazaaqmohammed.feature.reader.OfficeDiagnosticLog;
 import io.github.abdurazaaqmohammed.feature.reader.ReaderEngine;
 import io.github.abdurazaaqmohammed.feature.reader.ReaderSettings;
-import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;
-import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
- * Dedicated read-only preview for xlsx/pptx. Layout mirrors the unified
- * reader chrome (toolbar, hairline progress, content, bottom unit bar) but
- * stays intentionally independent: one engine, two content views, theme
- * from {@link ReaderSettings}, and every failure rendered in-page.
- *
- * <p>HTML mode serves engine unit files over a fake https origin and injects
- * the shared reading style; image mode renders snapshots through
- * {@link OfficeHtmlRasterizer} into a {@link PdfZoomImageView} with the same
- * night filter the PDF pager uses.</p>
+ * Dedicated read-only preview for xlsx/pptx. One WebView, HTML units served
+ * over a fake https origin, colors taken from the app theme so the page
+ * follows the software theme. Image mode and PNG export are parked until the
+ * snapshot pipeline is fixed; the parked code is kept as comments.
  */
 public class OfficeReaderActivity extends BaseActivity {
 
     public static final String EXTRA_FILE_PATH = "office_file_path";
     public static final String EXTRA_FILE_NAME = "office_file_name";
-    private static final String UNIT_ORIGIN = "https://office.invalid";
-    private static final String UNIT_PREFIX = UNIT_ORIGIN + "/unit/";
-    /** Luminance threshold for the night filter on page images. */
-    private static final double DARK_LUMINANCE = 0.35;
+    private static final String UNIT_PREFIX = "https://office.invalid/unit/";
 
     private OfficeDocEngine engine;
-    private ReaderSettings settings;
     private WebView webView;
-    private PdfZoomImageView pageImage;
     private ProgressBar loadingBar;
-    private ProgressBar imageProgress;
     private TextView unitLabel;
     private Button prevButton;
     private Button nextButton;
     private TextView statusText;
-    private View themeButton;
-    private View modeButton;
-    private View exportButton;
-    private boolean imageMode;
+    private Toolbar chromeToolbar;
+    private LinearLayout chromeBottomBar;
     private File bookFile;
     private String displayName;
     private int currentUnit;
@@ -92,12 +71,9 @@ public class OfficeReaderActivity extends BaseActivity {
         bookFile = path != null ? new File(path) : null;
         OfficeDiagnosticLog.log(this, "OfficeReader.onCreate name=%s path=%s",
                 displayName, path);
-        settings = new ReaderSettings(
-                androidx.preference.PreferenceManager.getDefaultSharedPreferences(this));
 
         if (savedInstanceState != null) {
             currentUnit = savedInstanceState.getInt("unit", 0);
-            imageMode = savedInstanceState.getBoolean("imageMode", false);
         }
 
         buildUi();
@@ -111,13 +87,17 @@ public class OfficeReaderActivity extends BaseActivity {
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         outState.putInt("unit", currentUnit);
-        outState.putBoolean("imageMode", imageMode);
         super.onSaveInstanceState(outState);
+    }
+
+    @Override
+    public void onBackPressed() {
+        // Always leave through finish(); no reader-internal back stack.
+        finish();
     }
 
     // ---------- UI construction ----------
 
-    @SuppressLint("SetJavaScriptEnabled")
     private void buildUi() {
         FrameLayout root = new FrameLayout(this);
         LinearLayout column = new LinearLayout(this);
@@ -133,16 +113,6 @@ public class OfficeReaderActivity extends BaseActivity {
         column.addView(toolbar, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        modeButton = toolbarButton(toolbar, R.drawable.image_24px,
-                getString(R.string.reader_office_mode_image));
-        modeButton.setOnClickListener(v -> toggleImageMode());
-        exportButton = toolbarButton(toolbar, R.drawable.baseline_compare_24,
-                getString(R.string.reader_office_export_image));
-        exportButton.setOnClickListener(v -> exportPageImage());
-        themeButton = toolbarButton(toolbar, R.drawable.baseline_compare_24,
-                getString(R.string.reader_theme));
-        themeButton.setOnClickListener(v -> cycleTheme());
-
         loadingBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         loadingBar.setIndeterminate(true);
         loadingBar.setVisibility(View.GONE);
@@ -154,7 +124,6 @@ public class OfficeReaderActivity extends BaseActivity {
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         webView = new WebView(this);
-        webView.setVisibility(View.GONE);
         WebSettings webSettings = webView.getSettings();
         webSettings.setJavaScriptEnabled(false);
         webSettings.setAllowFileAccess(false);
@@ -171,19 +140,6 @@ public class OfficeReaderActivity extends BaseActivity {
         content.addView(webView, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        pageImage = new PdfZoomImageView(this);
-        pageImage.setVisibility(View.GONE);
-        content.addView(pageImage, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-
-        imageProgress = new ProgressBar(this);
-        imageProgress.setIndeterminate(true);
-        imageProgress.setVisibility(View.GONE);
-        FrameLayout.LayoutParams progressLp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.CENTER);
-        content.addView(imageProgress, progressLp);
-
         statusText = new TextView(this);
         statusText.setTextSize(14);
         statusText.setPadding(dp(16), dp(24), dp(16), dp(24));
@@ -192,6 +148,22 @@ public class OfficeReaderActivity extends BaseActivity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.TOP));
 
+        // PARKED IMAGE MODE: restore together with the parked blocks below
+        // (fields, showCurrentUnit branch, renderImageMode) once the snapshot
+        // pipeline renders reliably.
+        //
+        // pageImage = new PdfZoomImageView(this);
+        // pageImage.setVisibility(View.GONE);
+        // content.addView(pageImage, new FrameLayout.LayoutParams(
+        //         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        //
+        // imageProgress = new ProgressBar(this);
+        // imageProgress.setIndeterminate(true);
+        // imageProgress.setVisibility(View.GONE);
+        // content.addView(imageProgress, new FrameLayout.LayoutParams(
+        //         ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+        //         Gravity.CENTER));
+
         LinearLayout bottomBar = buildBottomBar();
         chromeBottomBar = bottomBar;
         column.addView(bottomBar, new LinearLayout.LayoutParams(
@@ -199,18 +171,7 @@ public class OfficeReaderActivity extends BaseActivity {
 
         setContentView(root);
         setSupportActionBar(toolbar);
-    }
-
-    /** Adds one 48dp-minimum icon button to the toolbar's end corner. */
-    private View toolbarButton(Toolbar toolbar, int iconRes, String description) {
-        com.google.android.material.button.MaterialButton button =
-                io.github.abdurazaaqmohammed.ui.common.util.UiButtons.createIcon(
-                        this, iconRes, description);
-        int size = dp(48);
-        Toolbar.LayoutParams lp = new Toolbar.LayoutParams(size, size);
-        lp.gravity = Gravity.END | Gravity.CENTER_VERTICAL;
-        toolbar.addView(button, lp);
-        return button;
+        applyTheme();
     }
 
     private LinearLayout buildBottomBar() {
@@ -280,7 +241,6 @@ public class OfficeReaderActivity extends BaseActivity {
                 engine = result;
                 OfficeDiagnosticLog.log(this, "OfficeReader.units=%d", engine.unitCount());
                 if (currentUnit >= engine.unitCount()) currentUnit = 0;
-                applyTheme();
                 showCurrentUnit();
             });
         });
@@ -291,14 +251,10 @@ public class OfficeReaderActivity extends BaseActivity {
     private void showCurrentUnit() {
         if (engine == null) return;
         updateUnitBar();
-        if (imageMode) {
-            renderImageMode();
-        } else {
-            webView.setVisibility(View.VISIBLE);
-            pageImage.setVisibility(View.GONE);
-            imageProgress.setVisibility(View.GONE);
-            webView.loadUrl(UNIT_PREFIX + currentUnit + ".html");
-        }
+        // PARKED IMAGE MODE:
+        // if (imageMode) { renderImageMode(); return; }
+        webView.setVisibility(View.VISIBLE);
+        webView.loadUrl(UNIT_PREFIX + currentUnit + ".html");
     }
 
     private void updateUnitBar() {
@@ -326,9 +282,8 @@ public class OfficeReaderActivity extends BaseActivity {
         List<ReaderEngine.TocEntry> toc = engine.toc();
         String[] titles = new String[toc.size()];
         for (int i = 0; i < titles.length; i++) titles[i] = toc.get(i).title;
-        com.google.android.material.dialog.MaterialAlertDialogBuilder builder =
-                new com.google.android.material.dialog.MaterialAlertDialogBuilder(this);
-        builder.setTitle(displayName)
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle(displayName)
                 .setItems(titles, (dialog, which) -> {
                     currentUnit = which;
                     showCurrentUnit();
@@ -336,114 +291,31 @@ public class OfficeReaderActivity extends BaseActivity {
                 .show();
     }
 
-    // ---------- View modes ----------
-
-    private void toggleImageMode() {
-        imageMode = !imageMode;
-        applyTheme();
-        showCurrentUnit();
-    }
-
-    /** Renders the current unit snapshot and applies the palette filter. */
-    private void renderImageMode() {
-        webView.setVisibility(View.GONE);
-        pageImage.setVisibility(View.GONE);
-        imageProgress.setVisibility(View.VISIBLE);
-        int width = getResources().getDisplayMetrics().widthPixels;
-        AppExecutors.io().execute(() -> {
-            Bitmap bitmap = null;
-            try {
-                bitmap = engine.renderPageImage(currentUnit, width);
-            } catch (Exception e) {
-                OfficeDiagnosticLog.log(this, "OfficeReader.renderFail unit=%d: %s",
-                        currentUnit, e.toString());
-            }
-            Bitmap result = bitmap;
-            AppExecutors.mainHandler().post(() -> {
-                if (isFinishing() || isDestroyed() || engine == null) {
-                    if (result != null) result.recycle();
-                    return;
-                }
-                imageProgress.setVisibility(View.GONE);
-                if (result == null) {
-                    fail(getString(R.string.reader_office_export_failed));
-                    return;
-                }
-                pageImage.setVisibility(View.VISIBLE);
-                pageImage.setImageBitmap(result);
-                pageImage.setNightMode(isDarkPalette());
-                pageImage.resetZoom();
-            });
-        });
-    }
+    // PARKED IMAGE MODE: toggleImageMode(), renderImageMode(), imageMode
+    // flag, and PdfZoomImageView night-filter wiring return here once the
+    // snapshot pipeline is fixed.
 
     // ---------- Theme ----------
 
-    // Chrome views kept for palette application.
-    private Toolbar chromeToolbar;
-    private LinearLayout chromeBottomBar;
-
+    /** Chrome and WebView follow the app theme, not the reader palette. */
     private void applyTheme() {
-        ReaderSettings.Palette palette = themePalette();
-        webView.setBackgroundColor(palette.background);
-        pageImage.setBackgroundColor(palette.background);
-        unitLabel.setTextColor(palette.foreground);
-        statusText.setTextColor(palette.foreground);
-        pageImage.setNightMode(isDarkPalette());
-        chromeToolbar.setTitleTextColor(palette.foreground);
-        chromeToolbar.setBackgroundColor(palette.background);
-        chromeBottomBar.setBackgroundColor(palette.background);
-        chromeToolbar.getNavigationIcon().mutate().setTintList(
-                android.content.res.ColorStateList.valueOf(palette.foreground));
-        prevButton.setTextColor(palette.foreground);
-        nextButton.setTextColor(palette.foreground);
-        loadingBar.getIndeterminateDrawable().setTint(palette.foreground);
-        // Icon buttons: tint the icons toward the palette foreground.
-        for (View button : new View[]{themeButton, modeButton, exportButton}) {
-            if (button instanceof com.google.android.material.button.MaterialButton mb) {
-                mb.setIconTint(android.content.res.ColorStateList.valueOf(palette.foreground));
-            }
+        int bg = MaterialColors.getColor(this,
+                com.google.android.material.R.attr.colorSurface, Color.WHITE);
+        int fg = MaterialColors.getColor(this,
+                com.google.android.material.R.attr.colorOnSurface, Color.BLACK);
+        webView.setBackgroundColor(bg);
+        unitLabel.setTextColor(fg);
+        statusText.setTextColor(fg);
+        chromeToolbar.setTitleTextColor(fg);
+        chromeToolbar.setBackgroundColor(bg);
+        chromeBottomBar.setBackgroundColor(bg);
+        if (chromeToolbar.getNavigationIcon() != null) {
+            chromeToolbar.getNavigationIcon().mutate().setTintList(
+                    android.content.res.ColorStateList.valueOf(fg));
         }
-    }
-
-    /** Shared reader palette honoring the theme cycle and system night. */
-    private ReaderSettings.Palette themePalette() {
-        ReaderSettings.Palette base = settings.palette(ThemeRegistry.isDarkTheme(this));
-        if (settings.themeMode() == ReaderSettings.ThemeMode.SYSTEM
-                && ThemePacks.active(this) != null) {
-            int bg = ThemeRegistry.packColor(this, "colorSurface", base.background);
-            int fg = ThemeRegistry.packColor(this, "colorOnSurface", base.foreground);
-            int muted = ThemeRegistry.packColor(this, "colorOnSurfaceVariant", base.muted);
-            int link = ThemeRegistry.packColor(this, "colorPrimary", base.link);
-            int selection = ThemeRegistry.packColor(this, "colorPrimaryContainer", base.selection);
-            return new ReaderSettings.Palette(bg, fg, muted, link, selection);
-        }
-        return base;
-    }
-
-    private boolean isDarkPalette() {
-        ReaderSettings.Palette palette = themePalette();
-        int r = Color.red(palette.background);
-        int g = Color.green(palette.background);
-        int b = Color.blue(palette.background);
-        return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255.0 < DARK_LUMINANCE;
-    }
-
-    /** DAY -> SEPIA -> CONSOLE -> NIGHT -> DAY, persisted in the reader pref. */
-    private void cycleTheme() {
-        ReaderSettings.ThemeMode next;
-        switch (settings.themeMode()) {
-            case DAY: next = ReaderSettings.ThemeMode.SEPIA; break;
-            case SEPIA: next = ReaderSettings.ThemeMode.CONSOLE; break;
-            case CONSOLE: next = ReaderSettings.ThemeMode.NIGHT; break;
-            default: next = ReaderSettings.ThemeMode.DAY; break;
-        }
-        settings.setThemeMode(next);
-        applyTheme();
-        if (!imageMode) {
-            // Reload the current unit so the injected stylesheet updates.
-            webView.loadUrl(UNIT_PREFIX + currentUnit + ".html");
-        }
+        prevButton.setTextColor(fg);
+        nextButton.setTextColor(fg);
+        loadingBar.getIndeterminateDrawable().setTint(fg);
     }
 
     // ---------- HTML serving ----------
@@ -456,8 +328,7 @@ public class OfficeReaderActivity extends BaseActivity {
         try {
             String html = new String(java.nio.file.Files.readAllBytes(file.toPath()),
                     StandardCharsets.UTF_8);
-            String styled = html.replace("<!--READER_STYLE-->",
-                    settings.readingStyle(themePalette()) + officeTableCss());
+            String styled = html.replace("<!--READER_STYLE-->", appThemeCss());
             InputStream in = new ByteArrayInputStream(styled.getBytes(StandardCharsets.UTF_8));
             return new WebResourceResponse("text/html", "utf-8", 200, "OK",
                     Collections.singletonMap("Content-Security-Policy",
@@ -471,14 +342,26 @@ public class OfficeReaderActivity extends BaseActivity {
         }
     }
 
-    /** Table polish layered over the shared reading style; palette colors only. */
-    private String officeTableCss() {
-        ReaderSettings.Palette p = themePalette();
-        return "<style>"
+    /** Basic document + table style; every color comes from the app theme. */
+    private String appThemeCss() {
+        int bg = MaterialColors.getColor(this,
+                com.google.android.material.R.attr.colorSurface, Color.WHITE);
+        int fg = MaterialColors.getColor(this,
+                com.google.android.material.R.attr.colorOnSurface, Color.BLACK);
+        int muted = MaterialColors.getColor(this,
+                com.google.android.material.R.attr.colorOutline, 0xFF888888);
+        int header = MaterialColors.getColor(this,
+                com.google.android.material.R.attr.colorPrimaryContainer, 0xFFEEEEEE);
+        return "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
+                + "<style>"
+                + "html,body{margin:0;padding:12px 14px 64px;background:#"
+                + ReaderSettings.hex(bg) + ";color:#" + ReaderSettings.hex(fg)
+                + ";font-family:system-ui,sans-serif;font-size:15px;"
+                + "overflow-wrap:break-word;}"
                 + "table{border-collapse:collapse;max-width:100%;}"
-                + "td{border:1px solid #" + ReaderSettings.hex(p.muted)
+                + "td{border:1px solid #" + ReaderSettings.hex(muted)
                 + ";padding:6px 10px;overflow-wrap:break-word;}"
-                + "tr:first-child td{background:#" + ReaderSettings.hex(p.selection)
+                + "tr:first-child td{background:#" + ReaderSettings.hex(header)
                 + ";font-weight:600;}"
                 + "</style>";
     }
@@ -498,62 +381,12 @@ public class OfficeReaderActivity extends BaseActivity {
         return engine.chapterFile(unit);
     }
 
-    // ---------- Export ----------
-
-    /** Exports the current unit snapshot as PNG through the share sheet. */
-    private void exportPageImage() {
-        if (engine == null) return;
-        androidx.appcompat.app.AlertDialog progress =
-                new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                        .setMessage(getString(R.string.reader_office_export_running))
-                        .show();
-        int width = getResources().getDisplayMetrics().widthPixels;
-        AppExecutors.io().execute(() -> {
-            Bitmap bitmap = null;
-            try {
-                bitmap = engine.renderPageImage(currentUnit, width);
-            } catch (Exception ignored) {
-            }
-            Bitmap result = bitmap;
-            AppExecutors.mainHandler().post(() -> {
-                progress.dismiss();
-                if (result == null) {
-                    fail(getString(R.string.reader_office_export_failed));
-                    return;
-                }
-                shareBitmap(result);
-            });
-        });
-    }
-
-    /** Writes the bitmap to a cache file and opens the share chooser. */
-    private void shareBitmap(Bitmap bitmap) {
-        try {
-            File out = new File(getCacheDir(), "office-export-" + System.nanoTime() + ".png");
-            try (FileOutputStream fout = new FileOutputStream(out)) {
-                bitmap.compress(Bitmap.CompressFormat.PNG, 100, fout);
-            }
-            bitmap.recycle();
-            Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".provider", out);
-            Intent intent = new Intent(Intent.ACTION_SEND)
-                    .setType("image/png")
-                    .putExtra(Intent.EXTRA_STREAM, uri)
-                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            intent.setClipData(ClipData.newRawUri(uri.toString(), uri));
-            startActivity(Intent.createChooser(intent, getString(R.string.share)));
-        } catch (Exception e) {
-            fail(getString(R.string.reader_office_export_failed));
-        }
-    }
-
     // ---------- Failure ----------
 
     private void fail(String message) {
         OfficeDiagnosticLog.log(this, "OfficeReader.FAIL name=%s reason=%s",
                 displayName, message);
         webView.setVisibility(View.GONE);
-        pageImage.setVisibility(View.GONE);
-        imageProgress.setVisibility(View.GONE);
         statusText.setVisibility(View.VISIBLE);
         statusText.setText(getString(R.string.office_cannot_preview) + "\n" + message);
     }

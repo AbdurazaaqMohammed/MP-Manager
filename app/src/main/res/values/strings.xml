@@ -385,10 +385,8 @@
     <string name="reader_pack_install">Download pack</string>
     <string name="reader_page_label">Page %1$d of %2$d</string>
     <string name="reader_chapter_label">Chapter %1$d of %2$d</string>
-    <string name="reader_office_mode_image">Image view</string>
-    <string name="reader_office_export_image">Export page as image</string>
-    <string name="reader_office_export_running">Rendering page…</string>
-    <string name="reader_office_export_failed">Could not export the page</string>
+    <!-- PARKED with image mode: reader_office_mode_image, reader_office_export_*.
+         Re-add both locales when the snapshot pipeline is fixed. -->
 
     <!-- Book library -->
     <string name="library_title">Book library</string>
