@@ -7,6 +7,7 @@ import android.view.MenuItem;
 import android.view.SubMenu;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.widget.EditText;
 import android.widget.TextView;
 
@@ -14,6 +15,8 @@ import androidx.appcompat.widget.Toolbar;
 import androidx.preference.ListPreference;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceGroup;
+
+import com.google.android.material.textfield.TextInputLayout;
 
 import java.util.Collections;
 import java.util.HashMap;
@@ -282,6 +285,9 @@ public final class TranslationViews {
             String translated = map.get(contentDescription.toString());
             if (translated != null) view.setContentDescription(translated);
         }
+        if (view instanceof TextInputLayout til) {
+            translateTextInputLayout(adaptTextInputLayout(til), map);
+        }
         if (view instanceof TextView tv) {
             if (!(tv instanceof EditText)) {
                 CharSequence text = tv.getText();
@@ -290,10 +296,12 @@ public final class TranslationViews {
                     if (translated != null) tv.setText(translated);
                 }
             }
-            CharSequence hint = tv.getHint();
-            if (hint != null) {
-                String translated = map.get(hint.toString());
-                if (translated != null) tv.setHint(translated);
+            if (!isTextInputLayoutManagedHint(tv)) {
+                CharSequence hint = tv.getHint();
+                if (hint != null) {
+                    String translated = map.get(hint.toString());
+                    if (translated != null) tv.setHint(translated);
+                }
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 CharSequence tooltip = tv.getTooltipText();
@@ -324,6 +332,111 @@ public final class TranslationViews {
                 translateView(group.getChildAt(i), map);
             }
         }
+    }
+
+    private static boolean isTextInputLayoutManagedHint(TextView tv) {
+        if (!(tv instanceof EditText)) return false;
+        for (ViewParent parent = tv.getParent(); parent instanceof View; parent = parent.getParent()) {
+            if (parent instanceof TextInputLayout til) {
+                return til.isHintEnabled() && til.getEditText() == tv;
+            }
+        }
+        return false;
+    }
+
+    private static TextInputTarget adaptTextInputLayout(TextInputLayout til) {
+        return new TextInputTarget() {
+            @Override
+            public boolean isHintEnabled() {
+                return til.isHintEnabled();
+            }
+
+            @Override
+            public CharSequence getHint() {
+                return til.getHint();
+            }
+
+            @Override
+            public void setHint(CharSequence hint) {
+                til.setHint(hint);
+            }
+
+            @Override
+            public CharSequence getChildHint() {
+                EditText edit = til.getEditText();
+                return edit == null ? null : edit.getHint();
+            }
+
+            @Override
+            public void clearChildHint() {
+                EditText edit = til.getEditText();
+                if (edit != null) edit.setHint(null);
+            }
+
+            @Override
+            public CharSequence getPlaceholderText() {
+                return til.getPlaceholderText();
+            }
+
+            @Override
+            public void setPlaceholderText(CharSequence placeholder) {
+                til.setPlaceholderText(placeholder);
+            }
+
+            @Override
+            public CharSequence getHelperText() {
+                return til.getHelperText();
+            }
+
+            @Override
+            public void setHelperText(CharSequence helper) {
+                til.setHelperText(helper);
+            }
+        };
+    }
+
+    /**
+     * Translate a TextInputLayout's hint, placeholder, and helper text while
+     * clearing any competing child hint so Material doesn't draw two hints.
+     */
+    static void translateTextInputLayout(TextInputTarget til, Map<String, String> map) {
+        if (til == null || map == null || map.isEmpty()) return;
+        if (til.isHintEnabled()) {
+            CharSequence hint = til.getHint();
+            CharSequence childHint = til.getChildHint();
+            CharSequence source = hint != null ? hint : childHint;
+            if (source != null) {
+                String translated = map.get(source.toString());
+                if (translated != null) {
+                    til.setHint(translated);
+                } else if (hint == null) {
+                    til.setHint(childHint);
+                }
+            }
+            til.clearChildHint();
+        }
+        CharSequence placeholder = til.getPlaceholderText();
+        if (placeholder != null) {
+            String translated = map.get(placeholder.toString());
+            if (translated != null) til.setPlaceholderText(translated);
+        }
+        CharSequence helper = til.getHelperText();
+        if (helper != null) {
+            String translated = map.get(helper.toString());
+            if (translated != null) til.setHelperText(translated);
+        }
+    }
+
+    interface TextInputTarget {
+        boolean isHintEnabled();
+        CharSequence getHint();
+        void setHint(CharSequence hint);
+        CharSequence getChildHint();
+        void clearChildHint();
+        CharSequence getPlaceholderText();
+        void setPlaceholderText(CharSequence placeholder);
+        CharSequence getHelperText();
+        void setHelperText(CharSequence helper);
     }
 
     /** Translate menu items inflated from XML resources. */
