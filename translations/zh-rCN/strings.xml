@@ -3698,6 +3698,12 @@ Layout Inspector
     <string name="reader_pack_install">下载引擎包</string>
     <string name="reader_page_label">第 %1$d 页，共 %2$d 页</string>
     <string name="reader_chapter_label">第 %1$d 章，共 %2$d 章</string>
+    <string name="reader_office_mode_html">HTML 视图</string>
+    <string name="reader_office_mode_image">图片视图</string>
+    <string name="reader_office_mode_toggle">切换 Office 视图模式</string>
+    <string name="reader_office_export_image">导出页面为图片</string>
+    <string name="reader_office_export_running">正在渲染页面…</string>
+    <string name="reader_office_export_failed">无法导出页面</string>
 
     <!-- Book library -->
     <string name="library_title">书库</string>
