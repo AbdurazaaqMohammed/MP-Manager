@@ -4,22 +4,26 @@ import io.github.abdurazaaqmohammed.feature.system.crash.AppCrash;
 import io.github.abdurazaaqmohammed.feature.system.crash.CrashType;
 import io.github.abdurazaaqmohammed.util.misc.LogcatReader;
 
+import android.Manifest;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.content.pm.ShortcutInfo;
 import android.content.pm.ShortcutManager;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.Icon;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.Settings;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextUtils;
@@ -33,8 +37,11 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.content.ContextCompat;
 import androidx.core.widget.NestedScrollView;
 import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -45,6 +52,7 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
@@ -89,6 +97,11 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
     private static final String KEY_QUERY = "logcat_query";
     private static final String KEY_LEVEL_POS = "logcat_level_pos";
     private static final String KEY_TAB = "logcat_tab";
+    private static final String KEY_NOTIF_PROMPTED = "logcat_notif_prompted";
+
+    private static final int MENU_ADD_SHORTCUT = 1;
+    private static final int MENU_SETTINGS = 2;
+    private static final int MENU_STOP_SERVICE = 3;
 
     /** Level colors, fixed per logcat convention (readable on both themes). */
     private static final int[] LEVEL_COLORS = {
@@ -156,6 +169,8 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         applyCrashFilters();
     };
     private TextInputLayout levelField;
+    private boolean notificationPermissionPrompted;
+    private ActivityResultLauncher<String> notificationPermissionLauncher;
 
     @Override
     protected String getMinimizeTitle() {
@@ -192,6 +207,17 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        notificationPermissionLauncher = registerForActivityResult(
+                new ActivityResultContracts.RequestPermission(), granted -> {
+                    if (granted) {
+                        LogcatService.refreshNotification();
+                    } else {
+                        showNotificationBlockedFeedback();
+                    }
+                });
+        if (savedInstanceState != null) {
+            notificationPermissionPrompted = savedInstanceState.getBoolean(KEY_NOTIF_PROMPTED, false);
+        }
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(MaterialColors.getColor(this,
@@ -392,6 +418,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         outState.putString(KEY_QUERY, state.rawQuery);
         outState.putInt(KEY_LEVEL_POS, state.levelPos);
         outState.putInt(KEY_TAB, state.tab);
+        outState.putBoolean(KEY_NOTIF_PROMPTED, notificationPermissionPrompted);
     }
 
     @Override
@@ -434,6 +461,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         // The capture lives in the service: opening this screen is what
         // starts it (never at app launch unless the user turns that on).
         LogcatService.start(this);
+        ensureNotificationsVisible();
         LogcatService.applyCrashTypePrefs(this);
         lastSeenId = -1;
         LogcatService.addListener(this);
@@ -676,7 +704,9 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
 
     @Override
     public void onEof(String error) {
+        if (isFinishing() || isDestroyed()) return;
         banner.setText(R.string.logcat_stream_ended);
+        invalidateOptionsMenu();
     }
 
     /**
@@ -1096,18 +1126,94 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         AlertDialog dialog = DialogUtil.showHorizontal(builder
                 .setTitle(R.string.logcat_settings)
                 .setView(box)
-                .setPositiveButton(android.R.string.ok, (d, w) -> prefs.edit()
-                        .putBoolean(LogcatService.PREF_KEEP_RUNNING, keepRunning.isChecked())
-                        .putBoolean(LogcatService.PREF_AUTO_START, autoStart.isChecked())
-                        .apply())
+                .setPositiveButton(android.R.string.ok, (d, w) -> {
+                    boolean keep = keepRunning.isChecked();
+                    boolean auto = autoStart.isChecked();
+                    prefs.edit()
+                            .putBoolean(LogcatService.PREF_KEEP_RUNNING, keep)
+                            .putBoolean(LogcatService.PREF_AUTO_START, auto)
+                            .apply();
+                    if ((keep || auto) && !LogcatService.canPostNotifications(this)) {
+                        notificationPermissionPrompted = false;
+                        ensureNotificationsVisible();
+                    }
+                })
                 .setNegativeButton(android.R.string.cancel, null));
         applyChrome(dialog);
     }
 
+    private void ensureNotificationsVisible() {
+        if (LogcatService.canPostNotifications(this)) {
+            if (LogcatService.isNotificationSuppressed()) {
+                LogcatService.refreshNotification();
+            }
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            if (!notificationPermissionPrompted) {
+                notificationPermissionPrompted = true;
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
+            }
+            return;
+        }
+        if (!notificationPermissionPrompted) {
+            notificationPermissionPrompted = true;
+            showNotificationBlockedFeedback();
+        }
+    }
+
+    private void showNotificationBlockedFeedback() {
+        if (controlsBar != null) {
+            controlsBar.post(this::postNotificationBlockedSnackbar);
+        } else {
+            postNotificationBlockedSnackbar();
+        }
+    }
+
+    private void postNotificationBlockedSnackbar() {
+        if (isFinishing() || isDestroyed()) return;
+        View content = findViewById(android.R.id.content);
+        View rootView = content != null ? content : getWindow().getDecorView();
+        // Keep this Snackbar. The action button needs a direct Snackbar.
+        Snackbar snackbar = Snackbar.make(rootView,
+                R.string.logcat_notification_permission, Snackbar.LENGTH_LONG);
+        if (controlsBar != null && controlsBar.isShown()) {
+            snackbar.setAnchorView(controlsBar);
+        }
+        snackbar.setAction(R.string.logcat_settings, v -> openAppNotificationSettings());
+        snackbar.show();
+    }
+
+    private void openAppNotificationSettings() {
+        Intent intent = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                ? new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName())
+                : new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package", getPackageName(), null));
+        try {
+            startActivity(intent);
+        } catch (Exception fallback) {
+            try {
+                startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.fromParts("package", getPackageName(), null)));
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    private void stopBackgroundCapture() {
+        LogcatService.stop(this);
+        MpFeedback.show(this, getString(R.string.logcat_service_stopped), null);
+        finish();
+    }
+
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
-        menu.add(Menu.NONE, 1, Menu.NONE, R.string.logcat_add_shortcut);
-        menu.add(Menu.NONE, 2, Menu.NONE, R.string.logcat_settings);
+        menu.add(Menu.NONE, MENU_ADD_SHORTCUT, Menu.NONE, R.string.logcat_add_shortcut);
+        menu.add(Menu.NONE, MENU_SETTINGS, Menu.NONE, R.string.logcat_settings);
+        menu.add(Menu.NONE, MENU_STOP_SERVICE, Menu.NONE, R.string.logcat_stop_service);
         if (toolbar != null) {
             PopupMenus.installOverflowButtonLongClick(toolbar,
                     () -> MinimizedEditors.minimize(this, getMinimizeTitle()));
@@ -1116,10 +1222,20 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
     }
 
     @Override
+    public boolean onPrepareOptionsMenu(Menu menu) {
+        MenuItem stopItem = menu.findItem(MENU_STOP_SERVICE);
+        if (stopItem != null) {
+            stopItem.setVisible(LogcatService.isRunning() || LogcatService.isRecording());
+        }
+        return super.onPrepareOptionsMenu(menu);
+    }
+
+    @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
         int id = item.getItemId();
-        if (id == 1) createHomeShortcut();
-        else if (id == 2) showSettingsDialog();
+        if (id == MENU_ADD_SHORTCUT) createHomeShortcut();
+        else if (id == MENU_SETTINGS) showSettingsDialog();
+        else if (id == MENU_STOP_SERVICE) stopBackgroundCapture();
         else return super.onOptionsItemSelected(item);
         return true;
     }

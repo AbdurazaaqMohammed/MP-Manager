@@ -213,10 +213,13 @@ public class FileSearchController {
         EditText minFileSize = dialogView.findViewById(R.id.minFileSize);
         EditText maxFileSize = dialogView.findViewById(R.id.maxFileSize);
 
+        final String advancedLabel = activity.getString(R.string.advanced_search);
+        advancedSearchToggle.setText(formatAdvancedToggleLabel(advancedLabel, false));
         advancedSearchToggle.setOnClickListener(v -> {
             boolean isVisible = advancedSearchLayout.getVisibility() == View.VISIBLE;
-            advancedSearchLayout.setVisibility(isVisible ? View.GONE : View.VISIBLE);
-            advancedSearchToggle.setText(isVisible ? "Advanced Search ▼" : "Advanced Search ▲");
+            boolean nextVisible = !isVisible;
+            advancedSearchLayout.setVisibility(nextVisible ? View.VISIBLE : View.GONE);
+            advancedSearchToggle.setText(formatAdvancedToggleLabel(advancedLabel, nextVisible));
         });
 
         List<SearchHistoryHelper.Item> historyItems =
@@ -261,6 +264,7 @@ public class FileSearchController {
                 .create();
 
         dialog.setOnShowListener(d -> {
+            applySearchDialogWidth(dialog);
             searchQuery.requestFocus();
             try {
                 if (dialog.getWindow() != null)
@@ -310,8 +314,21 @@ public class FileSearchController {
                 executeSearch(query, subfolders, mCase, regex, textInside, minSize, maxSize);
             });
         });
-        activity.dialogUtil.styleAlertDialog(dialog);
         dialog.show();
+        DialogUtil.keepButtonsHorizontal(dialog);
+    }
+
+    /** Format the localized advanced-search toggle label with a directional chevron. */
+    static String formatAdvancedToggleLabel(String label, boolean expanded) {
+        String base = label == null ? "" : label;
+        return base + (expanded ? " ▲" : " ▼");
+    }
+
+    private void applySearchDialogWidth(AlertDialog dialog) {
+        if (dialog == null || dialog.getWindow() == null) return;
+        int screenWidth = activity.getResources().getDisplayMetrics().widthPixels;
+        int width = Math.min(dp(560), Math.round(screenWidth * 0.94f));
+        dialog.getWindow().setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
     }
 
     private void executeSearch(String query, boolean subfolders, boolean mCase, boolean regex,
@@ -1452,7 +1469,8 @@ public class FileSearchController {
         root.setOrientation(LinearLayout.VERTICAL);
         int pad = (int) (16 * dialogContext.getResources().getDisplayMetrics().density + 0.5f);
         root.setPadding(pad, pad / 2, pad, 0);
-        TextInputLayout box = MpFields.outlinedText(dialogContext, "Text to find", null, false);
+        TextInputLayout box = MpFields.outlinedText(
+                dialogContext, activity.getString(R.string.text_to_find), null, false);
         EditText queryInput = box.getEditText();
         if (queryInput != null) {
             queryInput.setInputType(InputType.TYPE_CLASS_TEXT);
@@ -1482,6 +1500,7 @@ public class FileSearchController {
                 .create();
         KeyboardUtil.focusOnShow(findDialog, queryInput, false);
         findDialog.show();
+        applySearchDialogWidth(findDialog);
         DialogUtil.keepButtonsHorizontal(findDialog);
         findDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             box.setError(null);

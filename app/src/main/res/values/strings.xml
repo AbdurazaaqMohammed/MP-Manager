@@ -1428,6 +1428,9 @@ Layout Inspector
     <string name="logcat_recording_failed">Recording failed</string>
     <string name="logcat_crash_detected">Crash detected in %s</string>
     <string name="logcat_crash_channel">Crash alerts</string>
+    <string name="logcat_stop_service">Stop capturing</string>
+    <string name="logcat_service_stopped">Background capture stopped</string>
+    <string name="logcat_notification_permission">Allow notifications to show Logcat controls and crash alerts. You can still stop capture from the menu.</string>
     <string name="sidebar_tools">Tools Hub</string>
     <string name="sidebar_documents">Documents providers</string>
     <string name="show_plugin_groups_sidebar">Show plugins in sidebar</string>
