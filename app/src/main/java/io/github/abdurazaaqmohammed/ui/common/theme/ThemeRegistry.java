@@ -36,6 +36,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import com.google.android.material.color.ColorRoles;
 import com.google.android.material.color.MaterialColors;
 import com.google.gson.Gson;
+import com.google.gson.reflect.TypeToken;
 
 import java.io.File;
 import java.lang.ref.WeakReference;
@@ -212,14 +213,18 @@ public final class ThemeRegistry {
             notifyThemeChanged();
             return;
         }
-        // Selecting a theme pack means "use this theme's own palette". Drop any
-        // accent override from before, so the pack's colors show through until
-        // the user explicitly picks a new accent on top of it.
-        if (snapshot != null) clearAccentPref(context);
+        // Selecting a theme replaces the whole current palette with that
+        // theme's own table. A previously picked accent lived in the old table
+        // and disappears with it, so the theme shows through exactly.
+        savePalette(context, themePalette(context));
+        // The accent pref is now only a UI marker (which swatch to highlight);
+        // clear it so the chooser and settings row follow the new theme.
+        clearAccentPref(context);
         applyState(captureState(context));
     }
 
-    /** Clears the user-picked accent so a freshly selected theme pack keeps its own palette. */
+    /** Clears the accent UI marker after a theme change. Rendered colors live
+     *  in the persisted palette, which was just rewritten from the theme. */
     private static void clearAccentPref(Context context) {
         try {
             PreferenceManager.getDefaultSharedPreferences(context)
@@ -430,10 +435,17 @@ public final class ThemeRegistry {
         return com.google.android.material.R.style.Theme_Material3_DayNight_NoActionBar;
     }
 
-    /** Pref key: accent mode. Null/absent = follow material color.
-     *  "preset:<name>" = one of ACCENT_PRESETS; "custom" = ARGB in ACCENT_CUSTOM_PREF_KEY. */
+    /** Accent selection marker, kept only for UI state (which swatch is
+     *  highlighted, which label to show). Rendered colors come solely from
+     *  the persisted current palette below. Null/follow = theme's own color. */
     public static final String ACCENT_PREF_KEY = "accent_color";
     public static final String ACCENT_CUSTOM_PREF_KEY = "accent_custom_color";
+
+    /** Persisted effective palette: the single source of truth for rendered
+     *  colors. Applying a theme rewrites it wholesale; picking an accent
+     *  rewrites only the primary/secondary roles inside it. Every consumer
+     *  reads this table, so no separate accent layer is merged at render time. */
+    private static final String PALETTE_PREF_KEY = "current_palette_v2";
 
     /** Named presets shown as swatches (name -> hex, for the swatch UI). */
     public static final String[][] ACCENT_PRESETS = {
@@ -441,7 +453,7 @@ public final class ThemeRegistry {
             {"Blue", "#FF1565C0"},
             {"Teal", "#FF00897B"},
             {"Green", "#FF2E7D32"},
-            {"Amber", "#FFB26A00"},
+            {"Amber", "#FFFF8F00"},
             {"Orange", "#FFE65100"},
             {"Red", "#FFC62828"},
             {"Pink", "#FFAD1457"},
@@ -529,55 +541,95 @@ public final class ThemeRegistry {
     }
 
     /**
-     * The single palette this registry paints. Every consumer (activity theme,
-     * plugin extras) reads this one map, so there is no separate accent layer
-     * to merge or roll back. A theme supplies the base slots; an accent, once
-     * picked, only rewrites the primary/secondary roles in those same slots.
+     * The single palette this registry paints. It is a persisted table: picking
+     * a theme writes the theme's whole table here; picking an accent rewrites
+     * only the primary/secondary slots. Rendering just reads this table, with
+     * no second accent layer merged on top and nothing to roll back.
      */
     private static Map<String, Integer> effectivePalette(Context context) {
+        Map<String, Integer> saved = loadPalette(context);
+        if (saved != null && !saved.isEmpty()) return saved;
+        // First run or a theme change: seed the table from the active theme
+        // (which carries any accent already applied to it) and persist it.
+        Map<String, Integer> base = themePalette(context);
+        int seed = resolveUserAccent(context);
+        if (seed != 0) base.putAll(accentRoles(seed, !isDarkTheme(context)));
+        savePalette(context, base);
+        return base;
+    }
+
+    /** Base table supplied by the active theme, before any accent. */
+    private static Map<String, Integer> themePalette(Context context) {
         Map<String, Integer> colors = new HashMap<>();
         ThemePacks.Snapshot pack = ThemePacks.active(context);
         if (pack != null && ThemePackPalette.contributes(pack.colors, pack.accent)) {
             colors.putAll(pack.colors);
         }
-        int seed = resolveUserAccent(context);
-        if (seed != 0) {
-            colors.putAll(accentRoles(seed, !isDarkTheme(context)));
-        }
         return colors;
+    }
+
+    private static Map<String, Integer> loadPalette(Context context) {
+        try {
+            String json = PreferenceManager.getDefaultSharedPreferences(context)
+                    .getString(PALETTE_PREF_KEY, null);
+            if (json == null || json.isEmpty()) return null;
+            Map<String, Integer> map = new Gson().fromJson(json,
+                    new TypeToken<Map<String, Integer>>() {
+                    }.getType());
+            return map;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static void savePalette(Context context, Map<String, Integer> colors) {
+        try {
+            PreferenceManager.getDefaultSharedPreferences(context)
+                    .edit().putString(PALETTE_PREF_KEY, new Gson().toJson(colors)).apply();
+        } catch (Exception ignored) {
+        }
     }
 
     /** Primary ARGB of the effective palette, used as the loader's accent
      *  fallback when a pack ships no explicit colorPrimary. */
     private static Integer effectivePrimary(Context context) {
+        Map<String, Integer> palette = effectivePalette(context);
+        Integer primary = palette.get("colorPrimary");
+        if (primary != null) return primary;
+        primary = palette.get("colorAccent");
+        if (primary != null) return primary;
         ThemePacks.Snapshot pack = ThemePacks.active(context);
-        int seed = resolveUserAccent(context);
-        if (seed != 0) {
-            return accentRoles(seed, !isDarkTheme(context)).get("colorPrimary");
-        }
-        if (pack != null) {
-            if (pack.colors.get("colorPrimary") != null) return pack.colors.get("colorPrimary");
-            return pack.accent;
-        }
-        return null;
+        return pack == null ? null : pack.accent;
     }
 
-    /** Material role colors for a seed under an explicit light/dark scheme.
-     *  The flag is derived from the resolved theme, never from the activity
-     *  theme's resolution timing, so on-primary text stays readable. */
+    /** Accent roles from a seed. Primary/secondary use the exact picked color
+     *  so the swatch shown is the color applied in both light and dark themes;
+     *  Material's getAccent() would shift red toward orange at tone 80 in
+     *  dark mode. Containers keep the generated tonal variants, and on-colors
+     *  are chosen from the seed's own luminance so text stays readable. */
     private static Map<String, Integer> accentRoles(int argb, boolean isLight) {
         ColorRoles roles = MaterialColors.getColorRoles(argb, isLight);
+        int on = contrastingOnColor(argb);
         Map<String, Integer> colors = new HashMap<>();
-        colors.put("colorPrimary", roles.getAccent());
-        colors.put("colorOnPrimary", roles.getOnAccent());
+        colors.put("colorPrimary", argb);
+        colors.put("colorOnPrimary", on);
         colors.put("colorPrimaryContainer", roles.getAccentContainer());
         colors.put("colorOnPrimaryContainer", roles.getOnAccentContainer());
-        colors.put("colorSecondary", roles.getAccent());
-        colors.put("colorOnSecondary", roles.getOnAccent());
+        colors.put("colorSecondary", argb);
+        colors.put("colorOnSecondary", on);
         colors.put("colorSecondaryContainer", roles.getAccentContainer());
         colors.put("colorOnSecondaryContainer", roles.getOnAccentContainer());
-        colors.put("colorAccent", roles.getAccent());
+        colors.put("colorAccent", argb);
         return colors;
+    }
+
+    /** Black or white for readable text on an exact seed color. */
+    private static int contrastingOnColor(int argb) {
+        double r = Color.red(argb) / 255.0;
+        double g = Color.green(argb) / 255.0;
+        double b = Color.blue(argb) / 255.0;
+        double luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        return luminance > 0.5 ? Color.BLACK : Color.WHITE;
     }
 
     /** Applies the one effective palette before inflation. The loader is the
@@ -1165,9 +1217,9 @@ public final class ThemeRegistry {
         try {
             ContextThemeWrapper wrapper =
                     new ContextThemeWrapper(app, currentStyleRes(app));
-            int argb = resolveUserAccent(app);
-            if (argb != 0) {
-                int overlay = AccentOverlays.RES[closestPresetIndex(argb)];
+            Integer primary = effectivePalette(app).get("colorPrimary");
+            if (primary != null && primary != 0) {
+                int overlay = AccentOverlays.RES[closestPresetIndex(primary)];
                 if (overlay != 0) wrapper.getTheme().applyStyle(overlay, true);
             }
             return wrapper;
@@ -1191,6 +1243,32 @@ public final class ThemeRegistry {
         } catch (Exception e) {
             return 0;
         }
+    }
+
+    /**
+     * Applies a user-picked accent by rewriting only the primary/secondary
+     * slots of the persisted current palette. The rest of the table (surface,
+     * tertiary, wallpaper, status bar) stays exactly as the active theme set
+     * it. Passing 0 means "follow the theme": restore the theme's own table.
+     * The accent mode is stored only as a UI marker for the chooser.
+     */
+    public static void applyAccentToPalette(Context context, String mode, int customArgb) {
+        if (context == null) return;
+        try {
+            SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+            SharedPreferences.Editor editor = prefs.edit();
+            editor.putString(ACCENT_PREF_KEY, mode);
+            if ("custom".equals(mode)) editor.putInt(ACCENT_CUSTOM_PREF_KEY, customArgb);
+            editor.apply();
+        } catch (Exception ignored) {
+        }
+        Map<String, Integer> colors = themePalette(context);
+        int seed = "custom".equals(mode) ? customArgb
+                : (mode == null || "follow".equals(mode) ? 0 : presetArgb(mode.startsWith("preset:")
+                        ? mode.substring("preset:".length()) : mode));
+        if (seed != 0) colors.putAll(accentRoles(seed, !isDarkTheme(context)));
+        savePalette(context, colors);
+        invalidate();
     }
 
     /**

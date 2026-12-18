@@ -196,12 +196,7 @@ public final class ThemeDialogs {
     }
 
     private static void applyAccentMode(Context context, String mode) {
-        try {
-            PreferenceManager.getDefaultSharedPreferences(context)
-                    .edit().putString(ThemeRegistry.ACCENT_PREF_KEY, mode).apply();
-        } catch (Exception ignored) {
-        }
-        ThemeRegistry.invalidate();
+        ThemeRegistry.applyAccentToPalette(context, mode, 0);
     }
 
     /** Custom accent picker: the app's color wheel with hex input and the
@@ -284,15 +279,7 @@ public final class ThemeDialogs {
                 .setView(root)
                 .setPositiveButton(R.string.ok, (d, w) -> {
                     int color = chosen[0] | 0xFF000000;
-                    try {
-                        PreferenceManager.getDefaultSharedPreferences(context)
-                                .edit()
-                                .putString(ThemeRegistry.ACCENT_PREF_KEY, "custom")
-                                .putInt(ThemeRegistry.ACCENT_CUSTOM_PREF_KEY, color)
-                                .apply();
-                    } catch (Exception ignored) {
-                    }
-                    ThemeRegistry.invalidate();
+                    ThemeRegistry.applyAccentToPalette(context, "custom", color);
                 })
                 .setNegativeButton(R.string.cancel, null));
     }
