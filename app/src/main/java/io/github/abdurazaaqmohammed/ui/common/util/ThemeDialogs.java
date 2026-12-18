@@ -51,7 +51,7 @@ public final class ThemeDialogs {
         }
         final int[] selected = {checked};
         DialogUtil.showHorizontal(BaseDialog.builder(context)
-                .setTitle("Theme")
+                .setTitle(io.github.abdurazaaqmohammed.MPManager.R.string.theme)
                 .setSingleChoiceItems(names, checked, (d, which) -> selected[0] = which)
                 .setPositiveButton(R.string.ok, (d, which) -> {
                     io.github.abdurazaaqmohammed.plugins.themes.ThemePacks.deactivate(context);
@@ -119,7 +119,7 @@ public final class ThemeDialogs {
                 return row;
             }
         };
-        builder.setTitle("Accent color")
+        builder.setTitle(io.github.abdurazaaqmohammed.MPManager.R.string.accent_color)
                         .setSingleChoiceItems(choices, checked, (d, which) -> selected[0] = which)
                         .setPositiveButton(R.string.ok, (d, which) -> {
                             if (selected[0] == 0) {
@@ -229,7 +229,7 @@ public final class ThemeDialogs {
         wheel.setColor(initial);
 
         DialogUtil.showHorizontal(builder
-                .setTitle("Custom color")
+                .setTitle(io.github.abdurazaaqmohammed.MPManager.R.string.custom_color)
                 .setView(root)
                 .setPositiveButton(R.string.ok, (d, w) -> {
                     int color = chosen[0] | 0xFF000000;

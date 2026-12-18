@@ -68,7 +68,12 @@ public final class LanguagePacks {
         TAG_TO_PACK.put("th", "th");
         TAG_TO_PACK.put("tr", "tr");
         TAG_TO_PACK.put("vi", "vi");
-        TAG_TO_PACK.put("zh-CN", "zh-rCN");
+        // zh-CN intentionally absent: the APK ships zh-rCN resources
+        // (resourceConfigurations includes zh-rCN), so Chinese resolves
+        // through Android's native resource system and needs no pack.
+        // Mapping it here would make ensureInitialized download the
+        // upstream pack again and its reverse-mapping would override the
+        // newer built-in strings.
     }
 
     public interface DownloadCallback {

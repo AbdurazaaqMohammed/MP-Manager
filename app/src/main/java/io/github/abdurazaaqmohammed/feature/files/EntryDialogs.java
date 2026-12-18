@@ -21,6 +21,7 @@ import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingStore;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveUtil;
+import io.github.abdurazaaqmohammed.util.archive.CompressionLevelLabels;
 import io.github.abdurazaaqmohammed.util.archive.ZipProgressPump;
 import io.github.abdurazaaqmohammed.util.io.DirectoryStats;
 import io.github.abdurazaaqmohammed.util.io.FileTreeStats;
@@ -887,15 +888,15 @@ public class EntryDialogs {
     }
 
     private static String getDuplicateRestoreName(Context context, String fileName, File destinationFolder, boolean useElevated) {
-        String base = FilenameUtils.getBaseName(fileName);
-        String ext = FilenameUtils.getExtension(fileName);
-        int i = 1;
-        String candidate;
-        do {
-            candidate = ext.isEmpty() ? base + " (" + i + ")" : base + " (" + i + ")." + ext;
-            i++;
-        } while (dirHasEntry(context, destinationFolder, candidate, useElevated));
-        return candidate;
+        String saved = UiPrefs.conflictNamingStyle(context);
+        io.github.abdurazaaqmohammed.util.io.FileUtils.ConflictStyle style =
+                UiPrefs.CONFLICT_NAMING_PAREN.equals(saved)
+                        ? io.github.abdurazaaqmohammed.util.io.FileUtils.ConflictStyle.PAREN
+                        : UiPrefs.CONFLICT_NAMING_TIMESTAMP.equals(saved)
+                        ? io.github.abdurazaaqmohammed.util.io.FileUtils.ConflictStyle.TIMESTAMP
+                        : io.github.abdurazaaqmohammed.util.io.FileUtils.ConflictStyle.UNDERSCORE;
+        return io.github.abdurazaaqmohammed.util.io.FileUtils.getUnusedName(fileName, style,
+                candidate -> dirHasEntry(context, destinationFolder, candidate, useElevated));
     }
 
     private static boolean dirHasEntry(Context context, File dir, String name, boolean useElevated) {
@@ -1175,11 +1176,19 @@ public class EntryDialogs {
         });
 
         AutoCompleteTextView compressLevelInput = compressView.findViewById(R.id.compress_level);
-        compressLevelInput.setText(settings.getString("compressLevel", CompressionLevel.NO_COMPRESSION.name()));
         List<String> compressionLevels = new ArrayList<>();
         for (CompressionLevel cl : CompressionLevel.values()) compressionLevels.add(cl.name());
-        compressLevelInput.setAdapter(new ArrayAdapter<>(dialogContext, R.layout.dropdownitem, compressionLevels));
-        compressLevelInput.setOnItemClickListener((parent2, view1, position2, id1) -> settings.edit().putString("compressLevel", compressionLevels.get(position2)).apply());
+        List<String> compressionLabels = new ArrayList<>();
+        for (String level : compressionLevels) {
+            compressionLabels.add(CompressionLevelLabels.label(dialogContext, level));
+        }
+        compressLevelInput.setAdapter(new ArrayAdapter<>(dialogContext, R.layout.dropdownitem, compressionLabels));
+        String storedCompressLevel = settings.getString("compressLevel", CompressionLevel.NO_COMPRESSION.name());
+        int storedCompressIndex = compressionLevels.indexOf(storedCompressLevel);
+        compressLevelInput.setText(compressionLabels.get(storedCompressIndex >= 0 ? storedCompressIndex
+                : compressionLevels.indexOf(CompressionLevel.NO_COMPRESSION.name())), false);
+        compressLevelInput.setOnItemClickListener((parent2, view1, position2, id1) ->
+                settings.edit().putString("compressLevel", compressionLevels.get(position2)).apply());
         compressDialog.setView(compressView);
         compressDialog.setNegativeButton(context.rss.getString(android.R.string.cancel), null);
         compressDialog.setPositiveButton(context.rss.getString(R.string.compress), (dialog4, which) -> {

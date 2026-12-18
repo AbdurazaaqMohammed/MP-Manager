@@ -683,7 +683,6 @@ Layout Inspector
     <string name="highlight_background_underline">Fondo + subrayado</string>
     <string name="folders">Carpetas</string>
     <string name="file_operations">Operaciones de archivos</string>
-    <string name="elevated_access">Acceso elevado</string>
     <string name="behavior">Comportamiento</string>
     <string name="signing_card">Firma</string>
     <string name="file_list_size">Tamaño de lista de archivos (%1$d%%)</string>

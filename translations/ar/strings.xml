@@ -921,7 +921,6 @@
     <string name="folder_size_all">في النظام بالكامل</string>
     <string name="folder_size_none">عدم الإظهار مطلقاً</string>
     <string name="file_operations">عمليات الملفات</string>
-    <string name="elevated_access">وصول بصلاحيات عليا</string>
     <string name="behavior">السلوك</string>
     <string name="signing_card">التوقيع</string>
     <string name="file_list_size">حجم قائمة الملفات (%1$d%%)</string>

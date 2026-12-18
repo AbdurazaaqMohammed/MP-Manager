@@ -361,7 +361,7 @@ public final class PayloadDialog {
                 .setOperation(context.getString(R.string.extracting))
                 .setFile(payloadFile.getName())
                 .show();
-        pm.setText("Extracting all partitions…");
+        pm.setText(context.getString(R.string.extracting_all_partitions));
 
         Future<?> future = AppExecutors.io().submit(() -> {
             try {
@@ -411,7 +411,7 @@ public final class PayloadDialog {
         sb.append("• Manifest Size: ").append(FileSize.getHumanReadableFileSize(info.manifestSize));
 
         showDialog(BaseDialog.builder(context)
-                .setTitle("Payload Manifest Info")
+                .setTitle(context.getString(R.string.payload_manifest_info))
                 .setMessage(sb.toString())
                 .setPositiveButton(android.R.string.ok, null));
     }

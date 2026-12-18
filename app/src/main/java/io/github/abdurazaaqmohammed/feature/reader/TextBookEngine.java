@@ -160,7 +160,7 @@ public final class TextBookEngine implements ReaderEngine {
 
     // ---- shared ZIP/XML helpers ----
 
-    private static XmlPullParser xmlParser(InputStream in) throws Exception {
+    static XmlPullParser xmlParser(InputStream in) throws Exception {
         XmlPullParserFactory factory = XmlPullParserFactory.newInstance();
         factory.setNamespaceAware(true);
         XmlPullParser parser = factory.newPullParser();
@@ -172,14 +172,14 @@ public final class TextBookEngine implements ReaderEngine {
         return parser;
     }
 
-    private static String local(XmlPullParser parser) {
+    static String local(XmlPullParser parser) {
         String name = parser.getName();
         if (name == null) return "";
         int colon = name.indexOf(':');
         return colon >= 0 ? name.substring(colon + 1) : name;
     }
 
-    private static byte[] readEntry(ZipFile zip, String name) throws IOException {
+    static byte[] readEntry(ZipFile zip, String name) throws IOException {
         ZipEntry entry = zip.getEntry(name);
         if (entry == null) return null;
         try (InputStream in = zip.getInputStream(entry)) {
@@ -187,7 +187,7 @@ public final class TextBookEngine implements ReaderEngine {
         }
     }
 
-    private static byte[] readAll(InputStream in, long max) throws IOException {
+    static byte[] readAll(InputStream in, long max) throws IOException {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         byte[] buffer = new byte[16 * 1024];
         long total = 0;
@@ -200,7 +200,7 @@ public final class TextBookEngine implements ReaderEngine {
         return out.toByteArray();
     }
 
-    private static String readEntryText(ZipFile zip, String name) throws IOException {
+    static String readEntryText(ZipFile zip, String name) throws IOException {
         byte[] bytes = readEntry(zip, name);
         return bytes == null ? null : new String(bytes, StandardCharsets.UTF_8);
     }
@@ -877,7 +877,7 @@ public final class TextBookEngine implements ReaderEngine {
         return chapters;
     }
 
-    private static String local(XmlPullParser parser, int index) {
+    static String local(XmlPullParser parser, int index) {
         String name = parser.getAttributeName(index);
         if (name == null) return "";
         int colon = name.indexOf(':');

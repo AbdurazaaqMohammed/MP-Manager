@@ -15,6 +15,7 @@ import androidx.annotation.Nullable;
 
 import java.util.List;
 
+import io.github.abdurazaaqmohammed.ui.common.theme.ThemePackEditorColors;
 import io.github.rosemoe.sora.lang.styling.CodeBlock;
 import io.github.rosemoe.sora.lang.styling.Styles;
 import io.github.rosemoe.sora.text.Content;
@@ -22,6 +23,7 @@ import io.github.rosemoe.sora.widget.CodeEditor;
 import io.github.rosemoe.sora.widget.EditorRenderer;
 import io.github.rosemoe.sora.widget.layout.Layout;
 import io.github.rosemoe.sora.widget.schemes.EditorColorScheme;
+import io.github.rosemoe.sora.widget.schemes.SchemeDarcula;
 
 /**
  * {@link CodeEditor} extension whose renderer draws vertical indentation guide lines
@@ -67,6 +69,21 @@ public class IndentGuideCodeEditor extends CodeEditor {
         // is installed, painting a solid rectangle directly over the line indicator.
         if (getVerticalScrollbarThumbDrawable() == null) {
             setVerticalScrollbarThumbDrawable(new ThemeAwareScrollbarThumbDrawable());
+        }
+        // The theme is the base layer: the editor's first frame must never be
+        // sora's bright default in dark mode. Plain text / JSON files load
+        // their grammar and the refined per-editor scheme asynchronously
+        // (UnifiedEditorFragment.applySyntax); that pass refines colors on
+        // top of this base. The global TextMate registry is still EMPTY at
+        // construction time (its theme model loads on first file open), so
+        // the synchronous base here comes from the resolved night mode
+        // instead: Darcula for dark, sora's default for light. Pack editor
+        // tokens (editor_background etc.) layer on top when the active pack
+        // ships them. Both calls are preference reads, no asset IO.
+        if ("dark.json".equals(ThemePackEditorColors.baseThemeAssetName(getContext()))) {
+            EditorColorScheme base = new SchemeDarcula();
+            ThemePackEditorColors.applyToScheme(getContext(), base);
+            setColorScheme(base);
         }
     }
 

@@ -65,6 +65,34 @@ public class ReaderLibraryScannerTest {
     }
 
     @Test
+    public void scanSkipsOfficeDocuments() throws Exception {
+        File root = folder.newFolder("office");
+        File sheet = new File(root, "table.xlsx");
+        try (ZipOutputStream zip = new ZipOutputStream(new FileOutputStream(sheet))) {
+            zip.putNextEntry(new ZipEntry("xl/workbook.xml"));
+            zip.write("<workbook/>".getBytes(StandardCharsets.UTF_8));
+            zip.closeEntry();
+        }
+        File deck = new File(root, "deck.pptx");
+        try (ZipOutputStream zip = new ZipOutputStream(new FileOutputStream(deck))) {
+            zip.putNextEntry(new ZipEntry("ppt/presentation.xml"));
+            zip.write("<presentation/>".getBytes(StandardCharsets.UTF_8));
+            zip.closeEntry();
+        }
+        File doc = writeEpub(root, "book.epub", "Real Book", "Author", null);
+
+        File storeDir = folder.newFolder("reader-store");
+        ReaderStore states = new ReaderStore(storeDir);
+        ReaderLibraryStore library = new ReaderLibraryStore(folder.newFolder("reader-library"));
+
+        ReaderLibraryScanner.ScanOutcome scan = ReaderLibraryScanner.scan(
+                List.of(root), states, library, states);
+        assertEquals(1, scan.entries.size());
+        assertEquals("Real Book", scan.entries.get(0).info.title);
+        assertEquals(2, scan.skippedFiles);
+    }
+
+    @Test
     public void scanSortFilterGroupAndCollectionsPersist() throws Exception {
         File root = folder.newFolder("books");
         File sub = new File(root, "sub");

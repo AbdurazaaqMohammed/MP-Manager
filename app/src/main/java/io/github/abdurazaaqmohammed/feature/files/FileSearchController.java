@@ -580,7 +580,7 @@ public class FileSearchController {
         header.setPadding(pad, pad, pad, dp(8));
 
         TextView titleText = new TextView(dialogContext);
-        titleText.setText("search results (" + filteredResults.size() + ")");
+        titleText.setText(activity.getString(R.string.search_results_count, filteredResults.size()));
         titleText.setTextSize(18);
         titleText.setTypeface(null, Typeface.BOLD);
         AppFont.applyTo(titleText);
@@ -776,7 +776,7 @@ public class FileSearchController {
                             filteredResults.add(f);
                         }
                     }
-                    titleText.setText("search results (" + filteredResults.size() + ")");
+                    titleText.setText(activity.getString(R.string.search_results_count, filteredResults.size()));
                     adapter.notifyDataSetChanged();
                 }
             });
@@ -906,7 +906,7 @@ public class FileSearchController {
             contentSnippets.clear();
             filteredResults.clear();
             filteredResults.addAll(allResults);
-            titleText.setText("search results (" + filteredResults.size() + ")");
+            titleText.setText(activity.getString(R.string.search_results_count, filteredResults.size()));
             adapter.notifyDataSetChanged();
             dialog.dismiss();
         });
@@ -1057,7 +1057,7 @@ public class FileSearchController {
         refinedBase.addAll(matched);
         filteredResults.clear();
         filteredResults.addAll(matched);
-        titleText.setText("search results (" + filteredResults.size() + ")");
+        titleText.setText(activity.getString(R.string.search_results_count, filteredResults.size()));
         adapter.notifyDataSetChanged();
     }
 
@@ -1247,7 +1247,7 @@ public class FileSearchController {
         header.setPadding(pad, pad, pad, dp(8));
 
         TextView titleText = new TextView(dialogContext);
-        titleText.setText("search results (" + filteredResults.size() + ")");
+        titleText.setText(activity.getString(R.string.search_results_count, filteredResults.size()));
         titleText.setTextSize(18);
         titleText.setTypeface(null, Typeface.BOLD);
         AppFont.applyTo(titleText);
@@ -1425,7 +1425,7 @@ public class FileSearchController {
                         filteredResults.add(entry);
                     }
                 }
-                titleText.setText("search results (" + filteredResults.size() + ")");
+                titleText.setText(activity.getString(R.string.search_results_count, filteredResults.size()));
                 adapter.notifyDataSetChanged();
             }
         });
@@ -1843,7 +1843,7 @@ public class FileSearchController {
         header.setPadding(pad, pad, pad, dp(8));
 
         TextView titleText = new TextView(dialogContext);
-        titleText.setText("search results (" + filteredGroups.size() + ")");
+        titleText.setText(activity.getString(R.string.search_results_count, filteredGroups.size()));
         titleText.setTextSize(18);
         titleText.setTypeface(null, Typeface.BOLD);
         AppFont.applyTo(titleText);
@@ -2007,7 +2007,7 @@ public class FileSearchController {
                         filteredGroups.add(g);
                     }
                 }
-                titleText.setText("search results (" + filteredGroups.size() + ")");
+                titleText.setText(activity.getString(R.string.search_results_count, filteredGroups.size()));
                 adapter.notifyDataSetChanged();
             }
         });

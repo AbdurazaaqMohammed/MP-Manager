@@ -607,7 +607,7 @@
                 </LinearLayout>
 
                 <!-- Sora Syntax-Highlighted Code Editor -->
-                <io.github.rosemoe.sora.widget.CodeEditor
+                <io.github.abdurazaaqmohammed.ui.editor.IndentGuideCodeEditor
                     android:id="@+id/lr_code_editor"
                     android:layout_width="match_parent"
                     android:layout_height="0dp"

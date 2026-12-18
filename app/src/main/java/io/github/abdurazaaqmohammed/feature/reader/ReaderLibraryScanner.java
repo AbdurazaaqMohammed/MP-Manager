@@ -197,8 +197,10 @@ public final class ReaderLibraryScanner {
                 counter[0]++;
                 String path = child.getAbsolutePath();
                 if (!seenPaths.add(path)) continue;
-                if (ReaderFormat.fromExtension(ReaderFormat.extensionOf(child.getName())) != null
-                        || "zip".equals(ReaderFormat.extensionOf(child.getName()))) {
+                String ext = ReaderFormat.extensionOf(child.getName());
+                if ((ReaderFormat.fromExtension(ext) != null && !ReaderFormat.XLSX.equals(ReaderFormat.fromExtension(ext))
+                        && !ReaderFormat.PPTX.equals(ReaderFormat.fromExtension(ext)))
+                        || "zip".equals(ext)) {
                     found.add(child);
                 } else {
                     outcome.skippedFiles++;

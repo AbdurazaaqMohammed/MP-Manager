@@ -20,6 +20,7 @@ import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveEntryCreation;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingSession;
+import io.github.abdurazaaqmohammed.util.archive.CompressionLevelLabels;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingStore;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveUtil;
 import io.github.abdurazaaqmohammed.util.archive.ZipCompat;
@@ -884,10 +885,14 @@ public class FileOperationsHelper {
             if (!dirHasEntry(destDir, name)) return first;
             String base = FilenameUtils.getBaseName(name);
             String ext = FilenameUtils.getExtension(name);
-            for (int i = 1; i < 1000; i++) {
-                String candidate = ext.isEmpty() ? base + " (" + i + ")" : base + " (" + i + ")." + ext;
-                if (!dirHasEntry(destDir, candidate)) return new File(destDir, candidate);
-            }
+            String unique = FileUtils.getUnusedName(name, conflictStyle(), candidate -> {
+                try {
+                    return dirHasEntry(destDir, candidate);
+                } catch (Exception ignored) {
+                    return new java.io.File(destDir, candidate).exists();
+                }
+            });
+            return new File(destDir, unique);
         } catch (Exception ignored) {
         }
         return first;
@@ -1568,16 +1573,25 @@ public class FileOperationsHelper {
     }
 
     private String getDuplicateName(String fileName, File destinationFolder, boolean useElevated) {
-        String base = FilenameUtils.getBaseName(fileName);
-        String ext = FilenameUtils.getExtension(fileName);
-        int i = 1;
-        String candidate;
-        do {
-            candidate = ext.isEmpty() ? base + " (" + i + ")" : base + " (" + i + ")." + ext;
-            i++;
-        } while (useElevated ? dirHasEntry(destinationFolder, candidate)
-                : new File(destinationFolder, candidate).exists());
-        return candidate;
+        String unique = FileUtils.getUnusedName(fileName, conflictStyle(), candidate -> {
+            if (useElevated) {
+                try {
+                    return dirHasEntry(destinationFolder, candidate);
+                } catch (Exception ignored) {
+                    // fall through to the plain test
+                }
+            }
+            return new File(destinationFolder, candidate).exists();
+        });
+        return unique;
+    }
+
+    /** Reads the files-settings naming style for duplicate operations. */
+    private FileUtils.ConflictStyle conflictStyle() {
+        String saved = UiPrefs.conflictNamingStyle(context);
+        if (UiPrefs.CONFLICT_NAMING_PAREN.equals(saved)) return FileUtils.ConflictStyle.PAREN;
+        if (UiPrefs.CONFLICT_NAMING_TIMESTAMP.equals(saved)) return FileUtils.ConflictStyle.TIMESTAMP;
+        return FileUtils.ConflictStyle.UNDERSCORE;
     }
 
     public boolean copyToZip(List items, File zipFile, String currentPath) throws IOException {
@@ -1605,11 +1619,24 @@ public class FileOperationsHelper {
             ll.<TextView>findViewById(R.id.addToZipText).setText(context.rss.getString(R.string.confirm_add_to_zip_f, summarizeItems(items), zipFile.getName()));
 
             AutoCompleteTextView compressLevelInput = ll.findViewById(R.id.compress_level);
-            compressLevelInput.setText(settings.getString("compressLevel", CompressionLevel.NO_COMPRESSION.name()));
             List<String> compressionLevels = new ArrayList<>();
             for (CompressionLevel cl : CompressionLevel.values()) compressionLevels.add(cl.name());
-            compressLevelInput.setAdapter(new ArrayAdapter<>(context, R.layout.dropdownitem, compressionLevels));
-            compressLevelInput.setOnItemClickListener((parent2, view1, position2, id1) -> settings.edit().putString("compressLevel", compressionLevels.get(position2)).apply());
+            List<String> compressionLabels = new ArrayList<>();
+            for (String level : compressionLevels) {
+                compressionLabels.add(CompressionLevelLabels.label(context, level));
+            }
+            compressLevelInput.setAdapter(new ArrayAdapter<>(context, R.layout.dropdownitem, compressionLabels));
+            String storedCompressLevel = settings.getString("compressLevel", CompressionLevel.NO_COMPRESSION.name());
+            int storedCompressIndex = compressionLevels.indexOf(storedCompressLevel);
+            compressLevelInput.setText(compressionLabels.get(storedCompressIndex >= 0 ? storedCompressIndex
+                    : compressionLevels.indexOf(CompressionLevel.NO_COMPRESSION.name())), false);
+            int[] pickedLevel = {compressionLevels.indexOf(storedCompressLevel) >= 0
+                    ? compressionLevels.indexOf(storedCompressLevel)
+                    : compressionLevels.indexOf(CompressionLevel.NO_COMPRESSION.name())};
+            compressLevelInput.setOnItemClickListener((parent2, view1, position2, id1) -> {
+                pickedLevel[0] = position2;
+                settings.edit().putString("compressLevel", compressionLevels.get(position2)).apply();
+            });
 
             AutoCompleteTextView updateModeInput = ll.findViewById(R.id.update_mode);
             List<String> updateModes = new ArrayList<>(Arrays.asList(
@@ -1633,8 +1660,15 @@ public class FileOperationsHelper {
                     .setTitle(add)
                     .setView(ll)
                     .setPositiveButton(add, (d, w) -> {
-                        String level = compressLevelInput.getText().toString();
-                        if (level.isEmpty()) level = settings.getString("compressLevel", CompressionLevel.NO_COMPRESSION.name());
+                        // The dropdown shows localized labels; resolve the
+                        // token by tracked position instead of parsing the
+                        // visible text, which is no longer a valid enum name.
+                        String level = (pickedLevel[0] >= 0 && pickedLevel[0] < compressionLevels.size())
+                                ? compressionLevels.get(pickedLevel[0])
+                                : settings.getString("compressLevel", CompressionLevel.NO_COMPRESSION.name());
+                        if (!compressionLevels.contains(level)) {
+                            level = CompressionLevel.NO_COMPRESSION.name();
+                        }
                         compressionLevel[0] = CompressionLevel.valueOf(level);
                         proceed[0] = true;
                         latch.countDown();

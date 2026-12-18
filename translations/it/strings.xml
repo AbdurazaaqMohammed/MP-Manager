@@ -849,7 +849,6 @@
 <string name="folder_size_all">Intero sistema</string>
 <string name="folder_size_none">Mai</string>
 <string name="file_operations">Operazioni su file</string>
-<string name="elevated_access">Accesso con privilegi elevati</string>
 <string name="elevated_install">Installazione</string>
 
 <string name="elevated_status_available">disponibile</string>

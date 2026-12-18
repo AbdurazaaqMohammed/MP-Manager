@@ -9,6 +9,7 @@ import io.github.abdurazaaqmohammed.feature.apk.MergeUtil;
 import io.github.abdurazaaqmohammed.feature.apk.nativelib.ElfParser;
 import io.github.abdurazaaqmohammed.feature.boot.BootImageEngine;
 import io.github.abdurazaaqmohammed.feature.boot.BootInspectManager;
+import io.github.abdurazaaqmohammed.feature.reader.OfficeDiagnosticLog;
 import io.github.abdurazaaqmohammed.feature.database.DatabaseOpen;
 import io.github.abdurazaaqmohammed.feature.payload.PayloadDialog;
 import io.github.abdurazaaqmohammed.feature.payload.PayloadParser;
@@ -573,6 +574,7 @@ public class FileOpener {
     private static final String BUILTIN_FONT = OpenWithOrder.BUILTIN_FONT;
     private static final String BUILTIN_PDF = OpenWithOrder.BUILTIN_PDF;
     private static final String BUILTIN_READER = OpenWithOrder.BUILTIN_READER;
+    private static final String BUILTIN_OFFICE = OpenWithOrder.BUILTIN_OFFICE;
     private static final String BUILTIN_HTML = OpenWithOrder.BUILTIN_HTML;
     private static final String BUILTIN_ARSC = OpenWithOrder.BUILTIN_ARSC;
     private static final String BUILTIN_XML = OpenWithOrder.BUILTIN_XML;
@@ -619,6 +621,30 @@ public class FileOpener {
 
     private void runBuiltinTool(String id, File file, String fileName, File zipFile, String zipEntryPath) {
         runBuiltinTool(id, file, fileName, zipFile, zipEntryPath, null);
+    }
+
+    /**
+     * Saved-default path only. When the remembered tool does not claim the
+     * file extension natively, ask before running: confirm opens, cancel
+     * aborts. Manual picks from the dialog never ask.
+     */
+    private void confirmThenRun(String id, File file, String fileName,
+                                File zipFile, String zipEntryPath) {
+        OpenWithOrder.Option option = OpenWithOrder.optionById(id);
+        String ext = fileName == null ? ""
+                : FilenameUtils.getExtension(fileName).toLowerCase(Locale.ROOT);
+        if (option == null || option.supports(ext)) {
+            runBuiltinTool(id, file, fileName, zipFile, zipEntryPath);
+            return;
+        }
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
+        builder.setTitle(context.rss.getString(R.string.office_may_fail))
+                .setMessage(context.rss.getString(R.string.office_may_fail)
+                        + "\n" + fileName)
+                .setPositiveButton(context.rss.getString(R.string.office_may_fail_proceed),
+                        (dialog, which) -> runBuiltinTool(id, file, fileName, zipFile, zipEntryPath))
+                .setNegativeButton(android.R.string.cancel, null);
+        DialogUtil.showHorizontal(builder);
     }
 
     private void runBuiltinTool(String id, File file, String fileName, File zipFile,
@@ -746,6 +772,13 @@ public class FileOpener {
                 if (file == null) return;
                 withReadableCopy(file, readable -> {
                     showUnifiedReader(readable, fileName);
+                    notifyFileOpened(readable);
+                });
+                return;
+            case BUILTIN_OFFICE:
+                if (file == null) return;
+                withReadableCopy(file, readable -> {
+                    showOfficeReader(readable, fileName);
                     notifyFileOpened(readable);
                 });
                 return;
@@ -886,6 +919,7 @@ public class FileOpener {
             case BUILTIN_FONT:
             case BUILTIN_PDF:
             case BUILTIN_READER:
+            case BUILTIN_OFFICE:
             case BUILTIN_HTML:
             case BUILTIN_ARSC:
             case BUILTIN_XML:
@@ -895,7 +929,7 @@ public class FileOpener {
             case BUILTIN_ARM64:
             case BUILTIN_BOOT:
             case BUILTIN_DEX_COMPARE:
-                runBuiltinTool(def, file, fileName, zipFile, zipEntryPath);
+                confirmThenRun(def, file, fileName, zipFile, zipEntryPath);
                 return true;
             default:
                 PreferenceManager.getDefaultSharedPreferences(context).edit().remove(key).apply();
@@ -1467,8 +1501,33 @@ public class FileOpener {
         });
     }
 
-    private void showUnifiedReader(File file, String fileName) {
+    /** True for extensions the dedicated office preview opens (xlsx/pptx and compound zip names). */
+    private static boolean isOfficePreviewName(String fileName) {
+        String name = fileName == null ? "" : fileName.toLowerCase(Locale.ROOT);
+        return name.endsWith(".xlsx") || name.endsWith(".pptx")
+                || name.endsWith(".xlsx.zip") || name.endsWith(".pptx.zip");
+    }
+
+    /** Opens the dedicated office preview, staging the file first when needed. */
+    private void showOfficeReader(File file, String fileName) {
         withReadableCopy(file, readable -> {
+            if (readable == null || !readable.isFile() || readable.length() == 0) {
+                feedback(R.string.cannot_open_item);
+                return;
+            }
+            OfficeDiagnosticLog.log(context, "route office name=%s staged=%s",
+                    fileName, readable.getAbsolutePath());
+            Intent intent = new Intent(context,
+                    io.github.abdurazaaqmohammed.ui.viewer.OfficeReaderActivity.class)
+                    .putExtra(io.github.abdurazaaqmohammed.ui.viewer.OfficeReaderActivity.EXTRA_FILE_PATH,
+                            readable.getAbsolutePath())
+                    .putExtra(io.github.abdurazaaqmohammed.ui.viewer.OfficeReaderActivity.EXTRA_FILE_NAME,
+                            fileName);
+            context.startActivity(intent);
+        });
+    }
+
+    private void showUnifiedReader(File file, String fileName) {        withReadableCopy(file, readable -> {
             if (readable == null || !readable.isFile() || readable.length() == 0) {
                 feedback(R.string.cannot_open_item);
                 return;
@@ -1551,7 +1610,7 @@ public class FileOpener {
                 context, android.R.layout.simple_list_item_1, optionsList);
 
         AlertDialog dialog = dialogUtil.getDialogBuilder()
-                .setTitle("ELF: " + fileName)
+                .setTitle(context.getString(R.string.elf_file_title, fileName))
                 .setAdapter(listAdapter, (d, which) -> {
                     if (which >= 0 && which < optionActions.size()) {
                         optionActions.get(which).run();
@@ -1806,7 +1865,7 @@ public class FileOpener {
         };
 
         AlertDialog dialog = dialogUtil.getDialogBuilder()
-                .setTitle("Kernel: " + fileName)
+                .setTitle(context.getString(R.string.kernel_file_title, fileName))
                 .setItems(options, (d, which) -> {
                     switch (which) {
                         case 0 -> openHexEditorWithOriginal(file, originalFile);
@@ -1920,7 +1979,7 @@ public class FileOpener {
                 ScrollView scroll = new ScrollView(dialogContext);
                 scroll.addView(body);
                 applyDialogChrome(DialogUtil.showHorizontal(builder
-                        .setTitle("Kernel Info: " + fileName)
+                        .setTitle(context.getString(R.string.kernel_info_title, fileName))
                         .setView(scroll)
                         .setPositiveButton(android.R.string.ok, null)
                         .setNeutralButton("📋 Copy", (d, w) -> {
@@ -2162,7 +2221,11 @@ public class FileOpener {
     /** Ordinary dispatch after explicit defaults and backup routing have been resolved. */
     private void dispatchFileClick(File file, String fileName) {
         String ext = '.' + FilenameUtils.getExtension(fileName).toLowerCase();
-        if (io.github.abdurazaaqmohammed.feature.reader.ReaderFormat.isDirectReaderName(fileName)) {
+        if (isOfficePreviewName(fileName)) {
+            // First-party office preview: straight to the dedicated activity,
+            // ahead of every legacy gate; saved defaults already ran earlier.
+            showOfficeReader(file, fileName);
+        } else if (io.github.abdurazaaqmohammed.feature.reader.ReaderFormat.isDirectReaderName(fileName)) {
             // Unified reader formats (pdf/epub/fb2/mobi/azw3/djvu/docx/odt/rtf/cbz/cbr).
             // TXT intentionally stays with the text editor above all reader routing.
             showUnifiedReader(file, fileName);
