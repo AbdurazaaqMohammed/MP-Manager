@@ -15,12 +15,18 @@ import org.junit.rules.TemporaryFolder;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.Calendar;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.TimeZone;
 import java.util.regex.Pattern;
 import java.util.zip.CRC32;
 import java.util.zip.Deflater;
@@ -428,5 +434,274 @@ public class FileSearchTest {
         assertEquals(3, knownTotal[0]);
         assertEquals(1, count[0]);
         assertEquals(1, hits.size());
+    }
+
+    @Test
+    public void nameMatchModesMatchMtSemanticsIncludingLiteralWildcardsInContains() throws Exception {
+        File dir = folder.newFolder("modes");
+        writeFile(new File(dir, "alpha_beta.txt"), "hello");
+        writeFile(new File(dir, "beta_only.txt"), "hello");
+        File upperCaseFile = new File(dir, "Alpha_Beta.TXT");
+        writeFile(upperCaseFile, "hello");
+        boolean caseSensitiveFs = !new File(dir, "alpha_beta.txt").getCanonicalFile()
+                .equals(upperCaseFile.getCanonicalFile());
+        // Windows rejects '*' and '?' in file names. Skip that case there.
+        boolean literalWildcardNameSupported;
+        try {
+            writeFile(new File(dir, "a*b?.log"), "hello");
+            literalWildcardNameSupported = true;
+        } catch (IOException e) {
+            literalWildcardNameSupported = false;
+        }
+
+        List<File> prefixCase = findNames(dir, new FileSearch.SearchCriteria(
+                "alpha_", FileSearch.NameMatchMode.PREFIX, false, true, "", false,
+                -1L, -1L, false, -1L, -1L, true, 100));
+        assertEquals(1, prefixCase.size());
+        assertEquals("alpha_beta.txt", prefixCase.get(0).getName());
+
+        List<File> prefixIgnoreCase = findNames(dir, new FileSearch.SearchCriteria(
+                "alpha_", FileSearch.NameMatchMode.PREFIX, false, false, "", false,
+                -1L, -1L, false, -1L, -1L, true, 100));
+        assertEquals(caseSensitiveFs ? 2 : 1, prefixIgnoreCase.size());
+
+        List<File> suffixHits = FileSearch.searchByName(dir, new FileSearch.SearchCriteria(
+                ".txt", FileSearch.NameMatchMode.SUFFIX, false, false, "", false,
+                -1L, -1L, false, -1L, -1L, true, 100), null, null, null);
+        assertEquals(caseSensitiveFs ? 3 : 2, suffixHits.size());
+
+        List<File> exactHits = FileSearch.searchByName(dir, new FileSearch.SearchCriteria(
+                "alpha_beta.txt", FileSearch.NameMatchMode.EXACT, false, true, "", false,
+                -1L, -1L, false, -1L, -1L, true, 100), null, null, null);
+        assertEquals(1, exactHits.size());
+        assertEquals("alpha_beta.txt", exactHits.get(0).getName());
+
+        // CONTAINS treats '*' and '?' literally, unlike WILDCARD.
+        if (literalWildcardNameSupported) {
+            List<File> containsLiteral = FileSearch.searchByName(dir, new FileSearch.SearchCriteria(
+                    "a*b?", FileSearch.NameMatchMode.CONTAINS, false, false, "", false,
+                    -1L, -1L, false, -1L, -1L, true, 100), null, null, null);
+            assertEquals(1, containsLiteral.size());
+            assertEquals("a*b?.log", containsLiteral.get(0).getName());
+        }
+
+        // WILDCARD requires full-name match (a?b does not match a*b?.log, while *beta.txt matches alpha_beta & Alpha_Beta).
+        List<File> wildcardFull = FileSearch.searchByName(dir, new FileSearch.SearchCriteria(
+                "*beta.txt", FileSearch.NameMatchMode.WILDCARD, false, false, "", false,
+                -1L, -1L, false, -1L, -1L, true, 100), null, null, null);
+        assertEquals(caseSensitiveFs ? 2 : 1, wildcardFull.size());
+    }
+
+    @Test
+    public void directoriesExcludedWhenSizeOrContentFilterActiveAndEmptyQueryAllowed() throws Exception {
+        File dir = folder.newFolder("size_dir");
+        File sub = new File(dir, "empty_sub");
+        assertTrue(sub.mkdir());
+        File emptyFile = new File(dir, "empty.txt");
+        writeFile(emptyFile, "");
+        File nested = new File(sub, "inside.txt");
+        writeFile(nested, "needle-99");
+
+        // 0B filter must match empty.txt, NOT directory empty_sub.
+        FileSearch.SearchCriteria zeroOpts = new FileSearch.SearchCriteria(
+                "", FileSearch.NameMatchMode.CONTAINS, true, false, "", false,
+                FileSearch.SizePreset.ZERO.minBytes, FileSearch.SizePreset.ZERO.maxBytes,
+                FileSearch.SizePreset.ZERO.maxExclusive, -1L, -1L, true, 100);
+        List<File> zeroHits = FileSearch.searchByName(dir, zeroOpts, null, null, null);
+        assertEquals(1, zeroHits.size());
+        assertEquals("empty.txt", zeroHits.get(0).getName());
+
+        // Content regex with empty filename must still descend into sub/ while skipping sub itself.
+        FileSearch.SearchCriteria contentOpts = new FileSearch.SearchCriteria(
+                "", FileSearch.NameMatchMode.CONTAINS, true, true, "needle-\\d+", true,
+                -1L, -1L, false, -1L, -1L, true, 100);
+        List<File> contentHits = FileSearch.searchByName(dir, contentOpts, null, null, null);
+        assertEquals(1, contentHits.size());
+        assertEquals("inside.txt", contentHits.get(0).getName());
+    }
+
+    @Test
+    public void timePresetsComputeDeterministicBoundsAndFilterLastModified() throws Exception {
+        TimeZone utc = TimeZone.getTimeZone("UTC");
+        Calendar ref = Calendar.getInstance(utc, Locale.US);
+        // 2026-06-14 (Sunday) 15:30:00 UTC -> exercises Sunday first-day-of-week edge with US (Sun) & FRANCE (Mon).
+        ref.set(2026, Calendar.JUNE, 14, 15, 30, 0);
+        ref.set(Calendar.MILLISECOND, 0);
+        long now = ref.getTimeInMillis();
+
+        long[] today = FileSearch.computeTimeRange(FileSearch.TimePreset.TODAY, now, utc, Locale.US);
+        long[] yesterday = FileSearch.computeTimeRange(FileSearch.TimePreset.YESTERDAY, now, utc, Locale.US);
+        assertEquals(today[0], yesterday[1]);
+        assertEquals(24L * 3600L * 1000L, today[1] - today[0]);
+
+        long[] franceWeek = FileSearch.computeTimeRange(FileSearch.TimePreset.THIS_WEEK, now, utc, Locale.FRANCE);
+        assertTrue("Sunday 2026-06-14 must fall inside Mon-Sun week for Locale.FRANCE",
+                franceWeek[0] <= now && now < franceWeek[1]);
+        long[] franceLastWeek = FileSearch.computeTimeRange(FileSearch.TimePreset.LAST_WEEK, now, utc, Locale.FRANCE);
+        assertEquals(franceWeek[0], franceLastWeek[1]);
+
+        File dir = folder.newFolder("time_filter");
+        File oldFile = new File(dir, "old.txt");
+        File newFile = new File(dir, "new.txt");
+        writeFile(oldFile, "a");
+        writeFile(newFile, "b");
+        assertTrue(oldFile.setLastModified(yesterday[0] + 1000L));
+        assertTrue(newFile.setLastModified(today[0] + 1000L));
+
+        FileSearch.SearchCriteria todayOpts = new FileSearch.SearchCriteria(
+                "", FileSearch.NameMatchMode.CONTAINS, false, false, "", false,
+                -1L, -1L, false, today[0], today[1], true, 100);
+        List<File> todayHits = FileSearch.searchByName(dir, todayOpts, null, null, null);
+        assertEquals(1, todayHits.size());
+        assertEquals("new.txt", todayHits.get(0).getName());
+    }
+
+    @Test
+    public void searchZipEntriesSubfoldersFalseDoesNotLeakNestedDirectories() throws Exception {
+        assumeGbk();
+        File zip = folder.newFile("zip-subdirs.zip");
+        writeZip(zip, Arrays.asList(
+                dir("topdir/", gbk()),
+                dir("topdir/nested/", gbk()),
+                file("topdir/nested/deep.txt", gbk(), "target".getBytes(StandardCharsets.UTF_8)),
+                file("root.txt", gbk(), "target".getBytes(StandardCharsets.UTF_8))));
+
+        FileSearch.SearchCriteria noSub = new FileSearch.SearchCriteria(
+                "", FileSearch.NameMatchMode.CONTAINS, false, false, "", false,
+                -1L, -1L, false, -1L, -1L, true, 100);
+        List<ZipEntryInfo> hits = FileSearch.searchZipEntries(zip, "", noSub, null);
+        Set<String> paths = new HashSet<>();
+        for (ZipEntryInfo info : hits) paths.add(info.getFullPath());
+        assertTrue(paths.contains("topdir/"));
+        assertTrue(paths.contains("root.txt"));
+        assertFalse("nested subdir should not leak when subfolders=false", paths.contains("topdir/nested/"));
+        assertFalse(paths.contains("topdir/nested/deep.txt"));
+    }
+
+    @Test
+    public void maxHitsStopsScanAndTriggersLimitCallback() throws Exception {
+        File dir = folder.newFolder("limit_dir");
+        writeFile(new File(dir, "f1.txt"), "x");
+        writeFile(new File(dir, "f2.txt"), "x");
+        writeFile(new File(dir, "f3.txt"), "x");
+        final boolean[] limitHit = {false};
+        FileSearch.SearchCriteria opts = new FileSearch.SearchCriteria(
+                "f", FileSearch.NameMatchMode.CONTAINS, false, false, "", false,
+                -1L, -1L, false, -1L, -1L, true, 2);
+        List<File> hits = FileSearch.searchByName(dir, opts, null, null, new FileSearch.SearchCallback() {
+            @Override public void onFolderEntered(File folder) {}
+            @Override public void onFileChecking(File file) {}
+            @Override public void onFileFound(File file, int totalFound) {}
+            @Override public boolean isCancelled() { return false; }
+            @Override public void onLimitReached() { limitHit[0] = true; }
+        });
+        assertEquals(2, hits.size());
+        assertTrue(limitHit[0]);
+    }
+
+    @Test
+    public void nativeRoutingHelpersHandlePosixEscapingUnicodeAndLengthLimits() {
+        FileSearch.SearchCriteria prefix = new FileSearch.SearchCriteria(
+                "app(v1).apk", FileSearch.NameMatchMode.PREFIX, true, true, "", false,
+                -1L, -1L, false, -1L, -1L, true, 100);
+        assertEquals("^app\\(v1\\)\\.apk", FileSearch.buildNativeQuery(prefix));
+        assertEquals(1 | 2 | 4, FileSearch.buildNativeFlags(prefix));
+        assertTrue(FileSearch.canUseNativeSearch(prefix));
+
+        FileSearch.SearchCriteria unicodeCi = new FileSearch.SearchCriteria(
+                "ملف", FileSearch.NameMatchMode.CONTAINS, true, false, "", false,
+                -1L, -1L, false, -1L, -1L, true, 100);
+        assertFalse(FileSearch.canUseNativeSearch(unicodeCi));
+
+        FileSearch.SearchCriteria unicodeCs = new FileSearch.SearchCriteria(
+                "ملف", FileSearch.NameMatchMode.CONTAINS, true, true, "", false,
+                -1L, -1L, false, -1L, -1L, true, 100);
+        assertTrue(FileSearch.canUseNativeSearch(unicodeCs));
+
+        FileSearch.SearchCriteria javaRegex = new FileSearch.SearchCriteria(
+                "foo\\d+", FileSearch.NameMatchMode.REGEX, true, true, "", false,
+                -1L, -1L, false, -1L, -1L, true, 100);
+        assertTrue(FileSearch.usesJavaOnlyRegex(javaRegex));
+        assertFalse(FileSearch.canUseNativeSearch(javaRegex));
+
+        StringBuilder dots = new StringBuilder();
+        for (int i = 0; i < 600; i++) dots.append('.');
+        FileSearch.SearchCriteria longEscaped = new FileSearch.SearchCriteria(
+                dots.toString(), FileSearch.NameMatchMode.EXACT, true, true, "", false,
+                -1L, -1L, false, -1L, -1L, true, 100);
+        assertFalse(FileSearch.canUseNativeSearch(longEscaped));
+    }
+
+    @Test
+    public void unicodeCaseInsensitiveRegexAndWildcardMatchNonAsciiNames() throws Exception {
+        File dir = folder.newFolder("unicode_modes");
+        writeFile(new File(dir, "ПРИВЕТ.txt"), "x");
+        writeFile(new File(dir, "café_doc.md"), "x");
+
+        List<File> wildHits = findNames(dir, new FileSearch.SearchCriteria(
+                "привет.*", FileSearch.NameMatchMode.WILDCARD, false, false, "", false,
+                -1L, -1L, false, -1L, -1L, true, 100));
+        assertEquals(1, wildHits.size());
+        assertEquals("ПРИВЕТ.txt", wildHits.get(0).getName());
+
+        List<File> regexHits = findNames(dir, new FileSearch.SearchCriteria(
+                "CAFÉ", FileSearch.NameMatchMode.REGEX, false, false, "", false,
+                -1L, -1L, false, -1L, -1L, true, 100));
+        assertEquals(1, regexHits.size());
+        assertEquals("café_doc.md", regexHits.get(0).getName());
+    }
+
+    @Test
+    public void contentSearchSupportsUtf16Utf8BomAndMultilineRegex() throws Exception {
+        File dir = folder.newFolder("encoding_content");
+        File utf16Le = new File(dir, "le.txt");
+        try (FileOutputStream fos = new FileOutputStream(utf16Le)) {
+            fos.write(new byte[]{(byte) 0xFF, (byte) 0xFE});
+            fos.write("alpha\nneedle_le".getBytes(StandardCharsets.UTF_16LE));
+        }
+        File utf16Be = new File(dir, "be.txt");
+        try (FileOutputStream fos = new FileOutputStream(utf16Be)) {
+            fos.write(new byte[]{(byte) 0xFE, (byte) 0xFF});
+            fos.write("needle_be".getBytes(StandardCharsets.UTF_16BE));
+        }
+        File utf8Bom = new File(dir, "bom.txt");
+        try (FileOutputStream fos = new FileOutputStream(utf8Bom)) {
+            fos.write(new byte[]{(byte) 0xEF, (byte) 0xBB, (byte) 0xBF});
+            fos.write("firstLine\nsecondLine".getBytes(StandardCharsets.UTF_8));
+        }
+
+        List<File> leHits = findNames(dir, new FileSearch.SearchCriteria(
+                "", FileSearch.NameMatchMode.CONTAINS, false, false, "NEEDLE_LE", false,
+                -1L, -1L, false, -1L, -1L, true, 100));
+        assertEquals(1, leHits.size());
+        assertEquals("le.txt", leHits.get(0).getName());
+
+        List<File> beHits = findNames(dir, new FileSearch.SearchCriteria(
+                "", FileSearch.NameMatchMode.CONTAINS, false, false, "needle_be", false,
+                -1L, -1L, false, -1L, -1L, true, 100));
+        assertEquals(1, beHits.size());
+        assertEquals("be.txt", beHits.get(0).getName());
+
+        List<File> bomAnchorHits = findNames(dir, new FileSearch.SearchCriteria(
+                "", FileSearch.NameMatchMode.CONTAINS, false, true, "^firstLine$", true,
+                -1L, -1L, false, -1L, -1L, true, 100));
+        assertEquals(1, bomAnchorHits.size());
+        assertEquals("bom.txt", bomAnchorHits.get(0).getName());
+
+        List<File> multiHits = findNames(dir, new FileSearch.SearchCriteria(
+                "", FileSearch.NameMatchMode.CONTAINS, false, true, "firstLine\\nsecondLine", true,
+                -1L, -1L, false, -1L, -1L, true, 100));
+        assertEquals(1, multiHits.size());
+        assertEquals("bom.txt", multiHits.get(0).getName());
+    }
+
+    private static List<File> findNames(File dir, FileSearch.SearchCriteria opts) {
+        return FileSearch.searchByName(dir, opts, null, null, null);
+    }
+
+    private static void writeFile(File file, String content) throws IOException {
+        try (FileOutputStream fos = new FileOutputStream(file)) {
+            fos.write(content.getBytes(StandardCharsets.UTF_8));
+        }
     }
 }

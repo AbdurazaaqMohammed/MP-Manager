@@ -32,6 +32,8 @@ public final class FileMenuOrder {
     public static final String COMPILE_SMALI = "compile_smali";
     public static final String OPEN_DATABASE = "open_database";
     public static final String BOOKMARK = "bookmark";
+    public static final String LOCATE = "locate";
+    public static final String LOCATE_OTHER_PANE = "locate_other_pane";
     public static final String PIN_FOLDER = "pin_folder";
     public static final String SYMLINK = "symlink";
     public static final String BATCH_CHMOD = "batch_chmod";
@@ -66,7 +68,7 @@ public final class FileMenuOrder {
 
     public static final String[] DEFAULT_ORDER = {
             COPY, MOVE, DELETE, RENAME, TOOLS, COMPRESS, PROPERTIES, SHARE, EXTRACT, SIGN_FILE,
-            OPEN_WITH, BOOKMARK, PIN_FOLDER, SYMLINK, SPLIT, MERGE_SPLIT, BATCH_CHMOD,
+            OPEN_WITH, BOOKMARK, LOCATE_OTHER_PANE, LOCATE, PIN_FOLDER, SYMLINK, SPLIT, MERGE_SPLIT, BATCH_CHMOD,
             OPEN_DATABASE, CHECK, VERIFY_ARCHIVE, RESTORE, CMD, HIDE,
             BATCH_SIGN, BATCH_OPT, BATCH_INSTALL,
             WEB_PREVIEW_OPEN, WEB_PREVIEW_PROJECT, WEB_PREVIEW_ADD_LIBRARY,
@@ -260,6 +262,20 @@ public final class FileMenuOrder {
         setHiddenIds(context, hidden);
     }
 
+    public static boolean hasExplicitLocateSlot(Context context) {
+        try {
+            String saved = PreferenceManager.getDefaultSharedPreferences(context)
+                    .getString("filemenu_order", "");
+            if (saved == null || saved.isEmpty()) return false;
+            for (String id : saved.split(",")) {
+                String trimmed = id.trim();
+                if (LOCATE.equals(trimmed) || LOCATE_OTHER_PANE.equals(trimmed)) return true;
+            }
+        } catch (Exception ignored) {
+        }
+        return false;
+    }
+
     public static List<MenuItem> sortItems(Context context, List<MenuItem> visible) {
         List<String> order = load(context);
         Set<String> hidden = getHiddenIds(context);
@@ -293,6 +309,8 @@ public final class FileMenuOrder {
             case COMPILE_SMALI -> context.getString(R.string.compile_smali);
             case OPEN_DATABASE -> context.getString(R.string.database_open_folder);
             case BOOKMARK -> context.getString(R.string.bookmark);
+            case LOCATE -> context.getString(R.string.locate);
+            case LOCATE_OTHER_PANE -> context.getString(R.string.locate) + ' ' + direction;
             case PIN_FOLDER -> context.getString(R.string.pin_folder);
             case SYMLINK -> context.getString(R.string.symlink);
             case BATCH_CHMOD -> context.getString(R.string.batch_permissions);
@@ -356,6 +374,7 @@ public final class FileMenuOrder {
             case COMPILE, COMPILE_RES, COMPILE_SMALI -> R.drawable.gavel_24px;
             case OPEN_DATABASE -> R.drawable.ic_database_24px;
             case BOOKMARK -> android.R.drawable.ic_input_get;
+            case LOCATE, LOCATE_OTHER_PANE -> R.drawable.ic_locate;
             case PIN_FOLDER -> R.drawable.keep_24px;
             case SYMLINK -> R.drawable.ic_link_24;
             case BATCH_CHMOD -> R.drawable.lock_24px;

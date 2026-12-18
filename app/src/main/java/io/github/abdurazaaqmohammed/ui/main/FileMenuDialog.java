@@ -29,6 +29,31 @@ import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /** Shared file-menu presentation, including the user's order and grid/sheet preference. */
 public final class FileMenuDialog {
+    private static void promoteLocateItems(List<FileMenuOrder.MenuItem> items) {
+        FileMenuOrder.MenuItem locateOther = null;
+        FileMenuOrder.MenuItem locateSame = null;
+        for (int i = items.size() - 1; i >= 0; i--) {
+            String id = items.get(i).id();
+            if (FileMenuOrder.LOCATE_OTHER_PANE.equals(id)) {
+                locateOther = items.remove(i);
+            } else if (FileMenuOrder.LOCATE.equals(id)) {
+                locateSame = items.remove(i);
+            }
+        }
+        if (locateOther == null && locateSame == null) return;
+        int insert = 0;
+        for (int i = 0; i < items.size(); i++) {
+            String id = items.get(i).id();
+            if (FileMenuOrder.COPY.equals(id)
+                    || FileMenuOrder.MOVE.equals(id)
+                    || FileMenuOrder.DELETE.equals(id)) {
+                insert = i + 1;
+            }
+        }
+        if (locateOther != null) items.add(insert++, locateOther);
+        if (locateSame != null) items.add(insert, locateSame);
+    }
+
     private FileMenuDialog() {}
 
     public static void show(MainActivity activity, String title, List<FileMenuOrder.MenuItem> visible,
@@ -60,6 +85,9 @@ public final class FileMenuDialog {
                             boolean inArchive, Set<String> disabled, Consumer<String> action,
                             Consumer<String> longPressAction, Set<String> longPressIds) {
         List<FileMenuOrder.MenuItem> items = FileMenuOrder.sortItems(activity, visible);
+        if (!FileMenuOrder.hasExplicitLocateSlot(activity)) {
+            promoteLocateItems(items);
+        }
         AppExecutors.runOnUiIfAlive(activity, () -> {
             if (activity.isFinishing() || activity.isDestroyed()) return;
             boolean grid = FileMenuOrder.isTwoColumn(activity);

@@ -669,10 +669,6 @@
 <string name="full_player">フルプレーヤーを開く</string>
 <string name="search_subfolders">サブフォルダーを検索</string>
 <string name="advanced_search">詳細検索</string>
-<string name="text_in_file">ファイル内のテキスト</string>
-<string name="sizebytes">ファイルサイズ（バイト）</string>
-<string name="min_size_hint">最小ファイルサイズ</string>
-<string name="max_size_hint">最大ファイルサイズ</string>
 <string name="text_to_find">検索するテキスト</string>
 <string name="search_type">検索タイプ</string>
 <string name="exactly_match">完全一致</string>

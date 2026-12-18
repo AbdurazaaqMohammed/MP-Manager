@@ -666,10 +666,6 @@
     <string name="full_player">Mở trình phát đầy đủ</string>
     <string name="search_subfolders">Tìm trong thư mục con</string>
     <string name="advanced_search">Tìm kiếm nâng cao</string>
-    <string name="text_in_file">Văn bản trong tệp</string>
-    <string name="sizebytes">Kích thước tệp (byte)</string>
-    <string name="min_size_hint">Kích thước tệp tối thiểu</string>
-    <string name="max_size_hint">Kích thước tệp tối đa</string>
     <string name="text_to_find">Văn bản cần tìm</string>
     <string name="search_type">Kiểu tìm kiếm</string>
     <string name="exactly_match">Khớp chính xác</string>

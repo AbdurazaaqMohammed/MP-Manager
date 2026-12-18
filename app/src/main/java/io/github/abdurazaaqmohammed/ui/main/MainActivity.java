@@ -4863,6 +4863,75 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         }
     }
 
+    /** Opens {@code target}'s parent folder in {@code targetPane1} and highlights it cleanly. */
+    public boolean locateFileInPane(File target, boolean targetPane1, boolean selectTargetPane) {
+        if (target == null) {
+            MpFeedback.show(this, getString(R.string.locate_failed), findViewById(R.id.bottomBar));
+            return false;
+        }
+        File parent = target.getParentFile();
+        if (parent == null) {
+            MpFeedback.show(this, getString(R.string.locate_failed), findViewById(R.id.bottomBar));
+            return false;
+        }
+        if (selectTargetPane) {
+            clearGreen(targetPane1);
+            setSelectedPane(targetPane1 ? 1 : 2);
+        }
+        String itemName = target.getName();
+        loadFolderInPaneAsync(parent, targetPane1, true,
+                () -> highlightLocatedItemAfterBind(targetPane1, itemName));
+        return true;
+    }
+
+    /** Opens an archive entry's parent folder in {@code targetPane1} and highlights it cleanly. */
+    public boolean locateZipEntryInPane(File zipFile, String entryFullPath,
+                                        boolean targetPane1, boolean selectTargetPane) {
+        if (zipFile == null || entryFullPath == null || entryFullPath.isEmpty()) {
+            MpFeedback.show(this, getString(R.string.locate_failed), findViewById(R.id.bottomBar));
+            return false;
+        }
+        String normalized = entryFullPath.replace('\\', '/');
+        while (normalized.endsWith("/")) {
+            normalized = normalized.substring(0, normalized.length() - 1);
+        }
+        if (normalized.isEmpty()) {
+            MpFeedback.show(this, getString(R.string.locate_failed), findViewById(R.id.bottomBar));
+            return false;
+        }
+        int slash = normalized.lastIndexOf('/');
+        String parentPath = slash >= 0 ? normalized.substring(0, slash + 1) : "";
+        String itemName = slash >= 0 ? normalized.substring(slash + 1) : normalized;
+        if (selectTargetPane) {
+            clearGreen(targetPane1);
+            setSelectedPane(targetPane1 ? 1 : 2);
+        }
+        loadZipFolderInPane(zipFile, parentPath, targetPane1, true,
+                () -> highlightLocatedItemAfterBind(targetPane1, itemName));
+        return true;
+    }
+
+    private void highlightLocatedItemAfterBind(boolean pane1, String name) {
+        if (name == null || name.isEmpty() || isFinishing() || isDestroyed()) return;
+        clearGreen(pane1);
+        markGreen(pane1, name);
+        RecyclerView pane = paneView(pane1);
+        if (pane == null) return;
+        pane.post(() -> {
+            if (isFinishing() || isDestroyed()) return;
+            if (!(pane.getLayoutManager() instanceof LinearLayoutManager lm)) return;
+            RecyclerView.Adapter<?> adapter = pane.getAdapter();
+            if (!(adapter instanceof MainFilesArrayAdapter filesAdapter)) return;
+            int pos = filesAdapter.findPositionByName(name);
+            if (pos < 0) return;
+            filesAdapter.notifyItemChanged(pos);
+            int itemHeight = pane.getChildCount() > 0 ? pane.getChildAt(0).getHeight()
+                    : (int) (pane.getResources().getDisplayMetrics().density * 56);
+            int centerOffset = Math.max(0, (pane.getHeight() - itemHeight) / 2);
+            lm.scrollToPositionWithOffset(pos, centerOffset);
+        });
+    }
+
     private final Set<String> greenNames1 = new HashSet<>();
     private final Set<String> greenNames2 = new HashSet<>();
 

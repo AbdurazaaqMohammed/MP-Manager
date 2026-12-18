@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.domain.files;
 import com.apk.axml.ResourceTableParser;
 import com.apk.axml.serializableItems.ResEntry;
 
+import java.io.BufferedInputStream;
 import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -11,14 +12,18 @@ import java.io.FileReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.TimeZone;
 import java.util.function.Function;
 import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
 
 import io.github.abdurazaaqmohammed.domain.files.XmlSearchOptions.XmlSearchType;
 import io.github.abdurazaaqmohammed.util.archive.ZipCompat;
@@ -34,6 +39,10 @@ public final class FileSearch {
     /** Max hits/content size guards, kept from the original implementation. */
     public static final int MAX_HITS = 500;
     public static final long MAX_CONTENT_BYTES = 2097152;
+    public static final long MAX_SEARCH_CONTENT_BYTES = 10485760L;
+    public static final int NATIVE_MAX_QUERY_BYTES = 1024;
+    public static final int NATIVE_MAX_TEXT_BYTES = 2048;
+    public static final int CASE_INSENSITIVE_UNICODE = Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE;
     public static final int MAX_LINES_PER_FILE = 20000;
     public static final int SNIPPET_LEN = 140;
 
@@ -45,12 +54,290 @@ public final class FileSearch {
         void onFileChecking(File file);
         void onFileFound(File file, int totalFound);
         boolean isCancelled();
+        default void onLimitReached() {}
+    }
+
+    /** Custom stream opener so Java fallback can still read Root/Shizuku-protected files. */
+    public interface ContentOpener {
+        InputStream open(File file) throws IOException;
+    }
+
+    /** Six MT Manager file-name matching modes. */
+    public enum NameMatchMode {
+        CONTAINS("contains"),
+        PREFIX("prefix"),
+        SUFFIX("suffix"),
+        EXACT("exact"),
+        WILDCARD("wildcard"),
+        REGEX("regex");
+
+        public final String key;
+
+        NameMatchMode(String key) {
+            this.key = key;
+        }
+
+        public static NameMatchMode fromKey(String key) {
+            if (key != null) {
+                for (NameMatchMode mode : values()) {
+                    if (mode.key.equals(key)) return mode;
+                }
+            }
+            return CONTAINS;
+        }
+    }
+
+    /** Preset file-size filters matching MT Manager (`EnumC19949`). */
+    public enum SizePreset {
+        ANY("any", -1L, -1L, false),
+        ZERO("zero", 0L, 1L, true),
+        ZERO_TO_10KB("0_10kb", 0L, 10L * 1024L, true),
+        TEN_KB_TO_1MB("10kb_1mb", 10L * 1024L, 1024L * 1024L, true),
+        ONE_TO_10MB("1mb_10mb", 1024L * 1024L, 10L * 1024L * 1024L, true),
+        TEN_TO_100MB("10mb_100mb", 10L * 1024L * 1024L, 100L * 1024L * 1024L, true),
+        HUNDRED_MB_TO_1GB("100mb_1gb", 100L * 1024L * 1024L, 1024L * 1024L * 1024L, true),
+        AT_LEAST_1GB("ge_1gb", 1024L * 1024L * 1024L, -1L, false),
+        CUSTOM("custom", -1L, -1L, false);
+
+        public final String key;
+        public final long minBytes;
+        public final long maxBytes;
+        public final boolean maxExclusive;
+
+        SizePreset(String key, long minBytes, long maxBytes, boolean maxExclusive) {
+            this.key = key;
+            this.minBytes = minBytes;
+            this.maxBytes = maxBytes;
+            this.maxExclusive = maxExclusive;
+        }
+
+        public static SizePreset fromKey(String key) {
+            if (key != null) {
+                for (SizePreset preset : values()) {
+                    if (preset.key.equals(key)) return preset;
+                }
+            }
+            return ANY;
+        }
+    }
+
+    /** Modification-time preset filters matching MT Manager. */
+    public enum TimePreset {
+        ANY("any"),
+        TODAY("today"),
+        YESTERDAY("yesterday"),
+        THIS_WEEK("this_week"),
+        LAST_WEEK("last_week"),
+        THIS_MONTH("this_month"),
+        LAST_MONTH("last_month"),
+        THIS_YEAR("this_year"),
+        CUSTOM("custom");
+
+        public final String key;
+
+        TimePreset(String key) {
+            this.key = key;
+        }
+
+        public static TimePreset fromKey(String key) {
+            if (key != null) {
+                for (TimePreset preset : values()) {
+                    if (preset.key.equals(key)) return preset;
+                }
+            }
+            return ANY;
+        }
+    }
+
+    /** Immutable search criteria shared across UI, local Java, Root/Shizuku, and ZIP search. */
+    public static final class SearchCriteria {
+        public final String nameQuery;
+        public final NameMatchMode matchMode;
+        public final boolean subfolders;
+        public final boolean matchCase;
+        public final String textInside;
+        public final boolean contentRegex;
+        public final long minSize;
+        public final long maxSize;
+        public final boolean maxSizeExclusive;
+        public final long minMtimeMs;
+        public final long maxMtimeMs;
+        public final boolean maxMtimeExclusive;
+        public final int maxHits;
+
+        public SearchCriteria(String nameQuery, NameMatchMode matchMode, boolean subfolders,
+                boolean matchCase, String textInside, boolean contentRegex,
+                long minSize, long maxSize, boolean maxSizeExclusive,
+                long minMtimeMs, long maxMtimeMs, boolean maxMtimeExclusive, int maxHits) {
+            this.nameQuery = nameQuery == null ? "" : nameQuery;
+            this.matchMode = matchMode == null ? NameMatchMode.CONTAINS : matchMode;
+            this.subfolders = subfolders;
+            this.matchCase = matchCase;
+            this.textInside = textInside == null ? "" : textInside;
+            this.contentRegex = contentRegex;
+            this.minSize = minSize;
+            this.maxSize = maxSize;
+            this.maxSizeExclusive = maxSizeExclusive;
+            this.minMtimeMs = minMtimeMs;
+            this.maxMtimeMs = maxMtimeMs;
+            this.maxMtimeExclusive = maxMtimeExclusive;
+            this.maxHits = maxHits;
+        }
+
+        public boolean hasNameQuery() {
+            return !nameQuery.isEmpty();
+        }
+
+        public boolean hasSizeFilter() {
+            return minSize != -1L || maxSize != -1L;
+        }
+
+        public boolean hasTimeFilter() {
+            return minMtimeMs != -1L || maxMtimeMs != -1L;
+        }
+
+        public boolean hasContentFilter() {
+            return !textInside.isEmpty();
+        }
+
+        public boolean hasAnyCriteria() {
+            return hasNameQuery() || hasSizeFilter() || hasTimeFilter() || hasContentFilter();
+        }
+
+        public boolean matchesSize(long length) {
+            if (!hasSizeFilter()) return true;
+            if (length < 0L) return false;
+            if (minSize != -1L && length < minSize) return false;
+            if (maxSize != -1L) {
+                return maxSizeExclusive ? length < maxSize : length <= maxSize;
+            }
+            return true;
+        }
+
+        public boolean matchesTime(long mtimeMs) {
+            if (!hasTimeFilter()) return true;
+            if (mtimeMs <= 0L) return false;
+            if (minMtimeMs != -1L && mtimeMs < minMtimeMs) return false;
+            if (maxMtimeMs != -1L) {
+                return maxMtimeExclusive ? mtimeMs < maxMtimeMs : mtimeMs <= maxMtimeMs;
+            }
+            return true;
+        }
+    }
+
+    /** Formats a binary byte count into compact MT-style units (`0B`, `10KB`, `1MB`, `1GB`, `1.5MB`). */
+    public static String formatSizeBytes(long bytes) {
+        if (bytes <= 0L) return "0B";
+        if (bytes < 1024L) return bytes + "B";
+        if (bytes % (1024L * 1024L * 1024L) == 0L) return (bytes >> 30) + "GB";
+        if (bytes % (1024L * 1024L) == 0L) return (bytes >> 20) + "MB";
+        if (bytes % 1024L == 0L) return (bytes >> 10) + "KB";
+        double val = bytes;
+        String[] units = {"B", "KB", "MB", "GB", "TB"};
+        int idx = 0;
+        while (val >= 1024.0 && idx < units.length - 1) {
+            val /= 1024.0;
+            idx++;
+        }
+        return String.format(Locale.US, val >= 100.0 ? "%.0f%s" : (val >= 10.0 ? "%.1f%s" : "%.2f%s"),
+                val, units[idx]);
+    }
+
+    /** Human-readable summary of a size filter range matching MT Manager labels. */
+    public static String formatSizeRange(long minBytes, long maxBytes, boolean maxExclusive, String anyLabel) {
+        if (minBytes == -1L && maxBytes == -1L) return anyLabel;
+        if (minBytes == 0L && maxExclusive && maxBytes == 1L) return "0B";
+        for (SizePreset preset : SizePreset.values()) {
+            if (preset == SizePreset.ANY || preset == SizePreset.CUSTOM) continue;
+            if (preset.minBytes == minBytes && preset.maxBytes == maxBytes && preset.maxExclusive == maxExclusive) {
+                if (preset == SizePreset.ZERO_TO_10KB) return "0 - 10KB";
+                if (preset == SizePreset.AT_LEAST_1GB) return "≥ 1GB";
+                return formatSizeBytes(minBytes) + " - " + formatSizeBytes(maxBytes);
+            }
+        }
+        if (minBytes == -1L) {
+            return (maxExclusive ? "< " : "≤ ") + formatSizeBytes(maxBytes);
+        }
+        if (maxBytes == -1L) {
+            return "≥ " + formatSizeBytes(minBytes);
+        }
+        String minLabel = minBytes == 0L ? "0" : formatSizeBytes(minBytes);
+        return minLabel + " - " + formatSizeBytes(maxBytes);
+    }
+
+    /**
+     * Computes deterministic `[minInclusiveMs, maxExclusiveMs)` calendar bounds for MT time presets.
+     * Returns `{-1L, -1L}` for {@link TimePreset#ANY} and {@link TimePreset#CUSTOM}.
+     */
+    public static long[] computeTimeRange(TimePreset preset, long nowMs, TimeZone tz, Locale locale) {
+        if (preset == null || preset == TimePreset.ANY || preset == TimePreset.CUSTOM) {
+            return new long[]{-1L, -1L};
+        }
+        TimeZone zone = tz != null ? tz : TimeZone.getDefault();
+        Locale loc = locale != null ? locale : Locale.getDefault();
+        Calendar cal = Calendar.getInstance(zone, loc);
+        cal.setTimeInMillis(nowMs);
+        truncateToDayStart(cal);
+        long todayStart = cal.getTimeInMillis();
+
+        switch (preset) {
+            case TODAY: {
+                cal.add(Calendar.DAY_OF_YEAR, 1);
+                return new long[]{todayStart, cal.getTimeInMillis()};
+            }
+            case YESTERDAY: {
+                cal.add(Calendar.DAY_OF_YEAR, -1);
+                return new long[]{cal.getTimeInMillis(), todayStart};
+            }
+            case THIS_WEEK:
+            case LAST_WEEK: {
+                int firstDow = cal.getFirstDayOfWeek();
+                cal.set(Calendar.DAY_OF_WEEK, firstDow);
+                if (cal.getTimeInMillis() > todayStart) {
+                    cal.add(Calendar.DAY_OF_YEAR, -7);
+                }
+                long thisWeekStart = cal.getTimeInMillis();
+                if (preset == TimePreset.THIS_WEEK) {
+                    cal.add(Calendar.DAY_OF_YEAR, 7);
+                    return new long[]{thisWeekStart, cal.getTimeInMillis()};
+                }
+                cal.add(Calendar.DAY_OF_YEAR, -7);
+                return new long[]{cal.getTimeInMillis(), thisWeekStart};
+            }
+            case THIS_MONTH:
+            case LAST_MONTH: {
+                cal.set(Calendar.DAY_OF_MONTH, 1);
+                long thisMonthStart = cal.getTimeInMillis();
+                if (preset == TimePreset.THIS_MONTH) {
+                    cal.add(Calendar.MONTH, 1);
+                    return new long[]{thisMonthStart, cal.getTimeInMillis()};
+                }
+                cal.add(Calendar.MONTH, -1);
+                return new long[]{cal.getTimeInMillis(), thisMonthStart};
+            }
+            case THIS_YEAR: {
+                cal.set(Calendar.DAY_OF_YEAR, 1);
+                long yearStart = cal.getTimeInMillis();
+                cal.add(Calendar.YEAR, 1);
+                return new long[]{yearStart, cal.getTimeInMillis()};
+            }
+            default:
+                return new long[]{-1L, -1L};
+        }
+    }
+
+    private static void truncateToDayStart(Calendar cal) {
+        cal.set(Calendar.HOUR_OF_DAY, 0);
+        cal.set(Calendar.MINUTE, 0);
+        cal.set(Calendar.SECOND, 0);
+        cal.set(Calendar.MILLISECOND, 0);
     }
 
     public static Pattern compilePattern(String query, boolean matchCase, boolean regex) {
         if (query == null || query.isEmpty()) return null;
+        int flags = matchCase ? 0 : CASE_INSENSITIVE_UNICODE;
         if (regex) {
-            return Pattern.compile(query, matchCase ? 0 : Pattern.CASE_INSENSITIVE);
+            return Pattern.compile(query, flags);
         }
         if (query.contains("*") || query.contains("?")) {
             // Wildcard smart pattern
@@ -65,9 +352,154 @@ public final class FileSearch {
                     sb.append(Pattern.quote(part));
                 }
             }
-            return Pattern.compile(sb.toString(), matchCase ? 0 : Pattern.CASE_INSENSITIVE);
+            return Pattern.compile(sb.toString(), flags);
         }
         return null;
+    }
+
+    public static Pattern compileNamePattern(String query, NameMatchMode mode, boolean matchCase) {
+        if (query == null || query.isEmpty() || mode == null) return null;
+        int flags = matchCase ? 0 : CASE_INSENSITIVE_UNICODE;
+        if (mode == NameMatchMode.REGEX) {
+            return Pattern.compile(query, flags);
+        }
+        if (mode == NameMatchMode.WILDCARD) {
+            StringBuilder sb = new StringBuilder("^");
+            String[] parts = query.split("(?<=[*?])|(?=[*?])");
+            for (String part : parts) {
+                if ("*".equals(part)) {
+                    sb.append(".*");
+                } else if ("?".equals(part)) {
+                    sb.append(".");
+                } else {
+                    sb.append(Pattern.quote(part));
+                }
+            }
+            sb.append("$");
+            return Pattern.compile(sb.toString(), flags | Pattern.DOTALL);
+        }
+        return null;
+    }
+
+    /** True when the native {@code mpio} backend can execute {@code criteria} with exact parity. */
+    public static boolean canUseNativeSearch(SearchCriteria criteria) {
+        if (criteria == null || criteria.hasTimeFilter() || criteria.contentRegex) {
+            return false;
+        }
+        if (usesJavaOnlyRegex(criteria)) {
+            return false;
+        }
+        // mpio uses ASCII-only tolower() for case-insensitive matching.
+        if (!criteria.matchCase && (!isAscii(criteria.nameQuery) || !isAscii(criteria.textInside))) {
+            return false;
+        }
+        if (buildNativeQuery(criteria).getBytes(StandardCharsets.UTF_8).length >= NATIVE_MAX_QUERY_BYTES) {
+            return false;
+        }
+        return criteria.textInside.getBytes(StandardCharsets.UTF_8).length < NATIVE_MAX_TEXT_BYTES;
+    }
+
+    public static String buildNativeQuery(SearchCriteria criteria) {
+        if (criteria == null) return "";
+        String q = criteria.nameQuery;
+        if (q.isEmpty()) return "";
+        return switch (criteria.matchMode) {
+            case PREFIX -> "^" + escapePosixEre(q);
+            case SUFFIX -> escapePosixEre(q) + "$";
+            case EXACT -> "^" + escapePosixEre(q) + "$";
+            default -> q;
+        };
+    }
+
+    public static String escapePosixEre(String s) {
+        if (s == null) return "";
+        StringBuilder sb = new StringBuilder(s.length() + 8);
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if ("\\^$.|?*+()[]{}".indexOf(c) >= 0) {
+                sb.append('\\');
+            }
+            sb.append(c);
+        }
+        return sb.toString();
+    }
+
+    public static boolean usesJavaOnlyRegex(SearchCriteria criteria) {
+        if (criteria == null || criteria.matchMode != NameMatchMode.REGEX || !criteria.hasNameQuery()) {
+            return false;
+        }
+        String q = criteria.nameQuery;
+        if (q.contains("(?")) return true;
+        for (int i = 0; i < q.length() - 1; i++) {
+            if (q.charAt(i) == '\\') {
+                char next = q.charAt(i + 1);
+                if ("dDwWsSbBQE".indexOf(next) >= 0) return true;
+                i++;
+            }
+        }
+        return false;
+    }
+
+    public static int buildNativeFlags(SearchCriteria criteria) {
+        if (criteria == null) return 0;
+        int flags = criteria.subfolders ? 1 : 0;
+        if (criteria.matchCase) flags |= 2;
+        if (criteria.hasNameQuery()) {
+            switch (criteria.matchMode) {
+                case REGEX, PREFIX, SUFFIX, EXACT -> flags |= 4;
+                case WILDCARD -> flags |= 8;
+                case CONTAINS -> {
+                    // Literal substring match in native backend.
+                }
+            }
+        }
+        return flags;
+    }
+
+    private static boolean isAscii(String s) {
+        if (s == null) return true;
+        for (int i = 0; i < s.length(); i++) {
+            if (s.charAt(i) > 0x7F) return false;
+        }
+        return true;
+    }
+
+    public static boolean isMultilineContentRegex(String textInside) {
+        return textInside != null
+                && (textInside.contains("\\n")
+                    || textInside.contains("\\r")
+                    || textInside.contains("(?s")
+                    || textInside.contains("(?m"));
+    }
+
+    public static boolean matchesFileName(String fileName, String normQuery,
+            NameMatchMode mode, boolean matchCase, Pattern namePattern) {
+        if (normQuery == null || normQuery.isEmpty()) return true;
+        if (fileName == null) return false;
+        NameMatchMode m = mode == null ? NameMatchMode.CONTAINS : mode;
+        switch (m) {
+            case PREFIX:
+                return matchCase
+                        ? fileName.startsWith(normQuery)
+                        : fileName.toLowerCase(Locale.ROOT).startsWith(normQuery);
+            case SUFFIX:
+                return matchCase
+                        ? fileName.endsWith(normQuery)
+                        : fileName.toLowerCase(Locale.ROOT).endsWith(normQuery);
+            case EXACT:
+                return matchCase
+                        ? fileName.equals(normQuery)
+                        : fileName.toLowerCase(Locale.ROOT).equals(normQuery);
+            case WILDCARD:
+                return namePattern != null && namePattern.matcher(fileName).matches();
+            case REGEX:
+                return namePattern != null && namePattern.matcher(fileName).find();
+            case CONTAINS:
+            default:
+                return matchCase
+                        ? fileName.contains(normQuery)
+                        : fileName.toLowerCase(Locale.ROOT).contains(normQuery);
+        }
     }
 
     public static List<File> searchByName(File dir, String query, boolean subfolders,
@@ -79,77 +511,188 @@ public final class FileSearch {
     public static List<File> searchByName(File dir, String query, boolean subfolders,
             boolean matchCase, boolean regex, String textInside,
             long minSize, long maxSize, Function<File, File[]> lister, SearchCallback callback) {
+        NameMatchMode mode = regex ? NameMatchMode.REGEX
+                : (query != null && (query.contains("*") || query.contains("?"))
+                   ? NameMatchMode.WILDCARD : NameMatchMode.CONTAINS);
+        SearchCriteria criteria = new SearchCriteria(
+                query, mode, subfolders, matchCase, textInside, regex,
+                minSize, maxSize, false, -1L, -1L, true, MAX_HITS);
+        return searchByName(dir, criteria, lister, null, callback);
+    }
+
+    public static List<File> searchByName(File dir, SearchCriteria criteria,
+            Function<File, File[]> lister, ContentOpener contentOpener, SearchCallback callback) {
         List<File> results = new ArrayList<>();
-        Pattern pattern;
+        if (dir == null || criteria == null) return results;
+        Pattern namePattern;
+        Pattern contentPattern = null;
         try {
-            pattern = compilePattern(query, matchCase, regex);
-        } catch (Exception e) {
+            namePattern = compileNamePattern(criteria.nameQuery, criteria.matchMode, criteria.matchCase);
+            if (criteria.contentRegex && criteria.hasContentFilter()) {
+                contentPattern = Pattern.compile(criteria.textInside,
+                        criteria.matchCase ? 0 : CASE_INSENSITIVE_UNICODE);
+            }
+        } catch (PatternSyntaxException e) {
             return results;
         }
-        searchRecursive(dir, results, matchCase ? query : query.toLowerCase(),
-                subfolders, matchCase, regex, pattern, textInside, minSize, maxSize, lister, callback);
+        boolean multilineContent = contentPattern != null && isMultilineContentRegex(criteria.textInside);
+        String normQuery = criteria.matchCase
+                ? criteria.nameQuery
+                : criteria.nameQuery.toLowerCase(Locale.ROOT);
+        String normText = criteria.matchCase
+                ? criteria.textInside
+                : criteria.textInside.toLowerCase(Locale.ROOT);
+        boolean[] limitHit = {false};
+        searchRecursive(dir, results, criteria, normQuery, namePattern, normText, contentPattern,
+                multilineContent, lister, contentOpener, callback, limitHit);
+        if (limitHit[0] && callback != null) {
+            callback.onLimitReached();
+        }
         return results;
     }
 
-    private static void searchRecursive(File dir, List<File> results, String query,
-            boolean subfolders, boolean mCase, boolean regex, Pattern pattern,
-            String textInside, long minSize, long maxSize, Function<File, File[]> lister, SearchCallback callback) {
+    private static void searchRecursive(File dir, List<File> results, SearchCriteria criteria,
+            String normQuery, Pattern namePattern, String normText, Pattern contentPattern,
+            boolean multilineContent, Function<File, File[]> lister, ContentOpener contentOpener,
+            SearchCallback callback, boolean[] limitHit) {
         if (callback != null && callback.isCancelled()) return;
+        if (criteria.maxHits > 0 && results.size() >= criteria.maxHits) {
+            limitHit[0] = true;
+            return;
+        }
         if (callback != null) callback.onFolderEntered(dir);
         File[] files = dir.listFiles();
-        if (files == null) {
+        if (files == null && lister != null) {
             try {
                 files = lister.apply(dir);
             } catch (Exception ignored) {
             }
-            if (files == null) return;
         }
+        if (files == null) return;
+        boolean needFileOnly = criteria.hasSizeFilter() || criteria.hasContentFilter();
         for (File f : files) {
             if (callback != null && callback.isCancelled()) return;
+            if (criteria.maxHits > 0 && results.size() >= criteria.maxHits) {
+                limitHit[0] = true;
+                return;
+            }
             if (callback != null) callback.onFileChecking(f);
-            boolean matchName;
-            String name = f.getName();
-            if (pattern != null) {
-                matchName = pattern.matcher(name).find();
-            } else {
-                matchName = mCase ? name.contains(query) : name.toLowerCase().contains(query);
+
+            boolean isDir = f.isDirectory();
+            boolean isFile = !isDir && f.isFile();
+            boolean matchCandidate = !needFileOnly || isFile;
+            if (matchCandidate) {
+                matchCandidate = matchesFileName(f.getName(), normQuery,
+                        criteria.matchMode, criteria.matchCase, namePattern);
+            }
+            if (matchCandidate && criteria.hasSizeFilter()) {
+                matchCandidate = isFile && criteria.matchesSize(f.length());
+            }
+            if (matchCandidate && criteria.hasTimeFilter()) {
+                matchCandidate = criteria.matchesTime(f.lastModified());
+            }
+            if (matchCandidate && criteria.hasContentFilter()) {
+                matchCandidate = isFile && fileMatchesContent(f, normText, criteria.matchCase,
+                        contentPattern, multilineContent, contentOpener, callback);
             }
 
-            boolean matchSize = true;
-            if (f.isFile() && (minSize != -1 || maxSize != -1)) {
-                long len = f.length();
-                if (minSize != -1 && len < minSize) matchSize = false;
-                if (maxSize != -1 && len > maxSize) matchSize = false;
-            }
-
-            boolean matchText = true;
-            if (f.isFile() && textInside != null && !textInside.isEmpty()) {
-                matchText = false;
-                if (f.length() < 10485760) { // Limit to 10MB files to prevent OOM
-                    try (BufferedReader br = new BufferedReader(new FileReader(f))) {
-                        String line;
-                        while ((line = br.readLine()) != null) {
-                            if (mCase ? line.contains(textInside)
-                                    : line.toLowerCase().contains(textInside.toLowerCase())) {
-                                matchText = true;
-                                break;
-                            }
-                        }
-                    } catch (Exception ignored) {
-                    }
+            if (matchCandidate) {
+                results.add(f);
+                if (callback != null) callback.onFileFound(f, results.size());
+                if (criteria.maxHits > 0 && results.size() >= criteria.maxHits) {
+                    limitHit[0] = true;
+                    return;
                 }
             }
 
-            if (matchName && matchSize && matchText) {
-                results.add(f);
-                if (callback != null) callback.onFileFound(f, results.size());
-            }
-
-            if (subfolders && f.isDirectory()) {
-                searchRecursive(f, results, query, subfolders, mCase, regex,
-                        pattern, textInside, minSize, maxSize, lister, callback);
+            if (criteria.subfolders && isDir) {
+                searchRecursive(f, results, criteria, normQuery, namePattern, normText, contentPattern,
+                        multilineContent, lister, contentOpener, callback, limitHit);
             }
         }
+    }
+
+    private static boolean fileMatchesContent(File f, String normText, boolean matchCase,
+            Pattern contentPattern, boolean multilineContent, ContentOpener contentOpener,
+            SearchCallback callback) {
+        long len = f.length();
+        if (len > MAX_SEARCH_CONTENT_BYTES) return false;
+        if (multilineContent && len > MAX_CONTENT_BYTES) return false;
+        try (InputStream raw = openContentStream(f, contentOpener)) {
+            if (raw == null) return false;
+            return streamMatchesContent(raw, normText, matchCase, contentPattern, multilineContent, callback);
+        } catch (Exception ignored) {
+        }
+        return false;
+    }
+
+    private static InputStream openContentStream(File f, ContentOpener contentOpener) throws IOException {
+        if (contentOpener != null) {
+            return contentOpener.open(f);
+        }
+        return new FileInputStream(f);
+    }
+
+    private static BufferedReader openDecodedReader(InputStream raw) throws IOException {
+        BufferedInputStream bin = new BufferedInputStream(raw, 8192);
+        bin.mark(4);
+        int b0 = bin.read();
+        int b1 = bin.read();
+        int b2 = bin.read();
+        Charset charset = StandardCharsets.UTF_8;
+        int skipBytes = 0;
+        if (b0 == 0xFF && b1 == 0xFE) {
+            charset = StandardCharsets.UTF_16LE;
+            skipBytes = 2;
+        } else if (b0 == 0xFE && b1 == 0xFF) {
+            charset = StandardCharsets.UTF_16BE;
+            skipBytes = 2;
+        } else if (b0 == 0xEF && b1 == 0xBB && b2 == 0xBF) {
+            charset = StandardCharsets.UTF_8;
+            skipBytes = 3;
+        }
+        bin.reset();
+        while (skipBytes > 0) {
+            long skipped = bin.skip(skipBytes);
+            if (skipped <= 0) {
+                if (bin.read() < 0) break;
+                skipped = 1;
+            }
+            skipBytes -= (int) skipped;
+        }
+        return new BufferedReader(new InputStreamReader(bin, charset));
+    }
+
+    private static boolean streamMatchesContent(InputStream raw, String normText, boolean matchCase,
+            Pattern contentPattern, boolean multilineContent, SearchCallback callback) throws IOException {
+        try (BufferedReader br = openDecodedReader(raw)) {
+            if (multilineContent && contentPattern != null) {
+                StringBuilder sb = new StringBuilder();
+                char[] buf = new char[4096];
+                int n;
+                while ((n = br.read(buf)) != -1) {
+                    if (callback != null && callback.isCancelled()) return false;
+                    if (sb.length() + n > MAX_CONTENT_BYTES) return false;
+                    sb.append(buf, 0, n);
+                }
+                return contentPattern.matcher(sb).find();
+            }
+            String line;
+            int lineCount = 0;
+            while ((line = br.readLine()) != null) {
+                if ((++lineCount & 255) == 0 && callback != null && callback.isCancelled()) {
+                    return false;
+                }
+                if (contentPattern != null) {
+                    if (contentPattern.matcher(line).find()) return true;
+                } else if (matchCase) {
+                    if (line.contains(normText)) return true;
+                } else if (line.toLowerCase(Locale.ROOT).contains(normText)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     public static List<ContentHit> findInFiles(File dir, String needle,
@@ -567,20 +1110,41 @@ public final class FileSearch {
     public static List<ZipEntryInfo> searchZipEntries(File zipFile, String currentSubPath, String query,
             boolean subfolders, boolean matchCase, boolean regex, String textInside,
             long minSize, long maxSize, SearchCallback callback) {
+        NameMatchMode mode = regex ? NameMatchMode.REGEX
+                : (query != null && (query.contains("*") || query.contains("?"))
+                   ? NameMatchMode.WILDCARD : NameMatchMode.CONTAINS);
+        SearchCriteria criteria = new SearchCriteria(
+                query, mode, subfolders, matchCase, textInside, regex,
+                minSize, maxSize, false, -1L, -1L, true, MAX_HITS);
+        return searchZipEntries(zipFile, currentSubPath, criteria, callback);
+    }
+
+    public static List<ZipEntryInfo> searchZipEntries(File zipFile, String currentSubPath,
+            SearchCriteria criteria, SearchCallback callback) {
         List<ZipEntryInfo> results = new ArrayList<>();
-        Pattern pattern = null;
+        if (zipFile == null || criteria == null) return results;
+        Pattern namePattern = null;
+        Pattern contentPattern = null;
         try {
-            pattern = compilePattern(query, matchCase, regex);
-        } catch (Exception ignored) {
-            // Return no results for an invalid regex pattern.
-            // Use literal matching only for non-regex mode.
-            if (regex) return results;
+            namePattern = compileNamePattern(criteria.nameQuery, criteria.matchMode, criteria.matchCase);
+            if (criteria.contentRegex && criteria.hasContentFilter()) {
+                contentPattern = Pattern.compile(criteria.textInside,
+                        criteria.matchCase ? 0 : CASE_INSENSITIVE_UNICODE);
+            }
+        } catch (PatternSyntaxException ignored) {
+            return results;
         }
+        boolean multilineContent = contentPattern != null && isMultilineContentRegex(criteria.textInside);
         String prefix = currentSubPath == null ? "" : currentSubPath.replace('\\', '/');
         if (prefix.startsWith("/")) prefix = prefix.substring(1);
         if (!prefix.isEmpty() && !prefix.endsWith("/")) prefix += "/";
 
-        String normQuery = matchCase ? query : query.toLowerCase(Locale.ROOT);
+        String normQuery = criteria.matchCase
+                ? criteria.nameQuery
+                : criteria.nameQuery.toLowerCase(Locale.ROOT);
+        String normText = criteria.matchCase
+                ? criteria.textInside
+                : criteria.textInside.toLowerCase(Locale.ROOT);
 
         List<net.lingala.zip4j.model.FileHeader> headers;
         try {
@@ -591,84 +1155,98 @@ public final class FileSearch {
         // One handle for the text scan; archives this cannot stream cleanly
         // still go through ArchiveReader's per-entry raw fallback.
         ZipCompat.ArchiveReader textReader = null;
-        if (textInside != null && !textInside.isEmpty()) {
+        if (criteria.hasContentFilter()) {
             try {
                 textReader = ZipCompat.openReader(zipFile);
             } catch (IOException ignored) {
                 // per-entry opens below stay correct
             }
         }
+        boolean needFileOnly = criteria.hasSizeFilter() || criteria.hasContentFilter();
+        boolean limitHit = false;
         try {
-        for (net.lingala.zip4j.model.FileHeader fh : headers) {
-            if (callback != null && callback.isCancelled()) break;
-            String rawName = fh.getFileName().replace('\\', '/');
-            if (!prefix.isEmpty() && !rawName.startsWith(prefix)) continue;
+            for (net.lingala.zip4j.model.FileHeader fh : headers) {
+                if (callback != null && callback.isCancelled()) break;
+                if (criteria.maxHits > 0 && results.size() >= criteria.maxHits) {
+                    limitHit = true;
+                    break;
+                }
+                String rawName = fh.getFileName().replace('\\', '/');
+                if (!prefix.isEmpty() && !rawName.startsWith(prefix)) continue;
 
-            String relPath = rawName.substring(prefix.length());
-            if (!subfolders && relPath.contains("/") && !relPath.endsWith("/")) {
-                continue;
-            }
+                String relPath = rawName.substring(prefix.length());
+                String trimmedRel = relPath.endsWith("/")
+                        ? relPath.substring(0, relPath.length() - 1) : relPath;
+                if (trimmedRel.isEmpty() || (!criteria.subfolders && trimmedRel.contains("/"))) {
+                    continue;
+                }
 
-            boolean isDir = fh.isDirectory() || rawName.endsWith("/");
-            String cleaned = isDir ? rawName.replaceAll("/+$", "") : rawName;
-            String fileName = cleaned.isEmpty() ? "/" : cleaned.substring(cleaned.lastIndexOf('/') + 1);
+                boolean isDir = fh.isDirectory() || rawName.endsWith("/");
+                String cleaned = isDir ? rawName.replaceAll("/+$", "") : rawName;
+                String fileName = cleaned.isEmpty() ? "/" : cleaned.substring(cleaned.lastIndexOf('/') + 1);
 
-            if (callback != null) {
-                if (isDir) callback.onFolderEntered(new File(rawName));
-                else callback.onFileChecking(new File(rawName));
-            }
+                if (callback != null) {
+                    if (isDir) callback.onFolderEntered(new File(rawName));
+                    else callback.onFileChecking(new File(rawName));
+                }
 
-            boolean matchName;
-            if (pattern != null) {
-                matchName = pattern.matcher(fileName).find();
-            } else {
-                matchName = matchCase ? fileName.contains(query) : fileName.toLowerCase(Locale.ROOT).contains(normQuery);
-            }
+                boolean matchCandidate = !needFileOnly || !isDir;
+                if (matchCandidate) {
+                    matchCandidate = matchesFileName(fileName, normQuery,
+                            criteria.matchMode, criteria.matchCase, namePattern);
+                }
 
-            boolean matchSize = true;
-            long len = fh.getUncompressedSize();
-            if (!isDir && (minSize != -1 || maxSize != -1)) {
-                if (minSize != -1 && len < minSize) matchSize = false;
-                if (maxSize != -1 && len > maxSize) matchSize = false;
-            }
+                long len = fh.getUncompressedSize();
+                if (matchCandidate && criteria.hasSizeFilter()) {
+                    matchCandidate = !isDir && criteria.matchesSize(len);
+                }
 
-            boolean matchText = true;
-            if (!isDir && textInside != null && !textInside.isEmpty()) {
-                matchText = false;
-                if (len >= 0 && len < 10485760) {
-                    try (BufferedReader br = new BufferedReader(
-                            new InputStreamReader(textReader != null
-                                    ? textReader.openEntry(rawName)
-                                    : ZipCompat.openEntry(zipFile, rawName),
-                                    StandardCharsets.UTF_8))) {
-                        String line;
-                        while ((line = br.readLine()) != null) {
-                            if (matchCase ? line.contains(textInside)
-                                    : line.toLowerCase(Locale.ROOT).contains(textInside.toLowerCase(Locale.ROOT))) {
-                                matchText = true;
-                                break;
-                            }
-                        }
-                    } catch (Exception ignored) {
+                long mtime = fh.getLastModifiedTime();
+                if (matchCandidate && criteria.hasTimeFilter()) {
+                    matchCandidate = criteria.matchesTime(mtime);
+                }
+
+                if (matchCandidate && criteria.hasContentFilter()) {
+                    matchCandidate = !isDir && zipEntryMatchesContent(zipFile, textReader, rawName,
+                            len, normText, criteria.matchCase, contentPattern, multilineContent, callback);
+                }
+
+                if (matchCandidate) {
+                    long size = len < 0 ? 0L : len;
+                    // ZipCompat's headers always carry epoch millis in the
+                    // lastModifiedTime field (converted from DOS for zip4j-native
+                    // headers), matching the epoch value java.util.zip's
+                    // ZipEntry.getTime() used to provide here.
+                    results.add(new ZipEntryInfo(fileName, rawName, isDir, size, mtime >= 0 ? mtime : 0L, zipFile));
+                    if (callback != null) callback.onFileFound(new File(rawName), results.size());
+                    if (criteria.maxHits > 0 && results.size() >= criteria.maxHits) {
+                        limitHit = true;
+                        break;
                     }
                 }
             }
-
-            if (matchName && matchSize && matchText) {
-                long size = len < 0 ? 0 : len;
-                // ZipCompat's headers always carry epoch millis in the
-                // lastModifiedTime field (converted from DOS for zip4j-native
-                // headers), matching the epoch value java.util.zip's
-                // ZipEntry.getTime() used to provide here.
-                long time = fh.getLastModifiedTime();
-                results.add(new ZipEntryInfo(fileName, rawName, isDir, size, time >= 0 ? time : 0L, zipFile));
-                if (callback != null) callback.onFileFound(new File(rawName), results.size());
-            }
-        }
         } finally {
             if (textReader != null) textReader.close();
         }
+        if (limitHit && callback != null) {
+            callback.onLimitReached();
+        }
         return results;
+    }
+
+    private static boolean zipEntryMatchesContent(File zipFile, ZipCompat.ArchiveReader textReader,
+            String rawName, long len, String normText, boolean matchCase,
+            Pattern contentPattern, boolean multilineContent, SearchCallback callback) {
+        if (len < 0L || len > MAX_SEARCH_CONTENT_BYTES) return false;
+        if (multilineContent && len > MAX_CONTENT_BYTES) return false;
+        try (InputStream raw = textReader != null
+                ? textReader.openEntry(rawName)
+                : ZipCompat.openEntry(zipFile, rawName)) {
+            if (raw == null) return false;
+            return streamMatchesContent(raw, normText, matchCase, contentPattern, multilineContent, callback);
+        } catch (Exception ignored) {
+        }
+        return false;
     }
 }
 
