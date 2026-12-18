@@ -48,6 +48,11 @@ jobs:
           print(f"Total replacements: {count}")
           PY
 
+      - name: Run Unit Tests
+        # Release gate: a red test run stops the pipeline before any APK
+        # is built or published.
+        run: ./gradlew test
+
       - name: Require signing secrets
         # The release build needs signing secrets from the repository.
         # Do not fall back to credentials that live in the repository.
