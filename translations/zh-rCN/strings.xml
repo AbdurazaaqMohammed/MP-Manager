@@ -692,10 +692,6 @@ Layout Inspector
     <string name="full_player">打开完整播放器</string>
     <string name="search_subfolders">搜索子文件夹</string>
     <string name="advanced_search">高级搜索</string>
-    <string name="text_in_file">文件内文本</string>
-    <string name="sizebytes">文件大小（字节）</string>
-    <string name="min_size_hint">最小文件大小</string>
-    <string name="max_size_hint">最大文件大小</string>
     <string name="text_to_find">要查找的文本</string>
     <string name="search_type">搜索类型</string>
     <string name="exactly_match">完全匹配</string>

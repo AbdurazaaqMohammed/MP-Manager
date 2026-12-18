@@ -794,10 +794,6 @@
     <string name="full_player">فتح المشغل الكامل</string>
     <string name="search_subfolders">البحث في المجلدات الفرعية</string>
     <string name="advanced_search">بحث متقدم</string>
-    <string name="text_in_file">النص داخل الملف</string>
-    <string name="sizebytes">حجم الملف (بايت)</string>
-    <string name="min_size_hint">الحد الأدنى لحجم الملف</string>
-    <string name="max_size_hint">الحد الأقصى لحجم الملف</string>
     <string name="text_to_find">النص المراد البحث عنه</string>
     <string name="search_type">نوع البحث</string>
     <string name="exactly_match">تطابق تام</string>
