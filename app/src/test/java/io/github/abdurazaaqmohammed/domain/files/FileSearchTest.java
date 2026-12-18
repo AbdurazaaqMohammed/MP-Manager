@@ -441,8 +441,18 @@ public class FileSearchTest {
         File dir = folder.newFolder("modes");
         writeFile(new File(dir, "alpha_beta.txt"), "hello");
         writeFile(new File(dir, "beta_only.txt"), "hello");
-        writeFile(new File(dir, "a*b?.log"), "hello");
-        writeFile(new File(dir, "Alpha_Beta.TXT"), "hello");
+        File upperCaseFile = new File(dir, "Alpha_Beta.TXT");
+        writeFile(upperCaseFile, "hello");
+        boolean caseSensitiveFs = !new File(dir, "alpha_beta.txt").getCanonicalFile()
+                .equals(upperCaseFile.getCanonicalFile());
+        // Windows rejects '*' and '?' in file names. Skip that case there.
+        boolean literalWildcardNameSupported;
+        try {
+            writeFile(new File(dir, "a*b?.log"), "hello");
+            literalWildcardNameSupported = true;
+        } catch (IOException e) {
+            literalWildcardNameSupported = false;
+        }
 
         List<File> prefixCase = findNames(dir, new FileSearch.SearchCriteria(
                 "alpha_", FileSearch.NameMatchMode.PREFIX, false, true, "", false,
@@ -453,12 +463,12 @@ public class FileSearchTest {
         List<File> prefixIgnoreCase = findNames(dir, new FileSearch.SearchCriteria(
                 "alpha_", FileSearch.NameMatchMode.PREFIX, false, false, "", false,
                 -1L, -1L, false, -1L, -1L, true, 100));
-        assertEquals(2, prefixIgnoreCase.size());
+        assertEquals(caseSensitiveFs ? 2 : 1, prefixIgnoreCase.size());
 
         List<File> suffixHits = FileSearch.searchByName(dir, new FileSearch.SearchCriteria(
                 ".txt", FileSearch.NameMatchMode.SUFFIX, false, false, "", false,
                 -1L, -1L, false, -1L, -1L, true, 100), null, null, null);
-        assertEquals(3, suffixHits.size());
+        assertEquals(caseSensitiveFs ? 3 : 2, suffixHits.size());
 
         List<File> exactHits = FileSearch.searchByName(dir, new FileSearch.SearchCriteria(
                 "alpha_beta.txt", FileSearch.NameMatchMode.EXACT, false, true, "", false,
@@ -467,17 +477,19 @@ public class FileSearchTest {
         assertEquals("alpha_beta.txt", exactHits.get(0).getName());
 
         // CONTAINS treats '*' and '?' literally, unlike WILDCARD.
-        List<File> containsLiteral = FileSearch.searchByName(dir, new FileSearch.SearchCriteria(
-                "a*b?", FileSearch.NameMatchMode.CONTAINS, false, false, "", false,
-                -1L, -1L, false, -1L, -1L, true, 100), null, null, null);
-        assertEquals(1, containsLiteral.size());
-        assertEquals("a*b?.log", containsLiteral.get(0).getName());
+        if (literalWildcardNameSupported) {
+            List<File> containsLiteral = FileSearch.searchByName(dir, new FileSearch.SearchCriteria(
+                    "a*b?", FileSearch.NameMatchMode.CONTAINS, false, false, "", false,
+                    -1L, -1L, false, -1L, -1L, true, 100), null, null, null);
+            assertEquals(1, containsLiteral.size());
+            assertEquals("a*b?.log", containsLiteral.get(0).getName());
+        }
 
         // WILDCARD requires full-name match (a?b does not match a*b?.log, while *beta.txt matches alpha_beta & Alpha_Beta).
         List<File> wildcardFull = FileSearch.searchByName(dir, new FileSearch.SearchCriteria(
                 "*beta.txt", FileSearch.NameMatchMode.WILDCARD, false, false, "", false,
                 -1L, -1L, false, -1L, -1L, true, 100), null, null, null);
-        assertEquals(2, wildcardFull.size());
+        assertEquals(caseSensitiveFs ? 2 : 1, wildcardFull.size());
     }
 
     @Test
