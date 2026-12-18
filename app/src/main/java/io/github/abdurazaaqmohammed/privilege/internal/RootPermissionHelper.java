@@ -20,6 +20,9 @@ import android.text.TextUtils;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import io.github.ratul.topactivity.utils.PermissionUtil;
 import io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs;
 
@@ -180,6 +183,69 @@ public class RootPermissionHelper {
         } catch (Exception e) {
             return false;
         }
+    }
+
+    public static boolean disableAccessibilityViaRoot(Context context) {
+        return disableAccessibilityForViaElevated(context, ACCESSIBILITY_SERVICE);
+    }
+
+    public static boolean disableAccessibilityForViaElevated(Context context, String serviceClass) {
+        if (context == null || serviceClass == null || serviceClass.isEmpty()) return false;
+        try {
+            if (!hasAccessibilityFor(context, serviceClass)) return true;
+            if (!hasElevatedShell(context)) return false;
+            String flat = serviceClass.contains("/")
+                    ? serviceClass
+                    : new ComponentName(context.getPackageName(), serviceClass).flattenToString();
+            String current = Settings.Secure.getString(context.getContentResolver(),
+                    Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+            String updated = removeServiceFromList(current, flat);
+            if (updated.isEmpty()) {
+                boolean deleted = grantViaRoot(context,
+                        "settings delete secure enabled_accessibility_services");
+                if (!deleted) {
+                    deleted = grantViaRoot(context,
+                            "settings put secure enabled_accessibility_services ''");
+                }
+                boolean disabled = grantViaRoot(context,
+                        "settings put secure accessibility_enabled 0");
+                return deleted && disabled && !hasAccessibilityFor(context, serviceClass);
+            }
+            boolean put = grantViaRoot(context,
+                    "settings put secure enabled_accessibility_services "
+                            + ShellQuote.quoteForSh(updated));
+            return put && !hasAccessibilityFor(context, serviceClass);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /**
+     * Removes every matching component from an Android enabled-services list.
+     * Other services keep their original order.
+     */
+    public static String removeServiceFromList(String current, String flat) {
+        if (TextUtils.isEmpty(current) || TextUtils.isEmpty(flat)) {
+            return current == null ? "" : current;
+        }
+        List<String> kept = new ArrayList<>();
+        boolean removed = false;
+        for (String part : current.split(":")) {
+            String trimmed = part.trim();
+            if (trimmed.isEmpty()) continue;
+            if (trimmed.equalsIgnoreCase(flat)) {
+                removed = true;
+                continue;
+            }
+            kept.add(trimmed);
+        }
+        if (!removed) return current;
+        StringBuilder joined = new StringBuilder();
+        for (String service : kept) {
+            if (joined.length() > 0) joined.append(':');
+            joined.append(service);
+        }
+        return joined.toString();
     }
 
     public static boolean tryAutoGrantInspector(Context context) {

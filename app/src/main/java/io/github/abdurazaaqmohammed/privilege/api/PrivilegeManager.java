@@ -738,6 +738,10 @@ public final class PrivilegeManager {
 
         public static boolean enableAccessibilityForViaElevated(Context context, String serviceClass) { return RootPermissionHelper.enableAccessibilityForViaElevated(context, serviceClass); }
 
+        public static boolean disableAccessibilityViaRoot(Context context) { return RootPermissionHelper.disableAccessibilityViaRoot(context); }
+
+        public static boolean disableAccessibilityForViaElevated(Context context, String serviceClass) { return RootPermissionHelper.disableAccessibilityForViaElevated(context, serviceClass); }
+
         public static boolean tryAutoGrantInspector(Context context) { return RootPermissionHelper.tryAutoGrantInspector(context); }
 
         public static boolean ensureUsageAccess(AppCompatActivity activity) { return RootPermissionHelper.ensureUsageAccess(activity); }
