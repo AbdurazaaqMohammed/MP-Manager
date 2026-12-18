@@ -135,8 +135,8 @@ public class ThemePackPaletteLifecycleTest {
         return activity;
     }
 
-    /** Base transparent slot color, i.e. no loader override installed. */
-    private static final int BASE_SLOT = 0x00000000;
+    /** Baseline fallback slot color, i.e. no loader override installed. */
+    private static final int BASE_SLOT = 0xFF6750A4;
 
     private static int slotPrimary(ThemePackPaletteTestActivity activity) {
         return activity.getResources().getColor(R.color.theme_pack_primary);
