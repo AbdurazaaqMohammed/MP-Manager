@@ -798,6 +798,7 @@ public final class McpApkTools {
         } else {
             String pkg = null;
             try (ApkModule module = ApkModule.loadApkFile(apk)) {
+                module.setLoadDefaultFramework(false);
                 pkg = module.getPackageName();
             } catch (Exception e) {
                 throw new McpJson.McpToolException("Cannot read APK: " + e.getMessage());
