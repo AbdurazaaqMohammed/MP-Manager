@@ -68,6 +68,7 @@ public class LogcatService extends Service implements LogcatReader.Listener, Cra
 
     public static final String PREF_KEEP_RUNNING = "logcat_keep_running";
     public static final String PREF_AUTO_START = "logcat_auto_start";
+    public static final String PREF_NOTIF_PROMPTED = "logcat_notif_prompted";
     public static final String PREF_CRASH_JAVA = "logcat_collect_java";
     public static final String PREF_CRASH_JNI = "logcat_collect_jni";
     public static final String PREF_CRASH_ANR = "logcat_collect_anr";

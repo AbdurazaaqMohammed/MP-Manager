@@ -67,7 +67,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:maxLines="2"
-                android:minHeight="44dp"
+                android:minHeight="48dp"
                 android:paddingTop="2dp"
                 android:paddingBottom="2dp"
                 android:text="@string/search_subfolders" />
@@ -81,7 +81,7 @@
                 android:focusable="true"
                 android:gravity="center_vertical|end"
                 android:maxLines="2"
-                android:minHeight="44dp"
+                android:minHeight="48dp"
                 android:paddingStart="8dp"
                 android:paddingTop="6dp"
                 android:paddingEnd="4dp"
@@ -110,7 +110,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:maxLines="2"
-                    android:minHeight="44dp"
+                    android:minHeight="48dp"
                     android:paddingTop="2dp"
                     android:paddingBottom="2dp"
                     android:text="@string/match_case" />
@@ -121,7 +121,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:maxLines="2"
-                    android:minHeight="44dp"
+                    android:minHeight="48dp"
                     android:paddingTop="2dp"
                     android:paddingBottom="2dp"
                     android:text="@string/regex" />

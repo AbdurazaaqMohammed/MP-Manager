@@ -36,7 +36,6 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -1177,6 +1176,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         if (isFinishing() || isDestroyed()) return;
         View content = findViewById(android.R.id.content);
         View rootView = content != null ? content : getWindow().getDecorView();
+        // Keep this Snackbar. The action button needs a direct Snackbar.
         Snackbar snackbar = Snackbar.make(rootView,
                 R.string.logcat_notification_permission, Snackbar.LENGTH_LONG);
         if (controlsBar != null && controlsBar.isShown()) {
@@ -1205,7 +1205,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
 
     private void stopBackgroundCapture() {
         LogcatService.stop(this);
-        Toast.makeText(getApplicationContext(), R.string.logcat_service_stopped, Toast.LENGTH_SHORT).show();
+        MpFeedback.show(this, getString(R.string.logcat_service_stopped), null);
         finish();
     }
 

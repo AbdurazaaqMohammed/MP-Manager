@@ -1249,8 +1249,13 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 .getBoolean(LogcatService.PREF_AUTO_START, false)) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
                     && !doesNotHaveStoragePerm(this)
+                    && !PreferenceManager.getDefaultSharedPreferences(this)
+                            .getBoolean(LogcatService.PREF_NOTIF_PROMPTED, false)
                     && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
                     != PackageManager.PERMISSION_GRANTED) {
+                // Prompt once only. Do not ask again on every cold start.
+                PreferenceManager.getDefaultSharedPreferences(this).edit()
+                        .putBoolean(LogcatService.PREF_NOTIF_PROMPTED, true).apply();
                 requestNotificationPermission(() -> {
                     if (LogcatService.canPostNotifications(this)) {
                         LogcatService.refreshNotification();
