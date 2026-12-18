@@ -2840,7 +2840,15 @@
     <string name="protect">保护</string>
     <string name="protect_calling_code">保护调用代码</string>
     <string name="protect_calling_code_summary">混淆辅助类、通过反射隐藏 Hook 调用并加密文本字符串</string>
-    <string name="protect_reandroid_apkeditor">保护 (REAndroid APKEditor)</string>
+    <string name="protect_reandroid_apkeditor">保护 APK</string>
+    <string name="protect_tab_apkeditor">APKEditor</string>
+    <string name="protect_tab_dpt">DPT Shell</string>
+    <string name="dpt_sign_output">签名输出 APK</string>
+    <string name="dpt_keep_classes">保留部分类（启动更快）</string>
+    <string name="dpt_smaller">减小 APK 体积（启动更慢）</string>
+    <string name="dpt_debuggable">允许调试</string>
+    <string name="dpt_output_exists">输出文件已存在：%1$s</string>
+    <string name="dpt_protecting">正在保护 APK...</string>
     <string name="protectd">已保护</string>
     <string name="protected_app_warning_title">警告：受保护的应用</string>
     <string name="protected_banner">⚠️ 已保护：%1$s</string>

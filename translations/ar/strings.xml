@@ -1619,7 +1619,15 @@
     <string name="aapt2_decompile_no_resources">لم يتم العثور على موارد قابلة للتفكيك في هذا الملف</string>
     <string name="optimize_apk">تحسين APK</string>
     <string name="refactor_obfuscated_resource_names">إعادة هيكلة أسماء الموارد المشوشة (Obfuscated)</string>
-    <string name="protect_reandroid_apkeditor">حماية (REAndroid APKEditor)</string>
+    <string name="protect_reandroid_apkeditor">حماية APK</string>
+    <string name="protect_tab_apkeditor">APKEditor</string>
+    <string name="protect_tab_dpt">DPT Shell</string>
+    <string name="dpt_sign_output">توقيع APK الناتج</string>
+    <string name="dpt_keep_classes">الاحتفاظ ببعض الفئات (بدء أسرع)</string>
+    <string name="dpt_smaller">تصغير حجم APK (بدء أبطأ)</string>
+    <string name="dpt_debuggable">جعل التطبيق قابلاً للتصحيح</string>
+    <string name="dpt_output_exists">ملف الإخراج موجود بالفعل: %1$s</string>
+    <string name="dpt_protecting">جارٍ حماية APK...</string>
     <string name="clone_apk">استنساخ APK</string>
     <string name="add_toast_dialog">إضافة إشعار Toast / مربع حوار</string>
     <string name="remove_all_toasts">إزالة كافة إشعارات Toasts</string>

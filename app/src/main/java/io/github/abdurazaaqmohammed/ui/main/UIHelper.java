@@ -138,7 +138,9 @@ new AboutLibrary("Apache Log4j 2", "Apache Software Foundation", "https://loggin
                 new AboutLibrary("AndroidSVG", "Paul LeBeau", "https://github.com/BigBadaboom/androidsvg", "Apache-2.0", "Apache-2.0.txt"),
                 new AboutLibrary("LibVLC", "VideoLAN and VLC authors", "https://code.videolan.org/videolan/libvlcjni", "LGPL-2.1", "LGPL-2.1.txt"),
                 new AboutLibrary("Rive Android runtime", "Rive", "https://github.com/rive-app/rive-android", "MIT", "rive-MIT.txt"),
-                new AboutLibrary("LogFox", "Maksim Zoteev", "https://github.com/F0x1d/LogFox", "GPL-3.0", "GPL-3.0+.txt")
+                new AboutLibrary("LogFox", "Maksim Zoteev", "https://github.com/F0x1d/LogFox", "GPL-3.0", "GPL-3.0+.txt"),
+                new AboutLibrary("dpt-shell", "luoyesiqiu", "https://github.com/luoyesiqiu/dpt-shell", "MIT", "MIT.txt"),
+                new AboutLibrary("dx", "Android Open Source Project", "https://android.googlesource.com/platform/dalvik/+/refs/heads/master/dx/", "Apache-2.0", "Apache-2.0.txt")
         );
 
         LinearLayout libsContainer = aboutView.findViewById(R.id.aboutLibs);
