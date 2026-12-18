@@ -411,8 +411,9 @@ public class InspectOverlayManager {
 
     static final class InspectOverlayView extends FrameLayout {
 
-        // Use annotation colors with high contrast over arbitrary app content.
-        private static final int COLOR_BOX = 0xFF00E5FF;
+        // Fixed annotation colors stay readable over arbitrary app content.
+        // Thin blue boxes mark every visible node; amber marks the selection.
+        private static final int COLOR_BOX = 0xFF2196F3;
         private static final int COLOR_SELECTED = 0xFFFFC400;
         private static final int COLOR_LABEL_BG = 0xCC000000;
         private static final int COLOR_LABEL_TEXT = 0xFFFFFFFF;
@@ -438,7 +439,7 @@ public class InspectOverlayManager {
             float scaled = density <= 0f ? 1f : density;
 
             boxPaint.setStyle(Paint.Style.STROKE);
-            boxPaint.setStrokeWidth(1.5f * scaled);
+            boxPaint.setStrokeWidth(Math.max(1f, 1f * scaled));
             boxPaint.setColor(COLOR_BOX);
 
             textPaint.setColor(COLOR_LABEL_TEXT);
@@ -448,7 +449,7 @@ public class InspectOverlayManager {
             textBgPaint.setColor(COLOR_LABEL_BG);
 
             highlightPaint.setStyle(Paint.Style.STROKE);
-            highlightPaint.setStrokeWidth(3f * scaled);
+            highlightPaint.setStrokeWidth(2f * scaled);
             highlightPaint.setColor(COLOR_SELECTED);
 
             highlightFillPaint.setStyle(Paint.Style.FILL);

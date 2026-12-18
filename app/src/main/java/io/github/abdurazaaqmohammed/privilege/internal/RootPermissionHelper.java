@@ -20,6 +20,9 @@ import android.text.TextUtils;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import io.github.ratul.topactivity.utils.PermissionUtil;
 import io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs;
 
@@ -57,6 +60,9 @@ public class RootPermissionHelper {
         String target = serviceClass.contains("/")
                 ? serviceClass
                 : new ComponentName(context.getPackageName(), serviceClass).flattenToString();
+        String targetShort = serviceClass.contains("/")
+                ? serviceClass
+                : new ComponentName(context.getPackageName(), serviceClass).flattenToShortString();
         try {
             int enabled = 0;
             try {
@@ -66,8 +72,10 @@ public class RootPermissionHelper {
             if (enabled != 1) return false;
             String active = Settings.Secure.getString(context.getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
             if (TextUtils.isEmpty(active)) return false;
+            // Accept the long and the short flattened component forms.
             for (String part : active.split(":")) {
-                if (target.equalsIgnoreCase(part.trim())) return true;
+                if (target.equalsIgnoreCase(part.trim())
+                        || targetShort.equalsIgnoreCase(part.trim())) return true;
             }
             return false;
         } catch (Exception e) {
@@ -180,6 +188,76 @@ public class RootPermissionHelper {
         } catch (Exception e) {
             return false;
         }
+    }
+
+    public static boolean disableAccessibilityViaRoot(Context context) {
+        return disableAccessibilityForViaElevated(context, ACCESSIBILITY_SERVICE);
+    }
+
+    public static boolean disableAccessibilityForViaElevated(Context context, String serviceClass) {
+        if (context == null || serviceClass == null || serviceClass.isEmpty()) return false;
+        try {
+            if (!hasAccessibilityFor(context, serviceClass)) return true;
+            if (!hasElevatedShell(context)) return false;
+            ComponentName component = serviceClass.contains("/")
+                    ? null
+                    : new ComponentName(context.getPackageName(), serviceClass);
+            String flat = component != null ? component.flattenToString() : serviceClass;
+            String flatShort = component != null ? component.flattenToShortString() : serviceClass;
+            String current = Settings.Secure.getString(context.getContentResolver(),
+                    Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+            String updated = removeServiceFromListBothForms(current, flat, flatShort);
+            if (updated.isEmpty()) {
+                boolean deleted = grantViaRoot(context,
+                        "settings delete secure enabled_accessibility_services");
+                if (!deleted) {
+                    deleted = grantViaRoot(context,
+                            "settings put secure enabled_accessibility_services ''");
+                }
+                boolean disabled = grantViaRoot(context,
+                        "settings put secure accessibility_enabled 0");
+                return deleted && disabled && !hasAccessibilityFor(context, serviceClass);
+            }
+            boolean put = grantViaRoot(context,
+                    "settings put secure enabled_accessibility_services "
+                            + ShellQuote.quoteForSh(updated));
+            return put && !hasAccessibilityFor(context, serviceClass);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /**
+     * Removes every matching component from an Android enabled-services list.
+     * Other services keep their original order.
+     */
+    public static String removeServiceFromList(String current, String flat) {
+        if (TextUtils.isEmpty(current) || TextUtils.isEmpty(flat)) {
+            return current == null ? "" : current;
+        }
+        List<String> kept = new ArrayList<>();
+        boolean removed = false;
+        for (String part : current.split(":")) {
+            String trimmed = part.trim();
+            if (trimmed.isEmpty()) continue;
+            if (trimmed.equalsIgnoreCase(flat)) {
+                removed = true;
+                continue;
+            }
+            kept.add(trimmed);
+        }
+        if (!removed) return current;
+        StringBuilder joined = new StringBuilder();
+        for (String service : kept) {
+            if (joined.length() > 0) joined.append(':');
+            joined.append(service);
+        }
+        return joined.toString();
+    }
+
+    /** Removes the long and short flattened forms of one component. */
+    static String removeServiceFromListBothForms(String current, String flat, String flatShort) {
+        return removeServiceFromList(removeServiceFromList(current, flat), flatShort);
     }
 
     public static boolean tryAutoGrantInspector(Context context) {

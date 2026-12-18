@@ -44,6 +44,7 @@ import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
+import com.google.android.material.slider.Slider;
 import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.textfield.TextInputLayout;
 
@@ -69,6 +70,8 @@ import io.github.ratul.topactivity.analysis.UiSnapshotExporter;
 import io.github.ratul.topactivity.analysis.UiText;
 import io.github.ratul.topactivity.analysis.UiTreeFlattener;
 import io.github.ratul.topactivity.manager.InspectOverlayManager;
+import io.github.ratul.topactivity.utils.DatabaseUtil;
+import io.github.ratul.topactivity.utils.UiAnalysisState;
 
 /**
  * Floating UI Analysis panel with overview, tree, attributes, and issue views.
@@ -103,8 +106,19 @@ public final class UiAnalysisPanel {
 
     private FrameLayout root;
     private MaterialCardView card;
+    private TextView titleView;
     private TextView subtitleView;
     private MaterialButton refreshButton;
+    private MaterialButton settingsButton;
+    private LinearLayout transparencyPanel;
+    private TextView transparencyValue;
+    private int overlayTransparency;
+    private MaterialButton nodeTreeToggle;
+    private LinearLayout nodeTreeBody;
+    private boolean nodeTreeExpanded = true;
+    private MaterialButton attributesToggle;
+    private LinearLayout attributesBody;
+    private boolean attributesExpanded = true;
     private TabLayout tabLayout;
     private final View[] pages = new View[4];
     private int currentTab = 0;
@@ -147,6 +161,7 @@ public final class UiAnalysisPanel {
     private MaterialButton previousButton;
     private MaterialButton nextButton;
     private MaterialButton childButton;
+    private MaterialButton touchNodesButton;
 
     private UiSnapshot snapshot;
     private UiAnalysis analysis;
@@ -201,6 +216,8 @@ public final class UiAnalysisPanel {
         expanded.addAll(UiTreeFlattener.defaultExpanded(snapshot));
         expandAncestors(selectedNode());
         bindAll();
+        updateTransparencyViews();
+        applyPanelTransparency();
         if (dialog != null && !dialog.isShowing()) dialog.show();
         shown = true;
         if (!callbacksRegistered) {
@@ -303,9 +320,12 @@ public final class UiAnalysisPanel {
             return;
         }
         String pkg = snapshot.packageName;
+        if (UiText.isBlank(pkg)) pkg = context.getString(R.string.sidebar_layout_inspector);
+        if (titleView != null) titleView.setText(pkg);
         String cls = UiText.shortClassName(snapshot.windowClass);
         if (cls.isEmpty()) cls = context.getString(android.R.string.unknownName);
-        subtitleView.setText(context.getString(R.string.ui_analysis_subtitle_format, pkg, cls));
+        subtitleView.setText(context.getString(R.string.ui_analysis_subtitle_format,
+                context.getString(R.string.sidebar_layout_inspector), cls));
     }
 
     private UiNode selectedNode() {
@@ -392,7 +412,7 @@ public final class UiAnalysisPanel {
         titleBoxParams.setMarginStart(dp(8));
         titleBoxParams.setMarginEnd(dp(4));
 
-        TextView titleView = makeText(context.getString(R.string.sidebar_layout_inspector),
+        titleView = makeText(context.getString(R.string.sidebar_layout_inspector),
                 20f, com.google.android.material.R.attr.colorOnSurface, true);
         titleView.setMaxLines(1);
         titleView.setEllipsize(TextUtils.TruncateAt.END);
@@ -411,6 +431,11 @@ public final class UiAnalysisPanel {
         });
         header.addView(refreshButton);
 
+        settingsButton = UiButtons.createIcon(context, R.drawable.baseline_settings_24,
+                R.string.ui_analysis_transparency_settings);
+        settingsButton.setOnClickListener(v -> toggleTransparencyPanel());
+        header.addView(settingsButton);
+
         MaterialButton minimizeButton = UiButtons.createIcon(context,
                 R.drawable.baseline_compress_24, R.string.ui_analysis_minimize);
         minimizeButton.setOnClickListener(v -> {
@@ -418,10 +443,24 @@ public final class UiAnalysisPanel {
         });
         header.addView(minimizeButton);
 
+        MaterialButton closeButton = UiButtons.createIcon(context,
+                R.drawable.close_24px, R.string.ui_analysis_close_panel);
+        closeButton.setOnClickListener(v -> {
+            if (manager != null) manager.onPanelDone();
+        });
+        header.addView(closeButton);
+
         View.OnTouchListener dragListener = createDragListener();
         handle.setOnTouchListener(dragListener);
         header.setOnTouchListener(dragListener);
         content.addView(header, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        buildTransparencyPanel(content);
+        TextView promptView = makeText(context.getString(R.string.ui_analysis_tap_node_prompt),
+                13f, com.google.android.material.R.attr.colorOnSurfaceVariant, true);
+        promptView.setPaddingRelative(dp(16), dp(4), dp(16), dp(6));
+        content.addView(promptView, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         tabLayout = new TabLayout(context);
@@ -466,7 +505,7 @@ public final class UiAnalysisPanel {
         buildTreePage(contentFrame);
         buildAttributesPage(contentFrame);
         buildIssuesPage(contentFrame);
-        showPage(0);
+        showPage(currentTab);
 
         content.addView(makeDivider(), new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
@@ -499,18 +538,23 @@ public final class UiAnalysisPanel {
 
         ResponsiveButtonBar navBar = UiButtons.createResponsiveBar(context, false);
         navBar.setPaddingRelative(0, 0, 0, 0);
-        parentButton = UiButtons.createIcon(context, R.drawable.ic_arrow_up_mt,
-                R.string.ui_analysis_parent_node);
+        parentButton = UiButtons.create(context, R.string.ui_analysis_nav_parent,
+                UiButtons.Variant.TONAL);
+        parentButton.setContentDescription(context.getString(R.string.ui_analysis_parent_node));
         previousButton = UiButtons.createIcon(context, R.drawable.ic_left_arrow_mt,
                 R.string.ui_analysis_previous_node);
         nextButton = UiButtons.createIcon(context, R.drawable.ic_right_arrow_mt,
                 R.string.ui_analysis_next_node);
-        childButton = UiButtons.createIcon(context, R.drawable.ic_arrow_down_mt,
-                R.string.ui_analysis_child_node);
+        childButton = UiButtons.create(context, R.string.ui_analysis_nav_children,
+                UiButtons.Variant.TONAL);
+        childButton.setContentDescription(context.getString(R.string.ui_analysis_child_node));
+        touchNodesButton = UiButtons.create(context, R.string.ui_analysis_nav_touch_nodes,
+                UiButtons.Variant.TONAL);
         parentButton.setOnClickListener(v -> navigateToParent());
         previousButton.setOnClickListener(v -> navigateStep(-1));
         nextButton.setOnClickListener(v -> navigateStep(1));
         childButton.setOnClickListener(v -> navigateToChild());
+        touchNodesButton.setOnClickListener(v -> navigateToTouchNode());
         MaterialButton doneButton = UiButtons.create(context, R.string.ui_analysis_done,
                 UiButtons.Variant.TONAL);
         doneButton.setOnClickListener(v -> {
@@ -520,6 +564,7 @@ public final class UiAnalysisPanel {
         navBar.addView(previousButton);
         navBar.addView(nextButton);
         navBar.addView(childButton);
+        navBar.addView(touchNodesButton);
         navBar.addView(doneButton);
         footer.addView(navBar, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -528,6 +573,120 @@ public final class UiAnalysisPanel {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         applyFontRecursively(card);
+    }
+
+    private void buildTransparencyPanel(LinearLayout parent) {
+        transparencyPanel = new LinearLayout(context);
+        transparencyPanel.setOrientation(LinearLayout.VERTICAL);
+        transparencyPanel.setPaddingRelative(dp(16), dp(4), dp(16), dp(6));
+        transparencyPanel.setVisibility(View.GONE);
+
+        LinearLayout labelRow = new LinearLayout(context);
+        labelRow.setOrientation(LinearLayout.HORIZONTAL);
+        labelRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView label = makeText(context.getString(R.string.ui_analysis_transparency),
+                13f, com.google.android.material.R.attr.colorOnSurface, true);
+        transparencyValue = makeText("", 13f,
+                com.google.android.material.R.attr.colorPrimary, true);
+        labelRow.addView(label, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        labelRow.addView(transparencyValue);
+        transparencyPanel.addView(labelRow);
+
+        overlayTransparency = DatabaseUtil.getUiAnalysisOverlayTransparency();
+        Slider slider = MpFields.integerSlider(context,
+                UiAnalysisState.OVERLAY_TRANSPARENCY_MIN,
+                UiAnalysisState.OVERLAY_TRANSPARENCY_MAX,
+                overlayTransparency, value -> {
+                    overlayTransparency = value;
+                    updateTransparencyViews();
+                    applyPanelTransparency();
+                    DatabaseUtil.setUiAnalysisOverlayTransparency(value);
+                });
+        slider.setContentDescription(context.getString(R.string.ui_analysis_transparency_slider));
+        transparencyPanel.addView(slider, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        parent.addView(transparencyPanel, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    }
+
+    private void toggleTransparencyPanel() {
+        if (transparencyPanel == null) return;
+        boolean show = transparencyPanel.getVisibility() != View.VISIBLE;
+        transparencyPanel.setVisibility(show ? View.VISIBLE : View.GONE);
+        if (settingsButton != null) settingsButton.setSelected(show);
+    }
+
+    private void updateTransparencyViews() {
+        if (transparencyValue == null) return;
+        transparencyValue.setText(context.getString(R.string.ui_analysis_transparency_value,
+                overlayTransparency));
+    }
+
+    private void applyPanelTransparency() {
+        if (card == null) return;
+        // Keep a small visible floor at 100% so the panel stays recoverable.
+        card.setAlpha(Math.max(0.05f, UiAnalysisState.alphaForTransparency(overlayTransparency)));
+    }
+
+    private LinearLayout makeCollapsibleHeader(int titleRes, boolean forTree) {
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(48));
+        row.setPaddingRelative(dp(16), dp(2), dp(4), dp(2));
+
+        String title = context.getString(titleRes);
+        TextView label = makeText(title, 14f,
+                com.google.android.material.R.attr.colorPrimary, true);
+        row.addView(label, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        MaterialButton toggle = UiButtons.createIcon(context, R.drawable.ic_arrow_up_mt, title);
+        toggle.setBackgroundTintList(ColorStateList.valueOf(Color.TRANSPARENT));
+        toggle.setIconTint(ColorStateList.valueOf(color(
+                com.google.android.material.R.attr.colorPrimary, Color.CYAN)));
+        toggle.setOnClickListener(v -> {
+            if (forTree) {
+                nodeTreeExpanded = !nodeTreeExpanded;
+                applyNodeTreeExpanded();
+            } else {
+                attributesExpanded = !attributesExpanded;
+                applyAttributesExpanded();
+            }
+        });
+        if (forTree) nodeTreeToggle = toggle;
+        else attributesToggle = toggle;
+        row.addView(toggle);
+        return row;
+    }
+
+    private void applyNodeTreeExpanded() {
+        if (nodeTreeBody != null) {
+            nodeTreeBody.setVisibility(nodeTreeExpanded ? View.VISIBLE : View.GONE);
+        }
+        if (nodeTreeToggle != null) {
+            nodeTreeToggle.setIconResource(nodeTreeExpanded
+                    ? R.drawable.ic_arrow_up_mt : R.drawable.ic_arrow_down_mt);
+            nodeTreeToggle.setContentDescription(context.getString(
+                    nodeTreeExpanded ? R.string.ui_analysis_collapse_section
+                            : R.string.ui_analysis_expand_section,
+                    context.getString(R.string.ui_analysis_node_tree_section)));
+        }
+    }
+
+    private void applyAttributesExpanded() {
+        if (attributesBody != null) {
+            attributesBody.setVisibility(attributesExpanded ? View.VISIBLE : View.GONE);
+        }
+        if (attributesToggle != null) {
+            attributesToggle.setIconResource(attributesExpanded
+                    ? R.drawable.ic_arrow_up_mt : R.drawable.ic_arrow_down_mt);
+            attributesToggle.setContentDescription(context.getString(
+                    attributesExpanded ? R.string.ui_analysis_collapse_section
+                            : R.string.ui_analysis_expand_section,
+                    context.getString(R.string.ui_analysis_tab_attributes)));
+        }
     }
 
     private void buildOverviewPage(FrameLayout contentFrame) {
@@ -612,6 +771,12 @@ public final class UiAnalysisPanel {
     private void buildTreePage(FrameLayout contentFrame) {
         LinearLayout page = new LinearLayout(context);
         page.setOrientation(LinearLayout.VERTICAL);
+        page.addView(makeCollapsibleHeader(R.string.ui_analysis_node_tree_section, true),
+                new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        nodeTreeBody = new LinearLayout(context);
+        nodeTreeBody.setOrientation(LinearLayout.VERTICAL);
 
         searchField = MpFields.outlinedText(context,
                 context.getString(R.string.ui_analysis_search_label),
@@ -621,7 +786,7 @@ public final class UiAnalysisPanel {
         searchParams.setMargins(0, dp(8), 0, dp(4));
         searchParams.setMarginStart(dp(16));
         searchParams.setMarginEnd(dp(16));
-        page.addView(searchField, searchParams);
+        nodeTreeBody.addView(searchField, searchParams);
         searchInput = searchField.getEditText();
         if (searchInput != null) {
             searchInput.addTextChangedListener(new TextWatcher() {
@@ -645,7 +810,7 @@ public final class UiAnalysisPanel {
         treeCount = makeText("", 12f,
                 com.google.android.material.R.attr.colorOnSurfaceVariant, false);
         treeCount.setPaddingRelative(dp(16), 0, dp(16), dp(4));
-        page.addView(treeCount);
+        nodeTreeBody.addView(treeCount);
 
         FrameLayout listHolder = new FrameLayout(context);
         treeList = new RecyclerView(context);
@@ -678,8 +843,11 @@ public final class UiAnalysisPanel {
         treeEmpty.setVisibility(View.GONE);
         listHolder.addView(treeEmpty, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        page.addView(listHolder, new LinearLayout.LayoutParams(
+        nodeTreeBody.addView(listHolder, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        page.addView(nodeTreeBody, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        applyNodeTreeExpanded();
 
         pages[1] = page;
         contentFrame.addView(page, new FrameLayout.LayoutParams(
@@ -696,13 +864,19 @@ public final class UiAnalysisPanel {
         attributesScroll.addView(content, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
+        content.addView(makeCollapsibleHeader(R.string.ui_analysis_tab_attributes, false));
+        attributesBody = new LinearLayout(context);
+        attributesBody.setOrientation(LinearLayout.VERTICAL);
+        content.addView(attributesBody, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
         ResponsiveButtonBar copyBar = UiButtons.createResponsiveBar(context, false);
         copyBar.setPaddingRelative(dp(12), dp(2), dp(12), 0);
         copyNodeButton = UiButtons.create(context, R.string.ui_analysis_copy_node_json,
                 UiButtons.Variant.OUTLINED);
         copyNodeButton.setOnClickListener(v -> copyNodeJson());
         copyBar.addView(copyNodeButton);
-        content.addView(copyBar);
+        attributesBody.addView(copyBar);
 
         View emptyToggle = MpFields.switchControl(context,
                 context.getString(R.string.ui_analysis_show_empty), false, checked -> {
@@ -710,7 +884,7 @@ public final class UiAnalysisPanel {
                     rebuildAttributes(false);
                 });
         emptyToggle.setPaddingRelative(dp(12), 0, dp(12), 0);
-        content.addView(emptyToggle, new LinearLayout.LayoutParams(
+        attributesBody.addView(emptyToggle, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         attributesEmpty = makeText(context.getString(R.string.ui_analysis_attributes_empty),
@@ -718,12 +892,13 @@ public final class UiAnalysisPanel {
         attributesEmpty.setGravity(Gravity.CENTER);
         attributesEmpty.setPaddingRelative(dp(24), dp(24), dp(24), dp(24));
         attributesEmpty.setVisibility(View.GONE);
-        content.addView(attributesEmpty);
+        attributesBody.addView(attributesEmpty);
 
         attributesGroups = new LinearLayout(context);
         attributesGroups.setOrientation(LinearLayout.VERTICAL);
-        content.addView(attributesGroups, new LinearLayout.LayoutParams(
+        attributesBody.addView(attributesGroups, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        applyAttributesExpanded();
 
         pages[2] = attributesScroll;
         contentFrame.addView(attributesScroll, new FrameLayout.LayoutParams(
@@ -1114,6 +1289,7 @@ public final class UiAnalysisPanel {
             previousButton.setEnabled(false);
             nextButton.setEnabled(false);
             childButton.setEnabled(false);
+            if (touchNodesButton != null) touchNodesButton.setEnabled(false);
             return;
         }
         String meta = context.getString(R.string.ui_analysis_selected_path,
@@ -1140,9 +1316,25 @@ public final class UiAnalysisPanel {
         }
         parentButton.setEnabled(node.parent != null);
         childButton.setEnabled(node.hasChildren());
+        if (touchNodesButton != null) touchNodesButton.setEnabled(hasTouchNode());
         int navPos = navigablePosition(node.index);
         previousButton.setEnabled(navPos > 0);
         nextButton.setEnabled(navPos >= 0 && navPos + 1 < navigableIndices.size());
+    }
+
+    private boolean isTouchNode(UiNode node) {
+        if (node == null) return false;
+        return node.clickable || node.longClickable || node.focusable || node.scrollable
+                || node.checkable || node.editable || node.contextClickable
+                || !node.actions.isEmpty();
+    }
+
+    private boolean hasTouchNode() {
+        if (snapshot == null) return false;
+        for (int nodeIndex : navigableIndices) {
+            if (isTouchNode(snapshot.nodeAt(nodeIndex))) return true;
+        }
+        return false;
     }
 
     private void selectNodeFromPanel(UiNode node, boolean revealTree, boolean switchToAttributes) {
@@ -1173,6 +1365,21 @@ public final class UiAnalysisPanel {
         if (target < 0 || target >= navigableIndices.size()) return;
         UiNode next = snapshot.nodeAt(navigableIndices.get(target));
         if (next != null) selectNodeFromPanel(next, true, false);
+    }
+
+    private void navigateToTouchNode() {
+        if (snapshot == null || navigableIndices.isEmpty()) return;
+        UiNode current = selectedNode();
+        int pos = current == null ? -1 : navigablePosition(current.index);
+        int size = navigableIndices.size();
+        for (int step = 1; step <= size; step++) {
+            int index = pos < 0 ? step - 1 : (pos + step) % size;
+            UiNode candidate = snapshot.nodeAt(navigableIndices.get(index));
+            if (!isTouchNode(candidate)) continue;
+            if (current != null && candidate.index == current.index) return;
+            selectNodeFromPanel(candidate, true, false);
+            return;
+        }
     }
 
     private void copyJson() {
