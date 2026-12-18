@@ -5706,7 +5706,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         }
         sidebar.unregister();
         if (isServiceBound) {
-            getApplicationContext().unbindService(serviceConnection);
+            try {
+                getApplicationContext().unbindService(serviceConnection);
+            } catch (RuntimeException ignored) {
+                // The connection is already gone after a relaunch.
+            }
             isServiceBound = false;
             // This activity owns the layout-inspector session (see
             // startLayoutInspector): stop its sticky UsageStats polling so it
