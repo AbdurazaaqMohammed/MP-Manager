@@ -884,10 +884,14 @@ public class FileOperationsHelper {
             if (!dirHasEntry(destDir, name)) return first;
             String base = FilenameUtils.getBaseName(name);
             String ext = FilenameUtils.getExtension(name);
-            for (int i = 1; i < 1000; i++) {
-                String candidate = ext.isEmpty() ? base + " (" + i + ")" : base + " (" + i + ")." + ext;
-                if (!dirHasEntry(destDir, candidate)) return new File(destDir, candidate);
-            }
+            String unique = FileUtils.getUnusedName(name, conflictStyle(), candidate -> {
+                try {
+                    return dirHasEntry(destDir, candidate);
+                } catch (Exception ignored) {
+                    return new java.io.File(destDir, candidate).exists();
+                }
+            });
+            return new File(destDir, unique);
         } catch (Exception ignored) {
         }
         return first;
@@ -1568,16 +1572,25 @@ public class FileOperationsHelper {
     }
 
     private String getDuplicateName(String fileName, File destinationFolder, boolean useElevated) {
-        String base = FilenameUtils.getBaseName(fileName);
-        String ext = FilenameUtils.getExtension(fileName);
-        int i = 1;
-        String candidate;
-        do {
-            candidate = ext.isEmpty() ? base + " (" + i + ")" : base + " (" + i + ")." + ext;
-            i++;
-        } while (useElevated ? dirHasEntry(destinationFolder, candidate)
-                : new File(destinationFolder, candidate).exists());
-        return candidate;
+        String unique = FileUtils.getUnusedName(fileName, conflictStyle(), candidate -> {
+            if (useElevated) {
+                try {
+                    return dirHasEntry(destinationFolder, candidate);
+                } catch (Exception ignored) {
+                    // fall through to the plain test
+                }
+            }
+            return new File(destinationFolder, candidate).exists();
+        });
+        return unique;
+    }
+
+    /** Reads the files-settings naming style for duplicate operations. */
+    private FileUtils.ConflictStyle conflictStyle() {
+        String saved = UiPrefs.conflictNamingStyle(context);
+        if (UiPrefs.CONFLICT_NAMING_PAREN.equals(saved)) return FileUtils.ConflictStyle.PAREN;
+        if (UiPrefs.CONFLICT_NAMING_TIMESTAMP.equals(saved)) return FileUtils.ConflictStyle.TIMESTAMP;
+        return FileUtils.ConflictStyle.UNDERSCORE;
     }
 
     public boolean copyToZip(List items, File zipFile, String currentPath) throws IOException {

@@ -1663,6 +1663,23 @@ public class SettingsController {
         retentionTv.setOnItemClickListener((p, v, pos, id) ->
                 RecycleBin.setRetentionDays(activity, retentionChoices[pos]));
 
+        AutoCompleteTextView conflictNamingTv = root.findViewById(R.id.conflictNamingStyleTv);
+        List<String> conflictNamingLabels = new ArrayList<>();
+        conflictNamingLabels.add(activity.getString(R.string.conflict_naming_underscore));
+        conflictNamingLabels.add(activity.getString(R.string.conflict_naming_paren));
+        conflictNamingLabels.add(activity.getString(R.string.conflict_naming_timestamp));
+        conflictNamingTv.setAdapter(dropdownAdapter(conflictNamingLabels));
+        String savedNaming = settings.getString(
+                UiPrefs.CONFLICT_NAMING_KEY, UiPrefs.CONFLICT_NAMING_DEFAULT);
+        int namingIdx = UiPrefs.CONFLICT_NAMING_PAREN.equals(savedNaming) ? 1
+                : UiPrefs.CONFLICT_NAMING_TIMESTAMP.equals(savedNaming) ? 2 : 0;
+        conflictNamingTv.setText(conflictNamingLabels.get(namingIdx), false);
+        conflictNamingTv.setOnItemClickListener((p, v, pos, id) ->
+                settings.edit().putString(UiPrefs.CONFLICT_NAMING_KEY,
+                        pos == 1 ? UiPrefs.CONFLICT_NAMING_PAREN
+                                : pos == 2 ? UiPrefs.CONFLICT_NAMING_TIMESTAMP
+                                : UiPrefs.CONFLICT_NAMING_UNDERSCORE).apply());
+
         TextView recycleBinPathTv = root.findViewById(R.id.recycleBinPathTv);
         recycleBinPathTv.setText(RecycleBin.binDir(activity).getPath());
         root.findViewById(R.id.pickRecycleBinBtn).setOnClickListener(v ->

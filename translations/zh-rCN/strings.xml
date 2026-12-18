@@ -1947,6 +1947,10 @@ Layout Inspector
     <string name="never">从不</string>
     <string name="always">总是</string>
     <string name="recycle_bin_retention">已删除项目保留时长</string>
+    <string name="conflict_naming_style">重复文件命名</string>
+    <string name="conflict_naming_underscore">下划线编号 (file_1)</string>
+    <string name="conflict_naming_paren">括号编号 (file (1))</string>
+    <string name="conflict_naming_timestamp">时间戳 (file_20261218_164930)</string>
     <string name="recycle_bin_location">回收站目录</string>
     <string name="recycle_bin_empty">回收站为空</string>
     <string name="empty_recycle_bin">清空回收站</string>

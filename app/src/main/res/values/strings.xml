@@ -2480,6 +2480,10 @@ Strings are sent to the external service you configured.</string>
     <string name="never">Never</string>
     <string name="always">Always</string>
     <string name="recycle_bin_retention">Keep deleted items for</string>
+    <string name="conflict_naming_style">Duplicate file naming</string>
+    <string name="conflict_naming_underscore">Underscore number (file_1)</string>
+    <string name="conflict_naming_paren">Parentheses (file (1))</string>
+    <string name="conflict_naming_timestamp">Timestamp (file_20261218_164930)</string>
     <string name="recycle_bin_location">Recycle bin location</string>
     <string name="recycle_bin_empty">Recycle bin is empty</string>
     <string name="empty_recycle_bin">Empty recycle bin</string>

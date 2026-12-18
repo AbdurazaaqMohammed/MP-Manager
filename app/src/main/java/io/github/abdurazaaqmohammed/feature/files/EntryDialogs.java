@@ -887,15 +887,15 @@ public class EntryDialogs {
     }
 
     private static String getDuplicateRestoreName(Context context, String fileName, File destinationFolder, boolean useElevated) {
-        String base = FilenameUtils.getBaseName(fileName);
-        String ext = FilenameUtils.getExtension(fileName);
-        int i = 1;
-        String candidate;
-        do {
-            candidate = ext.isEmpty() ? base + " (" + i + ")" : base + " (" + i + ")." + ext;
-            i++;
-        } while (dirHasEntry(context, destinationFolder, candidate, useElevated));
-        return candidate;
+        String saved = UiPrefs.conflictNamingStyle(context);
+        io.github.abdurazaaqmohammed.util.io.FileUtils.ConflictStyle style =
+                UiPrefs.CONFLICT_NAMING_PAREN.equals(saved)
+                        ? io.github.abdurazaaqmohammed.util.io.FileUtils.ConflictStyle.PAREN
+                        : UiPrefs.CONFLICT_NAMING_TIMESTAMP.equals(saved)
+                        ? io.github.abdurazaaqmohammed.util.io.FileUtils.ConflictStyle.TIMESTAMP
+                        : io.github.abdurazaaqmohammed.util.io.FileUtils.ConflictStyle.UNDERSCORE;
+        return io.github.abdurazaaqmohammed.util.io.FileUtils.getUnusedName(fileName, style,
+                candidate -> dirHasEntry(context, destinationFolder, candidate, useElevated));
     }
 
     private static boolean dirHasEntry(Context context, File dir, String name, boolean useElevated) {

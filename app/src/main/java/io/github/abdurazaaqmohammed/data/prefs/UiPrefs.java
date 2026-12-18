@@ -35,6 +35,13 @@ public final class UiPrefs {
     public static final String FOLDER_ANIM_SLIDE_FADE = "slide_fade";
     public static final String FOLDER_ANIM_DEFAULT = FOLDER_ANIM_FADE;
 
+    /** Duplicate-conflict naming styles; see FileUtils.ConflictStyle. */
+    public static final String CONFLICT_NAMING_KEY = "conflict_naming_style";
+    public static final String CONFLICT_NAMING_UNDERSCORE = "underscore";
+    public static final String CONFLICT_NAMING_PAREN = "paren";
+    public static final String CONFLICT_NAMING_TIMESTAMP = "timestamp";
+    public static final String CONFLICT_NAMING_DEFAULT = CONFLICT_NAMING_UNDERSCORE;
+
     private UiPrefs() {
     }
 
@@ -93,6 +100,18 @@ public final class UiPrefs {
             return DATE_PRESETS[0];
         } catch (Exception e) {
             return DATE_PRESETS[0];
+        }
+    }
+
+    /** Saved duplicate-conflict naming style, defaulting to underscore. */
+    public static String conflictNamingStyle(Context context) {
+        try {
+            String saved = PreferenceManager.getDefaultSharedPreferences(context)
+                    .getString(CONFLICT_NAMING_KEY, CONFLICT_NAMING_DEFAULT);
+            if (saved == null || saved.isEmpty()) return CONFLICT_NAMING_DEFAULT;
+            return saved;
+        } catch (Exception e) {
+            return CONFLICT_NAMING_DEFAULT;
         }
     }
 
