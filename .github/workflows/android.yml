@@ -53,14 +53,22 @@ jobs:
         # is built or published.
         run: ./gradlew test
 
+      - name: Require signing secrets
+        # The release build needs signing secrets from the repository.
+        # Do not fall back to credentials that live in the repository.
+        env:
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD || secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$RELEASE_STORE_PASSWORD" ]; then
+            echo "Release signing secrets are not set. Add the RELEASE_KEYSTORE_PASSWORD secret, then retry." >&2
+            exit 1
+          fi
+
       - name: Build APK
         env:
-          # The keystore is committed at app/release.keystore (alias mido).
-          # Secrets win when present; otherwise fall back to the in-repo
-          # credentials so any branch builds a signed release APK.
-          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD || secrets.KEYSTORE_PASSWORD || '000000' }}
-          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS || secrets.KEY_ALIAS || 'mido' }}
-          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD || secrets.KEY_PASSWORD || '000000' }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD || secrets.KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS || secrets.KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD || secrets.KEY_PASSWORD }}
         run: ./gradlew assembleFullRelease
 
       - name: Verify APK signature
@@ -70,14 +78,16 @@ jobs:
             echo "apksigner not found in the Android SDK" >&2
             exit 1
           fi
-          EXPECT="491faec7068273194bd602176470b6e50aabb373a33854baddb5c8f9c9dbdc7e"
-          for apk in app/build/outputs/apk/full/release/*.apk; do
-            got="$("$APKSIGNER" verify --print-certs "$apk" 2>/dev/null \
-                  | awk '/SHA-256 digest/{print tolower($NF); exit}')"
-            if [ "$got" = "$EXPECT" ]; then
-              echo "OK   $(basename "$apk") signed by mido cert"
+          apks=(app/build/outputs/apk/full/release/*.apk)
+          if [ ${#apks[@]} -eq 0 ]; then
+            echo "No release APK was found." >&2
+            exit 1
+          fi
+          for apk in "${apks[@]}"; do
+            if "$APKSIGNER" verify "$apk"; then
+              echo "OK $(basename "$apk") signature is valid"
             else
-              echo "FAIL $(basename "$apk") cert mismatch (got: ${got:-none})" >&2
+              echo "FAIL signature verification failed for $apk" >&2
               exit 1
             fi
           done

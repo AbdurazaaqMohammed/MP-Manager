@@ -404,7 +404,11 @@ public class FileUtils {
                         .format(new java.util.Date()) + '_' + i + dot;
                 if (!exists.test(suffixed)) return suffixed;
             }
-            return base + dot;
+            // Do not return the clashing name. Use a nanotime suffix.
+            for (;;) {
+                String candidate = base + '_' + System.nanoTime() + dot;
+                if (!exists.test(candidate)) return candidate;
+            }
         }
         String separator = style == ConflictStyle.PAREN ? " (" : "_";
         String closer = style == ConflictStyle.PAREN ? ")" : "";
@@ -412,7 +416,11 @@ public class FileUtils {
             String candidate = base + separator + i + closer + dot;
             if (!exists.test(candidate)) return candidate;
         }
-        return name;
+        // Do not return the clashing name. Use a nanotime suffix.
+        for (;;) {
+            String candidate = base + separator + System.nanoTime() + closer + dot;
+            if (!exists.test(candidate)) return candidate;
+        }
     }
 
     public static void copyFolder(File src, File dest) throws IOException {

@@ -8,20 +8,19 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Unified OOXML preview engine: xlsx workbooks, pptx decks and (later slice)
- * upgraded docx documents. One class per the ImagePageEngine family precedent:
- * each format gets its own loader, they share zip/xml helpers from
- * TextBookEngine, OOXML unit conversions and the session/chapter plumbing.
+ * Unified OOXML preview engine for xlsx workbooks and pptx decks.
+ * One class per the ImagePageEngine family precedent: each format gets its
+ * own loader. The loaders share zip and XML helpers from TextBookEngine.
+ * The loaders also share the session and chapter plumbing.
  *
- * <p>HTML model: every unit (sheet / slide / document part) is written as one
- * chapter HTML file into the session dir, so the reader shows it through the
- * existing GeneratedBookClient pipeline (styleable, selectable text). Units
- * also render as fixed page images through OfficeHtmlRasterizer; each unit
- * keeps a prepared {@link PageSpec} describing its canvas.</p>
+ * <p>HTML model: every unit (sheet or slide) is written as one chapter HTML
+ * file into the session dir. The reader shows each file through the existing
+ * GeneratedBookClient pipeline. Each unit keeps a prepared {@link PageSpec}.
+ * The spec describes the unit canvas for page aspect reporting.</p>
  */
 public final class OfficeDocEngine implements ReaderEngine {
 
-    /** Canvas description for one unit; drives image-mode rasterization. */
+    /** Canvas description for one unit. The engine uses it for page aspect. */
     static final class PageSpec {
         final int widthPx;
         final int heightPx;
@@ -85,22 +84,9 @@ public final class OfficeDocEngine implements ReaderEngine {
 
     @Override public String unitText(int unit) { return unitTexts.get(unit); }
 
-    @Override public boolean supportsPageImages() { return true; }
-
-    @Override public int imagePageCount() { return unitFiles.size(); }
-
-    @Override public float imagePageAspect(int page) {
-        PageSpec spec = pageSpecs.get(page);
-        return spec.heightPx <= 0 ? 0f : (float) spec.widthPx / spec.heightPx;
-    }
-
     @Override public int[] pageAspect(int unit) {
         PageSpec spec = pageSpecs.get(unit);
         return new int[]{spec.widthPx, spec.heightPx};
-    }
-
-    @Override public Bitmap renderPageImage(int page, int targetWidthPx) throws Exception {
-        return OfficeHtmlRasterizer.render(this, page, targetWidthPx);
     }
 
     /** Fixed-page pipeline: office units are HTML "chapters", not bitmaps. */
@@ -110,17 +96,12 @@ public final class OfficeDocEngine implements ReaderEngine {
         ReaderStore.deleteTree(sessionDir);
     }
 
-    /** Session dir access for the rasterizer (chapter + resource files live here). */
-    File sessionDir() { return sessionDir; }
-
-    PageSpec pageSpec(int unit) { return pageSpecs.get(unit); }
-
     // ---- Loader callbacks ----
 
     /**
      * Appends one unit. {@code bodyHtml} is the unit's inner HTML (table rows,
      * positioned divs), wrapped by {@link ReaderEngine#chapterHtml}. Titles
-     * feed the TOC; plain text feeds search/TTS; the spec drives image mode.
+     * feed the TOC; plain text feeds search/TTS; the spec feeds pageAspect.
      */
     void addUnit(String unitTitle, String bodyHtml, String plainText, PageSpec spec)
             throws java.io.IOException {

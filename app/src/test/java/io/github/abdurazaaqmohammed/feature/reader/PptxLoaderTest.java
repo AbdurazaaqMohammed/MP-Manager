@@ -122,6 +122,37 @@ public class PptxLoaderTest {
         }
     }
 
+    private static final String SLIDE_MULTI_RUN =
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+            + "<p:sld " + NS + "><p:cSld><p:spTree>"
+            + "<p:sp><p:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"4572000\" cy=\"914400\"/></a:xfrm></p:spPr>"
+            + "<p:txBody><a:p>"
+            + "<a:r><a:rPr b=\"1\"/><a:t>First</a:t></a:r>"
+            + "<a:r><a:rPr><a:solidFill><a:srgbClr val=\"FF0000\"/></a:solidFill></a:rPr>"
+            + "<a:t>Second</a:t></a:r>"
+            + "</a:p></p:txBody></p:sp>"
+            + "</p:spTree></p:cSld></p:sld>";
+
+    /** Each run keeps its own style span. Spans must not nest in reverse. */
+    @Test
+    public void multiRunParagraphKeepsRunStylesOnRunText() throws Exception {
+        File book = folder.newFile("multi.pptx");
+        try (ZipOutputStream zip = new ZipOutputStream(new FileOutputStream(book))) {
+            put(zip, "ppt/presentation.xml", presentationXml("<p:sldId id=\"256\" r:id=\"rId1\"/>"));
+            put(zip, "ppt/_rels/presentation.xml.rels",
+                    relsXml("<Relationship Id=\"rId1\" Target=\"slides/slide1.xml\"/>"));
+            put(zip, "ppt/slides/slide1.xml", SLIDE_MULTI_RUN);
+        }
+        try (OfficeDocEngine engine = OfficeDocEngine.open(book, cacheDir())) {
+            assertEquals(1, engine.unitCount());
+            String html = readChapter(engine, 0);
+            String expected = "<span style=\"font-weight:bold;\">First</span>"
+                    + "<span style=\"color:#FF0000;\">Second</span>";
+            assertTrue("run spans out of order: " + html, html.contains(expected));
+            assertTrue(engine.unitText(0).contains("FirstSecond"));
+        }
+    }
+
     private static String readChapter(OfficeDocEngine engine, int unit) throws Exception {
         java.nio.file.Path path = engine.chapterFile(unit).toPath();
         return new String(java.nio.file.Files.readAllBytes(path), StandardCharsets.UTF_8);

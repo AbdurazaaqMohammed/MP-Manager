@@ -11,7 +11,6 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
@@ -20,7 +19,9 @@ import android.widget.TextView;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.Toolbar;
 
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.color.MaterialColors;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -36,13 +37,20 @@ import io.github.abdurazaaqmohammed.feature.reader.OfficeDiagnosticLog;
 import io.github.abdurazaaqmohammed.feature.reader.ReaderEngine;
 import io.github.abdurazaaqmohammed.feature.reader.ReaderSettings;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
  * Dedicated read-only preview for xlsx/pptx. One WebView, HTML units served
  * over a fake https origin, colors taken from the app theme so the page
- * follows the software theme. Image mode and PNG export are parked until the
- * snapshot pipeline is fixed; the parked code is kept as comments.
+ * follows the software theme.
+ *
+ * <p>NOTE: This page uses no scaffold. The scaffold table covers the
+ * Settings, Form, and List page types. This viewer page has no matching
+ * scaffold. The chrome mirrors UnifiedReaderActivity.</p>
  */
 public class OfficeReaderActivity extends BaseActivity {
 
@@ -54,8 +62,8 @@ public class OfficeReaderActivity extends BaseActivity {
     private WebView webView;
     private ProgressBar loadingBar;
     private TextView unitLabel;
-    private Button prevButton;
-    private Button nextButton;
+    private MaterialButton prevButton;
+    private MaterialButton nextButton;
     private TextView statusText;
     private Toolbar chromeToolbar;
     private LinearLayout chromeBottomBar;
@@ -69,8 +77,7 @@ public class OfficeReaderActivity extends BaseActivity {
         String path = getIntent().getStringExtra(EXTRA_FILE_PATH);
         displayName = getIntent().getStringExtra(EXTRA_FILE_NAME);
         bookFile = path != null ? new File(path) : null;
-        OfficeDiagnosticLog.log(this, "OfficeReader.onCreate name=%s path=%s",
-                displayName, path);
+        OfficeDiagnosticLog.log(this, "OfficeReader.onCreate name=%s", displayName);
 
         if (savedInstanceState != null) {
             currentUnit = savedInstanceState.getInt("unit", 0);
@@ -142,27 +149,12 @@ public class OfficeReaderActivity extends BaseActivity {
 
         statusText = new TextView(this);
         statusText.setTextSize(14);
+        AppFont.applyTo(statusText);
         statusText.setPadding(dp(16), dp(24), dp(16), dp(24));
         statusText.setVisibility(View.GONE);
         content.addView(statusText, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.TOP));
-
-        // PARKED IMAGE MODE: restore together with the parked blocks below
-        // (fields, showCurrentUnit branch, renderImageMode) once the snapshot
-        // pipeline renders reliably.
-        //
-        // pageImage = new PdfZoomImageView(this);
-        // pageImage.setVisibility(View.GONE);
-        // content.addView(pageImage, new FrameLayout.LayoutParams(
-        //         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        //
-        // imageProgress = new ProgressBar(this);
-        // imageProgress.setIndeterminate(true);
-        // imageProgress.setVisibility(View.GONE);
-        // content.addView(imageProgress, new FrameLayout.LayoutParams(
-        //         ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-        //         Gravity.CENTER));
 
         LinearLayout bottomBar = buildBottomBar();
         chromeBottomBar = bottomBar;
@@ -182,24 +174,25 @@ public class OfficeReaderActivity extends BaseActivity {
         bar.setPadding(pad, pad, pad, pad);
 
         LinearLayout.LayoutParams buttonLp = new LinearLayout.LayoutParams(dp(48), dp(48));
-        prevButton = new Button(this);
-        prevButton.setText("\u25C0");
-        prevButton.setContentDescription(getString(R.string.reader_previous_unit));
+        prevButton = UiButtons.createIcon(this, R.drawable.chevron_left_24px,
+                R.string.reader_previous_unit);
+        AppFont.applyTo(prevButton);
         prevButton.setOnClickListener(v -> stepUnit(-1));
         bar.addView(prevButton, buttonLp);
 
         unitLabel = new TextView(this);
         unitLabel.setGravity(Gravity.CENTER);
         unitLabel.setTextSize(15);
+        AppFont.applyTo(unitLabel);
         unitLabel.setPadding(dp(8), 0, dp(8), 0);
         unitLabel.setOnClickListener(v -> showUnitPicker());
         LinearLayout.LayoutParams labelLp = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         bar.addView(unitLabel, labelLp);
 
-        nextButton = new Button(this);
-        nextButton.setText("\u25B6");
-        nextButton.setContentDescription(getString(R.string.reader_next_unit));
+        nextButton = UiButtons.createIcon(this, R.drawable.chevron_right_24px,
+                R.string.reader_next_unit);
+        AppFont.applyTo(nextButton);
         nextButton.setOnClickListener(v -> stepUnit(1));
         bar.addView(nextButton, buttonLp);
         return bar;
@@ -221,8 +214,8 @@ public class OfficeReaderActivity extends BaseActivity {
                         new File(getCacheDir(), "office-reader"));
             } catch (Exception | LinkageError e) {
                 failure = e;
-                OfficeDiagnosticLog.log(this, "OFFICE-OPEN-FAILED %s: %s",
-                        displayName, android.util.Log.getStackTraceString(e));
+                OfficeDiagnosticLog.log(this, "OFFICE-OPEN-FAILED name=%s error=%s: %s",
+                        displayName, e.getClass().getSimpleName(), e.getMessage());
             }
             OfficeDocEngine result = opened;
             Throwable failureFinal = failure;
@@ -251,8 +244,6 @@ public class OfficeReaderActivity extends BaseActivity {
     private void showCurrentUnit() {
         if (engine == null) return;
         updateUnitBar();
-        // PARKED IMAGE MODE:
-        // if (imageMode) { renderImageMode(); return; }
         webView.setVisibility(View.VISIBLE);
         webView.loadUrl(UNIT_PREFIX + currentUnit + ".html");
     }
@@ -282,18 +273,14 @@ public class OfficeReaderActivity extends BaseActivity {
         List<ReaderEngine.TocEntry> toc = engine.toc();
         String[] titles = new String[toc.size()];
         for (int i = 0; i < titles.length; i++) titles[i] = toc.get(i).title;
-        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                .setTitle(displayName)
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        builder.setTitle(displayName)
                 .setItems(titles, (dialog, which) -> {
                     currentUnit = which;
                     showCurrentUnit();
-                })
-                .show();
+                });
+        DialogUtil.showHorizontal(builder);
     }
-
-    // PARKED IMAGE MODE: toggleImageMode(), renderImageMode(), imageMode
-    // flag, and PdfZoomImageView night-filter wiring return here once the
-    // snapshot pipeline is fixed.
 
     // ---------- Theme ----------
 
@@ -393,6 +380,11 @@ public class OfficeReaderActivity extends BaseActivity {
 
     @Override
     protected void onDestroy() {
+        if (webView != null) {
+            webView.stopLoading();
+            webView.destroy();
+            webView = null;
+        }
         if (engine != null) {
             engine.close();
             engine = null;

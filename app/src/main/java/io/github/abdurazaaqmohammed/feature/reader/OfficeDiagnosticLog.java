@@ -11,6 +11,8 @@ import java.util.ArrayDeque;
 import java.util.Date;
 import java.util.Locale;
 
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+
 /**
  * Ring-buffer diagnostic log for the office preview path. One file under the
  * reader cache dir; every entry is timestamped and the buffer keeps the most
@@ -23,9 +25,12 @@ public final class OfficeDiagnosticLog {
     /** Byte cap for one written log file. */
     private static final long MAX_FILE_BYTES = 256L * 1024;
 
+    /** Serializes the read and write steps of one log call. */
+    private static final Object LOCK = new Object();
+
     private OfficeDiagnosticLog() {}
 
-    /** Appends one timestamped line; failures are swallowed (diagnostics only). */
+    /** Appends one timestamped line on a background thread. */
     public static void log(Context context, String format, Object... args) {
         try {
             Context app = context != null ? context.getApplicationContext() : null;
@@ -33,16 +38,29 @@ public final class OfficeDiagnosticLog {
                 app = io.github.abdurazaaqmohammed.app.ServiceLocator.get().appContext();
             }
             if (app == null) return;
-            File dir = new File(app.getCacheDir(), "reader");
-            if (!dir.isDirectory() && !dir.mkdirs() && !dir.isDirectory()) return;
-            File file = new File(dir, "office-diag.log");
             String line = new SimpleDateFormat("MM-dd HH:mm:ss.SSS", Locale.ROOT)
                     .format(new Date()) + ' ' + (args == null || args.length == 0
                     ? format : String.format(Locale.ROOT, format, args)) + '\n';
-            String existing = readPrevious(file);
-            String merged = trimToEntries(existing + line);
-            try (FileOutputStream out = new FileOutputStream(file)) {
-                out.write(merged.getBytes(StandardCharsets.UTF_8));
+            Context appContext = app;
+            // Keep file access off the caller thread.
+            AppExecutors.io().execute(() -> writeLine(appContext, line));
+        } catch (Exception ignored) {
+            // Diagnostics must never break the open path.
+        }
+    }
+
+    /** Writes one formatted line to the log file. */
+    private static void writeLine(Context app, String line) {
+        try {
+            synchronized (LOCK) {
+                File dir = new File(app.getCacheDir(), "reader");
+                if (!dir.isDirectory() && !dir.mkdirs() && !dir.isDirectory()) return;
+                File file = new File(dir, "office-diag.log");
+                String existing = readPrevious(file);
+                String merged = trimToEntries(existing + line);
+                try (FileOutputStream out = new FileOutputStream(file)) {
+                    out.write(merged.getBytes(StandardCharsets.UTF_8));
+                }
             }
         } catch (Exception ignored) {
             // Diagnostics must never break the open path.

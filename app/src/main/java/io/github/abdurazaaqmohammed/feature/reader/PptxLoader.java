@@ -20,6 +20,9 @@ import java.util.zip.ZipFile;
  */
 final class PptxLoader {
 
+    /** Slide cap for one deck. Do not parse past this count. */
+    private static final int MAX_SLIDES = 256;
+
     private PptxLoader() {}
 
     /** Parse {@code book} and append one unit per slide via {@code engine.addUnit}. */
@@ -54,6 +57,8 @@ final class PptxLoader {
             double pxPerEmu = 960.0 / cx;
             int position = 0;
             for (String rid : slideRids) {
+                // Stop at the slide cap. Do not parse unbounded decks.
+                if (position >= MAX_SLIDES) break;
                 position++;
                 String target = rels.get(rid);
                 if (target == null) continue;
@@ -140,6 +145,7 @@ final class PptxLoader {
         boolean inPara = false;
         boolean inRun = false;
         boolean inRunProps = false;
+        int runHtmlStart = 0;
         String align = null;
         RunStyle cur = new RunStyle();
         StringBuilder paraHtml = new StringBuilder();
@@ -181,6 +187,7 @@ final class PptxLoader {
                     cur.color = readColor(parser);
                 } else if (inPara && name.equals("r")) {
                     inRun = true;
+                    runHtmlStart = paraHtml.length();
                     cur = new RunStyle();
                 }
             } else if (event == XmlPullParser.TEXT) {
@@ -198,7 +205,7 @@ final class PptxLoader {
                     inRunProps = false;
                 } else if (name.equals("r") && inRun) {
                     inRun = false;
-                    appendRun(paraHtml, paraText, cur, align);
+                    appendRun(paraHtml, cur, align, runHtmlStart);
                 } else if (name.equals("p") && inPara) {
                     inPara = false;
                     if (paraText.toString().trim().length() > 0) {
@@ -248,9 +255,10 @@ final class PptxLoader {
     }
 
     /** Emits one run as a styled span; empty text is dropped. */
-    private static void appendRun(StringBuilder paraHtml, StringBuilder paraText,
-            RunStyle cur, String align) {
-        if (paraText.length() == 0) return;
+    private static void appendRun(StringBuilder paraHtml,
+            RunStyle cur, String align, int runStart) {
+        // Skip a run that added no HTML text.
+        if (paraHtml.length() == runStart) return;
         StringBuilder style = new StringBuilder();
         if (cur.sz > 0) {
             long px = Math.round(cur.sz / 100.0 * 96.0 / 72.0);
@@ -259,7 +267,8 @@ final class PptxLoader {
         if (cur.bold) style.append("font-weight:bold;");
         if (cur.color != null) style.append("color:").append(cur.color).append(";");
         if (align != null) style.append("text-align:").append(align).append(";");
-        paraHtml.insert(0, "<span style=\"" + style + "\">");
+        // Open the span at the run start. Do not open it at offset zero.
+        paraHtml.insert(runStart, "<span style=\"" + style + "\">");
         paraHtml.append("</span>");
     }
 

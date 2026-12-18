@@ -497,18 +497,13 @@ public class UnifiedReaderActivity extends BaseActivity {
             webView.destroy();
             webView = null;
         }
-        if (usesPageImages(opened)) {
+        if (opened.isFixedPage()) {
             buildFixedContent(opened);
         } else {
             buildReflowableContent(opened);
             loadChapter(currentUnit, null, currentFraction);
         }
         applyPalette(themePalette());
-    }
-
-    /** Office engines open as reflowable HTML; the user can switch to page images. */
-    private boolean usesPageImages(ReaderEngine opened) {
-        return opened.isFixedPage();
     }
 
     private void buildReflowableContent(ReaderEngine opened) {

@@ -17,6 +17,8 @@ final class XlsxLoader {
 
     static final int MAX_ROWS = 200;
     static final int MAX_COLS = 26;
+    /** Sheet cap for one workbook. Do not parse past this count. */
+    private static final int MAX_SHEETS = 256;
     private static final int DEFAULT_ROW_PX = 20;
     private static final int DEFAULT_COL_PX = 64;
 
@@ -32,7 +34,8 @@ final class XlsxLoader {
             List<String> sharedStrings = parseSharedStrings(zip);
             OfficeDiagnosticLog.log(null, "xlsx sheets=%d rels=%d sharedStrings=%d",
                     sheets.size(), rels.size(), sharedStrings.size());
-            for (int i = 0; i < sheets.size(); i++) {
+            // Stop at the sheet cap. Do not parse unbounded workbooks.
+            for (int i = 0; i < sheets.size() && i < MAX_SHEETS; i++) {
                 String name = sheets.get(i)[0];
                 String target = rels.get(sheets.get(i)[1]);
                 Sheet sheet = target == null

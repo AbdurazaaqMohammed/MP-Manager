@@ -103,6 +103,34 @@ public class XlsxLoaderTest {
         }
     }
 
+    /** Cell text must stay escaped in the HTML output. */
+    @Test
+    public void hostileCellTextIsEscapedInHtml() throws Exception {
+        Map<String, String> parts = new LinkedHashMap<>();
+        parts.put("xl/workbook.xml", "<?xml version=\"1.0\"?>"
+                + "<workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"><sheets>"
+                + "<sheet name=\"Hostile\" sheetId=\"1\" r:id=\"rId1\"/>"
+                + "</sheets></workbook>");
+        parts.put("xl/_rels/workbook.xml.rels", RELS_ONE_SHEET);
+        parts.put("xl/sharedStrings.xml", "<?xml version=\"1.0\"?>"
+                + "<sst><si><t>&lt;script&gt;alert(1)&lt;/script&gt;</t></si></sst>");
+        parts.put("xl/worksheets/sheet1.xml", "<?xml version=\"1.0\"?>"
+                + "<worksheet><sheetData><row r=\"1\">"
+                + "<c r=\"A1\" t=\"s\"><v>0</v></c>"
+                + "</row></sheetData></worksheet>");
+        File book = writeXlsx("hostile.xlsx", parts);
+        try (OfficeDocEngine engine = OfficeDocEngine.open(book, cacheDir())) {
+            assertEquals(1, engine.unitCount());
+            // The plain text keeps the raw characters for search and TTS.
+            assertTrue(engine.unitText(0).contains("<script>alert(1)</script>"));
+            String html = new String(java.nio.file.Files.readAllBytes(
+                    engine.chapterFile(0).toPath()), StandardCharsets.UTF_8);
+            assertTrue("escaped text missing: " + html,
+                    html.contains("&lt;script&gt;alert(1)&lt;/script&gt;"));
+            assertTrue("raw markup leaked: " + html, !html.contains("<script>alert"));
+        }
+    }
+
     @Test
     public void realWorldWorkbookLayoutParsesFully() throws Exception {
         // Mirrors an Excel/WPS-written workbook: sheet order differs from rels

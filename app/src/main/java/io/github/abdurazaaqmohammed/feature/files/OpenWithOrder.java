@@ -130,7 +130,7 @@ public final class OpenWithOrder {
             new Option(BUILTIN_DEX_COMPARE, R.string.compare_dex, R.drawable.baseline_compare_24,
                     new String[]{"dex"}),
             new Option(BUILTIN_OFFICE, R.string.office_preview, R.drawable.baseline_insert_drive_file_24,
-                    new String[]{"xlsx", "pptx", "docx"})
+                    new String[]{"xlsx", "pptx"})
     );
 
     private static final Map<String, Option> OPTION_MAP = new LinkedHashMap<>();

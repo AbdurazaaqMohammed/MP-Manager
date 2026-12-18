@@ -643,8 +643,8 @@ public class FileOpener {
                         + "\n" + fileName)
                 .setPositiveButton(context.rss.getString(R.string.office_may_fail_proceed),
                         (dialog, which) -> runBuiltinTool(id, file, fileName, zipFile, zipEntryPath))
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null);
+        DialogUtil.showHorizontal(builder);
     }
 
     private void runBuiltinTool(String id, File file, String fileName, File zipFile,
