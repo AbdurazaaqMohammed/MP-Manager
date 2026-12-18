@@ -49,6 +49,8 @@ final class PptxLoader {
                 }
             }
             Map<String, String> rels = readRels(zip, "ppt/_rels/presentation.xml.rels");
+            OfficeDiagnosticLog.log(null, "pptx slides=%d rels=%d cx=%d",
+                    slideRids.size(), rels.size(), cx);
             double pxPerEmu = 960.0 / cx;
             int position = 0;
             for (String rid : slideRids) {

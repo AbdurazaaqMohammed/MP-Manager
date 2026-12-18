@@ -30,12 +30,16 @@ final class XlsxLoader {
             List<String[]> sheets = parseSheets(workbookBytes); // [name, relId]
             Map<String, String> rels = parseRels(zip);
             List<String> sharedStrings = parseSharedStrings(zip);
+            OfficeDiagnosticLog.log(null, "xlsx sheets=%d rels=%d sharedStrings=%d",
+                    sheets.size(), rels.size(), sharedStrings.size());
             for (int i = 0; i < sheets.size(); i++) {
                 String name = sheets.get(i)[0];
                 String target = rels.get(sheets.get(i)[1]);
                 Sheet sheet = target == null
                         ? new Sheet()
                         : parseSheet(zip, zipPath(target), sharedStrings);
+                OfficeDiagnosticLog.log(null, "xlsx sheet %d name=%s target=%s rows=%d",
+                        i, name, target, sheet.rows.size());
                 String title = name == null || name.isEmpty() ? "Part " + (i + 1) : name;
                 engine.addUnit(title, sheet.html, sheet.text,
                         new OfficeDocEngine.PageSpec(sheet.widthPx, sheet.heightPx));

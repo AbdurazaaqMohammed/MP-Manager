@@ -75,6 +75,32 @@ public class ReaderFormatTest {
         assertEquals("", ReaderFormat.extensionOf("README"));
     }
 
+    @Test
+    public void compoundOfficeContainersRouteToReader() {
+        assertTrue(ReaderFormat.isDirectReaderName("report.xlsx.zip"));
+        assertTrue(ReaderFormat.isDirectReaderName("deck.PPTX.ZIP"));
+        assertFalse(ReaderFormat.isDirectReaderName("archive.zip"));
+    }
+
+    @Test
+    public void detectPrefersContentOverLyingOrMissingExtension() throws Exception {
+        // Claimed xlsx, EPUB inside: content wins over the name.
+        assertEquals(ReaderFormat.EPUB, detectZip("fake.xlsx", new String[][]{
+                {"mimetype", "application/epub+zip"},
+                {"OEBPS/content.opf", "<package/>"}}));
+        // Honest claims keep resolving through inner markers.
+        assertEquals(ReaderFormat.XLSX, detectZip("book.xlsx", new String[][]{
+                {"xl/workbook.xml", "<workbook/>"}}));
+        assertEquals(ReaderFormat.PPTX, detectZip("deck.pptx", new String[][]{
+                {"ppt/presentation.xml", "<presentation/>"}}));
+        // Compound office container name.
+        assertEquals(ReaderFormat.XLSX, detectZip("report.xlsx.zip", new String[][]{
+                {"xl/workbook.xml", "<workbook/>"}}));
+        // Staged-copy style name without any extension still sniffs.
+        assertEquals(ReaderFormat.XLSX, detectZip("staged_1700000000_ab12cd34_file", new String[][]{
+                {"xl/workbook.xml", "<workbook/>"}}));
+    }
+
     private ReaderFormat detectZip(String name, String[][] entries) throws Exception {
         File file = File.createTempFile("reader-format-", "-" + name);
         try (ZipOutputStream zip = new ZipOutputStream(new FileOutputStream(file))) {

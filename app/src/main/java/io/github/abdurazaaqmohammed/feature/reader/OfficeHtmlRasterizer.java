@@ -99,9 +99,16 @@ final class OfficeHtmlRasterizer {
         OfficeDocEngine.PageSpec spec = engine.pageSpec(page);
         Context app = App.getInstance();
         if (app == null) throw new IllegalStateException("Application context unavailable");
-        // Image mode keeps document-natural colors: drop the reader stylesheet.
-        String html = ReaderStore.readTextFile(engine.chapterFile(page), MAX_HTML_BYTES)
-                .replace(STYLE_PLACEHOLDER, "");
+        // Image mode keeps document-natural colors: drop the reader stylesheet
+        // and pin an explicit light scheme so WebView dark rendering modes
+        // (force dark / algorithmic darkening) can never darken the snapshot;
+        // night appearance is applied solely by the view's color filter.
+        String html = ReaderStore.readTextFile(engine.chapterFile(page), MAX_HTML_BYTES);
+        html = html.replace(STYLE_PLACEHOLDER,
+                "<meta name=\"color-scheme\" content=\"light\">"
+                + "<style>html{color-scheme:light!important;}"
+                + "body{background:#ffffff!important;color:#111111!important;}"
+                + "td,th{background:transparent;}</style>");
         html = inlineSessionImages(html, engine.sessionDir());
         float density = app.getResources().getDisplayMetrics().density;
         int specWidth = spec == null ? 0 : Math.max(0, spec.widthPx);
@@ -358,6 +365,11 @@ final class OfficeHtmlRasterizer {
         private static void configure(WebView view) {
             WebSettings config = view.getSettings();
             config.setJavaScriptEnabled(false);
+            // Snapshots must stay document-natural: disable algorithmic
+            // darkening so a dark system theme never darkens the render.
+            if (android.os.Build.VERSION.SDK_INT >= 33) {
+                config.setAlgorithmicDarkeningAllowed(false);
+            }
             config.setAllowContentAccess(false);
             config.setAllowFileAccess(false);
             config.setAllowFileAccessFromFileURLs(false);

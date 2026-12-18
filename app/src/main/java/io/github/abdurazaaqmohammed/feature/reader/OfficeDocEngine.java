@@ -135,6 +135,10 @@ public final class OfficeDocEngine implements ReaderEngine {
         pageSpecs.add(spec);
         toc.add(new TocEntry(unitTitle == null || unitTitle.isEmpty()
                 ? defaultUnitLabel(unit) : unitTitle, unit, 0f));
+        OfficeDiagnosticLog.log(null, "unit %d title=%s htmlBytes=%d textChars=%d spec=%dx%d",
+                unit, unitTitle, file.length(),
+                plainText == null ? 0 : plainText.length(),
+                spec == null ? 0 : spec.widthPx, spec == null ? 0 : spec.heightPx);
     }
 
     private static String defaultUnitLabel(int unit) {
