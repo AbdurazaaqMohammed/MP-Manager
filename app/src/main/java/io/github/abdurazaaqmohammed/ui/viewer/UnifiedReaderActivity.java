@@ -82,6 +82,7 @@ import io.github.abdurazaaqmohammed.feature.reader.DjvuEngine;
 import io.github.abdurazaaqmohammed.feature.reader.DjvuPack;
 import io.github.abdurazaaqmohammed.feature.reader.EpubEngine;
 import io.github.abdurazaaqmohammed.feature.reader.ImagePageEngine;
+import io.github.abdurazaaqmohammed.feature.reader.OfficeDocEngine;
 import io.github.abdurazaaqmohammed.feature.reader.PdfPageEngine;
 import io.github.abdurazaaqmohammed.feature.reader.MupdfPack;
 import io.github.abdurazaaqmohammed.feature.reader.ReaderEngine;
@@ -453,6 +454,9 @@ public class UnifiedReaderActivity extends BaseActivity {
             case CBZ:
             case CBR:
                 return ImagePageEngine.open(bookFile, cache);
+            case XLSX:
+            case PPTX:
+                return OfficeDocEngine.open(bookFile, cache);
             case DJVU:
                 return DjvuEngine.open(this, bookFile);
             default:
@@ -2374,6 +2378,8 @@ public class UnifiedReaderActivity extends BaseActivity {
             case MOBI: return "application/x-mobipocket-ebook";
             case FB2: return "application/x-fictionbook+xml";
             case DOCX: return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+            case XLSX: return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+            case PPTX: return "application/vnd.openxmlformats-officedocument.presentationml.presentation";
             case ODT: return "application/vnd.oasis.opendocument.text";
             case RTF: return "application/rtf";
             case CBZ: return "application/x-cbr";

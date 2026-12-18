@@ -16,7 +16,9 @@ public enum ReaderFormat {
     MOBI(false),
     CBZ(false),
     CBR(false),
-    DJVU(true);
+    DJVU(true),
+    XLSX(false),
+    PPTX(false);
 
     /** True when rendering needs an optional downloadable engine pack. */
     public final boolean needsEnginePack;
@@ -27,6 +29,11 @@ public enum ReaderFormat {
 
     public boolean isFixedPage() {
         return this == PDF || this == CBZ || this == CBR || this == DJVU;
+    }
+
+    /** True for OOXML formats the unified Office engine opens (xlsx/pptx). */
+    public boolean isOfficeFormat() {
+        return this == XLSX || this == PPTX || this == DOCX;
     }
 
     public static String extensionOf(String name) {
@@ -45,6 +52,8 @@ public enum ReaderFormat {
             case "txt": return TXT;
             case "fb2": return FB2;
             case "docx": return DOCX;
+            case "xlsx": return XLSX;
+            case "pptx": return PPTX;
             case "odt": return ODT;
             case "rtf": return RTF;
             case "mobi": case "azw": case "azw3": case "azw4": return MOBI;
@@ -113,6 +122,10 @@ public enum ReaderFormat {
                     }
                 } else if (name.equals("word/document.xml")) {
                     return DOCX;
+                } else if (name.equals("xl/workbook.xml")) {
+                    return XLSX;
+                } else if (name.equals("ppt/presentation.xml")) {
+                    return PPTX;
                 } else if (name.endsWith(".fb2")) {
                     fb2Entry = name;
                 }

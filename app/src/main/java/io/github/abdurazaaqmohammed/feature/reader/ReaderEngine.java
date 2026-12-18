@@ -49,6 +49,40 @@ public interface ReaderEngine extends AutoCloseable {
     /** Reflowable engines: generated chapter file inside the session directory. */
     File chapterFile(int unit) throws Exception;
 
+    /**
+     * True when the engine can render each unit as a fixed page image via the
+     * shared Office HTML rasterizer. Default false; the Office engine opts in.
+     */
+    default boolean supportsPageImages() {
+        return false;
+    }
+
+    /**
+     * Image-mode page count. Defaults to {@link #unitCount()}; the Office
+     * engine returns its rasterized page count (may differ from units).
+     */
+    default int imagePageCount() {
+        return unitCount();
+    }
+
+    /**
+     * Aspect ratio (width / height) of one image-mode page, or 0 when the
+     * page fills itself naturally. The Office engine reports sheet/slide
+     * aspect ratios so the pager can size placeholder cells.
+     */
+    default float imagePageAspect(int page) {
+        return 0f;
+    }
+
+    /**
+     * Render one image-mode page off the UI thread. Implementations may
+     * internally hop to the main thread for WebView work. Returns null when
+     * the page cannot be rendered.
+     */
+    default Bitmap renderPageImage(int page, int targetWidthPx) throws Exception {
+        return null;
+    }
+
     /** Plain text of one unit for search/TTS, or null when unavailable (PDF without pack). */
     String unitText(int unit);
 

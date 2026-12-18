@@ -1,0 +1,127 @@
+package io.github.abdurazaaqmohammed.feature.reader;
+
+import android.graphics.Bitmap;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Unified OOXML preview engine: xlsx workbooks, pptx decks and (later slice)
+ * upgraded docx documents. One class per the ImagePageEngine family precedent:
+ * each format gets its own loader, they share zip/xml helpers from
+ * TextBookEngine, OOXML unit conversions and the session/chapter plumbing.
+ *
+ * <p>HTML model: every unit (sheet / slide / document part) is written as one
+ * chapter HTML file into the session dir, so the reader shows it through the
+ * existing GeneratedBookClient pipeline (styleable, selectable text). Units
+ * also render as fixed page images through OfficeHtmlRasterizer; each unit
+ * keeps a prepared {@link PageSpec} describing its canvas.</p>
+ */
+public final class OfficeDocEngine implements ReaderEngine {
+
+    /** Canvas description for one unit; drives image-mode rasterization. */
+    static final class PageSpec {
+        final int widthPx;
+        final int heightPx;
+
+        PageSpec(int widthPx, int heightPx) {
+            this.widthPx = widthPx;
+            this.heightPx = heightPx;
+        }
+    }
+
+    private final ReaderFormat format;
+    private final String title;
+    private final File sessionDir;
+    private final List<File> unitFiles = new ArrayList<>();
+    private final List<String> unitTexts = new ArrayList<>();
+    private final List<TocEntry> toc = new ArrayList<>();
+    private final List<PageSpec> pageSpecs = new ArrayList<>();
+
+    private OfficeDocEngine(ReaderFormat format, String title, File sessionDir) {
+        this.format = format;
+        this.title = title;
+        this.sessionDir = sessionDir;
+    }
+
+    public static OfficeDocEngine open(File book, File cacheRoot) throws Exception {
+        ReaderFormat format = ReaderFormat.detect(book);
+        if (format == null) throw new IOException("Unsupported reader format");
+        if (!format.isOfficeFormat()) throw new IOException("Not an office format");
+        if (!cacheRoot.isDirectory() && !cacheRoot.mkdirs() && !cacheRoot.isDirectory()) {
+            throw new IOException("Cannot create reader cache");
+        }
+        File dir = new File(cacheRoot, "office-" + System.nanoTime());
+        if (!dir.mkdir()) throw new IOException("Cannot create reader session");
+        OfficeDocEngine engine = new OfficeDocEngine(format, ReaderEngine.stripExtension(book.getName()), dir);
+        boolean ok = false;
+        try {
+            switch (format) {
+                case XLSX: engine.loadXlsx(book); break;
+                case PPTX: engine.loadPptx(book); break;
+                default: throw new IOException("Format not handled by the office engine yet");
+            }
+            if (engine.unitFiles.isEmpty()) throw new IOException(engine.format.name() + " has no readable content");
+            ok = true;
+            return engine;
+        } finally {
+            if (!ok) ReaderStore.deleteTree(dir);
+        }
+    }
+
+    // ---- Loaders (implemented per slice) ----
+
+    private void loadXlsx(File book) throws Exception {
+        throw new IOException("XLSX preview not implemented yet");
+    }
+
+    private void loadPptx(File book) throws Exception {
+        throw new IOException("PPTX preview not implemented yet");
+    }
+
+    // ---- ReaderEngine ----
+
+    @Override public ReaderFormat format() { return format; }
+
+    @Override public String title() { return title; }
+
+    @Override public int unitCount() { return unitFiles.size(); }
+
+    @Override public List<TocEntry> toc() { return new ArrayList<>(toc); }
+
+    @Override public File chapterFile(int unit) { return unitFiles.get(unit); }
+
+    @Override public String unitText(int unit) { return unitTexts.get(unit); }
+
+    @Override public boolean supportsPageImages() { return true; }
+
+    @Override public int imagePageCount() { return unitFiles.size(); }
+
+    @Override public float imagePageAspect(int page) {
+        PageSpec spec = pageSpecs.get(page);
+        return spec.heightPx <= 0 ? 0f : (float) spec.widthPx / spec.heightPx;
+    }
+
+    @Override public int[] pageAspect(int unit) {
+        PageSpec spec = pageSpecs.get(unit);
+        return new int[]{spec.widthPx, spec.heightPx};
+    }
+
+    @Override public Bitmap renderPageImage(int page, int targetWidthPx) throws Exception {
+        return OfficeHtmlRasterizer.render(this, page, targetWidthPx);
+    }
+
+    /** Fixed-page pipeline: office units are HTML "chapters", not bitmaps. */
+    @Override public Bitmap renderPage(int unit, int targetWidthPx) { return null; }
+
+    @Override public void close() {
+        ReaderStore.deleteTree(sessionDir);
+    }
+
+    /** Session dir access for the rasterizer (chapter + resource files live here). */
+    File sessionDir() { return sessionDir; }
+
+    PageSpec pageSpec(int unit) { return pageSpecs.get(unit); }
+}
