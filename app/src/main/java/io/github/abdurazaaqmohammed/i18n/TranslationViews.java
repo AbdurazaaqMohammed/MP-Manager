@@ -17,8 +17,10 @@ import androidx.preference.PreferenceGroup;
 
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Translates text that Android inflates from XML attributes. Layout inflation
@@ -115,33 +117,141 @@ public final class TranslationViews {
         for (int i = 0; i < group.getPreferenceCount(); i++) {
             Preference preference = group.getPreference(i);
             if (preference == null) continue;
-            CharSequence title = preference.getTitle();
-            if (title != null) {
-                String translated = map.get(title.toString());
-                if (translated != null) preference.setTitle(translated);
-            }
-            CharSequence summary = preference.getSummary();
-            if (summary != null) {
-                String translated = map.get(summary.toString());
-                if (translated != null) preference.setSummary(translated);
-            }
-            if (preference instanceof ListPreference list) {
-                CharSequence[] entries = list.getEntries();
-                if (entries != null) {
-                    CharSequence[] translated = new CharSequence[entries.length];
-                    boolean changed = false;
-                    for (int j = 0; j < entries.length; j++) {
-                        String item = entries[j] == null ? null : entries[j].toString();
-                        String value = item == null ? null : map.get(item);
-                        translated[j] = value == null ? entries[j] : value;
-                        if (value != null) changed = true;
-                    }
-                    if (changed) list.setEntries(translated);
-                }
-            }
+            translatePreference(adaptPreference(preference), map);
             if (preference instanceof PreferenceGroup childGroup) {
                 translatePreferenceGroup(childGroup, map);
             }
+        }
+    }
+
+    private static PreferenceTarget adaptPreference(Preference preference) {
+        return new PreferenceTarget() {
+            @Override
+            public CharSequence getTitle() {
+                return preference.getTitle();
+            }
+
+            @Override
+            public void setTitle(CharSequence title) {
+                preference.setTitle(title);
+            }
+
+            @Override
+            public CharSequence[] getEntries() {
+                return preference instanceof ListPreference list ? list.getEntries() : null;
+            }
+
+            @Override
+            public void setEntries(CharSequence[] entries) {
+                if (preference instanceof ListPreference list) {
+                    list.setEntries(entries);
+                }
+            }
+
+            @Override
+            @SuppressWarnings("unchecked")
+            public Preference.SummaryProvider<Preference> getSummaryProvider() {
+                return (Preference.SummaryProvider<Preference>) preference.getSummaryProvider();
+            }
+
+            @Override
+            public void setSummaryProvider(Preference.SummaryProvider<Preference> provider) {
+                preference.setSummaryProvider(provider);
+            }
+
+            @Override
+            public CharSequence getSummary() {
+                return preference.getSummary();
+            }
+
+            @Override
+            public void setSummary(CharSequence summary) {
+                preference.setSummary(summary);
+            }
+        };
+    }
+
+    /** Translate a single preference's title, list entries, and summary/provider. */
+    static void translatePreference(PreferenceTarget preference, Map<String, String> map) {
+        if (preference == null || map == null || map.isEmpty()) return;
+        CharSequence title = preference.getTitle();
+        if (title != null) {
+            String translated = map.get(title.toString());
+            if (translated != null) preference.setTitle(translated);
+        }
+        Set<String> translatedEntries = Collections.emptySet();
+        CharSequence[] entries = preference.getEntries();
+        if (entries != null) {
+            CharSequence[] translated = new CharSequence[entries.length];
+            boolean changed = false;
+            for (int j = 0; j < entries.length; j++) {
+                String item = entries[j] == null ? null : entries[j].toString();
+                String value = item == null ? null : map.get(item);
+                if (value != null) {
+                    translated[j] = value;
+                    changed = true;
+                    if (translatedEntries.isEmpty()) {
+                        translatedEntries = new HashSet<>();
+                    }
+                    translatedEntries.add(value);
+                } else {
+                    translated[j] = entries[j];
+                }
+            }
+            if (changed) preference.setEntries(translated);
+        }
+        // Check SummaryProvider before calling setSummary(), which throws
+        // IllegalStateException when a SummaryProvider is already attached.
+        Preference.SummaryProvider<Preference> provider = preference.getSummaryProvider();
+        if (provider != null) {
+            Preference.SummaryProvider<Preference> delegate =
+                    provider instanceof TranslatingSummaryProvider existing
+                            ? existing.delegate
+                            : provider;
+            preference.setSummaryProvider(
+                    new TranslatingSummaryProvider(delegate, map, translatedEntries));
+            return;
+        }
+        CharSequence summary = preference.getSummary();
+        if (summary != null) {
+            String translated = map.get(summary.toString());
+            if (translated != null) preference.setSummary(translated);
+        }
+    }
+
+    interface PreferenceTarget {
+        CharSequence getTitle();
+        void setTitle(CharSequence title);
+        CharSequence[] getEntries();
+        void setEntries(CharSequence[] entries);
+        Preference.SummaryProvider<Preference> getSummaryProvider();
+        void setSummaryProvider(Preference.SummaryProvider<Preference> provider);
+        CharSequence getSummary();
+        void setSummary(CharSequence summary);
+    }
+
+    static final class TranslatingSummaryProvider implements Preference.SummaryProvider<Preference> {
+        private final Preference.SummaryProvider<Preference> delegate;
+        private final Map<String, String> map;
+        private final Set<String> skipEntries;
+
+        TranslatingSummaryProvider(
+                Preference.SummaryProvider<Preference> delegate,
+                Map<String, String> map,
+                Set<String> skipEntries) {
+            this.delegate = delegate;
+            this.map = map;
+            this.skipEntries = skipEntries;
+        }
+
+        @Override
+        public CharSequence provideSummary(Preference preference) {
+            CharSequence summary = delegate.provideSummary(preference);
+            if (summary == null) return null;
+            String text = summary.toString();
+            if (skipEntries.contains(text)) return summary;
+            String translated = map.get(text);
+            return translated == null ? summary : translated;
         }
     }
 
