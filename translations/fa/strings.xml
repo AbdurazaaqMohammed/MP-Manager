@@ -643,7 +643,6 @@
     <string name="edpref_use_spaces_summary">درج فاصله به‌جای نویسه Tab</string>
     <string name="edpref_word_wrap">شکستن خطوط</string>
     <string name="edpref_word_wrap_summary">خطوط طولانی متناسب با صفحه شکسته شود</string>
-    <string name="elevated_access">دسترسی سطح بالا</string>
     <string name="elevated_install">در حال نصب</string>
     
     <string name="elevated_status_available">در دسترس</string>

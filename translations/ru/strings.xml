@@ -645,7 +645,6 @@
     <string name="highlight_background_underline">Фон + подчёркивание</string>
     <string name="folders">Папки</string>
     <string name="file_operations">Файловые операции</string>
-    <string name="elevated_access">Повышенные права</string>
     <string name="behavior">Поведение</string>
     <string name="signing_card">Подпись</string>
     <string name="file_list_size">Размер списка файлов (%1$d%%)</string>

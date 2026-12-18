@@ -86,6 +86,16 @@
     <string name="sign_set">签名设置</string>
     <string name="target_android_version">目标 Android 版本</string>
     <string name="compression_level">压缩级别</string>
+    <string name="compress_level_no_compression">%1$s · 不压缩（仅存储）</string>
+    <string name="compress_level_fastest">%1$s · 最快</string>
+    <string name="compress_level_faster">%1$s · 较快</string>
+    <string name="compress_level_fast">%1$s · 快</string>
+    <string name="compress_level_medium_fast">%1$s · 中等偏快</string>
+    <string name="compress_level_normal">%1$s · 标准</string>
+    <string name="compress_level_higher">%1$s · 较高</string>
+    <string name="compress_level_maximum">%1$s · 高</string>
+    <string name="compress_level_pre_ultra">%1$s · 极高</string>
+    <string name="compress_level_ultra">%1$s · 最佳压缩</string>
     <string name="update_mode">更新模式</string>
     <string name="replace_all">全部替换</string>
     <string name="update_and_replace">更新并替换</string>
@@ -162,7 +172,7 @@
     <string name="compile">编译</string>
     <string name="compile_resources">编译资源</string>
     <string name="compile_smali">编译 smali</string>
-    <string name="preferences">偏好设置</string>
+    <string name="preferences">设置</string>
     <string name="compilation_options">编译选项</string>
     <string name="dex_version">Dex 版本</string>
     <string name="remove_all_debug_info">移除所有调试信息</string>
@@ -337,6 +347,7 @@
     <string name="folders_files_x">文件夹：%1$d 文件：%2$d</string>
     
     <string name="root">Root</string>
+    <string name="root_channel">Root 权限</string>
     <string name="yes">是</string>
     <string name="termux">Termux</string>
     <string name="run_all_in_termux">在 Termux 中全部运行</string>
@@ -729,6 +740,9 @@ Layout Inspector
     <string name="multi_select">多选</string>
     <string name="select_same_type">选择相同类型文件</string>
     <string name="add_group">添加分组</string>
+    <string name="delete_group">删除分组</string>
+    <string name="confirm_delete_group">确定要删除书签分组「%1$s」及其中的书签吗？</string>
+    <string name="group_deleted">已删除分组「%1$s」</string>
     <string name="adjust_height">调整高度</string>
     <string name="group_name">分组名称</string>
     <string name="group_name_e">分组名称不能为空</string>
@@ -753,7 +767,7 @@ Layout Inspector
     <string name="descending">降序</string>
     <string name="select_none">全不选</string>
     <string name="new_key">新密钥</string>
-    <string name="shizuku_mode">Shizuku</string>
+    <string name="shizuku_mode">Shizuku 权限</string>
     <string name="shizuku_not_running">Shizuku 未运行</string>
     <string name="shizuku_running_no_perm">Shizuku 正在运行，缺少权限</string>
     <string name="shizuku_ready">Shizuku 已连接</string>
@@ -762,7 +776,7 @@ Layout Inspector
     <string name="dhizuku_pending">Dhizuku 权限未授予</string>
     <string name="dhizuku_granted">Dhizuku 权限已授予</string>
     <string name="dhizuku_denied">Dhizuku 权限被拒绝</string>
-    <string name="dhizuku_mode">Dhizuku</string>
+    <string name="dhizuku_mode">Dhizuku 权限</string>
     <string name="dhizuku_channel_hint">设备所有者通道：在未启用 Root 和 Shizuku 时，为应用权限管理（授权/撤销、AppOps、冻结、卸载）提供支持。</string>
     <string name="dhizuku_not_installed">Dhizuku 应用未安装</string>
     <string name="channel_checking">检查中…</string>
@@ -782,7 +796,6 @@ Layout Inspector
     <string name="highlight_background_underline">背景 + 下划线</string>
     <string name="folders">文件夹</string>
     <string name="file_operations">文件操作</string>
-    <string name="elevated_access">提升权限访问</string>
     <string name="behavior">行为</string>
     <string name="signing_card">签名</string>
     <string name="file_list_size">文件列表大小 (%1$d%%)</string>
@@ -1542,6 +1555,20 @@ Layout Inspector
     <string name="plugin_shortcut_done">快捷方式请求已发送</string>
     <string name="plugin_shortcut_old_android">快捷方式需要 Android 8 或更高版本</string>
     <string name="plugin_shortcut_unsupported">启动器不允许快捷方式</string>
+    <string name="plugin_hook_actions">插件动作</string>
+    <string name="plugin_show_action">显示动作</string>
+    <string name="plugin_hide_action">隐藏动作</string>
+    <string name="plugin_move_up">上移</string>
+    <string name="plugin_move_down">下移</string>
+    <string name="plugin_action_hidden">已隐藏：%1$s — %2$s</string>
+    <string name="plugin_action_slot">%1$s — %2$s</string>
+    <string name="plugin_events_enable">允许自动事件</string>
+    <string name="plugin_events_disable">停用自动事件</string>
+    <string name="plugin_events_trust_first">请先信任此插件，再允许自动事件。</string>
+    <string name="plugin_events_consent">允许 %1$s 在您使用 MP Manager 期间接收这些事件？\n\n%2$s\n\n事件包含当前配色；对 file.opened 还包含文件显示名和 MIME 类型。不包含文件内容、文件路径、编辑器文本或文件访问授权。这与许可您点击的某个动作运行是分开的。</string>
+    <string name="plugin_apply_theme">应用插件主题？</string>
+    <string name="plugin_apply_theme_message">%1$s 请求应用其已安装的主题「%2$s」。MP Manager 只会导入经过校验的外观数据，不会在 MP Manager 中运行插件代码。</string>
+    <string name="plugin_apply_theme_failed">无法应用请求的插件主题。</string>
     <string name="plugins_section">插件</string>
     <string name="rec_capturing">正在录屏</string>
     <string name="rec_capturing_sub">点击录制器以停止</string>
@@ -2380,7 +2407,7 @@ Layout Inspector
     <string name="frida_target_detecting">正在检测…</string>
     <string name="frida_target_hint">需要 Application 类 — 引擎的 hook 是针对应用类加载器解析的，而该类加载器只有在其初始化后才存在。</string>
     <string name="frida_target_none">未找到 Application 或 Activity 类</string>
-    <string name="frida_target_application">Application</string>
+    <string name="frida_target_application">应用</string>
     <string name="frida_target_launcher">launcher</string>
     <string name="frida_abis_label">架构</string>
     <string name="frida_abis_required">请至少选择一种架构</string>
@@ -2493,6 +2520,16 @@ Layout Inspector
     <string name="log_inject_running">正在向 %1$s 注入日志…</string>
     <string name="log_inject_done">%1$s：%3$d 个类中的 %2$d 个方法。运行应用并按 MP/ 过滤 logcat。</string>
     <string name="log_inject_unsigned">输出未签名（修补会使原始签名失效）——安装前请先签名。</string>
+    <string name="log_inject_output_mode">日志输出</string>
+    <string name="log_inject_output_both">日志文件 + Logcat</string>
+    <string name="log_inject_output_file">仅日志文件</string>
+    <string name="log_inject_output_logcat">仅 Logcat</string>
+    <string name="log_inject_file_path">日志文件路径</string>
+    <string name="log_inject_file_path_helper">支持 [SDCARD]、[PACKAGE]、[TIME]。在 Android 11+ 上回退到 Android/data/&lt;pkg&gt;/files/mp_logs/。</string>
+    <string name="log_inject_path_preview">输出：%1$s</string>
+    <string name="log_inject_done_file_paths">日志文件路径：\n%1$s\n\n回退路径（Android 11+ 无存储权限时）：\n%2$s</string>
+    <string name="log_inject_done_logcat_only">运行应用后按 MP/ 过滤 Logcat。</string>
+    <string name="log_inject_copy_path">复制日志路径</string>
     <string name="action_jump">跳转</string>
     <string name="add_setting">新建设置</string>
     <string name="all">全部</string>

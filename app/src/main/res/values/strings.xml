@@ -128,6 +128,16 @@
     <string name="sign_set">Sign Settings</string>
     <string name="target_android_version">Target Android Version</string>
     <string name="compression_level">Compression Level</string>
+    <string name="compress_level_no_compression">%1$s</string>
+    <string name="compress_level_fastest">%1$s</string>
+    <string name="compress_level_faster">%1$s</string>
+    <string name="compress_level_fast">%1$s</string>
+    <string name="compress_level_medium_fast">%1$s</string>
+    <string name="compress_level_normal">%1$s</string>
+    <string name="compress_level_higher">%1$s</string>
+    <string name="compress_level_maximum">%1$s</string>
+    <string name="compress_level_pre_ultra">%1$s</string>
+    <string name="compress_level_ultra">%1$s</string>
     <string name="update_mode">Update mode</string>
     <string name="replace_all">Replace All</string>
     <string name="update_and_replace">Update and replace</string>
@@ -596,6 +606,7 @@
     <string name="folders_files_x">Folders: %1$d Files: %2$d</string>
     
     <string name="root">Root</string>
+    <string name="root_channel">Root channel</string>
     <string name="yes">Yes</string>
     <string name="termux">Termux</string>
     <string name="run_all_in_termux">Run All in Termux</string>
@@ -1219,7 +1230,6 @@ Layout Inspector
     <string name="folder_size_all">Whole system</string>
     <string name="folder_size_none">Never</string>
     <string name="file_operations">File operations</string>
-    <string name="elevated_access">Elevated access</string>
     <string name="elevated_install">Installing</string>
 
     <string name="elevated_status_available">available</string>

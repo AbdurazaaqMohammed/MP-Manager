@@ -38,6 +38,7 @@ import io.github.abdurazaaqmohammed.ui.main.PaneHighlightView;
 import io.github.abdurazaaqmohammed.ui.main.SignatureKeyDialog;
 import io.github.abdurazaaqmohammed.ui.main.UIHelper;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingStore;
+import io.github.abdurazaaqmohammed.util.archive.CompressionLevelLabels;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.RecycleBin;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -1718,9 +1719,16 @@ public class SettingsController {
         for (CompressionLevel cl : CompressionLevel.values()) {
             levels.add(cl.name());
         }
-        compressTv.setAdapter(dropdownAdapter(levels));
-        compressTv.setText(settings.getString("compressLevel",
-                CompressionLevel.NO_COMPRESSION.name()), false);
+        List<String> labels = new ArrayList<>();
+        for (String level : levels) {
+            labels.add(CompressionLevelLabels.label(activity, level));
+        }
+        compressTv.setAdapter(dropdownAdapter(labels));
+        String storedLevel = settings.getString("compressLevel",
+                CompressionLevel.NO_COMPRESSION.name());
+        int storedIndex = levels.indexOf(storedLevel);
+        compressTv.setText(labels.get(storedIndex >= 0 ? storedIndex
+                : levels.indexOf(CompressionLevel.NO_COMPRESSION.name())), false);
         compressTv.setOnItemClickListener((p, v, pos, id) ->
                 settings.edit().putString("compressLevel", levels.get(pos)).apply());
     }
@@ -1956,8 +1964,8 @@ public class SettingsController {
             if (rootOn) rootStatusTv.setText(
                     PrivilegeManager.Root.peekRootAvailable(activity) == null
                             ? labelChecking
-                            : (rootReady ? activity.getString(R.string.root) + " - " + activity.getString(R.string.elevated_status_available)
-                                         : activity.getString(R.string.root) + " - " + labelUnavailable));
+                            : (rootReady ? activity.getString(R.string.root_channel) + " - " + activity.getString(R.string.elevated_status_available)
+                                         : activity.getString(R.string.root_channel) + " - " + labelUnavailable));
             if (dhizukuOn) {
                 if (dhizukuAvail == null) dhizukuStatusTv.setText(labelChecking);
                 else if (!dhizukuAvail) dhizukuStatusTv.setText(labelDhizukuNotInstalled);

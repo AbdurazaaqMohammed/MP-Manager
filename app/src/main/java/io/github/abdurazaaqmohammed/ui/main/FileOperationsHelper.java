@@ -20,6 +20,7 @@ import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveEntryCreation;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingSession;
+import io.github.abdurazaaqmohammed.util.archive.CompressionLevelLabels;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingStore;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveUtil;
 import io.github.abdurazaaqmohammed.util.archive.ZipCompat;
@@ -1618,11 +1619,24 @@ public class FileOperationsHelper {
             ll.<TextView>findViewById(R.id.addToZipText).setText(context.rss.getString(R.string.confirm_add_to_zip_f, summarizeItems(items), zipFile.getName()));
 
             AutoCompleteTextView compressLevelInput = ll.findViewById(R.id.compress_level);
-            compressLevelInput.setText(settings.getString("compressLevel", CompressionLevel.NO_COMPRESSION.name()));
             List<String> compressionLevels = new ArrayList<>();
             for (CompressionLevel cl : CompressionLevel.values()) compressionLevels.add(cl.name());
-            compressLevelInput.setAdapter(new ArrayAdapter<>(context, R.layout.dropdownitem, compressionLevels));
-            compressLevelInput.setOnItemClickListener((parent2, view1, position2, id1) -> settings.edit().putString("compressLevel", compressionLevels.get(position2)).apply());
+            List<String> compressionLabels = new ArrayList<>();
+            for (String level : compressionLevels) {
+                compressionLabels.add(CompressionLevelLabels.label(context, level));
+            }
+            compressLevelInput.setAdapter(new ArrayAdapter<>(context, R.layout.dropdownitem, compressionLabels));
+            String storedCompressLevel = settings.getString("compressLevel", CompressionLevel.NO_COMPRESSION.name());
+            int storedCompressIndex = compressionLevels.indexOf(storedCompressLevel);
+            compressLevelInput.setText(compressionLabels.get(storedCompressIndex >= 0 ? storedCompressIndex
+                    : compressionLevels.indexOf(CompressionLevel.NO_COMPRESSION.name())), false);
+            int[] pickedLevel = {compressionLevels.indexOf(storedCompressLevel) >= 0
+                    ? compressionLevels.indexOf(storedCompressLevel)
+                    : compressionLevels.indexOf(CompressionLevel.NO_COMPRESSION.name())};
+            compressLevelInput.setOnItemClickListener((parent2, view1, position2, id1) -> {
+                pickedLevel[0] = position2;
+                settings.edit().putString("compressLevel", compressionLevels.get(position2)).apply();
+            });
 
             AutoCompleteTextView updateModeInput = ll.findViewById(R.id.update_mode);
             List<String> updateModes = new ArrayList<>(Arrays.asList(
@@ -1646,8 +1660,15 @@ public class FileOperationsHelper {
                     .setTitle(add)
                     .setView(ll)
                     .setPositiveButton(add, (d, w) -> {
-                        String level = compressLevelInput.getText().toString();
-                        if (level.isEmpty()) level = settings.getString("compressLevel", CompressionLevel.NO_COMPRESSION.name());
+                        // The dropdown shows localized labels; resolve the
+                        // token by tracked position instead of parsing the
+                        // visible text, which is no longer a valid enum name.
+                        String level = (pickedLevel[0] >= 0 && pickedLevel[0] < compressionLevels.size())
+                                ? compressionLevels.get(pickedLevel[0])
+                                : settings.getString("compressLevel", CompressionLevel.NO_COMPRESSION.name());
+                        if (!compressionLevels.contains(level)) {
+                            level = CompressionLevel.NO_COMPRESSION.name();
+                        }
                         compressionLevel[0] = CompressionLevel.valueOf(level);
                         proceed[0] = true;
                         latch.countDown();

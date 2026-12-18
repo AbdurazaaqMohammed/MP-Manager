@@ -342,7 +342,6 @@
 
 การแก้ไขไฟล์ระบบอาจทำให้แอปเสียหายหรือบูตไม่ขึ้น ดำเนินการต่อ?</string>
     <string name="editor_writing_root">กำลังเขียนกลับด้วย root…</string>
-    <string name="elevated_access">การเข้าถึงระดับสูง</string>
     <string name="ellipsis">…</string>
     <string name="empty_line">บรรทัดว่าง</string>
     <string name="enable_app">เปิดใช้งานแอป</string>
