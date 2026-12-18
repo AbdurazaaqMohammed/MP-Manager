@@ -151,7 +151,9 @@ public class PopupManager {
         }
 
         if (!configCallbacksRegistered) {
-            context.registerComponentCallbacks(configCallbacks);
+            // Use the application context. Activity relaunch must not
+            // drop the rotation reclamp registration.
+            context.getApplicationContext().registerComponentCallbacks(configCallbacks);
             configCallbacksRegistered = true;
         }
         appNameView = view.findViewById(R.id.app_name);
@@ -527,7 +529,7 @@ public class PopupManager {
         minimized = false;
         DataRepository.getInstance().removeListener(stateListener);
         if (configCallbacksRegistered) {
-            context.unregisterComponentCallbacks(configCallbacks);
+            context.getApplicationContext().unregisterComponentCallbacks(configCallbacks);
             configCallbacksRegistered = false;
         }
     }
