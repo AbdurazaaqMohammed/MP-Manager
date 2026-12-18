@@ -18,10 +18,12 @@ import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.os.CountDownTimer;
 import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.StringRes;
 import androidx.core.content.ContextCompat;
 
@@ -73,6 +75,76 @@ public final class Extensions {
             });
         }
         snackbar.show();
+    }
+
+    /**
+     * Shows an indefinitely-lived Snackbar whose message counts down from
+     * {@code seconds} and offers an undo action. Reaching zero dismisses the
+     * bar and runs {@code onExpire}; tapping the action cancels the timer and
+     * runs {@code onUndo}. A swipe/manual dismiss is treated as expiry so a
+     * pending deletion is never left hidden without a decision.
+     */
+    public static void showUndoCountdown(@NonNull Activity activity,
+                                         @NonNull CharSequence message,
+                                         @StringRes int actionLabel,
+                                         int seconds,
+                                         @NonNull Runnable onUndo,
+                                         @NonNull Runnable onExpire) {
+        View bottomBar = activity.findViewById(R.id.bottomBar);
+        boolean anchored = bottomBar != null && bottomBar.getVisibility() == View.VISIBLE;
+        View anchor = anchored ? bottomBar : activity.findViewById(android.R.id.content);
+        if (anchor == null) return;
+
+        final boolean[] settled = {false};
+        final CountDownTimer[] timer = new CountDownTimer[1];
+        final String prefix = message.toString();
+
+        Snackbar snackbar = Snackbar.make(anchor, countdownText(prefix, seconds),
+                Snackbar.LENGTH_INDEFINITE);
+        if (anchored) {
+            snackbar.setAnchorView(bottomBar);
+            applyBottomMargin(snackbar, dp2px(activity, 16));
+        } else {
+            applyBottomMargin(snackbar, dp2px(activity, 64));
+        }
+        snackbar.setAction(actionLabel, v -> {
+            if (settled[0]) return;
+            settled[0] = true;
+            if (timer[0] != null) timer[0].cancel();
+            snackbar.dismiss();
+            onUndo.run();
+        });
+        snackbar.addCallback(new Snackbar.Callback() {
+            @Override
+            public void onDismissed(Snackbar transientBottomBar, int event) {
+                if (settled[0]) return;
+                settled[0] = true;
+                if (timer[0] != null) timer[0].cancel();
+                onExpire.run();
+            }
+        });
+
+        timer[0] = new CountDownTimer(seconds * 1000L, 1000L) {
+            @Override
+            public void onTick(long millisUntilFinished) {
+                int left = (int) Math.ceil(millisUntilFinished / 1000.0);
+                snackbar.setText(countdownText(prefix, Math.max(0, left)));
+            }
+
+            @Override
+            public void onFinish() {
+                if (settled[0]) return;
+                settled[0] = true;
+                snackbar.dismiss();
+                onExpire.run();
+            }
+        };
+        snackbar.show();
+        timer[0].start();
+    }
+
+    private static CharSequence countdownText(String prefix, int seconds) {
+        return prefix + " (" + seconds + "s)";
     }
 
     private static void applyBottomMargin(Snackbar snackbar, int extraPx) {

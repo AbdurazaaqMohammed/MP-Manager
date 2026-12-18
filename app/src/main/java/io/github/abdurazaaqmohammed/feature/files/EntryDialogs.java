@@ -425,8 +425,15 @@ public class EntryDialogs {
                             toBin = recycleCb != null && recycleCb.isChecked();
                             RecycleBin.setLastChoice(context, toBin);
                         }
+                        // With delete confirmation off, a plain-file permanent delete gets a
+                        // reversible 5-second window. The files stay on disk during the window;
+                        // their absolute paths are hidden from listings instead. Undo just stops
+                        // hiding them; expiry performs the real delete. No bin round-trip.
+                        boolean undoMode = !UiPrefs.confirmDelete(context) && !isInZip
+                                && !targetInsideBin && !toBin;
                         long binStartMs = System.currentTimeMillis() - 1000L;
                         List<String> binnedOrigins = new ArrayList<>();
+                        List<File> delayedDeleteFiles = new ArrayList<>();
                         if (!isInZip) {
                             List<File> selectedFiles = new ArrayList<>();
                             if (multi) {
@@ -436,10 +443,22 @@ public class EntryDialogs {
                             } else if (file != null) {
                                 selectedFiles.add(file);
                             }
-                            if (toBin) {
-                                for (File sf : selectedFiles) binnedOrigins.add(sf.getAbsolutePath());
+                            if (undoMode) {
+                                // Hide immediately, but leave the files on disk until the timer expires.
+                                delayedDeleteFiles.addAll(selectedFiles);
+                                List<String> pendingPaths = new ArrayList<>();
+                                for (File sf : selectedFiles) pendingPaths.add(sf.getAbsolutePath());
+                                context.addPendingDeletes(pendingPaths);
+                                context.handler.post(() -> {
+                                    state.clearSelection();
+                                    context.refreshPaneAfterChange(pane1, null);
+                                });
+                            } else {
+                                if (toBin) {
+                                    for (File sf : selectedFiles) binnedOrigins.add(sf.getAbsolutePath());
+                                }
+                                deletePlainFiles(pm, selectedFiles, toBin, useElevatedForDelete, filesToDisplay);
                             }
-                            deletePlainFiles(pm, selectedFiles, toBin, useElevatedForDelete, filesToDisplay);
                         } else if (multi) {
                             List<ZipEntryInfo> selected = new ArrayList<>();
                             for (int i : state.selectedPositions()) selected.add((ZipEntryInfo) values[i]);
@@ -479,7 +498,39 @@ public class EntryDialogs {
                         }
                         pm.onFinished();
                         pm.dismiss();
-                        if (toBin && !binnedOrigins.isEmpty()) {
+                        if (undoMode && !delayedDeleteFiles.isEmpty()) {
+                            // The files were only hidden from the listing; nothing was deleted.
+                            // Undo un-hides them; expiry runs the real permanent delete.
+                            List<File> filesToDelete = new ArrayList<>(delayedDeleteFiles);
+                            List<String> pendingPaths = new ArrayList<>();
+                            for (File sf : filesToDelete) pendingPaths.add(sf.getAbsolutePath());
+                            int undoCount = filesToDelete.size();
+                            CharSequence undoMessage = context.rss.getQuantityString(
+                                    R.plurals.deleted_undo_hint, undoCount, undoCount);
+                            context.handler.post(() -> Extensions.showUndoCountdown(
+                                    context, undoMessage, R.string.undo, 5,
+                                    () -> {
+                                        // Undo: files never left disk, just stop hiding them.
+                                        context.removePendingDeletes(pendingPaths);
+                                        context.handler.post(() -> context.refreshPaneAfterChange(pane1, null));
+                                    },
+                                    () -> AppExecutors.io().execute(() -> {
+                                        // Expiry: now actually delete the files for good.
+                                        // The grace period already passed, so this silent delete
+                                        // offers no UI and cannot be cancelled mid-operation.
+                                        ProgressManager deletePm = new ProgressManager(context, false);
+                                        deletePm.setCancellable(false);
+                                        try {
+                                            deletePlainFiles(deletePm, filesToDelete, false,
+                                                    useElevatedForDelete, filesToDisplay);
+                                        } catch (Exception e) {
+                                            context.handler.post(() ->
+                                                    new ErrorUtil(context).showError(e));
+                                        } finally {
+                                            context.removePendingDeletes(pendingPaths);
+                                        }
+                                    })));
+                        } else if (toBin && !binnedOrigins.isEmpty()) {
                             context.handler.post(() -> Extensions.showMessageWithAction(
                                     context, R.string.moved_to_recycle_bin, R.string.undo, () ->
                                             AppExecutors.io().execute(() -> {
