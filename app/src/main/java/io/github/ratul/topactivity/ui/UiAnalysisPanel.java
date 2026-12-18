@@ -121,7 +121,7 @@ public final class UiAnalysisPanel {
     private boolean attributesExpanded = true;
     private TabLayout tabLayout;
     private final View[] pages = new View[4];
-    private int currentTab = 1;
+    private int currentTab = 0;
 
     private TextView valueNodes;
     private TextView valueDepth;

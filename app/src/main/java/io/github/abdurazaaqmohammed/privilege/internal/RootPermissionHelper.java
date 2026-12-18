@@ -60,6 +60,9 @@ public class RootPermissionHelper {
         String target = serviceClass.contains("/")
                 ? serviceClass
                 : new ComponentName(context.getPackageName(), serviceClass).flattenToString();
+        String targetShort = serviceClass.contains("/")
+                ? serviceClass
+                : new ComponentName(context.getPackageName(), serviceClass).flattenToShortString();
         try {
             int enabled = 0;
             try {
@@ -69,8 +72,10 @@ public class RootPermissionHelper {
             if (enabled != 1) return false;
             String active = Settings.Secure.getString(context.getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
             if (TextUtils.isEmpty(active)) return false;
+            // Accept the long and the short flattened component forms.
             for (String part : active.split(":")) {
-                if (target.equalsIgnoreCase(part.trim())) return true;
+                if (target.equalsIgnoreCase(part.trim())
+                        || targetShort.equalsIgnoreCase(part.trim())) return true;
             }
             return false;
         } catch (Exception e) {
@@ -194,12 +199,14 @@ public class RootPermissionHelper {
         try {
             if (!hasAccessibilityFor(context, serviceClass)) return true;
             if (!hasElevatedShell(context)) return false;
-            String flat = serviceClass.contains("/")
-                    ? serviceClass
-                    : new ComponentName(context.getPackageName(), serviceClass).flattenToString();
+            ComponentName component = serviceClass.contains("/")
+                    ? null
+                    : new ComponentName(context.getPackageName(), serviceClass);
+            String flat = component != null ? component.flattenToString() : serviceClass;
+            String flatShort = component != null ? component.flattenToShortString() : serviceClass;
             String current = Settings.Secure.getString(context.getContentResolver(),
                     Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
-            String updated = removeServiceFromList(current, flat);
+            String updated = removeServiceFromListBothForms(current, flat, flatShort);
             if (updated.isEmpty()) {
                 boolean deleted = grantViaRoot(context,
                         "settings delete secure enabled_accessibility_services");
@@ -246,6 +253,11 @@ public class RootPermissionHelper {
             joined.append(service);
         }
         return joined.toString();
+    }
+
+    /** Removes the long and short flattened forms of one component. */
+    static String removeServiceFromListBothForms(String current, String flat, String flatShort) {
+        return removeServiceFromList(removeServiceFromList(current, flat), flatShort);
     }
 
     public static boolean tryAutoGrantInspector(Context context) {

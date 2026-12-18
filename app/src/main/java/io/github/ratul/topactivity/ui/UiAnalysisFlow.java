@@ -44,6 +44,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.ratul.topactivity.extensions.ActivityExtensions;
+import io.github.ratul.topactivity.services.AccessibilityMonitoringService;
 import io.github.ratul.topactivity.repository.DataRepository;
 import io.github.ratul.topactivity.repository.HistoryItem;
 import io.github.ratul.topactivity.repository.ServiceState;
@@ -110,6 +111,8 @@ public final class UiAnalysisFlow {
             return;
         }
         if (PrivilegeManager.Permissions.hasAccessibility(activity)) {
+            // The user enabled the service outside one-click start.
+            DatabaseUtil.setUiAnalysisStartedViaOneClick(false);
             ensureReadyAndStart();
             return;
         }
@@ -154,7 +157,32 @@ public final class UiAnalysisFlow {
             showSetupDialog();
             return;
         }
-        if (!ActivityExtensions.isSystemOverlayGranted(activity)) {
+        if (needsOverlayPermission() || !ActivityExtensions.isUsageStatsGranted(activity)) {
+            // Try elevated grants first. Open system settings after a failure.
+            AppExecutors.io().execute(() -> {
+                try {
+                    PrivilegeManager.Permissions.tryAutoGrantInspector(
+                            activity.getApplicationContext());
+                } catch (RuntimeException ignored) {
+                }
+                AppExecutors.runOnUiIfAlive(activity, () -> {
+                    if (activity.isFinishing() || activity.isDestroyed()) return;
+                    continueAfterGrantAttempt();
+                });
+            });
+            return;
+        }
+        startWhenAccessibilityReady();
+    }
+
+    private boolean needsOverlayPermission() {
+        // Mode 1 shows a notification only. It needs no overlay permission.
+        return DatabaseUtil.getServiceMode().equals("0")
+                && !ActivityExtensions.isSystemOverlayGranted(activity);
+    }
+
+    private void continueAfterGrantAttempt() {
+        if (needsOverlayPermission()) {
             pendingGate = PendingGate.OVERLAY;
             openSettings(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                     Uri.parse("package:" + activity.getPackageName())));
@@ -165,6 +193,31 @@ public final class UiAnalysisFlow {
             openSettings(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS));
             return;
         }
+        startWhenAccessibilityReady();
+    }
+
+    private void startWhenAccessibilityReady() {
+        if (AccessibilityMonitoringService.getInstance() != null) {
+            startNow();
+            return;
+        }
+        // Wait for the accessibility service to connect. Poll off the UI thread.
+        AppExecutors.io().execute(() -> {
+            for (int attempt = 0; attempt < 20
+                    && AccessibilityMonitoringService.getInstance() == null; attempt++) {
+                try {
+                    Thread.sleep(200);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+            }
+            AppExecutors.runOnUiIfAlive(activity, this::startNow);
+        });
+    }
+
+    private void startNow() {
+        if (activity.isFinishing() || activity.isDestroyed()) return;
         if (setupDialog != null && setupDialog.isShowing()) setupDialog.dismiss();
         host.startUiAnalysisService();
         showControlDialog();
@@ -355,10 +408,13 @@ public final class UiAnalysisFlow {
             } catch (RuntimeException ignored) {
             }
             boolean active = granted || PrivilegeManager.Permissions.hasAccessibility(activity);
-            if (active) DatabaseUtil.setUiAnalysisStartedViaOneClick(true);
             final boolean isActive = active;
             AppExecutors.runOnUiIfAlive(activity, () -> {
-                if (setupDialog == null || !setupDialog.isShowing()) return;
+                if (setupDialog == null || !setupDialog.isShowing()) {
+                    // The user left. Do not mark a one-click start.
+                    DatabaseUtil.setUiAnalysisStartedViaOneClick(false);
+                    return;
+                }
                 Button button = setupDialog.getButton(AlertDialog.BUTTON_POSITIVE);
                 if (button != null) button.setEnabled(true);
                 if (!isActive) {
@@ -367,6 +423,7 @@ public final class UiAnalysisFlow {
                     updateSetupStatus();
                     return;
                 }
+                DatabaseUtil.setUiAnalysisStartedViaOneClick(true);
                 setupDialog.dismiss();
                 ensureReadyAndStart();
             });
@@ -438,7 +495,11 @@ public final class UiAnalysisFlow {
         statusCard.setOnClickListener(v -> {
             if (!PrivilegeManager.Permissions.hasAccessibility(activity)) return;
             if (controlDialog != null) controlDialog.dismiss();
-            stopServiceAndMaybeDisable(true);
+            // Apply the same auto-disable rule as the STOP button.
+            boolean disable = UiAnalysisState.shouldDisableOnStop(
+                    DatabaseUtil.isUiAnalysisAutoDisableOnStop(),
+                    DatabaseUtil.wasUiAnalysisStartedViaOneClick());
+            stopServiceAndMaybeDisable(disable);
         });
         body.addView(statusCard, matchWrap());
 
@@ -516,6 +577,8 @@ public final class UiAnalysisFlow {
     }
 
     private void stopServiceAndMaybeDisable(boolean disableAccessibility) {
+        // Clear the one-click flag on every stop path. Callers read it first.
+        DatabaseUtil.setUiAnalysisStartedViaOneClick(false);
         boolean hadAccessibility = PrivilegeManager.Permissions.hasAccessibility(activity);
         host.stopUiAnalysisService();
         if (!disableAccessibility || !hadAccessibility) return;

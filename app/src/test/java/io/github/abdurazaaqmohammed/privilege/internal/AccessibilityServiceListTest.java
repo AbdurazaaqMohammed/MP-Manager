@@ -36,6 +36,20 @@ public class AccessibilityServiceListTest {
                 RootPermissionHelper.removeServiceFromList(current, TARGET));
     }
 
+    private static final String SHORT_TARGET = "com.example.app/.MyService";
+    private static final String LONG_TARGET = "com.example.app/com.example.app.MyService";
+
+    @Test
+    public void removesShortAndLongFlattenedForms() {
+        String current = SHORT_TARGET + ":" + OTHER_A + ":" + LONG_TARGET;
+        assertEquals(OTHER_A,
+                RootPermissionHelper.removeServiceFromListBothForms(
+                        current, LONG_TARGET, SHORT_TARGET));
+        assertEquals(OTHER_A + ":" + OTHER_B,
+                RootPermissionHelper.removeServiceFromListBothForms(
+                        OTHER_A + ":" + OTHER_B, LONG_TARGET, SHORT_TARGET));
+    }
+
     @Test
     public void leavesListUntouchedWhenTargetIsAbsent() {
         String current = OTHER_A + ":" + OTHER_B;

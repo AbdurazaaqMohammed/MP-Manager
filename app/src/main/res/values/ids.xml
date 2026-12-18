@@ -31,6 +31,5 @@
     <item name="closeBtn" type="id" />
     <item name="settingsBtn" type="id" />
     <item name="minimizeBtn" type="id" />
-    <item name="historyBtn" type="id" />
     <item name="minimizedBubble" type="id" />
 </resources>

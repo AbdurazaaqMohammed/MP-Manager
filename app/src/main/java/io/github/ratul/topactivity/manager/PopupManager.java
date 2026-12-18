@@ -18,10 +18,14 @@ package io.github.ratul.topactivity.manager;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.ComponentCallbacks;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
+import android.content.res.Configuration;
+import android.provider.Settings;
 import android.graphics.Color;
 import android.os.Handler;
 import android.os.Looper;
@@ -57,6 +61,7 @@ import io.github.ratul.topactivity.extensions.GenericExtensions;
 import io.github.ratul.topactivity.repository.DataRepository;
 import io.github.ratul.topactivity.repository.ServiceState;
 import io.github.ratul.topactivity.services.AccessibilityMonitoringService;
+import io.github.ratul.topactivity.services.PackageMonitoringService;
 import io.github.ratul.topactivity.utils.DatabaseUtil;
 import io.github.ratul.topactivity.utils.PermissionUtil;
 import io.github.ratul.topactivity.utils.UiAnalysisState;
@@ -85,6 +90,19 @@ public class PopupManager {
     private TextView classNameView;
     private int transparency;
     private boolean minimized;
+    private boolean configCallbacksRegistered;
+    private double recordingScaleFactor = 1.0;
+
+    private final ComponentCallbacks configCallbacks = new ComponentCallbacks() {
+        @Override
+        public void onConfigurationChanged(Configuration newConfig) {
+            reclampWindowsAfterRotation();
+        }
+
+        @Override
+        public void onLowMemory() {
+        }
+    };
 
     private final DataRepository.StateListener stateListener = this::onStateChanged;
 
@@ -97,6 +115,11 @@ public class PopupManager {
 
     public void show() {
         if (baseView != null || bubbleView != null) return;
+        // Stop here when the overlay permission is missing.
+        if (!Settings.canDrawOverlays(context)) {
+            App.showToast(context, context.getString(R.string.inspect_unavailable));
+            return;
+        }
         AccessibilityMonitoringService accessibilityService = AccessibilityMonitoringService.getInstance();
         if (accessibilityService == null && !PrivilegeManager.Permissions.hasAccessibility(context)) {
             PermissionUtil.requestAccessibilityPermission((AppCompatActivity) context);
@@ -108,8 +131,8 @@ public class PopupManager {
 
         Pair<Integer, Integer> screenSize = GenericExtensions.getScreenSize(windowManager);
         int displayWidth = screenSize.first;
-        double scaleFactor = mapPreferenceToWindowSize(DatabaseUtil.getWindowSize());
-        int viewSize = (int) (displayWidth * scaleFactor);
+        recordingScaleFactor = mapPreferenceToWindowSize(DatabaseUtil.getWindowSize());
+        int viewSize = (int) (displayWidth * recordingScaleFactor);
         transparency = DatabaseUtil.getUiAnalysisOverlayTransparency();
 
         WindowManager.LayoutParams layoutParams = WindowManagerUtil.getLayoutParams();
@@ -127,6 +150,10 @@ public class PopupManager {
             return;
         }
 
+        if (!configCallbacksRegistered) {
+            context.registerComponentCallbacks(configCallbacks);
+            configCallbacksRegistered = true;
+        }
         appNameView = view.findViewById(R.id.app_name);
         packageNameView = view.findViewById(R.id.package_name);
         classNameView = view.findViewById(R.id.class_name);
@@ -249,7 +276,13 @@ public class PopupManager {
         boolean disableAccessibility = UiAnalysisState.shouldDisableOnStop(
                 DatabaseUtil.isUiAnalysisAutoDisableOnStop(),
                 DatabaseUtil.wasUiAnalysisStartedViaOneClick());
+        // Clear the one-click flag on every stop path. Capture it first.
+        DatabaseUtil.setUiAnalysisStartedViaOneClick(false);
         DataRepository.getInstance().updateStatus(false);
+        try {
+            context.stopService(new Intent(context, PackageMonitoringService.class));
+        } catch (RuntimeException ignored) {
+        }
         if (!disableAccessibility) return;
         AppExecutors.io().execute(() -> {
             boolean disabled = false;
@@ -397,6 +430,21 @@ public class PopupManager {
         }
     }
 
+    private void reclampWindowsAfterRotation() {
+        if (bubbleView != null && bubbleParams != null) {
+            int bubbleSize = bubbleView.getWidth() > 0 ? bubbleView.getWidth() : dp(56);
+            snapBubbleToEdge(bubbleView, bubbleParams, bubbleSize);
+        }
+        if (baseView != null && recordingParams != null && !minimized) {
+            Pair<Integer, Integer> screen = GenericExtensions.getScreenSize(windowManager);
+            recordingParams.width = (int) (screen.first * recordingScaleFactor);
+            try {
+                windowManager.updateViewLayout(baseView, recordingParams);
+            } catch (RuntimeException ignored) {
+            }
+        }
+    }
+
     private void restoreFromBubble() {
         View oldBubble = bubbleView;
         bubbleView = null;
@@ -478,6 +526,10 @@ public class PopupManager {
         classNameView = null;
         minimized = false;
         DataRepository.getInstance().removeListener(stateListener);
+        if (configCallbacksRegistered) {
+            context.unregisterComponentCallbacks(configCallbacks);
+            configCallbacksRegistered = false;
+        }
     }
 
     private void removeViewSafely(View view) {
