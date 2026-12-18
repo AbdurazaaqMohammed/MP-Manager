@@ -7,6 +7,7 @@ import com.reandroid.apk.ApkModule;
 import com.reandroid.apk.framework.InternalFrameworks;
 import com.reandroid.arsc.chunk.xml.AndroidManifestBlock;
 
+import org.junit.After;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
@@ -17,6 +18,11 @@ public class ApkClonerTest {
 
     @Rule
     public final TemporaryFolder tempFolder = new TemporaryFolder();
+
+    @After
+    public void restoreDefaultFrameworkDirectory() {
+        InternalFrameworks.setAndroidResourceDirectory(null);
+    }
 
     @Test
     public void clonesApkWithoutDownloadedFramework() throws Exception {
