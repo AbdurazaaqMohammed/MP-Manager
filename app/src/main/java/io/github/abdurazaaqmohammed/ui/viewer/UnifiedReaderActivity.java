@@ -134,6 +134,8 @@ public class UnifiedReaderActivity extends BaseActivity {
     private static final int MENU_ABOUT = 12;
     private static final int MENU_QUOTE_SELECTION = 13;
     private static final int MENU_THEME = 14;
+    private static final int MENU_OFFICE_MODE = 15;
+    private static final int MENU_OFFICE_EXPORT = 16;
     private static final int MENU_ID_SELECTION_QUOTE = 1001;
 
     private static final String KEY_UNIT = "reader_unit";
@@ -156,6 +158,8 @@ public class UnifiedReaderActivity extends BaseActivity {
     private long loadGeneration;
     private boolean chromeVisible = true;
     private boolean fullscreen;
+    /** Office engines: true after the user switches to page-image view. */
+    private boolean officeImageMode;
     private boolean ttsPlaying;
     private long ttsGeneration;
     private List<String> ttsChunks = Collections.emptyList();
@@ -318,6 +322,17 @@ public class UnifiedReaderActivity extends BaseActivity {
                 .setIcon(R.drawable.ic_night_mode)
                 .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_ALWAYS)
                 .setContentDescription(getString(R.string.reader_theme_action));
+        if (engine instanceof OfficeDocEngine) {
+            menu.add(Menu.NONE, MENU_OFFICE_MODE, Menu.NONE,
+                    officeImageMode ? R.string.reader_office_mode_html
+                            : R.string.reader_office_mode_image)
+                    .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_NEVER)
+                    .setContentDescription(getString(R.string.reader_office_mode_toggle));
+            menu.add(Menu.NONE, MENU_OFFICE_EXPORT, Menu.NONE,
+                    R.string.reader_office_export_image)
+                    .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_NEVER)
+                    .setContentDescription(getString(R.string.reader_office_export_image));
+        }
         menu.add(Menu.NONE, MENU_SETTINGS, Menu.NONE, R.string.pdf_reader_settings)
                 .setIcon(R.drawable.baseline_settings_24)
                 .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_ALWAYS)
@@ -497,13 +512,76 @@ public class UnifiedReaderActivity extends BaseActivity {
             webView.destroy();
             webView = null;
         }
-        if (opened.isFixedPage()) {
+        if (usesPageImages(opened)) {
             buildFixedContent(opened);
         } else {
             buildReflowableContent(opened);
             loadChapter(currentUnit, null, currentFraction);
         }
         applyPalette(themePalette());
+    }
+
+    /** Office engines open as reflowable HTML; the user can switch to page images. */
+    private boolean usesPageImages(ReaderEngine opened) {
+        if (opened instanceof OfficeDocEngine) return officeImageMode;
+        return opened.isFixedPage();
+    }
+
+    private void toggleOfficeViewMode() {
+        if (!(engine instanceof OfficeDocEngine)) return;
+        officeImageMode = !officeImageMode;
+        buildEngineContent(engine);
+        feedback(getString(officeImageMode
+                ? R.string.reader_office_mode_image : R.string.reader_office_mode_html));
+    }
+
+    /** Renders one office page image for export; null when unavailable. */
+    private Bitmap renderOfficeImage(int page) {
+        ReaderEngine session = engine;
+        if (!(session instanceof OfficeDocEngine)) return null;
+        try {
+            int width = getResources().getDisplayMetrics().widthPixels;
+            return ((OfficeDocEngine) session).renderPageImage(page, width);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** Exports the current office page as a PNG through the share sheet. */
+    private void exportOfficePageImage() {
+        if (!(engine instanceof OfficeDocEngine)) return;
+        feedback(getString(R.string.reader_office_export_running));
+        AppExecutors.io().execute(() -> {
+            Bitmap bitmap = renderOfficeImage(currentUnit);
+            AppExecutors.runOnUiIfAlive(this, () -> {
+                if (bitmap == null) {
+                    feedback(getString(R.string.reader_office_export_failed));
+                    return;
+                }
+                shareBitmap(bitmap);
+            });
+        });
+    }
+
+    /** Writes the bitmap to a cache file and opens the share chooser. */
+    private void shareBitmap(Bitmap bitmap) {
+        try {
+            File out = new File(getCacheDir(), "office-export-"
+                    + System.nanoTime() + ".png");
+            try (java.io.FileOutputStream fout = new java.io.FileOutputStream(out)) {
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, fout);
+            }
+            bitmap.recycle();
+            Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".provider", out);
+            Intent intent = new Intent(Intent.ACTION_SEND)
+                    .setType("image/png")
+                    .putExtra(Intent.EXTRA_STREAM, uri)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            intent.setClipData(ClipData.newRawUri(uri.toString(), uri));
+            startActivity(Intent.createChooser(intent, getString(R.string.share)));
+        } catch (Exception e) {
+            feedback(getString(R.string.reader_office_export_failed));
+        }
     }
 
     private void buildReflowableContent(ReaderEngine opened) {
@@ -1618,6 +1696,8 @@ public class UnifiedReaderActivity extends BaseActivity {
         if (id == MENU_SETTINGS) { showSettingsDialog(); return true; }
         if (id == MENU_FULLSCREEN) { toggleFullscreen(); return true; }
         if (id == MENU_SHARE) { shareBook(); return true; }
+        if (id == MENU_OFFICE_MODE) { toggleOfficeViewMode(); return true; }
+        if (id == MENU_OFFICE_EXPORT) { exportOfficePageImage(); return true; }
         if (id == MENU_OPEN_WITH) { openWithExternal(); return true; }
         if (id == MENU_ABOUT) { showAbout(); return true; }
         return false;
