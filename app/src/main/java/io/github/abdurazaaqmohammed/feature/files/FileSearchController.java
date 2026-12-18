@@ -80,6 +80,7 @@ import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.editor.TextEditorActivity;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import io.github.abdurazaaqmohammed.util.io.SafFile;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
 import io.github.codehasan.colorpicker.extensions.Extensions;
@@ -1451,6 +1452,12 @@ public class FileSearchController {
                         }
                     }
                 });
+
+                row.setOnLongClickListener(v -> {
+                    showSearchResultRowActions(dialogContext, f, isPane1, dialog,
+                            allResults, refinedBase, filteredResults, contentSnippets, titleText, this);
+                    return true;
+                });
             }
 
             @Override
@@ -1496,6 +1503,72 @@ public class FileSearchController {
 
         activity.dialogUtil.styleAlertDialog(dialog);
         dialog.show();
+    }
+
+    private void showSearchResultRowActions(Context dialogContext, File f, boolean isPane1,
+            AlertDialog resultsDialog, List<File> allResults, List<File> refinedBase,
+            List<File> filteredResults, Map<File, String> contentSnippets, TextView titleText,
+            RecyclerView.Adapter<?> adapter) {
+        showLocateResultMenu(f.getName(), isPane1,
+                () -> {
+                    shouldRestoreSearchDialogOnResume = false;
+                    resultsDialog.dismiss();
+                    activity.locateFileInPane(f, isPane1, true);
+                },
+                () -> {
+                    if (activity.locateFileInPane(f, !isPane1, false)) {
+                        String direction = isPane1 ? "->" : "<-";
+                        MpFeedback.show(activity,
+                                activity.getString(R.string.locate) + ' ' + direction + ": " + f.getName(),
+                                null);
+                    }
+                },
+                () -> copyTextToClipboard(f instanceof SafFile
+                        ? SafFile.displayPathOf(f) : f.getAbsolutePath()),
+                () -> {
+                    allResults.remove(f);
+                    refinedBase.remove(f);
+                    filteredResults.remove(f);
+                    contentSnippets.remove(f);
+                    lastSearchResults = new ArrayList<>(allResults);
+                    titleText.setText(activity.getString(R.string.search_results_count,
+                            filteredResults.size()));
+                    adapter.notifyDataSetChanged();
+                });
+    }
+
+    private void showLocateResultMenu(String title, boolean isPane1,
+            Runnable onLocateSame, Runnable onLocateOther,
+            Runnable onCopyPath, Runnable onRemove) {
+        String direction = isPane1 ? "->" : "<-";
+        CharSequence[] items = {
+                activity.getString(R.string.locate),
+                activity.getString(R.string.locate) + ' ' + direction,
+                activity.getString(R.string.copy_path),
+                activity.getString(R.string.remove_from_results)
+        };
+        AlertDialog actionDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+                .setTitle(title)
+                .setItems(items, (d, which) -> {
+                    switch (which) {
+                        case 0 -> onLocateSame.run();
+                        case 1 -> onLocateOther.run();
+                        case 2 -> onCopyPath.run();
+                        case 3 -> onRemove.run();
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null));
+        applyChrome(actionDialog);
+    }
+
+    private void copyTextToClipboard(String text) {
+        if (text == null) return;
+        android.content.ClipboardManager cm = (android.content.ClipboardManager)
+                activity.getSystemService(Context.CLIPBOARD_SERVICE);
+        if (cm != null) {
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("path", text));
+            feedback(activity.getString(R.string.copied_to_clipboard, text));
+        }
     }
 
     /**
@@ -2102,6 +2175,12 @@ public class FileSearchController {
                         }
                     }
                 });
+
+                row.setOnLongClickListener(v -> {
+                    showZipResultRowActions(entry, isPane1, dialog,
+                            allResults, filteredResults, titleText, this);
+                    return true;
+                });
             }
 
             @Override
@@ -2136,12 +2215,46 @@ public class FileSearchController {
             });
         }
 
-        activity.dialogUtil.styleAlertDialog(dialog);
-        if (dialog.getWindow() != null) {
-            dialog.getWindow().setLayout(
-                    (int) (activity.getResources().getDisplayMetrics().widthPixels * 0.94f),
-                    ViewGroup.LayoutParams.WRAP_CONTENT);
-        }
+        dialog.setOnShowListener(d -> {
+            if (dialog.getWindow() != null) {
+                dialog.getWindow().setLayout(
+                        (int) (activity.getResources().getDisplayMetrics().widthPixels * 0.94f),
+                        ViewGroup.LayoutParams.WRAP_CONTENT);
+            }
+        });
+        dialog.show();
+        DialogUtil.keepButtonsHorizontal(dialog);
+    }
+
+    private void showZipResultRowActions(ZipEntryInfo entry, boolean isPane1,
+            AlertDialog resultsDialog, List<ZipEntryInfo> allResults,
+            List<ZipEntryInfo> filteredResults, TextView titleText,
+            RecyclerView.Adapter<?> adapter) {
+        showLocateResultMenu(entry.getName(), isPane1,
+                () -> {
+                    shouldRestoreSearchDialogOnResume = false;
+                    resultsDialog.dismiss();
+                    activity.locateZipEntryInPane(
+                            entry.getZipFile(), entry.getFullPath(), isPane1, true);
+                },
+                () -> {
+                    if (activity.locateZipEntryInPane(
+                            entry.getZipFile(), entry.getFullPath(), !isPane1, false)) {
+                        String direction = isPane1 ? "->" : "<-";
+                        MpFeedback.show(activity,
+                                activity.getString(R.string.locate) + ' ' + direction + ": " + entry.getName(),
+                                null);
+                    }
+                },
+                () -> copyTextToClipboard(entry.getFullPath()),
+                () -> {
+                    allResults.remove(entry);
+                    filteredResults.remove(entry);
+                    lastZipResults = new ArrayList<>(allResults);
+                    titleText.setText(activity.getString(R.string.search_results_count,
+                            filteredResults.size()));
+                    adapter.notifyDataSetChanged();
+                });
     }
 
     public void showFindInFilesDialog() {

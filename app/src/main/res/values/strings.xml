@@ -730,6 +730,8 @@
     <string name="clear_all_data_for">Clear all data for %1$s?</string>
     <string name="info">Info</string>
     <string name="locate">Locate</string>
+    <string name="remove_from_results">Remove from results</string>
+    <string name="copy_path">Copy path</string>
     <string name="rename_numitems">Rename %1$d items</string>
     <string name="signature_key">Signature Key</string>
     <string name="no_signature_selected">No signature selected</string>

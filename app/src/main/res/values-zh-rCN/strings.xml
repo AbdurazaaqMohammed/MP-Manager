@@ -2119,6 +2119,8 @@
     <string name="loaded_X">已加载 %1$s</string>
     <string name="loading">正在加载…</string>
     <string name="locate">定位</string>
+    <string name="remove_from_results">从结果中移除</string>
+    <string name="copy_path">复制路径</string>
     <string name="locate_failed">无法定位此文件</string>
     <string name="locate_resolving">正在解析文件…</string>
     <string name="lock_controls">锁定控件</string>
