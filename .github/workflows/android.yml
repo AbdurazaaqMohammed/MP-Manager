@@ -48,12 +48,39 @@ jobs:
           print(f"Total replacements: {count}")
           PY
 
+      - name: Run Unit Tests
+        # Release gate: a red test run stops the pipeline before any APK
+        # is built or published.
+        run: ./gradlew test
+
       - name: Build APK
         env:
-          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD || secrets.KEYSTORE_PASSWORD }}
-          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS || secrets.KEY_ALIAS }}
-          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD || secrets.KEY_PASSWORD }}
+          # The keystore is committed at app/release.keystore (alias mido).
+          # Secrets win when present; otherwise fall back to the in-repo
+          # credentials so any branch builds a signed release APK.
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD || secrets.KEYSTORE_PASSWORD || '000000' }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS || secrets.KEY_ALIAS || 'mido' }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD || secrets.KEY_PASSWORD || '000000' }}
         run: ./gradlew assembleFullRelease
+
+      - name: Verify APK signature
+        run: |
+          APKSIGNER="$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}" -name apksigner -type f 2>/dev/null | sort | tail -1)"
+          if [ -z "$APKSIGNER" ]; then
+            echo "apksigner not found in the Android SDK" >&2
+            exit 1
+          fi
+          EXPECT="491faec7068273194bd602176470b6e50aabb373a33854baddb5c8f9c9dbdc7e"
+          for apk in app/build/outputs/apk/full/release/*.apk; do
+            got="$("$APKSIGNER" verify --print-certs "$apk" 2>/dev/null \
+                  | awk '/SHA-256 digest/{print tolower($NF); exit}')"
+            if [ "$got" = "$EXPECT" ]; then
+              echo "OK   $(basename "$apk") signed by mido cert"
+            else
+              echo "FAIL $(basename "$apk") cert mismatch (got: ${got:-none})" >&2
+              exit 1
+            fi
+          done
 
       - name: Rename Built APK
         run: |
