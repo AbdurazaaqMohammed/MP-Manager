@@ -118,6 +118,7 @@ public class ApkCloner {
 		}
 		mCallBack.onMessage("Processing AndroidManifest.xml");
 		try (ApkModule module = ApkModule.loadApkFile(new File(srcApk))) {
+			module.setLoadDefaultFramework(false);
 			if (module.getAndroidManifest() == null) {
 				throw new IOException("APK has no AndroidManifest.xml");
 			}
