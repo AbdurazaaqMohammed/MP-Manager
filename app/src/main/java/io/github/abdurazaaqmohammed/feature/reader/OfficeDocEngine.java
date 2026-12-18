@@ -59,8 +59,8 @@ public final class OfficeDocEngine implements ReaderEngine {
         boolean ok = false;
         try {
             switch (format) {
-                case XLSX: engine.loadXlsx(book); break;
-                case PPTX: engine.loadPptx(book); break;
+                case XLSX: XlsxLoader.load(book, engine); break;
+                case PPTX: PptxLoader.load(book, engine); break;
                 default: throw new IOException("Format not handled by the office engine yet");
             }
             if (engine.unitFiles.isEmpty()) throw new IOException(engine.format.name() + " has no readable content");
@@ -69,16 +69,6 @@ public final class OfficeDocEngine implements ReaderEngine {
         } finally {
             if (!ok) ReaderStore.deleteTree(dir);
         }
-    }
-
-    // ---- Loaders (implemented per slice) ----
-
-    private void loadXlsx(File book) throws Exception {
-        throw new IOException("XLSX preview not implemented yet");
-    }
-
-    private void loadPptx(File book) throws Exception {
-        throw new IOException("PPTX preview not implemented yet");
     }
 
     // ---- ReaderEngine ----
@@ -124,4 +114,30 @@ public final class OfficeDocEngine implements ReaderEngine {
     File sessionDir() { return sessionDir; }
 
     PageSpec pageSpec(int unit) { return pageSpecs.get(unit); }
+
+    // ---- Loader callbacks ----
+
+    /**
+     * Appends one unit. {@code bodyHtml} is the unit's inner HTML (table rows,
+     * positioned divs), wrapped by {@link ReaderEngine#chapterHtml}. Titles
+     * feed the TOC; plain text feeds search/TTS; the spec drives image mode.
+     */
+    void addUnit(String unitTitle, String bodyHtml, String plainText, PageSpec spec)
+            throws java.io.IOException {
+        int unit = unitFiles.size();
+        File file = new File(sessionDir, String.format(java.util.Locale.ROOT, "unit-%04d.html", unit));
+        try (java.io.OutputStreamWriter out = new java.io.OutputStreamWriter(
+                new java.io.FileOutputStream(file), java.nio.charset.StandardCharsets.UTF_8)) {
+            out.write(ReaderEngine.chapterHtml(bodyHtml == null ? "" : bodyHtml));
+        }
+        unitFiles.add(file);
+        unitTexts.add(plainText == null ? "" : plainText);
+        pageSpecs.add(spec);
+        toc.add(new TocEntry(unitTitle == null || unitTitle.isEmpty()
+                ? defaultUnitLabel(unit) : unitTitle, unit, 0f));
+    }
+
+    private static String defaultUnitLabel(int unit) {
+        return "Part " + (unit + 1);
+    }
 }
