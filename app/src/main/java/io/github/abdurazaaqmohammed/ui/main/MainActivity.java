@@ -4379,7 +4379,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             if (session.isGranted()) loadFolderInPane(folder, pane1, false);
         }));
         AlertDialog shizukuDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
-                .setTitle("Shizuku")
+                .setTitle(R.string.shizuku_mode)
                 .setMessage(message)
                 .setPositiveButton(positiveLabel, (d, w) -> onPositive.run())
                 .setNegativeButton(android.R.string.cancel, null));

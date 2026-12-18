@@ -39,6 +39,8 @@
     <string name="adding_to">正在将 %1$s 添加到 %2$s</string>
     <string name="extracting">正在提取 %1$s</string>
     <string name="extracting_to">正在将 %1$s 提取到 %2$s</string>
+    <string name="extracting_all_partitions">正在提取所有分区…</string>
+    <string name="payload_manifest_info">Payload 清单信息</string>
     <string name="android_ver_text">%1$s (SDK %2$d)</string>
     <string name="menu">菜单\n</string>
     <string name="undo">撤销</string>
@@ -516,6 +518,7 @@
     <string name="class_deleted">类已删除</string>
     <string name="class_del">此类已被删除。是否要从 %1$s 中移除它</string>
     <string name="search_results">搜索结果</string>
+    <string name="search_results_count">搜索结果（%1$d）</string>
     <string name="remove">移除</string>
     <string name="decompile_options">反编译选项</string>
     <string name="decompile">反编译</string>
@@ -803,12 +806,12 @@ Layout Inspector
     <string name="date_format">日期/时间格式</string>
     <string name="language">语言</string>
     <string name="language_system">系统默认</string>
-    <string name="startup_pane_1">启动文件夹，窗格 1</string>
-    <string name="startup_pane_2">启动文件夹，窗格 2</string>
+    <string name="startup_pane_1">启动文件夹（左）</string>
+    <string name="startup_pane_2">启动文件夹（右）</string>
     <string name="opt_home_folder">主文件夹</string>
     <string name="opt_last_opened">上次打开</string>
-    <string name="home_folder_1">主文件夹，窗格 1</string>
-    <string name="home_folder_2">主文件夹，窗格 2</string>
+    <string name="home_folder_1">主文件夹（左）</string>
+    <string name="home_folder_2">主文件夹（右）</string>
     <string name="app_path_dir">应用文件目录</string>
     <string name="pick_folder">选择文件夹</string>
     <string name="gen_backup">编辑前创建 .bak 备份</string>
@@ -1984,8 +1987,13 @@ Layout Inspector
     <string name="empty_recycle_bin_confirm">永久删除回收站中的所有项目？</string>
     <string name="recycle_bin_emptied">回收站已清空</string>
     <string name="delete_forever_failed">无法删除该项目</string>
+    <string name="no_items_to_display">暂无内容</string>
     <string name="recycle_bin_purged_x">回收站：已移除 %1$d 个过期项目</string>
     <string name="moved_to_recycle_bin">已移至回收站</string>
+    <plurals name="deleted_undo_hint">
+        <item quantity="one">已删除 %1$d 项</item>
+        <item quantity="other">已删除 %1$d 项</item>
+    </plurals>
     <string name="delete_forever">永久删除</string>
     <string name="restore_to_x">已恢复到 %1$s</string>
     <string name="restore_failed">恢复失败</string>
@@ -2262,6 +2270,7 @@ Layout Inspector
     <string name="translation_dict_dir_failed">无法创建词典文件夹</string>
     <string name="accent_follow_material">跟随 Material 颜色</string>
     <string name="accent_custom_value">自定义（%1$s）</string>
+    <string name="custom_color">自定义颜色</string>
     <string name="shared_entry_no_media">不是视频或音频文件。</string>
     <string name="shared_entry_single_media">媒体播放器需要单个媒体文件。</string>
     <string name="shared_entry_single_file">十六进制编辑需要单个文件。</string>
@@ -3422,6 +3431,10 @@ Layout Inspector
     <string name="symlink_update_failed">更新符号链接失败</string>
     <string name="symlink_create_failed">创建符号链接失败</string>
     <string name="symlink_exists">目标已存在</string>
+    <string name="edit_symlink">编辑符号链接</string>
+    <string name="elf_file_title">ELF：%1$s</string>
+    <string name="kernel_file_title">内核：%1$s</string>
+    <string name="kernel_info_title">内核信息：%1$s</string>
     <string name="copy_config">复制配置</string>
     <string name="rename_config">重命名配置</string>
     <string name="arsc_config_qualifiers_hint">配置或限定符（例如 string-fr、fr、default）</string>

@@ -1610,7 +1610,7 @@ public class FileOpener {
                 context, android.R.layout.simple_list_item_1, optionsList);
 
         AlertDialog dialog = dialogUtil.getDialogBuilder()
-                .setTitle("ELF: " + fileName)
+                .setTitle(context.getString(R.string.elf_file_title, fileName))
                 .setAdapter(listAdapter, (d, which) -> {
                     if (which >= 0 && which < optionActions.size()) {
                         optionActions.get(which).run();
@@ -1865,7 +1865,7 @@ public class FileOpener {
         };
 
         AlertDialog dialog = dialogUtil.getDialogBuilder()
-                .setTitle("Kernel: " + fileName)
+                .setTitle(context.getString(R.string.kernel_file_title, fileName))
                 .setItems(options, (d, which) -> {
                     switch (which) {
                         case 0 -> openHexEditorWithOriginal(file, originalFile);
@@ -1979,7 +1979,7 @@ public class FileOpener {
                 ScrollView scroll = new ScrollView(dialogContext);
                 scroll.addView(body);
                 applyDialogChrome(DialogUtil.showHorizontal(builder
-                        .setTitle("Kernel Info: " + fileName)
+                        .setTitle(context.getString(R.string.kernel_info_title, fileName))
                         .setView(scroll)
                         .setPositiveButton(android.R.string.ok, null)
                         .setNeutralButton("📋 Copy", (d, w) -> {

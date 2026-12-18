@@ -1287,7 +1287,7 @@ public class FilePropertiesDialog {
         symlinkContainer.addView(view, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(68)));
         AlertDialog editDialog = builder
-                .setTitle("Edit Symlink")
+                .setTitle(context.getString(R.string.edit_symlink))
                 .setView(symlinkContainer)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {

@@ -24,6 +24,7 @@ import com.google.android.material.color.MaterialColors;
 import java.util.ArrayList;
 import java.util.List;
 
+import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
@@ -156,7 +157,7 @@ public final class ListPageScaffold {
                 com.google.android.material.R.attr.colorOnSurfaceVariant, onSurface));
         int emptyPad = UiButtons.dp(activity, EMPTY_TOP_BOTTOM_DP);
         emptyView.setPadding(emptyPad, emptyPad, emptyPad, emptyPad);
-        emptyView.setText("No items to display");
+        emptyView.setText(activity.getString(R.string.no_items_to_display));
         emptyView.setVisibility(View.GONE);
         AppFont.applyTo(emptyView);
         listContainer.addView(emptyView, new FrameLayout.LayoutParams(
