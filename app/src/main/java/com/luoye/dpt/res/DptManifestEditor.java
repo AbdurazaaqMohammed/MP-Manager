@@ -8,6 +8,10 @@ import com.apk.axml.aXMLEncoder;
 import com.apk.axml.aXMLUtils.StringPoolChunk;
 import com.apk.axml.serializableItems.ResEntry;
 
+import com.luoye.dpt.config.ShellConfig;
+import com.luoye.dpt.util.LogUtils;
+import com.luoye.dpt.util.StringUtils;
+
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
@@ -120,14 +124,56 @@ public final class DptManifestEditor {
         setApplicationAttribute(manifestFile, resourcesFile, context, "debuggable", debuggable ? "true" : "false");
     }
 
-    private static void setApplicationAttribute(File manifestFile, File resourcesFile, Context context,
-                                                String attr, String value) throws IOException {
+    /**
+     * Applies all shell manifest edits in one decode/encode pass.
+     * Returns {packageName, originalApplicationName, originalAppComponentFactory}.
+     */
+    public static String[] editForShell(File manifestFile, File resourcesFile, Context context,
+                                        boolean debuggable, boolean useAcf) throws IOException {
         ManifestDoc doc = read(manifestFile, resourcesFile);
+        Element root = doc.document.getDocumentElement();
+        String packageName = root == null ? null : root.getAttribute("package");
         Element application = firstApplication(doc.document);
         if (application == null) {
             throw new IOException("AndroidManifest.xml has no <application> element");
         }
-        application.setAttributeNS(ANDROID_NS, "android:" + attr, value);
+        String originalAppName = getApplicationAttribute(application, "name");
+        String originalAcfName = getApplicationAttribute(application, "appComponentFactory");
+
+        String shellPackage;
+        if (packageName == null || packageName.trim().isEmpty()) {
+            shellPackage = StringUtils.generateIdentifier(10);
+        } else {
+            shellPackage = packageName + ".shell";
+        }
+        ShellConfig.getInstance().setShellPackageName(shellPackage);
+        LogUtils.info("Shell package name: %s", shellPackage);
+
+        application.setAttributeNS(ANDROID_NS, "android:name", shellPackage + ".ProxyApplication");
+        if (useAcf) {
+            application.setAttributeNS(ANDROID_NS, "android:appComponentFactory",
+                    shellPackage + ".ProxyComponentFactory");
+        }
+        if (debuggable) {
+            application.setAttributeNS(ANDROID_NS, "android:debuggable", "true");
+        }
+        application.setAttributeNS(ANDROID_NS, "android:extractNativeLibs", "true");
+        writeEncoded(manifestFile, doc, context);
+        return new String[]{packageName, originalAppName, originalAcfName};
+    }
+
+    private static String getApplicationAttribute(Element application, String attr) {
+        String value = application.getAttributeNS(ANDROID_NS, attr);
+        if (value == null || value.isEmpty()) {
+            value = application.getAttribute("android:" + attr);
+        }
+        if (value == null || value.isEmpty()) {
+            value = application.getAttribute(attr);
+        }
+        return value == null || value.isEmpty() ? null : value;
+    }
+
+    private static void writeEncoded(File manifestFile, ManifestDoc doc, Context context) throws IOException {
         String xml = serialize(doc.document);
         byte[] encoded;
         try {
@@ -138,6 +184,17 @@ public final class DptManifestEditor {
         try (FileOutputStream out = new FileOutputStream(manifestFile)) {
             out.write(encoded);
         }
+    }
+
+    private static void setApplicationAttribute(File manifestFile, File resourcesFile, Context context,
+                                                String attr, String value) throws IOException {
+        ManifestDoc doc = read(manifestFile, resourcesFile);
+        Element application = firstApplication(doc.document);
+        if (application == null) {
+            throw new IOException("AndroidManifest.xml has no <application> element");
+        }
+        application.setAttributeNS(ANDROID_NS, "android:" + attr, value);
+        writeEncoded(manifestFile, doc, context);
     }
 
     private static ManifestDoc read(File manifestFile, File resourcesFile) throws IOException {

@@ -11,8 +11,8 @@ import java.util.concurrent.TimeUnit;
  * @author luoyesiqiu
  */
 public class ThreadPool {
-    private static final int CORE_POOL_SIZE = 2;
-    private static final int MAX_POOL_SIZE = Math.max(CORE_POOL_SIZE, Runtime.getRuntime().availableProcessors());
+    private static final int CORE_POOL_SIZE = Math.max(2, Math.min(4, Runtime.getRuntime().availableProcessors()));
+    private static final int MAX_POOL_SIZE = CORE_POOL_SIZE;
 
     private static final ThreadPool sInst = new ThreadPool();
     private static final ThreadPoolExecutor sThreadPoolExecutor = new ThreadPoolExecutor(

@@ -380,6 +380,21 @@ public class SignWrapper {
 
     public void signApk(File inputApk, File output, boolean v1, boolean v2, boolean v3, boolean v4,
                         ProgressManager pm, int startPct, int endPct) throws Exception {
+        signApkInternal(inputApk, output, v1, v2, v3, v4, pm, startPct, endPct, zipalign);
+    }
+
+    /** Signs an APK that the caller already aligned, skipping the align rebuild. */
+    public void signApkPreAligned(File inputApk, File output) throws Exception {
+        signApkInternal(inputApk, output, v1, v2, v3, v4, null, 0, 100, false);
+    }
+
+    public void signApkPreAligned(File inputApk, File output, ProgressManager pm,
+                                  int startPct, int endPct) throws Exception {
+        signApkInternal(inputApk, output, v1, v2, v3, v4, pm, startPct, endPct, false);
+    }
+
+    private void signApkInternal(File inputApk, File output, boolean v1, boolean v2, boolean v3, boolean v4,
+                                 ProgressManager pm, int startPct, int endPct, boolean doZipalign) throws Exception {
         checkpoint();
         if (pm != null) pm.control().checkpoint();
         boolean inPlace = inputApk.equals(output);
@@ -388,7 +403,7 @@ public class SignWrapper {
 
         File actualInput = inputApk;
         File alignedCopy = null;
-        if (zipalign) {
+        if (doZipalign) {
             alignedCopy = alignedCopyOf(inputApk, actualOutput);
             if (alignedCopy != null) actualInput = alignedCopy;
         }

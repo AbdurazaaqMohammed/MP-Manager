@@ -490,6 +490,52 @@ public class ProtectRules {
             "Lxamarin/.*",
             "Lzfee/sdk/.*"
     };
+    private static volatile Rule[] compiledRules = compile(excludeRules);
+
+    private static final class Rule {
+        final String prefix;
+        final java.util.regex.Pattern pattern;
+
+        Rule(String rule) {
+            if (rule.endsWith(".*")) {
+                String candidate = rule.substring(0, rule.length() - 2);
+                boolean literal = true;
+                for (int i = 0; i < candidate.length(); i++) {
+                    char c = candidate.charAt(i);
+                    if (".^$*+?()[]{}|\\".indexOf(c) >= 0) {
+                        literal = false;
+                        break;
+                    }
+                }
+                if (literal) {
+                    this.prefix = candidate;
+                    this.pattern = null;
+                    return;
+                }
+            }
+            this.prefix = null;
+            this.pattern = java.util.regex.Pattern.compile(rule);
+        }
+
+        boolean matches(String name) {
+            if (prefix != null) {
+                return name.startsWith(prefix);
+            }
+            return pattern.matcher(name).matches();
+        }
+    }
+
+    private static Rule[] compile(String[] rules) {
+        if (rules == null) {
+            return new Rule[0];
+        }
+        Rule[] out = new Rule[rules.length];
+        for (int i = 0; i < rules.length; i++) {
+            out[i] = new Rule(rules[i]);
+        }
+        return out;
+    }
+
     private ProtectRules() {
         //ignored
     }
@@ -500,11 +546,16 @@ public class ProtectRules {
 
     public synchronized void setExcludeRules(String[] rules) {
         excludeRules = rules;
+        compiledRules = compile(rules);
     }
 
-    public synchronized boolean matchRules(String fullClassDefName) {
-        for(String rule : excludeRules) {
-            if(fullClassDefName.matches(rule)){
+    public boolean matchRules(String fullClassDefName) {
+        if (fullClassDefName == null) {
+            return false;
+        }
+        Rule[] rules = compiledRules;
+        for (int i = 0; i < rules.length; i++) {
+            if (rules[i].matches(fullClassDefName)) {
                 return true;
             }
         }

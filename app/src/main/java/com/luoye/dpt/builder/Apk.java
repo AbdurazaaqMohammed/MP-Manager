@@ -119,29 +119,34 @@ public class Apk extends AndroidPackage {
         String apkMainProcessPath = apk.getWorkspaceDir().getAbsolutePath();
 
         LogUtils.info("Workspace path: " + apkMainProcessPath);
+        apk.reportProgress(3, "Extracting APK");
+        ZipUtils.unZip(apk.getFilePath(), apkMainProcessPath,
+                (percent, message) -> apk.reportProgress(3 + (percent * 9) / 100, message));
+        apk.reportProgress(12, "Editing manifest");
 
-        ZipUtils.unZip(apk.getFilePath(), apkMainProcessPath);
-
-        String packageName = DptManifestEditor.getPackageName(
-                new File(apkMainProcessPath + File.separator + "AndroidManifest.xml"),
-                new File(apkMainProcessPath + File.separator + "resources.arsc"));
-        apk.setPackageName(packageName);
-        apk.resolveDefaultShellPackageName();
+        File manifestFile = new File(apkMainProcessPath + File.separator + "AndroidManifest.xml");
+        File resourcesFile = new File(apkMainProcessPath + File.separator + "resources.arsc");
 
         /*======================================*
          * Process AndroidManifest.xml
          *======================================*/
-        apk.saveApplicationName(apkMainProcessPath);
-        apk.writeProxyAppName(apkMainProcessPath);
-        if (apk.isAppComponentFactory()) {
-            apk.saveAppComponentFactory(apkMainProcessPath);
-            apk.writeProxyComponentFactoryName(apkMainProcessPath);
-        }
         if (apk.isDebuggable()) {
             LogUtils.info("Make apk debuggable.");
-            apk.setDebuggable(apkMainProcessPath, true);
         }
-        apk.setExtractNativeLibs(apkMainProcessPath);
+        String[] originals;
+        try {
+            originals = DptManifestEditor.editForShell(manifestFile, resourcesFile,
+                    apk.getContext(), apk.isDebuggable(), apk.isAppComponentFactory());
+        } catch (IOException e) {
+            throw new IllegalStateException("Cannot edit AndroidManifest.xml", e);
+        }
+        apk.setPackageName(originals[0]);
+        ShellConfig shellConfig = ShellConfig.getInstance();
+        shellConfig.setApplicationName(apk.resolveManifestClassName(originals[1]));
+        if (apk.isAppComponentFactory()) {
+            shellConfig.setAppComponentFactoryName(apk.resolveManifestClassName(originals[2]));
+        }
+        apk.reportProgress(15, "Manifest ready");
 
         /*======================================*
          * Process .dex files
@@ -155,6 +160,7 @@ public class Apk extends AndroidPackage {
         apk.combineDexZipWithShellDex(apkMainProcessPath);
         apk.addKeepDexes(apkMainProcessPath);
         FileUtils.deleteRecurse(apk.getKeepDexTempDir(apkMainProcessPath));
+        apk.reportProgress(75, "Preparing libraries");
 
         /*======================================*
          * Process .so files

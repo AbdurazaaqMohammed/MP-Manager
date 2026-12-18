@@ -271,6 +271,13 @@ public final class ApkProtectDialog {
                 .setCancellable(true)
                 .setHideable(true)
                 .show();
+        options.progressManager = pm;
+        options.progressListener = (percent, message) -> {
+            pm.setProgress(percent, 100);
+            if (message != null && !message.isEmpty()) {
+                pm.setText(message);
+            }
+        };
         Future<?> future = AppExecutors.io().submit(() -> {
             try {
                 pm.control().checkpoint();
@@ -282,7 +289,7 @@ public final class ApkProtectDialog {
                             context.getString(R.string.cancelled), context.findViewById(R.id.bottomBar)));
                     return;
                 }
-                pm.setProgress(100, 100);
+                options.progressListener.onProgress(100, "Protected APK ready");
                 AppExecutors.runOnUiIfAlive(context, () -> {
                     MpFeedback.show(context, context.rss.getString(R.string.protectd) + " " + output.getName(),
                             context.findViewById(R.id.bottomBar));

@@ -28,8 +28,12 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.io.RandomAccessFile;
 import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.IntConsumer;
+import java.util.zip.Adler32;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -166,25 +170,21 @@ public class DexUtils {
         return new int[]{keepClassesCount.get(), totalClassesCount.get()};
     }
 
-    private static Map<Integer, Integer> saveCodeOffAppear(Dex dex) {
+    private static Map<Integer, Integer> saveCodeOffAppear(byte[] dexData, List<ClassDef> classDefs) {
         Map<Integer, Integer> codeOffAppearMap = new HashMap<>();
-        Iterable<ClassDef> classDefs = dex.classDefs();
-
         for (ClassDef classDef : classDefs) {
             int classDataOffset = classDef.getClassDataOffset();
-            if(classDataOffset == 0) {
+            if (classDataOffset == 0) {
                 continue;
             }
-
-            ClassData classData = dex.readClassData(classDef);
-            ClassData.Method[] methods = classData.allMethods();
-            for (ClassData.Method method : methods) {
-                if (method.getCodeOffset() != 0) {
-                    codeOffAppearMap.merge(method.getCodeOffset(), 1, Integer::sum);
+            Map<Integer, ClassDataUtils.MethodSlot> slots =
+                    ClassDataUtils.findMethods(dexData, classDataOffset);
+            for (ClassDataUtils.MethodSlot slot : slots.values()) {
+                if (slot.getCodeOff() != 0) {
+                    codeOffAppearMap.merge(slot.getCodeOff(), 1, Integer::sum);
                 }
             }
         }
-
         return codeOffAppearMap;
     }
 
@@ -246,144 +246,169 @@ public class DexUtils {
                                                       File outDexFile,
                                                       String packageName,
                                                       boolean dumpCode) {
+        return extractAllMethods(dexFile, outDexFile, packageName, dumpCode, null);
+    }
+
+    public static List<Instruction> extractAllMethods(File dexFile,
+                                                      File outDexFile,
+                                                      String packageName,
+                                                      boolean dumpCode,
+                                                      IntConsumer progress) {
         List<Instruction> instructionList = new ArrayList<>();
-        Dex dex = null;
-        RandomAccessFile randomAccessFile = null;
         byte[] dexData = IoUtils.readFile(dexFile.getAbsolutePath());
-        IoUtils.writeFile(outDexFile.getAbsolutePath(),dexData);
+        int dexVersion = DexVersionUtils.readDexVersion(dexFile);
         try {
-            dex = new Dex(dexFile);
-            randomAccessFile = new RandomAccessFile(outDexFile, "rw");
-            Iterable<ClassDef> classDefs = dex.classDefs();
-
-            Map<Integer, Integer> codeOffAppearMap = saveCodeOffAppear(dex);
-
+            Dex dex = new Dex(dexData);
+            List<ClassDef> classDefs = new ArrayList<>();
+            for (ClassDef classDef : dex.classDefs()) {
+                classDefs.add(classDef);
+            }
+            List<String> typeNames = dex.typeNames();
+            Map<Integer, Integer> codeOffAppearMap = saveCodeOffAppear(dexData, classDefs);
             String junkClassName = ShellConfig.getInstance().getJunkClassName();
+            int total = classDefs.size();
+            int lastPercent = -1;
 
-            for (ClassDef classDef : classDefs) {
+            for (int ci = 0; ci < total; ci++) {
+                ClassDef classDef = classDefs.get(ci);
+                if (progress != null && total > 0) {
+                    int percent = (ci * 100) / total;
+                    if (percent != lastPercent) {
+                        lastPercent = percent;
+                        progress.accept(percent);
+                    }
+                }
+
+                String descriptor = typeNames.get(classDef.getTypeIndex());
                 // Skip exclude classes name
-                if(ProtectRules.getInstance().matchRules(classDef.toString())) {
+                if (ProtectRules.getInstance().matchRules(descriptor)) {
                     continue;
                 }
 
                 // Skip junk code classes so their method bodies stay intact.
-                if(junkClassName != null && !junkClassName.isEmpty()
-                        && classDef.toString().contains(junkClassName)) {
+                if (junkClassName != null && !junkClassName.isEmpty()
+                        && descriptor.contains(junkClassName)) {
                     continue;
                 }
 
-                if(classDef.getClassDataOffset() == 0) {
-                    LogUtils.noisy("class '%s' data offset is zero", classDef.toString());
+                int classDataOffset = classDef.getClassDataOffset();
+                if (classDataOffset == 0) {
+                    LogUtils.noisy("class '%s' data offset is zero", descriptor);
                     continue;
                 }
 
-                ClassData classData = dex.readClassData(classDef);
                 Map<Integer, ClassDataUtils.MethodSlot> methodSlots =
-                        ClassDataUtils.findMethods(dexData, classDef.getClassDataOffset());
+                        ClassDataUtils.findMethods(dexData, classDataOffset);
 
-                String className = dex.typeNames().get(classDef.getTypeIndex());
-                String humanizeTypeName = TypeUtils.getHumanizeTypeName(className);
-
-                ClassData.Method[] methods = classData.allMethods();
-                for (ClassData.Method method : methods) {
-                    if(getCodeOffAppearCount(codeOffAppearMap, method.getCodeOffset()) > 1) {
-                        LogUtils.noisy("codeoff 0x%x appear many times", method.getCodeOffset());
+                for (ClassDataUtils.MethodSlot slot : methodSlots.values()) {
+                    int codeOff = slot.getCodeOff();
+                    if (codeOff == 0) {
+                        continue;
+                    }
+                    if (getCodeOffAppearCount(codeOffAppearMap, codeOff) > 1) {
+                        LogUtils.noisy("codeoff 0x%x appear many times", codeOff);
+                        continue;
+                    }
+                    int nativeFlags = slot.getAccessFlags() | ClassDataUtils.ACC_NATIVE;
+                    if (!ClassDataUtils.canEncodeMethodEntry(slot.getMethodIdxDiff(), nativeFlags, 0,
+                            slot.getEntryLength())) {
+                        LogUtils.noisy("method entry is too short to mark native, methodIndex = %d",
+                                slot.getMethodIndex());
                         continue;
                     }
 
-                    ClassDataUtils.MethodSlot slot = methodSlots.get(method.getMethodIndex());
-                    if (method.getCodeOffset() != 0 && slot == null) {
-                        throw new DexException("cannot find method slot for method " + method.getMethodIndex());
-                    }
-                    if (slot != null && method.getCodeOffset() != 0) {
-                        int nativeFlags = slot.getAccessFlags() | ClassDataUtils.ACC_NATIVE;
-                        if (!ClassDataUtils.canEncodeMethodEntry(slot.getMethodIdxDiff(), nativeFlags, 0,
-                                slot.getEntryLength())) {
-                            LogUtils.noisy("method entry is too short to mark native, methodIndex = %d",
-                                    method.getMethodIndex());
-                            continue;
-                        }
-                    }
-
-                    Instruction instruction = extractMethod(dex, randomAccessFile, classDef, method);
-                    if(instruction != null) {
+                    Instruction instruction = extractMethod(dexData, slot.getMethodIndex(), codeOff);
+                    if (instruction != null) {
                         instructionList.add(instruction);
 
-                        int nativeFlags = slot.getAccessFlags() | ClassDataUtils.ACC_NATIVE;
                         byte[] nativeEntry = ClassDataUtils.encodeMethodEntry(
                                 slot.getMethodIdxDiff(), nativeFlags, 0, slot.getEntryLength());
-                        randomAccessFile.seek(slot.getEntryOffset());
-                        randomAccessFile.write(nativeEntry);
+                        System.arraycopy(nativeEntry, 0, dexData, slot.getEntryOffset(), nativeEntry.length);
                     }
                 }
-
             }
-        }
-        catch (Exception e){
+            if (progress != null) {
+                progress.accept(100);
+            }
+        } catch (Exception e) {
             LogUtils.error("extract methods failed for %s: %s", dexFile.getName(), e.getMessage());
         }
-        finally {
-            IoUtils.close(randomAccessFile);
-        }
 
+        if (dexVersion != DexVersionUtils.INVALID_DEX_VERSION) {
+            byte[] ver = String.format(Locale.US, "%03d", dexVersion).getBytes(StandardCharsets.US_ASCII);
+            System.arraycopy(ver, 0, dexData, DexVersionUtils.DEX_VERSION_OFFSET, ver.length);
+        }
+        fixDexHashes(dexData);
+        IoUtils.writeFile(outDexFile.getAbsolutePath(), dexData);
         return instructionList;
     }
 
     /**
      * Extract a method code
-     * @param dex dex struct
-     * @param outRandomAccessFile out file
-     * @param method will extract method
+     * @param dexData in-memory dex bytes that receive the encrypted insns
+     * @param methodIndex method index in the method_ids table
+     * @param codeOff code_item offset
      * @return metadata with the method id and original code_off
      */
-    private static Instruction extractMethod(Dex dex,
-                                             RandomAccessFile outRandomAccessFile,
-                                             ClassDef classDef,
-                                             ClassData.Method method) throws Exception {
-
-        String returnTypeName = dex.typeNames().get(dex.protoIds().get(dex.methodIds().get(method.getMethodIndex()).getProtoIndex()).getReturnTypeIndex());
-        String methodName = dex.strings().get(dex.methodIds().get(method.getMethodIndex()).getNameIndex());
-        String className = dex.typeNames().get(classDef.getTypeIndex());
-        //native function or abstract function
-        if(method.getCodeOffset() == 0){
-            LogUtils.noisy("method code offset is zero,name =  %s.%s , returnType = %s",
-                    TypeUtils.getHumanizeTypeName(className),
-                    methodName,
-                    TypeUtils.getHumanizeTypeName(returnTypeName));
+    private static Instruction extractMethod(byte[] dexData, int methodIndex, int codeOff) {
+        if (codeOff <= 0 || codeOff + 16 > dexData.length) {
             return null;
         }
-        // CodeItem size = registers_size + ins_size + outs_size + tries_size + debug_info_off + insns_size = 16
-        int codeOff = method.getCodeOffset();
+        int insnsSize = readIntLE(dexData, codeOff + 12);
+        if (insnsSize <= 0) {
+            return null;
+        }
         int insnsOffset = codeOff + 16;
-        Code code = dex.readCode(method);
-        //Fault-tolerant handling
-        if(code.getInstructions().length == 0){
-            LogUtils.noisy("method has no code,name =  %s.%s , returnType = %s",
-                    TypeUtils.getHumanizeTypeName(className),
-                    methodName,
-                    TypeUtils.getHumanizeTypeName(returnTypeName));
+        long byteLenLong = (long) insnsSize * 2L;
+        if (insnsOffset + byteLenLong > dexData.length) {
             return null;
         }
-        int insnsSize = code.getInstructions().length * 2;
-        byte[] byteCode = new byte[insnsSize];
-        outRandomAccessFile.seek(insnsOffset);
-        outRandomAccessFile.readFully(byteCode);
+        int insnsSizeBytes = (int) byteLenLong;
+        byte[] byteCode = new byte[insnsSizeBytes];
+        System.arraycopy(dexData, insnsOffset, byteCode, 0, insnsSizeBytes);
 
         byte[] aesKey = ShellConfig.getInstance().getInsnsCryptKey();
-        byte[] rc4Key = CryptoUtils.buildInsnsRc4Key(aesKey, method.getMethodIndex());
+        byte[] rc4Key = CryptoUtils.buildInsnsRc4Key(aesKey, methodIndex);
         byte[] encrypted = CryptoUtils.rc4Crypt(rc4Key, byteCode);
         if (encrypted == null || encrypted.length != byteCode.length) {
             throw new IllegalStateException("rc4 encrypt insns failed");
         }
         // The encrypted insns stay at their original location in the dex.
-        outRandomAccessFile.seek(insnsOffset);
-        outRandomAccessFile.write(encrypted);
+        System.arraycopy(encrypted, 0, dexData, insnsOffset, insnsSizeBytes);
 
         Instruction instruction = new Instruction();
         //Here, MethodIndex corresponds to the index of the method_ids area
-        instruction.setMethodIndex(method.getMethodIndex());
+        instruction.setMethodIndex(methodIndex);
         instruction.setCodeOff(codeOff);
         return instruction;
+    }
+
+    private static int readIntLE(byte[] data, int offset) {
+        return (data[offset] & 0xff)
+                | ((data[offset + 1] & 0xff) << 8)
+                | ((data[offset + 2] & 0xff) << 16)
+                | ((data[offset + 3] & 0xff) << 24);
+    }
+
+    /** Recomputes the SHA-1 signature and Adler32 checksum in the dex header. */
+    public static void fixDexHashes(byte[] dexData) {
+        try {
+            if (dexData.length >= 36) {
+                MessageDigest md = MessageDigest.getInstance("SHA-1");
+                md.update(dexData, 32, dexData.length - 32);
+                byte[] signature = md.digest();
+                System.arraycopy(signature, 0, dexData, 12, 20);
+                Adler32 adler = new Adler32();
+                adler.update(dexData, 12, dexData.length - 12);
+                int checksum = (int) adler.getValue();
+                dexData[8] = (byte) (checksum & 0xff);
+                dexData[9] = (byte) ((checksum >>> 8) & 0xff);
+                dexData[10] = (byte) ((checksum >>> 16) & 0xff);
+                dexData[11] = (byte) ((checksum >>> 24) & 0xff);
+            }
+        } catch (Exception e) {
+            throw new DexException("Cannot write dex hashes");
+        }
     }
 
     /**
@@ -391,16 +416,8 @@ public class DexUtils {
      */
     public static void writeHashes(File oldDexFile, File newDexFile){
         byte[] dexData = IoUtils.readFile(oldDexFile.getAbsolutePath());
-
-        Dex dex = null;
-        try {
-            dex = new Dex(dexData);
-            dex.writeHashes();
-            dex.writeTo(newDexFile);
-        }
-        catch (Exception e){
-            throw new DexException("Cannot write dex hashes");
-        }
+        fixDexHashes(dexData);
+        IoUtils.writeFile(newDexFile.getAbsolutePath(), dexData);
     }
 
     public static String getDexSignature(File dexFile) {

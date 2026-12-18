@@ -19,6 +19,7 @@ import com.luoye.dpt.util.IoUtils;
 import com.luoye.dpt.util.KeyUtils;
 import com.luoye.dpt.util.LogUtils;
 import com.luoye.dpt.util.MultiDexCodeUtils;
+import com.luoye.dpt.util.ProgressListener;
 import com.luoye.dpt.util.SoKeyUtils;
 import com.luoye.dpt.util.StringUtils;
 import com.luoye.dpt.util.ZipUtils;
@@ -78,6 +79,7 @@ public abstract class AndroidPackage {
         public int riskCheckFlags = 0;
         public Context context;
         public ApkSigner signer;
+        public ProgressListener progressListener;
 
         public Builder filePath(String path) {
             this.filePath = path;
@@ -149,6 +151,11 @@ public abstract class AndroidPackage {
             return this;
         }
 
+        public Builder progressListener(ProgressListener progressListener) {
+            this.progressListener = progressListener;
+            return this;
+        }
+
         public abstract AndroidPackage build();
     } // Builder
 
@@ -166,6 +173,7 @@ public abstract class AndroidPackage {
     private boolean keepClasses = false;
     private int riskCheckFlags = 0;
     private final ApkSigner signer;
+    private final ProgressListener progressListener;
 
     public AndroidPackage(Builder builder) {
         this.context = builder.context;
@@ -182,10 +190,21 @@ public abstract class AndroidPackage {
         setSmaller(builder.smaller);
         setRiskCheckFlags(builder.riskCheckFlags);
         this.signer = builder.signer;
+        this.progressListener = builder.progressListener;
     }
 
     public Context getContext() {
         return context;
+    }
+
+    public void reportProgress(int percent, String message) {
+        if (progressListener == null) {
+            return;
+        }
+        try {
+            progressListener.onProgress(Math.max(0, Math.min(100, percent)), message);
+        } catch (Exception ignored) {
+        }
     }
 
     public static void setShellBaseDir(String dir) {
@@ -312,6 +331,7 @@ public abstract class AndroidPackage {
      * Combine the compressed dex file with the shell dex to create a new dex file.
      */
     protected void combineDexZipWithShellDex(String packageMainProcessPath) {
+        reportProgress(71, "Building shell dex");
         try {
             File shellDexFile = new File(getProxyDexPath());
             File renameDexFile = new File(getRenameDexPath());
@@ -361,6 +381,7 @@ public abstract class AndroidPackage {
         } catch (Exception e) {
             e.printStackTrace();
         }
+        reportProgress(75, "Shell dex ready");
     }
 
     private String getSignedPackageName(String packageFileName) {
@@ -452,14 +473,9 @@ public abstract class AndroidPackage {
     }
 
     protected void addJunkCodeDex(String packageDir) {
-        String dexDir = getDexDir(packageDir);
-        File mainDex = new File(dexDir, "classes.dex");
-        File junkCodeDex = new File(getJunkCodeDexPath());
-        if (mainDex.exists() && DexUtils.mergeDex(mainDex, junkCodeDex)) {
-            LogUtils.info("Merge junk code into classes.dex");
-        } else {
-            addDex(getJunkCodeDexPath(), dexDir);
-        }
+        // Keep the junk dex separate. Merging it rewrites the whole classes.dex
+        // and is slow on device; the shell loads every dex in the archive.
+        addDex(getJunkCodeDexPath(), getDexDir(packageDir));
     }
 
     protected void addKeepDexes(String packageDir) {
@@ -476,15 +492,17 @@ public abstract class AndroidPackage {
     }
 
     public void compressDexFiles(String packageDir) {
-        Map<String, CompressionMethod> rulesMap = new HashMap<>();
-        rulesMap.put("classes\\d*.dex", CompressionMethod.STORE);
+        reportProgress(62, "Compressing dex files");
         String alignedFilePath = getOutAssetsDir(packageDir).getAbsolutePath()
                 + File.separator + Const.KEY_DEXES_STORE_NAME;
-        ZipUtils.compress(getDexFiles(getDexDir(packageDir)), alignedFilePath, rulesMap);
+        ZipUtils.storeFiles(getDexFiles(getDexDir(packageDir)), alignedFilePath,
+                (percent, message) -> reportProgress(62 + (percent * 8) / 100, message));
         LogUtils.info("dex store created: %s", alignedFilePath);
+        reportProgress(70, "Dex files compressed");
     }
 
     public void copyNativeLibs(String packageDir) {
+        reportProgress(76, "Copying shell libraries");
         File sourceDirRoot = new File(FileUtils.getExecutablePath(), "shell-files" + File.separator + "libs");
         File destDirRoot = new File(getOutAssetsDir(packageDir).getAbsolutePath(), Const.KEY_LIBS_DIR_NAME);
 
@@ -530,15 +548,28 @@ public abstract class AndroidPackage {
                 }
             }
         }
+        reportProgress(80, "Shell libraries copied");
     }
 
     public void encryptSoFiles(String packageOutDir, byte[] rc4Key) {
+        reportProgress(80, "Encrypting shell libraries");
         File obfDir = new File(getOutAssetsDir(packageOutDir).getAbsolutePath() + File.separator, Const.KEY_LIBS_DIR_NAME);
         File[] soAbiDirs = obfDir.listFiles();
         if (soAbiDirs == null) {
             return;
         }
-
+        int total = 0;
+        for (File soAbiDir : soAbiDirs) {
+            File[] soFiles = soAbiDir.listFiles();
+            if (soFiles != null) {
+                for (File soFile : soFiles) {
+                    if (soFile.getAbsolutePath().endsWith(".so")) {
+                        total++;
+                    }
+                }
+            }
+        }
+        int done = 0;
         for (File soAbiDir : soAbiDirs) {
             File[] soFiles = soAbiDir.listFiles();
             if (soFiles == null) {
@@ -551,8 +582,13 @@ public abstract class AndroidPackage {
                 }
                 encryptSoFile(soFile, rc4Key);
                 SoKeyUtils.writeKey(soFile, rc4Key);
+                done++;
+                if (total > 0) {
+                    reportProgress(80 + (done * 8) / total, "Encrypting shell libraries");
+                }
             }
         }
+        reportProgress(88, "Shell libraries encrypted");
     }
 
     private void encryptSoFile(File soFile, byte[] rc4Key) {
@@ -582,6 +618,7 @@ public abstract class AndroidPackage {
     }
 
     public void deleteAllDexFiles(String packageDir) {
+        reportProgress(70, "Removing original dex files");
         List<File> dexFiles = getDexFiles(getDexDir(packageDir));
         for (File dexFile : dexFiles) {
             //noinspection ResultOfMethodCallIgnored
@@ -612,10 +649,15 @@ public abstract class AndroidPackage {
     }
 
     public void processDexFiles(String packageDir, String dexCodeSavePath, byte[] soKey) {
+        reportProgress(16, "Processing dex files");
         List<File> dexFiles = getDexFiles(getDexDir(packageDir));
         Map<Integer, List<Instruction>> instructionMap = new java.util.concurrent.ConcurrentHashMap<>();
         String appNameNew = Const.KEY_CODE_ITEM_STORE_NAME;
         String dataOutputPath = dexCodeSavePath + File.separator + appNameNew;
+
+        final int dexCount = Math.max(1, dexFiles.size());
+        final int[] progressByDex = new int[dexFiles.size()];
+        final Object progressLock = new Object();
 
         CountDownLatch countDownLatch = new CountDownLatch(dexFiles.size());
         AtomicInteger totalClassesCount = new AtomicInteger(0);
@@ -623,38 +665,18 @@ public abstract class AndroidPackage {
 
         ShellConfig shellConfig = ShellConfig.getInstance();
         shellConfig.setInsnsCryptKey(deriveConfigAesKey(soKey));
-        for (File dexFile : dexFiles) {
+        for (int dexIndex = 0; dexIndex < dexFiles.size(); dexIndex++) {
+            final File dexFile = dexFiles.get(dexIndex);
+            final int progressIndex = dexIndex;
             ThreadPool.getInstance().execute(() -> {
-
-                int dexVersion = DexVersionUtils.readDexVersion(dexFile);
                 final int dexNo = DexUtils.getDexNumber(dexFile.getName());
                 if (dexNo < 0) {
                     countDownLatch.countDown();
                     return;
                 }
 
-                File injectedDexFile = new File(dexFile.getAbsolutePath() + "_inject.dex");
-
-                try {
-                    DexUtils.injectInvokeMethod(dexFile.getAbsolutePath(),
-                            injectedDexFile.getAbsolutePath(),
-                            shellConfig.getJniClassNameSig(),
-                            isKeepClasses()
-                                    ? type -> DexUtils.isKeepInPlace(type)
-                                            || ProtectRules.getInstance().matchRules(type)
-                                    : null
-                    );
-
-                    //noinspection ResultOfMethodCallIgnored
-                    dexFile.delete();
-
-                    //noinspection ResultOfMethodCallIgnored
-                    injectedDexFile.renameTo(dexFile);
-                } catch (Exception e) {
-                    //noinspection ResultOfMethodCallIgnored
-                    injectedDexFile.delete();
-                }
-
+                // Clinit injection only triggers optional runtime signature verification.
+                // Signature verification stays disabled here, so skip the slow dex rewrite.
                 if (isKeepClasses()) {
                     File keepDex = new File(getKeepDexTempDir(packageDir).getAbsolutePath() + File.separator + dexFile.getName());
                     File splitDex = new File(dexFile.getAbsolutePath() + "_split.dex");
@@ -683,25 +705,30 @@ public abstract class AndroidPackage {
                         ? dexFile.getName().replaceAll("\\.dex$", "_extracted.dat") : "_extracted.dat";
                 File extractedDexFile = new File(dexFile.getParent(), extractedDexName);
 
-                List<Instruction> ret = DexUtils.extractAllMethods(dexFile, extractedDexFile, getPackageName(), isDumpCode());
+                List<Instruction> ret = DexUtils.extractAllMethods(dexFile, extractedDexFile,
+                        getPackageName(), isDumpCode(), percent -> {
+                            synchronized (progressLock) {
+                                progressByDex[progressIndex] = percent;
+                                int sum = 0;
+                                for (int p : progressByDex) {
+                                    sum += p;
+                                }
+                                int overall = 16 + (sum * 46) / (dexCount * 100);
+                                reportProgress(overall, "Processing dex files");
+                            }
+                        });
                 instructionMap.put(dexNo, ret);
 
-                File dexFileRightHashes = new File(dexFile.getParent(), FileUtils.getNewFileSuffix(dexFile.getName(), "dat"));
-
                 try {
-                    DexUtils.writeHashes(extractedDexFile, dexFileRightHashes);
                     //noinspection ResultOfMethodCallIgnored
                     dexFile.delete();
-                    //noinspection ResultOfMethodCallIgnored
-                    dexFileRightHashes.renameTo(dexFile);
-
-                    DexVersionUtils.writeDexVersion(dexFile, dexVersion);
-                } catch (Exception ignored) {
-                } finally {
-                    if (extractedDexFile.exists()) {
+                    if (!extractedDexFile.renameTo(dexFile)) {
+                        IoUtils.copyFile(extractedDexFile.getAbsolutePath(), dexFile.getAbsolutePath());
                         //noinspection ResultOfMethodCallIgnored
                         extractedDexFile.delete();
                     }
+                } catch (Exception e) {
+                    LogUtils.warn("WARNING: replace dex %s fail: %s", dexFile.getName(), e.getMessage());
                 }
 
                 if ("classes.dex".equals(dexFile.getName())) {
@@ -721,6 +748,7 @@ public abstract class AndroidPackage {
         if (isKeepClasses()) {
             LogUtils.info("Keep classes: %d, total classes: %d", keepClassesCount.get(), totalClassesCount.get());
         }
+        reportProgress(62, "Dex files processed");
         MultiDexCodeUtils.writeMultiDexCode(dataOutputPath, instructionMap);
     }
 
@@ -773,8 +801,11 @@ public abstract class AndroidPackage {
         if (isSmaller()) {
             LogUtils.info("Used smaller option");
         }
-        ZipUtils.zip(unpackFilePath, unzipalignPackagePath, isSmaller());
+        reportProgress(89, "Building APK");
+        ZipUtils.zip(unpackFilePath, unzipalignPackagePath, isSmaller(),
+                (percent, message) -> reportProgress(89 + (percent * 6) / 100, "Building APK"));
 
+        reportProgress(95, "Aligning APK");
         try {
             ApkZipAlignUtil.ensureInstallable(new File(unzipalignPackagePath));
         } catch (Exception e) {
@@ -793,6 +824,7 @@ public abstract class AndroidPackage {
             if (signer == null) {
                 throw new IllegalStateException("No signer configured for protected package");
             }
+            reportProgress(96, "Signing APK");
             try {
                 signer.sign(willSignPackageFile, signedPackageFile);
             } catch (Exception e) {
@@ -829,6 +861,7 @@ public abstract class AndroidPackage {
             }
         }
 
+        reportProgress(100, "Protected APK ready");
         LogUtils.info("protected package output path: %s", signedPackagePath);
         return true;
     }
@@ -893,11 +926,13 @@ public abstract class AndroidPackage {
             throw new FileNotFoundException(msg);
         }
 
+        reportProgress(0, "Preparing shell");
         processRuleFile();
         ShellConfig.getInstance().init(Const.SHELL_PACKAGE_NAME_AUTO);
         ShellConfig.getInstance().setRiskCheckFlags(getRiskCheckFlags());
 
         JunkCodeGenerator.generateJunkCodeDex(new File(getJunkCodeDexPath()));
+        reportProgress(3, "Preparing shell");
     }
 
     private static boolean isBlank(String value) {

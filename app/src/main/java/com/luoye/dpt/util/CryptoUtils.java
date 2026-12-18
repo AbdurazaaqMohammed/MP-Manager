@@ -17,15 +17,33 @@ public class CryptoUtils {
     private static final String HMAC_SHA256 = "HmacSHA256";
 
     public static byte[] rc4Crypt(byte[] key, byte[] in) {
-        try {
-            Cipher cipher = Cipher.getInstance(RC4Transform);
-            SecretKeySpec spec = new SecretKeySpec(key, RC4Transform);
-            cipher.init(Cipher.ENCRYPT_MODE,spec);
-            return cipher.doFinal(in);
-        } catch (Exception e) {
+        if (key == null || key.length == 0 || in == null) {
+            return null;
         }
-
-        return null;
+        // Pure Java RC4: a fresh JCA Cipher per method is very slow on device.
+        int[] s = new int[256];
+        for (int i = 0; i < 256; i++) {
+            s[i] = i;
+        }
+        int j = 0;
+        for (int i = 0; i < 256; i++) {
+            j = (j + s[i] + (key[i % key.length] & 0xff)) & 0xff;
+            int t = s[i];
+            s[i] = s[j];
+            s[j] = t;
+        }
+        byte[] out = new byte[in.length];
+        int i = 0;
+        j = 0;
+        for (int k = 0; k < in.length; k++) {
+            i = (i + 1) & 0xff;
+            j = (j + s[i]) & 0xff;
+            int t = s[i];
+            s[i] = s[j];
+            s[j] = t;
+            out[k] = (byte) (in[k] ^ s[(s[i] + s[j]) & 0xff]);
+        }
+        return out;
     }
 
     /**
@@ -35,10 +53,14 @@ public class CryptoUtils {
         if (aesKey == null || aesKey.length == 0) {
             throw new IllegalArgumentException("aes key is empty");
         }
-        ByteBuffer buf = ByteBuffer.allocate(aesKey.length + 4).order(ByteOrder.LITTLE_ENDIAN);
-        buf.put(aesKey);
-        buf.putInt(methodIndex);
-        return buf.array();
+        byte[] key = new byte[aesKey.length + 4];
+        System.arraycopy(aesKey, 0, key, 0, aesKey.length);
+        int n = aesKey.length;
+        key[n] = (byte) (methodIndex & 0xff);
+        key[n + 1] = (byte) ((methodIndex >>> 8) & 0xff);
+        key[n + 2] = (byte) ((methodIndex >>> 16) & 0xff);
+        key[n + 3] = (byte) ((methodIndex >>> 24) & 0xff);
+        return key;
     }
 
     /**

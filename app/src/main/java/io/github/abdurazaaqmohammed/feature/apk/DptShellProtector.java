@@ -7,6 +7,8 @@ import com.luoye.dpt.builder.AndroidPackage;
 import com.luoye.dpt.config.Const;
 import com.luoye.dpt.util.FileUtils;
 import com.luoye.dpt.util.LogUtils;
+import com.luoye.dpt.util.ProgressListener;
+import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -45,6 +47,8 @@ public final class DptShellProtector {
         public boolean force = false;
         public int riskCheckFlags = 0;
         public SignWrapper signWrapper;
+        public ProgressListener progressListener;
+        public ProgressManager progressManager;
     }
 
     public static File generateOutputFile(File input) {
@@ -82,8 +86,15 @@ public final class DptShellProtector {
 
             final SignWrapper signWrapper = options.signWrapper;
             final boolean sign = options.sign;
+            final ProgressManager pm = options.progressManager;
             AndroidPackage.ApkSigner signer = sign
-                    ? (unsignedApk, signedApk) -> signWrapper.signApk(unsignedApk, signedApk)
+                    ? (unsignedApk, signedApk) -> {
+                        if (pm != null) {
+                            signWrapper.signApkPreAligned(unsignedApk, signedApk, pm, 96, 100);
+                        } else {
+                            signWrapper.signApkPreAligned(unsignedApk, signedApk);
+                        }
+                    }
                     : null;
 
             new Apk.Builder()
@@ -97,6 +108,7 @@ public final class DptShellProtector {
                     .smaller(options.smaller)
                     .riskCheckFlags(options.riskCheckFlags)
                     .context(context)
+                    .progressListener(options.progressListener)
                     .build()
                     .protect();
         }
