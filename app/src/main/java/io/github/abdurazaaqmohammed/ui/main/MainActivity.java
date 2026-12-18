@@ -108,6 +108,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.ServiceConnection;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.content.res.Resources;
@@ -155,10 +156,11 @@ import androidx.appcompat.app.AlertDialog;
 
 
 import androidx.appcompat.widget.Toolbar;
+import androidx.core.app.NotificationManagerCompat;
+import androidx.core.content.ContextCompat;
 import androidx.core.view.GestureDetectorCompat;
 import androidx.core.widget.NestedScrollView;
 import androidx.core.view.GravityCompat;
-import androidx.core.app.NotificationManagerCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -221,6 +223,7 @@ import io.github.ratul.topactivity.manager.ServiceManager;
 import io.github.ratul.topactivity.repository.DataRepository;
 import io.github.ratul.topactivity.services.AccessibilityMonitoringService;
 import io.github.ratul.topactivity.services.PackageMonitoringService;
+import io.github.ratul.topactivity.ui.UiAnalysisFlow;
 import io.github.ratul.topactivity.utils.PermissionUtil;
 import modder.hub.dexeditor.views.FastScrollerRecyclerView;
 
@@ -982,39 +985,61 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     /** Sidebar shortcut: layout inspector service. Called by SidebarController. */
     public void openLayoutInspectorTool() {
         if (Build.VERSION.SDK_INT < 20) return;
-        if (DataRepository.getInstance().getAppState().isRunning()) {
-            DataRepository.getInstance().updateStatus(false);
-            return;
-        }
-        try {
-            PrivilegeManager.Permissions.tryAutoGrantInspector(MainActivity.this);
-        } catch (Exception ignored) {
-        }
-        if (PrivilegeManager.Permissions.hasAccessibility(this)
-                && AccessibilityMonitoringService.getInstance() == null) {
-            waitForAccessibilityService(0);
-            return;
-        }
-        startLayoutInspector();
+        uiAnalysisFlow().open();
     }
 
-    private void waitForAccessibilityService(int attempt) {
-        if (isFinishing() || isDestroyed()) return;
-        if (attempt >= 20 || AccessibilityMonitoringService.getInstance() != null) {
-            startLayoutInspector();
-            return;
+    private UiAnalysisFlow uiAnalysisFlow;
+
+    private UiAnalysisFlow uiAnalysisFlow() {
+        if (uiAnalysisFlow == null) {
+            uiAnalysisFlow = new UiAnalysisFlow(this, new UiAnalysisFlow.Host() {
+                @Override
+                public void startUiAnalysisService() {
+                    startUiAnalysisServiceInternal();
+                }
+
+                @Override
+                public void stopUiAnalysisService() {
+                    stopUiAnalysisServiceInternal();
+                }
+
+                @Override
+                public void requestNotificationPermission() {
+                    MainActivity.this.requestNotificationPermission(null);
+                }
+
+                @Override
+                public void feedback(CharSequence message) {
+                    if (isFinishing() || isDestroyed()) return;
+                    MpFeedback.show(MainActivity.this, message, findViewById(R.id.bottomBar));
+                }
+            });
         }
-        handler.postDelayed(() -> waitForAccessibilityService(attempt + 1), 200);
+        return uiAnalysisFlow;
     }
 
-    private void startLayoutInspector() {
-        if (!PermissionUtil.requestMissingPermissions(this, this::requestNotificationPermission)) return;
+    private void startUiAnalysisServiceInternal() {
         DataRepository.getInstance().updateStatus(true);
         Intent intent = new Intent(this, PackageMonitoringService.class);
         startService(intent);
         bindService(intent, serviceConnection, BIND_AUTO_CREATE);
         new ServiceManager(this).show();
         DataRepository.getInstance().updateData(getPackageName(), this.getClass().getName());
+    }
+
+    private void stopUiAnalysisServiceInternal() {
+        DataRepository.getInstance().updateStatus(false);
+        try {
+            stopService(new Intent(this, PackageMonitoringService.class));
+        } catch (RuntimeException ignored) {
+        }
+        if (isServiceBound) {
+            try {
+                unbindService(serviceConnection);
+            } catch (RuntimeException ignored) {
+            }
+            isServiceBound = false;
+        }
     }
 
     private void requestNotificationPermission(Runnable onResult) {
@@ -1245,6 +1270,21 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         // always starts it regardless of this preference.
         if (PreferenceManager.getDefaultSharedPreferences(this)
                 .getBoolean(LogcatService.PREF_AUTO_START, false)) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                    && !doesNotHaveStoragePerm(this)
+                    && !PreferenceManager.getDefaultSharedPreferences(this)
+                            .getBoolean(LogcatService.PREF_NOTIF_PROMPTED, false)
+                    && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                    != PackageManager.PERMISSION_GRANTED) {
+                // Prompt once only. Do not ask again on every cold start.
+                PreferenceManager.getDefaultSharedPreferences(this).edit()
+                        .putBoolean(LogcatService.PREF_NOTIF_PROMPTED, true).apply();
+                requestNotificationPermission(() -> {
+                    if (LogcatService.canPostNotifications(this)) {
+                        LogcatService.refreshNotification();
+                    }
+                });
+            }
             LogcatService.start(this);
         }
         if (UiPrefs.folderSizeMode(this) != UiPrefs.FOLDER_SIZE_NONE) {
@@ -5379,6 +5419,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     @Override
     protected void onResume() {
         super.onResume();
+        if (uiAnalysisFlow != null) uiAnalysisFlow.onResume();
         if (pendingBackgroundDrawerClose != 0) {
             int gravity = pendingBackgroundDrawerClose;
             pendingBackgroundDrawerClose = 0;
@@ -5682,7 +5723,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         }
         sidebar.unregister();
         if (isServiceBound) {
-            getApplicationContext().unbindService(serviceConnection);
+            try {
+                getApplicationContext().unbindService(serviceConnection);
+            } catch (RuntimeException ignored) {
+                // The connection is already gone after a relaunch.
+            }
             isServiceBound = false;
             // This activity owns the layout-inspector session (see
             // startLayoutInspector): stop its sticky UsageStats polling so it
