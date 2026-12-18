@@ -2477,6 +2477,7 @@ public class ApkInfoDialogs {
         Path apkTemp = null;
         Path mappingTemp = null;
         try (com.reandroid.apk.ApkModule module = com.reandroid.apk.ApkModule.loadApkFile(input)) {
+            module.setLoadDefaultFramework(false);
             if (!module.hasTableBlock()) {
                 throw new IOException("APK has no resources.arsc: " + input.getName());
             }
@@ -2511,6 +2512,7 @@ public class ApkInfoDialogs {
         // failed write never clobbers a previously restored APK.
         Path apkTemp = null;
         try (com.reandroid.apk.ApkModule module = com.reandroid.apk.ApkModule.loadApkFile(input)) {
+            module.setLoadDefaultFramework(false);
             if (!module.hasTableBlock()) {
                 throw new IOException("APK has no resources.arsc: " + input.getName());
             }
