@@ -877,7 +877,7 @@ public final class TextBookEngine implements ReaderEngine {
         return chapters;
     }
 
-    private static String local(XmlPullParser parser, int index) {
+    static String local(XmlPullParser parser, int index) {
         String name = parser.getAttributeName(index);
         if (name == null) return "";
         int colon = name.indexOf(':');
