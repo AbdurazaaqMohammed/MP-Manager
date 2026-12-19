@@ -51,6 +51,10 @@ public final class LanguagePacks {
     private static final long AUTO_RETRY_COOLDOWN_MS = 15000L;
 
     private static final Map<String, String> TAG_TO_PACK = new HashMap<>();
+    private static final String[] PACK_LOCALES = {
+            "ar", "de", "es", "fa", "fr", "hi", "in", "it", "ja", "ko", "pt",
+            "ru", "th", "tr", "vi", "zh-rCN"
+    };
 
     static {
         TAG_TO_PACK.put("ar", "ar");
@@ -132,6 +136,63 @@ public final class LanguagePacks {
         return tag == null ? null : TAG_TO_PACK.get(tag);
     }
 
+    /** Map a pack locale or alias to its canonical pack name, or null when unsupported. */
+    public static String normalizePackName(String raw) {
+        if (raw == null) return null;
+        String value = raw.trim().replace('_', '-');
+        if (value.isEmpty()) return null;
+        String lower = value.toLowerCase(Locale.ROOT);
+        if (lower.equals("zh-cn") || lower.equals("zh-rcn") || lower.equals("zh-hans")
+                || lower.equals("zh-hans-cn")) {
+            return "zh-rCN";
+        }
+        if (lower.equals("id") || lower.equals("in")) return "in";
+        for (String pack : PACK_LOCALES) {
+            if (pack.equalsIgnoreCase(value)) return pack;
+        }
+        return null;
+    }
+
+    public static String tagForPackName(String packName) {
+        if (packName == null) return null;
+        if ("zh-rCN".equals(packName)) return "zh-CN";
+        for (Map.Entry<String, String> entry : TAG_TO_PACK.entrySet()) {
+            if (entry.getValue().equals(packName)) return entry.getKey();
+        }
+        return null;
+    }
+
+    private static File customMarker(Context context, String packName) {
+        return new File(packsDir(context), packName + ".custom");
+    }
+
+    public static boolean isCustomPack(Context context, String packName) {
+        if (context == null || packName == null) return false;
+        return customMarker(context, packName).isFile();
+    }
+
+    private static void setCustomPack(Context context, String packName, boolean custom) {
+        File marker = customMarker(context, packName);
+        if (custom) {
+            try {
+                if (!marker.exists()) marker.createNewFile();
+            } catch (IOException ignored) {
+            }
+        } else if (marker.exists()) {
+            //noinspection ResultOfMethodCallIgnored
+            marker.delete();
+        }
+    }
+
+    /** Canonical pack name when the given tag has a user-imported pack, or null. */
+    public static String customPackForTag(Context context, String rawTag) {
+        String tag = normalizeTag(rawTag);
+        if (tag == null) return null;
+        String pack = TAG_TO_PACK.get(tag);
+        if (pack == null && "zh-CN".equals(tag)) pack = "zh-rCN";
+        return pack != null && isCustomPack(context, pack) ? pack : null;
+    }
+
     public static boolean isEnglish(String raw) {
         if (raw == null) return true;
         String tag = raw.trim().toLowerCase(Locale.ROOT);
@@ -193,6 +254,11 @@ public final class LanguagePacks {
         Context app = context.getApplicationContext();
         String tag = activeTag(app);
         String packName = packNameForTag(tag);
+        // Chinese ships as bundled resources. A user-imported zh-rCN pack
+        // overrides those resources without requiring a download.
+        if (packName == null && "zh-CN".equals(tag) && isCustomPack(app, "zh-rCN")) {
+            packName = "zh-rCN";
+        }
         LanguagePack pack = null;
         if (packName != null) {
             CachedPack cached = loadCached(app, packName);
@@ -230,7 +296,7 @@ public final class LanguagePacks {
         try {
             String json = readFile(file);
             LanguagePack pack = LanguagePack.parse(json);
-            if (!packName.equals(pack.locale())) {
+            if (!packName.equals(normalizePackName(pack.locale()))) {
                 CACHE.remove(packName);
                 return null;
             }
@@ -307,6 +373,8 @@ public final class LanguagePacks {
         sync(app);
         String packName = activePackName;
         if (packName == null) return;
+        // Never overwrite a user-imported pack with the published pack.
+        if (isCustomPack(app, packName)) return;
         LanguagePack pack = activePack;
         boolean installed = isInstalled(app, packName);
         boolean stale = installed && (pack == null || pack.appVersionCode() < BuildConfig.VERSION_CODE);
@@ -374,6 +442,7 @@ public final class LanguagePacks {
             try {
                 byte[] data = fetchPackBytes(packName);
                 installPack(app, packName, data);
+                setCustomPack(app, packName, false);
                 sync(app);
                 success = true;
             } catch (Exception ignored) {
@@ -483,5 +552,69 @@ public final class LanguagePacks {
             }
         }
         CACHE.remove(packName);
+    }
+
+    /**
+     * Import a user-supplied pack file. The file must be a valid format 1
+     * pack for a supported locale. The app marks the pack as custom so an
+     * automatic update does not replace the user translations.
+     */
+    public static String importPack(Context context, File file) throws IOException {
+        if (context == null) throw new IOException("No context");
+        if (file == null || !file.isFile()) throw new IOException("Language pack file not found");
+        if (file.length() > MAX_PACK_BYTES) throw new IOException("Language pack is larger than 2 MB");
+        byte[] data;
+        try (InputStream input = new java.io.FileInputStream(file);
+             ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[8192];
+            int read;
+            while ((read = input.read(buffer)) != -1) {
+                output.write(buffer, 0, read);
+                if (output.size() > MAX_PACK_BYTES) {
+                    throw new IOException("Language pack is larger than 2 MB");
+                }
+            }
+            data = output.toByteArray();
+        }
+        return importPack(context, data);
+    }
+
+    public static String importPack(Context context, byte[] data) throws IOException {
+        if (context == null) throw new IOException("No context");
+        if (data == null || data.length == 0) throw new IOException("Language pack file is empty");
+        if (data.length > MAX_PACK_BYTES) throw new IOException("Language pack is larger than 2 MB");
+        String json = new String(data, StandardCharsets.UTF_8);
+        if (!json.isEmpty() && json.charAt(0) == '\uFEFF') json = json.substring(1);
+        LanguagePack pack;
+        try {
+            pack = LanguagePack.parse(json);
+        } catch (RuntimeException e) {
+            throw new IOException("Invalid language pack: " + e.getMessage(), e);
+        }
+        String packName = normalizePackName(pack.locale());
+        if (packName == null) {
+            throw new IOException("Unsupported language pack locale: " + pack.locale());
+        }
+        if (pack.entryCount() == 0) {
+            throw new IOException("Language pack has no translations");
+        }
+        Context app = context.getApplicationContext();
+        installPack(app, packName, data);
+        setCustomPack(app, packName, true);
+        sync(app);
+        return packName;
+    }
+
+    /** Remove a user-imported pack and fall back to official or bundled text. */
+    public static boolean removeCustomPack(Context context, String packName) {
+        if (context == null || packName == null) return false;
+        Context app = context.getApplicationContext();
+        if (!isCustomPack(app, packName)) return false;
+        File file = packFile(app, packName);
+        boolean deleted = !file.exists() || file.delete();
+        setCustomPack(app, packName, false);
+        CACHE.remove(packName);
+        sync(app);
+        return deleted;
     }
 }

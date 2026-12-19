@@ -52,6 +52,15 @@ public final class McpPrefs {
         prefs(context).edit().putBoolean("mcp_auth_enabled", enabled).apply();
     }
 
+    /** Start the MCP service automatically when the main screen opens. */
+    public static boolean isAutoStartEnabled(Context context) {
+        return prefs(context).getBoolean("mcp_auto_start", false);
+    }
+
+    public static void setAutoStartEnabled(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean("mcp_auto_start", enabled).apply();
+    }
+
     public static String getToken(Context context) {
         String token = prefs(context).getString("mcp_token", null);
         if (token == null || token.isEmpty()) {

@@ -2,11 +2,11 @@
 
 ## 1. Purpose
 
-The APK contains English resources only.
-Translated strings are data files.
+The APK contains English and Simplified Chinese resources.
+Other translated strings are data files.
 The app downloads a pack for the active language.
-This change removes translated resource tables from the APK.
 The app keeps English as the fallback for every missing key.
+Users can import a custom pack to change translations.
 
 ## 2. Supported Locales
 
@@ -30,6 +30,9 @@ The app keeps English as the fallback for every missing key.
 | `zh-CN` | `zh-rCN` | Simplified Chinese |
 
 The pack name matches the translation source directory under `translations/`.
+The APK bundles Simplified Chinese resources.
+The app does not download the zh-rCN pack during normal use.
+Users can import a zh-rCN pack to override the bundled Chinese text.
 
 ## 3. Source Layout
 
@@ -80,6 +83,24 @@ The app replaces the old file only after validation succeeds.
 The app rejects a pack larger than 2 MiB.
 The app rejects a pack with a different `format` or `locale`.
 
+## 5.1 Import A Custom Pack
+
+1. Open Settings and find the Language section.
+2. Tap Import language pack.
+3. Select a JSON pack file from local storage.
+4. The app validates the format, locale, size, and entry count.
+5. The app stores a valid pack in `files/language-packs/<pack>.json`.
+6. The app writes a `<pack>.custom` marker file.
+7. The app skips automatic download for a custom pack.
+8. Tap Remove imported pack to delete the custom pack.
+
+A custom pack uses the same JSON format as a published pack.
+The `locale` field must name a supported pack.
+The app accepts `zh-CN` as an alias for `zh-rCN`.
+The app accepts `id` as an alias for `in`.
+A custom zh-rCN pack overrides the bundled Chinese resources.
+After removal, the app uses the published pack or the bundled text.
+
 The language picker downloads the pack before it applies a new language.
 The first activity starts a background download when the active pack is missing.
 The app also refreshes a pack when its `appVersionCode` is older than the app.
@@ -110,15 +131,18 @@ The app keeps `android:supportsRtl="true"` and `res/xml/locales_config.xml`.
 
 ## 7. Build Configuration
 
-`app/build.gradle` sets `resourceConfigurations += ['en']`.
-This removes app and library locale resources from the APK.
+`app/build.gradle` sets `resourceConfigurations += ['en', 'zh-rCN']`.
+This keeps English and Simplified Chinese resources in the APK.
+This removes other app and library locale resources from the APK.
+`tools/sync_zh_resources.py` mirrors `translations/zh-rCN/` into `res/values-zh-rCN/`.
 
 ## 8. Update Translations
 
 1. Edit files under `translations/<pack>/`.
-2. Run `python tools/build_language_packs.py`.
-3. Check the warnings from the pack builder.
-4. Commit both the XML sources and the JSON packs.
+2. Run `python tools/sync_zh_resources.py` for the bundled Chinese resources.
+3. Run `python tools/build_language_packs.py`.
+4. Check the warnings from the pack builder.
+5. Commit the XML sources, the bundled Chinese mirror, and the JSON packs.
 
 To fill missing keys automatically, run:
 
@@ -144,7 +168,7 @@ Add a localized context wrapper there when a service string needs translation.
 Run these checks after a change:
 
 ```powershell
-.\gradlew.bat :app:testLiteDebugUnitTest --tests "io.github.abdurazaaqmohammed.res.StringGovernanceTest" --tests "io.github.abdurazaaqmohammed.i18n.LanguagePackTest"
+.\gradlew.bat :app:testLiteDebugUnitTest --tests "io.github.abdurazaaqmohammed.res.StringGovernanceTest" --tests "io.github.abdurazaaqmohammed.i18n.LanguagePackTest" --tests "io.github.abdurazaaqmohammed.i18n.LanguagePackFilesTest" --tests "io.github.abdurazaaqmohammed.i18n.LanguagePacksTagTest"
 .\gradlew.bat :app:assembleLiteDebug
 ```
 

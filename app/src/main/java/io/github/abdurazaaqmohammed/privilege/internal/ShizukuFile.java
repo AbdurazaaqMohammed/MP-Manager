@@ -8,6 +8,8 @@ import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 
 
 import android.content.Context;
+import android.os.Build;
+import android.os.Environment;
 
 import java.io.File;
 import java.io.IOException;
@@ -104,9 +106,41 @@ public class ShizukuFile extends File {
         return f != null && isAndroidDataPath(f.getAbsolutePath());
     }
 
-    /** True when the file is backed by Shizuku (an Android/data|obb path or any ShizukuFile). */
+    /**
+     * True when this Android version blocks direct app access to other apps'
+     * Android/data and Android/obb directories. Android 10 with legacy
+     * external storage allows direct access with the storage permission.
+     */
+    public static boolean isAndroidDataRestricted() {
+        boolean legacy = true;
+        if (Build.VERSION.SDK_INT == Build.VERSION_CODES.Q) {
+            try {
+                legacy = Environment.isExternalStorageLegacy();
+            } catch (Throwable ignored) {
+                legacy = true;
+            }
+        }
+        return isAndroidDataRestrictedFor(Build.VERSION.SDK_INT, legacy);
+    }
+
+    static boolean isAndroidDataRestrictedFor(int sdkInt, boolean legacyStorage) {
+        if (sdkInt >= Build.VERSION_CODES.R) return true;
+        if (sdkInt == Build.VERSION_CODES.Q) return !legacyStorage;
+        return false;
+    }
+
+    /** True when the path is under Android/data or Android/obb and is restricted here. */
+    public static boolean isRestrictedAndroidDataPath(String path) {
+        return isAndroidDataRestricted() && isAndroidDataPath(path);
+    }
+
+    public static boolean isRestrictedAndroidDataPath(File f) {
+        return f != null && isRestrictedAndroidDataPath(f.getAbsolutePath());
+    }
+
+    /** True when the file is backed by Shizuku (a restricted Android/data|obb path or any ShizukuFile). */
     public static boolean isShizukuPath(File f) {
-        return f instanceof ShizukuFile || isAndroidDataPath(f);
+        return f instanceof ShizukuFile || isRestrictedAndroidDataPath(f);
     }
 
     /**

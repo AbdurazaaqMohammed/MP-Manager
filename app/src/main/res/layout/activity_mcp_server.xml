@@ -120,6 +120,20 @@
                 android:minHeight="48dp"
                 android:text="@string/mcp_auth_switch" />
 
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/mcpAutoStartSwitch"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:minHeight="48dp"
+                android:text="@string/mcp_auto_start_switch" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/mcp_auto_start_hint"
+                android:textAppearance="?attr/textAppearanceBodySmall" />
+
             <TextView
                 android:id="@+id/mcpToken"
                 android:layout_width="match_parent"

@@ -260,6 +260,31 @@
                         android:textSize="14sp" />
                 </com.google.android.material.textfield.TextInputLayout>
 
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/language_pack_import_hint"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textSize="12sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/importLanguagePackBtn"
+                    style="@style/Widget.MPManager.Button.Tonal"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:minHeight="48dp"
+                    android:text="@string/language_pack_import" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/removeLanguagePackBtn"
+                    style="@style/Widget.MPManager.Button.Text"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:text="@string/language_pack_remove_imported" />
+
                 <com.google.android.material.textfield.TextInputLayout
                     style="@style/Widget.MPManager.Dropdown"
                     android:layout_width="match_parent"

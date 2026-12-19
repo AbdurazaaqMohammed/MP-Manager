@@ -1583,7 +1583,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         }
         boolean shizukuUsable = PrivilegeManager.shizuku().isGranted()
                 && tab.file != null
-                && PrivilegeManager.Shizuku.isAndroidDataPath(tab.file);
+                && PrivilegeManager.Shizuku.isRestrictedAndroidDataPath(tab.file);
 
         MaterialAlertDialogBuilder b = BaseDialog.builder(this)
                 .setTitle(R.string.save_denied_title)
