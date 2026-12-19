@@ -5,6 +5,7 @@ import androidx.appcompat.app.AlertDialog;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Typeface;
+import android.text.TextUtils;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
@@ -93,20 +94,18 @@ public final class ColorSchemeDialog {
         rowParams.topMargin = UiButtons.dp(ctx, 24);
         swatches.setLayoutParams(rowParams);
 
-        int swatchSize = UiButtons.dp(ctx, 48);
-        int swatchMargin = UiButtons.dp(ctx, 18);
+        // Evenly share the row width so all six swatches stay inside the dialog.
         for (int i = 0; i <= presets.length; i++) {
             boolean automatic = i == 0;
-            int argb = automatic ? 0 : parseArgb(presets[i - 1][1]);
             LinearLayout cell = new LinearLayout(ctx);
             cell.setOrientation(LinearLayout.VERTICAL);
             cell.setGravity(Gravity.CENTER_HORIZONTAL);
             cell.setFocusable(true);
 
             FrameLayout dotWrap = new FrameLayout(ctx);
-            View dot = new View(ctx);
-            dot.setLayoutParams(new FrameLayout.LayoutParams(swatchSize, swatchSize));
-            dotWrap.addView(dot);
+            dotWrap.setLayoutParams(new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            dotWrap.addView(new View(ctx));
 
             TextView label = new TextView(ctx);
             label.setText(automatic
@@ -114,13 +113,15 @@ public final class ColorSchemeDialog {
                     : ThemeRegistry.accentPresetLabel(ctx, presets[i - 1][0]));
             label.setTextSize(11);
             label.setGravity(Gravity.CENTER);
+            label.setSingleLine(true);
+            label.setEllipsize(TextUtils.TruncateAt.END);
             label.setTextColor(MaterialColors.getColor(ctx,
                     com.google.android.material.R.attr.colorOnSurfaceVariant, 0));
             AppFont.applyTo(label);
 
             cell.addView(dotWrap);
             cell.addView(label, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
             final int index = i;
             cell.setOnClickListener(v -> {
@@ -128,9 +129,10 @@ public final class ColorSchemeDialog {
                 refreshSwatches(swatches, presets, current[0]);
                 refreshStrip(strip, presets, current[0]);
             });
+            // weight=1 gives every swatch an equal slice; minWidth keeps the dot round.
             LinearLayout.LayoutParams cellParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            if (i > 0) cellParams.leftMargin = swatchMargin;
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            cellParams.minWidth = UiButtons.dp(ctx, 44);
             swatches.addView(cell, cellParams);
         }
         root.addView(swatches);
@@ -184,8 +186,8 @@ public final class ColorSchemeDialog {
             wrap.removeAllViews();
 
             View dot = new View(row.getContext());
-            dot.setLayoutParams(new FrameLayout.LayoutParams(
-                    UiButtons.dp(row.getContext(), 48), UiButtons.dp(row.getContext(), 48)));
+            int dotSize = UiButtons.dp(row.getContext(), 42);
+            dot.setLayoutParams(new FrameLayout.LayoutParams(dotSize, dotSize, Gravity.CENTER));
             GradientDrawable d = swatchDrawable(row.getContext(), argb, automatic);
             if (i == selected) {
                 int ring = automatic ? outline : argb;

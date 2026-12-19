@@ -21,6 +21,8 @@
     <string name="accent_preset_purple">紫色</string>
     <string name="accent_preset_red">红色</string>
     <string name="accent_preset_teal">青色</string>
+    <string name="accent_preset_magenta">品红</string>
+    <string name="color_scheme_title">配色方案</string>
     <string name="accessibility_permission_description">请为 %1$s 启用无障碍服务，以便使用 UI 分析</string>
     <string name="accessibility_permission_title">无障碍</string>
     <string name="accessibility_service_description">我们使用无障碍服务来监控窗口状态变化事件。所有数据均离线处理，不保留日志。</string>
