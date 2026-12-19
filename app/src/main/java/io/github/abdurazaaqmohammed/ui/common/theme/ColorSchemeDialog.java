@@ -129,10 +129,10 @@ public final class ColorSchemeDialog {
                 refreshSwatches(swatches, presets, current[0]);
                 refreshStrip(strip, presets, current[0]);
             });
-            // weight=1 gives every swatch an equal slice; minWidth keeps the dot round.
+            // weight=1 gives every swatch an equal slice; minimum width keeps the dot round.
             LinearLayout.LayoutParams cellParams = new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            cellParams.minWidth = UiButtons.dp(ctx, 44);
+            cell.setMinimumWidth(UiButtons.dp(ctx, 44));
             swatches.addView(cell, cellParams);
         }
         root.addView(swatches);
