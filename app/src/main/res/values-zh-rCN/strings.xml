@@ -1413,7 +1413,7 @@
     <string name="extract">解压</string>
     <string name="extract_am">提取 AndroidManifest.xml 文件</string>
     <string name="extract_apk">提取 APK</string>
-    <string name="extract_apks">应用管理</string>
+    <string name="extract_apks">提取 APK</string>
     <string name="extract_base">提取 base.apk 文件</string>
     <string name="extract_base_apk">提取 base.apk</string>
     <string name="extract_classes_dex">提取 classes.dex 文件</string>
@@ -3375,7 +3375,7 @@
     <string name="sidebar_collapse">收起分组</string>
     <string name="sidebar_documents">文档提供程序</string>
     <string name="sidebar_expand">展开分组</string>
-    <string name="sidebar_extract">应用管理</string>
+    <string name="sidebar_extract">提取 APK</string>
     <string name="sidebar_layout_inspector">UI 分析</string>
     <string name="sidebar_logcat">Logcat</string>
     <string name="sidebar_remove_tool">从侧边栏移除</string>
