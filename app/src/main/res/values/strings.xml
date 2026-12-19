@@ -4187,4 +4187,9 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="language_pack_remove_imported">Remove imported pack</string>
     <string name="language_pack_remove_imported_confirm">Remove the imported language pack and use the default translations?</string>
     <string name="language_pack_remove_imported_done">Imported language pack removed</string>
+
+    <!-- Install packages tab -->
+    <string name="install_packages">Install packages</string>
+    <string name="no_install_packages">No installation packages found</string>
+    <string name="install_packages_scan_hint">Scans shared storage for APK, split APK, APKS, XAPK, APKM and AAB files. Additional permissions can be required on newer Android versions.</string>
 </resources>

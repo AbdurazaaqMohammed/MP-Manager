@@ -4373,5 +4373,10 @@
     <string name="zip_extract_inner_error">解压嵌套条目时出错：%1$s</string>
     <string name="zipalign">签名前 Zipalign</string>
     <string name="zipalign_explanation">对齐 APK 内的未压缩数据（manifest、资源、原生库），以便 Android 能高效安装和运行。此操作必须在签名前运行，因此除非 APK 已对齐，否则请保持开启。</string>
-    
+
+    <!-- 安装包标签 -->
+    <string name="install_packages">安装包</string>
+    <string name="no_install_packages">未找到安装包</string>
+    <string name="install_packages_scan_hint">扫描共享存储中的 APK、拆分 APK、APKS、XAPK、APKM 和 AAB 文件。较新的 Android 版本可能需要额外权限。</string>
+
     </resources>

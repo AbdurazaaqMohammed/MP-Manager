@@ -8,6 +8,9 @@ import io.github.abdurazaaqmohammed.feature.apk.AppDetailsDialog;
 import io.github.abdurazaaqmohammed.feature.apk.AppInfo;
 import io.github.abdurazaaqmohammed.feature.apk.ExtractedApksIndex;
 import io.github.abdurazaaqmohammed.feature.apk.ExtractorIconCache;
+import io.github.abdurazaaqmohammed.feature.apk.InstallPackage;
+import io.github.abdurazaaqmohammed.feature.apk.InstallPackageAdapter;
+import io.github.abdurazaaqmohammed.feature.apk.InstallPackageScanner;
 import io.github.abdurazaaqmohammed.feature.apk.MergeUtil;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
@@ -155,6 +158,9 @@ public class APKExtractorActivity extends BaseActivity {
     private List<AppInfo> systemAppInfoList;
     private boolean showLaunchActivities;
     private boolean loadingApps;
+    private InstallPackageAdapter packageAdapter;
+    private boolean loadingPackages;
+    private boolean packagesTab;
 
     public static File getAppFolder() {
         final File appFolder = new File(new File(Environment.getExternalStorageDirectory(), "MP Manager"), "Extracted APKs");
@@ -649,6 +655,25 @@ public class APKExtractorActivity extends BaseActivity {
         loadApps();
     }
 
+    private void loadInstallPackages() {
+        if (loadingPackages) return;
+        loadingPackages = true;
+        findViewById(R.id.progressBar).setVisibility(View.VISIBLE);
+        AppExecutors.io().execute(() -> {
+            final List<InstallPackage> found = InstallPackageScanner.scan();
+            AppExecutors.runOnUiIfAlive(this, () -> {
+                loadingPackages = false;
+                findViewById(R.id.progressBar).setVisibility(View.GONE);
+                ((SwipeRefreshLayout) findViewById(R.id.swipeRefreshPackages)).setRefreshing(false);
+                if (packageAdapter != null) packageAdapter.setItems(found);
+                EditText searchBar = findViewById(R.id.search_bar);
+                if (packageAdapter != null && searchBar != null)
+                    packageAdapter.getFilter().filter(searchBar.getText());
+                if (found.isEmpty()) feedback(rss.getString(R.string.install_packages_scan_hint));
+            });
+        });
+    }
+
     private void setupAppLists() {
         FastScrollerRecyclerView userAppListView = findViewById(R.id.user_app_list_view);
         FastScrollerRecyclerView systemAppListView = findViewById(R.id.system_app_list_view);
@@ -656,11 +681,16 @@ public class APKExtractorActivity extends BaseActivity {
         appAdapter[0] = new AppRecyclerViewAdapter(this, userAppInfoList);
         appAdapter[1] = new AppRecyclerViewAdapter(this, systemAppInfoList);
 
+        FastScrollerRecyclerView packageListView = findViewById(R.id.package_list_view);
+        packageAdapter = new InstallPackageAdapter(this);
+        packageListView.setAdapter(packageAdapter);
+
         userAppListView.setAdapter(appAdapter[0]);
         systemAppListView.setAdapter(appAdapter[1]);
 
         ((SwipeRefreshLayout) findViewById(R.id.swipeRefreshUser)).setOnRefreshListener(this::refreshApps);
         ((SwipeRefreshLayout) findViewById(R.id.swipeRefreshSystem)).setOnRefreshListener(this::refreshApps);
+        ((SwipeRefreshLayout) findViewById(R.id.swipeRefreshPackages)).setOnRefreshListener(this::loadInstallPackages);
 
         findViewById(R.id.confirmButton).setOnClickListener(v -> {
             AppRecyclerViewAdapter cur = getCurrentAdapter();
@@ -717,14 +747,25 @@ public class APKExtractorActivity extends BaseActivity {
         tabLayout.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
             @Override
             public void onTabSelected(TabLayout.Tab tab) {
-                if (tab.getPosition() == 0) {
-                    findViewById(R.id.swipeRefreshUser).setVisibility(View.VISIBLE);
-                    findViewById(R.id.swipeRefreshSystem).setVisibility(View.GONE);
-                    system = false;
-                } else {
-                    findViewById(R.id.swipeRefreshSystem).setVisibility(View.VISIBLE);
-                    findViewById(R.id.swipeRefreshUser).setVisibility(View.GONE);
-                    system = true;
+                int position = tab.getPosition();
+                packagesTab = position == 2;
+                findViewById(R.id.swipeRefreshUser).setVisibility(position == 0 ? View.VISIBLE : View.GONE);
+                findViewById(R.id.swipeRefreshSystem).setVisibility(position == 1 ? View.VISIBLE : View.GONE);
+                findViewById(R.id.swipeRefreshPackages).setVisibility(position == 2 ? View.VISIBLE : View.GONE);
+                if (position == 0) system = false;
+                else if (position == 1) system = true;
+
+                EditText searchBar = findViewById(R.id.search_bar);
+                findViewById(R.id.filterButton).setVisibility(packagesTab ? View.GONE : View.VISIBLE);
+                if (packagesTab) {
+                    appAdapter[0].clearSelection();
+                    appAdapter[1].clearSelection();
+                    if (packageAdapter != null && searchBar != null)
+                        packageAdapter.getFilter().filter(searchBar.getText());
+                    if (packageAdapter != null && packageAdapter.getItemCount() == 0)
+                        loadInstallPackages();
+                } else if (searchBar != null) {
+                    getCurrentAdapter().getFilter().filter(searchBar.getText());
                 }
             }
 
@@ -739,7 +780,11 @@ public class APKExtractorActivity extends BaseActivity {
         searchBar.addTextChangedListener(new TextWatcher() {
             @Override
             public void onTextChanged(CharSequence s, int start, int before, int count) {
-                getCurrentAdapter().getFilter().filter(s);
+                if (packagesTab) {
+                    if (packageAdapter != null) packageAdapter.getFilter().filter(s);
+                } else {
+                    getCurrentAdapter().getFilter().filter(s);
+                }
             }
 
             @Override
