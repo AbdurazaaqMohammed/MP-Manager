@@ -6,10 +6,12 @@ import static org.junit.Assert.assertTrue;
 import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.util.TypedValue;
 import android.view.ContextThemeWrapper;
 
 import androidx.test.platform.app.InstrumentationRegistry;
+import androidx.preference.PreferenceManager;
 
 import org.junit.After;
 import org.junit.Before;
@@ -30,11 +32,17 @@ public class AccentPresetInstrumentedTest {
     private final Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
     private Context context;
     private ComponentGalleryActivity host;
+    private SharedPreferences prefs;
+    private String themeBefore;
+    private String accentBefore;
 
     @Before public void setUp() {
         context = instrumentation.getTargetContext();
         assertTrue("Requires isolated regression package",
                 context.getPackageName().endsWith(".editorregression"));
+        prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        themeBefore = prefs.getString(ThemeRegistry.PREF_KEY, null);
+        accentBefore = prefs.getString(ThemeRegistry.ACCENT_PREF_KEY, null);
         host = (ComponentGalleryActivity) instrumentation.startActivitySync(
                 new Intent(context, ComponentGalleryActivity.class)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
@@ -42,6 +50,12 @@ public class AccentPresetInstrumentedTest {
     }
 
     @After public void tearDown() {
+        SharedPreferences.Editor editor = prefs.edit();
+        if (themeBefore == null) editor.remove(ThemeRegistry.PREF_KEY);
+        else editor.putString(ThemeRegistry.PREF_KEY, themeBefore);
+        if (accentBefore == null) editor.remove(ThemeRegistry.ACCENT_PREF_KEY);
+        else editor.putString(ThemeRegistry.ACCENT_PREF_KEY, accentBefore);
+        editor.apply();
         if (host != null && !host.isDestroyed()) {
             instrumentation.runOnMainSync(host::finish);
             instrumentation.waitForIdleSync();
@@ -62,6 +76,21 @@ public class AccentPresetInstrumentedTest {
         assertPreset(R.style.ThemeOverlay_Accent_Purple_Dark, 0xFFCFBDFE, false);
         assertPreset(R.style.ThemeOverlay_Accent_Magenta_Dark, 0xFFFDB0D5, false);
         assertPreset(R.style.ThemeOverlay_Accent_Red_Dark, 0xFFFFB4AA, false);
+    }
+
+    @Test public void blackThemeKeepsBlackSurfaceWhenAccentIsSelected() {
+        prefs.edit().putString(ThemeRegistry.PREF_KEY, BuiltInThemes.BLACK_ID)
+                .putString(ThemeRegistry.ACCENT_PREF_KEY, "preset:Blue").apply();
+        instrumentation.runOnMainSync(() -> {
+            ThemeRegistry.applySaved(host);
+            ThemeRegistry.applyAccent(host);
+        });
+        assertEquals("black theme surface stays black with an accent",
+                android.graphics.Color.BLACK,
+                resolve(host, com.google.android.material.R.attr.colorSurface));
+        assertEquals("black theme window background stays black",
+                android.graphics.Color.BLACK,
+                resolve(host, android.R.attr.windowBackground));
     }
 
     private void assertPreset(int styleRes, int expectedPrimary, boolean lightOnPrimary) {

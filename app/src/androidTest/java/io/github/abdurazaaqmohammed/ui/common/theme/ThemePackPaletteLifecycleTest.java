@@ -255,9 +255,6 @@ public class ThemePackPaletteLifecycleTest {
 
     @Test
     public void colorlessActivePack_doesNotSuppressUserAccent() {
-        ThemePackPaletteTestActivity probe = launch();
-        int baseAttr = primaryAttr(probe);
-
         // Pack active but with NO palette slot tokens (chrome token only):
         // before the gate fix this path returned early and the user accent
         // was silently dropped. newDraft seeds a full starter palette, so a
@@ -270,6 +267,9 @@ public class ThemePackPaletteLifecycleTest {
         assertNotNull(id);
         createdThemeIds.add(id);
         assertNotNull(ThemePacks.active(context));
+
+        ThemePackPaletteTestActivity probe = launch();
+        int baseAttr = primaryAttr(probe);
 
         // Custom accent carries the full 0xFF-alpha ARGB. Picking it after
         // the colorless pack is active must still apply it.
@@ -323,8 +323,8 @@ public class ThemePackPaletteLifecycleTest {
         ThemeRegistry.applyAccentToPalette(context, "preset:Red", 0);
         ThemePackPaletteTestActivity accented = launch();
         assertEquals("exact preset accent overrides the pack primary",
-                0xFFC62828, slotPrimary(accented));
-        assertEquals(0xFFC62828, primaryAttr(accented));
+                0xFFB3261E, slotPrimary(accented));
+        assertEquals(0xFFB3261E, primaryAttr(accented));
         assertEquals("pack surface slot stays intact under the accent",
                 packSurface, accented.getResources().getColor(R.color.theme_pack_surface));
         instrumentation.runOnMainSync(accented::finish);

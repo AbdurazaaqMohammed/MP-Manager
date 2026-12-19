@@ -1384,12 +1384,10 @@ public final class ThemeRegistry {
     }
 
     /**
-     * Stores the accent selection marker and refreshes the UI. Rendered
-     * colors are NEVER written here: applyAccent() maps the stored seed to one
-     * precomputed static overlay at inflation time, so there is a single
-     * source of truth and no runtime color table to drift out of sync. Passing
-     * null or "follow" selects "Automatic" (no overlay). Retained for the
-     * legacy chooser; the settings entry now uses ColorSchemeDialog.
+     * Stores the accent selection and refreshes the UI.
+     * Rebuilds the saved palette from the active pack before adding accent roles.
+     * Follow restores the pack palette without stale accent roles.
+     * Activities without a pack use the static accent overlay.
      */
     public static void applyAccentToPalette(Context context, String mode, int customArgb) {
         if (context == null) return;
@@ -1407,6 +1405,12 @@ public final class ThemeRegistry {
             editor.apply();
         } catch (Exception ignored) {
         }
+        Map<String, Integer> colors = themePalette(context);
+        int seed = "custom".equals(normalized) ? customArgb
+                : normalized == null ? 0 : presetArgb(normalized.startsWith("preset:")
+                        ? normalized.substring("preset:".length()) : normalized);
+        if (seed != 0) colors.putAll(accentRoles(seed, !isDarkTheme(context)));
+        savePalette(context, colors);
         reload(context);
     }
 
