@@ -134,6 +134,11 @@ public class App extends Application {
         // ToolsHub rebuilds its list in onResume, so late arrival is picked up.
         AppExecutors.io().execute(() -> {
             try {
+                // Install the bundled Material 3 preset themes as ordinary
+                // editable local themes on first launch, so they show up in
+                // "My themes" and become the single source of preset color.
+                io.github.abdurazaaqmohammed.plugins.themes.PresetThemeSeeder
+                        .ensureSeeded(this);
                 // Tools (except a few built-ins like Storage Manager) ship as
                 // downloadable packs now; load whatever the user installed.
                 PackManager.loadInstalledPacks(this);

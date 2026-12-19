@@ -262,36 +262,17 @@ public class SettingsController {
     }
 
     private void bindGeneralPage(ViewFinder settingsDialog, SharedPreferences settings) {
-        // Accent color (follow material color / presets / custom picker).
+        // Edit the current theme's palette. The old standalone accent-color
+        // chooser is gone; color now lives entirely in the theme pack and is
+        // refined through the theme editor.
         View accentRow = settingsDialog.findViewById(R.id.accentColorRow);
         TextView accentValue = settingsDialog.findViewById(R.id.accentColorValue);
         View.OnClickListener accentClick = v ->
-                ThemeDialogs.showAccentChooser(activity);
+                io.github.abdurazaaqmohammed.ui.common.theme.ThemeEditorDialog.editCurrent(
+                        activity, externalSettingLauncher, this::refreshTheme);
         if (accentRow != null) accentRow.setOnClickListener(accentClick);
         if (accentValue != null) {
-            Runnable refreshAccent = () -> {
-                String mode = null;
-                try {
-                    mode = PreferenceManager.getDefaultSharedPreferences(activity)
-                            .getString(ThemeRegistry.ACCENT_PREF_KEY, null);
-                } catch (Exception ignored) {
-                }
-                String text;
-                if (mode == null || mode.isEmpty() || "follow".equals(mode)) {
-                    text = activity.getString(R.string.accent_follow_material);
-                } else if ("custom".equals(mode)) {
-                    int color = PreferenceManager.getDefaultSharedPreferences(activity)
-                            .getInt(ThemeRegistry.ACCENT_CUSTOM_PREF_KEY, 0);
-                    text = activity.getString(R.string.accent_custom_value,
-                            String.format("#%06X", color & 0xFFFFFF));
-                } else if (mode.startsWith("preset:")) {
-                    text = ThemeRegistry.accentPresetLabel(activity,
-                            mode.substring("preset:".length()));
-                } else {
-                    text = ThemeRegistry.accentPresetLabel(activity, mode);
-                }
-                accentValue.setText(text);
-            };
+            Runnable refreshAccent = () -> accentValue.setText(currentThemeName());
             refreshAccent.run();
             if (accentRow != null) {
                 accentRow.setOnLongClickListener(v -> {
@@ -385,6 +366,21 @@ public class SettingsController {
         setupPaneHighlightSettings(settingsDialog, settings);
         setupFontSettings(settingsDialog, settings);
         setupLanguageSettings(settingsDialog);
+    }
+
+    /** Display name of the theme currently driving the palette. */
+    private String currentThemeName() {
+        try {
+            ThemePacks.Snapshot pack = ThemePacks.active(activity);
+            if (pack != null && pack.name != null && !pack.name.isEmpty()) return pack.name;
+            String id = ThemeRegistry.getCurrentId(activity);
+            io.github.abdurazaaqmohammed.ui.common.theme.ThemePlugin plugin =
+                    ThemeRegistry.get(id);
+            if (plugin != null && plugin.displayName() != null) return plugin.displayName();
+            return id == null ? "" : id;
+        } catch (Exception ignored) {
+            return "";
+        }
     }
 
     private void bindBehaviorPage(ViewFinder settingsDialog, SharedPreferences settings) {

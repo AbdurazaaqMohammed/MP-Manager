@@ -90,6 +90,24 @@ public final class ThemeEditorDialog {
         showManager(activity, launcher, onApplied);
     }
 
+    /**
+     * Opens the editor directly on a draft of the currently applied theme,
+     * so the user lands on the current palette and can refine it in place.
+     * This replaces the old standalone accent-color chooser.
+     */
+    public static void editCurrent(AppCompatActivity activity,
+                                   SettingsController.ExternalSettingLauncher launcher,
+                                   Runnable onApplied) {
+        AppExecutors.io().execute(() -> {
+            final LocalThemes.Draft draft =
+                    LocalThemes.draftFromSnapshot(activity, null);
+            AppExecutors.runOnUiIfAlive(activity, () -> {
+                if (activity.isFinishing() || activity.isDestroyed()) return;
+                showEditor(activity, launcher, onApplied, draft);
+            });
+        });
+    }
+
     // ---------- manager (list of saved local themes) ----------
 
     /**
@@ -119,6 +137,10 @@ public final class ThemeEditorDialog {
                                     Runnable onApplied) {
         final Context app = activity.getApplicationContext();
         AppExecutors.io().execute(() -> {
+            // Make sure the bundled presets exist before rendering the list
+            // (idempotent; also seeded at app start on a background thread).
+            io.github.abdurazaaqmohammed.plugins.themes.PresetThemeSeeder
+                    .ensureSeeded(app);
             final List<LocalThemes.LocalTheme> themes = LocalThemes.list(app);
             AppExecutors.runOnUiIfAlive(activity, () -> {
                 if (activity.isFinishing() || activity.isDestroyed()) return;

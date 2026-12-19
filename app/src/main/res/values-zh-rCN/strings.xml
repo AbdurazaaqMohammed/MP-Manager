@@ -8,7 +8,7 @@
     <string name="about_tap_for_license">点击项目查看其许可证和源码链接</string>
 
     <string name="about_version">版本 %1$s</string>
-    <string name="accent_color">强调色</string>
+    <string name="accent_color">编辑主题配色</string>
     <string name="accent_custom">自定义</string>
     <string name="accent_custom_value">自定义（%1$s）</string>
     <string name="accent_follow_material">跟随 Material 颜色</string>
