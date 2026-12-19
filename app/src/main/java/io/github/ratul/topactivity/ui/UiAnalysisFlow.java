@@ -243,6 +243,10 @@ public final class UiAnalysisFlow {
 
     private void startNow() {
         if (activity.isFinishing() || activity.isDestroyed()) return;
+        if (DataRepository.getInstance().getAppState().isRunning()) {
+            showControlDialog();
+            return;
+        }
         if (setupDialog != null && setupDialog.isShowing()) setupDialog.dismiss();
         host.startUiAnalysisService();
         showControlDialog();

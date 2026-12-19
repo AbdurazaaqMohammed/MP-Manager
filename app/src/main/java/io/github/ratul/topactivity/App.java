@@ -23,6 +23,7 @@ import android.app.NotificationManager;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.Intent;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.os.Build;
@@ -47,6 +48,7 @@ import io.github.abdurazaaqmohammed.i18n.LocalizingLayoutInflater;
 import io.github.abdurazaaqmohammed.data.DexWorkspaceStore;
 import io.github.abdurazaaqmohammed.util.misc.AppLogs;
 import io.github.ratul.topactivity.manager.NotificationUiManager;
+import io.github.ratul.topactivity.ui.ClipboardActivity;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 public class App extends Application {
@@ -168,6 +170,26 @@ public class App extends Application {
     }
 
     public static void copyString(Context context, String str, String msg) {
+        // Background clipboard writes are silently dropped on Android 10+
+        // unless the app is focused or is the default IME. Callers run from
+        // overlays and receivers, so route those through ClipboardActivity,
+        // which gains focus and performs the write. Fall back to a direct
+        // write if the launch is blocked.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            writeClip(context, str);
+        } else {
+            try {
+                context.startActivity(new Intent(context, ClipboardActivity.class)
+                        .putExtra(Intent.EXTRA_TEXT, str)
+                        .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (RuntimeException e) {
+                writeClip(context, str);
+            }
+        }
+        showToast(context, msg);
+    }
+
+    private static void writeClip(Context context, String str) {
         if (instance != null && instance.clipboardManager != null) {
             try {
                 instance.clipboardManager.setPrimaryClip(ClipData.newPlainText(
@@ -175,7 +197,6 @@ public class App extends Application {
             } catch (RuntimeException ignored) {
             }
         }
-        showToast(context, msg);
     }
 
     private static void feedback(Activity activity, CharSequence message) {

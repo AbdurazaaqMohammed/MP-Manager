@@ -65,7 +65,7 @@ public final class DataRepository {
         for (StateListener listener : listeners) {
             try {
                 listener.onStateChanged(state);
-            } catch (RuntimeException ignored) {
+            } catch (RuntimeException | Error ignored) {
             }
         }
     }

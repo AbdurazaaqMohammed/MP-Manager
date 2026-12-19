@@ -145,8 +145,9 @@ final class ThemePackPalette {
     private static Map<Integer, Integer> buildReplacements(Map<String, Integer> colors,
                                                            Integer accent) {
         Map<Integer, Integer> replacements = new HashMap<>();
+        Map<String, Integer> safeColors = colors == null ? Map.of() : colors;
         for (Slot slot : SLOTS) {
-            Integer color = colors.get(slot.token());
+            Integer color = safeColors.get(slot.token());
             if (color == null && "colorPrimary".equals(slot.token())) color = accent;
             if (color != null) replacements.put(slot.color(), color);
         }

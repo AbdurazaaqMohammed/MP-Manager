@@ -1019,13 +1019,14 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     }
 
     private void startUiAnalysisServiceInternal() {
+        boolean alreadyRunning = DataRepository.getInstance().getAppState().isRunning();
         DataRepository.getInstance().updateStatus(true);
         Intent intent = new Intent(this, PackageMonitoringService.class);
         startService(intent);
         if (!isServiceBound) {
             isServiceBound = bindService(intent, serviceConnection, BIND_AUTO_CREATE);
         }
-        new ServiceManager(this).show();
+        if (!alreadyRunning) new ServiceManager(this).show();
         DataRepository.getInstance().updateData(getPackageName(), this.getClass().getName());
     }
 
