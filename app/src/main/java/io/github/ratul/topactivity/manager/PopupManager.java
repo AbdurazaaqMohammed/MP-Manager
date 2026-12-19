@@ -300,7 +300,7 @@ public class PopupManager {
         return activity;
     }
 
-    private void showToast(CharSequence message) {
+    private void showToast(String message) {
         Activity activity = currentActivity();
         App.showToast(activity != null ? activity : context, message);
     }
