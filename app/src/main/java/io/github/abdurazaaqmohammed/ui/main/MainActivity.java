@@ -1301,6 +1301,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         setupSystemBars();
         paneHighlight.attach();
         checkStoragePerm();
+        io.github.abdurazaaqmohammed.mcp.McpAutoStart.startIfEnabled(this);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) mediaProjectionManager = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
         // App language is applied by AppCompatDelegate per-app locales
         // (see SettingsController.setupLanguageSettings + res/xml/locales_config.xml).
@@ -5483,6 +5484,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         } catch (Exception ignored) {
         }
         checkPendingEditorResult(intent);
+        io.github.abdurazaaqmohammed.mcp.McpAutoStart.startIfEnabled(this);
     }
 
     @Override

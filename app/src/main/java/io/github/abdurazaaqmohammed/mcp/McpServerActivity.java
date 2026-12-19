@@ -53,6 +53,7 @@ public class McpServerActivity extends BaseActivity {
     private EditText portInput;
     private EditText homeInput;
     private MaterialSwitch authSwitch;
+    private MaterialSwitch autoStartSwitch;
     private TextView tokenView;
     private LinearLayout rulesContainer;
     private ScrollView pageScroll;
@@ -94,6 +95,7 @@ public class McpServerActivity extends BaseActivity {
         portInput = findViewById(R.id.mcpPort);
         homeInput = findViewById(R.id.mcpHome);
         authSwitch = findViewById(R.id.mcpAuthSwitch);
+        autoStartSwitch = findViewById(R.id.mcpAutoStartSwitch);
         tokenView = findViewById(R.id.mcpToken);
         rulesContainer = findViewById(R.id.mcpRulesContainer);
         pageScroll = findScrollView(getWindow().getDecorView());
@@ -109,10 +111,12 @@ public class McpServerActivity extends BaseActivity {
         AppFont.applyTo(portInput);
         AppFont.applyTo(homeInput);
         AppFont.applyTo(authSwitch);
+        AppFont.applyTo(autoStartSwitch);
 
         portInput.setText(String.valueOf(McpPrefs.getPort(this)));
         homeInput.setText(McpPrefs.getHome(this).getPath());
         authSwitch.setChecked(McpPrefs.authEnabled(this));
+        autoStartSwitch.setChecked(McpPrefs.isAutoStartEnabled(this));
         tokenView.setText(getString(R.string.mcp_token_value, McpPrefs.getToken(this)));
 
         url.setOnClickListener(v -> copy(url.getText().toString()));
@@ -142,6 +146,8 @@ public class McpServerActivity extends BaseActivity {
             McpPrefs.setAuthEnabled(this, isChecked);
             tokenView.setVisibility(isChecked ? View.VISIBLE : View.GONE);
         });
+        autoStartSwitch.setOnCheckedChangeListener((buttonView, isChecked) ->
+                McpPrefs.setAutoStartEnabled(this, isChecked));
         tokenView.setVisibility(McpPrefs.authEnabled(this) ? View.VISIBLE : View.GONE);
     }
 
