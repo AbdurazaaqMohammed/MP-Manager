@@ -5768,6 +5768,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             legacyResetDialog.dismiss();
         }
         legacyResetDialog = null;
+        if (uiAnalysisFlow != null) uiAnalysisFlow.onDestroy();
         stopBatteryMonitor();
         // Drop any in-flight background listing so it never touches dead views.
         invalidatePaneLoad(true);
