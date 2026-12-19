@@ -193,6 +193,46 @@ public class ArchRulesTest {
         throw new UnsupportedOperationException("enable after the UI freeze lifts");
     }
 
+    /**
+     * Guards against missing framework APK crashes (e.g. ENOENT for android_XX.apk)
+     * by requiring every {@code ApkModule.loadApkFile(...)} call site in production
+     * code to disable default framework loading on the returned module.
+     */
+    @Test
+    public void apkModuleLoadsDisableDefaultFramework() throws IOException {
+        Pattern assignedLoad = Pattern.compile(
+                "\\b(\\w+)\\s*=\\s*(?:com\\.reandroid\\.apk\\.)?ApkModule\\.loadApkFile\\(");
+        Pattern anyLoad = Pattern.compile("(?:com\\.reandroid\\.apk\\.)?ApkModule\\.loadApkFile\\(");
+        List<String> violations = new ArrayList<>();
+        walk(SRC, path -> {
+            String src = read(path);
+            if (!src.contains("ApkModule.loadApkFile(")) return;
+            String rel = relPath(path);
+            Matcher assigned = assignedLoad.matcher(src);
+            int assignedCount = 0;
+            while (assigned.find()) {
+                assignedCount++;
+                String var = assigned.group(1);
+                String tail = src.substring(assigned.end(), Math.min(src.length(), assigned.end() + 450));
+                Pattern disable = Pattern.compile("\\b" + Pattern.quote(var)
+                        + "\\.setLoadDefaultFramework\\(\\s*false\\s*\\)");
+                if (!disable.matcher(tail).find()) {
+                    violations.add(rel + " -> " + var + " loaded via ApkModule.loadApkFile without setLoadDefaultFramework(false)");
+                }
+            }
+            Matcher all = anyLoad.matcher(src);
+            int totalCount = 0;
+            while (all.find()) {
+                totalCount++;
+            }
+            if (totalCount > assignedCount) {
+                violations.add(rel + " -> direct ApkModule.loadApkFile call without assigning module to disable default framework");
+            }
+        });
+        assertTrue("ApkModule.loadApkFile violations:\n" + String.join("\n", violations),
+                violations.isEmpty());
+    }
+
     private static boolean allowed(List<String> allowList, String violation) {
         for (String allowed : allowList) {
             if (violation.startsWith(allowed + " ->")) return true;
