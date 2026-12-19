@@ -1132,7 +1132,7 @@ public class FileIconLoader {
             if (!needsElevatedProbe && PrivilegeManager.Root.isRootMode(context)) {
                 for (File d : claimed) {
                     String p = d.getAbsolutePath();
-                    if (!isUserStorage(p) || PrivilegeManager.Shizuku.isAndroidDataPath(p) || !d.canRead()) {
+                    if (!isUserStorage(p) || PrivilegeManager.Shizuku.isRestrictedAndroidDataPath(p) || !d.canRead()) {
                         needsElevatedProbe = true;
                         break;
                     }
@@ -1150,7 +1150,7 @@ public class FileIconLoader {
                 boolean anyNeedsShizuku = false;
                 for (File d : claimed) {
                     String p = d.getAbsolutePath();
-                    if (!isUserStorage(p) || PrivilegeManager.Shizuku.isAndroidDataPath(p) || !d.canRead()) {
+                    if (!isUserStorage(p) || PrivilegeManager.Shizuku.isRestrictedAndroidDataPath(p) || !d.canRead()) {
                         anyNeedsShizuku = true;
                         break;
                     }
@@ -1211,7 +1211,7 @@ public class FileIconLoader {
                 String p = d.getAbsolutePath();
                 if (batchResolved.containsKey(p)) continue;
                 boolean needsShell = !isUserStorage(p)
-                        || PrivilegeManager.Shizuku.isAndroidDataPath(p)
+                        || PrivilegeManager.Shizuku.isRestrictedAndroidDataPath(p)
                         || !d.canRead();
                 if (!needsShell) {
                     long sz = calculateLocalFolderSize(d);

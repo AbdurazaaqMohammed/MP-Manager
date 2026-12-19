@@ -2430,7 +2430,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         }
         String folderPath = folder.getAbsolutePath();
         if ("/".equals(folderPath) || PathGuards.isRootOnlyPath(folderPath)
-                || !folder.canRead() || PrivilegeManager.Shizuku.isAndroidDataPath(folder)
+                || !folder.canRead() || PrivilegeManager.Shizuku.isRestrictedAndroidDataPath(folder)
                 || !isDirectLocalPath(folder, folderPath)) {
             loadFolderInPaneAsyncUnchecked(folder, pane1, addToHistory, null);
             return;
@@ -2453,9 +2453,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
     private boolean isDirectLocalPath(File folder, String path) {
         if (path == null || path.isEmpty()) return false;
-        if (PrivilegeManager.Shizuku.isAndroidDataPath(path)) return false;
+        if (PrivilegeManager.Shizuku.isRestrictedAndroidDataPath(path)) return false;
         if (path.equals("/sdcard") || path.startsWith("/storage/emulated/") || path.startsWith("/sdcard/")) {
-            return !path.matches("^(?:/storage/emulated/\\d+|/sdcard)/Android/(?:data|obb)(?:/.*)?$");
+            return true;
         }
         if (path.startsWith("/storage/")
                 && !path.equals("/storage")
@@ -2687,7 +2687,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     private File[] listPlainFolder(File folder, boolean pane1, long generation) {
         if (folder == null) return null;
         String folderPath = folder.getAbsolutePath();
-        boolean restrictedAppData = PrivilegeManager.Shizuku.isAndroidDataPath(folderPath);
+        boolean restrictedAppData = PrivilegeManager.Shizuku.isRestrictedAndroidDataPath(folderPath);
         boolean nonLocalPath = !isDirectLocalPath(folder, folderPath);
         boolean rootListingPath = "/".equals(folderPath)
                 || PathGuards.isRootOnlyPath(folderPath)

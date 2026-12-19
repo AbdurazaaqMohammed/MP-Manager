@@ -223,7 +223,7 @@ public final class RootStaging {
         if (isStagingFile(context, file)) return false;
         if (SafFs.isSaf(file)) return true;
         if (!canReadDirectly(file)) return true;
-        if (ShizukuFile.isAndroidDataPath(file.getAbsolutePath())) return true;
+        if (ShizukuFile.isRestrictedAndroidDataPath(file)) return true;
         return needsStaging(context, file);
     }
 

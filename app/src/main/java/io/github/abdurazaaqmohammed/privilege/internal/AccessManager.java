@@ -1220,7 +1220,7 @@ public final class AccessManager {
         if (context == null || absPath == null || absPath.isEmpty()) return false;
         if (needsElevated(context, absPath)) return true;
         try {
-            if (ShizukuFile.isAndroidDataPath(absPath)) {
+            if (ShizukuFile.isRestrictedAndroidDataPath(absPath)) {
                 // File reachability, not the shell champion: Dhizuku must
                 // not make Android/data look reachable.
                 return fileBackend(context) != Backend.NONE;
