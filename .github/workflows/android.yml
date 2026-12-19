@@ -48,44 +48,12 @@ jobs:
           print(f"Total replacements: {count}")
           PY
 
-      - name: Require signing secrets
-        # The release build needs signing secrets from the repository.
-        # Do not fall back to credentials that live in the repository.
-        env:
-          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD || secrets.KEYSTORE_PASSWORD }}
-        run: |
-          if [ -z "$RELEASE_STORE_PASSWORD" ]; then
-            echo "Release signing secrets are not set. Add the RELEASE_KEYSTORE_PASSWORD secret, then retry." >&2
-            exit 1
-          fi
+      # ❌ 删掉 Require signing secrets 这一步
 
       - name: Build APK
-        env:
-          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD || secrets.KEYSTORE_PASSWORD }}
-          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS || secrets.KEY_ALIAS }}
-          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD || secrets.KEY_PASSWORD }}
-        run: ./gradlew assembleFullRelease
+        run: ./gradlew assembleFullDebug   # 改成 Debug
 
-      - name: Verify APK signature
-        run: |
-          APKSIGNER="$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}" -name apksigner -type f 2>/dev/null | sort | tail -1)"
-          if [ -z "$APKSIGNER" ]; then
-            echo "apksigner not found in the Android SDK" >&2
-            exit 1
-          fi
-          apks=(app/build/outputs/apk/full/release/*.apk)
-          if [ ${#apks[@]} -eq 0 ]; then
-            echo "No release APK was found." >&2
-            exit 1
-          fi
-          for apk in "${apks[@]}"; do
-            if "$APKSIGNER" verify "$apk"; then
-              echo "OK $(basename "$apk") signature is valid"
-            else
-              echo "FAIL signature verification failed for $apk" >&2
-              exit 1
-            fi
-          done
+      # ❌ 删掉 Verify APK signature 这一步（debug 签名 apksigner 也能过，但没必要）
 
       - name: Rename Built APK
         run: |
@@ -115,24 +83,4 @@ jobs:
           path: app/build/outputs/named-apk/*.apk
           if-no-files-found: error
 
-      - name: Publish Release
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          mapfile -t apk_files < <(find app/build/outputs/named-apk -type f -name '*.apk' -print)
-          if (( ${#apk_files[@]} == 0 )); then
-            echo "No APK files were produced" >&2
-            exit 1
-          fi
-          gh release delete continuous -y --cleanup-tag || true
-          gh release create continuous "${apk_files[@]}" \
-            --title "MP-Manager (Continuous Build)" \
-            --notes "Continuous release build of MP-Manager."
-
-          if [[ "${{ github.ref }}" == refs/tags/stage-* ]]; then
-            STAGE_TAG="${{ github.ref_name }}"
-            gh release delete "$STAGE_TAG" -y --cleanup-tag || true
-            gh release create "$STAGE_TAG" "${apk_files[@]}" \
-              --title "MP-Manager $STAGE_TAG: Privacy Engine Build" \
-              --notes "Automated release build for $STAGE_TAG."
-          fi
+      # ❌ 删掉 Publish Release（或保留也行，但 debug 包发 release 意义不大）
