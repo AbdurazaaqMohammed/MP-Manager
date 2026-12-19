@@ -59,6 +59,7 @@ final class Aapt2ApkSpecs {
 
     private static void readResourceConfigs(File apk, Set<String> densities, Set<String> languages) {
         try (ApkModule module = ApkModule.loadApkFile(apk)) {
+            module.setLoadDefaultFramework(false);
             TableBlock table = module.getTableBlock(false);
             if (table == null) return;
             Iterator<ResConfig> iterator = table.getResConfigs();

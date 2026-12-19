@@ -669,10 +669,6 @@
 <string name="full_player">पूरा प्लेयर खोलें</string>
 <string name="search_subfolders">सबफ़ोल्डर खोजें</string>
 <string name="advanced_search">उन्नत खोज</string>
-<string name="text_in_file">फ़ाइल के अंदर टेक्स्ट</string>
-<string name="sizebytes">फ़ाइल आकार (बाइट)</string>
-<string name="min_size_hint">न्यूनतम फ़ाइल आकार</string>
-<string name="max_size_hint">अधिकतम फ़ाइल आकार</string>
 <string name="text_to_find">खोजने का टेक्स्ट</string>
 <string name="search_type">खोज प्रकार</string>
 <string name="exactly_match">सटीक मेल</string>
@@ -849,7 +845,6 @@
 <string name="folder_size_all">पूरा सिस्टम</string>
 <string name="folder_size_none">कभी नहीं</string>
 <string name="file_operations">फ़ाइल कार्य</string>
-<string name="elevated_access">उन्नत एक्सेस</string>
 <string name="elevated_install">इंस्टॉल हो रहा है</string>
 
 <string name="elevated_status_available">उपलब्ध</string>

@@ -5,20 +5,30 @@
     android:layout_height="match_parent"
     android:fillViewport="true">
 
+    <!-- The section anchor id lives on the page-level container so the
+         settings theme tests keep working; the former outer "Elevated
+         access" wrapper card and its title were removed to kill the
+         double nesting. -->
     <LinearLayout
+        android:id="@+id/sectionElevatedCard"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:paddingStart="8dp"
         android:paddingEnd="8dp"
         android:paddingTop="8dp"
-        android:paddingBottom="16dp">
+        android:paddingBottom="8dp">
 
-        <!-- Outer elevated-access section: keeps the section anchor id used
-             by the settings tests and wraps one nested card per privilege
-             channel plus the shared APK install-attribution card. -->
+        <!-- One card per privilege channel: the switch is always
+             visible, the per-channel status line / grant button /
+             features below it appear only while the switch is on.
+             The three channels can coexist. Cards follow the page
+             standard: no custom background or stroke, so they track
+             the theme surface color, with an 8dp bottom gap. -->
+
+        <!-- Root channel -->
         <com.google.android.material.card.MaterialCardView
-            android:id="@+id/sectionElevatedCard"
+            android:id="@+id/sectionRootCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="8dp"
@@ -30,311 +40,268 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="8dp">
+                android:padding="12dp">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/elevated_access"
-                    android:layout_marginStart="8dp"
-                    android:layout_marginTop="8dp"
-                    android:layout_marginBottom="8dp"
-                    android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
-                    android:textColor="?attr/colorOnSurface" />
-
-                <!-- One nested card per channel: the switch is always
-                     visible, the per-channel status line / grant button /
-                     features below it appear only while the switch is on.
-                     The three channels can coexist. -->
-
-                <!-- Root channel -->
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/sectionRootCard"
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/rootChannelToggle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="8dp"
-                    android:outlineSpotShadowColor="@android:color/transparent"
-                    app:cardElevation="0dp"
-                    app:cardCornerRadius="16dp"
-                    app:cardBackgroundColor="@android:color/transparent"
-                    app:strokeWidth="0dp">
+                    android:textSize="14sp"
+                    android:text="@string/root_channel"
+                    android:layout_marginTop="4dp" />
 
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="12dp">
-
-                        <com.google.android.material.materialswitch.MaterialSwitch
-                            android:id="@+id/rootChannelToggle"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:textSize="14sp"
-                            android:text="@string/root"
-                            android:layout_marginTop="4dp" />
-
-                        <LinearLayout
-                            android:id="@+id/groupRootChannel"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="vertical"
-                            android:visibility="gone">
-
-                            <TextView
-                                android:id="@+id/rootStatusTv"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:textSize="14sp"
-                                android:layout_marginTop="4dp" />
-
-                            <LinearLayout
-                                android:id="@+id/groupRoot"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:orientation="vertical">
-
-                                <com.google.android.material.textfield.TextInputLayout
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="8dp"
-                                    android:hint="@string/su_command">
-
-                                    <com.google.android.material.textfield.TextInputEditText
-                                        android:id="@+id/suCommandEt"
-                                        android:layout_width="match_parent"
-                                        android:layout_height="wrap_content"
-                                        android:textSize="14sp"
-                                        android:inputType="text"
-                                        android:singleLine="true" />
-                                </com.google.android.material.textfield.TextInputLayout>
-
-                                <com.google.android.material.materialswitch.MaterialSwitch
-                                    android:id="@+id/silentInstallToggle"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:textSize="14sp"
-                                    android:text="@string/root_install"
-                                    android:layout_marginTop="8dp" />
-
-                                <com.google.android.material.materialswitch.MaterialSwitch
-                                    android:id="@+id/rootFileOpsToggle"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:textSize="14sp"
-                                    android:text="@string/root_file_operations"
-                                    android:layout_marginTop="4dp" />
-
-                                <com.google.android.material.materialswitch.MaterialSwitch
-                                    android:id="@+id/rootExtractorToggle"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:textSize="14sp"
-                                    android:text="@string/root_extractor_features"
-                                    android:layout_marginTop="4dp" />
-
-                                <com.google.android.material.button.MaterialButton
-                                    android:id="@+id/rebootMenuBtn"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:text="@string/reboot_options"
-                                    android:visibility="gone"
-                                    style="@style/Widget.Material3.Button.OutlinedButton"
-                                    android:layout_marginTop="8dp" />
-                            </LinearLayout>
-                        </LinearLayout>
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-                <!-- Dhizuku channel -->
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/sectionDhizukuCard"
+                <LinearLayout
+                    android:id="@+id/groupRootChannel"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="8dp"
-                    android:outlineSpotShadowColor="@android:color/transparent"
-                    app:cardElevation="0dp"
-                    app:cardCornerRadius="16dp"
-                    app:cardBackgroundColor="@android:color/transparent"
-                    app:strokeWidth="0dp">
+                    android:orientation="vertical"
+                    android:visibility="gone">
 
-                    <LinearLayout
+                    <TextView
+                        android:id="@+id/rootStatusTv"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="12dp">
-
-                        <com.google.android.material.materialswitch.MaterialSwitch
-                            android:id="@+id/dhizukuChannelToggle"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:textSize="14sp"
-                            android:text="@string/dhizuku_mode"
-                            android:layout_marginTop="4dp" />
-
-                        <LinearLayout
-                            android:id="@+id/groupDhizukuChannel"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="vertical"
-                            android:visibility="gone">
-
-                            <TextView
-                                android:id="@+id/dhizukuStatusTv"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:textSize="14sp"
-                                android:layout_marginTop="4dp" />
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/grantDhizukuBtn"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:text="@string/grant_dhizuku"
-                                style="@style/Widget.Material3.Button.OutlinedButton"
-                                android:layout_marginTop="8dp" />
-
-                            <TextView
-                                android:id="@+id/dhizukuHintTv"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:textSize="13sp"
-                                android:text="@string/dhizuku_channel_hint"
-                                android:layout_marginTop="4dp" />
-                        </LinearLayout>
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-                <!-- Shizuku channel -->
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/sectionShizukuCard"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="8dp"
-                    android:outlineSpotShadowColor="@android:color/transparent"
-                    app:cardElevation="0dp"
-                    app:cardCornerRadius="16dp"
-                    app:cardBackgroundColor="@android:color/transparent"
-                    app:strokeWidth="0dp">
+                        android:textSize="14sp"
+                        android:layout_marginTop="4dp" />
 
                     <LinearLayout
+                        android:id="@+id/groupRoot"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="12dp">
-
-                        <com.google.android.material.materialswitch.MaterialSwitch
-                            android:id="@+id/shizukuChannelToggle"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:textSize="14sp"
-                            android:text="@string/shizuku_mode"
-                            android:layout_marginTop="4dp" />
-
-                        <LinearLayout
-                            android:id="@+id/groupShizukuChannel"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="vertical"
-                            android:visibility="gone">
-
-                            <TextView
-                                android:id="@+id/shizukuStatusTv"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:textSize="14sp"
-                                android:layout_marginTop="4dp" />
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/grantShizukuBtn"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:text="@string/grant_shizuku"
-                                style="@style/Widget.Material3.Button.OutlinedButton"
-                                android:layout_marginTop="8dp" />
-
-                            <com.google.android.material.materialswitch.MaterialSwitch
-                                android:id="@+id/shizukuFileOpsToggle"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:textSize="14sp"
-                                android:text="@string/shizuku_file_operations"
-                                android:layout_marginTop="8dp" />
-
-                            <com.google.android.material.materialswitch.MaterialSwitch
-                                android:id="@+id/shizukuSilentToggle"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:textSize="14sp"
-                                android:text="@string/shizuku_silent_install"
-                                android:layout_marginTop="4dp" />
-                        </LinearLayout>
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-                <!-- APK install attribution, shared by every channel that
-                     can silently install (root/shell). The id lives on the
-                     card itself so the existing visibility toggle in
-                     SettingsController keeps working unchanged. -->
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/groupInstall"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:visibility="gone"
-                    android:outlineSpotShadowColor="@android:color/transparent"
-                    app:cardElevation="0dp"
-                    app:cardCornerRadius="16dp"
-                    app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
-                    app:strokeWidth="1dp"
-                    app:strokeColor="?attr/colorOutlineVariant">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="12dp">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/elevated_install"
-                            android:textSize="13sp"
-                            android:textStyle="bold"
-                            android:layout_marginTop="4dp"
-                            android:layout_marginBottom="4dp" />
+                        android:orientation="vertical">
 
                         <com.google.android.material.textfield.TextInputLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:hint="@string/installer_source"
-                            style="@style/Widget.MPManager.Dropdown">
-
-                            <AutoCompleteTextView
-                                android:id="@+id/installerSourceTv"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:textSize="14sp"
-                                android:inputType="none" />
-                        </com.google.android.material.textfield.TextInputLayout>
-
-                        <com.google.android.material.textfield.TextInputLayout
-                            android:id="@+id/installerCustomPkgLayout"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
-                            android:hint="@string/installer_custom_pkg"
-                            android:visibility="gone">
+                            android:hint="@string/su_command">
 
                             <com.google.android.material.textfield.TextInputEditText
-                                android:id="@+id/installerCustomPkgEt"
+                                android:id="@+id/suCommandEt"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:textSize="14sp"
                                 android:inputType="text"
                                 android:singleLine="true" />
                         </com.google.android.material.textfield.TextInputLayout>
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
 
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/silentInstallToggle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:textSize="14sp"
+                            android:text="@string/root_install"
+                            android:layout_marginTop="8dp" />
+
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/rootFileOpsToggle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:textSize="14sp"
+                            android:text="@string/root_file_operations"
+                            android:layout_marginTop="4dp" />
+
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/rootExtractorToggle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:textSize="14sp"
+                            android:text="@string/root_extractor_features"
+                            android:layout_marginTop="4dp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/rebootMenuBtn"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/reboot_options"
+                            android:visibility="gone"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_marginTop="8dp" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Dhizuku channel -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/sectionDhizukuCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:outlineSpotShadowColor="@android:color/transparent"
+            app:cardElevation="0dp"
+            app:cardCornerRadius="16dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="12dp">
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/dhizukuChannelToggle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textSize="14sp"
+                    android:text="@string/dhizuku_mode"
+                    android:layout_marginTop="4dp" />
+
+                <LinearLayout
+                    android:id="@+id/groupDhizukuChannel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/dhizukuStatusTv"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textSize="14sp"
+                        android:layout_marginTop="4dp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/grantDhizukuBtn"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/grant_dhizuku"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_marginTop="8dp" />
+
+                    <TextView
+                        android:id="@+id/dhizukuHintTv"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textSize="13sp"
+                        android:text="@string/dhizuku_channel_hint"
+                        android:layout_marginTop="4dp" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Shizuku channel -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/sectionShizukuCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:outlineSpotShadowColor="@android:color/transparent"
+            app:cardElevation="0dp"
+            app:cardCornerRadius="16dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="12dp">
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/shizukuChannelToggle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textSize="14sp"
+                    android:text="@string/shizuku_mode"
+                    android:layout_marginTop="4dp" />
+
+                <LinearLayout
+                    android:id="@+id/groupShizukuChannel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/shizukuStatusTv"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textSize="14sp"
+                        android:layout_marginTop="4dp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/grantShizukuBtn"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/grant_shizuku"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_marginTop="8dp" />
+
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/shizukuFileOpsToggle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textSize="14sp"
+                        android:text="@string/shizuku_file_operations"
+                        android:layout_marginTop="8dp" />
+
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/shizukuSilentToggle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textSize="14sp"
+                        android:text="@string/shizuku_silent_install"
+                        android:layout_marginTop="4dp" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- APK install attribution, shared by every channel that
+             can silently install (root/shell). The id lives on the
+             card itself so the existing visibility toggle in
+             SettingsController keeps working unchanged. -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/groupInstall"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            android:outlineSpotShadowColor="@android:color/transparent"
+            app:cardElevation="0dp"
+            app:cardCornerRadius="16dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="12dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/elevated_install"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:layout_marginTop="4dp"
+                    android:layout_marginBottom="4dp" />
+
+                <com.google.android.material.textfield.TextInputLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="@string/installer_source"
+                    style="@style/Widget.MPManager.Dropdown">
+
+                    <AutoCompleteTextView
+                        android:id="@+id/installerSourceTv"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textSize="14sp"
+                        android:inputType="none" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/installerCustomPkgLayout"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:hint="@string/installer_custom_pkg"
+                    android:visibility="gone">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/installerCustomPkgEt"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textSize="14sp"
+                        android:inputType="text"
+                        android:singleLine="true" />
+                </com.google.android.material.textfield.TextInputLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

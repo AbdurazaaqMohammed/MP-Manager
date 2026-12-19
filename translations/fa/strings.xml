@@ -643,7 +643,6 @@
     <string name="edpref_use_spaces_summary">درج فاصله به‌جای نویسه Tab</string>
     <string name="edpref_word_wrap">شکستن خطوط</string>
     <string name="edpref_word_wrap_summary">خطوط طولانی متناسب با صفحه شکسته شود</string>
-    <string name="elevated_access">دسترسی سطح بالا</string>
     <string name="elevated_install">در حال نصب</string>
     
     <string name="elevated_status_available">در دسترس</string>
@@ -1261,8 +1260,6 @@
     <string name="match_case">مطابقت حروف</string>
     <string name="match_exactly">مطابقت دقیق</string>
     <string name="matching">تطابق…</string>
-
-    <string name="max_size_hint">حداکثر اندازه پرونده</string>
     <string name="mcp_add_rule">افزودن قاعده</string>
     <string name="mcp_apply_restart">اعمال</string>
     <string name="mcp_auth_switch">نیاز به احراز هویت با توکن bearer</string>
@@ -1338,7 +1335,6 @@
     <string name="method_field_list">فهرست روش/فیلد</string>
     <string name="mime">‏MIME</string>
     <string name="min_sdk">‏SDK حداقل</string>
-    <string name="min_size_hint">حداقل اندازه پرونده</string>
     <string name="minimize">کوچک کردن</string>
     <string name="minimized_close_all">بستن همه</string>
     <string name="minimized_processes">فرایندهای کوچک‌شده</string>
@@ -1990,7 +1986,6 @@
     <string name="signing_">در حال امضای %1$s</string>
     <string name="signing_card">امضا</string>
     <string name="size">اندازه</string>
-    <string name="sizebytes">اندازه پرونده (بایت)</string>
     <string name="skip_all">صرف‌نظر از همه</string>
     <string name="skip_duration">رد شدن از مدت زمان</string>
     <string name="skip_duration_X">مدت زمان پرش: %1$dث</string>
@@ -2176,7 +2171,6 @@
     <string name="text_editor">ویرایشگر متن</string>
     <string name="text_empty_none">متن (خالی = هیچ)</string>
     <string name="text_html_allowed">متن (HTML مجاز است)</string>
-    <string name="text_in_file">متن داخل پرونده</string>
     <string name="text_to_find">متن برای پیدا کردن</string>
     <string name="tg">بحث تلگرام</string>
     <string name="theme">پوسته</string>

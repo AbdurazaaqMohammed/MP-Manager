@@ -550,10 +550,6 @@
     <string name="full_player">Открыть полный плеер</string>
     <string name="search_subfolders">Искать в подпапках</string>
     <string name="advanced_search">Расширенный поиск</string>
-    <string name="text_in_file">Текст внутри файла</string>
-    <string name="sizebytes">Размер файла (байты)</string>
-    <string name="min_size_hint">Минимальный размер файла</string>
-    <string name="max_size_hint">Максимальный размер файла</string>
     <string name="text_to_find">Текст для поиска</string>
     <string name="search_type">Тип поиска</string>
     <string name="exactly_match">Точное совпадение</string>
@@ -645,7 +641,6 @@
     <string name="highlight_background_underline">Фон + подчёркивание</string>
     <string name="folders">Папки</string>
     <string name="file_operations">Файловые операции</string>
-    <string name="elevated_access">Повышенные права</string>
     <string name="behavior">Поведение</string>
     <string name="signing_card">Подпись</string>
     <string name="file_list_size">Размер списка файлов (%1$d%%)</string>

@@ -665,10 +665,6 @@
     <string name="full_player">Buka pemutar penuh</string>
     <string name="search_subfolders">Cari subfolder</string>
     <string name="advanced_search">Pencarian lanjutan</string>
-    <string name="text_in_file">Teks di dalam berkas</string>
-    <string name="sizebytes">Ukuran Berkas (byte)</string>
-    <string name="min_size_hint">Ukuran berkas minimum</string>
-    <string name="max_size_hint">Ukuran berkas maksimum</string>
     <string name="text_to_find">Teks yang dicari</string>
     <string name="search_type">Tipe pencarian</string>
     <string name="exactly_match">Cocok persis</string>
@@ -823,7 +819,6 @@
     <string name="folder_size_all">Seluruh sistem</string>
     <string name="folder_size_none">Tidak pernah</string>
     <string name="file_operations">Operasi berkas</string>
-    <string name="elevated_access">Akses istimewa</string>
     <string name="elevated_install">Pemasangan</string>
 
     <string name="elevated_status_available">tersedia</string>

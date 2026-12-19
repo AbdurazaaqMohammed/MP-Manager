@@ -694,10 +694,6 @@ Layout Inspector
     <string name="full_player">Tam oynatıcıyı aç</string>
     <string name="search_subfolders">Alt klasörlerde ara</string>
     <string name="advanced_search">Gelişmiş arama</string>
-    <string name="text_in_file">Dosya içindeki metin</string>
-    <string name="sizebytes">Dosya Boyutu (bayt)</string>
-    <string name="min_size_hint">Minimum dosya boyutu</string>
-    <string name="max_size_hint">Maksimum dosya boyutu</string>
     <string name="text_to_find">Bulunacak metin</string>
     <string name="search_type">Arama türü</string>
     <string name="exactly_match">Tam eşleştir</string>
@@ -866,7 +862,6 @@ Layout Inspector
     <string name="folder_size_all">Tüm sistem</string>
     <string name="folder_size_none">Hiçbir zaman</string>
     <string name="file_operations">Dosya işlemleri</string>
-    <string name="elevated_access">Yükseltilmiş erişim</string>
     <string name="elevated_install">Yükleniyor</string>
 
     <string name="elevated_status_available">kullanılabilir</string>

@@ -82,6 +82,7 @@ import io.github.abdurazaaqmohammed.feature.reader.DjvuEngine;
 import io.github.abdurazaaqmohammed.feature.reader.DjvuPack;
 import io.github.abdurazaaqmohammed.feature.reader.EpubEngine;
 import io.github.abdurazaaqmohammed.feature.reader.ImagePageEngine;
+import io.github.abdurazaaqmohammed.feature.reader.OfficeDiagnosticLog;
 import io.github.abdurazaaqmohammed.feature.reader.PdfPageEngine;
 import io.github.abdurazaaqmohammed.feature.reader.MupdfPack;
 import io.github.abdurazaaqmohammed.feature.reader.ReaderEngine;
@@ -425,6 +426,8 @@ public class UnifiedReaderActivity extends BaseActivity {
             try {
                 opened = openEngineOnIo();
             } catch (Exception | LinkageError e) {
+                OfficeDiagnosticLog.log(this, "OPEN-FAILED %s: %s",
+                        bookFile.getName(), android.util.Log.getStackTraceString(e));
                 AppExecutors.mainHandler().post(() -> {
                     if (!isCurrentOpen(generation)) return;
                     loadingBar.setVisibility(View.GONE);
@@ -445,6 +448,7 @@ public class UnifiedReaderActivity extends BaseActivity {
 
     private ReaderEngine openEngineOnIo() throws Exception {
         File cache = new File(getCacheDir(), "reader");
+        OfficeDiagnosticLog.log(this, "open %s -> format=%s", bookFile.getName(), format);
         switch (format) {
             case EPUB:
                 return EpubEngine.open(bookFile, new File(cache, "epub"));
@@ -2374,6 +2378,8 @@ public class UnifiedReaderActivity extends BaseActivity {
             case MOBI: return "application/x-mobipocket-ebook";
             case FB2: return "application/x-fictionbook+xml";
             case DOCX: return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+            case XLSX: return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+            case PPTX: return "application/vnd.openxmlformats-officedocument.presentationml.presentation";
             case ODT: return "application/vnd.oasis.opendocument.text";
             case RTF: return "application/rtf";
             case CBZ: return "application/x-cbr";

@@ -378,14 +378,12 @@ public class LocalizedResources extends Resources {
     @Override
     @RequiresApi(Build.VERSION_CODES.R)
     public void addLoaders(ResourcesLoader... loaders) {
-        super.addLoaders(loaders);
         base.addLoaders(loaders);
     }
 
     @Override
     @RequiresApi(Build.VERSION_CODES.R)
     public void removeLoaders(ResourcesLoader... loaders) {
-        super.removeLoaders(loaders);
         base.removeLoaders(loaders);
     }
 }

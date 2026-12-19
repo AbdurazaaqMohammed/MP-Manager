@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.feature.system;
 
 import io.github.abdurazaaqmohammed.util.misc.LogcatReader;
 
+import android.Manifest;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -10,6 +11,7 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
 import android.os.Handler;
@@ -18,6 +20,8 @@ import android.os.Looper;
 
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
+import androidx.core.app.NotificationManagerCompat;
+import androidx.core.content.ContextCompat;
 import androidx.preference.PreferenceManager;
 
 import java.io.BufferedWriter;
@@ -64,6 +68,7 @@ public class LogcatService extends Service implements LogcatReader.Listener, Cra
 
     public static final String PREF_KEEP_RUNNING = "logcat_keep_running";
     public static final String PREF_AUTO_START = "logcat_auto_start";
+    public static final String PREF_NOTIF_PROMPTED = "logcat_notif_prompted";
     public static final String PREF_CRASH_JAVA = "logcat_collect_java";
     public static final String PREF_CRASH_JNI = "logcat_collect_jni";
     public static final String PREF_CRASH_ANR = "logcat_collect_anr";
@@ -102,6 +107,8 @@ public class LogcatService extends Service implements LogcatReader.Listener, Cra
 
     /** Service instance, so static record toggles can refresh the notification. */
     private static LogcatService instance;
+    private static volatile boolean notificationSuppressed;
+    private boolean eofSent;
 
     /** Recording state; the file lives in MP Manager's logs directory. */
     private static volatile boolean recording;
@@ -264,6 +271,44 @@ public class LogcatService extends Service implements LogcatReader.Listener, Cra
         context.stopService(new Intent(context, LogcatService.class));
     }
 
+    /** Re-posts the foreground notification when capture is active (e.g. after permission grant). */
+    public static void refreshNotification() {
+        LogcatService service = instance;
+        if (service != null && running) {
+            service.updateNotification();
+        }
+    }
+
+    /** True if the previous notification post occurred while OS/app/channel notifications were blocked. */
+    public static boolean isNotificationSuppressed() {
+        return notificationSuppressed;
+    }
+
+    /** True when runtime permission, app notifications, and the capture channel are all enabled. */
+    public static boolean canPostNotifications(Context context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            return false;
+        }
+        return NotificationManagerCompat.from(context).areNotificationsEnabled()
+                && isNotificationChannelEnabled(context);
+    }
+
+    /** True unless the user disabled the foreground capture channel in system settings. */
+    public static boolean isNotificationChannelEnabled(Context context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationManager manager = context.getSystemService(NotificationManager.class);
+            if (manager != null) {
+                NotificationChannel channel = manager.getNotificationChannel(CHANNEL_ID);
+                if (channel != null && channel.getImportance() == NotificationManager.IMPORTANCE_NONE) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
     /**
      * Starts recording the live stream to a dated file under MP Manager's
      * logs directory; no-op while already recording. Auto-starts capture if
@@ -386,6 +431,7 @@ public class LogcatService extends Service implements LogcatReader.Listener, Cra
         // history is intentionally preserved across restarts.
         BUFFER.clear();
         applyCrashTypePrefs(this);
+        notificationSuppressed = !canPostNotifications(this);
         ForegroundServices.start(this, NOTIFICATION_ID, buildNotification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
         mode = determineMode(this);
         reader = new LogcatReader(this, mode);
@@ -433,6 +479,7 @@ public class LogcatService extends Service implements LogcatReader.Listener, Cra
 
     @Override
     public void onEof(String error) {
+        eofSent = true;
         crashDetector.flush();
         stopRecording();
         for (LogcatReader.Listener l : new ArrayList<>(listeners)) {
@@ -492,15 +539,20 @@ public class LogcatService extends Service implements LogcatReader.Listener, Cra
         if (manager != null) manager.notify(CRASH_NOTIFICATION_ID, notification);
     }
 
-    /** Re-posts the foreground notification so its recording state stays current. */
+    /** Re-posts the foreground notification so its recording state and visibility stay current. */
     private void updateNotification() {
-        // startForeground must run on the main thread; startRecording/stopRecording
+        // startForeground must run on the main thread; startRecording/stopRecording/refreshNotification
         // are static and can be invoked from any thread.
+        Runnable task = () -> {
+            if (!running || instance != this) return;
+            notificationSuppressed = !canPostNotifications(this);
+            ForegroundServices.start(this, NOTIFICATION_ID, buildNotification(),
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+        };
         if (Looper.myLooper() == Looper.getMainLooper()) {
-            startForeground(NOTIFICATION_ID, buildNotification());
+            task.run();
         } else {
-            new Handler(Looper.getMainLooper())
-                    .post(() -> startForeground(NOTIFICATION_ID, buildNotification()));
+            new Handler(Looper.getMainLooper()).post(task);
         }
     }
 
@@ -519,6 +571,8 @@ public class LogcatService extends Service implements LogcatReader.Listener, Cra
                         : getString(R.string.logcat_service_running))
                 .setSmallIcon(R.drawable.terminal_24px)
                 .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
                 .setContentIntent(openPi)
                 .addAction(R.drawable.stop_circle_24px, getString(R.string.logcat_stop), stopPi)
                 .build();
@@ -546,7 +600,14 @@ public class LogcatService extends Service implements LogcatReader.Listener, Cra
     public void onDestroy() {
         instance = null;
         running = false;
+        notificationSuppressed = false;
         stopRecording();
+        if (!eofSent) {
+            eofSent = true;
+            for (LogcatReader.Listener l : new ArrayList<>(listeners)) {
+                l.onEof(null);
+            }
+        }
         listeners.clear();
         crashListeners.clear();
         crashDetector.removeListener(this);

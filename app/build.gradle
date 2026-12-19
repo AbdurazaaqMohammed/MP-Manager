@@ -27,10 +27,11 @@ android {
         versionCode 14
         versionName "1.1.4"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
-        // The APK ships English resources only. Translated strings load from
-        // downloadable language packs in app-private storage. Prune library
-        // locale resources too, because no other locale is bundled.
-        resourceConfigurations += ['en']
+        // The APK ships English and Simplified Chinese resources. Other
+        // locales still load from downloadable language packs in
+        // app-private storage. Prune library locale resources too,
+        // because no other locale is bundled.
+        resourceConfigurations += ['en', 'zh-rCN']
         // Sentinel CMake arguments: part of AGP's native configuration hash,
         // so adding/removing the arm64 prebuilts forces a CMake reconfigure
         // instead of silently reusing a stale .cxx cache built the other way.
@@ -323,6 +324,9 @@ dependencies {
     // Last detector line supporting Android API 23 without newer platform APIs.
     implementation 'com.github.albfernandez:juniversalchardet:2.0.4'
     implementation files('libs/bin-zip.jar')
+    // AOSP dx (com.android.dex, com.android.dx.merge) used by the ported
+    // dpt-shell APK protection processor. Apache-2.0.
+    implementation files('libs/dx.jar')
     implementation 'androidx.recyclerview:recyclerview:1.4.0'
     implementation 'androidx.viewpager2:viewpager2:1.1.0'
     implementation files('libs/JCommand.jar')

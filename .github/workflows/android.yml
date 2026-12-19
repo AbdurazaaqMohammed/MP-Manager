@@ -48,12 +48,44 @@ jobs:
           print(f"Total replacements: {count}")
           PY
 
+      - name: Require signing secrets
+        # The release build needs signing secrets from the repository.
+        # Do not fall back to credentials that live in the repository.
+        env:
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD || secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$RELEASE_STORE_PASSWORD" ]; then
+            echo "Release signing secrets are not set. Add the RELEASE_KEYSTORE_PASSWORD secret, then retry." >&2
+            exit 1
+          fi
+
       - name: Build APK
         env:
           RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD || secrets.KEYSTORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS || secrets.KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD || secrets.KEY_PASSWORD }}
         run: ./gradlew assembleFullRelease
+
+      - name: Verify APK signature
+        run: |
+          APKSIGNER="$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}" -name apksigner -type f 2>/dev/null | sort | tail -1)"
+          if [ -z "$APKSIGNER" ]; then
+            echo "apksigner not found in the Android SDK" >&2
+            exit 1
+          fi
+          apks=(app/build/outputs/apk/full/release/*.apk)
+          if [ ${#apks[@]} -eq 0 ]; then
+            echo "No release APK was found." >&2
+            exit 1
+          fi
+          for apk in "${apks[@]}"; do
+            if "$APKSIGNER" verify "$apk"; then
+              echo "OK $(basename "$apk") signature is valid"
+            else
+              echo "FAIL signature verification failed for $apk" >&2
+              exit 1
+            fi
+          done
 
       - name: Rename Built APK
         run: |

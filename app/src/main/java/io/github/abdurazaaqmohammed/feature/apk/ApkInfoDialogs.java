@@ -129,7 +129,6 @@ import com.google.android.material.textfield.TextInputLayout;
 import com.reandroid.apk.APKLogger;
 import com.reandroid.apkeditor.decompile.DecompileOptions;
 import com.reandroid.apkeditor.decompile.Decompiler;
-import com.reandroid.apkeditor.protect.ProtectorOptions;
 import com.reandroid.apkeditor.refactor.RefactorOptions;
 
 import org.apache.commons.io.FilenameUtils;
@@ -981,119 +980,7 @@ public class ApkInfoDialogs {
                     }));
             dialogUtil.styleAlertDialog(ad);
         } else if (ApkMoreMenuOrder.PROTECT.equals(actionId)) {
-            SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
-            boolean skipManifest = settings.getBoolean("skipManifest", false);
-            boolean confuseZip = settings.getBoolean("confuseZip", false);
-            int dexLevel = settings.getInt("dexLevel", 0);
-            boolean flagForce = settings.getBoolean("flagForce", false);
-            ProtectorOptions options = new ProtectorOptions();
-            options.inputFile = file;
-            LinearLayout layout = new LinearLayout(context);
-            layout.setOrientation(LinearLayout.VERTICAL);
-            LayoutInflater layoutInflater = LayoutInflater.from(context);
-            View skipManifestView = layoutInflater.inflate(R.layout.item_switch, layout, false);
-            TextView skipManifestTitle = skipManifestView.findViewById(R.id.title);
-            CheckBox skipManifestSwtch = skipManifestView.findViewById(R.id.switch_view);
-            skipManifestTitle.setText(context.rss.getString(R.string.skip_manifest_protection));
-            skipManifestSwtch.setChecked(skipManifest);
-            skipManifestSwtch.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("skipManifest", isChecked).apply());
-            skipManifestView.setOnClickListener(v2 -> skipManifestSwtch.toggle());
-            View confuseZipView = layoutInflater.inflate(R.layout.item_switch, layout, false);
-            TextView confuseZipTitle = confuseZipView.findViewById(R.id.title);
-            CheckBox confuseZipSwtch = confuseZipView.findViewById(R.id.switch_view);
-            confuseZipTitle.setText(context.rss.getString(R.string.confuse_zip_structure));
-            confuseZipSwtch.setChecked(confuseZip);
-            confuseZipSwtch.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("confuseZip", isChecked).apply());
-            confuseZipView.setOnClickListener(v2 -> confuseZipSwtch.toggle());
-            View dexLevelView = layoutInflater.inflate(R.layout.item_edit_number, layout, false);
-            TextView dexLevelTitle = dexLevelView.findViewById(R.id.title);
-            EditText dexLevelInput = dexLevelView.findViewById(R.id.edit_text);
-            dexLevelTitle.setText(context.rss.getString(R.string.dex_protection_level));
-            dexLevelInput.setText(String.valueOf(dexLevel));
-            dexLevelInput.addTextChangedListener(new TextWatcher() {
-                @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-                @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
-                @Override public void afterTextChanged(Editable s) {
-                    try {
-                        settings.edit().putInt("dexLevel", Integer.parseInt(s.toString())).apply();
-                    } catch (Exception ignored) {}
-                }
-            });
-            View forceView = layoutInflater.inflate(R.layout.item_switch, layout, false);
-            TextView forceTitle = forceView.findViewById(R.id.title);
-            CheckBox forceSwitch = forceView.findViewById(R.id.switch_view);
-            forceTitle.setText(context.rss.getString(R.string.force_delete_output_path));
-            forceSwitch.setChecked(flagForce);
-            forceSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("flagForce", isChecked).apply());
-            forceView.setOnClickListener(v2 -> forceSwitch.toggle());
-            layout.addView(skipManifestView);
-            layout.addView(confuseZipView);
-            layout.addView(dexLevelView);
-            layout.addView(forceView);
-            AlertDialog protectDialog = dialogUtil.getDialogBuilder()
-                    .setView(KeyboardUtil.boundedScroll(context, layout))
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .setPositiveButton(R.string.protect, (dialog2, which3) -> {
-                        options.skipManifest = settings.getBoolean("skipManifest", false);
-                        options.confuse_zip = settings.getBoolean("confuseZip", false);
-                        options.dexLevel = settings.getInt("dexLevel", 0);
-                        options.force = settings.getBoolean("flagForce", false);
-                        options.outputFile = options.generateOutputFromInput(file);
-                        ProgressManager pm = new ProgressManager(context, false)
-                                .setOperation(R.string.loading)
-                                .setFile(file.getName())
-                                .setProgress(0, 100)
-                                .setCancellable(true)
-                                .setHideable(true)
-                                .show();
-                        APKLogger logger = pm.getLogger();
-                        Future<?> future = AppExecutors.io().submit(() -> {
-                            boolean existedBefore = options.outputFile != null && options.outputFile.exists();
-                            try {
-                                pm.control().checkpoint();
-                                if (!options.force && existedBefore) {
-                                    throw new IOException("Output file already exists: " + options.outputFile.getName());
-                                }
-                                options.validateValues();
-                                options.newCommandExecutor(logger).runCommand();
-                                AppExecutors.runOnUiIfAlive(context, () -> {
-                                    try { dialog2.dismiss(); } catch (Exception ignored) {}
-                                    feedback(context.rss.getString(R.string.protectd));
-                                    context.refreshAllPanes();
-                                });
-                            } catch (OutOfMemoryError oom) {
-                                if (!existedBefore && options.outputFile != null) //noinspection ResultOfMethodCallIgnored
-                                    options.outputFile.delete();
-                                System.gc();
-                                AppExecutors.runOnUiIfAlive(context, () -> {
-                                    try { dialog2.dismiss(); } catch (Exception ignored) {}
-                                    new ErrorUtil(context).showError(
-                                            new OutOfMemoryError(context.getString(R.string.out_of_memory_operation)));
-                                });
-                            } catch (Exception e) {
-                                if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
-                                    if (!existedBefore && options.outputFile != null) //noinspection ResultOfMethodCallIgnored
-                                        options.outputFile.delete();
-                                    AppExecutors.runOnUiIfAlive(context, () -> {
-                                        try { dialog2.dismiss(); } catch (Exception ignored) {}
-                                        feedback(context.getString(R.string.cancelled));
-                                    });
-                                    return;
-                                }
-                                AppExecutors.runOnUiIfAlive(context, () -> {
-                                    try { dialog2.dismiss(); } catch (Exception ignored) {}
-                                    new ErrorUtil(context).showError(e);
-                                });
-                            } finally {
-                                logger.close();
-                                pm.onFinished();
-                                pm.dismiss();
-                            }
-                        });
-                        pm.bindFuture(future);
-                    }).create();
-            KeyboardUtil.resizeForIme(protectDialog);
-            dialogUtil.styleAlertDialog(protectDialog);
+            ApkProtectDialog.show(context, dialogUtil, uiHelper, file);
         } else if (ApkMoreMenuOrder.CLONE.equals(actionId)) {
             MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
             android.content.Context dialogContext = builder.getContext();
@@ -2486,6 +2373,7 @@ public class ApkInfoDialogs {
         Path apkTemp = null;
         Path mappingTemp = null;
         try (com.reandroid.apk.ApkModule module = com.reandroid.apk.ApkModule.loadApkFile(input)) {
+            module.setLoadDefaultFramework(false);
             if (!module.hasTableBlock()) {
                 throw new IOException("APK has no resources.arsc: " + input.getName());
             }
@@ -2520,6 +2408,7 @@ public class ApkInfoDialogs {
         // failed write never clobbers a previously restored APK.
         Path apkTemp = null;
         try (com.reandroid.apk.ApkModule module = com.reandroid.apk.ApkModule.loadApkFile(input)) {
+            module.setLoadDefaultFramework(false);
             if (!module.hasTableBlock()) {
                 throw new IOException("APK has no resources.arsc: " + input.getName());
             }

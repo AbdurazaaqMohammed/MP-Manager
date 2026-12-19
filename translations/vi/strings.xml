@@ -666,10 +666,6 @@
     <string name="full_player">Mở trình phát đầy đủ</string>
     <string name="search_subfolders">Tìm trong thư mục con</string>
     <string name="advanced_search">Tìm kiếm nâng cao</string>
-    <string name="text_in_file">Văn bản trong tệp</string>
-    <string name="sizebytes">Kích thước tệp (byte)</string>
-    <string name="min_size_hint">Kích thước tệp tối thiểu</string>
-    <string name="max_size_hint">Kích thước tệp tối đa</string>
     <string name="text_to_find">Văn bản cần tìm</string>
     <string name="search_type">Kiểu tìm kiếm</string>
     <string name="exactly_match">Khớp chính xác</string>
@@ -838,7 +834,6 @@
     <string name="folder_size_all">Toàn hệ thống</string>
     <string name="folder_size_none">Không bao giờ</string>
     <string name="file_operations">Thao tác tệp</string>
-    <string name="elevated_access">Truy cập đặc quyền</string>
     <string name="elevated_install">Đang cài đặt</string>
 
     <string name="elevated_status_available">khả dụng</string>

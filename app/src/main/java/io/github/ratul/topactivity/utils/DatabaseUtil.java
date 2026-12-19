@@ -91,4 +91,30 @@ public final class DatabaseUtil {
     public static void setIsFirstRun(boolean value) {
         getPrefs().edit().putBoolean("first_run", value).apply();
     }
+
+    public static boolean isUiAnalysisAutoDisableOnStop() {
+        return getPrefs().getBoolean("ui_analysis_auto_disable_on_stop", false);
+    }
+
+    public static void setUiAnalysisAutoDisableOnStop(boolean value) {
+        getPrefs().edit().putBoolean("ui_analysis_auto_disable_on_stop", value).apply();
+    }
+
+    public static boolean wasUiAnalysisStartedViaOneClick() {
+        return getPrefs().getBoolean("ui_analysis_started_via_one_click", false);
+    }
+
+    public static void setUiAnalysisStartedViaOneClick(boolean value) {
+        getPrefs().edit().putBoolean("ui_analysis_started_via_one_click", value).apply();
+    }
+
+    public static int getUiAnalysisOverlayTransparency() {
+        return UiAnalysisState.clampTransparency(
+                getPrefs().getInt("ui_analysis_overlay_transparency", 0));
+    }
+
+    public static void setUiAnalysisOverlayTransparency(int value) {
+        getPrefs().edit().putInt("ui_analysis_overlay_transparency",
+                UiAnalysisState.clampTransparency(value)).apply();
+    }
 }

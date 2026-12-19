@@ -61,6 +61,8 @@
     <string name="adding_to">Adding %1$s to %2$s</string>
     <string name="extracting">Extracting %1$s</string>
     <string name="extracting_to">Extracting %1$s to %2$s</string>
+    <string name="extracting_all_partitions">Extracting all partitions…</string>
+    <string name="payload_manifest_info">Payload Manifest Info</string>
     <string name="android_ver_text">%1$s (SDK %2$d)</string>
     <string name="menu">menu\n</string>
     <string name="undo">Undo</string>
@@ -128,6 +130,16 @@
     <string name="sign_set">Sign Settings</string>
     <string name="target_android_version">Target Android Version</string>
     <string name="compression_level">Compression Level</string>
+    <string name="compress_level_no_compression">%1$s</string>
+    <string name="compress_level_fastest">%1$s</string>
+    <string name="compress_level_faster">%1$s</string>
+    <string name="compress_level_fast">%1$s</string>
+    <string name="compress_level_medium_fast">%1$s</string>
+    <string name="compress_level_normal">%1$s</string>
+    <string name="compress_level_higher">%1$s</string>
+    <string name="compress_level_maximum">%1$s</string>
+    <string name="compress_level_pre_ultra">%1$s</string>
+    <string name="compress_level_ultra">%1$s</string>
     <string name="update_mode">Update mode</string>
     <string name="replace_all">Replace All</string>
     <string name="update_and_replace">Update and replace</string>
@@ -316,6 +328,13 @@
 
     <!-- Unified reader -->
     <string name="reader_title">Reader</string>
+    <string name="office_preview">Office preview</string>
+    <string name="office_may_fail">This tool may not be able to open this format</string>
+    <string name="office_may_fail_proceed">Open anyway</string>
+    <string name="office_parse_failed">Could not read this file</string>
+    <string name="office_cannot_preview">Cannot preview</string>
+    <string name="reader_previous_unit">Previous sheet or slide</string>
+    <string name="reader_next_unit">Next sheet or slide</string>
     <string name="reader_contents">Contents</string>
     <string name="reader_bookmarks">Bookmarks</string>
     <string name="reader_quotes">Quotes and notes</string>
@@ -378,6 +397,8 @@
     <string name="reader_pack_install">Download pack</string>
     <string name="reader_page_label">Page %1$d of %2$d</string>
     <string name="reader_chapter_label">Chapter %1$d of %2$d</string>
+    <!-- PARKED with image mode: reader_office_mode_image, reader_office_export_*.
+         Re-add both locales when the snapshot pipeline is fixed. -->
 
     <!-- Book library -->
     <string name="library_title">Book library</string>
@@ -587,6 +608,7 @@
     <string name="folders_files_x">Folders: %1$d Files: %2$d</string>
     
     <string name="root">Root</string>
+    <string name="root_channel">Root channel</string>
     <string name="yes">Yes</string>
     <string name="termux">Termux</string>
     <string name="run_all_in_termux">Run All in Termux</string>
@@ -708,6 +730,8 @@
     <string name="clear_all_data_for">Clear all data for %1$s?</string>
     <string name="info">Info</string>
     <string name="locate">Locate</string>
+    <string name="remove_from_results">Remove from results</string>
+    <string name="copy_path">Copy path</string>
     <string name="rename_numitems">Rename %1$d items</string>
     <string name="signature_key">Signature Key</string>
     <string name="no_signature_selected">No signature selected</string>
@@ -788,6 +812,39 @@
     <string name="replacement_errors">Replacement Errors</string>
     <string name="fix_first">Fix First</string>
     <string name="search_exceed">The number of search results exceeds the limit, the search has been stopped</string>
+    <string name="search_mode_contains">Contains</string>
+    <string name="search_mode_prefix">Starts with</string>
+    <string name="search_mode_suffix">Ends with</string>
+    <string name="search_mode_wildcard">Wildcard</string>
+    <string name="search_mode_regex">Regex</string>
+    <string name="search_header_contains">Text contained in file name</string>
+    <string name="search_header_prefix">File name prefix</string>
+    <string name="search_header_suffix">File name suffix</string>
+    <string name="search_header_exact">Complete file name</string>
+    <string name="search_header_wildcard">File name wildcard expression (* and ?)</string>
+    <string name="search_header_regex">File name regular expression</string>
+    <string name="search_filter_size">Filtering by file size</string>
+    <string name="search_any_size">Any size</string>
+    <string name="search_custom_size_title">Custom file size</string>
+    <string name="search_size_from">Minimum</string>
+    <string name="search_size_to">Maximum</string>
+    <string name="search_size_invalid">Enter a valid file size</string>
+    <string name="search_filter_time">Filtering by modification time</string>
+    <string name="search_any_time">Any time</string>
+    <string name="search_time_today">Today</string>
+    <string name="search_time_yesterday">Yesterday</string>
+    <string name="search_time_this_week">This week</string>
+    <string name="search_time_last_week">Last week</string>
+    <string name="search_time_this_month">This month</string>
+    <string name="search_time_last_month">Last month</string>
+    <string name="search_time_this_year">This year</string>
+    <string name="search_custom_time_title">Custom modification time</string>
+    <string name="search_time_from">From</string>
+    <string name="search_time_to">To</string>
+    <string name="search_time_not_set">Unlimited</string>
+    <string name="search_found_count">Found: %1$d</string>
+    <string name="search_elapsed_scanning">Scanning… %1$s</string>
+    <string name="search_scanned_elapsed">Scanned %1$d • %2$s</string>
     <string name="dex_search_value_format_error">Value format error</string>
     <string name="dex_search_pattern_slow">This pattern may take a very long time on large files</string>
     <string name="dex_search_find_empty">Find text cannot be empty</string>
@@ -809,6 +866,7 @@
     <string name="class_deleted">Class deleted</string>
     <string name="class_del">This class has been deleted. Do you want to remove it from %1$s</string>
     <string name="search_results">search results</string>
+    <string name="search_results_count">search results (%1$d)</string>
     <string name="remove">Remove</string>
     <string name="decompile_options">Decompile Options</string>
     <string name="decompile">Decompile</string>
@@ -1000,10 +1058,6 @@ Layout Inspector
     <string name="full_player">Open full player</string>
     <string name="search_subfolders">Search subfolders</string>
     <string name="advanced_search">Advanced search</string>
-    <string name="text_in_file">Text inside file</string>
-    <string name="sizebytes">File Size (bytes)</string>
-    <string name="min_size_hint">Minimum file size</string>
-    <string name="max_size_hint">Maximum file size</string>
     <string name="text_to_find">Text to find</string>
     <string name="search_type">Search type</string>
     <string name="exactly_match">Exactly match</string>
@@ -1210,7 +1264,6 @@ Layout Inspector
     <string name="folder_size_all">Whole system</string>
     <string name="folder_size_none">Never</string>
     <string name="file_operations">File operations</string>
-    <string name="elevated_access">Elevated access</string>
     <string name="elevated_install">Installing</string>
 
     <string name="elevated_status_available">available</string>
@@ -1428,6 +1481,9 @@ Layout Inspector
     <string name="logcat_recording_failed">Recording failed</string>
     <string name="logcat_crash_detected">Crash detected in %s</string>
     <string name="logcat_crash_channel">Crash alerts</string>
+    <string name="logcat_stop_service">Stop capturing</string>
+    <string name="logcat_service_stopped">Background capture stopped</string>
+    <string name="logcat_notification_permission">Allow notifications to show Logcat controls and crash alerts. You can still stop capture from the menu.</string>
     <string name="sidebar_tools">Tools Hub</string>
     <string name="sidebar_documents">Documents providers</string>
     <string name="show_plugin_groups_sidebar">Show plugins in sidebar</string>
@@ -1528,7 +1584,18 @@ Strings are sent to the external service you configured.</string>
     <string name="arsc_translation_no_strings">No string resources found</string>
     <string name="arsc_translation_applied">Applied %1$d string change(s)</string>
     <string name="accent_follow_material">Follow material color</string>
+    <string name="accent_follow_system">System</string>
+    <string name="accent_custom">Custom</string>
+    <string name="accent_preset_purple">Purple</string>
+    <string name="accent_preset_blue">Blue</string>
+    <string name="accent_preset_teal">Teal</string>
+    <string name="accent_preset_green">Green</string>
+    <string name="accent_preset_amber">Amber</string>
+    <string name="accent_preset_orange">Orange</string>
+    <string name="accent_preset_red">Red</string>
+    <string name="accent_preset_pink">Pink</string>
     <string name="accent_custom_value">Custom (%1$s)</string>
+    <string name="custom_color">Custom color</string>
     <string name="tools_hub_status">Status:</string>
     <string name="tools_hub_trusted">Trusted</string>
     <string name="tools_hub_not_trusted">Not trusted</string>
@@ -2160,7 +2227,15 @@ Strings are sent to the external service you configured.</string>
     <string name="aapt2_decompile_no_resources">No decompilable resources were found in this APK</string>
     <string name="optimize_apk">Optimize APK</string>
     <string name="refactor_obfuscated_resource_names">Refactor obfuscated resource names</string>
-    <string name="protect_reandroid_apkeditor">Protect (REAndroid APKEditor)</string>
+    <string name="protect_reandroid_apkeditor">Protect APK</string>
+    <string name="protect_tab_apkeditor">APKEditor</string>
+    <string name="protect_tab_dpt">DPT Shell</string>
+    <string name="dpt_sign_output">Sign output APK</string>
+    <string name="dpt_keep_classes">Keep classes (faster startup)</string>
+    <string name="dpt_smaller">Smaller APK (slower startup)</string>
+    <string name="dpt_debuggable">Make debuggable</string>
+    <string name="dpt_output_exists">Output file already exists: %1$s</string>
+    <string name="dpt_protecting">Protecting APK...</string>
     <string name="clone_apk">Clone APK</string>
     <string name="add_toast_dialog">Add Toast / Dialog</string>
     <string name="remove_all_toasts">Remove all toasts</string>
@@ -2471,12 +2546,17 @@ Strings are sent to the external service you configured.</string>
     <string name="never">Never</string>
     <string name="always">Always</string>
     <string name="recycle_bin_retention">Keep deleted items for</string>
+    <string name="conflict_naming_style">Duplicate file naming</string>
+    <string name="conflict_naming_underscore">Underscore number (file_1)</string>
+    <string name="conflict_naming_paren">Parentheses (file (1))</string>
+    <string name="conflict_naming_timestamp">Timestamp (file_20261218_164930)</string>
     <string name="recycle_bin_location">Recycle bin location</string>
     <string name="recycle_bin_empty">Recycle bin is empty</string>
     <string name="empty_recycle_bin">Empty recycle bin</string>
     <string name="empty_recycle_bin_confirm">Permanently delete all items in the recycle bin?</string>
     <string name="recycle_bin_emptied">Recycle bin emptied</string>
     <string name="delete_forever_failed">Could not delete item</string>
+    <string name="no_items_to_display">No items to display</string>
     <string name="recycle_bin_purged_x">Recycle bin: removed %1$d expired item(s)</string>
     <string name="moved_to_recycle_bin">Moved to recycle bin</string>
     <plurals name="deleted_undo_hint">
@@ -3646,6 +3726,10 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="symlink_update_failed">Failed to update symlink</string>
     <string name="symlink_create_failed">Failed to create symlink</string>
     <string name="symlink_exists">Destination already exists</string>
+    <string name="edit_symlink">Edit Symlink</string>
+    <string name="elf_file_title">ELF: %1$s</string>
+    <string name="kernel_file_title">Kernel: %1$s</string>
+    <string name="kernel_info_title">Kernel Info: %1$s</string>
     <string name="copy_config">Copy config</string>
     <string name="rename_config">Rename config</string>
     <string name="arsc_config_qualifiers_hint">Config or qualifiers (e.g. string-fr, fr, default)</string>

@@ -575,10 +575,6 @@ Layout Inspector
     <string name="full_player">Abrir reproductor completo</string>
     <string name="search_subfolders">Buscar en subcarpetas</string>
     <string name="advanced_search">Búsqueda avanzada</string>
-    <string name="text_in_file">Texto dentro del archivo</string>
-    <string name="sizebytes">Tamaño de archivo (bytes)</string>
-    <string name="min_size_hint">Tamaño mínimo de archivo</string>
-    <string name="max_size_hint">Tamaño máximo de archivo</string>
     <string name="text_to_find">Texto a buscar</string>
     <string name="search_type">Tipo de búsqueda</string>
     <string name="exactly_match">Coincidencia exacta</string>
@@ -683,7 +679,6 @@ Layout Inspector
     <string name="highlight_background_underline">Fondo + subrayado</string>
     <string name="folders">Carpetas</string>
     <string name="file_operations">Operaciones de archivos</string>
-    <string name="elevated_access">Acceso elevado</string>
     <string name="behavior">Comportamiento</string>
     <string name="signing_card">Firma</string>
     <string name="file_list_size">Tamaño de lista de archivos (%1$d%%)</string>

@@ -32,6 +32,7 @@ import java.io.OutputStream;
 import java.nio.channels.FileChannel;
 import java.nio.file.Files;
 import java.nio.file.StandardOpenOption;
+import java.util.function.Predicate;
 import java.security.KeyStore;
 import java.util.Collection;
 import java.util.List;
@@ -361,6 +362,65 @@ public class FileUtils {
 
     public static File getUnusedFile(String file) {
         return getUnusedFile(new File(file));
+    }
+
+    /** User-facing conflict naming styles for duplicate file operations. */
+    public enum ConflictStyle {
+        /** report_1.xlsx, report_2.xlsx … */
+        UNDERSCORE,
+        /** report (1).xlsx, report (2).xlsx … (legacy look) */
+        PAREN,
+        /** report_20261218_164930.xlsx; same-second clashes append _1. */
+        TIMESTAMP
+    }
+
+    /**
+     * Returns a sibling name of {@code name} that {@code exists} does not
+     * know, formatted with the requested conflict style. The caller owns
+     * the existence test so elevated and SAF listings keep working.
+     */
+    public static String getUnusedName(String name, ConflictStyle style,
+            Predicate<String> exists) {
+        if (!exists.test(name)) return name;
+        String base;
+        String dot;
+        int dotAt = name.lastIndexOf('.');
+        if (dotAt > 0) {
+            base = name.substring(0, dotAt);
+            dot = name.substring(dotAt);
+        } else {
+            // Covers extension-less names and dotfiles like .gitignore.
+            base = name;
+            dot = "";
+        }
+        if (style == ConflictStyle.TIMESTAMP) {
+            String stamped = base + '_'
+                    + new java.text.SimpleDateFormat("yyyyMMdd_HHmmss",
+                            java.util.Locale.US).format(new java.util.Date()) + dot;
+            if (!exists.test(stamped)) return stamped;
+            for (int i = 1; i < 1000; i++) {
+                String suffixed = base + '_' + new java.text.SimpleDateFormat(
+                        "yyyyMMdd_HHmmss", java.util.Locale.US)
+                        .format(new java.util.Date()) + '_' + i + dot;
+                if (!exists.test(suffixed)) return suffixed;
+            }
+            // Do not return the clashing name. Use a nanotime suffix.
+            for (;;) {
+                String candidate = base + '_' + System.nanoTime() + dot;
+                if (!exists.test(candidate)) return candidate;
+            }
+        }
+        String separator = style == ConflictStyle.PAREN ? " (" : "_";
+        String closer = style == ConflictStyle.PAREN ? ")" : "";
+        for (int i = 1; i < 10000; i++) {
+            String candidate = base + separator + i + closer + dot;
+            if (!exists.test(candidate)) return candidate;
+        }
+        // Do not return the clashing name. Use a nanotime suffix.
+        for (;;) {
+            String candidate = base + separator + System.nanoTime() + closer + dot;
+            if (!exists.test(candidate)) return candidate;
+        }
     }
 
     public static void copyFolder(File src, File dest) throws IOException {

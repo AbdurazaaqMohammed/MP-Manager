@@ -342,7 +342,6 @@
 
 การแก้ไขไฟล์ระบบอาจทำให้แอปเสียหายหรือบูตไม่ขึ้น ดำเนินการต่อ?</string>
     <string name="editor_writing_root">กำลังเขียนกลับด้วย root…</string>
-    <string name="elevated_access">การเข้าถึงระดับสูง</string>
     <string name="ellipsis">…</string>
     <string name="empty_line">บรรทัดว่าง</string>
     <string name="enable_app">เปิดใช้งานแอป</string>
@@ -649,7 +648,6 @@
     <string name="match_case">ตรงตามตัวพิมพ์</string>
     <string name="match_exactly">ตรงกันทุกประการ</string>
     <string name="matching">กำลังจับคู่…</string>
-    <string name="max_size_hint">ขนาดไฟล์สูงสุด</string>
     <string name="me_attr_missing">ไม่พบแอตทริบิวต์ %1$s ใน manifest</string>
     <string name="me_decode_fail">ถอดรหัส AndroidManifest.xml ไม่สำเร็จ</string>
     <string name="me_edit_all">แก้ไข Activity / คุณสมบัติทั้งหมด</string>
@@ -686,7 +684,6 @@
     <string name="merge_splits">รวม/AntiSplit แอปแบบ split โดยค่าเริ่มต้น</string>
     <string name="method_field_list">รายการ Method/Field</string>
     <string name="min_sdk">Min SDK</string>
-    <string name="min_size_hint">ขนาดไฟล์ต่ำสุด</string>
     <string name="minimum_android_version">เวอร์ชัน Android ต่ำสุด</string>
     <string name="modified">แก้ไขแล้ว</string>
     <string name="more">เพิ่มเติม</string>
@@ -1058,7 +1055,6 @@ androidx/
     <string name="signing_">กำลังลงนาม %1$s</string>
     <string name="signing_card">การลงนาม</string>
     <string name="size">ขนาด</string>
-    <string name="sizebytes">ขนาดไฟล์ (ไบต์)</string>
     <string name="skip_all">ข้ามทั้งหมด</string>
     <string name="skip_duration">ระยะเวลาข้าม</string>
     <string name="skip_duration_X">ระยะเวลาข้าม: %1$ds</string>
@@ -1180,7 +1176,6 @@ androidx/
     <string name="text_editor">ตัวแก้ไขข้อความ</string>
     <string name="text_empty_none">ข้อความ (ว่าง = ไม่มี)</string>
     <string name="text_html_allowed">ข้อความ (อนุญาต HTML)</string>
-    <string name="text_in_file">ข้อความในไฟล์</string>
     <string name="text_to_find">ข้อความที่จะค้นหา</string>
     <string name="tg">กลุ่มสนทนา Telegram</string>
     <string name="tips">1. ทั้งข้อความและไอคอนบนแว่นขยายสามารถคลิกได้

@@ -669,10 +669,6 @@
 <string name="full_player">Abrir reprodutor completo</string>
 <string name="search_subfolders">Pesquisar subpastas</string>
 <string name="advanced_search">Pesquisa avançada</string>
-<string name="text_in_file">Texto dentro do ficheiro</string>
-<string name="sizebytes">Tamanho do ficheiro (bytes)</string>
-<string name="min_size_hint">Tamanho mínimo do ficheiro</string>
-<string name="max_size_hint">Tamanho máximo do ficheiro</string>
 <string name="text_to_find">Texto a localizar</string>
 <string name="search_type">Tipo de pesquisa</string>
 <string name="exactly_match">Correspondência exata</string>
@@ -849,7 +845,6 @@
 <string name="folder_size_all">Todo o sistema</string>
 <string name="folder_size_none">Nunca</string>
 <string name="file_operations">Operações de ficheiros</string>
-<string name="elevated_access">Acesso elevado</string>
 <string name="elevated_install">A instalar</string>
 
 <string name="elevated_status_available">disponível</string>

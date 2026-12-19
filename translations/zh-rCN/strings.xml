@@ -39,6 +39,8 @@
     <string name="adding_to">正在将 %1$s 添加到 %2$s</string>
     <string name="extracting">正在提取 %1$s</string>
     <string name="extracting_to">正在将 %1$s 提取到 %2$s</string>
+    <string name="extracting_all_partitions">正在提取所有分区…</string>
+    <string name="payload_manifest_info">Payload 清单信息</string>
     <string name="android_ver_text">%1$s (SDK %2$d)</string>
     <string name="menu">菜单\n</string>
     <string name="undo">撤销</string>
@@ -86,6 +88,16 @@
     <string name="sign_set">签名设置</string>
     <string name="target_android_version">目标 Android 版本</string>
     <string name="compression_level">压缩级别</string>
+    <string name="compress_level_no_compression">%1$s · 不压缩（仅存储）</string>
+    <string name="compress_level_fastest">%1$s · 最快</string>
+    <string name="compress_level_faster">%1$s · 较快</string>
+    <string name="compress_level_fast">%1$s · 快</string>
+    <string name="compress_level_medium_fast">%1$s · 中等偏快</string>
+    <string name="compress_level_normal">%1$s · 标准</string>
+    <string name="compress_level_higher">%1$s · 较高</string>
+    <string name="compress_level_maximum">%1$s · 高</string>
+    <string name="compress_level_pre_ultra">%1$s · 极高</string>
+    <string name="compress_level_ultra">%1$s · 最佳压缩</string>
     <string name="update_mode">更新模式</string>
     <string name="replace_all">全部替换</string>
     <string name="update_and_replace">更新并替换</string>
@@ -162,7 +174,7 @@
     <string name="compile">编译</string>
     <string name="compile_resources">编译资源</string>
     <string name="compile_smali">编译 smali</string>
-    <string name="preferences">偏好设置</string>
+    <string name="preferences">设置</string>
     <string name="compilation_options">编译选项</string>
     <string name="dex_version">Dex 版本</string>
     <string name="remove_all_debug_info">移除所有调试信息</string>
@@ -337,6 +349,7 @@
     <string name="folders_files_x">文件夹：%1$d 文件：%2$d</string>
     
     <string name="root">Root</string>
+    <string name="root_channel">Root 权限</string>
     <string name="yes">是</string>
     <string name="termux">Termux</string>
     <string name="run_all_in_termux">在 Termux 中全部运行</string>
@@ -505,6 +518,7 @@
     <string name="class_deleted">类已删除</string>
     <string name="class_del">此类已被删除。是否要从 %1$s 中移除它</string>
     <string name="search_results">搜索结果</string>
+    <string name="search_results_count">搜索结果（%1$d）</string>
     <string name="remove">移除</string>
     <string name="decompile_options">反编译选项</string>
     <string name="decompile">反编译</string>
@@ -678,10 +692,6 @@ Layout Inspector
     <string name="full_player">打开完整播放器</string>
     <string name="search_subfolders">搜索子文件夹</string>
     <string name="advanced_search">高级搜索</string>
-    <string name="text_in_file">文件内文本</string>
-    <string name="sizebytes">文件大小（字节）</string>
-    <string name="min_size_hint">最小文件大小</string>
-    <string name="max_size_hint">最大文件大小</string>
     <string name="text_to_find">要查找的文本</string>
     <string name="search_type">搜索类型</string>
     <string name="exactly_match">完全匹配</string>
@@ -729,6 +739,9 @@ Layout Inspector
     <string name="multi_select">多选</string>
     <string name="select_same_type">选择相同类型文件</string>
     <string name="add_group">添加分组</string>
+    <string name="delete_group">删除分组</string>
+    <string name="confirm_delete_group">确定要删除书签分组「%1$s」及其中的书签吗？</string>
+    <string name="group_deleted">已删除分组「%1$s」</string>
     <string name="adjust_height">调整高度</string>
     <string name="group_name">分组名称</string>
     <string name="group_name_e">分组名称不能为空</string>
@@ -753,7 +766,7 @@ Layout Inspector
     <string name="descending">降序</string>
     <string name="select_none">全不选</string>
     <string name="new_key">新密钥</string>
-    <string name="shizuku_mode">Shizuku</string>
+    <string name="shizuku_mode">Shizuku 权限</string>
     <string name="shizuku_not_running">Shizuku 未运行</string>
     <string name="shizuku_running_no_perm">Shizuku 正在运行，缺少权限</string>
     <string name="shizuku_ready">Shizuku 已连接</string>
@@ -762,7 +775,7 @@ Layout Inspector
     <string name="dhizuku_pending">Dhizuku 权限未授予</string>
     <string name="dhizuku_granted">Dhizuku 权限已授予</string>
     <string name="dhizuku_denied">Dhizuku 权限被拒绝</string>
-    <string name="dhizuku_mode">Dhizuku</string>
+    <string name="dhizuku_mode">Dhizuku 权限</string>
     <string name="dhizuku_channel_hint">设备所有者通道：在未启用 Root 和 Shizuku 时，为应用权限管理（授权/撤销、AppOps、冻结、卸载）提供支持。</string>
     <string name="dhizuku_not_installed">Dhizuku 应用未安装</string>
     <string name="channel_checking">检查中…</string>
@@ -782,7 +795,6 @@ Layout Inspector
     <string name="highlight_background_underline">背景 + 下划线</string>
     <string name="folders">文件夹</string>
     <string name="file_operations">文件操作</string>
-    <string name="elevated_access">提升权限访问</string>
     <string name="behavior">行为</string>
     <string name="signing_card">签名</string>
     <string name="file_list_size">文件列表大小 (%1$d%%)</string>
@@ -790,12 +802,12 @@ Layout Inspector
     <string name="date_format">日期/时间格式</string>
     <string name="language">语言</string>
     <string name="language_system">系统默认</string>
-    <string name="startup_pane_1">启动文件夹，窗格 1</string>
-    <string name="startup_pane_2">启动文件夹，窗格 2</string>
+    <string name="startup_pane_1">启动文件夹（左）</string>
+    <string name="startup_pane_2">启动文件夹（右）</string>
     <string name="opt_home_folder">主文件夹</string>
     <string name="opt_last_opened">上次打开</string>
-    <string name="home_folder_1">主文件夹，窗格 1</string>
-    <string name="home_folder_2">主文件夹，窗格 2</string>
+    <string name="home_folder_1">主文件夹（左）</string>
+    <string name="home_folder_2">主文件夹（右）</string>
     <string name="app_path_dir">应用文件目录</string>
     <string name="pick_folder">选择文件夹</string>
     <string name="gen_backup">编辑前创建 .bak 备份</string>
@@ -1542,6 +1554,20 @@ Layout Inspector
     <string name="plugin_shortcut_done">快捷方式请求已发送</string>
     <string name="plugin_shortcut_old_android">快捷方式需要 Android 8 或更高版本</string>
     <string name="plugin_shortcut_unsupported">启动器不允许快捷方式</string>
+    <string name="plugin_hook_actions">插件动作</string>
+    <string name="plugin_show_action">显示动作</string>
+    <string name="plugin_hide_action">隐藏动作</string>
+    <string name="plugin_move_up">上移</string>
+    <string name="plugin_move_down">下移</string>
+    <string name="plugin_action_hidden">已隐藏：%1$s — %2$s</string>
+    <string name="plugin_action_slot">%1$s — %2$s</string>
+    <string name="plugin_events_enable">允许自动事件</string>
+    <string name="plugin_events_disable">停用自动事件</string>
+    <string name="plugin_events_trust_first">请先信任此插件，再允许自动事件。</string>
+    <string name="plugin_events_consent">允许 %1$s 在您使用 MP Manager 期间接收这些事件？\n\n%2$s\n\n事件包含当前配色；对 file.opened 还包含文件显示名和 MIME 类型。不包含文件内容、文件路径、编辑器文本或文件访问授权。这与许可您点击的某个动作运行是分开的。</string>
+    <string name="plugin_apply_theme">应用插件主题？</string>
+    <string name="plugin_apply_theme_message">%1$s 请求应用其已安装的主题「%2$s」。MP Manager 只会导入经过校验的外观数据，不会在 MP Manager 中运行插件代码。</string>
+    <string name="plugin_apply_theme_failed">无法应用请求的插件主题。</string>
     <string name="plugins_section">插件</string>
     <string name="rec_capturing">正在录屏</string>
     <string name="rec_capturing_sub">点击录制器以停止</string>
@@ -1947,14 +1973,23 @@ Layout Inspector
     <string name="never">从不</string>
     <string name="always">总是</string>
     <string name="recycle_bin_retention">已删除项目保留时长</string>
+    <string name="conflict_naming_style">重复文件命名</string>
+    <string name="conflict_naming_underscore">下划线编号 (file_1)</string>
+    <string name="conflict_naming_paren">括号编号 (file (1))</string>
+    <string name="conflict_naming_timestamp">时间戳 (file_20261218_164930)</string>
     <string name="recycle_bin_location">回收站目录</string>
     <string name="recycle_bin_empty">回收站为空</string>
     <string name="empty_recycle_bin">清空回收站</string>
     <string name="empty_recycle_bin_confirm">永久删除回收站中的所有项目？</string>
     <string name="recycle_bin_emptied">回收站已清空</string>
     <string name="delete_forever_failed">无法删除该项目</string>
+    <string name="no_items_to_display">暂无内容</string>
     <string name="recycle_bin_purged_x">回收站：已移除 %1$d 个过期项目</string>
     <string name="moved_to_recycle_bin">已移至回收站</string>
+    <plurals name="deleted_undo_hint">
+        <item quantity="one">已删除 %1$d 项</item>
+        <item quantity="other">已删除 %1$d 项</item>
+    </plurals>
     <string name="delete_forever">永久删除</string>
     <string name="restore_to_x">已恢复到 %1$s</string>
     <string name="restore_failed">恢复失败</string>
@@ -2230,7 +2265,18 @@ Layout Inspector
     <string name="translation_showing_all">显示所有字符串</string>
     <string name="translation_dict_dir_failed">无法创建词典文件夹</string>
     <string name="accent_follow_material">跟随 Material 颜色</string>
+    <string name="accent_follow_system">跟随系统</string>
+    <string name="accent_custom">自定义</string>
+    <string name="accent_preset_purple">紫色</string>
+    <string name="accent_preset_blue">蓝色</string>
+    <string name="accent_preset_teal">青色</string>
+    <string name="accent_preset_green">绿色</string>
+    <string name="accent_preset_amber">琥珀色</string>
+    <string name="accent_preset_orange">橙色</string>
+    <string name="accent_preset_red">红色</string>
+    <string name="accent_preset_pink">粉色</string>
     <string name="accent_custom_value">自定义（%1$s）</string>
+    <string name="custom_color">自定义颜色</string>
     <string name="shared_entry_no_media">不是视频或音频文件。</string>
     <string name="shared_entry_single_media">媒体播放器需要单个媒体文件。</string>
     <string name="shared_entry_single_file">十六进制编辑需要单个文件。</string>
@@ -2376,7 +2422,7 @@ Layout Inspector
     <string name="frida_target_detecting">正在检测…</string>
     <string name="frida_target_hint">需要 Application 类 — 引擎的 hook 是针对应用类加载器解析的，而该类加载器只有在其初始化后才存在。</string>
     <string name="frida_target_none">未找到 Application 或 Activity 类</string>
-    <string name="frida_target_application">Application</string>
+    <string name="frida_target_application">应用</string>
     <string name="frida_target_launcher">launcher</string>
     <string name="frida_abis_label">架构</string>
     <string name="frida_abis_required">请至少选择一种架构</string>
@@ -2489,6 +2535,16 @@ Layout Inspector
     <string name="log_inject_running">正在向 %1$s 注入日志…</string>
     <string name="log_inject_done">%1$s：%3$d 个类中的 %2$d 个方法。运行应用并按 MP/ 过滤 logcat。</string>
     <string name="log_inject_unsigned">输出未签名（修补会使原始签名失效）——安装前请先签名。</string>
+    <string name="log_inject_output_mode">日志输出</string>
+    <string name="log_inject_output_both">日志文件 + Logcat</string>
+    <string name="log_inject_output_file">仅日志文件</string>
+    <string name="log_inject_output_logcat">仅 Logcat</string>
+    <string name="log_inject_file_path">日志文件路径</string>
+    <string name="log_inject_file_path_helper">支持 [SDCARD]、[PACKAGE]、[TIME]。在 Android 11+ 上回退到 Android/data/&lt;pkg&gt;/files/mp_logs/。</string>
+    <string name="log_inject_path_preview">输出：%1$s</string>
+    <string name="log_inject_done_file_paths">日志文件路径：\n%1$s\n\n回退路径（Android 11+ 无存储权限时）：\n%2$s</string>
+    <string name="log_inject_done_logcat_only">运行应用后按 MP/ 过滤 Logcat。</string>
+    <string name="log_inject_copy_path">复制日志路径</string>
     <string name="action_jump">跳转</string>
     <string name="add_setting">新建设置</string>
     <string name="all">全部</string>
@@ -3381,6 +3437,10 @@ Layout Inspector
     <string name="symlink_update_failed">更新符号链接失败</string>
     <string name="symlink_create_failed">创建符号链接失败</string>
     <string name="symlink_exists">目标已存在</string>
+    <string name="edit_symlink">编辑符号链接</string>
+    <string name="elf_file_title">ELF：%1$s</string>
+    <string name="kernel_file_title">内核：%1$s</string>
+    <string name="kernel_info_title">内核信息：%1$s</string>
     <string name="copy_config">复制配置</string>
     <string name="rename_config">重命名配置</string>
     <string name="arsc_config_qualifiers_hint">配置或限定符（例如 string-fr、fr、default）</string>
@@ -3636,6 +3696,13 @@ Layout Inspector
 
     <!-- Unified reader -->
     <string name="reader_title">阅读器</string>
+    <string name="office_preview">Office 预览</string>
+    <string name="office_may_fail">此工具可能无法打开该格式</string>
+    <string name="office_may_fail_proceed">仍要打开</string>
+    <string name="office_parse_failed">无法读取此文件</string>
+    <string name="office_cannot_preview">无法预览</string>
+    <string name="reader_previous_unit">上一工作表或幻灯片</string>
+    <string name="reader_next_unit">下一工作表或幻灯片</string>
     <string name="reader_contents">目录</string>
     <string name="reader_bookmarks">书签</string>
     <string name="reader_quotes">引文和笔记</string>
@@ -3698,6 +3765,8 @@ Layout Inspector
     <string name="reader_pack_install">下载引擎包</string>
     <string name="reader_page_label">第 %1$d 页，共 %2$d 页</string>
     <string name="reader_chapter_label">第 %1$d 章，共 %2$d 章</string>
+    <!-- PARKED with image mode: reader_office_mode_image, reader_office_export_*.
+         Re-add both locales when the snapshot pipeline is fixed. -->
 
     <!-- Book library -->
     <string name="library_title">书库</string>
@@ -4228,4 +4297,45 @@ Layout Inspector
     <string name="ui_analysis_issue_password">检测到密码字段</string>
     <string name="ui_analysis_issue_deep_nesting">树深度达到 %1$d 层</string>
     <string name="ui_analysis_issue_truncated">快照在 %1$d 个节点处停止；跳过了 %2$d 个子节点</string>
+    <string name="ui_analysis_setup_title">界面分析</string>
+    <string name="ui_analysis_one_click_start">一键启动</string>
+    <string name="ui_analysis_manual_start">手动启动</string>
+    <string name="ui_analysis_close">关闭</string>
+    <string name="ui_analysis_stop">停止</string>
+    <string name="ui_analysis_status_accessibility">无障碍服务</string>
+    <string name="ui_analysis_status_elevated">Root 或 Shell 权限</string>
+    <string name="ui_analysis_status_enabled">已启用</string>
+    <string name="ui_analysis_status_disabled">已禁用</string>
+    <string name="ui_analysis_status_available">可用</string>
+    <string name="ui_analysis_status_unavailable">不可用</string>
+    <string name="ui_analysis_setup_warning">警告：一键启动有时会导致系统不稳定。</string>
+    <string name="ui_analysis_setup_tip">提示：如果无障碍开关不可用，请在 Android 设置中移除此应用的受限设置。</string>
+    <string name="ui_analysis_auto_disable_on_stop">停止时自动关闭</string>
+    <string name="ui_analysis_auto_disable_hint">此设置仅适用于通过一键启动开启的服务。</string>
+    <string name="ui_analysis_enabling">正在启用无障碍服务…</string>
+    <string name="ui_analysis_one_click_unavailable">Root 或 Shell 权限不可用，请使用手动启动。</string>
+    <string name="ui_analysis_one_click_failed">无法启用无障碍服务，请使用手动启动。</string>
+    <string name="ui_analysis_manual_not_enabled">无障碍服务仍处于禁用状态。</string>
+    <string name="ui_analysis_overlay_required">需要悬浮窗权限，请在 Android 设置中允许。</string>
+    <string name="ui_analysis_usage_required">需要使用情况访问权限，请在 Android 设置中允许。</string>
+    <string name="ui_analysis_open_settings_failed">无法打开 Android 设置。</string>
+    <string name="ui_analysis_accessibility_enabled_tap">已启用，点击禁用</string>
+    <string name="ui_analysis_activity_record">活动记录</string>
+    <string name="ui_analysis_no_records">暂无记录</string>
+    <string name="ui_analysis_disable_unavailable">请在 Android 无障碍设置中关闭服务。</string>
+    <string name="ui_analysis_tap_node_prompt">请点击屏幕上的节点</string>
+    <string name="ui_analysis_nav_parent">父节点</string>
+    <string name="ui_analysis_nav_children">子节点</string>
+    <string name="ui_analysis_nav_touch_nodes">触摸节点</string>
+    <string name="ui_analysis_node_tree_section">节点树</string>
+    <string name="ui_analysis_expand_section">展开 %1$s</string>
+    <string name="ui_analysis_collapse_section">收起 %1$s</string>
+    <string name="ui_analysis_close_panel">关闭检查器</string>
+    <string name="ui_analysis_transparency">透明度</string>
+    <string name="ui_analysis_transparency_value">%1$d%%</string>
+    <string name="ui_analysis_transparency_settings">透明度设置</string>
+    <string name="ui_analysis_transparency_slider">透明度滑块</string>
+    <string name="ui_analysis_activity_recording_title">活动记录</string>
+    <string name="ui_analysis_activity_recording_hint">点击右侧按钮检查布局</string>
+    <string name="ui_analysis_minimized_bubble">恢复活动记录</string>
 </resources>

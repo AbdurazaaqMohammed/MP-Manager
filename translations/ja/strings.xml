@@ -669,10 +669,6 @@
 <string name="full_player">フルプレーヤーを開く</string>
 <string name="search_subfolders">サブフォルダーを検索</string>
 <string name="advanced_search">詳細検索</string>
-<string name="text_in_file">ファイル内のテキスト</string>
-<string name="sizebytes">ファイルサイズ（バイト）</string>
-<string name="min_size_hint">最小ファイルサイズ</string>
-<string name="max_size_hint">最大ファイルサイズ</string>
 <string name="text_to_find">検索するテキスト</string>
 <string name="search_type">検索タイプ</string>
 <string name="exactly_match">完全一致</string>
@@ -849,7 +845,6 @@
 <string name="folder_size_all">システム全体</string>
 <string name="folder_size_none">表示しない</string>
 <string name="file_operations">ファイル操作</string>
-<string name="elevated_access">昇格アクセス</string>
 <string name="elevated_install">インストール中</string>
 
 <string name="elevated_status_available">利用可能</string>

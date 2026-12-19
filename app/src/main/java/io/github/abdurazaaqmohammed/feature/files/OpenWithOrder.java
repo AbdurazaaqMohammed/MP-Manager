@@ -65,6 +65,7 @@ public final class OpenWithOrder {
     public static final String BUILTIN_SIG = "sig";
     public static final String BUILTIN_CLASS = "class_info";
     public static final String BUILTIN_DEX_COMPARE = "dex_compare";
+    public static final String BUILTIN_OFFICE = "office_preview";
 
     private static final String PREF_FILE = "open_with_prefs";
     private static final String KEY_ORDER = "open_with_order";
@@ -74,11 +75,31 @@ public final class OpenWithOrder {
         public final String id;
         public final int labelRes;
         public final int iconRes;
+        /**
+         * Extensions this tool opens natively; null means universal. Used
+         * only to warn on the saved-default path: manual picks always run.
+         */
+        public final String[] nativeExts;
 
         public Option(String id, int labelRes, int iconRes) {
+            this(id, labelRes, iconRes, null);
+        }
+
+        public Option(String id, int labelRes, int iconRes, String[] nativeExts) {
             this.id = id;
             this.labelRes = labelRes;
             this.iconRes = iconRes;
+            this.nativeExts = nativeExts;
+        }
+
+        /** True when this tool claims native support for {@code ext}. */
+        public boolean supports(String ext) {
+            if (nativeExts == null) return true;
+            if (ext == null || ext.isEmpty()) return true;
+            for (String candidate : nativeExts) {
+                if (candidate.equals(ext)) return true;
+            }
+            return false;
         }
     }
 
@@ -104,8 +125,12 @@ public final class OpenWithOrder {
             new Option(BUILTIN_BOOT, R.string.boot_image_inspector, R.drawable.ic_disk_drive_24px),
             new Option(BUILTIN_DRAWABLE, R.string.drawable_preview, R.drawable.image_24px),
             new Option(BUILTIN_SIG, R.string.import_signature, R.drawable.lock_24px),
-            new Option(BUILTIN_CLASS, R.string.class_viewer, R.drawable.code_24px),
-            new Option(BUILTIN_DEX_COMPARE, R.string.compare_dex, R.drawable.baseline_compare_24)
+            new Option(BUILTIN_CLASS, R.string.class_viewer, R.drawable.code_24px,
+                    new String[]{"class", "java"}),
+            new Option(BUILTIN_DEX_COMPARE, R.string.compare_dex, R.drawable.baseline_compare_24,
+                    new String[]{"dex"}),
+            new Option(BUILTIN_OFFICE, R.string.office_preview, R.drawable.baseline_insert_drive_file_24,
+                    new String[]{"xlsx", "pptx"})
     );
 
     private static final Map<String, Option> OPTION_MAP = new LinkedHashMap<>();
@@ -116,6 +141,16 @@ public final class OpenWithOrder {
     }
 
     private OpenWithOrder() {}
+
+    /** Registry lookup by tool id; null when the id is not declared. */
+    public static Option optionById(String id) {
+        return id == null ? null : OPTION_MAP.get(id);
+    }
+
+    /** Full declared registry, declaration order. Tests and dialogs read this. */
+    public static List<Option> allOptions() {
+        return ALL_OPTIONS;
+    }
 
     public static List<Option> loadAllOrdered(Context context) {
         SharedPreferences prefs = context.getSharedPreferences(PREF_FILE, Context.MODE_PRIVATE);

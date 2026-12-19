@@ -669,10 +669,6 @@
 <string name="full_player">전체 플레이어 열기</string>
 <string name="search_subfolders">하위 폴더 검색</string>
 <string name="advanced_search">고급 검색</string>
-<string name="text_in_file">파일 내 텍스트</string>
-<string name="sizebytes">파일 크기(바이트)</string>
-<string name="min_size_hint">최소 파일 크기</string>
-<string name="max_size_hint">최대 파일 크기</string>
 <string name="text_to_find">찾을 텍스트</string>
 <string name="search_type">검색 유형</string>
 <string name="exactly_match">정확히 일치</string>
@@ -849,7 +845,6 @@
 <string name="folder_size_all">전체 시스템</string>
 <string name="folder_size_none">표시 안 함</string>
 <string name="file_operations">파일 작업</string>
-<string name="elevated_access">상승 권한 액세스</string>
 <string name="elevated_install">설치 중</string>
 
 <string name="elevated_status_available">사용 가능</string>

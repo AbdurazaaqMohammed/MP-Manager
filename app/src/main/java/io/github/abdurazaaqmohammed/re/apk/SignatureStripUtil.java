@@ -34,6 +34,7 @@ public class SignatureStripUtil {
         }
         try {
             ApkModule m = ApkModule.loadApkFile(apk);
+            m.setLoadDefaultFramework(false);
             try {
                 if (m.hasSignatureBlock()) return true;
             } finally {
@@ -54,6 +55,7 @@ public class SignatureStripUtil {
             boolean removed = false;
             try {
                 ApkModule m = ApkModule.loadApkFile(apk);
+                m.setLoadDefaultFramework(false);
                 try {
                     ZipEntryMap archive = m.getZipEntryMap();
                     int before = archive.size();

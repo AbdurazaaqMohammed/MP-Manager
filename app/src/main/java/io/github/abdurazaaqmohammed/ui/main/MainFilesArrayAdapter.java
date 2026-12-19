@@ -337,6 +337,7 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
     public int findPositionByName(String name) {
         if (name == null) return -1;
         for (int i = 0; i < values.length; i++) {
+            if (isUpRow(i)) continue;
             Object o = values[i];
             String n = null;
             if (o instanceof File) n = ((File) o).getName();
@@ -1062,6 +1063,12 @@ final View.OnClickListener originalClickListener;
         boolean canMutate = !isInZip || archiveMutable;
         List<FileMenuOrder.MenuItem> visibleMenu = new ArrayList<>();
         visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.COPY, FileMenuOrder.labelFor(context, FileMenuOrder.COPY, direction)));
+        if (isSearchResultsMode && !isInZip && !multi && file != null) {
+            visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.LOCATE_OTHER_PANE,
+                    FileMenuOrder.labelFor(context, FileMenuOrder.LOCATE_OTHER_PANE, direction)));
+            visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.LOCATE,
+                    FileMenuOrder.labelFor(context, FileMenuOrder.LOCATE, direction)));
+        }
         if (canMutate) {
             visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.MOVE, FileMenuOrder.labelFor(context, FileMenuOrder.MOVE, direction)));
             visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.DELETE, FileMenuOrder.labelFor(context, FileMenuOrder.DELETE, direction)));
@@ -1953,6 +1960,12 @@ final View.OnClickListener originalClickListener;
                             break;
                         case FileMenuOrder.BOOKMARK:
                             if (!isInZip) context.addBookmark(file);
+                            break;
+                        case FileMenuOrder.LOCATE:
+                            if (!isInZip && file != null) context.locateFileInPane(file, pane1, true);
+                            break;
+                        case FileMenuOrder.LOCATE_OTHER_PANE:
+                            if (!isInZip && file != null) context.locateFileInPane(file, !pane1, false);
                             break;
                         case FileMenuOrder.PIN_FOLDER:
                             FolderPins.set(context, s.foldersToPin, !s.removePin);

@@ -669,10 +669,6 @@
 <string name="full_player">Ouvrir le lecteur complet</string>
 <string name="search_subfolders">Rechercher dans les sous-dossiers</string>
 <string name="advanced_search">Recherche avancée</string>
-<string name="text_in_file">Texte dans le fichier</string>
-<string name="sizebytes">Taille du fichier (octets)</string>
-<string name="min_size_hint">Taille minimale du fichier</string>
-<string name="max_size_hint">Taille maximale du fichier</string>
 <string name="text_to_find">Texte à rechercher</string>
 <string name="search_type">Type de recherche</string>
 <string name="exactly_match">Correspondance exacte</string>
@@ -849,7 +845,6 @@
 <string name="folder_size_all">Tout le système</string>
 <string name="folder_size_none">Jamais</string>
 <string name="file_operations">Opérations sur les fichiers</string>
-<string name="elevated_access">Accès privilégié</string>
 <string name="elevated_install">Installation</string>
 
 <string name="elevated_status_available">disponible</string>

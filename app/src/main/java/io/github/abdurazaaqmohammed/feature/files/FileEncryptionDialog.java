@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -42,6 +43,19 @@ public final class FileEncryptionDialog {
     private static void feedback(MainActivity activity, CharSequence message) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    }
+
+    /** Files-setting naming style applied to encryption output files. */
+    private static io.github.abdurazaaqmohammed.util.io.FileUtils.ConflictStyle conflictStyle(
+            MainActivity activity) {
+        String saved = UiPrefs.conflictNamingStyle(activity);
+        if (UiPrefs.CONFLICT_NAMING_PAREN.equals(saved)) {
+            return io.github.abdurazaaqmohammed.util.io.FileUtils.ConflictStyle.PAREN;
+        }
+        if (UiPrefs.CONFLICT_NAMING_TIMESTAMP.equals(saved)) {
+            return io.github.abdurazaaqmohammed.util.io.FileUtils.ConflictStyle.TIMESTAMP;
+        }
+        return io.github.abdurazaaqmohammed.util.io.FileUtils.ConflictStyle.UNDERSCORE;
     }
 
     private static void feedback(MainActivity activity, @androidx.annotation.StringRes int resId) {
@@ -232,7 +246,8 @@ public final class FileEncryptionDialog {
                         File wanted = encrypt
                                 ? FileEncryptionTool.defaultEncryptedFile(source)
                                 : FileEncryptionTool.defaultDecryptedFile(source);
-                        target = FileEncryptionTool.uniqueTarget(wanted);
+                        target = FileEncryptionTool.uniqueTarget(wanted,
+                                conflictStyle(activity));
                         if (encrypt) FileEncryptionTool.encrypt(source, target, secret);
                         else FileEncryptionTool.decrypt(source, target, secret);
                         if (progress.isCancelling() || Thread.currentThread().isInterrupted()) {

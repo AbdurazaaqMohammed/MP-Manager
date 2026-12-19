@@ -54,7 +54,7 @@ public final class ThemeDialogs {
         }
         final int[] selected = {checked};
         DialogUtil.showHorizontal(BaseDialog.builder(context)
-                .setTitle("Theme")
+                .setTitle(io.github.abdurazaaqmohammed.MPManager.R.string.theme)
                 .setSingleChoiceItems(names, checked, (d, which) -> selected[0] = which)
                 .setPositiveButton(R.string.ok, (d, which) -> {
                     io.github.abdurazaaqmohammed.plugins.themes.ThemePacks.deactivate(context);
@@ -66,18 +66,19 @@ public final class ThemeDialogs {
 
     /** Accent color palette dialog: preset color swatches plus a system-color
      *  option and a custom color wheel. Tapping any swatch applies the accent
-     *  immediately; there are no confirm/cancel buttons. Applied as a stacked
-     *  theme overlay on every BaseActivity. */
+     *  immediately; there are no confirm/cancel buttons. */
     public static void showAccentChooser(final Context context) {
         final String[][] presets = ThemeRegistry.ACCENT_PRESETS;
         final int followIndex = presets.length;
         final int customIndex = presets.length + 1;
 
         String current = null;
+        int currentCustomColor = 0;
         try {
             SharedPreferences prefs =
                     PreferenceManager.getDefaultSharedPreferences(context);
             current = prefs.getString(ThemeRegistry.ACCENT_PREF_KEY, null);
+            currentCustomColor = prefs.getInt(ThemeRegistry.ACCENT_CUSTOM_PREF_KEY, 0);
         } catch (Exception ignored) {
         }
 
@@ -98,12 +99,14 @@ public final class ThemeDialogs {
             }
         }
         final int selectedIndex = selected;
+        final int customColor = currentCustomColor;
 
         Context dialogContext = builder.getContext();
         RecyclerView grid = new RecyclerView(dialogContext);
         grid.setLayoutManager(new GridLayoutManager(dialogContext, 4));
         int gridPad = UiButtons.dp(dialogContext, 12);
         grid.setPadding(gridPad, gridPad, gridPad, gridPad);
+        grid.setClipToPadding(false);
 
         final AlertDialog[] dialogHolder = new AlertDialog[1];
         grid.setAdapter(new RecyclerView.Adapter<RecyclerView.ViewHolder>() {
@@ -113,13 +116,18 @@ public final class ThemeDialogs {
                 LinearLayout cell = new LinearLayout(themed);
                 cell.setOrientation(LinearLayout.VERTICAL);
                 cell.setGravity(Gravity.CENTER);
+                cell.setFocusable(true);
+                cell.setLayoutParams(new RecyclerView.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT));
                 int swatchSize = UiButtons.dp(themed, 48);
                 View dot = new View(themed);
+                dot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
                 cell.addView(dot, swatchSize, swatchSize);
                 TextView label = new TextView(themed);
                 label.setGravity(Gravity.CENTER);
                 label.setTextSize(12);
-                AppFont.applyTo(label);
+                label.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
                 int labelTop = UiButtons.dp(themed, 6);
                 LinearLayout.LayoutParams labelParams =
                         new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -131,7 +139,8 @@ public final class ThemeDialogs {
                 cell.setOnClickListener(v -> {
                     int position = holder.getAdapterPosition();
                     if (position == RecyclerView.NO_POSITION) return;
-                    dialogHolder[0].dismiss();
+                    AlertDialog dialog = dialogHolder[0];
+                    if (dialog != null) dialog.dismiss();
                     if (position == customIndex) {
                         showCustomAccentPicker(context);
                     } else if (position == followIndex) {
@@ -156,9 +165,9 @@ public final class ThemeDialogs {
                 swatch.setShape(GradientDrawable.OVAL);
                 if (isFollow) {
                     swatch.setColor(MaterialColors.getColor(themed,
-                            com.google.android.material.R.attr.colorPrimary, 0));
+                            com.google.android.material.R.attr.colorSurfaceVariant, 0));
                 } else if (isCustom) {
-                    swatch.setColor(MaterialColors.getColor(themed,
+                    swatch.setColor(customColor != 0 ? customColor : MaterialColors.getColor(themed,
                             com.google.android.material.R.attr.colorSurface, 0));
                 } else {
                     swatch.setColor((int) Long.parseLong(presets[position][1].substring(1), 16));
@@ -172,16 +181,23 @@ public final class ThemeDialogs {
                 }
                 dot.setBackground(swatch);
 
+                String text;
+                if (isFollow) {
+                    text = themed.getString(
+                            io.github.abdurazaaqmohammed.MPManager.R.string.accent_follow_system);
+                } else if (isCustom) {
+                    text = themed.getString(
+                            io.github.abdurazaaqmohammed.MPManager.R.string.accent_custom);
+                } else {
+                    text = ThemeRegistry.accentPresetLabel(themed, presets[position][0]);
+                }
                 label.setTextColor(MaterialColors.getColor(themed,
                         com.google.android.material.R.attr.colorOnSurface, 0));
-                if (isFollow) {
-                    label.setText("System");
-                } else if (isCustom) {
-                    label.setText("Custom");
-                } else {
-                    label.setText(presets[position][0]);
-                }
-                label.setTypeface(position == selectedIndex ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+                label.setText(text);
+                label.setTypeface(Typeface.DEFAULT,
+                        position == selectedIndex ? Typeface.BOLD : Typeface.NORMAL);
+                AppFont.applyTo(label);
+                cell.setContentDescription(text);
             }
 
             @Override
@@ -191,7 +207,7 @@ public final class ThemeDialogs {
         });
 
         dialogHolder[0] = DialogUtil.showHorizontal(builder
-                .setTitle("Accent color")
+                .setTitle(io.github.abdurazaaqmohammed.MPManager.R.string.accent_color)
                 .setView(grid));
     }
 
@@ -275,10 +291,11 @@ public final class ThemeDialogs {
         wheel.setColor(initial);
 
         DialogUtil.showHorizontal(builder
-                .setTitle("Custom color")
+                .setTitle(io.github.abdurazaaqmohammed.MPManager.R.string.custom_color)
                 .setView(root)
                 .setPositiveButton(R.string.ok, (d, w) -> {
                     int color = chosen[0] | 0xFF000000;
+                    ThemeRegistry.pushAccentHistory(context, color);
                     ThemeRegistry.applyAccentToPalette(context, "custom", color);
                 })
                 .setNegativeButton(R.string.cancel, null));

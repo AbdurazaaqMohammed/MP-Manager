@@ -669,10 +669,6 @@
 <string name="full_player">Vollbild-Player öffnen</string>
 <string name="search_subfolders">Unterordner durchsuchen</string>
 <string name="advanced_search">Erweiterte Suche</string>
-<string name="text_in_file">Text in Datei</string>
-<string name="sizebytes">Dateigröße (Bytes)</string>
-<string name="min_size_hint">Minimale Dateigröße</string>
-<string name="max_size_hint">Maximale Dateigröße</string>
 <string name="text_to_find">Zu findender Text</string>
 <string name="search_type">Suchtyp</string>
 <string name="exactly_match">Genaue Übereinstimmung</string>
@@ -849,7 +845,6 @@
 <string name="folder_size_all">Ganzes System</string>
 <string name="folder_size_none">Nie</string>
 <string name="file_operations">Dateioperationen</string>
-<string name="elevated_access">Erhöhter Zugriff</string>
 <string name="elevated_install">Wird installiert</string>
 
 <string name="elevated_status_available">verfügbar</string>

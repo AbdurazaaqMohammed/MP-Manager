@@ -187,6 +187,16 @@ public class SwipeTouchListener implements View.OnTouchListener {
         return arrayAdapter instanceof MainFilesArrayAdapter a ? a : null;
     }
 
+    /**
+     * Null-safe requestDisallowInterceptTouchEvent. A row can be detached from
+     * its parent mid-gesture when the list refreshes under the finger; the
+     * detached view has no parent, and the raw call would throw.
+     */
+    private static void requestDisallowIntercept(View v, boolean disallow) {
+        ViewParent parent = v.getParent();
+        if (parent != null) parent.requestDisallowInterceptTouchEvent(disallow);
+    }
+
     @Override
     public boolean onTouch(View v, MotionEvent event) {
         // Taps and long-presses select here; MainActivity commits completed
@@ -213,7 +223,7 @@ public class SwipeTouchListener implements View.OnTouchListener {
                 isSwiping = false;
                 swipeDecided = false;
                 gestureHandled = false;
-                v.getParent().requestDisallowInterceptTouchEvent(false);
+                requestDisallowIntercept(v, false);
                 v.onTouchEvent(event);
                 return true;
 
@@ -227,14 +237,14 @@ public class SwipeTouchListener implements View.OnTouchListener {
                         if (Math.abs(dx) > Math.abs(dy)) {
                             isSwiping = true;
                             v.setPressed(false);
-                            v.getParent().requestDisallowInterceptTouchEvent(true);
+                            requestDisallowIntercept(v, true);
                             MotionEvent cancel = MotionEvent.obtain(event);
                             cancel.setAction(MotionEvent.ACTION_CANCEL);
                             v.onTouchEvent(cancel);
                             cancel.recycle();
                         } else {
                             isSwiping = false;
-                            v.getParent().requestDisallowInterceptTouchEvent(false);
+                            requestDisallowIntercept(v, false);
                             return false;
                         }
                     }

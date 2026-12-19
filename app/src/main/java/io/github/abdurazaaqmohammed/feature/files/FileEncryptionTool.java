@@ -8,6 +8,8 @@ import java.io.DataOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
@@ -246,20 +248,16 @@ public final class FileEncryptionTool {
 
     /** Unique sibling name so a tool run never silently replaces another file. */
     public static File uniqueTarget(File wanted) {
+        return uniqueTarget(wanted, FileUtils.ConflictStyle.UNDERSCORE);
+    }
+
+    /** Same as {@link #uniqueTarget(File)} with an explicit naming style. */
+    public static File uniqueTarget(File wanted, io.github.abdurazaaqmohammed.util.io.FileUtils.ConflictStyle style) {
         if (wanted == null || !wanted.exists()) return wanted;
         String name = wanted.getName();
-        String base = name;
-        String ext = "";
-        int dot = name.lastIndexOf('.');
-        if (dot > 0) {
-            base = name.substring(0, dot);
-            ext = name.substring(dot);
-        }
-        for (int i = 2; i < 10_000; i++) {
-            File candidate = new File(wanted.getParentFile(), base + " (" + i + ")" + ext);
-            if (!candidate.exists()) return candidate;
-        }
-        return wanted;
+        String unique = FileUtils.getUnusedName(name, style, candidate ->
+                new File(wanted.getParentFile(), candidate).exists());
+        return new File(wanted.getParentFile(), unique);
     }
 
     private static SecretKeySpec derive(char[] password, byte[] salt, int iterations) throws IOException {

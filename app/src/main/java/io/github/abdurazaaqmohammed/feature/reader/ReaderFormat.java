@@ -16,7 +16,9 @@ public enum ReaderFormat {
     MOBI(false),
     CBZ(false),
     CBR(false),
-    DJVU(true);
+    DJVU(true),
+    XLSX(false),
+    PPTX(false);
 
     /** True when rendering needs an optional downloadable engine pack. */
     public final boolean needsEnginePack;
@@ -27,6 +29,11 @@ public enum ReaderFormat {
 
     public boolean isFixedPage() {
         return this == PDF || this == CBZ || this == CBR || this == DJVU;
+    }
+
+    /** True for OOXML formats the unified Office engine opens (xlsx/pptx). */
+    public boolean isOfficeFormat() {
+        return this == XLSX || this == PPTX || this == DOCX;
     }
 
     public static String extensionOf(String name) {
@@ -45,6 +52,8 @@ public enum ReaderFormat {
             case "txt": return TXT;
             case "fb2": return FB2;
             case "docx": return DOCX;
+            case "xlsx": return XLSX;
+            case "pptx": return PPTX;
             case "odt": return ODT;
             case "rtf": return RTF;
             case "mobi": case "azw": case "azw3": case "azw4": return MOBI;
@@ -64,25 +73,41 @@ public enum ReaderFormat {
     /** Formats opened directly by filename, including compound {@code .fb2.zip} archives. */
     public static boolean isDirectReaderName(String fileName) {
         if (fileName == null) return false;
-        if (fileName.toLowerCase(Locale.ROOT).endsWith(".fb2.zip")) return true;
+        String lower = fileName.toLowerCase(Locale.ROOT);
+        if (lower.endsWith(".fb2.zip")) return true;
+        // Compound office containers keep the reader path; plain .zip stays
+        // with the archive browser unless the dispatcher's content sniff
+        // proves office parts inside.
+        if (lower.endsWith(".xlsx.zip") || lower.endsWith(".pptx.zip")) return true;
         return isDirectReaderExt(extensionOf(fileName));
     }
 
     /**
      * Detect by extension, then resolve ZIP-based formats by inner entries.
-     * A .zip/.fb2.zip holding a single FB2 document maps to FB2.
+     * A .zip/.fb2.zip holding a single FB2 document maps to FB2. Zip sniffing
+     * also runs for unknown extensions and for direct-office extensions whose
+     * container is broken, so content always wins over a lying name.
      */
     public static ReaderFormat detect(File file) {
         if (file == null) return null;
         String ext = extensionOf(file.getName());
         ReaderFormat byExt = fromExtension(ext);
-        if (byExt != null && byExt != FB2) return byExt;
-        // FB2 may arrive as a plain .xml-ish file or zipped; check signature/content.
+        if (byExt != null && byExt != FB2 && !"zip".equals(ext)) {
+            // Trust the name only when the claimed container actually holds
+            // that format's marker part; otherwise sniff.
+            ReaderFormat inner = sniffZipIfContainer(file, byExt);
+            return inner != null ? inner : byExt;
+        }
         if ("zip".equals(ext) || byExt == FB2) {
             ReaderFormat inner = sniffZip(file);
             if (inner != null) return inner;
         }
         if (byExt == FB2) return FB2;
+        if (byExt == null) {
+            // Unknown extension: sniff the bytes before giving up.
+            ReaderFormat inner = sniffZip(file);
+            if (inner != null) return inner;
+        }
         // Signature fallback: %PDF, AT&T DJVU, MOBI PalmDB name field.
         try (FileInputStream in = new FileInputStream(file)) {
             byte[] head = new byte[16];
@@ -92,6 +117,28 @@ public enum ReaderFormat {
         } catch (Exception ignored) {
         }
         return byExt;
+    }
+
+    /**
+     * Sniffs a claimed office/zip-container file only when the quick byte
+     * check says it is a real zip; returns the inner format or null. Cheap:
+     * four header bytes, then the full marker scan only for office claims.
+     */
+    static ReaderFormat sniffZipIfContainer(File file, ReaderFormat claimed) {
+        try (FileInputStream in = new FileInputStream(file)) {
+            byte[] head = new byte[4];
+            int n = in.read(head);
+            // PK\x03\x04 little-endian signature (also handles PK\x05\x06 empty).
+            boolean zipLike = n >= 4 && head[0] == 'P' && head[1] == 'K'
+                    && (head[2] == 3 || head[2] == 5 || head[2] == 7);
+            if (!zipLike) return null;
+        } catch (Exception ignored) {
+            return null;
+        }
+        if (claimed == XLSX || claimed == PPTX || claimed == DOCX) {
+            return sniffZip(file);
+        }
+        return null;
     }
 
     static ReaderFormat sniffZip(File file) {
@@ -113,6 +160,10 @@ public enum ReaderFormat {
                     }
                 } else if (name.equals("word/document.xml")) {
                     return DOCX;
+                } else if (name.equals("xl/workbook.xml")) {
+                    return XLSX;
+                } else if (name.equals("ppt/presentation.xml")) {
+                    return PPTX;
                 } else if (name.endsWith(".fb2")) {
                     fb2Entry = name;
                 }
