@@ -16,7 +16,7 @@ import java.io.IOException;
 import java.io.InputStream;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
+import io.github.abdurazaaqmohammed.re.api.ReGateway.SigningSession;
 
 /**
  * Runs the ported dpt-shell APK protection processor on device.
@@ -46,7 +46,7 @@ public final class DptShellProtector {
         public boolean debuggable = false;
         public boolean force = false;
         public int riskCheckFlags = 0;
-        public SignWrapper signWrapper;
+        public SigningSession signWrapper;
         public ProgressListener progressListener;
         public ProgressManager progressManager;
     }
@@ -84,7 +84,7 @@ public final class DptShellProtector {
             LogUtils.setOpenLog(true);
             LogUtils.setOpenNoisyLog(false);
 
-            final SignWrapper signWrapper = options.signWrapper;
+            final SigningSession signWrapper = options.signWrapper;
             final boolean sign = options.sign;
             final ProgressManager pm = options.progressManager;
             AndroidPackage.ApkSigner signer = sign
