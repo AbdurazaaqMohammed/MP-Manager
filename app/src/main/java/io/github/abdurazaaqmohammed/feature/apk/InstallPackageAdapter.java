@@ -197,7 +197,7 @@ public final class InstallPackageAdapter extends RecyclerView.Adapter<InstallPac
         }
     }
 
-    static final class ViewHolder extends RecyclerView.ViewHolder {
+    final class ViewHolder extends RecyclerView.ViewHolder {
         ViewHolder(View itemView) {
             super(itemView);
         }
