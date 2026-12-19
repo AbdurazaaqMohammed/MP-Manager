@@ -1887,7 +1887,12 @@
     <string name="image_viewer">图像查看器</string>
     <string name="img_above_zero">值必须大于零</string>
     <string name="img_aspect">自定义宽高比</string>
-    <string name="img_crop_msg">无损裁剪需要下载 JPEG 工具。或者现在以标准质量裁剪。</string>
+    <string name="img_crop_msg">无损裁剪保留原始 JPEG 数据，并将裁剪对齐到 16 像素块。精确裁剪保留精确选区，但会重新编码图像。</string>
+    <string name="img_crop_remember">记住我的选择</string>
+    <string name="img_precise_crop">精确裁剪</string>
+    <string name="img_lossless_unavailable">此 JPEG 不支持无损裁剪，已使用精确裁剪。</string>
+    <string name="img_copy_name">%1$s（副本）</string>
+    <string name="img_copy_name_n">%1$s（副本 %2$d）</string>
     <string name="img_crop_quality">裁剪质量</string>
     <string name="img_enter_numbers">输入数字</string>
     <string name="img_exif">EXIF 标签</string>
@@ -3088,7 +3093,7 @@
     <string name="replacement_errors">替换错误</string>
     <string name="reported_mime">报告的 MIME</string>
     <string name="reset">重置</string>
-    <string name="resize_and_save">调整大小并保存</string>
+    <string name="resize_and_save">裁剪或调整大小</string>
     <string name="resolution">分辨率</string>
     <string name="resolved_value">已解析：%1$s</string>
     <string name="resource_id">资源 ID</string>

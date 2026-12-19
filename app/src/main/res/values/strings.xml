@@ -1766,7 +1766,7 @@ Strings are sent to the external service you configured.</string>
     <string name="img_flip_v">Flip V</string>
     <string name="img_exif">EXIF tags</string>
     <string name="img_strip_meta">Remove metadata</string>
-    <string name="resize_and_save">Resize selection and save</string>
+    <string name="resize_and_save">Crop or resize</string>
     <string name="keep_aspect_ratio">Keep aspect ratio</string>
     <string name="stretch_image">Stretch image</string>
     <string name="width">Width</string>
@@ -1775,7 +1775,12 @@ Strings are sent to the external service you configured.</string>
     <string name="img_strip_msg">Remove EXIF and other metadata? Image pixels stay identical.</string>
     <string name="img_strip">Strip</string>
     <string name="img_crop_quality">Crop quality</string>
-    <string name="img_crop_msg">Lossless crop needs the JPEG tools download. Or crop now with standard quality.</string>
+    <string name="img_crop_msg">Lossless crop keeps the original JPEG data. It aligns the crop to 16 px blocks. Precise crop keeps the exact selection but re-encodes the image.</string>
+    <string name="img_crop_remember">Remember my choice</string>
+    <string name="img_precise_crop">Precise crop</string>
+    <string name="img_lossless_unavailable">Lossless crop is not supported for this JPEG. The precise crop was used.</string>
+    <string name="img_copy_name">%1$s (copy)</string>
+    <string name="img_copy_name_n">%1$s (copy %2$d)</string>
     <string name="img_lossless">Lossless</string>
     <string name="img_orientation_kept">Orientation kept as-is</string>
     <string name="img_no_exif">No EXIF in this file</string>
