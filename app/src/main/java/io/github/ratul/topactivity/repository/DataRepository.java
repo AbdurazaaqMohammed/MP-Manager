@@ -41,6 +41,8 @@ public final class DataRepository {
     private final ArrayDeque<HistoryItem> historyDeque = new ArrayDeque<>(HISTORY_LIMIT);
     private volatile ServiceState appState = new ServiceState();
     private final List<StateListener> listeners = new CopyOnWriteArrayList<>();
+    private final ArrayDeque<ServiceState> pendingNotifications = new ArrayDeque<>();
+    private boolean deliveringNotifications;
 
     private DataRepository() {
     }
@@ -68,8 +70,40 @@ public final class DataRepository {
         }
     }
 
+    /**
+     * Adds a state snapshot to the ordered delivery queue. The caller holds
+     * the repository lock so queue order matches state mutation order.
+     * Returns true when the caller must drain the queue.
+     */
+    private boolean enqueueNotificationLocked(ServiceState snapshot) {
+        pendingNotifications.addLast(snapshot);
+        if (deliveringNotifications) return false;
+        deliveringNotifications = true;
+        return true;
+    }
+
+    /**
+     * Delivers queued snapshots in order on one thread at a time, outside
+     * the repository lock. Concurrent updates return without blocking, and
+     * the active drainer delivers their snapshots after the current one.
+     */
+    private void deliverPendingNotifications() {
+        while (true) {
+            ServiceState next;
+            synchronized (this) {
+                next = pendingNotifications.pollFirst();
+                if (next == null) {
+                    deliveringNotifications = false;
+                    return;
+                }
+            }
+            notifyListeners(next);
+        }
+    }
+
     public void updateStatus(boolean isRunning) {
         ServiceState snapshot;
+        boolean deliver;
         synchronized (this) {
             snapshot = new ServiceState(
                     isRunning,
@@ -78,8 +112,9 @@ public final class DataRepository {
                     appState.getHistory()
             );
             appState = snapshot;
+            deliver = enqueueNotificationLocked(snapshot);
         }
-        notifyListeners(snapshot);
+        if (deliver) deliverPendingNotifications();
     }
 
     public void updateData(String newPkg, String newCls) {
@@ -91,6 +126,7 @@ public final class DataRepository {
         }
 
         ServiceState snapshot;
+        boolean deliver;
         synchronized (this) {
             if (!appState.isRunning()) return;
 
@@ -108,12 +144,14 @@ public final class DataRepository {
             List<HistoryItem> history = new ArrayList<>(historyDeque);
             snapshot = new ServiceState(true, newPkg, newCls, history);
             appState = snapshot;
+            deliver = enqueueNotificationLocked(snapshot);
         }
-        notifyListeners(snapshot);
+        if (deliver) deliverPendingNotifications();
     }
 
     public void clearHistory() {
         ServiceState snapshot;
+        boolean deliver;
         synchronized (this) {
             historyDeque.clear();
             snapshot = new ServiceState(
@@ -123,7 +161,8 @@ public final class DataRepository {
                     new ArrayList<>()
             );
             appState = snapshot;
+            deliver = enqueueNotificationLocked(snapshot);
         }
-        notifyListeners(snapshot);
+        if (deliver) deliverPendingNotifications();
     }
 }

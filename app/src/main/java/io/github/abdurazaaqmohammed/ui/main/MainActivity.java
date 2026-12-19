@@ -1022,7 +1022,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         DataRepository.getInstance().updateStatus(true);
         Intent intent = new Intent(this, PackageMonitoringService.class);
         startService(intent);
-        isServiceBound = bindService(intent, serviceConnection, BIND_AUTO_CREATE);
+        if (!isServiceBound) {
+            isServiceBound = bindService(intent, serviceConnection, BIND_AUTO_CREATE);
+        }
         new ServiceManager(this).show();
         DataRepository.getInstance().updateData(getPackageName(), this.getClass().getName());
     }
@@ -5793,6 +5795,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         } catch (Exception ignored) {
         }
         sidebar.unregister();
+        // Keep PackageMonitoringService running when Android destroys this
+        // Activity, so a UI Analysis session survives task removal. The
+        // overlay, the notification, and the full exit path stop it.
         if (isServiceBound) {
             try {
                 unbindService(serviceConnection);

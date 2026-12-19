@@ -1,6 +1,7 @@
 package io.github.ratul.topactivity.repository;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -9,6 +10,8 @@ import org.junit.Before;
 import org.junit.Test;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -171,5 +174,65 @@ public class DataRepositoryTest {
                 completed.get());
         assertEquals("com.example.lock.Second",
                 repository.getAppState().getCls());
+    }
+
+    @Test
+    public void concurrentUpdatesDeliverInOrderWithoutOverlap() throws Exception {
+        repository.updateStatus(true);
+        repository.clearHistory();
+        CountDownLatch firstEntered = new CountDownLatch(1);
+        CountDownLatch releaseFirst = new CountDownLatch(1);
+        CountDownLatch secondDelivered = new CountDownLatch(1);
+        AtomicInteger activeCallbacks = new AtomicInteger();
+        AtomicInteger maxActiveCallbacks = new AtomicInteger();
+        AtomicInteger callbackCount = new AtomicInteger();
+        List<String> delivered = Collections.synchronizedList(new ArrayList<>());
+        listen(state -> {
+            int active = activeCallbacks.incrementAndGet();
+            maxActiveCallbacks.accumulateAndGet(active, Math::max);
+            delivered.add(state.getCls());
+            int call = callbackCount.incrementAndGet();
+            try {
+                if (call == 1) {
+                    firstEntered.countDown();
+                    try {
+                        releaseFirst.await(2, TimeUnit.SECONDS);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                } else if (call == 2) {
+                    secondDelivered.countDown();
+                }
+            } finally {
+                activeCallbacks.decrementAndGet();
+            }
+        });
+
+        Thread first = new Thread(() ->
+                repository.updateData("com.example.order", "com.example.order.First"));
+        first.start();
+        assertTrue(firstEntered.await(2, TimeUnit.SECONDS));
+
+        Thread second = new Thread(() ->
+                repository.updateData("com.example.order", "com.example.order.Second"));
+        try {
+            second.start();
+            second.join(2000);
+            assertFalse("Second update must not block on the first listener",
+                    second.isAlive());
+            assertEquals("Second state must wait for the first delivery to finish",
+                    1, callbackCount.get());
+            assertEquals("Listener callbacks must never overlap",
+                    1, maxActiveCallbacks.get());
+        } finally {
+            releaseFirst.countDown();
+        }
+
+        first.join(3000);
+        second.join(3000);
+        assertTrue(secondDelivered.await(2, TimeUnit.SECONDS));
+        assertEquals(1, maxActiveCallbacks.get());
+        assertEquals(Arrays.asList("com.example.order.First", "com.example.order.Second"),
+                delivered);
     }
 }

@@ -48,6 +48,7 @@ public class NotificationUiManager {
     private final String classCopied;
 
     private final DataRepository.StateListener stateListener = this::onStateChanged;
+    private final Object stateLock = new Object();
     private boolean listenerRegistered;
 
     public NotificationUiManager(Context context) {
@@ -62,32 +63,39 @@ public class NotificationUiManager {
     }
 
     public void show() {
-        if (!notificationManager.areNotificationsEnabled()) return;
+        synchronized (stateLock) {
+            if (!notificationManager.areNotificationsEnabled()) return;
 
-        ServiceState serviceState = DataRepository.getInstance().getAppState();
-        updateNotification(serviceState.getPkg(), serviceState.getCls());
+            if (!listenerRegistered) {
+                listenerRegistered = true;
+                DataRepository.getInstance().addListener(stateListener);
+            }
 
-        if (listenerRegistered) return;
-        listenerRegistered = true;
-        DataRepository.getInstance().addListener(stateListener);
+            ServiceState serviceState = DataRepository.getInstance().getAppState();
+            updateNotification(serviceState.getPkg(), serviceState.getCls());
+        }
     }
 
     private void onStateChanged(ServiceState state) {
-        if (!state.isRunning()) {
+        if (state == null || !state.isRunning()) {
             hide();
             return;
         }
-        if (!state.getPkg().isEmpty() && !state.getCls().isEmpty()) {
+        if (state.getPkg().isEmpty() || state.getCls().isEmpty()) return;
+        synchronized (stateLock) {
+            if (!listenerRegistered) return;
             updateNotification(state.getPkg(), state.getCls());
         }
     }
 
     private void hide() {
-        unregisterListener();
-        notificationManager.cancel(NOTIFICATION_ID);
+        synchronized (stateLock) {
+            unregisterListenerLocked();
+            notificationManager.cancel(NOTIFICATION_ID);
+        }
     }
 
-    private void unregisterListener() {
+    private void unregisterListenerLocked() {
         if (!listenerRegistered) return;
         listenerRegistered = false;
         DataRepository.getInstance().removeListener(stateListener);
