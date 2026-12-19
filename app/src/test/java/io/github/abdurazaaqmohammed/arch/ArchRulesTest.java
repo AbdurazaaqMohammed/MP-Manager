@@ -80,11 +80,6 @@ public class ArchRulesTest {
             "io/github/abdurazaaqmohammed/feature/apk/MergeUtil.java",
             "io/github/abdurazaaqmohammed/feature/apk/OverlayInjectorUtil.java",
             "io/github/abdurazaaqmohammed/feature/apk/flutter/FlutterToolsDialog.java",
-            // dpt-shell protection (landed via the MCP auto-start batch after
-            // this ratchet): same apk file-management half as the #257 dialog,
-            // flips to the gateway with the group. DptShellProtector itself
-            // already decoupled: it takes a feature-local Signer interface.
-            "io/github/abdurazaaqmohammed/feature/apk/ApkProtectDialog.java",
             "io/github/abdurazaaqmohammed/data/prefs/MinimizedEditors.java",
             "io/github/abdurazaaqmohammed/feature/files/EntryDialogs.java",
             "io/github/abdurazaaqmohammed/feature/system/FridaConsoleActivity.java",
