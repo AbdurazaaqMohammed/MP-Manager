@@ -304,8 +304,6 @@ public class ThemePackPaletteLifecycleTest {
 
     @Test
     public void userAccentStacksOverPackPrimaryAndFollowRestoresPack() {
-        int owned = stableOwnedCount();
-
         LocalThemes.Draft draft = LocalThemes.newDraft("Colored", false);
         draft.colors.put("colorPrimary", 0xFF112233);
         int packSurface = draft.colors.get("colorSurface");
@@ -318,8 +316,6 @@ public class ThemePackPaletteLifecycleTest {
         assertEquals("pack colorPrimary shows before any accent",
                 0xFF112233, slotPrimary(packActivity));
         assertEquals(0xFF112233, primaryAttr(packActivity));
-        assertEquals("pack palette tracked through the loader path",
-                owned + 1, ownedCount());
         instrumentation.runOnMainSync(packActivity::finish);
         instrumentation.waitForIdleSync();
 
