@@ -206,7 +206,7 @@ public class FileOperationsHelper {
             try {
                 op.run();
             } catch (Exception e) {
-                if (!TransferCancelledException.isCancellation(e)) {
+                if (!TransferCancelledException.isCancellation(e) && !pm.isCancelling()) {
                     new ErrorUtil(context).showError(e);
                 }
             } finally {
@@ -235,7 +235,7 @@ public class FileOperationsHelper {
                 applyMeasure(measureInfo(items).total);
                 op.run();
             } catch (Exception e) {
-                if (!TransferCancelledException.isCancellation(e)) {
+                if (!TransferCancelledException.isCancellation(e) && !pm.isCancelling()) {
                     new ErrorUtil(context).showError(e);
                 }
             } finally {

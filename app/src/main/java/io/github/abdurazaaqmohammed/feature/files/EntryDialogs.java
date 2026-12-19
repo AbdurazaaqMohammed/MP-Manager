@@ -554,7 +554,9 @@ public class EntryDialogs {
                             state.clearSelection();
                             context.refreshPaneAfterChange(pane1, null);
                         });
-                        if (!TransferCancelledException.isCancellation(e)) new ErrorUtil(context).showError(e);
+                        if (!TransferCancelledException.isCancellation(e) && !pm.isCancelling()) {
+                            new ErrorUtil(context).showError(e);
+                        }
                     }
                 });
                 pm.bindFuture(future);
