@@ -1283,8 +1283,7 @@ public final class ThemeRegistry {
                 ThemePacks.Snapshot pack = ThemePacks.active(app);
                 if (pack != null) primary = pack.accent;
             }
-            if ((!palette.isEmpty() || primary != null)
-                    && ThemePackPalette.apply(wrapper, palette, primary)) {
+            if (ThemePackPalette.apply(wrapper, palette, primary)) {
                 return wrapper;
             }
             if (primary != null && primary != 0) {
