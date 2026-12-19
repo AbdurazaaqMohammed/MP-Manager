@@ -24,23 +24,21 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.color.MaterialColors;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
-import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /** Lists scanned install packages with their real icon, format, size and path. */
 public final class InstallPackageAdapter extends RecyclerView.Adapter<InstallPackageAdapter.ViewHolder>
         implements Filterable {
 
-    // Icon and metadata work runs through AppExecutors. Results are cached
-    // by path, modification time, and size. The cache key changes after a
-    // file replacement. One load per key runs at a time.
+    /** Icon and metadata work runs off the main thread; results are cached by path. */
+    private static final ExecutorService IO = Executors.newFixedThreadPool(4);
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final int ICON_CACHE_MAX = 200;
 
@@ -50,12 +48,10 @@ public final class InstallPackageAdapter extends RecyclerView.Adapter<InstallPac
     private final PackageFilter filter = new PackageFilter();
     private final LruCache<String, Drawable> iconCache = new LruCache<>(ICON_CACHE_MAX);
     private final LruCache<String, String> labelCache = new LruCache<>(ICON_CACHE_MAX);
-    private final Set<String> iconLoads = new HashSet<>();
-    private final Set<String> labelLoads = new HashSet<>();
     private OnPackageClickListener clickListener;
 
     public InstallPackageAdapter(Context context) {
-        this.context = context.getApplicationContext();
+        this.context = context;
     }
 
     /** Called when a row is tapped, mirroring the file-list click behaviour. */
@@ -215,14 +211,13 @@ public final class InstallPackageAdapter extends RecyclerView.Adapter<InstallPac
             views.icon.setImageResource(R.drawable.apk_document_24px);
             itemView.setContentDescription(pkg.name + ", " + pkg.formatLabel() + ", " + size);
 
-            // Tag the recycled views with the cache key so late async results
+            // Tag the recycled views with the current path so late async results
             // are dropped if the row has been reused for a different package.
-            String key = cacheKey(pkg);
-            views.icon.setTag(key);
-            views.path.setTag(key);
-            applySubtitle(views.path, pkg, size, labelCache.get(key));
-            loadIconAsync(pkg, views.icon, key);
-            loadLabelAsync(pkg, views.path, size, key);
+            views.icon.setTag(pkg.path);
+            views.path.setTag(pkg.path);
+            applySubtitle(views.path, pkg, size, labelCache.get(pkg.path));
+            loadIconAsync(pkg, views.icon);
+            loadLabelAsync(pkg, views.path, size);
 
             itemView.setOnClickListener(v -> {
                 if (clickListener != null) clickListener.onPackageClick(pkg);
@@ -237,20 +232,15 @@ public final class InstallPackageAdapter extends RecyclerView.Adapter<InstallPac
         path.setText(sb.toString());
     }
 
-    private static String cacheKey(InstallPackage pkg) {
-        return pkg.path + "|" + pkg.lastModified + "|" + pkg.size;
-    }
-
-    private void loadIconAsync(InstallPackage pkg, ImageView iconView, String key) {
+    private void loadIconAsync(InstallPackage pkg, ImageView iconView) {
+        String key = pkg.path;
         Drawable cached = iconCache.get(key);
         if (cached != null) {
             iconView.setImageDrawable(cached);
             return;
         }
-        synchronized (iconLoads) {
-            if (!iconLoads.add(key)) return;
-        }
-        AppExecutors.io().execute(() -> {
+        IO.execute(() -> {
+            if (!key.equals(iconView.getTag())) return;
             Drawable icon = null;
             try {
                 icon = ApkIconHelper.getApkIcon(context, pkg.path);
@@ -258,9 +248,6 @@ public final class InstallPackageAdapter extends RecyclerView.Adapter<InstallPac
             }
             final Drawable result = icon;
             MAIN.post(() -> {
-                synchronized (iconLoads) {
-                    iconLoads.remove(key);
-                }
                 if (!key.equals(iconView.getTag()) || result == null) return;
                 iconCache.put(key, result);
                 iconView.setImageDrawable(result);
@@ -268,7 +255,8 @@ public final class InstallPackageAdapter extends RecyclerView.Adapter<InstallPac
         });
     }
 
-    private void loadLabelAsync(InstallPackage pkg, TextView pathView, String size, String key) {
+    private void loadLabelAsync(InstallPackage pkg, TextView pathView, String size) {
+        String key = pkg.path;
         String cached = labelCache.get(key);
         if (cached != null) {
             applySubtitle(pathView, pkg, size, cached);
@@ -277,10 +265,8 @@ public final class InstallPackageAdapter extends RecyclerView.Adapter<InstallPac
         // Only plain/embedded APKs expose a manifest; containers are left with
         // the file-name subtitle, matching the file browser's behaviour.
         if (!ApkIconHelper.isApkLikeFile(pkg.name) || pkg.format == InstallPackage.Format.AAB) return;
-        synchronized (labelLoads) {
-            if (!labelLoads.add(key)) return;
-        }
-        AppExecutors.io().execute(() -> {
+        IO.execute(() -> {
+            if (!key.equals(pathView.getTag())) return;
             String label = null;
             try {
                 PackageInfo pi = ApkInfoUtil.getPackageInfo(context, pkg.file);
@@ -292,9 +278,6 @@ public final class InstallPackageAdapter extends RecyclerView.Adapter<InstallPac
             }
             final String result = label;
             MAIN.post(() -> {
-                synchronized (labelLoads) {
-                    labelLoads.remove(key);
-                }
                 if (!key.equals(pathView.getTag()) || TextUtils.isEmpty(result)) return;
                 labelCache.put(key, result);
                 applySubtitle(pathView, pkg, size, result);

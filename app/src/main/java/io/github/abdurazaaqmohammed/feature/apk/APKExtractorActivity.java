@@ -161,7 +161,6 @@ public class APKExtractorActivity extends BaseActivity {
     private boolean loadingApps;
     private InstallPackageAdapter packageAdapter;
     private boolean loadingPackages;
-    private boolean packagesScanned;
     private boolean packagesTab;
 
     public static File getAppFolder() {
@@ -682,7 +681,6 @@ public class APKExtractorActivity extends BaseActivity {
             final List<InstallPackage> found = InstallPackageScanner.scan();
             AppExecutors.runOnUiIfAlive(this, () -> {
                 loadingPackages = false;
-                packagesScanned = true;
                 findViewById(R.id.progressBar).setVisibility(View.GONE);
                 ((SwipeRefreshLayout) findViewById(R.id.swipeRefreshPackages)).setRefreshing(false);
                 if (packageAdapter != null) packageAdapter.setItems(found);
@@ -783,7 +781,7 @@ public class APKExtractorActivity extends BaseActivity {
                     appAdapter[1].clearSelection();
                     if (packageAdapter != null && searchBar != null)
                         packageAdapter.getFilter().filter(searchBar.getText());
-                    if (!packagesScanned)
+                    if (packageAdapter != null && packageAdapter.getItemCount() == 0)
                         loadInstallPackages();
                 } else if (searchBar != null) {
                     getCurrentAdapter().getFilter().filter(searchBar.getText());

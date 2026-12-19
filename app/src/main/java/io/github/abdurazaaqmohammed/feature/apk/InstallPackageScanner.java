@@ -3,14 +3,11 @@ package io.github.abdurazaaqmohammed.feature.apk;
 import android.os.Environment;
 
 import java.io.File;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
 
 /** Finds install-package files in shared storage with bounded recursion. */
 public final class InstallPackageScanner {
@@ -41,7 +38,7 @@ public final class InstallPackageScanner {
     public static List<InstallPackage> scan() {
         List<InstallPackage> result = new ArrayList<>();
         File root = Environment.getExternalStorageDirectory();
-        walk(root, 0, result, new HashSet<>());
+        walk(root, 0, result);
         Collections.sort(result, new Comparator<InstallPackage>() {
             @Override
             public int compare(InstallPackage a, InstallPackage b) {
@@ -51,15 +48,8 @@ public final class InstallPackageScanner {
         return result;
     }
 
-    private static void walk(File dir, int depth, List<InstallPackage> result, Set<String> visited) {
+    private static void walk(File dir, int depth, List<InstallPackage> result) {
         if (dir == null || depth > MAX_DEPTH || result.size() >= MAX_RESULTS) return;
-        if (Thread.currentThread().isInterrupted()) return;
-        try {
-            // Do not follow a symlink cycle into the same directory twice.
-            if (!visited.add(dir.getCanonicalPath())) return;
-        } catch (IOException ignored) {
-            return;
-        }
         File[] children;
         try {
             children = dir.listFiles();
@@ -69,11 +59,10 @@ public final class InstallPackageScanner {
         if (children == null) return;
         for (File child : children) {
             if (result.size() >= MAX_RESULTS) return;
-            if (Thread.currentThread().isInterrupted()) return;
             try {
                 if (child.isDirectory()) {
                     if (skipDir(child, depth)) continue;
-                    walk(child, depth + 1, result, visited);
+                    walk(child, depth + 1, result);
                 } else if (child.isFile()) {
                     InstallPackage.Format format = detectFormat(child.getName());
                     if (format != null) result.add(new InstallPackage(child, format));

@@ -31,9 +31,9 @@ import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
  * The single entry point for choosing the app's color scheme. One row of
  * seed swatches (Automatic plus the five fixed M3 seeds) and a live 10-step
  * tonal palette generated from the selected seed. Picking a swatch stores an
- * accent marker only; the rendered colors come from the matching
- * precomputed static M3 overlay. An active theme pack keeps precedence
- * in ThemeRegistry. The confirm/cancel interaction is intentionally kept
+ * accent marker only; the rendered colors always come from the matching
+ * precomputed static M3 overlay, so there is no runtime color injection and
+ * no ResourcesLoader. The confirm/cancel interaction is intentionally kept
  * identical to the other theme dialogs.
  */
 public final class ColorSchemeDialog {
@@ -54,7 +54,6 @@ public final class ColorSchemeDialog {
      * @param onApplied callback run after a scheme is chosen and applied
      */
     public static void show(Activity activity, Runnable onApplied) {
-        if (activity.isFinishing() || activity.isDestroyed()) return;
         final String[][] presets = ThemeRegistry.ACCENT_PRESETS;
         // Index 0 is "Automatic"; seeds start at index 1.
         final int[] current = {resolveSelected(presets, activity)};
@@ -65,13 +64,12 @@ public final class ColorSchemeDialog {
         LinearLayout root = new LinearLayout(ctx);
         root.setOrientation(LinearLayout.VERTICAL);
         int sidePad = UiButtons.dp(ctx, 24);
-        root.setPaddingRelative(sidePad, UiButtons.dp(ctx, 20), sidePad, UiButtons.dp(ctx, 8));
+        root.setPadding(sidePad, UiButtons.dp(ctx, 20), sidePad, UiButtons.dp(ctx, 8));
 
         TextView title = new TextView(ctx);
         title.setText(R.string.color_scheme_title);
         title.setTextSize(22);
         title.setTypeface(Typeface.DEFAULT_BOLD);
-        AppFont.applyTo(title);
         title.setTextColor(MaterialColors.getColor(ctx,
                 com.google.android.material.R.attr.colorOnSurface, 0));
         title.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_palette_wand, 0, 0, 0);
@@ -120,7 +118,6 @@ public final class ColorSchemeDialog {
             label.setTextColor(MaterialColors.getColor(ctx,
                     com.google.android.material.R.attr.colorOnSurfaceVariant, 0));
             AppFont.applyTo(label);
-            cell.setContentDescription(label.getText());
 
             cell.addView(dotWrap);
             cell.addView(label, new LinearLayout.LayoutParams(
@@ -135,8 +132,7 @@ public final class ColorSchemeDialog {
             // weight=1 gives every swatch an equal slice; minimum width keeps the dot round.
             LinearLayout.LayoutParams cellParams = new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            cell.setMinimumWidth(UiButtons.dp(ctx, 48));
-            cell.setMinimumHeight(UiButtons.dp(ctx, 48));
+            cell.setMinimumWidth(UiButtons.dp(ctx, 44));
             swatches.addView(cell, cellParams);
         }
         root.addView(swatches);
@@ -147,8 +143,6 @@ public final class ColorSchemeDialog {
 
         builder.setTitle(null).setView(root)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
-                    // Dismiss first. Apply starts a theme reload and recreate.
-                    d.dismiss();
                     applySelection(activity, presets, current[0]);
                     if (onApplied != null) onApplied.run();
                 })
@@ -173,35 +167,19 @@ public final class ColorSchemeDialog {
         } catch (Exception ignored) {
         }
         if (current == null || current.isEmpty() || "follow".equals(current)) return 0;
-        if ("custom".equals(current)) {
-            int custom = 0;
-            try {
-                custom = PreferenceManager.getDefaultSharedPreferences(context)
-                        .getInt(ThemeRegistry.ACCENT_CUSTOM_PREF_KEY, 0);
-            } catch (Exception ignored) {
-            }
-            return custom == 0 ? 0 : ThemeRegistry.closestAccentIndex(custom) + 1;
-        }
-        String name = current.startsWith("preset:")
-                ? current.substring("preset:".length()) : current;
-        // Map retired preset names to the nearest current seed.
-        if ("green".equalsIgnoreCase(name)) name = "Teal";
-        else if ("amber".equalsIgnoreCase(name) || "orange".equalsIgnoreCase(name)) name = "Red";
-        else if ("pink".equalsIgnoreCase(name)) name = "Magenta";
         for (int i = 0; i < presets.length; i++) {
-            if (presets[i][0].equalsIgnoreCase(name)) return i + 1;
+            if (("preset:" + presets[i][0]).equalsIgnoreCase(current)
+                    || presets[i][0].equalsIgnoreCase(current)) return i + 1;
         }
         return 0;
     }
 
     /** Rebuilds the swatch selection rings / check marks. */
     private static void refreshSwatches(LinearLayout row, String[][] presets, int selected) {
-        // NOTE: The grey fallback applies only when the theme attr is absent.
         int outline = MaterialColors.getColor(row.getContext(),
                 com.google.android.material.R.attr.colorOutline, 0x66808080);
         for (int i = 0; i < row.getChildCount(); i++) {
             LinearLayout cell = (LinearLayout) row.getChildAt(i);
-            cell.setSelected(i == selected);
             FrameLayout wrap = (FrameLayout) cell.getChildAt(0);
             boolean automatic = i == 0;
             int argb = automatic ? 0 : parseArgb(presets[i - 1][1]);
@@ -223,11 +201,6 @@ public final class ColorSchemeDialog {
                 int m = UiButtons.dp(row.getContext(), 26);
                 FrameLayout.LayoutParams cp = new FrameLayout.LayoutParams(m, m, Gravity.CENTER);
                 check.setBackgroundResource(R.drawable.ic_scheme_check);
-                if (automatic && check.getBackground() != null) {
-                    // The white check is invisible on the light automatic dot.
-                    check.getBackground().setTint(MaterialColors.getColor(row.getContext(),
-                            com.google.android.material.R.attr.colorOnSurfaceVariant, 0));
-                }
                 wrap.addView(check, cp);
             }
         }
@@ -238,13 +211,7 @@ public final class ColorSchemeDialog {
         strip.removeAllViews();
         TonalPalette palette;
         if (selected == 0) {
-            // Automatic preview follows the resolved primary color.
-            // NOTE: The grey fallback applies only when no primary resolves.
-            int base = MaterialColors.getColor(strip.getContext(),
-                    com.google.android.material.R.attr.colorPrimary, 0);
-            palette = base == 0
-                    ? TonalPalette.fromInt(0xFF9E9E9E)
-                    : TonalPalette.fromHueAndChroma(Hct.fromInt(base).getHue(), PRIMARY_CHROMA);
+            palette = TonalPalette.fromInt(0xFF9E9E9E);
         } else {
             int seed = parseArgb(presets[selected - 1][1]);
             palette = TonalPalette.fromHueAndChroma(Hct.fromInt(seed).getHue(), PRIMARY_CHROMA);
@@ -279,7 +246,6 @@ public final class ColorSchemeDialog {
     private static GradientDrawable swatchDrawable(Context ctx, int argb, boolean automatic) {
         GradientDrawable d = new GradientDrawable();
         d.setShape(GradientDrawable.OVAL);
-        // NOTE: The light grey fallback applies only when the theme attr is absent.
         d.setColor(automatic
                 ? MaterialColors.getColor(ctx,
                         com.google.android.material.R.attr.colorSurfaceVariant, 0xFFE0E0E0)
