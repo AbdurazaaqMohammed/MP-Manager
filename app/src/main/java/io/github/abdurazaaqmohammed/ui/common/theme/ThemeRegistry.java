@@ -447,15 +447,36 @@ public final class ThemeRegistry {
      *  reads this table. */
     static final String PALETTE_PREF_KEY = "current_palette_v2";
 
-    /** Three Material 3 seed colors. Each resolves to a complete static M3
+    /** Five Material 3 seed colors. Each resolves to a complete static M3
      *  overlay (light + dark) defined in styles.xml. The seed only feeds the
-     *  nearest-preset matching for custom colors; rendered colors always come
-     *  from the precomputed overlay, so pick == display exactly. */
+     *  nearest-preset matching; rendered colors always come from the
+     *  precomputed overlay, so pick == display exactly. Order matches
+     *  {@link AccentOverlays#RES}. "Automatic" is not a seed here — it means
+     *  no overlay at all and keeps the base theme's own colors. */
     public static final String[][] ACCENT_PRESETS = {
-            {"Purple", "#FF6750A4"},
+            {"Teal", "#FF00808B"},
             {"Blue", "#FF0B57D0"},
-            {"Green", "#FF146C2E"},
+            {"Purple", "#FF6750A4"},
+            {"Magenta", "#FF9C1F6E"},
+            {"Red", "#FFB3261E"},
     };
+
+    /** Localized label of the currently selected color scheme. "Automatic"
+     *  means no overlay is applied and the base theme's own colors show. */
+    public static String currentAccentLabel(Context context) {
+        String current = null;
+        try {
+            current = PreferenceManager.getDefaultSharedPreferences(context)
+                    .getString(ACCENT_PREF_KEY, null);
+        } catch (Exception ignored) {
+        }
+        if (current == null || current.isEmpty() || "follow".equals(current)) {
+            return context.getString(R.string.accent_follow_system);
+        }
+        String name = current.startsWith("preset:")
+                ? current.substring("preset:".length()) : current;
+        return accentPresetLabel(context, name);
+    }
 
     /** Localized display label for a preset key. Returns the key if unknown. */
     public static String accentPresetLabel(Context context, String name) {
@@ -471,6 +492,9 @@ public final class ThemeRegistry {
                 break;
             case "teal":
                 res = R.string.accent_preset_teal;
+                break;
+            case "magenta":
+                res = R.string.accent_preset_magenta;
                 break;
             case "green":
                 res = R.string.accent_preset_green;
@@ -645,18 +669,6 @@ public final class ThemeRegistry {
         }
     }
 
-    /** Primary ARGB of the effective palette, used as the loader's accent
-     *  fallback when a pack ships no explicit colorPrimary. */
-    private static Integer effectivePrimary(Context context) {
-        Map<String, Integer> palette = effectivePalette(context);
-        Integer primary = palette.get("colorPrimary");
-        if (primary != null) return primary;
-        primary = palette.get("colorAccent");
-        if (primary != null) return primary;
-        ThemePacks.Snapshot pack = ThemePacks.active(context);
-        return pack == null ? null : pack.accent;
-    }
-
     /** Accent roles from a seed. Primary/secondary use the exact picked color
      *  so the swatch shown is the color applied in both light and dark themes;
      *  Material's getAccent() would shift red toward orange at tone 80 in
@@ -687,39 +699,21 @@ public final class ThemeRegistry {
         return luminance > 0.5 ? Color.BLACK : Color.WHITE;
     }
 
-    /** Applies the accent theme before inflation. A picked preset (or a custom
-     *  color snapped to the nearest preset) maps to one complete, precomputed
-     *  Material 3 overlay style — a plain applyStyle() with no runtime color
-     *  generation and no ResourcesLoader. That removes both failure modes of
-     *  the loader path: the reload/recreate dialog lifecycle crash and the
-     *  white placeholder screens seen after activity recreation. When the user
-     *  follows the material color, the base theme and any active theme pack are
-     *  left untouched. */
+    /** Applies the accent before inflation through ONE mechanism only: a
+     *  picked seed maps to a single complete, precomputed M3 overlay via a
+     *  plain applyStyle(). No runtime color generation and no ResourcesLoader
+     *  ever touch the on-screen colors, which removes both failure modes of
+     *  the loader path (the reload/recreate crash and white placeholder
+     *  screens) and keeps every semantic role in sync. "Automatic" applies no
+     *  overlay at all and keeps the base theme's own colors. A stale loader
+     *  installed by an older build is always removed first so it cannot win. */
     public static void applyAccent(Activity activity) {
-        int seed = resolveUserAccent(activity);
-        if (seed != 0) {
-            // A picked preset theme maps to one complete static M3 overlay.
-            // Remove a stale pack loader first so it cannot overwrite it.
-            try {
-                ThemePackPalette.clear(activity);
-            } catch (RuntimeException ignored) {
-            }
-            applyClosestAccent(activity, seed);
-            return;
-        }
-        // Following material color: keep the active theme pack's own colors.
-        // The loader path stays for imported packs only; a plain base theme
-        // simply falls through to its own material colors.
-        Map<String, Integer> palette = effectivePalette(activity);
-        Integer primary = palette.get("colorPrimary");
-        if (primary == null) primary = palette.get("colorAccent");
-        if (primary == null) primary = effectivePrimary(activity);
         try {
-            if ((!palette.isEmpty() || primary != null)
-                    && ThemePackPalette.apply(activity, palette, primary)) return;
+            ThemePackPalette.clear(activity);
         } catch (RuntimeException ignored) {
         }
-        ThemePackPalette.clear(activity);
+        int seed = resolveUserAccent(activity);
+        if (seed != 0) applyClosestAccent(activity, seed);
     }
 
     private static void applyClosestAccent(Activity activity, int argb) {
@@ -1323,11 +1317,12 @@ public final class ThemeRegistry {
     }
 
     /**
-     * Applies a user-picked accent by rewriting only the primary/secondary
-     * slots of the persisted current palette. The rest of the table (surface,
-     * tertiary, wallpaper, status bar) stays exactly as the active theme set
-     * it. Passing null or "follow" restores the theme's own table. The accent
-     * mode is stored as the selection marker for the chooser.
+     * Stores the accent selection marker and refreshes the UI. Rendered
+     * colors are NEVER written here: applyAccent() maps the stored seed to one
+     * precomputed static overlay at inflation time, so there is a single
+     * source of truth and no runtime color table to drift out of sync. Passing
+     * null or "follow" selects "Automatic" (no overlay). Retained for the
+     * legacy chooser; the settings entry now uses ColorSchemeDialog.
      */
     public static void applyAccentToPalette(Context context, String mode, int customArgb) {
         if (context == null) return;
@@ -1345,16 +1340,6 @@ public final class ThemeRegistry {
             editor.apply();
         } catch (Exception ignored) {
         }
-        Map<String, Integer> colors = themePalette(context);
-        int seed = 0;
-        if ("custom".equals(normalized)) {
-            seed = customArgb;
-        } else if (normalized != null) {
-            seed = presetArgb(normalized.startsWith("preset:")
-                    ? normalized.substring("preset:".length()) : normalized);
-        }
-        if (seed != 0) colors.putAll(accentRoles(seed, !isDarkTheme(context)));
-        savePalette(context, colors);
         reload(context);
     }
 

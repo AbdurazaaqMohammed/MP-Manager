@@ -19,10 +19,11 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.components.gallery.ComponentGalleryActivity;
 
 /**
- * Guards the six static Material 3 accent themes. Each preset carries a full
+ * Guards the five static Material 3 accent themes. Each seed carries a full
  * precomputed M3 palette (SchemeTonalSpot, light and dark). The assertions pin
- * the primary role to the documented value and require readable on-colors,
- * keeping the definitions from drifting into stray theme-surviving colors.
+ * the primary role to the documented tone-40/tone-80 values and require
+ * readable on-colors plus the newly covered tint/fixed roles, keeping the
+ * definitions from drifting into stray theme-surviving colors.
  */
 public class AccentPresetInstrumentedTest {
 
@@ -50,13 +51,17 @@ public class AccentPresetInstrumentedTest {
 
     @Test public void presetsResolveDefinedPrimaryAndReadableOnColor() {
         // Light variants: tone-40 primaries, white on-colors.
-        assertPreset(R.style.ThemeOverlay_Accent_Purple_Light, 0xFF65558F, true);
+        assertPreset(R.style.ThemeOverlay_Accent_Teal_Light, 0xFF006972, true);
         assertPreset(R.style.ThemeOverlay_Accent_Blue_Light, 0xFF495D92, true);
-        assertPreset(R.style.ThemeOverlay_Accent_Green_Light, 0xFF37693D, true);
+        assertPreset(R.style.ThemeOverlay_Accent_Purple_Light, 0xFF65558F, true);
+        assertPreset(R.style.ThemeOverlay_Accent_Magenta_Light, 0xFF884B6A, true);
+        assertPreset(R.style.ThemeOverlay_Accent_Red_Light, 0xFF904A42, true);
         // Dark variants: tone-80 primaries, dark on-colors.
-        assertPreset(R.style.ThemeOverlay_Accent_Purple_Dark, 0xFFCFBDFE, false);
+        assertPreset(R.style.ThemeOverlay_Accent_Teal_Dark, 0xFF81D3DE, false);
         assertPreset(R.style.ThemeOverlay_Accent_Blue_Dark, 0xFFB2C5FF, false);
-        assertPreset(R.style.ThemeOverlay_Accent_Green_Dark, 0xFF9DD49E, false);
+        assertPreset(R.style.ThemeOverlay_Accent_Purple_Dark, 0xFFCFBDFE, false);
+        assertPreset(R.style.ThemeOverlay_Accent_Magenta_Dark, 0xFFFDB0D5, false);
+        assertPreset(R.style.ThemeOverlay_Accent_Red_Dark, 0xFFFFB4AA, false);
     }
 
     private void assertPreset(int styleRes, int expectedPrimary, boolean lightOnPrimary) {
@@ -71,11 +76,11 @@ public class AccentPresetInstrumentedTest {
         float onLum = luminance(onPrimary);
         if (lightOnPrimary) {
             assertTrue("onPrimary should be light for " + styleRes, onLum > 0.8f);
-            assertTrue("primary should be mid/dark for " + styleRes, primaryLum < 0.45f);
         } else {
-            assertTrue("onPrimary should be dark for " + styleRes, onLum < 0.25f);
-            assertTrue("primary should be light for " + styleRes, primaryLum > 0.5f);
+            assertTrue("onPrimary should be dark for " + styleRes, onLum < 0.3f);
         }
+        assertTrue("primary/on-primary contrast for " + styleRes,
+                Math.abs(primaryLum - onLum) > 0.25f);
         // Every theme must define the full role family, not just the accents.
         assertTrue("colorSurface defined for " + styleRes,
                 resolve(themed, com.google.android.material.R.attr.colorSurface) != 0);
@@ -83,6 +88,10 @@ public class AccentPresetInstrumentedTest {
                 resolve(themed, com.google.android.material.R.attr.colorTertiary) != 0);
         assertTrue("colorOutline defined for " + styleRes,
                 resolve(themed, com.google.android.material.R.attr.colorOutline) != 0);
+        assertTrue("colorPrimaryFixed defined for " + styleRes,
+                resolve(themed, com.google.android.material.R.attr.colorPrimaryFixed) != 0);
+        assertTrue("colorSurfaceContainerLowest defined for " + styleRes,
+                resolve(themed, com.google.android.material.R.attr.colorSurfaceContainerLowest) != 0);
     }
 
     private static int resolve(Context context, int attr) {

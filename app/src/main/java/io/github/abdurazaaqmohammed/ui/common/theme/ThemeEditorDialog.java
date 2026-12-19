@@ -137,10 +137,6 @@ public final class ThemeEditorDialog {
                                     Runnable onApplied) {
         final Context app = activity.getApplicationContext();
         AppExecutors.io().execute(() -> {
-            // Make sure the bundled presets exist before rendering the list
-            // (idempotent; also seeded at app start on a background thread).
-            io.github.abdurazaaqmohammed.plugins.themes.PresetThemeSeeder
-                    .ensureSeeded(app);
             final List<LocalThemes.LocalTheme> themes = LocalThemes.list(app);
             AppExecutors.runOnUiIfAlive(activity, () -> {
                 if (activity.isFinishing() || activity.isDestroyed()) return;
@@ -1765,20 +1761,12 @@ public final class ThemeEditorDialog {
      * provider pack can. Order mirrors the Material palette first, then app
      * chrome tokens, then editor surface tokens.
      */
+    /** Theme-editor color chips. M3 semantic roles are intentionally NOT
+     *  editable here: they come from the static overlay chosen in
+     *  ColorSchemeDialog. Only chrome tokens (read point-to-point by the
+     *  status/nav bars, pane highlight and file icons) and editor tokens
+     *  (applied to the Sora scheme) remain, since those do take effect. */
     private static final String[] CHIP_TOKENS = {
-            "colorPrimary", "colorOnPrimary", "colorPrimaryContainer",
-            "colorOnPrimaryContainer", "colorSecondary", "colorOnSecondary",
-            "colorSecondaryContainer", "colorOnSecondaryContainer",
-            "colorTertiary", "colorOnTertiary", "colorTertiaryContainer",
-            "colorOnTertiaryContainer", "colorError", "colorOnError",
-            "colorErrorContainer", "colorOnErrorContainer",
-            "colorSurface", "colorOnSurface", "colorSurfaceVariant",
-            "colorOnSurfaceVariant", "colorSurfaceContainerLowest",
-            "colorSurfaceContainerLow", "colorSurfaceContainer",
-            "colorSurfaceContainerHigh", "colorSurfaceContainerHighest",
-            "colorSurfaceDim", "colorSurfaceBright", "colorSurfaceInverse",
-            "colorOnSurfaceInverse", "colorPrimaryInverse",
-            "colorOutline", "colorOutlineVariant",
             "nav_bar", "status_bar", "list_highlight", "folder_icon_bg",
             "file_icon_bg", "wallpaper_scrim",
             "editor_background", "editor_text", "editor_gutter",

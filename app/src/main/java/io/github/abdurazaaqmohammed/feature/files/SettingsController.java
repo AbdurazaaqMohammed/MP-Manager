@@ -262,17 +262,18 @@ public class SettingsController {
     }
 
     private void bindGeneralPage(ViewFinder settingsDialog, SharedPreferences settings) {
-        // Edit the current theme's palette. The old standalone accent-color
-        // chooser is gone; color now lives entirely in the theme pack and is
-        // refined through the theme editor.
+        // Choose the color scheme: Automatic or one of five fixed M3 seeds.
+        // The scheme marker is applied through one static overlay path, shared
+        // by the theme manager and the accent setting.
         View accentRow = settingsDialog.findViewById(R.id.accentColorRow);
         TextView accentValue = settingsDialog.findViewById(R.id.accentColorValue);
         View.OnClickListener accentClick = v ->
-                io.github.abdurazaaqmohammed.ui.common.theme.ThemeEditorDialog.editCurrent(
-                        activity, externalSettingLauncher, this::refreshTheme);
+                io.github.abdurazaaqmohammed.ui.common.theme.ColorSchemeDialog.show(
+                        activity, this::refreshTheme);
         if (accentRow != null) accentRow.setOnClickListener(accentClick);
         if (accentValue != null) {
-            Runnable refreshAccent = () -> accentValue.setText(currentThemeName());
+            Runnable refreshAccent = () -> accentValue.setText(
+                    ThemeRegistry.currentAccentLabel(activity));
             refreshAccent.run();
             if (accentRow != null) {
                 accentRow.setOnLongClickListener(v -> {
@@ -366,21 +367,6 @@ public class SettingsController {
         setupPaneHighlightSettings(settingsDialog, settings);
         setupFontSettings(settingsDialog, settings);
         setupLanguageSettings(settingsDialog);
-    }
-
-    /** Display name of the theme currently driving the palette. */
-    private String currentThemeName() {
-        try {
-            ThemePacks.Snapshot pack = ThemePacks.active(activity);
-            if (pack != null && pack.name != null && !pack.name.isEmpty()) return pack.name;
-            String id = ThemeRegistry.getCurrentId(activity);
-            io.github.abdurazaaqmohammed.ui.common.theme.ThemePlugin plugin =
-                    ThemeRegistry.get(id);
-            if (plugin != null && plugin.displayName() != null) return plugin.displayName();
-            return id == null ? "" : id;
-        } catch (Exception ignored) {
-            return "";
-        }
     }
 
     private void bindBehaviorPage(ViewFinder settingsDialog, SharedPreferences settings) {

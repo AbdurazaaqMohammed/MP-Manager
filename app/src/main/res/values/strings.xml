@@ -1497,6 +1497,7 @@ Layout Inspector
     <string name="tools_hub_loading">Loading</string>
     <string name="tools_hub_theme">Theme</string>
     <string name="accent_color">Edit theme colors</string>
+    <string name="color_scheme_title">Color scheme</string>
     <string name="translation_jump">Jump to string</string>
     <string name="translation_jump_hint">String number (1..%1$d)</string>
     <string name="translation_string_n">String %1$d</string>
@@ -1594,6 +1595,7 @@ Strings are sent to the external service you configured.</string>
     <string name="accent_preset_orange">Orange</string>
     <string name="accent_preset_red">Red</string>
     <string name="accent_preset_pink">Pink</string>
+    <string name="accent_preset_magenta">Magenta</string>
     <string name="accent_custom_value">Custom (%1$s)</string>
     <string name="custom_color">Custom color</string>
     <string name="tools_hub_status">Status:</string>
