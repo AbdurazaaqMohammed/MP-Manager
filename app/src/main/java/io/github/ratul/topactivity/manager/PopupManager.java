@@ -319,7 +319,7 @@ public class PopupManager {
 
         Context bubbleBase = overlayContext != null ? overlayContext : context;
         // Blue circular control is a fixed recognition cue over arbitrary apps.
-        Context bubbleContext = new ContextThemeWrapper(bubbleBase, R.style.ThemeOverlay_Accent_Blue);
+        Context bubbleContext = new ContextThemeWrapper(bubbleBase, R.style.ThemeOverlay_Accent_Blue_Light);
         MaterialButton bubble = UiButtons.createIcon(bubbleContext, R.drawable.ic_overlay_inspect,
                 R.string.ui_analysis_minimized_bubble);
         bubble.setId(R.id.minimizedBubble);
