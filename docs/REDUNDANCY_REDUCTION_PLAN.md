@@ -13,7 +13,7 @@ Language resources are already limited to en and zh-rCN
 (`resourceConfigurations`, verified by badging). The only bundled font is
 `assets/fonts/mono.ttf` (67 KiB). Completed dead-code removal:
 bin-zip.jar, arsc-parser.jar, svg-pan-zoom.min.js, jadx-java-input
-(commit `0ee29b23e`).
+(commit `ec29c0533`).
 
 ## Slice 1: route direct su calls through PrivilegeManager
 

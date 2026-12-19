@@ -166,12 +166,7 @@ public class SettingsController {
     // Inflated dialog title/message/buttons bypass the activity inflater's
     // app-font factory, so apply it explicitly. No-op without a custom font.
     private static void applyChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
+        DialogUtil.applyAppFont(dialog);
     }
 
     private void showInstalledThemes(MaterialButton button, MaterialButtonToggleGroup builtIns) {
@@ -409,10 +404,10 @@ public class SettingsController {
         if (independentWindowsToggle != null) {
             ConfirmingSwitch.Handle independentWindowsHandle = ConfirmingSwitch.attach(
                     independentWindowsToggle,
-                    toggle -> new MaterialAlertDialogBuilder(activity)
+                    toggle -> BaseDialog.builder(activity)
                             .setTitle(R.string.multi_activity_windows_warning_title)
-                            .setMessage(R.string.multi_activity_windows_warning_message)
-                            .setPositiveButton(R.string.multi_activity_windows_enable, null),
+                            .setMessage(R.string.multi_activity_windows_warning_message),
+                    R.string.multi_activity_windows_enable,
                     () -> {
                         UiPrefs.setMultiWindow(activity, true);
                         EditorTasks.updateRecentsVisibility(activity, true);

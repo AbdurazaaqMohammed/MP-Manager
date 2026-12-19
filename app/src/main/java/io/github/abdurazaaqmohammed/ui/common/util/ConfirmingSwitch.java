@@ -4,6 +4,7 @@ import android.widget.CompoundButton;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
@@ -17,9 +18,14 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
  * checked thumb undersized.</p>
  *
  * <p>Usage: keep the returned handle. Run side effects only in the
- * confirmed callback. To turn the toggle off programmatically, call
- * {@link Handle#revert}. Do not call {@code setChecked} from outside
- * this helper, and do not replace the toggle's listener.</p>
+ * confirmed callback. Build the dialog with BaseDialog.builder. Set the
+ * title and the message in the factory. Do not set dialog buttons in the
+ * factory. The helper sets the positive button from the label parameter.
+ * The helper sets the negative button to the system cancel label. The
+ * helper applies the app font to the dialog chrome. To turn the toggle
+ * off programmatically, call {@link Handle#revert}. Do not call
+ * {@code setChecked} from outside this helper. Do not replace the
+ * toggle listener.</p>
  */
 public final class ConfirmingSwitch {
 
@@ -36,19 +42,21 @@ public final class ConfirmingSwitch {
      * Attaches a confirmed on-path to the toggle. The off-path applies
      * immediately, matching plain switches.
      *
-     * @param toggle      the switch to drive
-     * @param buildDialog receives the toggle; returns the confirmation
-     *                    dialog builder, or null to revert at once
-     * @param onConfirmed runs after the user confirms; the toggle is on
-     * @param onReverted  runs after the user cancels, dismisses, or a
-     *                    null dialog reverts; the toggle is off
+     * @param toggle         the switch to drive
+     * @param buildDialog    receives the toggle; returns the confirmation
+     *                       dialog builder, or null to revert at once
+     * @param positiveLabel  label resource for the confirm button
+     * @param onConfirmed    runs after the user confirms; the toggle is on
+     * @param onReverted     runs after the user cancels, dismisses, or a
+     *                       null dialog reverts; the toggle is off
      * @return the handle used for programmatic reverts and initial state
      */
     public static Handle attach(@NonNull CompoundButton toggle,
                                 @NonNull DialogFactory buildDialog,
+                                @StringRes int positiveLabel,
                                 @Nullable Runnable onConfirmed,
                                 @Nullable Runnable onReverted) {
-        Handle handle = new Handle(toggle, buildDialog, onConfirmed, onReverted);
+        Handle handle = new Handle(toggle, buildDialog, positiveLabel, onConfirmed, onReverted);
         handle.install();
         return handle;
     }
@@ -59,19 +67,25 @@ public final class ConfirmingSwitch {
         private final CompoundButton toggle;
         @NonNull
         private final DialogFactory buildDialog;
+        @StringRes
+        private final int positiveLabel;
         @Nullable
         private final Runnable onConfirmed;
         @Nullable
         private final Runnable onReverted;
         /** True while a programmatic move is in flight; stops recursion. */
         private boolean moving;
+        /** True after a confirm or a quiet set to on; gates the revert. */
+        private boolean confirmedOn;
 
         private Handle(@NonNull CompoundButton toggle,
                        @NonNull DialogFactory buildDialog,
+                       @StringRes int positiveLabel,
                        @Nullable Runnable onConfirmed,
                        @Nullable Runnable onReverted) {
             this.toggle = toggle;
             this.buildDialog = buildDialog;
+            this.positiveLabel = positiveLabel;
             this.onConfirmed = onConfirmed;
             this.onReverted = onReverted;
         }
@@ -80,17 +94,24 @@ public final class ConfirmingSwitch {
         public void setCheckedQuietly(boolean checked) {
             if (toggle.isChecked() == checked) return;
             moving = true;
-            toggle.setChecked(checked);
-            moving = false;
+            try {
+                toggle.setChecked(checked);
+            } finally {
+                moving = false;
+            }
+            confirmedOn = checked;
         }
 
         /**
          * Turns the toggle off and runs the revert side effect. Use this
-         * when the environment rejects the enabled state.
+         * when the environment rejects the enabled state. Do nothing when
+         * the toggle already stays off.
          */
         public void revert() {
+            boolean wasOn = confirmedOn || toggle.isChecked();
             setCheckedQuietly(false);
-            if (onReverted != null) onReverted.run();
+            confirmedOn = false;
+            if (wasOn && onReverted != null) onReverted.run();
         }
 
         private void install() {
@@ -107,13 +128,13 @@ public final class ConfirmingSwitch {
                 }
                 builder.setNegativeButton(android.R.string.cancel, (d, w) -> revert());
                 builder.setOnCancelListener(d -> revert());
-                builder.setPositiveButton(
-                        buttonView.getResources().getString(android.R.string.ok),
-                        (d, w) -> {
-                            if (onConfirmed != null) onConfirmed.run();
-                        });
-                DialogUtil.showHorizontal(builder);
+                builder.setPositiveButton(positiveLabel, (d, w) -> {
+                    confirmedOn = true;
+                    if (onConfirmed != null) onConfirmed.run();
+                });
+                DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder));
             } else {
+                confirmedOn = false;
                 if (onReverted != null) onReverted.run();
             }
         }
