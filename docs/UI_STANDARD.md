@@ -77,6 +77,11 @@ Use `outlinedText` for text input fields.
 Use `exposedSelect` for exposed dropdown fields.
 Use `checkBox` for checkboxes.
 Use `switchControl` for switches.
+Use `ConfirmingSwitch.attach` for a switch that needs a confirmation
+dialog before it turns on.
+Keep the thumb on while the dialog shows. Revert only on cancel,
+dismiss, or a failed check. Use `Handle.revert` for programmatic
+reverts. Never call `setChecked(false)` before the dialog.
 Use `integerSlider` for integer sliders.
 Use `setError` to show a field error.
 
