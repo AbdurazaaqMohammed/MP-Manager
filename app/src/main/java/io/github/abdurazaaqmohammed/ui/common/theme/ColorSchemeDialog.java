@@ -1,7 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.common.theme;
 
 import android.app.Activity;
-import android.app.AlertDialog;
+import androidx.appcompat.app.AlertDialog;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Typeface;
@@ -76,6 +76,15 @@ public final class ColorSchemeDialog {
         root.addView(title, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
+        // Declared before the swatch callbacks so a tap can refresh it.
+        final LinearLayout strip = new LinearLayout(ctx);
+        strip.setOrientation(LinearLayout.HORIZONTAL);
+        int stripH = UiButtons.dp(ctx, 44);
+        LinearLayout.LayoutParams stripParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, stripH);
+        stripParams.topMargin = UiButtons.dp(ctx, 26);
+        strip.setLayoutParams(stripParams);
+
         LinearLayout swatches = new LinearLayout(ctx);
         swatches.setOrientation(LinearLayout.HORIZONTAL);
         swatches.setGravity(Gravity.CENTER_VERTICAL);
@@ -125,14 +134,6 @@ public final class ColorSchemeDialog {
             swatches.addView(cell, cellParams);
         }
         root.addView(swatches);
-
-        LinearLayout strip = new LinearLayout(ctx);
-        strip.setOrientation(LinearLayout.HORIZONTAL);
-        int stripH = UiButtons.dp(ctx, 44);
-        LinearLayout.LayoutParams stripParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, stripH);
-        stripParams.topMargin = UiButtons.dp(ctx, 26);
-        strip.setLayoutParams(stripParams);
         root.addView(strip);
 
         refreshSwatches(swatches, presets, current[0]);
