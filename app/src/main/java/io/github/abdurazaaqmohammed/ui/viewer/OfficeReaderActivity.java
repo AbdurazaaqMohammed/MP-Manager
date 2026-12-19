@@ -116,7 +116,6 @@ public class OfficeReaderActivity extends BaseActivity {
         chromeToolbar = toolbar;
         toolbar.setTitle(displayName != null ? displayName : getString(R.string.office_preview));
         toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
-        toolbar.setNavigationOnClickListener(v -> finish());
         column.addView(toolbar, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -163,6 +162,7 @@ public class OfficeReaderActivity extends BaseActivity {
 
         setContentView(root);
         setSupportActionBar(toolbar);
+        toolbar.setNavigationOnClickListener(v -> finish());
         applyTheme();
     }
 

@@ -819,7 +819,6 @@
 <string name="shizuku_file_operations">Shizukuファイル操作（Android/data、obb、media）</string>
 <string name="storage_provider_label">MP Manager</string>
 
-<string name="storage_provider_appdata">Androidデータ（root/Shizuku）</string>
 <string name="storage_provider_root">rootファイルシステム</string>
 <string name="su_command">root（su）コマンド · 空欄 = 自動（su）</string>
 <string name="appearance">外観</string>
@@ -856,10 +855,7 @@
 <string name="date_format">日付/時刻の形式</string>
 <string name="startup_pane_1">起動フォルダー、ペイン1</string>
 <string name="startup_pane_2">起動フォルダー、ペイン2</string>
-<string name="opt_home_folder">ホームフォルダー</string>
 <string name="opt_last_opened">最後に開いたフォルダー</string>
-<string name="home_folder_1">ホームフォルダー、ペイン1</string>
-<string name="home_folder_2">ホームフォルダー、ペイン2</string>
 <string name="app_path_dir">アプリファイルのディレクトリ</string>
 <string name="apk_extract_dir">APK抽出ディレクトリ</string>
 <string name="pick_folder">フォルダーを選択</string>

@@ -308,18 +308,14 @@
                     android:layout_marginTop="4dp"
                     android:text="@string/pane_highlight_animate" />
 
-                <LinearLayout
+                <FrameLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:background="@drawable/segmented_group_container"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
+                    android:layout_marginTop="8dp">
 
                     <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.MPManager.Dropdown.Segmented"
-                        android:layout_width="0dp"
-                        android:layout_weight="1"
+                        style="@style/Widget.MPManager.Dropdown"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:hint="@string/app_font">
 
@@ -328,23 +324,37 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:inputType="none"
+                            android:paddingEnd="112dp"
                             android:textSize="14sp" />
                     </com.google.android.material.textfield.TextInputLayout>
 
-                    <View
-                        android:layout_width="1dp"
-                        android:layout_height="32dp"
-                        android:background="?attr/colorOutlineVariant" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/pickFontBtn"
-                        style="@style/Widget.MPManager.SegmentedActionButton"
+                    <LinearLayout
                         android:layout_width="wrap_content"
-                        android:layout_height="56dp"
-                        android:paddingStart="16dp"
-                        android:paddingEnd="16dp"
-                        android:text="@string/font_pick" />
-                </LinearLayout>
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="end|center_vertical"
+                        android:layout_marginEnd="44dp"
+                        android:background="?attr/colorSurface"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <View
+                            android:layout_width="1dp"
+                            android:layout_height="28dp"
+                            android:background="?attr/colorOutlineVariant" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/pickFontBtn"
+                            style="@style/Widget.MPManager.Button.Text"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:minHeight="48dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:paddingStart="10dp"
+                            android:paddingEnd="10dp"
+                            android:text="@string/font_pick" />
+                    </LinearLayout>
+                </FrameLayout>
 
                 <com.google.android.material.textfield.TextInputLayout
                     style="@style/Widget.MPManager.Dropdown"

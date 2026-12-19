@@ -926,10 +926,7 @@
     <string name="language_system">النظام الافتراضي</string>
     <string name="startup_pane_1">مجلد البداية، الجزء 1</string>
     <string name="startup_pane_2">مجلد البداية، الجزء 2</string>
-    <string name="opt_home_folder">المجلد الرئيسي</string>
     <string name="opt_last_opened">آخر مجلد مفتوح</string>
-    <string name="home_folder_1">المجلد الرئيسي، الجزء 1</string>
-    <string name="home_folder_2">المجلد الرئيسي، الجزء 2</string>
     <string name="app_path_dir">مجلد ملفات التطبيق</string>
     <string name="apk_extract_dir">مجلد استخراج APK</string>
     <string name="pick_folder">اختيار مجلد</string>
@@ -2292,7 +2289,6 @@
     
     <string name="storage_provider_label">MP Manager</string>
     
-    <string name="storage_provider_appdata">بيانات Android (روت/Shizuku)</string>
     <string name="storage_provider_root">نظام الملفات الجذري</string>
     <string name="sidebar_logcat">Logcat</string>
     <string name="logcat_subtitle">عرض مخرجات سجل النظام</string>

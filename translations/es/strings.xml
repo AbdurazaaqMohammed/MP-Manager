@@ -688,10 +688,7 @@ Layout Inspector
     <string name="language_system">Predeterminado del sistema</string>
     <string name="startup_pane_1">Carpeta de inicio, panel 1</string>
     <string name="startup_pane_2">Carpeta de inicio, panel 2</string>
-    <string name="opt_home_folder">Carpeta de inicio</string>
     <string name="opt_last_opened">Último abierto</string>
-    <string name="home_folder_1">Carpeta de inicio, panel 1</string>
-    <string name="home_folder_2">Carpeta de inicio, panel 2</string>
     <string name="app_path_dir">Directorio de archivos de la aplicación</string>
     <string name="pick_folder">Elegir carpeta</string>
     <string name="gen_backup">Crear copia .bak antes de editar</string>
@@ -1855,7 +1852,6 @@ Layout Inspector
     <string name="upgrade">Actualizar</string>
     <string name="storage_provider_label">MP Manager</string>
     
-    <string name="storage_provider_appdata">Datos de Android (root/Shizuku)</string>
     <string name="storage_provider_root">Sistema de archivos root</string>
     <string name="sidebar_logcat">Logcat</string>
     <string name="logcat_subtitle">Ver la salida de registros del sistema</string>

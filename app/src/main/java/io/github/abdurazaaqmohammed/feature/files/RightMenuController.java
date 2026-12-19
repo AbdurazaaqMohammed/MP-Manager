@@ -578,9 +578,14 @@ public class RightMenuController {
                 boolean isPane1 = activity.lastPaneSelected == 1;
                 File homeFolder = isPane1 ? activity.pane1Folder : activity.pane2Folder;
                 if (homeFolder != null) {
+                    String homePath = homeFolder.getPath();
                     PreferenceManager.getDefaultSharedPreferences(activity).edit()
-                            .putString(isPane1 ? "home1" : "home2", homeFolder.getPath())
+                            .putString(isPane1 ? "home1" : "home2", homePath)
                             .apply();
+                    // Keep the runtime fields in sync so the settings-page
+                    // startup dropdowns (homeDirPath) see the new home now.
+                    if (isPane1) activity.setHomeDir1(new File(homePath));
+                    else activity.setHomeDir2(new File(homePath));
                     feedback( activity.rss.getString(R.string.set_as_home));
                 }
                 return true;

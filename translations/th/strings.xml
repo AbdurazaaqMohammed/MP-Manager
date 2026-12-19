@@ -538,8 +538,6 @@
     <string name="hist">ประวัติการค้นหา</string>
     <string name="history">ประวัติ</string>
     <string name="history_tab">ประวัติ</string>
-    <string name="home_folder_1">โฟลเดอร์หลัก หน้าต่าง 1</string>
-    <string name="home_folder_2">โฟลเดอร์หลัก หน้าต่าง 2</string>
     <string name="icon_changed">เปลี่ยนไอคอนแล้ว</string>
     <string name="ignore_built_cached_dex">ไม่สนใจไฟล์ .dex ที่แคชไว้และสร้างไฟล์ smali ใหม่</string>
     <string name="image">รูปภาพ</string>
@@ -763,7 +761,6 @@
     <string name="opened_with_root">เปิดด้วย root</string>
     <string name="opt">ปรับแต่ง APK</string>
     <string name="opt_done">ปรับแต่งเสร็จสมบูรณ์</string>
-    <string name="opt_home_folder">โฟลเดอร์หลัก</string>
     <string name="opt_last_opened">เปิดล่าสุด</string>
     <string name="optimize_apk">ปรับแต่ง APK</string>
     <string name="optimizing">กำลังปรับแต่ง %1$s…</string>
@@ -1865,7 +1862,6 @@ androidx/
 <string name="upgrade">อัปเกรด</string>
     <string name="storage_provider_label">MP Manager</string>
 
-<string name="storage_provider_appdata">ข้อมูล Android (root/Shizuku)</string>
 <string name="storage_provider_root">ระบบไฟล์ root</string>
 <string name="sidebar_logcat">Logcat</string>
 <string name="logcat_subtitle">ดูผลลัพธ์ log ของระบบ</string>
