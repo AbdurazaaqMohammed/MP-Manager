@@ -21,7 +21,10 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.InsetDrawable;
 import android.os.Parcelable;
 import android.os.SystemClock;
 import android.text.Editable;
@@ -240,7 +243,9 @@ public class FileSearchController {
         ImageButton queryHistoryBtn = dialogView.findViewById(R.id.searchQueryHistoryBtn);
         LinearLayout modeTrigger = dialogView.findViewById(R.id.searchModeTrigger);
         TextView modeLabel = dialogView.findViewById(R.id.searchModeLabel);
+        View searchQueryRow = dialogView.findViewById(R.id.searchQueryRow);
         AutoCompleteTextView searchQuery = dialogView.findViewById(R.id.searchQuery);
+        ImageButton searchQueryClear = dialogView.findViewById(R.id.searchQueryClear);
         ImageView searchHistoryDropdown = dialogView.findViewById(R.id.searchHistoryDropdown);
         CheckBox searchSubfolders = dialogView.findViewById(R.id.searchSubfolders);
         CheckBox advancedSearchCheck = dialogView.findViewById(R.id.advancedSearchCheck);
@@ -252,7 +257,9 @@ public class FileSearchController {
         TextView timeFilterTitle = dialogView.findViewById(R.id.searchTimeFilterTitle);
         TextView timeFilterValue = dialogView.findViewById(R.id.searchTimeFilterValue);
         TextView textInsideLabel = dialogView.findViewById(R.id.textInsideLabel);
+        View textInsideRow = dialogView.findViewById(R.id.textInsideRow);
         EditText textInsideFile = dialogView.findViewById(R.id.textInsideFile);
+        ImageButton textInsideClear = dialogView.findViewById(R.id.textInsideClear);
         ImageButton contentHistoryDropdown = dialogView.findViewById(R.id.contentHistoryDropdown);
         CheckBox matchCase = dialogView.findViewById(R.id.matchCase);
         CheckBox contentRegex = dialogView.findViewById(R.id.useRegex);
@@ -303,6 +310,8 @@ public class FileSearchController {
             searchQuery.setText(lastMain);
             searchQuery.setSelection(lastMain.length());
         }
+        bindCompactInputRow(searchQueryRow, searchQuery, searchQueryClear);
+        bindCompactInputRow(textInsideRow, textInsideFile, textInsideClear);
 
         ArrayAdapter<String> adapter = new ArrayAdapter<>(activity, android.R.layout.simple_dropdown_item_1line,
                 new ArrayList<>());
@@ -333,14 +342,29 @@ public class FileSearchController {
         dialog.setOnCancelListener(d -> saveSearchUiPrefs.run());
 
         advancedSearchCheck.setOnCheckedChangeListener((btn, isChecked) -> {
+            if (isChecked && scrollView != null) {
+                // Scroll only after the newly visible section has been laid out so
+                // getTop()/getBottom() reflect its real measured bounds.
+                advancedSearchLayout.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+                    @Override
+                    public void onLayoutChange(View v, int left, int top, int right, int bottom,
+                                               int oldLeft, int oldTop, int oldRight, int oldBottom) {
+                        v.removeOnLayoutChangeListener(this);
+                        scrollView.post(() -> {
+                            if (!advancedSearchCheck.isChecked()) return;
+                            int viewport = scrollView.getHeight();
+                            if (viewport <= 0) return;
+                            int revealBottom = bottom - viewport;
+                            if (revealBottom <= scrollView.getScrollY()) return;
+                            int targetY = Math.max(0, Math.min(top, revealBottom));
+                            scrollView.smoothScrollTo(0, targetY);
+                        });
+                    }
+                });
+            }
             advancedSearchLayout.setVisibility(isChecked ? View.VISIBLE : View.GONE);
             applySearchDialogWidth(dialog);
-            if (isChecked && scrollView != null) {
-                scrollView.post(() -> {
-                    scrollView.requestLayout();
-                    scrollView.smoothScrollTo(0, advancedSearchLayout.getTop());
-                });
-            } else if (scrollView != null) {
+            if (scrollView != null) {
                 scrollView.post(scrollView::requestLayout);
             }
         });
@@ -409,7 +433,11 @@ public class FileSearchController {
         });
 
         dialog.setOnShowListener(d -> {
+            trimSearchDialogVerticalInsets(dialog);
             applySearchDialogWidth(dialog);
+            if (scrollView != null) {
+                scrollView.post(scrollView::requestLayout);
+            }
             searchQuery.requestFocus();
             try {
                 if (dialog.getWindow() != null) {
@@ -904,6 +932,51 @@ public class FileSearchController {
     static String formatAdvancedToggleLabel(String label, boolean expanded) {
         String base = label == null ? "" : label;
         return base + (expanded ? " ▲" : " ▼");
+    }
+
+    private static void bindCompactInputRow(View row, EditText input, View clearButton) {
+        if (input == null) return;
+        if (row != null) {
+            row.setActivated(input.hasFocus());
+            input.setOnFocusChangeListener((v, hasFocus) -> row.setActivated(hasFocus));
+        }
+        if (clearButton != null) {
+            clearButton.setVisibility(input.length() > 0 ? View.VISIBLE : View.GONE);
+            clearButton.setOnClickListener(v -> {
+                input.setText("");
+                input.setError(null);
+                input.requestFocus();
+            });
+            input.addTextChangedListener(new TextWatcher() {
+                @Override
+                public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+                @Override
+                public void onTextChanged(CharSequence s, int start, int before, int count) {}
+
+                @Override
+                public void afterTextChanged(Editable s) {
+                    clearButton.setVisibility(s != null && s.length() > 0 ? View.VISIBLE : View.GONE);
+                }
+            });
+        }
+    }
+
+    private void trimSearchDialogVerticalInsets(AlertDialog dialog) {
+        if (dialog == null || dialog.getWindow() == null) return;
+        View decor = dialog.getWindow().getDecorView();
+        Drawable bg = decor.getBackground();
+        if (!(bg instanceof InsetDrawable inset) || inset.getDrawable() == null) return;
+        Rect padding = new Rect();
+        inset.getPadding(padding);
+        int maxVertical = dp(6);
+        if (padding.top <= maxVertical && padding.bottom <= maxVertical) return;
+        dialog.getWindow().setBackgroundDrawable(new InsetDrawable(
+                inset.getDrawable(),
+                padding.left,
+                Math.min(padding.top, maxVertical),
+                padding.right,
+                Math.min(padding.bottom, maxVertical)));
     }
 
     private void applySearchDialogWidth(AlertDialog dialog) {
