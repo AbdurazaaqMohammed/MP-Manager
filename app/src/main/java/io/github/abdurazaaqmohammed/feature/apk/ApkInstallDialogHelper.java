@@ -181,14 +181,18 @@ public class ApkInstallDialogHelper {
      * optional data backup.
  */
     private void confirmThenInstall(List<File> apkFiles, String appName, File firstApk) {
-        if (firstApk == null) {
+        String infoMode = InstallerConfig.getInstallInfoMode(activity);
+        if (firstApk == null || InstallerConfig.INFO_MODE_NEVER.equals(infoMode)
+                || (!InstallerConfig.INFO_MODE_ALWAYS.equals(infoMode)
+                && !InstallerConfig.INFO_MODE_WHEN_SIGNATURE_DIFFERS.equals(infoMode))) {
             installPrivilegedOrFallback(apkFiles, appName, firstApk);
             return;
         }
+        List<File> splitsSnapshot = apkFiles == null ? Collections.emptyList() : new ArrayList<>(apkFiles);
         AppExecutors.io().execute(() -> {
             ApkInstallAnalysis analysis;
             try {
-                analysis = ApkInstallAnalysis.analyze(activity, firstApk);
+                analysis = ApkInstallAnalysis.analyze(activity, firstApk, splitsSnapshot);
             } catch (Throwable t) {
                 analysis = null;
             }
@@ -234,12 +238,6 @@ public class ApkInstallDialogHelper {
         }
 
         if (apkFiles.size() == 1 && apkFiles.get(0) != null) {
-            if (PrivilegeManager.Root.isSilentInstallEnabled(activity)
-                    && PrivilegeManager.Root.isRootAvailable(activity)) {
-                // Legacy guard: PrivilegedInstaller already checked; kept for safety.
-                InstallUtil.installApk(activity, apkFiles.get(0));
-                return;
-            }
             InstallUtil.installApk(activity, apkFiles.get(0));
         } else {
             ProgressManager pm = showProgress("Installing " + appName + "...", false);

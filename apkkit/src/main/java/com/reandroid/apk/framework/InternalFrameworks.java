@@ -203,6 +203,10 @@ public class InternalFrameworks extends FrameworkManager {
         }
     }
 
+    public static String getAndroidResourceDirectoryOverride() {
+        return androidResourceDirectory;
+    }
+
     private static String getAndroidResourceDirectory() {
         String dir = androidResourceDirectory;
         return dir != null ? dir : ANDROID_RESOURCE_DIRECTORY;
