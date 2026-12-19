@@ -42,6 +42,8 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -628,6 +630,11 @@ public class MediaPlayerActivity extends BaseActivity implements
      */
     private void hideSystemBars() {
         if (isFinishing() || isDestroyed() || pipActive || isInPipMode()) return;
+        // Bars are transparent so any transient reveal never shows a light strip.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            getWindow().setStatusBarColor(Color.TRANSPARENT);
+            getWindow().setNavigationBarColor(Color.TRANSPARENT);
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             WindowInsetsController controller = getWindow().getInsetsController();
             if (controller != null) {
@@ -644,6 +651,26 @@ public class MediaPlayerActivity extends BaseActivity implements
                             | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
                             | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
         }
+        clearContentInsetsPadding();
+    }
+
+    /**
+     * BaseActivity pads the content view by the system-bar insets so normal
+     * screens avoid the bars. After hiding the bars, many devices (gesture
+     * navigation, transient bars, display cutout) still report non-zero insets,
+     * so that padding survives and reveals the light window background as the
+     * "white borders". Take over the insets listener here and keep padding at
+     * zero for the whole playback session, regardless of what insets report.
+     */
+    private void clearContentInsetsPadding() {
+        View content = getWindow().getDecorView().findViewById(android.R.id.content);
+        if (content == null) return;
+        ViewCompat.setOnApplyWindowInsetsListener(content, (v, insets) -> {
+            v.setPadding(0, 0, 0, 0);
+            return insets;
+        });
+        content.setPadding(0, 0, 0, 0);
+        ViewCompat.requestApplyInsets(content);
     }
 
     private void fitVideo() {
