@@ -23,7 +23,6 @@ import android.app.NotificationManager;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
-import android.content.Intent;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.os.Build;
@@ -48,7 +47,6 @@ import io.github.abdurazaaqmohammed.i18n.LocalizingLayoutInflater;
 import io.github.abdurazaaqmohammed.data.DexWorkspaceStore;
 import io.github.abdurazaaqmohammed.util.misc.AppLogs;
 import io.github.ratul.topactivity.manager.NotificationUiManager;
-import io.github.ratul.topactivity.ui.ClipboardActivity;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 public class App extends Application {
@@ -170,22 +168,11 @@ public class App extends Application {
     }
 
     public static void copyString(Context context, String str, String msg) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-            instance.clipboardManager.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.app_name), str));
-        } else {
+        if (instance != null && instance.clipboardManager != null) {
             try {
-                context.startActivity(new Intent(context, ClipboardActivity.class)
-                        .putExtra(Intent.EXTRA_TEXT, str)
-                        .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-            } catch (Exception e) {
-                // Launching an activity from the background can be blocked by the
-                // system; writing the clip directly always works (only *reading*
-                // the clipboard is background-restricted), so fall back to that
-                // instead of crashing.
-                try {
-                    instance.clipboardManager.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.app_name), str));
-                } catch (Exception ignored) {
-                }
+                instance.clipboardManager.setPrimaryClip(ClipData.newPlainText(
+                        context.getString(R.string.app_name), str));
+            } catch (RuntimeException ignored) {
             }
         }
         showToast(context, msg);

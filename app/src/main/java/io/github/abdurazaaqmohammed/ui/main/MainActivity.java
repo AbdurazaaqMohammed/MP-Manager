@@ -1022,7 +1022,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         DataRepository.getInstance().updateStatus(true);
         Intent intent = new Intent(this, PackageMonitoringService.class);
         startService(intent);
-        bindService(intent, serviceConnection, BIND_AUTO_CREATE);
+        isServiceBound = bindService(intent, serviceConnection, BIND_AUTO_CREATE);
         new ServiceManager(this).show();
         DataRepository.getInstance().updateData(getPackageName(), this.getClass().getName());
     }
@@ -1130,7 +1130,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
         @Override
         public void onServiceDisconnected(ComponentName name) {
-            isServiceBound = false;
+            // Keep the binding flag until unbindService runs.
         }
     };
     private boolean isServiceBound = false;
@@ -5795,22 +5795,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         sidebar.unregister();
         if (isServiceBound) {
             try {
-                getApplicationContext().unbindService(serviceConnection);
+                unbindService(serviceConnection);
             } catch (RuntimeException ignored) {
                 // The connection is already gone after a relaunch.
             }
             isServiceBound = false;
-            // This activity owns the layout-inspector session (see
-            // startLayoutInspector): stop its sticky UsageStats polling so it
-            // doesn't keep running in the background after the app is gone.
-            try {
-                stopService(new Intent(this, PackageMonitoringService.class));
-            } catch (Exception ignored) {
-            }
-            try {
-                DataRepository.getInstance().updateStatus(false);
-            } catch (Exception ignored) {
-            }
         }
         super.onDestroy();
     }
@@ -5898,7 +5887,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         }
         try {
             if (isServiceBound) {
-                getApplicationContext().unbindService(serviceConnection);
+                unbindService(serviceConnection);
                 isServiceBound = false;
             }
         } catch (Exception ignored) {

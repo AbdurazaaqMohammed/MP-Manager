@@ -50,60 +50,80 @@ public final class DataRepository {
     }
 
     public void addListener(StateListener listener) {
+        if (listener == null) return;
         listeners.add(listener);
     }
 
     public void removeListener(StateListener listener) {
+        if (listener == null) return;
         listeners.remove(listener);
     }
 
-    private void notifyListeners() {
+    private void notifyListeners(ServiceState state) {
         for (StateListener listener : listeners) {
-            listener.onStateChanged(appState);
+            try {
+                listener.onStateChanged(state);
+            } catch (RuntimeException ignored) {
+            }
         }
     }
 
-    public synchronized void updateStatus(boolean isRunning) {
-        appState = new ServiceState(
-                isRunning,
-                appState.getPkg(),
-                appState.getCls(),
-                appState.getHistory()
-        );
-        notifyListeners();
+    public void updateStatus(boolean isRunning) {
+        ServiceState snapshot;
+        synchronized (this) {
+            snapshot = new ServiceState(
+                    isRunning,
+                    appState.getPkg(),
+                    appState.getCls(),
+                    appState.getHistory()
+            );
+            appState = snapshot;
+        }
+        notifyListeners(snapshot);
     }
 
-    public synchronized void updateData(String newPkg, String newCls) {
+    public void updateData(String newPkg, String newCls) {
+        if (newPkg == null || newCls == null) return;
         // Prevent adding copy activity
         if (newPkg.equals(BuildConfig.APPLICATION_ID)
                 && newCls.equals(ClipboardActivity.class.getName())) {
             return;
         }
 
-        // Prevent rapid duplicate emissions
-        if (newPkg.equals(appState.getPkg()) && newCls.equals(appState.getCls())) {
-            return;
-        }
+        ServiceState snapshot;
+        synchronized (this) {
+            if (!appState.isRunning()) return;
 
-        HistoryItem newItem = new HistoryItem(newPkg, newCls);
-        historyDeque.addFirst(newItem);
-        if (historyDeque.size() >= HISTORY_LIMIT) {
-            historyDeque.removeLast();
-        }
+            // Prevent rapid duplicate emissions
+            if (newPkg.equals(appState.getPkg()) && newCls.equals(appState.getCls())) {
+                return;
+            }
 
-        List<HistoryItem> history = new ArrayList<>(historyDeque);
-        appState = new ServiceState(true, newPkg, newCls, history);
-        notifyListeners();
+            HistoryItem newItem = new HistoryItem(newPkg, newCls);
+            historyDeque.addFirst(newItem);
+            if (historyDeque.size() > HISTORY_LIMIT) {
+                historyDeque.removeLast();
+            }
+
+            List<HistoryItem> history = new ArrayList<>(historyDeque);
+            snapshot = new ServiceState(true, newPkg, newCls, history);
+            appState = snapshot;
+        }
+        notifyListeners(snapshot);
     }
 
-    public synchronized void clearHistory() {
-        historyDeque.clear();
-        appState = new ServiceState(
-                appState.isRunning(),
-                appState.getPkg(),
-                appState.getCls(),
-                new ArrayList<>()
-        );
-        notifyListeners();
+    public void clearHistory() {
+        ServiceState snapshot;
+        synchronized (this) {
+            historyDeque.clear();
+            snapshot = new ServiceState(
+                    appState.isRunning(),
+                    appState.getPkg(),
+                    appState.getCls(),
+                    new ArrayList<>()
+            );
+            appState = snapshot;
+        }
+        notifyListeners(snapshot);
     }
 }

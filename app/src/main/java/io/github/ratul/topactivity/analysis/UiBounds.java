@@ -50,6 +50,11 @@ public final class UiBounds {
         return left < width && right > 0 && top < height && bottom > 0;
     }
 
+    public UiBounds offsetBy(int dx, int dy) {
+        if (dx == 0 && dy == 0) return this;
+        return new UiBounds(left + dx, top + dy, right + dx, bottom + dy);
+    }
+
     public int centerX() {
         return (left + right) / 2;
     }

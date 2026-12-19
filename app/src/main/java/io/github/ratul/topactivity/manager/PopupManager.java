@@ -49,6 +49,8 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.slider.Slider;
 
+import java.lang.ref.WeakReference;
+
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
@@ -69,7 +71,8 @@ import io.github.ratul.topactivity.utils.WindowManagerUtil;
 
 public class PopupManager {
 
-    private final Activity context;
+    private final Context context;
+    private final WeakReference<Activity> activityRef;
     private final Context overlayContext;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final InspectOverlayManager inspectOverlayManager;
@@ -106,23 +109,27 @@ public class PopupManager {
 
     private final DataRepository.StateListener stateListener = this::onStateChanged;
 
-    public PopupManager(Activity context) {
-        this.context = context;
-        this.overlayContext = ThemeRegistry.overlayContext(context);
-        this.inspectOverlayManager = new InspectOverlayManager(context);
-        this.windowManager = (WindowManager) context.getSystemService(Context.WINDOW_SERVICE);
+    public PopupManager(Context context) {
+        Context appContext = context.getApplicationContext();
+        this.context = appContext != null ? appContext : context;
+        this.activityRef = context instanceof Activity
+                ? new WeakReference<>((Activity) context)
+                : null;
+        this.overlayContext = ThemeRegistry.overlayContext(this.context);
+        this.inspectOverlayManager = new InspectOverlayManager(this.context);
+        this.windowManager = (WindowManager) this.context.getSystemService(Context.WINDOW_SERVICE);
     }
 
     public void show() {
         if (baseView != null || bubbleView != null) return;
         // Stop here when the overlay permission is missing.
         if (!Settings.canDrawOverlays(context)) {
-            App.showToast(context, context.getString(R.string.inspect_unavailable));
+            showToast(context.getString(R.string.inspect_unavailable));
             return;
         }
         AccessibilityMonitoringService accessibilityService = AccessibilityMonitoringService.getInstance();
         if (accessibilityService == null && !PrivilegeManager.Permissions.hasAccessibility(context)) {
-            PermissionUtil.requestAccessibilityPermission((AppCompatActivity) context);
+            requestAccessibilityPermission();
         }
         Context viewContext = overlayContext != null ? overlayContext : context;
         View view = LayoutInflater.from(viewContext).inflate(R.layout.layout_activity_info, null);
@@ -146,14 +153,14 @@ public class PopupManager {
         } catch (RuntimeException e) {
             baseView = null;
             recordingParams = null;
-            App.showToast(context, context.getString(R.string.inspect_unavailable));
+            showToast(context.getString(R.string.inspect_unavailable));
             return;
         }
 
         if (!configCallbacksRegistered) {
             // Use the application context. Activity relaunch must not
             // drop the rotation reclamp registration.
-            context.getApplicationContext().registerComponentCallbacks(configCallbacks);
+            context.registerComponentCallbacks(configCallbacks);
             configCallbacksRegistered = true;
         }
         appNameView = view.findViewById(R.id.app_name);
@@ -257,14 +264,14 @@ public class PopupManager {
         if (inspectOverlayManager.isShowing()) {
             inspectOverlayManager.hide();
             if (inspectBtn != null) inspectBtn.setIconResource(R.drawable.ic_overlay_inspect);
-            App.showToast(context, context.getString(R.string.inspect_stopped));
+            showToast(context.getString(R.string.inspect_stopped));
             return;
         }
         if (AccessibilityMonitoringService.getInstance() == null) {
-            PermissionUtil.requestAccessibilityPermission((AppCompatActivity) context);
+            requestAccessibilityPermission();
             return;
         }
-        App.showToast(context, context.getString(R.string.tap_view_to_inspect));
+        showToast(context.getString(R.string.tap_view_to_inspect));
         baseView.post(() -> {
             if (baseView == null) return;
             inspectOverlayManager.show();
@@ -272,6 +279,30 @@ public class PopupManager {
                 inspectBtn.setIconResource(R.drawable.ic_overlay_inspect_active);
             }
         });
+    }
+
+    private void requestAccessibilityPermission() {
+        Activity activity = currentActivity();
+        if (activity instanceof AppCompatActivity appCompatActivity) {
+            PermissionUtil.requestAccessibilityPermission(appCompatActivity);
+            return;
+        }
+        try {
+            context.startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (RuntimeException ignored) {
+        }
+    }
+
+    private Activity currentActivity() {
+        Activity activity = activityRef == null ? null : activityRef.get();
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return null;
+        return activity;
+    }
+
+    private void showToast(CharSequence message) {
+        Activity activity = currentActivity();
+        App.showToast(activity != null ? activity : context, message);
     }
 
     private void closeOverlay() {
@@ -289,18 +320,12 @@ public class PopupManager {
         AppExecutors.io().execute(() -> {
             boolean disabled = false;
             try {
-                disabled = PrivilegeManager.Permissions.disableAccessibilityViaRoot(
-                        context.getApplicationContext());
+                disabled = PrivilegeManager.Permissions.disableAccessibilityViaRoot(context);
             } catch (RuntimeException ignored) {
             }
             if (!disabled) {
-                final boolean failed = true;
-                mainHandler.post(() -> {
-                    if (failed && !context.isFinishing()) {
-                        App.showToast(context,
-                                context.getString(R.string.ui_analysis_disable_unavailable));
-                    }
-                });
+                mainHandler.post(() -> showToast(
+                        context.getString(R.string.ui_analysis_disable_unavailable)));
             }
         });
     }
@@ -529,7 +554,7 @@ public class PopupManager {
         minimized = false;
         DataRepository.getInstance().removeListener(stateListener);
         if (configCallbacksRegistered) {
-            context.getApplicationContext().unregisterComponentCallbacks(configCallbacks);
+            context.unregisterComponentCallbacks(configCallbacks);
             configCallbacksRegistered = false;
         }
     }
