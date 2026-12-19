@@ -534,11 +534,7 @@ Layout Inspector
     <string name="speed">Velocidad</string>
     <string name="mute">silenciar</string>
     <string name="queue">cola</string>
-    <string name="aspect_ratio">Relación de aspecto</string>
     <string name="unlock">Desbloquear</string>
-    <string name="aspect_fit">Ajustar</string>
-    <string name="aspect_fill">Rellenar</string>
-    <string name="aspect_mode">Aspecto: %1$s</string>
     <string name="set_point_a">Establecer punto A</string>
     <string name="set_point_b">Establecer punto B</string>
     <string name="clear_ab_repeat">Borrar repetición AB</string>

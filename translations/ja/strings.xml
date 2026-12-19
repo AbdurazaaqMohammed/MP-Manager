@@ -628,11 +628,7 @@
 <string name="speed">速度</string>
 <string name="mute">ミュート</string>
 <string name="queue">キュー</string>
-<string name="aspect_ratio">アスペクト比</string>
 <string name="unlock">ロック解除</string>
-<string name="aspect_fit">フィット</string>
-<string name="aspect_fill">フィル</string>
-<string name="aspect_mode">アスペクト: %1$s</string>
 <string name="set_point_a">ポイントAを設定</string>
 <string name="set_point_b">ポイントBを設定</string>
 <string name="clear_ab_repeat">ABリピートを解除</string>

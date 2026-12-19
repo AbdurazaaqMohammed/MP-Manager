@@ -625,11 +625,7 @@
     <string name="speed">Tốc độ</string>
     <string name="mute">tắt tiếng</string>
     <string name="queue">hàng đợi</string>
-    <string name="aspect_ratio">Tỷ lệ khung hình</string>
     <string name="unlock">Mở khóa</string>
-    <string name="aspect_fit">Vừa khung</string>
-    <string name="aspect_fill">Lấp đầy</string>
-    <string name="aspect_mode">Tỷ lệ: %1$s</string>
     <string name="set_point_a">Đặt điểm A</string>
     <string name="set_point_b">Đặt điểm B</string>
     <string name="clear_ab_repeat">Xóa lặp AB</string>

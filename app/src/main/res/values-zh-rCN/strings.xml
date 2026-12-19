@@ -373,10 +373,6 @@
     <string name="ascending">升序</string>
     <string name="ask">询问</string>
     <string name="ask_bookmark_tab">询问将书签保存到哪个标签页</string>
-    <string name="aspect_fill">填充</string>
-    <string name="aspect_fit">适应</string>
-    <string name="aspect_mode">纵横比：%1$s</string>
-    <string name="aspect_ratio">纵横比</string>
     <string name="audio_disabled_with_video">选择视频时后台音频已禁用</string>
     <string name="audio_loop">循环播放音频</string>
     <string name="audio_selected_format">音频：%1$s (%2$s)</string>
@@ -2903,6 +2899,10 @@
     <string name="querier_title">资源查询器</string>
     <string name="querier_use_format">使用 @type/name 或 @id</string>
     <string name="queue">队列</string>
+    <string name="orientation_toggle">切换横竖屏</string>
+    <string name="orientation_follow">跟随系统</string>
+    <string name="orientation_landscape">横屏</string>
+    <string name="orientation_portrait">竖屏</string>
     <string name="quick_edit">快速编辑</string>
     <string name="quick_transfer_allow_receiving">请在接收设备上允许接收，并保持 MP Manager 在前台或启用后台接收</string>
     <string name="quick_transfer_cancel">取消</string>

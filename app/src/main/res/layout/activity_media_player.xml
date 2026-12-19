@@ -373,8 +373,8 @@
                 android:layout_width="36dp"
                 android:layout_height="36dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:src="@drawable/aspect_ratio_24px"
-                android:contentDescription="@string/aspect_ratio" />
+                android:src="@drawable/ic_rotate_cw_24"
+                android:contentDescription="@string/orientation_toggle" />
 
         </LinearLayout>
 

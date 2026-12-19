@@ -628,11 +628,7 @@
 <string name="speed">Velocidade</string>
 <string name="mute">silenciar</string>
 <string name="queue">fila</string>
-<string name="aspect_ratio">Proporção de aspeto</string>
 <string name="unlock">Desbloquear</string>
-<string name="aspect_fit">Ajustar</string>
-<string name="aspect_fill">Preencher</string>
-<string name="aspect_mode">Proporção: %1$s</string>
 <string name="set_point_a">Definir ponto A</string>
 <string name="set_point_b">Definir ponto B</string>
 <string name="clear_ab_repeat">Limpar repetição AB</string>

@@ -753,11 +753,7 @@
     <string name="speed">السرعة</string>
     <string name="mute">كتم</string>
     <string name="queue">طابور</string>
-    <string name="aspect_ratio">نسبة العرض إلى الارتفاع</string>
     <string name="unlock">إلغاء القفل</string>
-    <string name="aspect_fit">احتواء</string>
-    <string name="aspect_fill">ملء</string>
-    <string name="aspect_mode">النسبة: %1$s</string>
     <string name="set_point_a">تعيين النقطة A</string>
     <string name="set_point_b">تعيين النقطة B</string>
     <string name="clear_ab_repeat">مسح تكرار A-B</string>

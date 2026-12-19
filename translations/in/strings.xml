@@ -624,11 +624,7 @@
     <string name="speed">Kecepatan</string>
     <string name="mute">bisukan</string>
     <string name="queue">antrean</string>
-    <string name="aspect_ratio">Rasio aspek</string>
     <string name="unlock">Buka kunci</string>
-    <string name="aspect_fit">Suai</string>
-    <string name="aspect_fill">Isi</string>
-    <string name="aspect_mode">Rasio: %1$s</string>
     <string name="set_point_a">Setel Titik A</string>
     <string name="set_point_b">Setel Titik B</string>
     <string name="clear_ab_repeat">Hapus Ulang AB</string>

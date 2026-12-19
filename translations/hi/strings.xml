@@ -628,11 +628,7 @@
 <string name="speed">गति</string>
 <string name="mute">म्यूट</string>
 <string name="queue">कतार</string>
-<string name="aspect_ratio">आस्पेक्ट रेशियो</string>
 <string name="unlock">अनलॉक करें</string>
-<string name="aspect_fit">फ़िट</string>
-<string name="aspect_fill">भरें</string>
-<string name="aspect_mode">आस्पेक्ट: %1$s</string>
 <string name="set_point_a">बिंदु A सेट करें</string>
 <string name="set_point_b">बिंदु B सेट करें</string>
 <string name="clear_ab_repeat">AB रिपीट साफ़ करें</string>

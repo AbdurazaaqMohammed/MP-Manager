@@ -628,11 +628,7 @@
 <string name="speed">Vitesse</string>
 <string name="mute">muet</string>
 <string name="queue">file d’attente</string>
-<string name="aspect_ratio">Format d’image</string>
 <string name="unlock">Déverrouiller</string>
-<string name="aspect_fit">Ajuster</string>
-<string name="aspect_fill">Remplir</string>
-<string name="aspect_mode">Format : %1$s</string>
 <string name="set_point_a">Définir le point A</string>
 <string name="set_point_b">Définir le point B</string>
 <string name="clear_ab_repeat">Effacer la répétition AB</string>

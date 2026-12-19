@@ -653,11 +653,7 @@ Layout Inspector
     <string name="speed">Hız</string>
     <string name="mute">sessize al</string>
     <string name="queue">sıra</string>
-    <string name="aspect_ratio">En boy oranı</string>
     <string name="unlock">Kilidi aç</string>
-    <string name="aspect_fit">Sığdır</string>
-    <string name="aspect_fill">Doldur</string>
-    <string name="aspect_mode">En boy: %1$s</string>
     <string name="set_point_a">A Noktasını Ayarla</string>
     <string name="set_point_b">B Noktasını Ayarla</string>
     <string name="clear_ab_repeat">AB Tekrarını Temizle</string>

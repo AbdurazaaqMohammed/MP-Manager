@@ -1292,10 +1292,6 @@
     <string name="check_update_now">Проверить обновления сейчас</string>
     <string name="check_for_updates">Проверять обновления</string>
     <string name="failed_to_check_for_update">Не удалось проверить обновления</string>
-    <string name="aspect_fill">Заполнить</string>
-    <string name="aspect_fit">Вписать</string>
-    <string name="aspect_mode">Режим: %1$s</string>
-    <string name="aspect_ratio">Соотношение сторон</string>
     <string name="cat_device">Устройство &amp; оборудование</string>
     <string name="cat_math">Математика &amp; финансы</string>
     <string name="cat_media">Медиа &amp; звук</string>

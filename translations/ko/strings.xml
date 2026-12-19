@@ -628,11 +628,7 @@
 <string name="speed">배속</string>
 <string name="mute">음소거</string>
 <string name="queue">대기열</string>
-<string name="aspect_ratio">화면 비율</string>
 <string name="unlock">잠금 해제</string>
-<string name="aspect_fit">맞춤</string>
-<string name="aspect_fill">채우기</string>
-<string name="aspect_mode">비율: %1$s</string>
 <string name="set_point_a">A 지점 설정</string>
 <string name="set_point_b">B 지점 설정</string>
 <string name="clear_ab_repeat">AB 반복 지우기</string>

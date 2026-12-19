@@ -208,10 +208,6 @@
     <string name="ascending">صعودی</string>
     <string name="ask">پرسش</string>
     <string name="ask_bookmark_tab">پرسیده شود که نشانک‌ها در کدام برگه ذخیره شوند</string>
-    <string name="aspect_fill">تمام صفحه</string>
-    <string name="aspect_fit">متناسب</string>
-    <string name="aspect_mode">نسبت: %1$s</string>
-    <string name="aspect_ratio">نسبت تصویر</string>
     <string name="auth_sign">اصالت‌سنجی امضا</string>
     <string name="auth_sign_msg">احراز هویت برای استفاده از کلید امضا</string>
     <string name="auto_copy">رونوشت خودکار دستور در بریده‌دان</string>

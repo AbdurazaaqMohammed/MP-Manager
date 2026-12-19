@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.PictureInPictureParams;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
@@ -72,6 +73,11 @@ public class MediaPlayerActivity extends BaseActivity implements
         PlayerManager.SubtitleListener,
         SurfaceHolder.Callback {
 
+    private static final String PREF_ORIENTATION_MODE = "player_orientation_mode";
+    private static final int ORIENTATION_FOLLOW = 0;
+    private static final int ORIENTATION_LANDSCAPE = 1;
+    private static final int ORIENTATION_PORTRAIT = 2;
+
     private PlayerManager playerManager;
     private SurfaceView surfaceView;
     private FrameLayout videoContainer;
@@ -100,7 +106,8 @@ public class MediaPlayerActivity extends BaseActivity implements
     private MediaItem pendingSoftwareItem;
     private int videoW;
     private int videoH;
-    private int aspectMode;
+    // Screen orientation mode: 0 = follow system, 1 = landscape, 2 = portrait
+    private int orientationMode;
     private int fitRetryCount;
     private SharedPreferences prefs;
     private GestureDetector gestureDetector;
@@ -139,6 +146,7 @@ public class MediaPlayerActivity extends BaseActivity implements
         playerManager.registerSubtitleListener(this);
 
         initViews();
+        applyOrientation();
         setupControls();
         setupSeekBar();
         setupVideoSurface();
@@ -205,7 +213,7 @@ public class MediaPlayerActivity extends BaseActivity implements
         queueList = findViewById(R.id.queueList);
         videoW = playerManager.getLastVideoWidth();
         videoH = playerManager.getLastVideoHeight();
-        aspectMode = prefs.getInt("video_aspect_mode", 0);
+        orientationMode = prefs.getInt(PREF_ORIENTATION_MODE, ORIENTATION_FOLLOW);
         videoContainer.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, orr, ob) -> {
             if (r - l != orr - ol || b - t != ob - ot) fitVideo();
         });
@@ -249,7 +257,7 @@ public class MediaPlayerActivity extends BaseActivity implements
 
         btnUnlock.setOnClickListener(v -> setLocked(false));
 
-        btnAspect.setOnClickListener(v -> cycleAspectMode());
+        btnAspect.setOnClickListener(v -> cycleOrientation());
 
         if (btnPip != null) {
             btnPip.setOnClickListener(v -> enterPip());
@@ -565,21 +573,27 @@ public class MediaPlayerActivity extends BaseActivity implements
         else showControlsTemporarily();
     }
 
-    private void cycleAspectMode() {
-        aspectMode = (aspectMode + 1) % 4;
-        prefs.edit().putInt("video_aspect_mode", aspectMode).apply();
-        fitVideo();
-        MpFeedback.show(this, getString(R.string.aspect_mode, aspectName()), null);
+    private void cycleOrientation() {
+        if (isInPipMode() || pipActive) return;
+        orientationMode = (orientationMode + 1) % 3;
+        prefs.edit().putInt(PREF_ORIENTATION_MODE, orientationMode).apply();
+        applyOrientation();
+        int messageRes = orientationMode == ORIENTATION_LANDSCAPE
+                ? R.string.orientation_landscape
+                : orientationMode == ORIENTATION_PORTRAIT
+                        ? R.string.orientation_portrait
+                        : R.string.orientation_follow;
+        MpFeedback.show(this, getString(messageRes), null);
         showControlsTemporarily();
     }
 
-    private String aspectName() {
-        switch (aspectMode) {
-            case 1: return getString(R.string.aspect_fill);
-            case 2: return "16:9";
-            case 3: return "4:3";
-            default: return getString(R.string.aspect_fit);
-        }
+    private void applyOrientation() {
+        int requested = orientationMode == ORIENTATION_LANDSCAPE
+                ? ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                : orientationMode == ORIENTATION_PORTRAIT
+                        ? ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                        : ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
+        setRequestedOrientation(requested);
     }
 
     private void fitVideo() {
@@ -593,19 +607,14 @@ public class MediaPlayerActivity extends BaseActivity implements
         }
         fitRetryCount = 0;
         FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) surfaceView.getLayoutParams();
-        if (aspectMode == 1) {
+        float target = (float) videoW / videoH;
+        float containerRatio = (float) cw / ch;
+        if (target > containerRatio) {
             params.width = FrameLayout.LayoutParams.MATCH_PARENT;
-            params.height = FrameLayout.LayoutParams.MATCH_PARENT;
+            params.height = (int) (cw / target);
         } else {
-            float target = aspectMode == 2 ? 16f / 9f : aspectMode == 3 ? 4f / 3f : (float) videoW / videoH;
-            float containerRatio = (float) cw / ch;
-            if (target > containerRatio) {
-                params.width = FrameLayout.LayoutParams.MATCH_PARENT;
-                params.height = (int) (cw / target);
-            } else {
-                params.height = FrameLayout.LayoutParams.MATCH_PARENT;
-                params.width = (int) (ch * target);
-            }
+            params.height = FrameLayout.LayoutParams.MATCH_PARENT;
+            params.width = (int) (ch * target);
         }
         surfaceView.setLayoutParams(params);
     }

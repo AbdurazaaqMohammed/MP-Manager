@@ -1382,11 +1382,7 @@ androidx/
     <string name="subtitle_color_white">สีขาว</string>
     <string name="subtitle_color_yellow">สีเหลือง</string>
     <string name="subtitle_color_cyan">สีฟ้าอมเขียว</string>
-    <string name="aspect_ratio">อัตราส่วนภาพ</string>
     <string name="unlock">ปลดล็อก</string>
-    <string name="aspect_fit">พอดี</string>
-    <string name="aspect_fill">เติมเต็ม</string>
-    <string name="aspect_mode">อัตราส่วน: %1$s</string>
     <string name="pane_highlight_style">ไฮไลต์หน้าต่างที่ใช้งาน</string>
     <string name="pane_highlight_animate">ทำแอนิเมชันไฮไลต์หน้าต่าง</string>
     <string name="app_font">ฟอนต์</string>

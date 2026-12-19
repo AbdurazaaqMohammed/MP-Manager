@@ -628,11 +628,7 @@
 <string name="speed">Velocità</string>
 <string name="mute">muto</string>
 <string name="queue">coda</string>
-<string name="aspect_ratio">Proporzioni</string>
 <string name="unlock">Sblocca</string>
-<string name="aspect_fit">Adatta</string>
-<string name="aspect_fill">Riempi</string>
-<string name="aspect_mode">Proporzioni: %1$s</string>
 <string name="set_point_a">Imposta punto A</string>
 <string name="set_point_b">Imposta punto B</string>
 <string name="clear_ab_repeat">Azzera ripetizione AB</string>

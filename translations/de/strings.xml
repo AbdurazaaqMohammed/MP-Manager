@@ -628,11 +628,7 @@
 <string name="speed">Geschwindigkeit</string>
 <string name="mute">Stumm</string>
 <string name="queue">Warteschlange</string>
-<string name="aspect_ratio">Seitenverhältnis</string>
 <string name="unlock">Entsperren</string>
-<string name="aspect_fit">Einpassen</string>
-<string name="aspect_fill">Auffüllen</string>
-<string name="aspect_mode">Verhältnis: %1$s</string>
 <string name="set_point_a">Punkt A setzen</string>
 <string name="set_point_b">Punkt B setzen</string>
 <string name="clear_ab_repeat">AB-Wiederholung löschen</string>

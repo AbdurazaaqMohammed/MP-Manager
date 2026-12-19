@@ -1517,10 +1517,6 @@ Layout Inspector
     <string name="check_update_now">立即检查更新</string>
     <string name="check_for_updates">检查更新</string>
     <string name="failed_to_check_for_update">检查更新失败</string>
-    <string name="aspect_fill">填充</string>
-    <string name="aspect_fit">适应</string>
-    <string name="aspect_mode">纵横比：%1$s</string>
-    <string name="aspect_ratio">纵横比</string>
     <string name="cat_device">设备 &amp; 硬件</string>
     <string name="cat_math">数学 &amp; 财经</string>
     <string name="cat_media">媒体 &amp; 声音</string>
