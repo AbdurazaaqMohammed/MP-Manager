@@ -227,6 +227,18 @@ public class APKExtractorActivity extends BaseActivity {
         finish();
     }
 
+    /** Returns to MainActivity with the package's parent folder and highlights the file. */
+    private void locateInstallPackage(File file) {
+        if (file == null) return;
+        File parent = file.getParentFile();
+        if (parent == null) return;
+        Intent res = new Intent();
+        res.putExtra("dirToLoad", parent.getAbsolutePath());
+        res.putExtra("highlightName", file.getName());
+        setResult(RESULT_OK, res);
+        finish();
+    }
+
     /** Shared by the toolbar up-arrow and the system back gesture. */
     private void handleBack() {
         onBackPressed();
@@ -683,6 +695,7 @@ public class APKExtractorActivity extends BaseActivity {
 
         FastScrollerRecyclerView packageListView = findViewById(R.id.package_list_view);
         packageAdapter = new InstallPackageAdapter(this);
+        packageAdapter.setOnPackageClickListener(pkg -> locateInstallPackage(pkg.file));
         packageListView.setAdapter(packageAdapter);
 
         userAppListView.setAdapter(appAdapter[0]);

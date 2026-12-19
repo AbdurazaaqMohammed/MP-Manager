@@ -1,8 +1,13 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
 import android.content.Context;
+import android.content.pm.PackageInfo;
+import android.graphics.drawable.Drawable;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.TextUtils;
 import android.text.format.Formatter;
+import android.util.LruCache;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -21,22 +26,41 @@ import com.google.android.material.color.MaterialColors;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 
-/** Lists scanned install packages with their format, size and path. */
+/** Lists scanned install packages with their real icon, format, size and path. */
 public final class InstallPackageAdapter extends RecyclerView.Adapter<InstallPackageAdapter.ViewHolder>
         implements Filterable {
+
+    /** Icon and metadata work runs off the main thread; results are cached by path. */
+    private static final ExecutorService IO = Executors.newFixedThreadPool(4);
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static final int ICON_CACHE_MAX = 200;
 
     private final Context context;
     private final List<InstallPackage> all = new ArrayList<>();
     private final List<InstallPackage> filtered = new ArrayList<>();
     private final PackageFilter filter = new PackageFilter();
+    private final LruCache<String, Drawable> iconCache = new LruCache<>(ICON_CACHE_MAX);
+    private final LruCache<String, String> labelCache = new LruCache<>(ICON_CACHE_MAX);
+    private OnPackageClickListener clickListener;
 
     public InstallPackageAdapter(Context context) {
         this.context = context;
+    }
+
+    /** Called when a row is tapped, mirroring the file-list click behaviour. */
+    public interface OnPackageClickListener {
+        void onPackageClick(InstallPackage pkg);
+    }
+
+    public void setOnPackageClickListener(OnPackageClickListener listener) {
+        this.clickListener = listener;
     }
 
     /** Replaces the backing data and refreshes the visible rows. */
@@ -81,7 +105,7 @@ public final class InstallPackageAdapter extends RecyclerView.Adapter<InstallPac
         LinearLayout row = new LinearLayout(ctx);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(UiButtons.dp(ctx, 56));
+        row.setMinimumHeight(UiButtons.dp(ctx, 64));
         row.setLayoutParams(new RecyclerView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         row.setPaddingRelative(gutter, UiButtons.dp(ctx, 8), gutter, UiButtons.dp(ctx, 8));
@@ -89,6 +113,8 @@ public final class InstallPackageAdapter extends RecyclerView.Adapter<InstallPac
         if (ctx.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, bg, true)) {
             row.setBackgroundResource(bg.resourceId);
         }
+        row.setClickable(true);
+        row.setFocusable(true);
 
         ImageView icon = new ImageView(ctx);
         icon.setImageResource(R.drawable.apk_document_24px);
@@ -139,19 +165,32 @@ public final class InstallPackageAdapter extends RecyclerView.Adapter<InstallPac
                 UiButtons.dp(ctx, 6), UiButtons.dp(ctx, 3));
         formatBadge.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         AppFont.applyTo(formatBadge);
-        row.addView(formatBadge, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams badgeParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        badgeParams.setMarginStart(UiButtons.dp(ctx, 8));
+        row.addView(formatBadge, badgeParams);
 
-        row.setTag(new RowViews(name, path, formatBadge));
+        ImageView chevron = new ImageView(ctx);
+        chevron.setImageResource(R.drawable.chevron_right_24px);
+        chevron.setColorFilter(onSurfaceVariant);
+        chevron.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        int chevronSize = UiButtons.dp(ctx, 18);
+        LinearLayout.LayoutParams chevronParams = new LinearLayout.LayoutParams(chevronSize, chevronSize);
+        chevronParams.setMarginStart(UiButtons.dp(ctx, 4));
+        row.addView(chevron, chevronParams);
+
+        row.setTag(new RowViews(icon, name, path, formatBadge));
         return row;
     }
 
     static final class RowViews {
+        final ImageView icon;
         final TextView name;
         final TextView path;
         final TextView format;
 
-        RowViews(TextView name, TextView path, TextView format) {
+        RowViews(ImageView icon, TextView name, TextView path, TextView format) {
+            this.icon = icon;
             this.name = name;
             this.path = path;
             this.format = format;
@@ -167,10 +206,83 @@ public final class InstallPackageAdapter extends RecyclerView.Adapter<InstallPac
             RowViews views = (RowViews) itemView.getTag();
             String size = Formatter.formatFileSize(itemView.getContext(), pkg.size);
             views.name.setText(pkg.name);
-            views.path.setText(size + "  •  " + pkg.path);
             views.format.setText(pkg.formatLabel());
+            views.icon.setColorFilter(null);
+            views.icon.setImageResource(R.drawable.apk_document_24px);
             itemView.setContentDescription(pkg.name + ", " + pkg.formatLabel() + ", " + size);
+
+            // Tag the recycled views with the current path so late async results
+            // are dropped if the row has been reused for a different package.
+            views.icon.setTag(pkg.path);
+            views.path.setTag(pkg.path);
+            applySubtitle(views.path, pkg, size, labelCache.get(pkg.path));
+            loadIconAsync(pkg, views.icon);
+            loadLabelAsync(pkg, views.path, size);
+
+            itemView.setOnClickListener(v -> {
+                if (clickListener != null) clickListener.onPackageClick(pkg);
+            });
         }
+    }
+
+    private static void applySubtitle(TextView path, InstallPackage pkg, String size, String label) {
+        StringBuilder sb = new StringBuilder();
+        if (!TextUtils.isEmpty(label)) sb.append(label).append("  •  ");
+        sb.append(size).append("  •  ").append(pkg.path);
+        path.setText(sb.toString());
+    }
+
+    private void loadIconAsync(InstallPackage pkg, ImageView iconView) {
+        String key = pkg.path;
+        Drawable cached = iconCache.get(key);
+        if (cached != null) {
+            iconView.setImageDrawable(cached);
+            return;
+        }
+        IO.execute(() -> {
+            if (!key.equals(iconView.getTag())) return;
+            Drawable icon = null;
+            try {
+                icon = ApkIconHelper.getApkIcon(context, pkg.path);
+            } catch (Exception ignored) {
+            }
+            final Drawable result = icon;
+            MAIN.post(() -> {
+                if (!key.equals(iconView.getTag()) || result == null) return;
+                iconCache.put(key, result);
+                iconView.setImageDrawable(result);
+            });
+        });
+    }
+
+    private void loadLabelAsync(InstallPackage pkg, TextView pathView, String size) {
+        String key = pkg.path;
+        String cached = labelCache.get(key);
+        if (cached != null) {
+            applySubtitle(pathView, pkg, size, cached);
+            return;
+        }
+        // Only plain/embedded APKs expose a manifest; containers are left with
+        // the file-name subtitle, matching the file browser's behaviour.
+        if (!ApkIconHelper.isApkLikeFile(pkg.name) || pkg.format == InstallPackage.Format.AAB) return;
+        IO.execute(() -> {
+            if (!key.equals(pathView.getTag())) return;
+            String label = null;
+            try {
+                PackageInfo pi = ApkInfoUtil.getPackageInfo(context, pkg.file);
+                if (pi != null && pi.applicationInfo != null) {
+                    CharSequence l = pi.applicationInfo.loadLabel(context.getPackageManager());
+                    if (!TextUtils.isEmpty(l)) label = l.toString();
+                }
+            } catch (Exception ignored) {
+            }
+            final String result = label;
+            MAIN.post(() -> {
+                if (!key.equals(pathView.getTag()) || TextUtils.isEmpty(result)) return;
+                labelCache.put(key, result);
+                applySubtitle(pathView, pkg, size, result);
+            });
+        });
     }
 
     private final class PackageFilter extends Filter {
