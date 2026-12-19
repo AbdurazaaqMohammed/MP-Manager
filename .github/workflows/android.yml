@@ -47,7 +47,7 @@ jobs:
           PY
 
       - name: Build APK
-        run: ./gradlew assembleFullDebug
+        run: ./gradlew assembleFullDebug -Pmp.arm64Only=true
 
       - name: Verify only arm64-v8a present
         run: |
