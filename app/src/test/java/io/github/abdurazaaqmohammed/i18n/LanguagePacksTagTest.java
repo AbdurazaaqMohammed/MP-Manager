@@ -24,6 +24,23 @@ public class LanguagePacksTagTest {
     }
 
     @Test
+    public void packNamesNormalizeAliases() {
+        assertEquals("zh-rCN", LanguagePacks.normalizePackName("zh-CN"));
+        assertEquals("zh-rCN", LanguagePacks.normalizePackName("zh-rCN"));
+        assertEquals("zh-rCN", LanguagePacks.normalizePackName("zh_CN"));
+        assertEquals("in", LanguagePacks.normalizePackName("id"));
+        assertEquals("in", LanguagePacks.normalizePackName("in"));
+        assertEquals("de", LanguagePacks.normalizePackName("de"));
+        assertNull(LanguagePacks.normalizePackName("xx"));
+        assertNull(LanguagePacks.normalizePackName(""));
+        assertNull(LanguagePacks.normalizePackName(null));
+        assertEquals("zh-CN", LanguagePacks.tagForPackName("zh-rCN"));
+        assertEquals("de", LanguagePacks.tagForPackName("de"));
+        assertEquals("id", LanguagePacks.tagForPackName("in"));
+        assertNull(LanguagePacks.tagForPackName("xx"));
+    }
+
+    @Test
     public void supportedTagsKeepTheirExistingMapping() {
         assertEquals("zh-CN", LanguagePacks.normalizeTag("zh-CN"));
         assertEquals("zh-CN", LanguagePacks.normalizeTag("zh-Hans-CN"));

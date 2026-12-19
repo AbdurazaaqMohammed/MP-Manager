@@ -1036,6 +1036,15 @@ public class SettingsController {
         String current = AppCompatDelegate.getApplicationLocales().toLanguageTags();
         int selected = matchLocaleTagIndex(langTags, current);
         languageTv.setText(langLabels[selected], false);
+        updateImportedPackControls(root);
+        View importPackBtn = root.findViewById(R.id.importLanguagePackBtn);
+        if (importPackBtn != null) {
+            importPackBtn.setOnClickListener(v -> pickLanguagePack(root));
+        }
+        View removePackBtn = root.findViewById(R.id.removeLanguagePackBtn);
+        if (removePackBtn != null) {
+            removePackBtn.setOnClickListener(v -> confirmRemoveImportedPack(root));
+        }
         languageTv.setOnItemClickListener((p, v, pos, id) -> {
             String targetTag = langTags[pos];
             LocaleListCompat targetLocales = targetTag.isEmpty()
@@ -1055,6 +1064,81 @@ public class SettingsController {
             }
             applyLanguageChoice(targetTag, false);
         });
+    }
+
+    private void updateImportedPackControls(ViewFinder root) {
+        View removePackBtn = root.findViewById(R.id.removeLanguagePackBtn);
+        if (removePackBtn == null) return;
+        String activeTag = LanguagePacks.activeTag(activity);
+        boolean hasCustom = LanguagePacks.customPackForTag(activity, activeTag) != null;
+        removePackBtn.setVisibility(hasCustom ? View.VISIBLE : View.GONE);
+    }
+
+    private void pickLanguagePack(ViewFinder root) {
+        FilePickerDialog.Properties props = new FilePickerDialog.Properties();
+        props.selection_mode = FilePickerDialog.SINGLE_MODE;
+        props.selection_type = FilePickerDialog.FILE_SELECT;
+        props.root = Environment.getExternalStorageDirectory();
+        props.extensions = new String[]{"json"};
+        props.preferenceKey = "settings_language_pack_import";
+        FilePickerDialog picker = new FilePickerDialog(activity, props);
+        picker.setTitle(activity.getString(R.string.language_pack_import));
+        picker.setDialogSelectionListener(files -> {
+            if (files == null || files.length == 0 || files[0] == null) return;
+            importLanguagePack(new File(files[0]), root);
+        });
+        picker.show();
+    }
+
+    private void importLanguagePack(File file, ViewFinder root) {
+        int generationBefore = LanguagePacks.generation();
+        AppExecutors.io().execute(() -> {
+            String packName;
+            try {
+                packName = LanguagePacks.importPack(activity.getApplicationContext(), file);
+            } catch (Exception e) {
+                String detail = e.getMessage() == null ? e.toString() : e.getMessage();
+                AppExecutors.runOnUiIfAlive(activity, () -> MpFeedback.show(activity,
+                        activity.getString(R.string.language_pack_import_failed, detail), null));
+                return;
+            }
+            final String imported = packName;
+            AppExecutors.runOnUiIfAlive(activity, () -> {
+                updateImportedPackControls(root);
+                MpFeedback.show(activity, activity.getString(
+                        R.string.language_pack_import_success, imported), null);
+                if (LanguagePacks.generation() != generationBefore
+                        && !activity.isFinishing() && !activity.isDestroyed()) {
+                    activity.recreate();
+                }
+            });
+        });
+    }
+
+    private void confirmRemoveImportedPack(ViewFinder root) {
+        String activeTag = LanguagePacks.activeTag(activity);
+        String packName = LanguagePacks.customPackForTag(activity, activeTag);
+        if (packName == null) return;
+        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+                .setTitle(R.string.language_pack_remove_imported)
+                .setMessage(R.string.language_pack_remove_imported_confirm)
+                .setPositiveButton(android.R.string.ok, (d, w) -> {
+                    int generationBefore = LanguagePacks.generation();
+                    AppExecutors.io().execute(() -> {
+                        LanguagePacks.removeCustomPack(activity.getApplicationContext(), packName);
+                        AppExecutors.runOnUiIfAlive(activity, () -> {
+                            updateImportedPackControls(root);
+                            MpFeedback.show(activity, activity.getString(
+                                    R.string.language_pack_remove_imported_done), null);
+                            if (LanguagePacks.generation() != generationBefore
+                                    && !activity.isFinishing() && !activity.isDestroyed()) {
+                                activity.recreate();
+                            }
+                        });
+                    });
+                })
+                .setNegativeButton(android.R.string.cancel, null));
+        applyChrome(dialog);
     }
 
     private void downloadLanguagePackAndApply(String targetTag, String packTag) {
