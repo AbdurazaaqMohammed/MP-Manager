@@ -3,20 +3,20 @@ package io.github.abdurazaaqmohammed.ui.common.theme;
 import io.github.abdurazaaqmohammed.MPManager.R;
 
 /**
- * Direct references to the preset accent overlay styles (pre-Android 11 and
- * fallback) so resource shrinking keeps them even when selected at runtime.
- * Order matches {@link ThemeRegistry#ACCENT_PRESETS}.
+ * Direct references to the static Material 3 accent themes so resource
+ * shrinking keeps them even when selected at runtime. For each seed the
+ * first entry is the light theme and the second the dark theme; outer order
+ * matches {@link ThemeRegistry#ACCENT_PRESETS}. Every style carries a complete,
+ * precomputed M3 palette, so applying one is a plain applyStyle() with no
+ * runtime color generation and no ResourcesLoader involved.
  */
 final class AccentOverlays {
-    static final int[] RES = {
-            R.style.ThemeOverlay_Accent_Purple,
-            R.style.ThemeOverlay_Accent_Blue,
-            R.style.ThemeOverlay_Accent_Teal,
-            R.style.ThemeOverlay_Accent_Green,
-            R.style.ThemeOverlay_Accent_Amber,
-            R.style.ThemeOverlay_Accent_Orange,
-            R.style.ThemeOverlay_Accent_Red,
-            R.style.ThemeOverlay_Accent_Pink,
+    static final int[][] RES = {
+            {R.style.ThemeOverlay_Accent_Teal_Light, R.style.ThemeOverlay_Accent_Teal_Dark},
+            {R.style.ThemeOverlay_Accent_Blue_Light, R.style.ThemeOverlay_Accent_Blue_Dark},
+            {R.style.ThemeOverlay_Accent_Purple_Light, R.style.ThemeOverlay_Accent_Purple_Dark},
+            {R.style.ThemeOverlay_Accent_Magenta_Light, R.style.ThemeOverlay_Accent_Magenta_Dark},
+            {R.style.ThemeOverlay_Accent_Red_Light, R.style.ThemeOverlay_Accent_Red_Dark},
     };
 
     private AccentOverlays() { }

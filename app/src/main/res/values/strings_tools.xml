@@ -7,7 +7,7 @@
     <string name="tools_hub_min_sdk">Requires Android API %1$d or newer</string>
     <string name="tools_hub_advanced_plugins">Advanced tools &amp; plugins</string>
     <string name="tool_requires_root">This tool requires root access.</string>
-    <string name="tool_extract_subtitle">Browse apps and extract APK files</string>
+    <string name="tool_extract_subtitle">Manage installed apps and install packages</string>
     <string name="tool_recycle_subtitle">Restore or remove deleted files</string>
     <string name="tool_ftp_subtitle">Share files over your local network</string>
     <string name="tool_network_subtitle">FTP, SFTP, WebDAV and SMB connections</string>

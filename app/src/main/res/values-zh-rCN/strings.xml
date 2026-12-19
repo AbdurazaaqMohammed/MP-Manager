@@ -21,6 +21,8 @@
     <string name="accent_preset_purple">紫色</string>
     <string name="accent_preset_red">红色</string>
     <string name="accent_preset_teal">青色</string>
+    <string name="accent_preset_magenta">品红</string>
+    <string name="color_scheme_title">配色方案</string>
     <string name="accessibility_permission_description">请为 %1$s 启用无障碍服务，以便使用 UI 分析</string>
     <string name="accessibility_permission_title">无障碍</string>
     <string name="accessibility_service_description">我们使用无障碍服务来监控窗口状态变化事件。所有数据均离线处理，不保留日志。</string>
@@ -1411,7 +1413,7 @@
     <string name="extract">解压</string>
     <string name="extract_am">提取 AndroidManifest.xml 文件</string>
     <string name="extract_apk">提取 APK</string>
-    <string name="extract_apks">提取 APK</string>
+    <string name="extract_apks">应用管理</string>
     <string name="extract_base">提取 base.apk 文件</string>
     <string name="extract_base_apk">提取 base.apk</string>
     <string name="extract_classes_dex">提取 classes.dex 文件</string>
@@ -3373,7 +3375,7 @@
     <string name="sidebar_collapse">收起分组</string>
     <string name="sidebar_documents">文档提供程序</string>
     <string name="sidebar_expand">展开分组</string>
-    <string name="sidebar_extract">提取 APK</string>
+    <string name="sidebar_extract">应用管理</string>
     <string name="sidebar_layout_inspector">UI 分析</string>
     <string name="sidebar_logcat">Logcat</string>
     <string name="sidebar_remove_tool">从侧边栏移除</string>
@@ -4368,5 +4370,9 @@
     <string name="zip_extract_inner_error">解压嵌套条目时出错：%1$s</string>
     <string name="zipalign">签名前 Zipalign</string>
     <string name="zipalign_explanation">对齐 APK 内的未压缩数据（manifest、资源、原生库），以便 Android 能高效安装和运行。此操作必须在签名前运行，因此除非 APK 已对齐，否则请保持开启。</string>
-    
+
+    <!-- 安装包标签 -->
+    <string name="install_packages">安装包</string>
+    <string name="install_packages_scan_hint">扫描共享存储中的 APK、拆分 APK、APKS、XAPK、APKM 和 AAB 文件。较新的 Android 版本可能需要额外权限。</string>
+
     </resources>

@@ -259,36 +259,18 @@ public class SettingsController {
     }
 
     private void bindGeneralPage(ViewFinder settingsDialog, SharedPreferences settings) {
-        // Accent color (follow material color / presets / custom picker).
+        // Choose the color scheme: Automatic or one of five fixed M3 seeds.
+        // The scheme marker is applied through one static overlay path, shared
+        // by the theme manager and the accent setting.
         View accentRow = settingsDialog.findViewById(R.id.accentColorRow);
         TextView accentValue = settingsDialog.findViewById(R.id.accentColorValue);
         View.OnClickListener accentClick = v ->
-                ThemeDialogs.showAccentChooser(activity);
+                io.github.abdurazaaqmohammed.ui.common.theme.ColorSchemeDialog.show(
+                        activity, this::refreshTheme);
         if (accentRow != null) accentRow.setOnClickListener(accentClick);
         if (accentValue != null) {
-            Runnable refreshAccent = () -> {
-                String mode = null;
-                try {
-                    mode = PreferenceManager.getDefaultSharedPreferences(activity)
-                            .getString(ThemeRegistry.ACCENT_PREF_KEY, null);
-                } catch (Exception ignored) {
-                }
-                String text;
-                if (mode == null || mode.isEmpty() || "follow".equals(mode)) {
-                    text = activity.getString(R.string.accent_follow_material);
-                } else if ("custom".equals(mode)) {
-                    int color = PreferenceManager.getDefaultSharedPreferences(activity)
-                            .getInt(ThemeRegistry.ACCENT_CUSTOM_PREF_KEY, 0);
-                    text = activity.getString(R.string.accent_custom_value,
-                            String.format("#%06X", color & 0xFFFFFF));
-                } else if (mode.startsWith("preset:")) {
-                    text = ThemeRegistry.accentPresetLabel(activity,
-                            mode.substring("preset:".length()));
-                } else {
-                    text = ThemeRegistry.accentPresetLabel(activity, mode);
-                }
-                accentValue.setText(text);
-            };
+            Runnable refreshAccent = () -> accentValue.setText(
+                    ThemeRegistry.currentAccentLabel(activity));
             refreshAccent.run();
             if (accentRow != null) {
                 accentRow.setOnLongClickListener(v -> {

@@ -184,7 +184,7 @@ public class ComponentGalleryMatrixInstrumentedTest {
             @Override public int styleRes() { return R.style.Theme_MyApp_Dark; }
             @Override public int nightMode() { return AppCompatDelegate.MODE_NIGHT_YES; }
             @Override public void apply(Activity host) {
-                host.getTheme().applyStyle(R.style.ThemeOverlay_Accent_Blue, true);
+                host.getTheme().applyStyle(R.style.ThemeOverlay_Accent_Blue_Light, true);
                 appliedTo.set(host);
             }
         };
@@ -194,7 +194,7 @@ public class ComponentGalleryMatrixInstrumentedTest {
             review("plugin_blue_dark_rtl_large", id, true, 1.3f, false);
             assertSame("Plugin hook runs for the gallery activity", activity, appliedTo.get());
             instrumentation.runOnMainSync(() -> {
-                int primary = 0xFF1565C0; // Existing ThemeOverlay.Accent.Blue palette.
+                int primary = 0xFF495D92; // ThemeOverlay.Accent.Blue.Light palette.
                 assertEquals("Hook palette reaches the activity", primary,
                         color(activity, com.google.android.material.R.attr.colorPrimary));
                 assertEquals("Gallery controls inherit the plugin palette", primary,
@@ -210,9 +210,9 @@ public class ComponentGalleryMatrixInstrumentedTest {
                 assertNotNull("Builder-context custom input is present", field);
                 assertNotNull(field.getEditText());
                 assertEquals(TextInputLayout.BOX_BACKGROUND_OUTLINE, field.getBoxBackgroundMode());
-                assertEquals("Custom input inherits the hook palette", 0xFF1565C0,
+                assertEquals("Custom input inherits the hook palette", 0xFF495D92,
                         color(field.getContext(), com.google.android.material.R.attr.colorPrimary));
-                assertEquals("Input editor inherits the hook palette", 0xFF1565C0,
+                assertEquals("Input editor inherits the hook palette", 0xFF495D92,
                         color(field.getEditText().getContext(),
                                 com.google.android.material.R.attr.colorPrimary));
                 TypedValue positiveStyle = new TypedValue();

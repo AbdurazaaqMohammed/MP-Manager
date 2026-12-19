@@ -447,17 +447,46 @@ public final class ThemeRegistry {
      *  reads this table. */
     static final String PALETTE_PREF_KEY = "current_palette_v2";
 
-    /** Named presets shown as swatches (name -> hex, for the swatch UI). */
+    /** Five Material 3 seed colors. Each resolves to a complete static M3
+     *  overlay (light + dark) defined in styles.xml. The seed only feeds the
+     *  nearest-preset matching; rendered colors always come from the
+     *  precomputed overlay, so pick == display exactly. Order matches
+     *  {@link AccentOverlays#RES}. "Automatic" is not a seed here — it means
+     *  no overlay at all and keeps the base theme's own colors. */
     public static final String[][] ACCENT_PRESETS = {
+            {"Teal", "#FF00808B"},
+            {"Blue", "#FF0B57D0"},
             {"Purple", "#FF6750A4"},
-            {"Blue", "#FF1565C0"},
-            {"Teal", "#FF00897B"},
-            {"Green", "#FF2E7D32"},
-            {"Amber", "#FFFF8F00"},
-            {"Orange", "#FFE65100"},
-            {"Red", "#FFC62828"},
-            {"Pink", "#FFAD1457"},
+            {"Magenta", "#FF9C1F6E"},
+            {"Red", "#FFB3261E"},
     };
+
+    /** Localized label of the currently selected color scheme. "Automatic"
+     *  means no overlay is applied and the base theme's own colors show. */
+    public static String currentAccentLabel(Context context) {
+        String current = null;
+        try {
+            current = PreferenceManager.getDefaultSharedPreferences(context)
+                    .getString(ACCENT_PREF_KEY, null);
+        } catch (Exception ignored) {
+        }
+        if (current == null || current.isEmpty() || "follow".equals(current)) {
+            return context.getString(R.string.accent_follow_material);
+        }
+        if ("custom".equals(current)) {
+            int custom = 0;
+            try {
+                custom = PreferenceManager.getDefaultSharedPreferences(context)
+                        .getInt(ACCENT_CUSTOM_PREF_KEY, 0);
+            } catch (Exception ignored) {
+            }
+            return context.getString(R.string.accent_custom_value,
+                    String.format(Locale.ROOT, "#%06X", custom & 0xFFFFFF));
+        }
+        String name = current.startsWith("preset:")
+                ? current.substring("preset:".length()) : current;
+        return accentPresetLabel(context, name);
+    }
 
     /** Localized display label for a preset key. Returns the key if unknown. */
     public static String accentPresetLabel(Context context, String name) {
@@ -473,6 +502,9 @@ public final class ThemeRegistry {
                 break;
             case "teal":
                 res = R.string.accent_preset_teal;
+                break;
+            case "magenta":
+                res = R.string.accent_preset_magenta;
                 break;
             case "green":
                 res = R.string.accent_preset_green;
@@ -495,8 +527,27 @@ public final class ThemeRegistry {
         return context.getString(res);
     }
 
-    /** ARGB for a preset name, or 0 if unknown. */
+    /**
+     * ARGB for a preset name, or 0 if unknown. Retired preset names map to
+     * the nearest current seed so saved choices keep a color.
+     */
     private static int presetArgb(String name) {
+        if (name != null) {
+            switch (name.toLowerCase(Locale.ROOT)) {
+                case "green":
+                    name = "Teal";
+                    break;
+                case "amber":
+                case "orange":
+                    name = "Red";
+                    break;
+                case "pink":
+                    name = "Magenta";
+                    break;
+                default:
+                    break;
+            }
+        }
         for (String[] preset : ACCENT_PRESETS) {
             if (preset[0].equalsIgnoreCase(name)) {
                 // "#FFRRGGBB": skip only the '#', keep the FF alpha
@@ -506,6 +557,11 @@ public final class ThemeRegistry {
             }
         }
         return 0;
+    }
+
+    /** Nearest current preset index for an ARGB value. */
+    public static int closestAccentIndex(int argb) {
+        return closestPresetIndex(argb);
     }
 
     /** Finds the nearest preset overlay index in {@link AccentOverlays#RES} using
@@ -647,18 +703,6 @@ public final class ThemeRegistry {
         }
     }
 
-    /** Primary ARGB of the effective palette, used as the loader's accent
-     *  fallback when a pack ships no explicit colorPrimary. */
-    private static Integer effectivePrimary(Context context) {
-        Map<String, Integer> palette = effectivePalette(context);
-        Integer primary = palette.get("colorPrimary");
-        if (primary != null) return primary;
-        primary = palette.get("colorAccent");
-        if (primary != null) return primary;
-        ThemePacks.Snapshot pack = ThemePacks.active(context);
-        return pack == null ? null : pack.accent;
-    }
-
     /** Accent roles from a seed. Primary/secondary use the exact picked color
      *  so the swatch shown is the color applied in both light and dark themes;
      *  Material's getAccent() would shift red toward orange at tone 80 in
@@ -689,25 +733,45 @@ public final class ThemeRegistry {
         return luminance > 0.5 ? Color.BLACK : Color.WHITE;
     }
 
-    /** Applies the one effective palette before inflation. The loader is the
-     *  primary path; a preset overlay is the last resort when a device cannot
-     *  install it. */
+    /**
+     * Applies colors before inflation. An active theme pack keeps precedence:
+     * the loader installs the effective pack palette. With no pack, a picked
+     * seed maps to a single complete, precomputed M3 overlay via a plain
+     * applyStyle(). No runtime color generation touches the accent path.
+     * "Automatic" applies no overlay and keeps the base theme colors. The
+     * black base skips static overlays. Full overlays set surface roles.
+     * Surface roles must stay black on the black base.
+     */
     public static void applyAccent(Activity activity) {
-        Map<String, Integer> palette = effectivePalette(activity);
-        Integer primary = palette.get("colorPrimary");
-        if (primary == null) primary = palette.get("colorAccent");
-        if (primary == null) primary = effectivePrimary(activity);
+        Integer packPrimary = null;
+        ThemePacks.Snapshot pack = ThemePacks.active(activity);
+        if (pack != null) {
+            Map<String, Integer> palette = effectivePalette(activity);
+            packPrimary = palette.get("colorPrimary");
+            if (packPrimary == null) packPrimary = palette.get("colorAccent");
+            if (packPrimary == null) packPrimary = pack.accent;
+            try {
+                if (ThemePackPalette.contributes(palette, packPrimary)
+                        && ThemePackPalette.apply(activity, palette, packPrimary)) {
+                    return;
+                }
+            } catch (RuntimeException ignored) {
+            }
+        }
         try {
-            if ((!palette.isEmpty() || primary != null)
-                    && ThemePackPalette.apply(activity, palette, primary)) return;
+            ThemePackPalette.clear(activity);
         } catch (RuntimeException ignored) {
         }
-        ThemePackPalette.clear(activity);
-        if (primary != null) applyClosestAccent(activity, primary);
+        if (BuiltInThemes.BLACK_ID.equals(appliedBaseId(activity))) return;
+        int seed = resolveUserAccent(activity);
+        if (seed == 0 && packPrimary != null) seed = packPrimary;
+        if (seed != 0) applyClosestAccent(activity, seed);
     }
 
     private static void applyClosestAccent(Activity activity, int argb) {
-        int overlay = AccentOverlays.RES[closestPresetIndex(argb)];
+        int idx = closestPresetIndex(argb);
+        boolean dark = isDarkTheme(activity);
+        int overlay = AccentOverlays.RES[idx][dark ? 1 : 0];
         Resources.Theme theme = activity.getTheme();
         if (overlay != 0 && theme != null) theme.applyStyle(overlay, true);
     }
@@ -1276,19 +1340,25 @@ public final class ThemeRegistry {
         try {
             ContextThemeWrapper wrapper =
                     new ContextThemeWrapper(app, currentStyleRes(app));
-            Map<String, Integer> palette = effectivePalette(app);
-            Integer primary = palette.get("colorPrimary");
-            if (primary == null) primary = palette.get("colorAccent");
-            if (primary == null) {
-                ThemePacks.Snapshot pack = ThemePacks.active(app);
-                if (pack != null) primary = pack.accent;
+            ThemePacks.Snapshot pack = ThemePacks.active(app);
+            Integer packPrimary = null;
+            if (pack != null) {
+                Map<String, Integer> palette = effectivePalette(app);
+                packPrimary = palette.get("colorPrimary");
+                if (packPrimary == null) packPrimary = palette.get("colorAccent");
+                if (packPrimary == null) packPrimary = pack.accent;
+                if (ThemePackPalette.apply(wrapper, palette, packPrimary)) {
+                    return wrapper;
+                }
             }
-            if (ThemePackPalette.apply(wrapper, palette, primary)) {
-                return wrapper;
-            }
-            if (primary != null && primary != 0) {
-                int overlay = AccentOverlays.RES[closestPresetIndex(primary)];
-                if (overlay != 0) wrapper.getTheme().applyStyle(overlay, true);
+            if (!BuiltInThemes.BLACK_ID.equals(appliedBaseId(app))) {
+                int seed = resolveUserAccent(app);
+                if (seed == 0 && packPrimary != null) seed = packPrimary;
+                if (seed != 0) {
+                    int overlay = AccentOverlays.RES[closestPresetIndex(seed)][
+                            isDarkTheme(app) ? 1 : 0];
+                    if (overlay != 0) wrapper.getTheme().applyStyle(overlay, true);
+                }
             }
             return wrapper;
         } catch (Exception e) {
@@ -1314,11 +1384,10 @@ public final class ThemeRegistry {
     }
 
     /**
-     * Applies a user-picked accent by rewriting only the primary/secondary
-     * slots of the persisted current palette. The rest of the table (surface,
-     * tertiary, wallpaper, status bar) stays exactly as the active theme set
-     * it. Passing null or "follow" restores the theme's own table. The accent
-     * mode is stored as the selection marker for the chooser.
+     * Stores the accent selection and refreshes the UI.
+     * Rebuilds the saved palette from the active pack before adding accent roles.
+     * Follow restores the pack palette without stale accent roles.
+     * Activities without a pack use the static accent overlay.
      */
     public static void applyAccentToPalette(Context context, String mode, int customArgb) {
         if (context == null) return;
@@ -1337,13 +1406,9 @@ public final class ThemeRegistry {
         } catch (Exception ignored) {
         }
         Map<String, Integer> colors = themePalette(context);
-        int seed = 0;
-        if ("custom".equals(normalized)) {
-            seed = customArgb;
-        } else if (normalized != null) {
-            seed = presetArgb(normalized.startsWith("preset:")
-                    ? normalized.substring("preset:".length()) : normalized);
-        }
+        int seed = "custom".equals(normalized) ? customArgb
+                : normalized == null ? 0 : presetArgb(normalized.startsWith("preset:")
+                        ? normalized.substring("preset:".length()) : normalized);
         if (seed != 0) colors.putAll(accentRoles(seed, !isDarkTheme(context)));
         savePalette(context, colors);
         reload(context);

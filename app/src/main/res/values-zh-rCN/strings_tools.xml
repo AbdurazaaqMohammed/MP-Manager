@@ -4,7 +4,7 @@
 <string name="screen_ocr_subtitle">离线识别屏幕和图片中的文字</string>
     <string name="screen_ocr_title">复制屏幕上的文字</string>
     <string name="tool_color_subtitle">从任意屏幕取色</string>
-    <string name="tool_extract_subtitle">浏览应用并提取 APK 文件</string>
+    <string name="tool_extract_subtitle">管理已安装应用与安装包</string>
     <string name="tool_ftp_subtitle">通过本地网络共享文件</string>
     <string name="tool_layout_subtitle">检查无障碍树、边界、操作和 UI 问题</string>
     <string name="tool_network_subtitle">FTP、SFTP、WebDAV 和 SMB 连接</string>

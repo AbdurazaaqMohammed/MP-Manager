@@ -2261,6 +2261,12 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 topBar.getChildAt(1).setVisibility(View.VISIBLE);
                 filterBox.setVisibility(View.GONE);
                 if (filterBar != null) filterBar.setText("");
+            } else if (getIntent() != null
+                    && getIntent().getBooleanExtra("back_pops_to_caller", false)) {
+                // Launched on top of another screen (App Manager locate): pop
+                // this instance so the caller underneath becomes visible.
+                // Paste, drawer, and filter handling above still run first.
+                super.onBackPressed();
             } else {
                 RecyclerView.Adapter a = getCurrentPane().getAdapter();
                 boolean navigateOnBack = PreferenceManager.getDefaultSharedPreferences(this)
