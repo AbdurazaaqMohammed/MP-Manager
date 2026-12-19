@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.common.theme;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.res.Resources;
 import android.content.res.loader.ResourcesLoader;
 import android.os.Build;
@@ -76,20 +77,27 @@ final class ThemePackPalette {
     }
 
     /**
-     * Installs (or refreshes) the pack color overrides on the activity and
-     * re-applies the ThemePack* slot styles. The same palette on the same
-     * Resources re-applies styles WITHOUT creating a new loader; a changed
-     * palette replaces the owned loader (previous one uninstalled first);
-     * an empty palette uninstalls it. Returns false when the override cannot
-     * be provided (pre-R or factory failure) — the caller keeps its base
-     * theme.
+     * Installs (or refreshes) the pack color overrides on the context's
+     * Resources and re-applies the ThemePack* slot styles to its Theme.
+     * The same palette on the same Resources re-applies styles WITHOUT
+     * creating a new loader; a changed palette replaces the owned loader
+     * (previous one uninstalled first); an empty palette uninstalls it.
+     * Returns false when the override cannot be provided (pre-R or factory
+     * failure) — the caller keeps its base theme.
      */
-    static boolean apply(Activity activity, Map<String, Integer> colors, Integer accent) {
+    static boolean apply(Context context, Map<String, Integer> colors, Integer accent) {
+        if (context == null) return false;
+        return apply(context, context.getResources(), context.getTheme(), colors, accent);
+    }
+
+    private static boolean apply(Context loaderContext, Resources resources,
+                                 Resources.Theme theme, Map<String, Integer> colors,
+                                 Integer accent) {
         Map<Integer, Integer> replacements = buildReplacements(colors, accent);
-        Resources resources = unwrapResources(activity.getResources());
+        resources = unwrapResources(resources);
         if (STATE.isCurrent(resources, replacements)) {
             // Same palette: overrides already installed, no new loader.
-            applySlotStyles(activity, replacements);
+            applySlotStyles(theme, replacements);
             return true;
         }
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
@@ -97,7 +105,7 @@ final class ThemePackPalette {
         }
         uninstallStale(resources, STATE.previous(resources));
         if (replacements.isEmpty()) return true;
-        ResourcesLoader loader = ThemePackColorLoaderBridge.create(activity, replacements);
+        ResourcesLoader loader = ThemePackColorLoaderBridge.create(loaderContext, replacements);
         if (loader == null) return false;
         try {
             resources.addLoaders(loader);
@@ -105,7 +113,7 @@ final class ThemePackPalette {
             return false;
         }
         STATE.adopted(resources, loader, replacements);
-        applySlotStyles(activity, replacements);
+        applySlotStyles(theme, replacements);
         return true;
     }
 
@@ -137,19 +145,21 @@ final class ThemePackPalette {
     private static Map<Integer, Integer> buildReplacements(Map<String, Integer> colors,
                                                            Integer accent) {
         Map<Integer, Integer> replacements = new HashMap<>();
+        Map<String, Integer> safeColors = colors == null ? Map.of() : colors;
         for (Slot slot : SLOTS) {
-            Integer color = colors.get(slot.token());
+            Integer color = safeColors.get(slot.token());
             if (color == null && "colorPrimary".equals(slot.token())) color = accent;
             if (color != null) replacements.put(slot.color(), color);
         }
         return replacements;
     }
 
-    private static void applySlotStyles(Activity activity,
+    private static void applySlotStyles(Resources.Theme theme,
                                         Map<Integer, Integer> replacements) {
+        if (theme == null) return;
         for (Slot slot : SLOTS) {
             if (replacements.containsKey(slot.color())) {
-                activity.getTheme().applyStyle(slot.style(), true);
+                theme.applyStyle(slot.style(), true);
             }
         }
     }

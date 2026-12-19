@@ -57,6 +57,14 @@ public class PackageMonitoringService extends Service {
                 return;
             }
 
+            // The accessibility service sends window changes. Skip redundant
+            // polling and clear old state before a later fallback.
+            if (AccessibilityMonitoringService.getInstance() != null) {
+                foregroundTracker.reset();
+                workerHandler.postDelayed(this, scanSpeed);
+                return;
+            }
+
             Pair<String, String> foreground = getForegroundApp();
 
             String pkg = foreground.first;

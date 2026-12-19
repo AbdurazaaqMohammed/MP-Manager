@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AppCompatActivity;
 
 import io.github.abdurazaaqmohammed.feature.apk.flutter.FlutterToolsDialog;
 import io.github.abdurazaaqmohammed.re.api.DexToolsFacade;
@@ -19,11 +20,13 @@ import io.github.abdurazaaqmohammed.re.api.ReHost;
 import io.github.abdurazaaqmohammed.re.apk.ArscEditorActivity;
 import io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity;
 import io.github.abdurazaaqmohammed.re.apk.FastDexPatch;
+import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
 import io.github.abdurazaaqmohammed.re.arm64.Arm64DisassemblerActivity;
 import io.github.abdurazaaqmohammed.re.compare.CompareDexActivity;
 import io.github.abdurazaaqmohammed.re.dex.DexTools;
 import io.github.abdurazaaqmohammed.re.translation.ArscTranslationActivity;
 import io.github.abdurazaaqmohammed.re.ui.NativeReActivity;
+import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 
 /**
  * Default in-module gateway: the domain and the host ship in the same APK, so
@@ -222,5 +225,21 @@ public final class DefaultReGateway implements ReGateway {
     public File assembleMiniDex(File smaliDir, int apiLevel, @Nullable APKLogger logger)
             throws IOException {
         return FastDexPatch.assembleMiniDex(null, smaliDir, apiLevel, logger);
+    }
+
+    @Override
+    public void requireSigningAuth(AppCompatActivity activity, SigningCallback callback) {
+        SignWrapper.requireAuth(activity, wrapper -> callback.onAuthenticated(new SigningSession() {
+            @Override
+            public void signApkPreAligned(File inputApk, File output) throws Exception {
+                wrapper.signApkPreAligned(inputApk, output);
+            }
+
+            @Override
+            public void signApkPreAligned(File inputApk, File output, ProgressManager pm,
+                                          int startPct, int endPct) throws Exception {
+                wrapper.signApkPreAligned(inputApk, output, pm, startPct, endPct);
+            }
+        }));
     }
 }

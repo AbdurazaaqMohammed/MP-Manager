@@ -104,8 +104,33 @@ public final class UiAnalysisFlow {
         this.host = host;
     }
 
+    /**
+     * Releases Activity-owned dialogs and the repository listener before the
+     * host Activity is destroyed. The running analysis session, overlay, and
+     * notification stay active.
+     */
+    public void onDestroy() {
+        if (setupDialog != null) {
+            try {
+                setupDialog.dismiss();
+            } catch (RuntimeException ignored) {
+            }
+            setupDialog = null;
+        }
+        if (controlDialog != null) {
+            try {
+                controlDialog.dismiss();
+            } catch (RuntimeException ignored) {
+            }
+            controlDialog = null;
+        }
+        DataRepository.getInstance().removeListener(controlStateListener);
+        pendingGate = PendingGate.NONE;
+    }
+
     public void open() {
         if (Build.VERSION.SDK_INT < 20) return;
+        if (activity.isFinishing() || activity.isDestroyed()) return;
         if (DataRepository.getInstance().getAppState().isRunning()) {
             showControlDialog();
             return;
@@ -218,6 +243,10 @@ public final class UiAnalysisFlow {
 
     private void startNow() {
         if (activity.isFinishing() || activity.isDestroyed()) return;
+        if (DataRepository.getInstance().getAppState().isRunning()) {
+            showControlDialog();
+            return;
+        }
         if (setupDialog != null && setupDialog.isShowing()) setupDialog.dismiss();
         host.startUiAnalysisService();
         showControlDialog();
@@ -236,6 +265,7 @@ public final class UiAnalysisFlow {
     }
 
     private void showSetupDialog() {
+        if (activity.isFinishing() || activity.isDestroyed()) return;
         if (setupDialog != null && setupDialog.isShowing()) {
             updateSetupStatus();
             return;
@@ -440,6 +470,7 @@ public final class UiAnalysisFlow {
     }
 
     private void showControlDialog() {
+        if (activity.isFinishing() || activity.isDestroyed()) return;
         if (controlDialog != null && controlDialog.isShowing()) {
             updateControlStatus();
             renderHistory(DataRepository.getInstance().getAppState().getHistory());

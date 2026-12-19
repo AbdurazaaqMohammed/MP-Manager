@@ -126,4 +126,23 @@ public class ForegroundStateTrackerTest {
         tracker.onActivityPaused("com.example.a", "com.example.a.Main", 1500L);
         assertTrue(tracker.isDumpsysDue(1500L));
     }
+
+    @Test
+    public void resetClearsRememberedStateAndBackoff() {
+        ForegroundStateTracker tracker = new ForegroundStateTracker();
+        tracker.onActivityResumed("com.example.a", "com.example.a.Main", 5000L);
+        tracker.recordDumpsysAttempt(5000L, comp("com.example.a", "com.example.a.Main"));
+        tracker.recordDumpsysAttempt(7000L, comp("com.example.a", "com.example.a.Main"));
+        assertEquals(4000L, tracker.currentDumpsysIntervalMs());
+
+        tracker.reset();
+
+        assertNull(tracker.currentComponent());
+        assertTrue(tracker.isDumpsysDue(0L));
+        assertEquals(ForegroundStateTracker.DUMPSYS_INITIAL_INTERVAL_MS,
+                tracker.currentDumpsysIntervalMs());
+        // The event cursor starts fresh after a reset.
+        assertTrue(tracker.onActivityResumed("com.example.b", "com.example.b.Main", 1000L));
+        assertEquals("com.example.b", tracker.currentComponent().packageName);
+    }
 }

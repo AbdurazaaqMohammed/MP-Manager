@@ -47,35 +47,58 @@ public class NotificationUiManager {
     private final String packageCopied;
     private final String classCopied;
 
+    private final DataRepository.StateListener stateListener = this::onStateChanged;
+    private final Object stateLock = new Object();
+    private boolean listenerRegistered;
+
     public NotificationUiManager(Context context) {
-        this.context = context;
-        this.notificationManager = NotificationManagerCompat.from(context);
-        this.packageLabel = context.getString(R.string.package_label);
-        this.classLabel = context.getString(R.string.class_label);
-        this.stopLabel = context.getString(R.string.stop);
-        this.packageCopied = context.getString(R.string.package_copied);
-        this.classCopied = context.getString(R.string.class_copied);
+        Context appContext = context.getApplicationContext();
+        this.context = appContext != null ? appContext : context;
+        this.notificationManager = NotificationManagerCompat.from(this.context);
+        this.packageLabel = this.context.getString(R.string.package_label);
+        this.classLabel = this.context.getString(R.string.class_label);
+        this.stopLabel = this.context.getString(R.string.stop);
+        this.packageCopied = this.context.getString(R.string.package_copied);
+        this.classCopied = this.context.getString(R.string.class_copied);
     }
 
     public void show() {
-        if (!notificationManager.areNotificationsEnabled()) return;
+        synchronized (stateLock) {
+            if (!notificationManager.areNotificationsEnabled()) return;
 
-        ServiceState serviceState = DataRepository.getInstance().getAppState();
-        updateNotification(serviceState.getPkg(), serviceState.getCls());
+            if (!listenerRegistered) {
+                listenerRegistered = true;
+                DataRepository.getInstance().addListener(stateListener);
+            }
 
-        DataRepository.getInstance().addListener(state -> {
-            if (!state.isRunning()) {
-                hide();
-                return;
-            }
-            if (!state.getPkg().isEmpty() && !state.getCls().isEmpty()) {
-                updateNotification(state.getPkg(), state.getCls());
-            }
-        });
+            ServiceState serviceState = DataRepository.getInstance().getAppState();
+            updateNotification(serviceState.getPkg(), serviceState.getCls());
+        }
+    }
+
+    private void onStateChanged(ServiceState state) {
+        if (state == null || !state.isRunning()) {
+            hide();
+            return;
+        }
+        if (state.getPkg().isEmpty() || state.getCls().isEmpty()) return;
+        synchronized (stateLock) {
+            if (!listenerRegistered) return;
+            updateNotification(state.getPkg(), state.getCls());
+        }
     }
 
     private void hide() {
-        notificationManager.cancel(NOTIFICATION_ID);
+        synchronized (stateLock) {
+            unregisterListenerLocked();
+            notificationManager.cancel(NOTIFICATION_ID);
+        }
+    }
+
+    private void unregisterListenerLocked() {
+        if (!listenerRegistered) return;
+        listenerRegistered = false;
+        DataRepository.getInstance().removeListener(stateListener);
     }
 
     @SuppressLint("MissingPermission")
