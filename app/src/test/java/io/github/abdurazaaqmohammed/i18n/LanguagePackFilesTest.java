@@ -31,6 +31,39 @@ public class LanguagePackFilesTest {
     }
 
     @Test
+    public void chinesePackContainsReadableChinese() throws IOException {
+        Path file = repoRoot().resolve("language-packs").resolve("zh-rCN.json");
+        String json = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+        LanguagePack pack = LanguagePack.parse(json);
+        int withChinese = 0;
+        for (String value : pack.strings().values()) {
+            boolean hasChinese = false;
+            for (int i = 0; i < value.length(); i++) {
+                char c = value.charAt(i);
+                if (c >= '\u4e00' && c <= '\u9fff') {
+                    hasChinese = true;
+                    break;
+                }
+                assertTrue("zh-rCN pack contains garbled text: " + value,
+                        c < '\u0600' || c > '\u06ff');
+            }
+            if (hasChinese) withChinese++;
+        }
+        assertTrue("zh-rCN pack has too little Chinese text", withChinese > 1000);
+    }
+
+    @Test
+    public void arabicPackIsNotMojibake() throws IOException {
+        Path file = repoRoot().resolve("language-packs").resolve("ar.json");
+        String json = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+        LanguagePack pack = LanguagePack.parse(json);
+        String mojibake = "\u0637\u00a7\u0638\u201e";
+        for (String value : pack.strings().values()) {
+            assertTrue("ar pack contains mojibake: " + value, !value.contains(mojibake));
+        }
+    }
+
+    @Test
     public void packsParseAndMatchTheirLocale() throws IOException {
         Path dir = repoRoot().resolve("language-packs");
         assertTrue("language-packs directory is missing", Files.isDirectory(dir));
