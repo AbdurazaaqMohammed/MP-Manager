@@ -129,6 +129,12 @@ Follow these rules for every change.
 5. Do not copy a widget layout into a new file.
 6. Record a new shared pattern in `docs/UI_STANDARD.md`.
 
+### 5.4 Design Review Step
+
+1. Review your change against section 5 before you finish every change.
+2. State which rules your change satisfies in the pull request text.
+3. Fix every violation before you commit.
+
 ## 6. Verification Rule
 
 Use the smallest evidence path that checks the change.
