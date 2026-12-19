@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.feature.webpreview;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Rule;
@@ -21,6 +22,7 @@ import io.github.abdurazaaqmohammed.feature.webpreview.detector.WebProjectDetect
 import io.github.abdurazaaqmohammed.feature.webpreview.integration.FileTypeResolver;
 import io.github.abdurazaaqmohammed.feature.webpreview.integration.SharedWebPreviewHelper;
 import io.github.abdurazaaqmohammed.feature.webpreview.integration.WebPreviewEligibilityChecker;
+import io.github.abdurazaaqmohammed.feature.webpreview.integration.WebProjectEntryResolver;
 
 public class WebPreviewIntegrationLogicTest {
 
@@ -198,6 +200,33 @@ public class WebPreviewIntegrationLogicTest {
                 SharedWebPreviewHelper.inspectZipStream(corrupt));
         assertEquals(ArchiveProjectAnalyzer.StreamCheckResult.CORRUPT_OR_UNREADABLE,
                 SharedWebPreviewHelper.inspectZipStream(null));
+    }
+
+    @Test
+    public void normalizesArchiveSubProjectOverrideEntries() throws Exception {
+        ArchiveProjectAnalyzer.clearCache();
+        File webZip = temp.newFile("lazybox.zip");
+        try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(webZip))) {
+            zos.putNextEntry(new ZipEntry("webroot/index.html"));
+            zos.write("<h1>Home</h1>".getBytes(StandardCharsets.UTF_8));
+            zos.closeEntry();
+            zos.putNextEntry(new ZipEntry("webroot/pages/about.html"));
+            zos.write("<h1>About</h1>".getBytes(StandardCharsets.UTF_8));
+            zos.closeEntry();
+        }
+        ArchiveProjectAnalyzer.ArchiveInspectionResult res = ArchiveProjectAnalyzer.inspect(webZip);
+        assertEquals(1, res.subProjects.size());
+        ArchiveProjectAnalyzer.ArchiveSubProject sub = res.subProjects.get(0);
+        assertEquals("webroot/index.html", res.overallReport.selectedEntry);
+        assertEquals("index.html",
+                WebProjectEntryResolver.normalizeEntryForSubProject(sub, res.overallReport.selectedEntry));
+        assertEquals("pages/about.html",
+                WebProjectEntryResolver.normalizeEntryForSubProject(sub, "webroot/pages/about.html"));
+        assertEquals("pages/about.html",
+                WebProjectEntryResolver.normalizeEntryForSubProject(sub, "pages/about.html"));
+        assertNull(WebProjectEntryResolver.normalizeEntryForSubProject(sub, "other/index.html"));
+        assertNull(WebProjectEntryResolver.normalizeEntryForSubProject(sub, "webroot/missing.html"));
+        assertNull(WebProjectEntryResolver.normalizeEntryForSubProject(sub, null));
     }
 
     private static void writeFile(File f, String content) throws Exception {

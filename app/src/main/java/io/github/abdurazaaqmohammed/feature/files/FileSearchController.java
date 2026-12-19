@@ -21,7 +21,10 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.InsetDrawable;
 import android.os.Parcelable;
 import android.os.SystemClock;
 import android.text.Editable;
@@ -303,7 +306,6 @@ public class FileSearchController {
             searchQuery.setText(lastMain);
             searchQuery.setSelection(lastMain.length());
         }
-
         ArrayAdapter<String> adapter = new ArrayAdapter<>(activity, android.R.layout.simple_dropdown_item_1line,
                 new ArrayList<>());
         searchQuery.setAdapter(adapter);
@@ -333,14 +335,29 @@ public class FileSearchController {
         dialog.setOnCancelListener(d -> saveSearchUiPrefs.run());
 
         advancedSearchCheck.setOnCheckedChangeListener((btn, isChecked) -> {
+            if (isChecked && scrollView != null) {
+                // Scroll only after the newly visible section has been laid out so
+                // getTop()/getBottom() reflect its real measured bounds.
+                advancedSearchLayout.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+                    @Override
+                    public void onLayoutChange(View v, int left, int top, int right, int bottom,
+                                               int oldLeft, int oldTop, int oldRight, int oldBottom) {
+                        v.removeOnLayoutChangeListener(this);
+                        scrollView.post(() -> {
+                            if (!advancedSearchCheck.isChecked()) return;
+                            int viewport = scrollView.getHeight();
+                            if (viewport <= 0) return;
+                            int revealBottom = bottom - viewport;
+                            if (revealBottom <= scrollView.getScrollY()) return;
+                            int targetY = Math.max(0, Math.min(top, revealBottom));
+                            scrollView.smoothScrollTo(0, targetY);
+                        });
+                    }
+                });
+            }
             advancedSearchLayout.setVisibility(isChecked ? View.VISIBLE : View.GONE);
             applySearchDialogWidth(dialog);
-            if (isChecked && scrollView != null) {
-                scrollView.post(() -> {
-                    scrollView.requestLayout();
-                    scrollView.smoothScrollTo(0, advancedSearchLayout.getTop());
-                });
-            } else if (scrollView != null) {
+            if (scrollView != null) {
                 scrollView.post(scrollView::requestLayout);
             }
         });
@@ -409,7 +426,11 @@ public class FileSearchController {
         });
 
         dialog.setOnShowListener(d -> {
+            trimSearchDialogVerticalInsets(dialog);
             applySearchDialogWidth(dialog);
+            if (scrollView != null) {
+                scrollView.post(scrollView::requestLayout);
+            }
             searchQuery.requestFocus();
             try {
                 if (dialog.getWindow() != null) {
@@ -904,6 +925,23 @@ public class FileSearchController {
     static String formatAdvancedToggleLabel(String label, boolean expanded) {
         String base = label == null ? "" : label;
         return base + (expanded ? " ▲" : " ▼");
+    }
+
+    private void trimSearchDialogVerticalInsets(AlertDialog dialog) {
+        if (dialog == null || dialog.getWindow() == null) return;
+        View decor = dialog.getWindow().getDecorView();
+        Drawable bg = decor.getBackground();
+        if (!(bg instanceof InsetDrawable inset) || inset.getDrawable() == null) return;
+        Rect padding = new Rect();
+        inset.getPadding(padding);
+        int maxVertical = dp(6);
+        if (padding.top <= maxVertical && padding.bottom <= maxVertical) return;
+        dialog.getWindow().setBackgroundDrawable(new InsetDrawable(
+                inset.getDrawable(),
+                padding.left,
+                Math.min(padding.top, maxVertical),
+                padding.right,
+                Math.min(padding.bottom, maxVertical)));
     }
 
     private void applySearchDialogWidth(AlertDialog dialog) {

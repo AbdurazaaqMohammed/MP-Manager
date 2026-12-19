@@ -8,6 +8,7 @@ import com.reandroid.apk.framework.InternalFrameworks;
 import com.reandroid.arsc.chunk.xml.AndroidManifestBlock;
 
 import org.junit.After;
+import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
@@ -19,9 +20,16 @@ public class ApkClonerTest {
     @Rule
     public final TemporaryFolder tempFolder = new TemporaryFolder();
 
+    private String previousResourceDirectory;
+
+    @Before
+    public void capturePreviousFrameworkDirectory() {
+        previousResourceDirectory = InternalFrameworks.getAndroidResourceDirectoryOverride();
+    }
+
     @After
     public void restoreDefaultFrameworkDirectory() {
-        InternalFrameworks.setAndroidResourceDirectory(null);
+        InternalFrameworks.setAndroidResourceDirectory(previousResourceDirectory);
     }
 
     @Test

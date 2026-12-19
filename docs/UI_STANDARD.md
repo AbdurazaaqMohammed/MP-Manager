@@ -230,6 +230,11 @@ Do not restyle vendored code in a first-party slice.
 Change first-party chrome around vendored code only.
 Add focused restoration coverage for overridden `onThemeChanged()` code.
 
+The `apkkit` tree is a named first-party fork.
+The host sets the framework directory in the fork.
+The host reads the framework directory in the fork.
+Do not restyle the fork in a first-party slice.
+
 During a domain move, move screens verbatim.
 A move change can touch imports and package paths.
 A move change can touch manifest entries and facade call sites.
