@@ -27,6 +27,8 @@ import android.view.VelocityTracker;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewConfiguration;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
@@ -147,6 +149,7 @@ public class MediaPlayerActivity extends BaseActivity implements
 
         initViews();
         applyOrientation();
+        hideSystemBars();
         setupControls();
         setupSeekBar();
         setupVideoSurface();
@@ -320,7 +323,16 @@ public class MediaPlayerActivity extends BaseActivity implements
         } else {
             updateUIForCurrentItem();
             showControls();
+            hideSystemBars();
         }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        // System bars can reappear after transient reveal or when returning
+        // from another screen; re-apply immersive mode whenever we regain focus.
+        if (hasFocus) hideSystemBars();
     }
 
     @Override
@@ -337,6 +349,17 @@ public class MediaPlayerActivity extends BaseActivity implements
     public void onPictureInPictureModeChanged(boolean inPip, @NonNull Configuration newConfig) {
         super.onPictureInPictureModeChanged(inPip, newConfig);
         setPipUi(inPip);
+    }
+
+    @Override
+    public void onConfigurationChanged(@NonNull Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        // The activity handles orientation changes itself (configChanges).
+        // Re-apply the requested orientation and immersive bars, then let the
+        // surface re-fit to the new container dimensions.
+        applyOrientation();
+        hideSystemBars();
+        if (videoContainer != null) videoContainer.post(this::fitVideo);
     }
 
     private void setupSeekBar() {
@@ -594,6 +617,33 @@ public class MediaPlayerActivity extends BaseActivity implements
                         ? ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
                         : ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
         setRequestedOrientation(requested);
+    }
+
+    /**
+     * Immersive playback: hide the status and navigation bars so the video
+     * surface fills the entire window. Without this, the bars paint over the
+     * screen edges (top and, in landscape, the side) in the light surface
+     * color, leaving the "white borders" the user sees around the video.
+     * A swipe from the bar edge temporarily reveals them again.
+     */
+    private void hideSystemBars() {
+        if (isFinishing() || isDestroyed() || pipActive || isInPipMode()) return;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            WindowInsetsController controller = getWindow().getInsetsController();
+            if (controller != null) {
+                controller.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+                controller.setSystemBarsBehavior(
+                        WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            }
+        } else {
+            getWindow().getDecorView().setSystemUiVisibility(
+                    View.SYSTEM_UI_FLAG_FULLSCREEN
+                            | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                            | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                            | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                            | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                            | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+        }
     }
 
     private void fitVideo() {
@@ -1411,6 +1461,7 @@ public class MediaPlayerActivity extends BaseActivity implements
         }
         startService(new Intent(this, MusicService.class));
         videoContainer.post(this::fitVideo);
+        hideSystemBars();
         if (playerManager.getState() == PlayerManager.PlayState.ERROR) offerSoftwareDecoder();
     }
 
