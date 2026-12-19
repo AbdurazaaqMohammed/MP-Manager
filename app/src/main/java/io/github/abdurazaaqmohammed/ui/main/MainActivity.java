@@ -856,11 +856,19 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             hl.setAdapter(historyAdapter = new HistoryAdapter(this, navigation.historyFor(lastPaneSelected == 1)));
             hl.setOnItemClickListener((parent, view, position, id) -> {
                 try {
+                    if (bookmarksUI.handleHistoryItemClick(position)) return;
                     NavigationHistoryEntry entry = historyAdapter.getItem(position);
                     if (entry == null) return;
                     navigation.jumpTo(entry, lastPaneSelected == 1);
                     closeBookmarksDrawer();
                 } catch (Exception ignored) {
+                }
+            });
+            hl.setOnItemLongClickListener((parent, view, position, id) -> {
+                try {
+                    return bookmarksUI.handleHistoryItemLongClick(position, view);
+                } catch (Exception ignored) {
+                    return false;
                 }
             });
             historyList = hl;
@@ -877,6 +885,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         if (bookmarksUI != null) {
             bookmarksUI.setDrawerVisible(false);
             bookmarksUI.exitOrganizeModeIfActive();
+            bookmarksUI.exitHistoryBatchModeIfActive();
         }
     }
 
@@ -1359,6 +1368,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     bookmarksUI.setDrawerVisible(settledOpen);
                     if (newState == BottomSheetBehavior.STATE_HIDDEN) {
                         bookmarksUI.exitOrganizeModeIfActive();
+                        bookmarksUI.exitHistoryBatchModeIfActive();
                     }
                 }
             }

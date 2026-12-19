@@ -188,6 +188,10 @@
     <string name="history_settings">History settings</string>
     <string name="history_max_items">Maximum history items</string>
     <string name="history_retention_days">Retention days (0 = never expire)</string>
+    <string name="history_batch_delete">Batch delete</string>
+    <string name="history_item_deleted">Removed from history</string>
+    <string name="history_items_deleted">Removed %1$d history items</string>
+    <string name="confirm_delete_history_items">Delete %1$d selected history items?</string>
     <string name="newFileOrFolder">New file or folder</string>
     <string name="search_activities">Search activities</string>
     <string name="framework_version">Framework Version</string>

@@ -4,7 +4,9 @@ import android.content.Context;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Owns dual-pane back/forward history. Extracted from MainActivity;
@@ -209,6 +211,56 @@ public class PaneNavigationController {
         if (pane1) pane1HistoryIndex = result.index;
         else pane2HistoryIndex = result.index;
         return true;
+    }
+
+    /**
+     * Removes one history entry. Index 0 is the newest entry in the history list.
+     * The cursor moves to the nearest surviving entry.
+     */
+    public boolean removeHistoryEntry(boolean pane1, int indexFromNewest) {
+        return removeHistoryEntries(pane1, Collections.singleton(indexFromNewest)) > 0;
+    }
+
+    /**
+     * Removes history entries. Index 0 is the newest entry in the history list.
+     * Returns the number of removed entries.
+     */
+    public int removeHistoryEntries(boolean pane1, Set<Integer> indicesFromNewest) {
+        if (indicesFromNewest == null || indicesFromNewest.isEmpty()) return 0;
+        List<NavigationHistoryEntry> history = historyFor(pane1);
+        if (history.isEmpty()) return 0;
+        int cursor = pane1 ? pane1HistoryIndex : pane2HistoryIndex;
+        List<NavigationHistoryEntry> kept = new ArrayList<>();
+        int removed = 0;
+        int removedBeforeCursor = 0;
+        boolean removedCursor = false;
+        for (int i = 0; i < history.size(); i++) {
+            int indexFromNewest = history.size() - 1 - i;
+            if (indicesFromNewest.contains(indexFromNewest)) {
+                removed++;
+                if (i < cursor) removedBeforeCursor++;
+                else if (i == cursor) removedCursor = true;
+                continue;
+            }
+            kept.add(history.get(i));
+        }
+        if (removed == 0) return 0;
+        int newCursor;
+        if (kept.isEmpty() || cursor < 0) {
+            newCursor = -1;
+        } else {
+            newCursor = cursor - removedBeforeCursor;
+            if (removedCursor && newCursor >= kept.size()) newCursor = kept.size() - 1;
+            newCursor = Math.max(0, Math.min(newCursor, kept.size() - 1));
+        }
+        history.clear();
+        history.addAll(kept);
+        if (pane1) pane1HistoryIndex = newCursor;
+        else pane2HistoryIndex = newCursor;
+        persist();
+        refresh();
+        refreshButtons();
+        return removed;
     }
 
     /** Clears both pane histories. The view keeps the current folder. */

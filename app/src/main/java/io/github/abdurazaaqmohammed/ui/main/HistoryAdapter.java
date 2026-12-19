@@ -4,6 +4,7 @@ import io.github.abdurazaaqmohammed.feature.files.network.RemoteFile;
 
 import io.github.abdurazaaqmohammed.util.io.SafFile;
 
+import android.graphics.Color;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -15,20 +16,34 @@ import androidx.annotation.NonNull;
 
 import android.text.TextUtils;
 
+import com.google.android.material.color.MaterialColors;
+
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.files.NavigationHistoryEntry;
 
 public class HistoryAdapter extends ArrayAdapter<NavigationHistoryEntry> {
     private final MainActivity context;
+    private boolean batchMode;
+    private Set<Integer> selectedPositions = Collections.emptySet();
 
     public HistoryAdapter(MainActivity context, List<NavigationHistoryEntry> values) {
         super(context, android.R.layout.simple_list_item_1, new ArrayList<>());
         this.context = context;
         if (values != null) addNewestFirst(values);
+    }
+
+    /** Sets the batch selection state. The adapter copies the position set. */
+    public void setBatchSelection(boolean batchMode, Set<Integer> selected) {
+        this.batchMode = batchMode;
+        this.selectedPositions = selected == null || selected.isEmpty()
+                ? Collections.emptySet() : new HashSet<>(selected);
     }
 
     public void setData(List<NavigationHistoryEntry> values) {
@@ -51,6 +66,11 @@ public class HistoryAdapter extends ArrayAdapter<NavigationHistoryEntry> {
         if (convertView == null) {
             convertView = LayoutInflater.from(context).inflate(R.layout.list_file, parent, false);
         }
+        boolean selected = batchMode && selectedPositions.contains(position);
+        convertView.setBackgroundColor(selected
+                ? MaterialColors.getColor(convertView,
+                        com.google.android.material.R.attr.colorPrimaryContainer, Color.LTGRAY)
+                : Color.TRANSPARENT);
         NavigationHistoryEntry entry = getItem(position);
         if (entry == null) return convertView;
         TextView fileNameView = convertView.findViewById(R.id.fileName);
