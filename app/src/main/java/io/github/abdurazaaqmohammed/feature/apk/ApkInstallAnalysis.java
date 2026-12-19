@@ -24,6 +24,7 @@ import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -182,6 +183,16 @@ public final class ApkInstallAnalysis {
     }
 
     public static ApkInstallAnalysis analyze(Context context, File apk) {
+        return analyze(context, apk, null);
+    }
+
+    /**
+     * Analyzes {@code apk} against the currently installed copy (if any).
+     * When {@code explicitSplits} is non-null, the security scan aggregates
+     * over {@code apk} plus those exact split files instead of scanning the
+     * parent directory for same-package siblings.
+     */
+    public static ApkInstallAnalysis analyze(Context context, File apk, List<File> explicitSplits) {
         File effectiveApk = apk;
         final List<File> tempExtractedFiles = new ArrayList<>();
         // Every .apk materialized from a bundle archive, base included, so the
@@ -253,7 +264,7 @@ public final class ApkInstallAnalysis {
             } catch (Throwable ignored) {
             }
 
-            String checksum = sha256(effectiveApk);
+            String infoMode = InstallerConfig.getInstallInfoMode(context);
 
             ApkSignatureInfo archiveSig = null;
             try {
@@ -268,10 +279,10 @@ public final class ApkInstallAnalysis {
             boolean v1Only = isV1Only(archiveSig);
 
             // Aggregate the scan over every split in the bundle, not just the
-            // base: bundle archives materialize all splits above; when the
-            // caller hands us only a base file (ApkInstallDialogHelper picks
-            // one with baseSplitApk()), its companion splits were extracted
-            // alongside it, so same-package siblings are the bundle's splits.
+            // base: bundle archives materialize all splits above; callers that
+            // already hold the split list pass explicitSplits to avoid scanning
+            // unrelated APKs in the parent directory. Only legacy single-arg
+            // callers fall back to samePackageSiblings().
             Map<String, PackageInfo> fetchedByPath = new HashMap<>();
             if (archive != null && effectiveApk != null) {
                 fetchedByPath.put(effectiveApk.getAbsolutePath(), archive);
@@ -279,6 +290,16 @@ public final class ApkInstallAnalysis {
             List<File> splitFiles = new ArrayList<>();
             if (!bundleSplits.isEmpty()) {
                 splitFiles.addAll(bundleSplits);
+            } else if (explicitSplits != null) {
+                Set<String> seenPaths = new HashSet<>();
+                if (effectiveApk != null && seenPaths.add(effectiveApk.getAbsolutePath())) {
+                    splitFiles.add(effectiveApk);
+                }
+                for (File split : explicitSplits) {
+                    if (split != null && split.isFile() && seenPaths.add(split.getAbsolutePath())) {
+                        splitFiles.add(split);
+                    }
+                }
             } else {
                 if (effectiveApk != null) splitFiles.add(effectiveApk);
                 splitFiles.addAll(samePackageSiblings(context, effectiveApk, pkg, fetchedByPath));
@@ -290,6 +311,8 @@ public final class ApkInstallAnalysis {
                     SIGNER_UNKNOWN, detectedProtections, permRisk[0], permRisk[1], debugCert, v1Only);
 
             if (pkg == null) {
+                String checksum = shouldComputeChecksums(infoMode, false, SIGNER_UNKNOWN, VERSION_DIFFERENT, unsignedScan)
+                        ? sha256(effectiveApk) : "";
                 return new ApkInstallAnalysis(false, null, versionName, versionCode, null, 0,
                         VERSION_DIFFERENT, SIGNER_UNKNOWN, false, checksum, null, archiveSubject, null,
                         archiveCert, null, candidateSigStatus, unsignedScan);
@@ -299,11 +322,15 @@ public final class ApkInstallAnalysis {
             try {
                 installedInfo = context.getPackageManager().getPackageInfo(pkg, signingFlags());
             } catch (Throwable e) {
+                String checksum = shouldComputeChecksums(infoMode, false, SIGNER_UNKNOWN, VERSION_DIFFERENT, unsignedScan)
+                        ? sha256(effectiveApk) : "";
                 return new ApkInstallAnalysis(false, pkg, versionName, versionCode, null, 0,
                         VERSION_DIFFERENT, SIGNER_UNKNOWN, false, checksum, null, archiveSubject, null,
                         archiveCert, null, candidateSigStatus, unsignedScan);
             }
             if (installedInfo == null) {
+                String checksum = shouldComputeChecksums(infoMode, false, SIGNER_UNKNOWN, VERSION_DIFFERENT, unsignedScan)
+                        ? sha256(effectiveApk) : "";
                 return new ApkInstallAnalysis(false, pkg, versionName, versionCode, null, 0,
                         VERSION_DIFFERENT, SIGNER_UNKNOWN, false, checksum, null, archiveSubject, null,
                         archiveCert, null, candidateSigStatus, unsignedScan);
@@ -324,29 +351,35 @@ public final class ApkInstallAnalysis {
                 signerRelation = matchesInstalledSigner(installedInfo, archiveCert) ? SIGNER_SAME : SIGNER_DIFFERENT;
             }
 
-            String installedSource = installedInfo.applicationInfo == null ? null : installedInfo.applicationInfo.sourceDir;
-            String installedChecksum = TextUtils_isEmpty(installedSource) ? null : sha256(new File(installedSource));
-            boolean sameBytes = installedChecksum != null && installedChecksum.equals(checksum);
-
-            // Also check if candidate matches any installed split in the app's install directory
-            if (!sameBytes && installedSource != null) {
-                File installDir = new File(installedSource).getParentFile();
-                if (installDir != null && installDir.exists()) {
-                    File candidateFileInDir = new File(installDir, effectiveApk.getName());
-                    if (candidateFileInDir.exists()) {
-                        String dirFileHash = sha256(candidateFileInDir);
-                        if (!dirFileHash.isEmpty() && dirFileHash.equals(checksum)) {
-                            sameBytes = true;
-                            installedChecksum = dirFileHash;
-                        }
-                    }
-                }
-            }
-
             String installedSubject = subjectOf(installedSignerCert(installedInfo));
 
             io.github.abdurazaaqmohammed.re.apk.SecurityScanReport scan = io.github.abdurazaaqmohammed.re.apk.SecurityScanReport.build(candidateSigStatus,
                     signerRelation, detectedProtections, permRisk[0], permRisk[1], debugCert, v1Only);
+
+            String checksum = "";
+            String installedChecksum = null;
+            boolean sameBytes = false;
+            if (shouldComputeChecksums(infoMode, true, signerRelation, relation, scan)) {
+                checksum = sha256(effectiveApk);
+                String installedSource = installedInfo.applicationInfo == null ? null : installedInfo.applicationInfo.sourceDir;
+                installedChecksum = TextUtils_isEmpty(installedSource) ? null : sha256(new File(installedSource));
+                sameBytes = installedChecksum != null && installedChecksum.equals(checksum);
+
+                // Also check if candidate matches any installed split in the app's install directory
+                if (!sameBytes && installedSource != null) {
+                    File installDir = new File(installedSource).getParentFile();
+                    if (installDir != null && installDir.exists()) {
+                        File candidateFileInDir = new File(installDir, effectiveApk.getName());
+                        if (candidateFileInDir.exists()) {
+                            String dirFileHash = sha256(candidateFileInDir);
+                            if (!dirFileHash.isEmpty() && dirFileHash.equals(checksum)) {
+                                sameBytes = true;
+                                installedChecksum = dirFileHash;
+                            }
+                        }
+                    }
+                }
+            }
             return new ApkInstallAnalysis(true, pkg, versionName, versionCode, installedName, installedCode,
                     relation, signerRelation, sameBytes, checksum, installedChecksum, archiveSubject,
                     installedSubject, archiveCert, installedCert, candidateSigStatus, scan);
@@ -357,6 +390,17 @@ public final class ApkInstallAnalysis {
                 }
             }
         }
+    }
+
+    private static boolean shouldComputeChecksums(String infoMode, boolean installed,
+                                                  int signerRelation, int versionRelation,
+                                                  io.github.abdurazaaqmohammed.re.apk.SecurityScanReport scan) {
+        if (InstallerConfig.INFO_MODE_ALWAYS.equals(infoMode)) return true;
+        if (!InstallerConfig.INFO_MODE_WHEN_SIGNATURE_DIFFERS.equals(infoMode)) return false;
+        boolean highRisk = scan != null
+                && scan.level == io.github.abdurazaaqmohammed.re.apk.SecurityScanReport.Level.HIGH;
+        return signerRelation == SIGNER_DIFFERENT || highRisk
+                || (installed && versionRelation == VERSION_OLDER);
     }
 
     private static int signingFlags() {
