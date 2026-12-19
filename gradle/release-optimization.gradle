@@ -54,13 +54,13 @@ if (abiSplitsEnabled) {
 // ---------------------------------------------------------------------------
 def execText = { List<String> cmd ->
     try {
-        def pb = new ProcessBuilder(cmd)
-        pb.directory(repoRoot)
-        pb.redirectErrorStream(true)
-        def p = pb.start()
-        def text = p.inputStream.getText('UTF-8')
-        p.waitFor()
-        return text != null ? text.trim() : ''
+        def result = providers.exec {
+            commandLine(cmd)
+            workingDir(repoRoot)
+            ignoreExitValue = true
+        }
+
+        return result.standardOutput.asText.get().trim()
     } catch (Exception ignored) {
         return ''
     }
