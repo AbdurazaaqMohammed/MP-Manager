@@ -1831,8 +1831,6 @@
     <string name="history_retention_days">保留天数（0 = 永不过期）</string>
     <string name="history_settings">历史记录设置</string>
     <string name="history_tab">历史</string>
-    <string name="home_folder_1">主文件夹（左）</string>
-    <string name="home_folder_2">主文件夹（右）</string>
     <string name="html_menu_open_external">在浏览器中打开</string>
     <string name="html_menu_refresh">重新加载</string>
     <string name="html_menu_view_source">查看源代码</string>
@@ -2586,7 +2584,6 @@
     <string name="opened_with_shizuku">已通过 Shizuku 打开</string>
     <string name="opt">优化 APK</string>
     <string name="opt_done">优化完成</string>
-    <string name="opt_home_folder">主文件夹</string>
     <string name="opt_last_opened">上次打开</string>
     <string name="optimize_apk">优化 APK</string>
     <string name="optimizing">正在优化 %1$s…</string>
@@ -3132,7 +3129,7 @@
     <string name="rive_restart">重新开始</string>
     <string name="rive_state_machine_label">状态机 · %1$s</string>
     <string name="rive_viewer_title">Rive 动画查看器</string>
-    <string name="root">Root</string>
+    <string name="root">权限</string>
     <string name="root_channel">Root 权限</string>
     <string name="root_denied_msg">此 su 命令无法获得 Root</string>
     <string name="root_detected_enabled">检测到 Root，已启用 root 访问</string>
@@ -3712,7 +3709,7 @@
     <string name="storage_nothing_selected">未选择任何内容，请先点击加载</string>
     <string name="storage_open_settings">打开设置</string>
     <string name="storage_perm_needed">作为文件管理器需要存储权限</string>
-    <string name="storage_provider_appdata">Android 数据（root/Shizuku）</string>
+    <string name="storage_provider_internal">内部存储</string>
     <string name="storage_provider_label">MP Manager</string>
     
     <string name="storage_provider_root">Root 文件系统</string>

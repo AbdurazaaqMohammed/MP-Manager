@@ -819,7 +819,6 @@
 <string name="shizuku_file_operations">Opérations sur les fichiers via Shizuku (Android/data, obb, media)</string>
 <string name="storage_provider_label">MP Manager</string>
 
-<string name="storage_provider_appdata">Données Android (root/Shizuku)</string>
 <string name="storage_provider_root">Système de fichiers root</string>
 <string name="su_command">Commande root (su) · vide = auto (su)</string>
 <string name="appearance">Apparence</string>
@@ -856,10 +855,7 @@
 <string name="date_format">Format de date/heure</string>
 <string name="startup_pane_1">Dossier au démarrage, panneau 1</string>
 <string name="startup_pane_2">Dossier au démarrage, panneau 2</string>
-<string name="opt_home_folder">Dossier d’accueil</string>
 <string name="opt_last_opened">Dernier ouvert</string>
-<string name="home_folder_1">Dossier d’accueil, panneau 1</string>
-<string name="home_folder_2">Dossier d’accueil, panneau 2</string>
 <string name="app_path_dir">Dossier des fichiers d’application</string>
 <string name="apk_extract_dir">Dossier d’extraction des APK</string>
 <string name="pick_folder">Choisir un dossier</string>

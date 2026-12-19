@@ -53,6 +53,20 @@ public class DialogUtil {
     }
 
     /**
+     * Applies the app font to a shown dialog's title, message, and buttons.
+     * Inflated dialog chrome bypasses the activity inflater's font factory.
+     * Do nothing for a null dialog.
+     */
+    public static void applyAppFont(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
+    }
+
+    /**
      * Keeps a dialog's action buttons readable without ever eclipsing siblings:
      * fits them onto one compact horizontal row whenever possible, and locks
      * AppCompat {@link ButtonBarLayout} auto-stacking off so fallback vertical

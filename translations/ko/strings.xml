@@ -819,7 +819,6 @@
 <string name="shizuku_file_operations">Shizuku 파일 작업(Android/data, obb, media)</string>
 <string name="storage_provider_label">MP Manager</string>
 
-<string name="storage_provider_appdata">Android 데이터(루트/Shizuku)</string>
 <string name="storage_provider_root">루트 파일시스템</string>
 <string name="su_command">루트(su) 명령어 · 비워 두면 자동(su)</string>
 <string name="appearance">모양</string>
@@ -856,10 +855,7 @@
 <string name="date_format">날짜/시간 형식</string>
 <string name="startup_pane_1">시작 폴더, 창 1</string>
 <string name="startup_pane_2">시작 폴더, 창 2</string>
-<string name="opt_home_folder">홈 폴더</string>
 <string name="opt_last_opened">마지막으로 연 폴더</string>
-<string name="home_folder_1">홈 폴더, 창 1</string>
-<string name="home_folder_2">홈 폴더, 창 2</string>
 <string name="app_path_dir">앱 파일 디렉터리</string>
 <string name="apk_extract_dir">APK 추출 디렉터리</string>
 <string name="pick_folder">폴더 선택</string>

@@ -650,10 +650,7 @@
     <string name="language_system">Системный</string>
     <string name="startup_pane_1">Стартовая папка, панель 1</string>
     <string name="startup_pane_2">Стартовая папка, панель 2</string>
-    <string name="opt_home_folder">Домашняя папка</string>
     <string name="opt_last_opened">Последняя открытая</string>
-    <string name="home_folder_1">Домашняя папка, панель 1</string>
-    <string name="home_folder_2">Домашняя папка, панель 2</string>
     <string name="app_path_dir">Каталог файлов приложения</string>
     <string name="pick_folder">Выбрать папку</string>
     <string name="gen_backup">Создавать резервную копию .bak перед редактированием</string>
@@ -1833,7 +1830,6 @@
     <string name="upgrade">Обновить</string>
     <string name="storage_provider_label">MP Manager</string>
     
-    <string name="storage_provider_appdata">Данные Android (root/Shizuku)</string>
     <string name="storage_provider_root">Корневая файловая система</string>
     <string name="sidebar_logcat">Logcat</string>
     <string name="logcat_subtitle">Просмотр системного журнала</string>

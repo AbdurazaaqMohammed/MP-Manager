@@ -836,7 +836,6 @@ Layout Inspector
     <string name="shizuku_file_operations">Shizuku dosya işlemleri (Android/data, obb, media)</string>
     <string name="storage_provider_label">MP Manager</string>
     
-    <string name="storage_provider_appdata">Android verisi (root/Shizuku)</string>
     <string name="storage_provider_root">Root dosya sistemi</string>
     <string name="su_command">Root (su) komutu · boş = otomatik (su)</string>
     <string name="appearance">Görünüm</string>
@@ -875,10 +874,7 @@ Layout Inspector
     <string name="language_system">Sistem varsayılanı</string>
     <string name="startup_pane_1">Başlangıç klasörü, bölme 1</string>
     <string name="startup_pane_2">Başlangıç klasörü, bölme 2</string>
-    <string name="opt_home_folder">Ana klasör</string>
     <string name="opt_last_opened">Son açılan</string>
-    <string name="home_folder_1">Ana klasör, bölme 1</string>
-    <string name="home_folder_2">Ana klasör, bölme 2</string>
     <string name="app_path_dir">Uygulama dosyaları dizini</string>
     <string name="apk_extract_dir">APK çıkarma dizini</string>
     <string name="pick_folder">Klasör seç</string>

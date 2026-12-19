@@ -16,6 +16,7 @@
  */
 package io.github.ratul.topactivity.repository;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -33,7 +34,9 @@ public final class ServiceState {
         this.running = running;
         this.pkg = pkg == null ? "" : pkg;
         this.cls = cls == null ? "" : cls;
-        this.history = history == null ? Collections.emptyList() : history;
+        this.history = history == null || history.isEmpty()
+                ? Collections.emptyList()
+                : Collections.unmodifiableList(new ArrayList<>(history));
     }
 
     public boolean isRunning() {

@@ -117,6 +117,13 @@ public class InspectOverlayManager {
                 PixelFormat.TRANSLUCENT
         );
         layoutParams.gravity = Gravity.CENTER;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            layoutParams.layoutInDisplayCutoutMode =
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            layoutParams.setFitInsetsTypes(0);
+        }
 
         try {
             windowManager.addView(overlay, layoutParams);
@@ -425,12 +432,13 @@ public class InspectOverlayManager {
         final Paint highlightFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
         private final InspectOverlayManager manager;
-        private final int insetTop;
         private final float density;
         private List<ViewBox> viewBoxes = Collections.emptyList();
         private UiSnapshot snapshot;
         private int selectedNodeIndex = -1;
         private boolean drawing;
+        private int overlayOffsetX;
+        private int overlayOffsetY;
 
         InspectOverlayView(Context context, InspectOverlayManager manager) {
             super(context);
@@ -457,14 +465,6 @@ public class InspectOverlayManager {
             highlightFillPaint.setAlpha(56);
 
             setBackgroundColor(Color.TRANSPARENT);
-
-            int resourceId = context.getResources().getIdentifier(
-                    "status_bar_height", "dimen", "android");
-            if (resourceId > 0) {
-                insetTop = context.getResources().getDimensionPixelSize(resourceId);
-            } else {
-                insetTop = 0;
-            }
         }
 
         void startDrawing() {
@@ -511,17 +511,17 @@ public class InspectOverlayManager {
                 viewBoxes = Collections.emptyList();
                 return;
             }
+            int[] location = new int[2];
+            getLocationOnScreen(location);
+            overlayOffsetX = location[0];
+            overlayOffsetY = location[1];
             List<ViewBox> boxes = new ArrayList<>(Math.min(snapshot.nodeCount(), 2048));
             for (UiNode node : snapshot.nodes()) {
                 if (!node.visibleToUser) continue;
                 UiBounds bounds = node.bounds;
                 if (bounds.isEmpty()) continue;
-                Rect adjusted = new Rect(bounds.left, bounds.top, bounds.right, bounds.bottom);
-                if (Build.VERSION.SDK_INT > 32) {
-                    // Android 13 and later start overlay window coordinates below the status bar.
-                    adjusted.top -= insetTop;
-                    adjusted.bottom -= insetTop;
-                }
+                UiBounds local = bounds.offsetBy(-overlayOffsetX, -overlayOffsetY);
+                Rect adjusted = new Rect(local.left, local.top, local.right, local.bottom);
                 if (adjusted.width() <= 0 || adjusted.height() <= 0) continue;
                 String label = null;
                 float labelWidth = 0f;
@@ -532,6 +532,18 @@ public class InspectOverlayManager {
                 boxes.add(new ViewBox(node.index, adjusted, node.className, label, labelWidth));
             }
             viewBoxes = boxes;
+        }
+
+        @Override
+        protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+            super.onLayout(changed, left, top, right, bottom);
+            if (!drawing || snapshot == null) return;
+            int[] location = new int[2];
+            getLocationOnScreen(location);
+            if (location[0] != overlayOffsetX || location[1] != overlayOffsetY) {
+                rebuildBoxes();
+                invalidate();
+            }
         }
 
         @Override

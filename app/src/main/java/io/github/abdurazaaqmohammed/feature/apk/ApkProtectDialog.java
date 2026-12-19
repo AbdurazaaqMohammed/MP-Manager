@@ -26,7 +26,7 @@ import java.io.IOException;
 import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
+import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
@@ -254,7 +254,7 @@ public final class ApkProtectDialog {
         options.force = settings.getBoolean("flagForce", false);
 
         if (options.sign) {
-            SignWrapper.requireAuth(context, sw -> {
+            ReGatewayHolder.gateway().requireSigningAuth(context, sw -> {
                 options.signWrapper = sw;
                 runDptProtect(context, options);
             });

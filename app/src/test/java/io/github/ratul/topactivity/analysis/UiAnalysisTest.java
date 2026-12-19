@@ -49,6 +49,14 @@ public class UiAnalysisTest {
         assertFalse(bounds.intersects(new UiBounds(110, 0, 200, 200)));
         assertTrue(UiBounds.empty().isEmpty());
         assertEquals("10, 20, 110, 220", bounds.toString());
+        assertTrue(bounds.offsetBy(0, 0) == bounds);
+        UiBounds moved = bounds.offsetBy(-5, 10);
+        assertEquals(5, moved.left);
+        assertEquals(30, moved.top);
+        assertEquals(105, moved.right);
+        assertEquals(230, moved.bottom);
+        assertTrue(moved.sameAs(new UiBounds(5, 30, 105, 230)));
+        assertEquals("10, 20, 110, 220", bounds.toString());
     }
 
     @Test

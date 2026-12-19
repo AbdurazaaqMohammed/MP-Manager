@@ -172,25 +172,33 @@ public class App extends Application {
     }
 
     public static void copyString(Context context, String str, String msg) {
+        // Background clipboard writes are silently dropped on Android 10+
+        // unless the app is focused or is the default IME. Callers run from
+        // overlays and receivers, so route those through ClipboardActivity,
+        // which gains focus and performs the write. Fall back to a direct
+        // write if the launch is blocked.
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-            instance.clipboardManager.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.app_name), str));
+            writeClip(context, str);
         } else {
             try {
                 context.startActivity(new Intent(context, ClipboardActivity.class)
                         .putExtra(Intent.EXTRA_TEXT, str)
                         .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-            } catch (Exception e) {
-                // Launching an activity from the background can be blocked by the
-                // system; writing the clip directly always works (only *reading*
-                // the clipboard is background-restricted), so fall back to that
-                // instead of crashing.
-                try {
-                    instance.clipboardManager.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.app_name), str));
-                } catch (Exception ignored) {
-                }
+            } catch (RuntimeException e) {
+                writeClip(context, str);
             }
         }
         showToast(context, msg);
+    }
+
+    private static void writeClip(Context context, String str) {
+        if (instance != null && instance.clipboardManager != null) {
+            try {
+                instance.clipboardManager.setPrimaryClip(ClipData.newPlainText(
+                        context.getString(R.string.app_name), str));
+            } catch (RuntimeException ignored) {
+            }
+        }
     }
 
     private static void feedback(Activity activity, CharSequence message) {

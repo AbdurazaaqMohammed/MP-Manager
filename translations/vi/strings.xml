@@ -808,7 +808,6 @@
     <string name="shizuku_file_operations">Thao tác tệp qua Shizuku (Android/data, obb, media)</string>
     <string name="storage_provider_label">MP Manager</string>
     
-    <string name="storage_provider_appdata">Dữ liệu Android (root/Shizuku)</string>
     <string name="storage_provider_root">Hệ thống tệp root</string>
     <string name="su_command">Lệnh root (su) · để trống = tự động (su)</string>
     <string name="appearance">Giao diện</string>
@@ -847,10 +846,7 @@
     <string name="language_system">Mặc định hệ thống</string>
     <string name="startup_pane_1">Thư mục khởi động, khung 1</string>
     <string name="startup_pane_2">Thư mục khởi động, khung 2</string>
-    <string name="opt_home_folder">Thư mục chính</string>
     <string name="opt_last_opened">Mở lần cuối</string>
-    <string name="home_folder_1">Thư mục chính, khung 1</string>
-    <string name="home_folder_2">Thư mục chính, khung 2</string>
     <string name="app_path_dir">Thư mục tệp ứng dụng</string>
     <string name="apk_extract_dir">Thư mục trích xuất APK</string>
     <string name="pick_folder">Chọn thư mục</string>
