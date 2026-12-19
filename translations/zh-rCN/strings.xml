@@ -804,10 +804,7 @@ Layout Inspector
     <string name="language_system">系统默认</string>
     <string name="startup_pane_1">启动文件夹（左）</string>
     <string name="startup_pane_2">启动文件夹（右）</string>
-    <string name="opt_home_folder">主文件夹</string>
     <string name="opt_last_opened">上次打开</string>
-    <string name="home_folder_1">主文件夹（左）</string>
-    <string name="home_folder_2">主文件夹（右）</string>
     <string name="app_path_dir">应用文件目录</string>
     <string name="pick_folder">选择文件夹</string>
     <string name="gen_backup">编辑前创建 .bak 备份</string>

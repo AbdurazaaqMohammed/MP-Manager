@@ -255,7 +255,13 @@ public final class ApkProtectDialog {
 
         if (options.sign) {
             SignWrapper.requireAuth(context, sw -> {
-                options.signWrapper = sw;
+                options.signer = (unsignedApk, signedApk, pm) -> {
+                    if (pm != null) {
+                        sw.signApkPreAligned(unsignedApk, signedApk, pm, 96, 100);
+                    } else {
+                        sw.signApkPreAligned(unsignedApk, signedApk);
+                    }
+                };
                 runDptProtect(context, options);
             });
         } else {

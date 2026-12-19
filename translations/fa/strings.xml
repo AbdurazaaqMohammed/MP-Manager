@@ -1001,8 +1001,6 @@
     <string name="history">تاریخچه</string>
     
     <string name="history_tab">تاریخچه</string>
-    <string name="home_folder_1">پوشه صفحه اصلی، پنجره ۱</string>
-    <string name="home_folder_2">پوشه صفحه اصلی، پنجره ۲</string>
     <string name="html_menu_open_external">باز کردن در مرورگر</string>
     <string name="html_menu_refresh">بارگذاری دوباره</string>
     <string name="html_menu_view_source">نمایش منبع</string>
@@ -1486,7 +1484,6 @@
     <string name="opened_with_root">با ریشه/روت باز شد</string>
     <string name="opt">بهینه‌سازی APK</string>
     <string name="opt_done">بهینه‌سازی کامل شد</string>
-    <string name="opt_home_folder">پوشه صفحه اصلی</string>
     <string name="opt_last_opened">آخرین مورد باز شده</string>
     <string name="optimize_apk">بهینه‌سازی APK</string>
     <string name="optimizing">در حال بهینه‌سازی %1$s…</string>
@@ -2081,7 +2078,6 @@
     <string name="storage_nothing_selected">موردی انتخاب نشده است، ابتدا روی بارگذاری ضربه بزنید</string>
     <string name="storage_open_settings">باز کردن تنظیمات</string>
     <string name="storage_perm_needed">اجازه دسترسی ذخیره سازی به عنوان مدیر پرونده مورد نیاز است</string>
-    <string name="storage_provider_appdata">اطلاعات اندروید (root/Shizuku)</string>
     
     <string name="storage_provider_label">مدیر MP</string>
     <string name="storage_provider_root">سیستم پرونده root</string>

@@ -832,10 +832,7 @@
     <string name="language_system">Default sistem</string>
     <string name="startup_pane_1">Folder awal, panel 1</string>
     <string name="startup_pane_2">Folder awal, panel 2</string>
-    <string name="opt_home_folder">Folder beranda</string>
     <string name="opt_last_opened">Terakhir dibuka</string>
-    <string name="home_folder_1">Folder beranda, panel 1</string>
-    <string name="home_folder_2">Folder beranda, panel 2</string>
     <string name="app_path_dir">Direktori berkas aplikasi</string>
     <string name="pick_folder">Pilih folder</string>
     <string name="gen_backup">Buat cadangan .bak sebelum mengedit</string>
@@ -1832,7 +1829,6 @@
     <string name="upgrade">Tingkatkan</string>
     <string name="storage_provider_label">MP Manager</string>
     
-    <string name="storage_provider_appdata">Data Android (root/Shizuku)</string>
     <string name="storage_provider_root">Sistem berkas root</string>
     <string name="sidebar_logcat">Logcat</string>
     <string name="logcat_subtitle">Lihat keluaran log sistem</string>

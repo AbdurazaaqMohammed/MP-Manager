@@ -16,7 +16,6 @@ import java.io.IOException;
 import java.io.InputStream;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
 
 /**
  * Runs the ported dpt-shell APK protection processor on device.
@@ -24,8 +23,20 @@ import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
  * <p>The shell dex and per-ABI shell libraries ship in assets/dpt-shell and
  * are extracted to app storage once. The processor works in the cache
  * directory and writes the protected APK next to the source APK.</p>
+ *
+ * <p>Signing is abstracted behind {@link Signer} so this class stays outside
+ * the re/ domain boundary (ArchRulesTest rule 1); the caller supplies the
+ * signer from its own composition point.</p>
  */
 public final class DptShellProtector {
+
+    /** Signs one APK before alignment. The caller owns the implementation. */
+    public interface Signer {
+        void signApkPreAligned(File unsignedApk, File signedApk,
+                               io.github.abdurazaaqmohammed.util.io.ProgressManager pm)
+                throws Exception;
+    }
+
 
     private static final String ASSET_ROOT = "dpt-shell";
     private static final String SHELL_SO_NAME = "libd6ffc260aec818c8.so";
@@ -46,7 +57,7 @@ public final class DptShellProtector {
         public boolean debuggable = false;
         public boolean force = false;
         public int riskCheckFlags = 0;
-        public SignWrapper signWrapper;
+        public Signer signer;
         public ProgressListener progressListener;
         public ProgressManager progressManager;
     }
@@ -67,7 +78,7 @@ public final class DptShellProtector {
         if (options == null || options.inputFile == null || !options.inputFile.isFile()) {
             throw new IOException("Input APK does not exist");
         }
-        if (options.sign && options.signWrapper == null) {
+        if (options.sign && options.signer == null) {
             throw new IOException("Missing signing key");
         }
         File output = options.outputFile != null
@@ -84,15 +95,15 @@ public final class DptShellProtector {
             LogUtils.setOpenLog(true);
             LogUtils.setOpenNoisyLog(false);
 
-            final SignWrapper signWrapper = options.signWrapper;
+            final Signer signer = options.signer;
             final boolean sign = options.sign;
             final ProgressManager pm = options.progressManager;
-            AndroidPackage.ApkSigner signer = sign
+            AndroidPackage.ApkSigner apkSigner = sign
                     ? (unsignedApk, signedApk) -> {
                         if (pm != null) {
-                            signWrapper.signApkPreAligned(unsignedApk, signedApk, pm, 96, 100);
+                            signer.signApkPreAligned(unsignedApk, signedApk, pm);
                         } else {
-                            signWrapper.signApkPreAligned(unsignedApk, signedApk);
+                            signer.signApkPreAligned(unsignedApk, signedApk, null);
                         }
                     }
                     : null;
@@ -101,7 +112,7 @@ public final class DptShellProtector {
                     .filePath(options.inputFile.getAbsolutePath())
                     .outputPath(output.getAbsolutePath())
                     .sign(sign)
-                    .signer(signer)
+                    .signer(apkSigner)
                     .debuggable(options.debuggable)
                     .appComponentFactory(true)
                     .keepClasses(options.keepClasses)

@@ -1277,10 +1277,7 @@ Layout Inspector
     <string name="language_system">System default</string>
     <string name="startup_pane_1">Startup folder, pane 1</string>
     <string name="startup_pane_2">Startup folder, pane 2</string>
-    <string name="opt_home_folder">Home folder</string>
     <string name="opt_last_opened">Last opened</string>
-    <string name="home_folder_1">Home folder, pane 1</string>
-    <string name="home_folder_2">Home folder, pane 2</string>
     <string name="app_path_dir">App files directory</string>
     <string name="apk_extract_dir">APK extract directory</string>
     <string name="logs_dir">Logs directory</string>

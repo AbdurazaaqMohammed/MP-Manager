@@ -819,7 +819,6 @@
 <string name="shizuku_file_operations">Shizuku फ़ाइल कार्य (Android/data, obb, media)</string>
 <string name="storage_provider_label">MP Manager</string>
 
-<string name="storage_provider_appdata">Android डेटा (रूट/Shizuku)</string>
 <string name="storage_provider_root">रूट फ़ाइलसिस्टम</string>
 <string name="su_command">रूट (su) कमांड · खाली = ऑटो (su)</string>
 <string name="appearance">रूप-रंग</string>
@@ -856,10 +855,7 @@
 <string name="date_format">तारीख/समय फ़ॉर्मैट</string>
 <string name="startup_pane_1">स्टार्टअप फ़ोल्डर, पैन 1</string>
 <string name="startup_pane_2">स्टार्टअप फ़ोल्डर, पैन 2</string>
-<string name="opt_home_folder">होम फ़ोल्डर</string>
 <string name="opt_last_opened">आख़िरी खोला गया</string>
-<string name="home_folder_1">होम फ़ोल्डर, पैन 1</string>
-<string name="home_folder_2">होम फ़ोल्डर, पैन 2</string>
 <string name="app_path_dir">ऐप फ़ाइलें डायरेक्टरी</string>
 <string name="apk_extract_dir">APK निकास डायरेक्टरी</string>
 <string name="pick_folder">फ़ोल्डर चुनें</string>
