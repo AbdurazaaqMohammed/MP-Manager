@@ -190,7 +190,11 @@ public final class ApkInstallAnalysis {
      * Analyzes {@code apk} against the currently installed copy (if any).
      * When {@code explicitSplits} is non-null, the security scan aggregates
      * over {@code apk} plus those exact split files instead of scanning the
-     * parent directory for same-package siblings.
+     * parent directory for same-package siblings. Callers must pass only
+     * files that belong to this package; the list is filtered by file
+     * existence only. An empty list means no siblings. A null list means
+     * the legacy folder scan. Checksums stay empty when the install-info
+     * mode hides the info sheet for this install.
      */
     public static ApkInstallAnalysis analyze(Context context, File apk, List<File> explicitSplits) {
         File effectiveApk = apk;

@@ -243,9 +243,7 @@ public class FileSearchController {
         ImageButton queryHistoryBtn = dialogView.findViewById(R.id.searchQueryHistoryBtn);
         LinearLayout modeTrigger = dialogView.findViewById(R.id.searchModeTrigger);
         TextView modeLabel = dialogView.findViewById(R.id.searchModeLabel);
-        View searchQueryRow = dialogView.findViewById(R.id.searchQueryRow);
         AutoCompleteTextView searchQuery = dialogView.findViewById(R.id.searchQuery);
-        ImageButton searchQueryClear = dialogView.findViewById(R.id.searchQueryClear);
         ImageView searchHistoryDropdown = dialogView.findViewById(R.id.searchHistoryDropdown);
         CheckBox searchSubfolders = dialogView.findViewById(R.id.searchSubfolders);
         CheckBox advancedSearchCheck = dialogView.findViewById(R.id.advancedSearchCheck);
@@ -257,9 +255,7 @@ public class FileSearchController {
         TextView timeFilterTitle = dialogView.findViewById(R.id.searchTimeFilterTitle);
         TextView timeFilterValue = dialogView.findViewById(R.id.searchTimeFilterValue);
         TextView textInsideLabel = dialogView.findViewById(R.id.textInsideLabel);
-        View textInsideRow = dialogView.findViewById(R.id.textInsideRow);
         EditText textInsideFile = dialogView.findViewById(R.id.textInsideFile);
-        ImageButton textInsideClear = dialogView.findViewById(R.id.textInsideClear);
         ImageButton contentHistoryDropdown = dialogView.findViewById(R.id.contentHistoryDropdown);
         CheckBox matchCase = dialogView.findViewById(R.id.matchCase);
         CheckBox contentRegex = dialogView.findViewById(R.id.useRegex);
@@ -310,9 +306,6 @@ public class FileSearchController {
             searchQuery.setText(lastMain);
             searchQuery.setSelection(lastMain.length());
         }
-        bindCompactInputRow(searchQueryRow, searchQuery, searchQueryClear);
-        bindCompactInputRow(textInsideRow, textInsideFile, textInsideClear);
-
         ArrayAdapter<String> adapter = new ArrayAdapter<>(activity, android.R.layout.simple_dropdown_item_1line,
                 new ArrayList<>());
         searchQuery.setAdapter(adapter);
@@ -932,34 +925,6 @@ public class FileSearchController {
     static String formatAdvancedToggleLabel(String label, boolean expanded) {
         String base = label == null ? "" : label;
         return base + (expanded ? " ▲" : " ▼");
-    }
-
-    private static void bindCompactInputRow(View row, EditText input, View clearButton) {
-        if (input == null) return;
-        if (row != null) {
-            row.setActivated(input.hasFocus());
-            input.setOnFocusChangeListener((v, hasFocus) -> row.setActivated(hasFocus));
-        }
-        if (clearButton != null) {
-            clearButton.setVisibility(input.length() > 0 ? View.VISIBLE : View.GONE);
-            clearButton.setOnClickListener(v -> {
-                input.setText("");
-                input.setError(null);
-                input.requestFocus();
-            });
-            input.addTextChangedListener(new TextWatcher() {
-                @Override
-                public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-
-                @Override
-                public void onTextChanged(CharSequence s, int start, int before, int count) {}
-
-                @Override
-                public void afterTextChanged(Editable s) {
-                    clearButton.setVisibility(s != null && s.length() > 0 ? View.VISIBLE : View.GONE);
-                }
-            });
-        }
     }
 
     private void trimSearchDialogVerticalInsets(AlertDialog dialog) {

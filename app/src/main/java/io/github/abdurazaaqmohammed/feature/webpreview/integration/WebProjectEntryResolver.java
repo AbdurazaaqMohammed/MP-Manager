@@ -143,7 +143,14 @@ public final class WebProjectEntryResolver {
         }
 
         if (candidate.isEmpty()) return null;
-        if (!entries.isEmpty() && !entries.contains(candidate)) {
+        // Reject traversal segments. An empty entry list must fail closed:
+        // downstream code joins this path under the project directory.
+        for (String segment : candidate.split("/")) {
+            if (segment.isEmpty() || segment.equals("..") || segment.equals(".")) {
+                return null;
+            }
+        }
+        if (!entries.contains(candidate)) {
             return null;
         }
         return candidate;
