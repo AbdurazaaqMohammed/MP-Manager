@@ -239,6 +239,9 @@ public class APKExtractorActivity extends BaseActivity {
         if (file == null) return;
         Intent open = new Intent(this, MainActivity.class);
         open.putExtra("locatePath", file.getAbsolutePath());
+        // Marks this instance as a locate overlay: Back must pop it to reveal
+        // App Manager beneath, not run MainActivity's go-up/exit logic.
+        open.putExtra("back_pops_to_caller", true);
         startActivity(open);
     }
 

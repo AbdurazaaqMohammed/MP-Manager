@@ -2241,6 +2241,13 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
     @Override
     public void onBackPressed() {
+        // Launched on top of another screen (e.g. App Manager locating a package):
+        // pop this instance normally so the caller underneath becomes visible.
+        // Skips the file-list go-up / double-press-to-exit handling below.
+        if (getIntent() != null && getIntent().getBooleanExtra("back_pops_to_caller", false)) {
+            super.onBackPressed();
+            return;
+        }
         // Same-pane paste mode ends on back before any navigation happens.
         if (samePanePaste.onBackPressed()) {
             updateBuildButtons();
