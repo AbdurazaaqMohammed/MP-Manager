@@ -12,8 +12,11 @@ import com.luoye.dpt.config.ShellConfig;
 import com.luoye.dpt.util.LogUtils;
 import com.luoye.dpt.util.StringUtils;
 
+import org.w3c.dom.Attr;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
+import org.w3c.dom.NamedNodeMap;
+import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 import org.xml.sax.InputSource;
 
@@ -174,6 +177,7 @@ public final class DptManifestEditor {
     }
 
     private static void writeEncoded(File manifestFile, ManifestDoc doc, Context context) throws IOException {
+        sortAttributes(doc.document);
         String xml = serialize(doc.document);
         byte[] encoded;
         try {
@@ -222,6 +226,67 @@ public final class DptManifestEditor {
             throw new IOException("Cannot parse decoded AndroidManifest.xml", e);
         }
         return doc;
+    }
+
+    /**
+     * Sorts attributes by android resource id like aapt2 does. Newer Android
+     * parsers can miss out-of-order attributes such as application name.
+     */
+    private static void sortAttributes(Document document) {
+        NodeList elements = document.getElementsByTagName("*");
+        for (int i = 0; i < elements.getLength(); i++) {
+            Node node = elements.item(i);
+            if (!(node instanceof Element)) {
+                continue;
+            }
+            Element element = (Element) node;
+            NamedNodeMap attrs = element.getAttributes();
+            if (attrs == null || attrs.getLength() < 2) {
+                continue;
+            }
+            java.util.List<Attr> list = new java.util.ArrayList<>();
+            for (int j = 0; j < attrs.getLength(); j++) {
+                Node attr = attrs.item(j);
+                if (attr instanceof Attr) {
+                    list.add((Attr) attr);
+                }
+            }
+            java.util.Collections.sort(list, (a, b) -> {
+                int cmp = Integer.compare(attributeResourceId(a), attributeResourceId(b));
+                if (cmp != 0) {
+                    return cmp;
+                }
+                String an = a.getNodeName();
+                String bn = b.getNodeName();
+                return an.compareTo(bn);
+            });
+            for (Attr attr : list) {
+                element.removeAttributeNode(attr);
+            }
+            for (Attr attr : list) {
+                element.setAttributeNode(attr);
+            }
+        }
+    }
+
+    private static int attributeResourceId(Attr attr) {
+        String ns = attr.getNamespaceURI();
+        if (ns == null || ns.isEmpty()) {
+            return 0;
+        }
+        if (XMLConstants.XMLNS_ATTRIBUTE_NS_URI.equals(ns)) {
+            return -1;
+        }
+        if (!ANDROID_NS.equals(ns)) {
+            return Integer.MAX_VALUE - 1;
+        }
+        String name = attr.getLocalName() != null ? attr.getLocalName() : attr.getNodeName();
+        try {
+            java.lang.reflect.Field field = android.R.attr.class.getField(name);
+            return field.getInt(null);
+        } catch (Throwable ignored) {
+            return Integer.MAX_VALUE;
+        }
     }
 
     private static Element firstApplication(Document document) {
