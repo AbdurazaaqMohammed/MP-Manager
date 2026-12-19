@@ -7,6 +7,7 @@ import java.util.List;
 
 import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
 import io.github.abdurazaaqmohammed.feature.webpreview.detector.ArchiveProjectAnalyzer;
+import io.github.abdurazaaqmohammed.feature.webpreview.detector.HtmlEntryPointResolver;
 import io.github.abdurazaaqmohammed.feature.webpreview.importer.WebProjectImporter;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject;
 
@@ -95,19 +96,56 @@ public final class WebProjectEntryResolver {
                                                      ArchiveProjectAnalyzer.ArchiveSubProject sub,
                                                      String overrideEntry) {
         if (context == null || archiveFile == null || sub == null) return null;
+        String resolvedEntry = normalizeEntryForSubProject(sub, overrideEntry);
         WebProject existing = WebPreviewManager.library(context)
                 .findByOriginalPath(archiveFile.getAbsolutePath(), sub.subdirPrefix == null ? "" : sub.subdirPrefix);
         if (existing != null) {
-            if (overrideEntry != null && !overrideEntry.isEmpty()) {
-                existing.entryPointRelativePath = overrideEntry;
+            if (resolvedEntry != null && !resolvedEntry.isEmpty()) {
+                existing.entryPointRelativePath = resolvedEntry;
             }
             WebPreviewManager.rescanProject(context, existing);
             return existing;
         }
-        WebProject created = WebProjectImporter.buildFromArchiveSubProject(archiveFile, sub, overrideEntry);
+        WebProject created = WebProjectImporter.buildFromArchiveSubProject(archiveFile, sub, resolvedEntry);
         if (created != null) {
             WebPreviewManager.library(context).addOrUpdate(created);
         }
         return created;
+    }
+
+    /**
+     * Converts an archive-level entry path (e.g. {@code "webroot/index.html"} from
+     * {@code overallReport.selectedEntry}) into a path relative to {@code sub.subdirPrefix},
+     * rejecting entries that belong to a different subproject or do not exist in {@code sub}.
+     */
+    public static String normalizeEntryForSubProject(ArchiveProjectAnalyzer.ArchiveSubProject sub, String overrideEntry) {
+        if (sub == null || sub.report == null || overrideEntry == null) return null;
+        String normOverride = HtmlEntryPointResolver.normalizeRelativePath(overrideEntry);
+        if (normOverride.isEmpty()) return null;
+
+        List<String> entries = sub.report.entryRelativePaths();
+        String prefix = sub.subdirPrefix == null ? "" : HtmlEntryPointResolver.normalizeRelativePath(sub.subdirPrefix);
+        if (!prefix.isEmpty() && !prefix.endsWith("/")) {
+            prefix += "/";
+        }
+
+        String candidate;
+        if (!prefix.isEmpty()) {
+            if (normOverride.startsWith(prefix)) {
+                candidate = normOverride.substring(prefix.length());
+            } else if (entries.contains(normOverride)) {
+                candidate = normOverride;
+            } else {
+                return null;
+            }
+        } else {
+            candidate = normOverride;
+        }
+
+        if (candidate.isEmpty()) return null;
+        if (!entries.isEmpty() && !entries.contains(candidate)) {
+            return null;
+        }
+        return candidate;
     }
 }
