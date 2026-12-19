@@ -90,6 +90,24 @@ public final class ThemeEditorDialog {
         showManager(activity, launcher, onApplied);
     }
 
+    /**
+     * Opens the editor directly on a draft of the currently applied theme,
+     * so the user lands on the current palette and can refine it in place.
+     * This replaces the old standalone accent-color chooser.
+     */
+    public static void editCurrent(AppCompatActivity activity,
+                                   SettingsController.ExternalSettingLauncher launcher,
+                                   Runnable onApplied) {
+        AppExecutors.io().execute(() -> {
+            final LocalThemes.Draft draft =
+                    LocalThemes.draftFromSnapshot(activity, null);
+            AppExecutors.runOnUiIfAlive(activity, () -> {
+                if (activity.isFinishing() || activity.isDestroyed()) return;
+                showEditor(activity, launcher, onApplied, draft);
+            });
+        });
+    }
+
     // ---------- manager (list of saved local themes) ----------
 
     /**
@@ -1743,20 +1761,12 @@ public final class ThemeEditorDialog {
      * provider pack can. Order mirrors the Material palette first, then app
      * chrome tokens, then editor surface tokens.
      */
+    /** Theme-editor color chips. M3 semantic roles are intentionally NOT
+     *  editable here: they come from the static overlay chosen in
+     *  ColorSchemeDialog. Only chrome tokens (read point-to-point by the
+     *  status/nav bars, pane highlight and file icons) and editor tokens
+     *  (applied to the Sora scheme) remain, since those do take effect. */
     private static final String[] CHIP_TOKENS = {
-            "colorPrimary", "colorOnPrimary", "colorPrimaryContainer",
-            "colorOnPrimaryContainer", "colorSecondary", "colorOnSecondary",
-            "colorSecondaryContainer", "colorOnSecondaryContainer",
-            "colorTertiary", "colorOnTertiary", "colorTertiaryContainer",
-            "colorOnTertiaryContainer", "colorError", "colorOnError",
-            "colorErrorContainer", "colorOnErrorContainer",
-            "colorSurface", "colorOnSurface", "colorSurfaceVariant",
-            "colorOnSurfaceVariant", "colorSurfaceContainerLowest",
-            "colorSurfaceContainerLow", "colorSurfaceContainer",
-            "colorSurfaceContainerHigh", "colorSurfaceContainerHighest",
-            "colorSurfaceDim", "colorSurfaceBright", "colorSurfaceInverse",
-            "colorOnSurfaceInverse", "colorPrimaryInverse",
-            "colorOutline", "colorOutlineVariant",
             "nav_bar", "status_bar", "list_highlight", "folder_icon_bg",
             "file_icon_bg", "wallpaper_scrim",
             "editor_background", "editor_text", "editor_gutter",

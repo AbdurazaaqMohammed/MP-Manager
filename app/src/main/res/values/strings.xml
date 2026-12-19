@@ -662,7 +662,7 @@
     <string name="refactored">Refactored %1$s</string>
     <string name="no_root_info_available">No root info available</string>
     <string name="fs_entries">%1$s · %2$d entries</string>
-    <string name="extract_apks">Extract APKs</string>
+    <string name="extract_apks">App Manager</string>
     <string name="share_apks">Share APKs</string>
     <string name="extract_rss">Extract resources.arsc files</string>
     <string name="extract_classes_dex">Extract classes.dex files</string>
@@ -1419,7 +1419,7 @@ Layout Inspector
     <string name="menu_hide_selected">Hide selected files</string>
     <string name="menu_add_bookmark">Add to bookmarks</string>
     <string name="menu_swap_panes">Swap panes</string>
-    <string name="sidebar_extract">Extract APK</string>
+    <string name="sidebar_extract">App Manager</string>
     <string name="sidebar_layout_inspector">UI Analysis</string>
     <string name="sidebar_logcat">Logcat</string>
     <string name="logcat_subtitle">View system log output</string>
@@ -1496,7 +1496,8 @@ Layout Inspector
     <string name="plugin_shortcut_old_android">Shortcuts need Android 8 or newer</string>
     <string name="tools_hub_loading">Loading</string>
     <string name="tools_hub_theme">Theme</string>
-    <string name="accent_color">Accent color</string>
+    <string name="accent_color">Edit theme colors</string>
+    <string name="color_scheme_title">Color scheme</string>
     <string name="translation_jump">Jump to string</string>
     <string name="translation_jump_hint">String number (1..%1$d)</string>
     <string name="translation_string_n">String %1$d</string>
@@ -1594,6 +1595,7 @@ Strings are sent to the external service you configured.</string>
     <string name="accent_preset_orange">Orange</string>
     <string name="accent_preset_red">Red</string>
     <string name="accent_preset_pink">Pink</string>
+    <string name="accent_preset_magenta">Magenta</string>
     <string name="accent_custom_value">Custom (%1$s)</string>
     <string name="custom_color">Custom color</string>
     <string name="tools_hub_status">Status:</string>
@@ -4185,4 +4187,9 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="language_pack_remove_imported">Remove imported pack</string>
     <string name="language_pack_remove_imported_confirm">Remove the imported language pack and use the default translations?</string>
     <string name="language_pack_remove_imported_done">Imported language pack removed</string>
+
+    <!-- Install packages tab -->
+    <string name="install_packages">Install packages</string>
+    <string name="no_install_packages">No installation packages found</string>
+    <string name="install_packages_scan_hint">Scans shared storage for APK, split APK, APKS, XAPK, APKM and AAB files. Additional permissions can be required on newer Android versions.</string>
 </resources>

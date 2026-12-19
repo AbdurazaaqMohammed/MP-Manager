@@ -26,7 +26,7 @@ import java.util.List;
  * encryption required, so seal/open must use the cipher-generated IV.
  *
  * <p>Runs only against the isolated {@code editorRegressionBuild} package
- * (see ThemePackPaletteLifecycleTest), and cleans the vault file up
+ * (see AccentPresetInstrumentedTest), and cleans the vault file up
  * afterwards so no synthetic credential is left behind.
  */
 public class AndroidCredentialVaultInstrumentedTest {
