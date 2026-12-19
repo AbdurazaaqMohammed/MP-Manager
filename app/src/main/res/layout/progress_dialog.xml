@@ -81,6 +81,18 @@
         android:textSize="14sp"
         android:visibility="gone" />
 
+    <ProgressBar
+        android:id="@+id/currentFileProgressBar"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:indeterminate="false"
+        android:max="10000"
+        android:progressBackgroundTint="?attr/colorSurfaceVariant"
+        android:progressTint="?attr/colorPrimary"
+        android:visibility="gone" />
+
     <LinearLayout
         android:id="@+id/pathsBox"
         android:layout_width="match_parent"
@@ -146,6 +158,16 @@
                 android:textSize="11sp" />
         </LinearLayout>
     </LinearLayout>
+
+    <TextView
+        android:id="@+id/totalProgressLabel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingTop="10dp"
+        android:text="@string/total_label"
+        android:textColor="?attr/colorOnSurface"
+        android:textSize="13sp"
+        android:visibility="gone" />
 
     <ProgressBar
         android:id="@+id/progressBar"

@@ -40,8 +40,10 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.zip.InflaterInputStream;
 
 public class ArchiveUtil {
@@ -166,7 +168,10 @@ public class ArchiveUtil {
         for (io.github.abdurazaaqmohammed.feature.payload.PayloadEntry pe : info.partitions) {
             if (listener != null) listener.checkpoint();
             File out = new File(destDir, pe.getFileName());
-            if (listener != null) listener.onFile(archive, out);
+            if (listener != null) {
+                listener.onFile(archive, out);
+                listener.onFileSize(pe.size);
+            }
             io.github.abdurazaaqmohammed.feature.payload.PayloadExtractor.extractPartition(archive, info, pe, destDir, null);
             if (listener != null) listener.onBytes(pe.size);
         }
@@ -187,7 +192,10 @@ public class ArchiveUtil {
                 } else if (!target.equals(destDir)) {
                     File parent = target.getParentFile();
                     if (parent != null && !parent.exists()) parent.mkdirs();
-                    if (listener != null) listener.onFile(archive, target);
+                    if (listener != null) {
+                        listener.onFile(archive, target);
+                        listener.onFileSize(e.getSize());
+                    }
                     try (OutputStream os = new FileOutputStream(target)) {
                         int r;
                         while ((r = cpio.read(buf)) != -1) {
@@ -217,7 +225,10 @@ public class ArchiveUtil {
                 } else if (!target.equals(destDir)) {
                     File parent = target.getParentFile();
                     if (parent != null && !parent.exists()) parent.mkdirs();
-                    if (listener != null) listener.onFile(archive, target);
+                    if (listener != null) {
+                        listener.onFile(archive, target);
+                        listener.onFileSize(e.getLength());
+                    }
                     try (OutputStream os = new FileOutputStream(target)) {
                         int r;
                         while ((r = ar.read(buf)) != -1) {
@@ -338,7 +349,10 @@ public class ArchiveUtil {
                 File out = resolveDestFile(destDir, entry.getName());
                 if (entry.isDirectory()) out.mkdirs();
                 else {
-                    if (listener != null) listener.onFile(archive, out);
+                    if (listener != null) {
+                        listener.onFile(archive, out);
+                        listener.onFileSize(entry.getSize());
+                    }
                     File parent = out.getParentFile();
                     if (parent != null) parent.mkdirs();
                     try (OutputStream os = new BufferedOutputStream(new FileOutputStream(out))) {
@@ -402,8 +416,23 @@ public class ArchiveUtil {
             // into byte deltas and the entry currently being written.
             ZipProgressPump pump = null;
             if (listener != null) {
-                pump = new ZipProgressPump(zf.getProgressMonitor(), listener,
-                        path -> listener.onFile(archive, new File(path)));
+                final Map<String, Long> entrySizes = new HashMap<>();
+                try {
+                    for (net.lingala.zip4j.model.FileHeader zfh : zf.getFileHeaders()) {
+                        if (zfh == null || zfh.isDirectory() || zfh.getFileName() == null) continue;
+                        entrySizes.put(zfh.getFileName().replace('\\', '/'), zfh.getUncompressedSize());
+                    }
+                } catch (Exception ignored) {
+                }
+                final String destRoot = destDir.getAbsolutePath().replace('\\', '/');
+                final String destPrefix = destRoot.endsWith("/") ? destRoot : destRoot + "/";
+                pump = new ZipProgressPump(zf.getProgressMonitor(), listener, path -> {
+                    listener.onFile(archive, new File(path));
+                    String normPath = path.replace('\\', '/');
+                    String key = normPath.startsWith(destPrefix) ? normPath.substring(destPrefix.length()) : normPath;
+                    Long sz = entrySizes.get(key);
+                    if (sz != null && sz > 0) listener.onFileSize(sz);
+                });
                 pump.start();
             }
             try {
@@ -542,7 +571,10 @@ public class ArchiveUtil {
                             throw new ArchivePasswordException(false, "RAR archive requires password");
                         }
                     }
-                    if (listener != null) listener.onFile(archive, out);
+                    if (listener != null) {
+                        listener.onFile(archive, out);
+                        listener.onFileSize(fh.getFullUnpackSize());
+                    }
                     File parent = out.getParentFile();
                     if (parent != null) parent.mkdirs();
                     try (OutputStream os = new BufferedOutputStream(new FileOutputStream(out))) {
@@ -577,7 +609,10 @@ public class ArchiveUtil {
                 File out = resolveDestFile(destDir, entry.getName());
                 if (entry.isDirectory()) out.mkdirs();
                 else {
-                    if (listener != null) listener.onFile(archive, out);
+                    if (listener != null) {
+                        listener.onFile(archive, out);
+                        listener.onFileSize(entry.getSize());
+                    }
                     File parent = out.getParentFile();
                     if (parent != null) parent.mkdirs();
                     try (OutputStream os = new BufferedOutputStream(new FileOutputStream(out))) {
@@ -606,7 +641,10 @@ public class ArchiveUtil {
     private static void compressSingle(OutputStream compressedOutput, File source, File output,
                                        FileUtils.TransferListener listener) throws IOException {
         try (OutputStream os = new BufferedOutputStream(compressedOutput)) {
-            if (listener != null) listener.onFile(source, output);
+            if (listener != null) {
+                listener.onFile(source, output);
+                listener.onFileSize(source.length());
+            }
             try (InputStream is = new BufferedInputStream(new FileInputStream(source))) {
                 copy(is, os, listener);
             }
@@ -630,7 +668,10 @@ public class ArchiveUtil {
             File[] children = file.listFiles();
             if (children != null) for (File child : children) addToSevenZ(sevenZOutput, child, entryName + child.getName() + (child.isDirectory() ? "/" : ""), output, listener);
         } else {
-            if (listener != null) listener.onFile(file, output);
+            if (listener != null) {
+                listener.onFile(file, output);
+                listener.onFileSize(file.length());
+            }
             try (InputStream is = new BufferedInputStream(new FileInputStream(file))) {
                 copySevenZ(is, sevenZOutput, listener);
             }
@@ -667,7 +708,10 @@ public class ArchiveUtil {
             File[] children = file.listFiles();
             if (children != null) for (File child : children) addToTar(taos, child, entryName + child.getName() + (child.isDirectory() ? "/" : ""), listener);
         } else {
-            if (listener != null) listener.onFile(file, null);
+            if (listener != null) {
+                listener.onFile(file, null);
+                listener.onFileSize(file.length());
+            }
             try (InputStream is = new BufferedInputStream(new FileInputStream(file))) {
                 copy(is, taos, listener);
             }

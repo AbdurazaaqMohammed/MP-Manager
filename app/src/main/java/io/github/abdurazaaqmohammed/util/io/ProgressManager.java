@@ -138,6 +138,8 @@ public class ProgressManager {
         final TextView op;
         final TextView title;
         final TextView file;
+        final ProgressBar currentFileProgressBar;
+        final TextView totalProgressLabel;
         final View pathsBox;
         final View fromRow;
         final TextView fromPath;
@@ -156,6 +158,8 @@ public class ProgressManager {
             this.op = v.findViewById(R.id.operationLabel);
             this.title = v.findViewById(R.id.dialogTitle);
             this.file = v.findViewById(R.id.currentFile);
+            this.currentFileProgressBar = v.findViewById(R.id.currentFileProgressBar);
+            this.totalProgressLabel = v.findViewById(R.id.totalProgressLabel);
             this.pathsBox = v.findViewById(R.id.pathsBox);
             this.fromRow = v.findViewById(R.id.fromRow);
             this.fromPath = v.findViewById(R.id.fromPath);
@@ -193,9 +197,17 @@ public class ProgressManager {
 
     private volatile int progressVal;
     private volatile int maxVal;
+    private final AtomicInteger streamedItemsDone = new AtomicInteger();
     private final AtomicLong bytesDone = new AtomicLong();
     /** Negative until a byte total is known. */
     private volatile long bytesTotal = -1L;
+    private final AtomicLong currentFileBytesDone = new AtomicLong();
+    private volatile long currentFileBytesTotal = -1L;
+    private volatile boolean showDualProgress;
+    private volatile boolean showItemCounterInTitle;
+    private volatile boolean incrementItemsOnFile;
+    private volatile String displayBasePath;
+    private int savedProgressBarTopMargin = -1;
 
     private volatile boolean hidden;
     private volatile boolean keepAliveInBackground;
@@ -870,7 +882,45 @@ public class ProgressManager {
     public ProgressManager setProgress(int progress, int max) {
         markStarted();
         this.progressVal = progress;
+        this.streamedItemsDone.set(Math.max(0, progress));
         this.maxVal = max;
+        return this;
+    }
+
+    /** Advances item count monotonically so streamed per-file counts never step backwards. */
+    public ProgressManager setItemsAtLeast(int done, int total) {
+        markStarted();
+        synchronized (streamedItemsDone) {
+            this.maxVal = total;
+            int next = Math.max(done, Math.max(progressVal, streamedItemsDone.get()));
+            int clamped = total > 0 ? Math.min(next, total) : next;
+            this.progressVal = clamped;
+            this.streamedItemsDone.set(Math.max(0, clamped));
+        }
+        return this;
+    }
+
+    /** Enables the MT-style dual progress bars (current file + total). */
+    public ProgressManager setDualProgress(boolean enabled) {
+        this.showDualProgress = enabled;
+        return this;
+    }
+
+    /** Appends {@code (done/total)} to the dialog title whenever a total item count is known. */
+    public ProgressManager setShowItemCounterInTitle(boolean enabled) {
+        this.showItemCounterInTitle = enabled;
+        return this;
+    }
+
+    /** Increments the item counter each time {@link #listener()} receives a new file. */
+    public ProgressManager setIncrementItemsOnFile(boolean enabled) {
+        this.incrementItemsOnFile = enabled;
+        return this;
+    }
+
+    /** Shows paths relative to {@code dir} (prefixed with {@code dir.getName()}) in the current-file line. */
+    public ProgressManager setDisplayBasePath(File dir) {
+        this.displayBasePath = dir == null ? null : dir.getAbsolutePath();
         return this;
     }
 
@@ -890,6 +940,7 @@ public class ProgressManager {
     /** Item counts without touching the bar; used alongside {@link #setBytes}. */
     public ProgressManager setItems(int done, int total) {
         this.progressVal = done;
+        this.streamedItemsDone.set(Math.max(0, done));
         this.maxVal = total;
         return this;
     }
@@ -919,14 +970,29 @@ public class ProgressManager {
                 // (copy/move/extract write it), otherwise the source (delete,
                 // compress reading a file).
                 File shown = destination != null ? destination : source;
-                if (shown != null) fileName = shown.getName();
+                if (shown != null) fileName = formatDisplayFile(shown);
                 if (source != null) fromPath = source.getAbsolutePath();
                 if (destination != null) toPath = destination.getAbsolutePath();
+                currentFileBytesDone.set(0L);
+                currentFileBytesTotal = -1L;
+                if (incrementItemsOnFile && (source == null || destination != null || !source.isDirectory())) {
+                    synchronized (streamedItemsDone) {
+                        int next = streamedItemsDone.incrementAndGet();
+                        int limit = maxVal;
+                        progressVal = limit > 0 ? Math.min(next, limit) : next;
+                    }
+                }
+            }
+
+            @Override
+            public void onFileSize(long totalBytes) {
+                currentFileBytesTotal = totalBytes > 0L ? totalBytes : -1L;
             }
 
             @Override
             public void onBytes(long count) {
                 addBytes(count);
+                if (count > 0L) currentFileBytesDone.addAndGet(count);
             }
 
             @Override
@@ -1189,6 +1255,10 @@ public class ProgressManager {
         }
 
         String titleText = isBlank(currentText) ? activity.getString(R.string.progress_working) : currentText;
+        if (showItemCounterInTitle && maxVal > 0) {
+            int shownDone = Math.min(Math.max(0, progressVal), maxVal);
+            titleText = titleText + " (" + shownDone + "/" + maxVal + ")";
+        }
         setTextIfChanged(views.title, titleText);
 
         if (isBlank(fileName)) {
@@ -1196,6 +1266,45 @@ public class ProgressManager {
         } else {
             setVisibilityIfChanged(views.file, View.VISIBLE);
             setTextIfChanged(views.file, fileName);
+        }
+
+        ProgressBar cfBar = views.currentFileProgressBar;
+        if (showDualProgress) {
+            boolean showFileBar = !isBlank(fileName);
+            setVisibilityIfChanged(cfBar, showFileBar ? View.VISIBLE : View.GONE);
+            setVisibilityIfChanged(views.totalProgressLabel, View.VISIBLE);
+            if (showFileBar && cfBar != null) {
+                long cfTotal = currentFileBytesTotal;
+                long cfDone = currentFileBytesDone.get();
+                if (cfTotal > 0L) {
+                    int cfTarget = (int) ((BYTE_BAR_SCALE * (double) Math.min(cfDone, cfTotal)) / cfTotal);
+                    if (cfBar.isIndeterminate()) cfBar.setIndeterminate(false);
+                    if (cfBar.getMax() != BYTE_BAR_SCALE) cfBar.setMax(BYTE_BAR_SCALE);
+                    if (cfBar.getProgress() != cfTarget) cfBar.setProgress(cfTarget);
+                } else if (cfDone > 0L) {
+                    if (!cfBar.isIndeterminate()) cfBar.setIndeterminate(true);
+                } else {
+                    if (cfBar.isIndeterminate()) cfBar.setIndeterminate(false);
+                    if (cfBar.getProgress() != 0) cfBar.setProgress(0);
+                }
+            }
+            if (views.progressBar != null && views.progressBar.getLayoutParams() instanceof android.view.ViewGroup.MarginLayoutParams lp) {
+                if (savedProgressBarTopMargin < 0) savedProgressBarTopMargin = lp.topMargin;
+                int compactTop = Math.round(4f * v.getResources().getDisplayMetrics().density);
+                if (lp.topMargin != compactTop) {
+                    lp.topMargin = compactTop;
+                    views.progressBar.setLayoutParams(lp);
+                }
+            }
+        } else {
+            setVisibilityIfChanged(cfBar, View.GONE);
+            setVisibilityIfChanged(views.totalProgressLabel, View.GONE);
+            if (savedProgressBarTopMargin >= 0 && views.progressBar != null
+                    && views.progressBar.getLayoutParams() instanceof android.view.ViewGroup.MarginLayoutParams lp
+                    && lp.topMargin != savedProgressBarTopMargin) {
+                lp.topMargin = savedProgressBarTopMargin;
+                views.progressBar.setLayoutParams(lp);
+            }
         }
 
         boolean hasFrom = !isBlank(fromPath);
@@ -1245,6 +1354,24 @@ public class ProgressManager {
             setTextIfChanged(views.speed, rate);
         }
         bindControlState(views);
+    }
+
+    private String formatDisplayFile(File shown) {
+        String base = displayBasePath;
+        if (!isBlank(base)) {
+            String abs = shown.getAbsolutePath().replace('\\', '/');
+            String normBase = base.replace('\\', '/');
+            if (normBase.endsWith("/") && normBase.length() > 1) {
+                normBase = normBase.substring(0, normBase.length() - 1);
+            }
+            String prefix = normBase + "/";
+            if (abs.startsWith(prefix)) {
+                String baseName = new File(normBase).getName();
+                String rel = abs.substring(prefix.length());
+                return baseName.isEmpty() ? rel : baseName + "/" + rel;
+            }
+        }
+        return shown.getName();
     }
 
     private static void setTextIfChanged(TextView tv, CharSequence text) {
