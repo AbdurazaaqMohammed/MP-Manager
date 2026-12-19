@@ -447,16 +447,14 @@ public final class ThemeRegistry {
      *  reads this table. */
     static final String PALETTE_PREF_KEY = "current_palette_v2";
 
-    /** Named presets shown as swatches (name -> hex, for the swatch UI). */
+    /** Three Material 3 seed colors. Each resolves to a complete static M3
+     *  overlay (light + dark) defined in styles.xml. The seed only feeds the
+     *  nearest-preset matching for custom colors; rendered colors always come
+     *  from the precomputed overlay, so pick == display exactly. */
     public static final String[][] ACCENT_PRESETS = {
             {"Purple", "#FF6750A4"},
-            {"Blue", "#FF1565C0"},
-            {"Teal", "#FF00897B"},
-            {"Green", "#FF2E7D32"},
-            {"Amber", "#FFFF8F00"},
-            {"Orange", "#FFE65100"},
-            {"Red", "#FFC62828"},
-            {"Pink", "#FFAD1457"},
+            {"Blue", "#FF0B57D0"},
+            {"Green", "#FF146C2E"},
     };
 
     /** Localized display label for a preset key. Returns the key if unknown. */
@@ -689,10 +687,29 @@ public final class ThemeRegistry {
         return luminance > 0.5 ? Color.BLACK : Color.WHITE;
     }
 
-    /** Applies the one effective palette before inflation. The loader is the
-     *  primary path; a preset overlay is the last resort when a device cannot
-     *  install it. */
+    /** Applies the accent theme before inflation. A picked preset (or a custom
+     *  color snapped to the nearest preset) maps to one complete, precomputed
+     *  Material 3 overlay style — a plain applyStyle() with no runtime color
+     *  generation and no ResourcesLoader. That removes both failure modes of
+     *  the loader path: the reload/recreate dialog lifecycle crash and the
+     *  white placeholder screens seen after activity recreation. When the user
+     *  follows the material color, the base theme and any active theme pack are
+     *  left untouched. */
     public static void applyAccent(Activity activity) {
+        int seed = resolveUserAccent(activity);
+        if (seed != 0) {
+            // A picked preset theme maps to one complete static M3 overlay.
+            // Remove a stale pack loader first so it cannot overwrite it.
+            try {
+                ThemePackPalette.clear(activity);
+            } catch (RuntimeException ignored) {
+            }
+            applyClosestAccent(activity, seed);
+            return;
+        }
+        // Following material color: keep the active theme pack's own colors.
+        // The loader path stays for imported packs only; a plain base theme
+        // simply falls through to its own material colors.
         Map<String, Integer> palette = effectivePalette(activity);
         Integer primary = palette.get("colorPrimary");
         if (primary == null) primary = palette.get("colorAccent");
@@ -703,11 +720,12 @@ public final class ThemeRegistry {
         } catch (RuntimeException ignored) {
         }
         ThemePackPalette.clear(activity);
-        if (primary != null) applyClosestAccent(activity, primary);
     }
 
     private static void applyClosestAccent(Activity activity, int argb) {
-        int overlay = AccentOverlays.RES[closestPresetIndex(argb)];
+        int idx = closestPresetIndex(argb);
+        boolean dark = isDarkTheme(activity);
+        int overlay = AccentOverlays.RES[idx][dark ? 1 : 0];
         Resources.Theme theme = activity.getTheme();
         if (overlay != 0 && theme != null) theme.applyStyle(overlay, true);
     }
@@ -1277,7 +1295,8 @@ public final class ThemeRegistry {
                     new ContextThemeWrapper(app, currentStyleRes(app));
             Integer primary = effectivePalette(app).get("colorPrimary");
             if (primary != null && primary != 0) {
-                int overlay = AccentOverlays.RES[closestPresetIndex(primary)];
+                int overlay = AccentOverlays.RES[closestPresetIndex(primary)][
+                        isDarkTheme(app) ? 1 : 0];
                 if (overlay != 0) wrapper.getTheme().applyStyle(overlay, true);
             }
             return wrapper;
