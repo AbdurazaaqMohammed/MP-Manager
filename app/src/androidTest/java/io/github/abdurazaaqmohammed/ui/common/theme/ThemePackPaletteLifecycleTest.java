@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNotSame;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Instrumentation;
@@ -52,6 +53,7 @@ public class ThemePackPaletteLifecycleTest {
             InstrumentationRegistry.getInstrumentation();
     private Context context;
     private String accentBefore;
+    private String paletteBefore;
     private boolean hadCustomAccentBefore;
     private int customAccentBefore;
     private String launcherSelectionBefore;
@@ -74,12 +76,14 @@ public class ThemePackPaletteLifecycleTest {
         assertTrue("Run palette lifecycle tests only with the isolated editorRegressionBuild",
                 context.getPackageName().endsWith(".editorregression"));
         accentBefore = prefs().getString(ThemeRegistry.ACCENT_PREF_KEY, null);
+        paletteBefore = prefs().getString(ThemeRegistry.PALETTE_PREF_KEY, null);
         hadCustomAccentBefore = prefs().contains(ThemeRegistry.ACCENT_CUSTOM_PREF_KEY);
         customAccentBefore = prefs().getInt(ThemeRegistry.ACCENT_CUSTOM_PREF_KEY, 0);
         launcherSelectionBefore = LauncherIcons.selection(context);
         ThemePacks.deactivate(context);
         prefs().edit().remove(ThemeRegistry.ACCENT_PREF_KEY)
-                .remove(ThemeRegistry.ACCENT_CUSTOM_PREF_KEY).apply();
+                .remove(ThemeRegistry.ACCENT_CUSTOM_PREF_KEY)
+                .remove(ThemeRegistry.PALETTE_PREF_KEY).apply();
     }
 
     @After
@@ -96,6 +100,11 @@ public class ThemePackPaletteLifecycleTest {
             prefs().edit().remove(ThemeRegistry.ACCENT_PREF_KEY).apply();
         } else {
             prefs().edit().putString(ThemeRegistry.ACCENT_PREF_KEY, accentBefore).apply();
+        }
+        if (paletteBefore == null) {
+            prefs().edit().remove(ThemeRegistry.PALETTE_PREF_KEY).apply();
+        } else {
+            prefs().edit().putString(ThemeRegistry.PALETTE_PREF_KEY, paletteBefore).apply();
         }
         if (hadCustomAccentBefore) {
             prefs().edit().putInt(ThemeRegistry.ACCENT_CUSTOM_PREF_KEY, customAccentBefore).apply();
@@ -262,32 +271,29 @@ public class ThemePackPaletteLifecycleTest {
         createdThemeIds.add(id);
         assertNotNull(ThemePacks.active(context));
 
-        // Custom accent carries the full 0xFF-alpha ARGB. Named presets go
-        // through ThemeRegistry.presetArgb (now parsing "#FFRRGGBB" from
-        // offset 1); the custom path pins the same seed deterministically.
+        // Custom accent carries the full 0xFF-alpha ARGB. Picking it after
+        // the colorless pack is active must still apply it.
         final int seed = 0xFFC62828;
-        prefs().edit().putString(ThemeRegistry.ACCENT_PREF_KEY, "custom")
-                .putInt(ThemeRegistry.ACCENT_CUSTOM_PREF_KEY, seed).apply();
+        ThemeRegistry.applyAccentToPalette(context, "custom", seed);
 
         int owned = stableOwnedCount();
         ThemePackPaletteTestActivity accented = launch();
         assertNotEquals("user accent must apply when the pack has no slot colors",
                 baseAttr, primaryAttr(accented));
-        // The accent now legitimately installs the runtime ColorRoles loader
-        // (API 30+ path runs before DynamicColors): attr AND slot must both
-        // resolve to the exact accent role Material computes from the seed.
-        int expectedAccent = MaterialColors.getColorRoles(accented, seed).getAccent();
-        assertEquals("attr colorPrimary is the seeded accent role",
-                expectedAccent, primaryAttr(accented));
-        assertEquals("slot resource is the seeded accent role via the loader",
-                expectedAccent, slotPrimary(accented));
+        // Primary and secondary use the exact picked seed; the loader carries
+        // the accent roles for attr and slot resources.
+        assertEquals("attr colorPrimary is the exact picked accent",
+                seed, primaryAttr(accented));
+        assertEquals("slot resource is the exact picked accent via the loader",
+                seed, slotPrimary(accented));
         assertEquals("one loader tracked for the accented Resources",
                 owned + 1, ownedCount());
 
         // Removing the accent (back to "follow") via the in-place path must
         // uninstall the loader and restore the unaccented base theme.
         prefs().edit().remove(ThemeRegistry.ACCENT_PREF_KEY)
-                .remove(ThemeRegistry.ACCENT_CUSTOM_PREF_KEY).apply();
+                .remove(ThemeRegistry.ACCENT_CUSTOM_PREF_KEY)
+                .remove(ThemeRegistry.PALETTE_PREF_KEY).apply();
         instrumentation.runOnMainSync(() -> ThemeRegistry.applyInPlace(accented));
         assertEquals("accent removal must clear the loader-owned slot",
                 BASE_SLOT, slotPrimary(accented));
@@ -297,23 +303,62 @@ public class ThemePackPaletteLifecycleTest {
     }
 
     @Test
-    public void packWithSlotColors_stillWinsOverUserAccent() {
-        int owned = stableOwnedCount();
-
+    public void userAccentStacksOverPackPrimaryAndFollowRestoresPack() {
         LocalThemes.Draft draft = LocalThemes.newDraft("Colored", false);
         draft.colors.put("colorPrimary", 0xFF112233);
+        int packSurface = draft.colors.get("colorSurface");
         String id = LocalThemes.saveAndApply(context, draft);
         assertNotNull(id);
         createdThemeIds.add(id);
         assertNotNull(ThemePacks.active(context));
 
-        prefs().edit().putString(ThemeRegistry.ACCENT_PREF_KEY, "preset:Red").apply();
-
         ThemePackPaletteTestActivity packActivity = launch();
-        assertEquals("pack colorPrimary wins over the user accent",
+        assertEquals("pack colorPrimary shows before any accent",
                 0xFF112233, slotPrimary(packActivity));
         assertEquals(0xFF112233, primaryAttr(packActivity));
-        assertEquals("pack palette tracked through the loader path",
-                owned + 1, ownedCount());
+        instrumentation.runOnMainSync(packActivity::finish);
+        instrumentation.waitForIdleSync();
+
+        // Picking an accent after the pack rewrites only primary/secondary.
+        ThemeRegistry.applyAccentToPalette(context, "preset:Red", 0);
+        ThemePackPaletteTestActivity accented = launch();
+        assertEquals("exact preset accent overrides the pack primary",
+                0xFFC62828, slotPrimary(accented));
+        assertEquals(0xFFC62828, primaryAttr(accented));
+        assertEquals("pack surface slot stays intact under the accent",
+                packSurface, accented.getResources().getColor(R.color.theme_pack_surface));
+        instrumentation.runOnMainSync(accented::finish);
+        instrumentation.waitForIdleSync();
+
+        // Follow restores the pack's own palette.
+        ThemeRegistry.applyAccentToPalette(context, null, 0);
+        ThemePackPaletteTestActivity followed = launch();
+        assertEquals("follow restores the pack colorPrimary",
+                0xFF112233, slotPrimary(followed));
+        assertEquals(0xFF112233, primaryAttr(followed));
+    }
+
+    @Test
+    public void selectingNewPackClearsPriorAccentMarker() {
+        LocalThemes.Draft first = LocalThemes.newDraft("First", false);
+        first.colors.put("colorPrimary", 0xFF112233);
+        String firstId = LocalThemes.saveAndApply(context, first);
+        assertNotNull(firstId);
+        createdThemeIds.add(firstId);
+        ThemeRegistry.applyAccentToPalette(context, "preset:Red", 0);
+        assertNotNull(prefs().getString(ThemeRegistry.ACCENT_PREF_KEY, null));
+
+        LocalThemes.Draft second = LocalThemes.newDraft("Second", false);
+        second.colors.put("colorPrimary", 0xFF00AA00);
+        String secondId = LocalThemes.saveAndApply(context, second);
+        assertNotNull(secondId);
+        createdThemeIds.add(secondId);
+        assertNull("New pack clears the accent UI marker",
+                prefs().getString(ThemeRegistry.ACCENT_PREF_KEY, null));
+
+        ThemePackPaletteTestActivity activity = launch();
+        assertEquals("New pack colors show without the old accent",
+                0xFF00AA00, slotPrimary(activity));
+        assertEquals(0xFF00AA00, primaryAttr(activity));
     }
 }

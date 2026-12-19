@@ -51,25 +51,27 @@ public class AccentPresetInstrumentedTest {
         host = null;
     }
 
-    @Test public void presetsResolveDefinedPrimaryAndWhiteOnColor() {
-        assertPreset(R.style.ThemeOverlay_Accent_Purple, 0xFF6750A4);
-        assertPreset(R.style.ThemeOverlay_Accent_Blue, 0xFF1565C0);
-        assertPreset(R.style.ThemeOverlay_Accent_Teal, 0xFF00897B);
-        assertPreset(R.style.ThemeOverlay_Accent_Green, 0xFF2E7D32);
-        assertPreset(R.style.ThemeOverlay_Accent_Amber, 0xFFB26A00);
-        assertPreset(R.style.ThemeOverlay_Accent_Orange, 0xFFE65100);
-        assertPreset(R.style.ThemeOverlay_Accent_Red, 0xFFC62828);
-        assertPreset(R.style.ThemeOverlay_Accent_Pink, 0xFFAD1457);
+    @Test public void presetsResolveDefinedPrimaryAndReadableOnColor() {
+        assertPreset(R.style.ThemeOverlay_Accent_Purple, 0xFF6750A4, Color.WHITE);
+        assertPreset(R.style.ThemeOverlay_Accent_Blue, 0xFF1565C0, Color.WHITE);
+        assertPreset(R.style.ThemeOverlay_Accent_Teal, 0xFF00897B, Color.WHITE);
+        assertPreset(R.style.ThemeOverlay_Accent_Green, 0xFF2E7D32, Color.WHITE);
+        assertPreset(R.style.ThemeOverlay_Accent_Amber, 0xFFFF8F00, Color.BLACK);
+        assertPreset(R.style.ThemeOverlay_Accent_Orange, 0xFFE65100, Color.WHITE);
+        assertPreset(R.style.ThemeOverlay_Accent_Red, 0xFFC62828, Color.WHITE);
+        assertPreset(R.style.ThemeOverlay_Accent_Pink, 0xFFAD1457, Color.WHITE);
     }
 
-    private void assertPreset(int styleRes, int expectedPrimary) {
+    private void assertPreset(int styleRes, int expectedPrimary, int expectedOn) {
         Context themed = new ContextThemeWrapper(host, styleRes);
         assertEquals("colorPrimary for " + styleRes, expectedPrimary,
                 resolve(themed, com.google.android.material.R.attr.colorPrimary));
         assertEquals("android:colorAccent for " + styleRes, expectedPrimary,
                 resolve(themed, android.R.attr.colorAccent));
-        assertEquals("colorOnPrimary for " + styleRes, Color.WHITE,
+        assertEquals("colorOnPrimary for " + styleRes, expectedOn,
                 resolve(themed, com.google.android.material.R.attr.colorOnPrimary));
+        assertEquals("colorOnPrimaryContainer for " + styleRes, expectedOn,
+                resolve(themed, com.google.android.material.R.attr.colorOnPrimaryContainer));
         assertEquals("colorSecondaryContainer for " + styleRes, expectedPrimary,
                 resolve(themed, com.google.android.material.R.attr.colorSecondaryContainer));
     }

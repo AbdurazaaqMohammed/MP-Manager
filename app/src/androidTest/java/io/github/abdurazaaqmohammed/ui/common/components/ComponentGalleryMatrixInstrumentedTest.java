@@ -85,7 +85,8 @@ public class ComponentGalleryMatrixInstrumentedTest {
         nightModeBefore = context.getSystemService(UiModeManager.class).getNightMode();
         ThemePacks.deactivate(context);
         prefs().edit().remove(ThemeRegistry.ACCENT_PREF_KEY)
-                .remove(ThemeRegistry.ACCENT_CUSTOM_PREF_KEY).commit();
+                .remove(ThemeRegistry.ACCENT_CUSTOM_PREF_KEY)
+                .remove("current_palette_v2").commit();
     }
 
     @After
@@ -129,12 +130,11 @@ public class ComponentGalleryMatrixInstrumentedTest {
 
     @Test
     public void presetAndCustomAccentRolesReachGalleryControls() throws Exception {
-        prefs().edit().putString(ThemeRegistry.ACCENT_PREF_KEY, "preset:Red").commit();
+        ThemeRegistry.applyAccentToPalette(context, "preset:Red", 0);
         review("preset_red", BuiltInThemes.LIGHT_ID, false, 1f, false);
         assertAccent(0xFFC62828);
         close();
-        prefs().edit().putString(ThemeRegistry.ACCENT_PREF_KEY, "custom")
-                .putInt(ThemeRegistry.ACCENT_CUSTOM_PREF_KEY, 0xFF00695C).commit();
+        ThemeRegistry.applyAccentToPalette(context, "custom", 0xFF00695C);
         review("custom_black_rtl_large", BuiltInThemes.BLACK_ID, true, 1.3f, false);
         assertAccent(0xFF00695C);
         assertEquals("Custom accent keeps the pure black surface", Color.BLACK,
@@ -143,17 +143,21 @@ public class ComponentGalleryMatrixInstrumentedTest {
 
     @Test
     public void paletteAndColorlessPacksPreservePrecedence() throws Exception {
-        prefs().edit().putString(ThemeRegistry.ACCENT_PREF_KEY, "custom")
-                .putInt(ThemeRegistry.ACCENT_CUSTOM_PREF_KEY, 0xFF00695C).commit();
+        ThemeRegistry.applyAccentToPalette(context, "custom", 0xFF00695C);
         for (boolean dark : new boolean[]{false, true}) {
             LocalThemes.Draft draft = LocalThemes.newDraft("Gallery palette " + dark, dark);
             draft.colors.put("colorPrimary", dark ? 0xFFFFB4AB : 0xFF904B40);
             String id = LocalThemes.saveAndApply(context, draft);
             assertNotNull(id);
             createdThemes.add(id);
+            // Selecting a pack rewrites the palette from the pack and clears
+            // the prior accent marker, so the pack's own colors show.
+            assertNull("New pack clears the accent marker",
+                    prefs().getString(ThemeRegistry.ACCENT_PREF_KEY, null));
             review(dark ? "pack_dark_rtl_large" : "pack_light", BuiltInThemes.LIGHT_ID,
                     dark, dark ? 1.3f : 1f, false);
-            assertEquals("Pack palette wins over user accent", (int) draft.colors.get("colorPrimary"),
+            assertEquals("Pack palette wins after pack selection",
+                    (int) draft.colors.get("colorPrimary"),
                     color(activity, com.google.android.material.R.attr.colorPrimary));
             close();
             ThemePacks.deactivate(context);
@@ -164,6 +168,7 @@ public class ComponentGalleryMatrixInstrumentedTest {
         String id = LocalThemes.saveAndApply(context, colorless);
         assertNotNull(id);
         createdThemes.add(id);
+        ThemeRegistry.applyAccentToPalette(context, "custom", 0xFF00695C);
         review("colorless_custom", BuiltInThemes.LIGHT_ID, false, 1f, false);
         assertAccent(0xFF00695C);
     }
@@ -328,11 +333,12 @@ public class ComponentGalleryMatrixInstrumentedTest {
     }
 
     private void assertAccent(int seed) {
-        int expected = MaterialColors.getColorRoles(activity, seed).getAccent();
-        assertEquals(expected, color(activity, com.google.android.material.R.attr.colorPrimary));
+        assertEquals("Accent uses the exact picked color",
+                seed, color(activity, com.google.android.material.R.attr.colorPrimary));
         TextView apply = (TextView) activity.findTagged("gallery_apply");
-        assertEquals("Controls inherit the activity accent", expected,
+        assertEquals("Controls inherit the activity accent", seed,
                 color(apply.getContext(), com.google.android.material.R.attr.colorPrimary));
+        assertReadable(color(activity, com.google.android.material.R.attr.colorOnPrimary), seed);
     }
 
     private void reviewRemainingOverlays(String name) throws Exception {
@@ -592,7 +598,10 @@ public class ComponentGalleryMatrixInstrumentedTest {
     }
 
     private static void assertReadable(int foreground, int background) {
-        assertTrue("Normal text contrast >= 4.5:1", ColorUtils.calculateContrast(foreground, background) >= 4.5);
+        assertTrue("Normal text contrast >= 4.5:1 fg=#"
+                        + Integer.toHexString(foreground) + " bg=#"
+                        + Integer.toHexString(background),
+                ColorUtils.calculateContrast(foreground, background) >= 4.5);
     }
 
     private static <T extends View> T findView(View view, Class<T> type) {

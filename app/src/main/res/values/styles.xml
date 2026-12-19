@@ -230,16 +230,16 @@
         <item name="android:colorAccent">#FF2E7D32</item>
     </style>
     <style name="ThemeOverlay.Accent.Amber" parent="android:ThemeOverlay">
-        <item name="colorPrimary">#FFB26A00</item>
-        <item name="colorOnPrimary">#FFFFFF</item>
-        <item name="colorPrimaryContainer">#FFB26A00</item>
-        <item name="colorOnPrimaryContainer">#FFFFFF</item>
-        <item name="colorSecondary">#FFB26A00</item>
-        <item name="colorOnSecondary">#FFFFFF</item>
-        <item name="colorSecondaryContainer">#FFB26A00</item>
-        <item name="colorOnSecondaryContainer">#FFFFFF</item>
-        <item name="colorAccent">#FFB26A00</item>
-        <item name="android:colorAccent">#FFB26A00</item>
+        <item name="colorPrimary">#FFFF8F00</item>
+        <item name="colorOnPrimary">#FF000000</item>
+        <item name="colorPrimaryContainer">#FFFF8F00</item>
+        <item name="colorOnPrimaryContainer">#FF000000</item>
+        <item name="colorSecondary">#FFFF8F00</item>
+        <item name="colorOnSecondary">#FF000000</item>
+        <item name="colorSecondaryContainer">#FFFF8F00</item>
+        <item name="colorOnSecondaryContainer">#FF000000</item>
+        <item name="colorAccent">#FFFF8F00</item>
+        <item name="android:colorAccent">#FFFF8F00</item>
     </style>
     <style name="ThemeOverlay.Accent.Orange" parent="android:ThemeOverlay">
         <item name="colorPrimary">#FFE65100</item>

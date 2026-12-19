@@ -277,7 +277,7 @@ public class SettingsController {
                 } catch (Exception ignored) {
                 }
                 String text;
-                if (mode == null || mode.isEmpty()) {
+                if (mode == null || mode.isEmpty() || "follow".equals(mode)) {
                     text = activity.getString(R.string.accent_follow_material);
                 } else if ("custom".equals(mode)) {
                     int color = PreferenceManager.getDefaultSharedPreferences(activity)
@@ -285,9 +285,10 @@ public class SettingsController {
                     text = activity.getString(R.string.accent_custom_value,
                             String.format("#%06X", color & 0xFFFFFF));
                 } else if (mode.startsWith("preset:")) {
-                    text = mode.substring("preset:".length());
+                    text = ThemeRegistry.accentPresetLabel(activity,
+                            mode.substring("preset:".length()));
                 } else {
-                    text = mode;
+                    text = ThemeRegistry.accentPresetLabel(activity, mode);
                 }
                 accentValue.setText(text);
             };
