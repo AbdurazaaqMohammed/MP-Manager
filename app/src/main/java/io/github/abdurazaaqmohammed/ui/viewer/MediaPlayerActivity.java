@@ -9,6 +9,7 @@ import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.Typeface;
 import android.media.MediaMetadataRetriever;
 import android.os.Build;
@@ -27,8 +28,6 @@ import android.view.VelocityTracker;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewConfiguration;
-import android.view.WindowInsets;
-import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
@@ -43,7 +42,9 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -138,9 +139,21 @@ public class MediaPlayerActivity extends BaseActivity implements
         activity.startActivity(intent);
     }
 
+    /**
+     * The player edge-to-edge and hides the system bars itself; the shared
+     * theming layer must not repaint them (its surface color is exactly the
+     * light strip the user sees above the video).
+     */
+    @Override
+    protected boolean themeAppliesSystemBars() {
+        return false;
+    }
+
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // Edge-to-edge: let the window draw behind the status/navigation bars.
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         setContentView(R.layout.activity_media_player);
 
         playerManager = PlayerManager.getInstance(this);
@@ -630,26 +643,23 @@ public class MediaPlayerActivity extends BaseActivity implements
      */
     private void hideSystemBars() {
         if (isFinishing() || isDestroyed() || pipActive || isInPipMode()) return;
-        // Bars are transparent so any transient reveal never shows a light strip.
+        // Paint the bars (and the window behind them) black, never the light
+        // surface color. Even if a bar briefly resurfaces it blends with the
+        // video letterbox instead of showing a white strip.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            getWindow().setStatusBarColor(Color.TRANSPARENT);
-            getWindow().setNavigationBarColor(Color.TRANSPARENT);
+            getWindow().setStatusBarColor(Color.BLACK);
+            getWindow().setNavigationBarColor(Color.BLACK);
+            getWindow().setBackgroundDrawable(new ColorDrawable(Color.BLACK));
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            WindowInsetsController controller = getWindow().getInsetsController();
-            if (controller != null) {
-                controller.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
-                controller.setSystemBarsBehavior(
-                        WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-            }
-        } else {
-            getWindow().getDecorView().setSystemUiVisibility(
-                    View.SYSTEM_UI_FLAG_FULLSCREEN
-                            | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                            | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                            | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                            | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                            | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+        WindowInsetsControllerCompat controller =
+                WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        if (controller != null) {
+            controller.hide(WindowInsetsCompat.Type.statusBars()
+                    | WindowInsetsCompat.Type.navigationBars());
+            // Show on swipe but auto-hide again, rather than STICKY which keeps
+            // a light bar visible until the next touch.
+            controller.setSystemBarsBehavior(
+                    WindowInsetsControllerCompat.BEHAVIOR_SHOW_BARS_BY_SWIPE);
         }
         clearContentInsetsPadding();
     }
@@ -667,7 +677,8 @@ public class MediaPlayerActivity extends BaseActivity implements
         if (content == null) return;
         ViewCompat.setOnApplyWindowInsetsListener(content, (v, insets) -> {
             v.setPadding(0, 0, 0, 0);
-            return insets;
+            // Consume so no child re-applies the system-bar padding.
+            return WindowInsetsCompat.CONSUMED;
         });
         content.setPadding(0, 0, 0, 0);
         ViewCompat.requestApplyInsets(content);
