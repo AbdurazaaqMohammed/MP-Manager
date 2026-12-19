@@ -662,7 +662,7 @@
     <string name="refactored">Refactored %1$s</string>
     <string name="no_root_info_available">No root info available</string>
     <string name="fs_entries">%1$s · %2$d entries</string>
-    <string name="extract_apks">Extract APKs</string>
+    <string name="extract_apks">App Manager</string>
     <string name="share_apks">Share APKs</string>
     <string name="extract_rss">Extract resources.arsc files</string>
     <string name="extract_classes_dex">Extract classes.dex files</string>
@@ -1419,7 +1419,7 @@ Layout Inspector
     <string name="menu_hide_selected">Hide selected files</string>
     <string name="menu_add_bookmark">Add to bookmarks</string>
     <string name="menu_swap_panes">Swap panes</string>
-    <string name="sidebar_extract">Extract APK</string>
+    <string name="sidebar_extract">App Manager</string>
     <string name="sidebar_layout_inspector">UI Analysis</string>
     <string name="sidebar_logcat">Logcat</string>
     <string name="logcat_subtitle">View system log output</string>
