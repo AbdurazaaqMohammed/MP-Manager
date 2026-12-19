@@ -100,7 +100,53 @@ Follow these rules for every change.
 11. Keep vendored trees unchanged unless `docs/UI_STANDARD.md` names the tree.
 12. During a domain move, move screens verbatim. Do not restyle a moved screen.
 
-## 5. Verification Rule
+## 5. Design Rules
+
+Follow these rules for every change.
+
+### 5.1 General Principles
+
+1. Keep the code simple, efficient, readable, and robust.
+2. Reuse existing code before you write new code.
+3. Keep dependencies one-way. A lower layer must not import a higher layer.
+4. Keep related code inside one module. Keep modules independent.
+5. Connect modules through their public APIs only.
+6. Remove dead code and dead dependencies as you find them. Do not let them accumulate.
+
+### 5.2 Module Boundary Rules
+
+1. Use the public API of another module. Do not use its internals.
+2. Run privileged commands through `privilege/api/PrivilegeManager`. Do not run `su` or `sh` directly.
+3. Run background work through `util/misc/AppExecutors`. Do not create ad-hoc threads, executors, or handlers.
+4. Copy streams with `util/io/FileUtils`. Do not write a new copy loop.
+5. Add a shared API only when two modules must connect. Do not add a speculative API.
+
+### 5.3 UI Control Reuse Rules
+
+1. Search the standard controls before you write a new widget.
+2. Reuse an existing control when it fits the requirement.
+3. Adapt, compose, or extend an existing control for a new shape.
+4. Do not draw a custom widget when a composition of standard controls works.
+5. Do not copy a widget layout into a new file.
+6. Record a new shared pattern in `docs/UI_STANDARD.md`.
+
+### 5.4 Design Review Step
+
+1. Review your change against section 5 before you finish every change.
+2. State which rules your change satisfies in the pull request text.
+3. Fix every violation before you commit.
+
+### 5.5 Hygiene Scan
+
+1. Scan for dead code and dead dependencies at regular intervals.
+2. Run a scan after every feature merge and every dependency upgrade.
+3. Check imports, reflection strings, and class-name references.
+4. Delete a dependency only when all three checks find nothing.
+5. Verify every deletion with a debug build and a release build.
+6. Record deletions in the change log or the pull request text.
+7. Do not delete a candidate that fails one check. Re-scan it later.
+
+## 6. Verification Rule
 
 Use the smallest evidence path that checks the change.
 Follow the commands in `docs/UI_STANDARD.md` §14.

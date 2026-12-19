@@ -41,6 +41,8 @@ public final class DataRepository {
     private final ArrayDeque<HistoryItem> historyDeque = new ArrayDeque<>(HISTORY_LIMIT);
     private volatile ServiceState appState = new ServiceState();
     private final List<StateListener> listeners = new CopyOnWriteArrayList<>();
+    private final ArrayDeque<ServiceState> pendingNotifications = new ArrayDeque<>();
+    private boolean deliveringNotifications;
 
     private DataRepository() {
     }
@@ -50,60 +52,117 @@ public final class DataRepository {
     }
 
     public void addListener(StateListener listener) {
+        if (listener == null) return;
         listeners.add(listener);
     }
 
     public void removeListener(StateListener listener) {
+        if (listener == null) return;
         listeners.remove(listener);
     }
 
-    private void notifyListeners() {
+    private void notifyListeners(ServiceState state) {
         for (StateListener listener : listeners) {
-            listener.onStateChanged(appState);
+            try {
+                listener.onStateChanged(state);
+            } catch (RuntimeException | Error ignored) {
+            }
         }
     }
 
-    public synchronized void updateStatus(boolean isRunning) {
-        appState = new ServiceState(
-                isRunning,
-                appState.getPkg(),
-                appState.getCls(),
-                appState.getHistory()
-        );
-        notifyListeners();
+    /**
+     * Adds a state snapshot to the ordered delivery queue. The caller holds
+     * the repository lock so queue order matches state mutation order.
+     * Returns true when the caller must drain the queue.
+     */
+    private boolean enqueueNotificationLocked(ServiceState snapshot) {
+        pendingNotifications.addLast(snapshot);
+        if (deliveringNotifications) return false;
+        deliveringNotifications = true;
+        return true;
     }
 
-    public synchronized void updateData(String newPkg, String newCls) {
+    /**
+     * Delivers queued snapshots in order on one thread at a time, outside
+     * the repository lock. Concurrent updates return without blocking, and
+     * the active drainer delivers their snapshots after the current one.
+     */
+    private void deliverPendingNotifications() {
+        while (true) {
+            ServiceState next;
+            synchronized (this) {
+                next = pendingNotifications.pollFirst();
+                if (next == null) {
+                    deliveringNotifications = false;
+                    return;
+                }
+            }
+            notifyListeners(next);
+        }
+    }
+
+    public void updateStatus(boolean isRunning) {
+        ServiceState snapshot;
+        boolean deliver;
+        synchronized (this) {
+            snapshot = new ServiceState(
+                    isRunning,
+                    appState.getPkg(),
+                    appState.getCls(),
+                    appState.getHistory()
+            );
+            appState = snapshot;
+            deliver = enqueueNotificationLocked(snapshot);
+        }
+        if (deliver) deliverPendingNotifications();
+    }
+
+    public void updateData(String newPkg, String newCls) {
+        if (newPkg == null || newCls == null) return;
         // Prevent adding copy activity
         if (newPkg.equals(BuildConfig.APPLICATION_ID)
                 && newCls.equals(ClipboardActivity.class.getName())) {
             return;
         }
 
-        // Prevent rapid duplicate emissions
-        if (newPkg.equals(appState.getPkg()) && newCls.equals(appState.getCls())) {
-            return;
-        }
+        ServiceState snapshot;
+        boolean deliver;
+        synchronized (this) {
+            if (!appState.isRunning()) return;
 
-        HistoryItem newItem = new HistoryItem(newPkg, newCls);
-        historyDeque.addFirst(newItem);
-        if (historyDeque.size() >= HISTORY_LIMIT) {
-            historyDeque.removeLast();
-        }
+            // Prevent rapid duplicate emissions
+            if (newPkg.equals(appState.getPkg()) && newCls.equals(appState.getCls())) {
+                return;
+            }
 
-        List<HistoryItem> history = new ArrayList<>(historyDeque);
-        appState = new ServiceState(true, newPkg, newCls, history);
-        notifyListeners();
+            HistoryItem newItem = new HistoryItem(newPkg, newCls);
+            historyDeque.addFirst(newItem);
+            if (historyDeque.size() > HISTORY_LIMIT) {
+                historyDeque.removeLast();
+            }
+
+            List<HistoryItem> history = new ArrayList<>(historyDeque);
+            snapshot = new ServiceState(true, newPkg, newCls, history);
+            appState = snapshot;
+            deliver = enqueueNotificationLocked(snapshot);
+        }
+        if (deliver) deliverPendingNotifications();
     }
 
-    public synchronized void clearHistory() {
-        historyDeque.clear();
-        appState = new ServiceState(
-                appState.isRunning(),
-                appState.getPkg(),
-                appState.getCls(),
-                new ArrayList<>()
-        );
-        notifyListeners();
+    public void clearHistory() {
+        ServiceState snapshot;
+        boolean deliver;
+        synchronized (this) {
+            historyDeque.clear();
+            snapshot = new ServiceState(
+                    appState.isRunning(),
+                    appState.getPkg(),
+                    appState.getCls(),
+                    new ArrayList<>()
+            );
+            appState = snapshot;
+            deliver = enqueueNotificationLocked(snapshot);
+        }
+        if (deliver) deliverPendingNotifications();
     }
 }

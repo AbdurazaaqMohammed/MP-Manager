@@ -9,6 +9,9 @@ import java.io.File;
 import java.io.IOException;
 
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AppCompatActivity;
+
+import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 
 /**
  * The seam between the host application (file manager shell) and the
@@ -90,6 +93,12 @@ public interface ReGateway {
     File assembleMiniDex(File smaliDir, int apiLevel, @Nullable APKLogger logger)
             throws IOException;
 
+    /**
+     * Starts the signing-key authentication flow. The callback receives a
+     * ready signing session after the user authenticates.
+     */
+    void requireSigningAuth(AppCompatActivity activity, SigningCallback callback);
+
     /** Awaitable result of {@link #preExtractAllDex}. */
     interface DexPreExtractHandle {
         /** Blocks until extraction finishes (or fails). */
@@ -117,5 +126,21 @@ public interface ReGateway {
 
         /** Directory holding the extracted dex files. */
         File outputDir();
+    }
+
+    /** A ready APK signing session after key authentication. */
+    interface SigningSession {
+        /** Signs an aligned APK without a new alignment pass. */
+        void signApkPreAligned(File inputApk, File output) throws Exception;
+
+        /** Signs an aligned APK and reports progress from startPct to endPct. */
+        void signApkPreAligned(File inputApk, File output, ProgressManager pm,
+                               int startPct, int endPct) throws Exception;
+    }
+
+    /** Receives the signing session after authentication succeeds. */
+    interface SigningCallback {
+        /** Delivers the ready signing session. */
+        void onAuthenticated(SigningSession session);
     }
 }

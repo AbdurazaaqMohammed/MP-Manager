@@ -16,18 +16,16 @@
  */
 package io.github.ratul.topactivity.manager;
 
-import android.app.Activity;
+import android.content.Context;
 
 import io.github.ratul.topactivity.utils.DatabaseUtil;
 
 public class ServiceManager {
 
-    private final Activity context;
     private final PopupManager popupManager;
     private final NotificationUiManager notificationUiManager;
 
-    public ServiceManager(Activity context) {
-        this.context = context;
+    public ServiceManager(Context context) {
         this.popupManager = new PopupManager(context);
         this.notificationUiManager = new NotificationUiManager(context);
     }

@@ -41,12 +41,11 @@ import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
  * <p>Unlike the providers that patchers inject into other apps, this one runs
  * in MP Manager's own process, so it can use the elevated backends the rest of
  * the app uses: root (when root file operations are enabled) and Shizuku. That
- * is what makes {@code /storage/emulated/0/Android/data}, which a normal app
- * cannot even list, browsable from another app through this provider.</p>
+ * is what lets one plain internal-storage root also browse privileged
+ * locations such as {@code /storage/emulated/0/Android/data}.</p>
  *
- * <p>The selected, enabled backend exposes either the root filesystem or
- * Android data through Shizuku. Internal-storage URIs from the activity remain
- * readable without advertising a duplicate internal-storage sidebar root.</p>
+ * <p>The provider always advertises one internal-storage root under the app
+ * name. Elevated reads still route through the enabled backend.</p>
  *
  * <p>Document ids are absolute paths. Every incoming id is resolved through
  * {@code getCanonicalPath()} and checked against the exported bases, so a
@@ -59,8 +58,7 @@ import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
  */
 public class StorageDocumentsProvider extends DocumentsProvider {
 
-    private static final String ROOT_APPDATA = "appdata";
-    private static final String ROOT_FS = "root";
+    private static final String ROOT_PRIMARY = "primary";
 
     private static final String[] DEFAULT_ROOT_PROJECTION = new String[]{
             DocumentsContract.Root.COLUMN_ROOT_ID,
@@ -159,19 +157,15 @@ public class StorageDocumentsProvider extends DocumentsProvider {
         String internal = internalRoot();
         checkRootInBackground(context);
         try {
-            if (PrivilegeManager.Files.fileBackend(context) == PrivilegeManager.Backend.SHIZUKU
-                    && androidDataReachable(context)) {
-                addRoot(result, context, ROOT_APPDATA,
-                        context.getString(R.string.storage_provider_label)
-                                + " (Shizuku)",
-                        context.getString(R.string.storage_provider_appdata),
-                        internal + "/Android/data");
-            }
-            if (rootReachable(context)) {
-                addRoot(result, context, ROOT_FS,
-                        context.getString(R.string.storage_provider_label) + " (root)",
-                        context.getString(R.string.storage_provider_root), "/");
-            }
+            // One plain, always-present root for the whole internal storage.
+            // Privileged reads (Android/data and shell-only paths) still work
+            // from here because document access goes through
+            // PrivilegeManager.Files, which elevates automatically when the
+            // user has granted root or Shizuku.
+            addRoot(result, context, ROOT_PRIMARY,
+                    context.getString(R.string.storage_provider_label),
+                    context.getString(R.string.storage_provider_internal),
+                    internal);
         } catch (Throwable ignored) {
             // A provider that throws here makes the whole picker fail; an
             // incomplete root list is far better.
@@ -200,16 +194,6 @@ public class StorageDocumentsProvider extends DocumentsProvider {
                 return PrivilegeManager.Root.isRootAvailableCached(context);
             }
             return PrivilegeManager.Shizuku.ready();
-        } catch (Throwable e) {
-            return false;
-        }
-    }
-
-    private static boolean rootReachable(Context context) {
-        try {
-            return PrivilegeManager.Files.fileBackend(context) == PrivilegeManager.Backend.ROOT
-                    && PrivilegeManager.Files.fileOpsConfigured(context)
-                    && PrivilegeManager.Root.isRootAvailableCached(context);
         } catch (Throwable e) {
             return false;
         }

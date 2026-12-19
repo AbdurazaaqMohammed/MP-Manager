@@ -1267,15 +1267,25 @@ public final class ThemeRegistry {
     /**
      * Context whose Material attrs reflect the applied theme: the caller's
      * own (an Activity after applySaved/applyAccent already carries the
-     * pack resource overrides), or a wrapper of the current base style with
-     * the closest accent overlay for non-activity callers.
+     * pack resource overrides), or a wrapper of the current base style that
+     * applies the persisted pack palette and accent for non-activity
+     * callers. The wrapper holds only the application context.
      */
     private static Context resolvePaletteContext(Context app, Context caller) {
         if (caller instanceof Activity) return caller;
         try {
             ContextThemeWrapper wrapper =
                     new ContextThemeWrapper(app, currentStyleRes(app));
-            Integer primary = effectivePalette(app).get("colorPrimary");
+            Map<String, Integer> palette = effectivePalette(app);
+            Integer primary = palette.get("colorPrimary");
+            if (primary == null) primary = palette.get("colorAccent");
+            if (primary == null) {
+                ThemePacks.Snapshot pack = ThemePacks.active(app);
+                if (pack != null) primary = pack.accent;
+            }
+            if (ThemePackPalette.apply(wrapper, palette, primary)) {
+                return wrapper;
+            }
             if (primary != null && primary != 0) {
                 int overlay = AccentOverlays.RES[closestPresetIndex(primary)];
                 if (overlay != 0) wrapper.getTheme().applyStyle(overlay, true);

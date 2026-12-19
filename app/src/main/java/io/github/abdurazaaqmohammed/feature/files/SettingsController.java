@@ -21,12 +21,14 @@ import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;
 import io.github.abdurazaaqmohammed.privilege.api.DeadManProtectionManager;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DeadManWarningDialog;
 import androidx.appcompat.app.AlertDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.ConfirmingSwitch;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 import io.github.abdurazaaqmohammed.ui.common.util.ThemeDialogs;
@@ -164,12 +166,7 @@ public class SettingsController {
     // Inflated dialog title/message/buttons bypass the activity inflater's
     // app-font factory, so apply it explicitly. No-op without a custom font.
     private static void applyChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
+        DialogUtil.applyAppFont(dialog);
     }
 
     private void showInstalledThemes(MaterialButton button, MaterialButtonToggleGroup builtIns) {
@@ -405,31 +402,21 @@ public class SettingsController {
 
         CompoundButton independentWindowsToggle = settingsDialog.findViewById(R.id.independentWindowsToggle);
         if (independentWindowsToggle != null) {
-            final boolean[] suppressIndependentWindowsListener = {false};
-            independentWindowsToggle.setChecked(UiPrefs.isMultiWindow(activity));
-            independentWindowsToggle.setOnCheckedChangeListener((buttonView, isChecked) -> {
-                if (suppressIndependentWindowsListener[0]) return;
-                if (!isChecked) {
-                    UiPrefs.setMultiWindow(activity, false);
-                    EditorTasks.updateRecentsVisibility(activity, false);
-                    return;
-                }
-                suppressIndependentWindowsListener[0] = true;
-                independentWindowsToggle.setChecked(false);
-                suppressIndependentWindowsListener[0] = false;
-                var warning = BaseDialog.builder(activity)
-                        .setTitle(R.string.multi_activity_windows_warning_title)
-                        .setMessage(R.string.multi_activity_windows_warning_message)
-                        .setNegativeButton(android.R.string.cancel, null)
-                        .setPositiveButton(R.string.multi_activity_windows_enable, (dialog, which) -> {
-                            UiPrefs.setMultiWindow(activity, true);
-                            suppressIndependentWindowsListener[0] = true;
-                            independentWindowsToggle.setChecked(true);
-                            suppressIndependentWindowsListener[0] = false;
-                            EditorTasks.updateRecentsVisibility(activity, true);
-                        });
-                applyChrome(DialogUtil.showHorizontal(warning));
-            });
+            ConfirmingSwitch.Handle independentWindowsHandle = ConfirmingSwitch.attach(
+                    independentWindowsToggle,
+                    toggle -> BaseDialog.builder(activity)
+                            .setTitle(R.string.multi_activity_windows_warning_title)
+                            .setMessage(R.string.multi_activity_windows_warning_message),
+                    R.string.multi_activity_windows_enable,
+                    () -> {
+                        UiPrefs.setMultiWindow(activity, true);
+                        EditorTasks.updateRecentsVisibility(activity, true);
+                    },
+                    () -> {
+                        UiPrefs.setMultiWindow(activity, false);
+                        EditorTasks.updateRecentsVisibility(activity, false);
+                    });
+            independentWindowsHandle.setCheckedQuietly(UiPrefs.isMultiWindow(activity));
         }
 
         CompoundButton compressPathToggle = settingsDialog.findViewById(R.id.compressPathToggle);
@@ -1614,30 +1601,29 @@ public class SettingsController {
     private void setupFolderSettings(ViewFinder root, SharedPreferences settings) {
         AutoCompleteTextView startup1 = root.findViewById(R.id.startupTv1);
         AutoCompleteTextView startup2 = root.findViewById(R.id.startupTv2);
-        String[] labels = {activity.getString(R.string.opt_home_folder), activity.getString(R.string.opt_last_opened)};
-        ArrayAdapter<String> adapter = dropdownAdapter(labels);
-        startup1.setAdapter(adapter);
-        startup2.setAdapter(dropdownAdapter(labels));
-        startup1.setText("last".equals(UiPrefs.startupMode(activity, true)) ? labels[1] : labels[0], false);
-        startup2.setText("last".equals(UiPrefs.startupMode(activity, false)) ? labels[1] : labels[0], false);
+        startup1.setSingleLine(true);
+        startup1.setEllipsize(TextUtils.TruncateAt.END);
+        startup2.setSingleLine(true);
+        startup2.setEllipsize(TextUtils.TruncateAt.END);
+        // Option 0 is the pane home folder path; option 1 is last-opened.
+        refreshStartupOptions(startup1, 1);
+        refreshStartupOptions(startup2, 2);
         startup1.setOnItemClickListener((p, v, pos, id) ->
                 settings.edit().putString("startup_1", pos == 1 ? "last" : "home").apply());
         startup2.setOnItemClickListener((p, v, pos, id) ->
                 settings.edit().putString("startup_2", pos == 1 ? "last" : "home").apply());
 
-        TextView homeTv1 = root.findViewById(R.id.homePathTv1);
-        TextView homeTv2 = root.findViewById(R.id.homePathTv2);
-        homeTv1.setText(homeDirPath(1));
-        homeTv2.setText(homeDirPath(2));
         root.findViewById(R.id.pickHomeBtn1).setOnClickListener(v ->
-                pickDirInto(homeTv1, "settings_home_1", chosen -> {
+                pickDirInto(null, "settings_home_1", chosen -> {
                     settings.edit().putString("home1", chosen).apply();
                     if (host != null) host.setHomeDir1(new File(chosen));
+                    refreshStartupOptions(startup1, 1);
                 }));
         root.findViewById(R.id.pickHomeBtn2).setOnClickListener(v ->
-                pickDirInto(homeTv2, "settings_home_2", chosen -> {
+                pickDirInto(null, "settings_home_2", chosen -> {
                     settings.edit().putString("home2", chosen).apply();
                     if (host != null) host.setHomeDir2(new File(chosen));
+                    refreshStartupOptions(startup2, 2);
                 }));
 
         TextView appPathTv = root.findViewById(R.id.appPathTv);
@@ -1665,6 +1651,21 @@ public class SettingsController {
                 }));
     }
 
+    /**
+     * Rebuilds the startup-folder dropdown of one pane. Option 0 shows the
+     * pane home folder full path. Option 1 shows the last-opened label. The
+     * displayed text follows the pane current startup mode. Call this after
+     * the pane home folder changes.
+     */
+    private void refreshStartupOptions(AutoCompleteTextView tv, int pane) {
+        List<String> options = new ArrayList<>();
+        options.add(homeDirPath(pane));
+        options.add(activity.getString(R.string.opt_last_opened));
+        tv.setAdapter(dropdownAdapter(options));
+        tv.setText("last".equals(UiPrefs.startupMode(activity, pane == 1))
+                ? options.get(1) : options.get(0), false);
+    }
+
     public interface DirPicked {
         void onPicked(String path);
     }
@@ -1679,7 +1680,7 @@ public class SettingsController {
         picker.setTitle(activity.getString(R.string.pick_folder));
         picker.setDialogSelectionListener(files -> {
             if (files != null && files.length > 0 && files[0] != null) {
-                label.setText(files[0]);
+                if (label != null) label.setText(files[0]);
                 cb.onPicked(files[0]);
             }
         });

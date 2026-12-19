@@ -104,10 +104,8 @@
 -keep class io.github.abdurazaaqmohammed.data.prefs.** { *; }
 -keep class modder.hub.dexeditor.utils.EditorPositionManager$Position { *; }
 
-# Compile-time-only references from vendored jars (bin.zip inner-class
-# holders, apkzlib's AutoValue annotations); the classes are never used.
--dontwarn bin.zip.ZipFile$NameAndComment-IA
--dontwarn bin.zip.ZipFile$OffsetEntry-IA
+# Compile-time-only references from vendored jars (apkzlib's AutoValue
+# annotations); the classes are never used.
 -dontwarn com.google.auto.value.AutoValue$Builder
 -dontwarn com.google.auto.value.AutoValue
 
@@ -218,14 +216,8 @@
 -keep class android.sun.security.pkcs12.PKCS12KeyStore$** { *; }
 -keep class android.sun.security.pkcs.EncryptedPrivateKeyInfo { *; }
 
-# 10) Clone APK: bin.zip (ApkCloner's ZipFile) registers its ZipExtraField
-#     impls by Class.newInstance() in a static map; R8 kept the classes
-#     but stripped their ctors/methods -> ExceptionInInitializerError
-#     "AsiExtraField is not a concrete class". mt.modder.hub.arsc and
-#     com.apk.axml (APKParser/ResourceTableParser/string-pool) are the
-#     same reflection-adjacent parser tree used by processApk().
--keep class bin.zip.** { *; }
--keep class mt.modder.hub.arsc.** { *; }
+# 10) Clone APK: com.apk.axml (APKParser/ResourceTableParser/string-pool)
+#     is the reflection-adjacent parser tree used by processApk().
 -keep class mt.modder.hub.apkCloner.** { *; }
 -keep class com.apk.axml.APKParser { *; }
 -keep class com.apk.axml.ResourceTableParser { *; }

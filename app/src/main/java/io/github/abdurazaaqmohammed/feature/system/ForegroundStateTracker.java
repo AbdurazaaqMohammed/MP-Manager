@@ -105,6 +105,15 @@ public final class ForegroundStateTracker {
         return dumpsysIntervalMs;
     }
 
+    /** Clear remembered state, event cursor, and dumpsys backoff. */
+    public synchronized void reset() {
+        currentPackage = null;
+        currentClass = null;
+        lastEventTimestamp = Long.MIN_VALUE;
+        lastEventKey = null;
+        resetDumpsysBackoff();
+    }
+
     private void resetDumpsysBackoff() {
         nextDumpsysDueMs = 0;
         dumpsysIntervalMs = DUMPSYS_INITIAL_INTERVAL_MS;
