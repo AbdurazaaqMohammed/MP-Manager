@@ -23,6 +23,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.main.AppRecyclerViewAdapter;
 import io.github.abdurazaaqmohammed.ui.main.ExtractOptionAdapter;
+import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.main.SignatureKeyDialog;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
@@ -227,16 +228,18 @@ public class APKExtractorActivity extends BaseActivity {
         finish();
     }
 
-    /** Returns to MainActivity with the package's parent folder and highlights the file. */
+    /**
+     * Opens a new MainActivity on top to locate and highlight the package file.
+     * No CLEAR_TOP/SINGLE_TOP flag is used on purpose: this screen stays on the
+     * back stack, so pressing Back returns here instead of exiting the app.
+     * MainActivity's onResume consumes "locatePath" (parent folder + highlight)
+     * and clears it, so revisiting this screen never re-triggers the locate.
+     */
     private void locateInstallPackage(File file) {
         if (file == null) return;
-        File parent = file.getParentFile();
-        if (parent == null) return;
-        Intent res = new Intent();
-        res.putExtra("dirToLoad", parent.getAbsolutePath());
-        res.putExtra("highlightName", file.getName());
-        setResult(RESULT_OK, res);
-        finish();
+        Intent open = new Intent(this, MainActivity.class);
+        open.putExtra("locatePath", file.getAbsolutePath());
+        startActivity(open);
     }
 
     /** Shared by the toolbar up-arrow and the system back gesture. */
@@ -708,7 +711,7 @@ public class APKExtractorActivity extends BaseActivity {
         findViewById(R.id.confirmButton).setOnClickListener(v -> {
             AppRecyclerViewAdapter cur = getCurrentAdapter();
             List<String> displayList = new ArrayList<>(Arrays.asList(
-                    rss.getString(R.string.extract_apks), rss.getString(R.string.share_apks),
+                    rss.getString(R.string.extract_apk), rss.getString(R.string.share_apks),
                     getString(R.string.extract_rss), getString(R.string.extract_classes_dex),
                     getString(R.string.extract_am), getString(R.string.extract_base),
                     getString(R.string.extract_libs), getString(R.string.extract_ic)));
