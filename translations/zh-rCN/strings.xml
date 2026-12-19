@@ -348,7 +348,7 @@
     <string name="permissions_none">无</string>
     <string name="folders_files_x">文件夹：%1$d 文件：%2$d</string>
     
-    <string name="root">Root</string>
+    <string name="root">权限</string>
     <string name="root_channel">Root 权限</string>
     <string name="yes">是</string>
     <string name="termux">Termux</string>
@@ -2153,7 +2153,7 @@ Layout Inspector
     <string name="upgrade">升级</string>
     <string name="storage_provider_label">MP Manager</string>
     
-    <string name="storage_provider_appdata">Android 数据（root/Shizuku）</string>
+    <string name="storage_provider_internal">内部存储</string>
     <string name="storage_provider_root">Root 文件系统</string>
     <string name="sidebar_logcat">Logcat</string>
     <string name="logcat_subtitle">查看系统日志输出</string>

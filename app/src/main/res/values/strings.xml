@@ -1238,7 +1238,7 @@ Layout Inspector
     <string name="pick_file_activity_label">MP Manager</string>
     <string name="storage_provider_label">MP Manager</string>
     
-    <string name="storage_provider_appdata">Android data (root/Shizuku)</string>
+    <string name="storage_provider_internal">Internal storage</string>
     <string name="storage_provider_root">Root filesystem</string>
     <string name="su_command">Root (su) command · blank = auto (su)</string>
     <string name="appearance">Appearance</string>
