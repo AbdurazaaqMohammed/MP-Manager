@@ -37,6 +37,12 @@ public final class UiFindingText {
             case TRUNCATED_SNAPSHOT:
                 return context.getString(R.string.ui_analysis_issue_truncated,
                         finding.value1, finding.value2);
+            case IMAGE_WITHOUT_LABEL:
+                return context.getString(R.string.ui_analysis_issue_image_label);
+            case EMPTY_EDITABLE:
+                return context.getString(R.string.ui_analysis_issue_editable_hint);
+            case DUPLICATE_ID:
+                return context.getString(R.string.ui_analysis_issue_duplicate_id, finding.value1);
             default:
                 return finding.code();
         }

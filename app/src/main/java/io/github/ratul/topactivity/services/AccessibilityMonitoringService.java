@@ -31,6 +31,7 @@ import android.view.accessibility.AccessibilityWindowInfo;
 import java.util.List;
 
 import io.github.ratul.topactivity.analysis.AndroidUiCapture;
+import io.github.ratul.topactivity.analysis.UiEventLog;
 import io.github.ratul.topactivity.analysis.UiSnapshot;
 import io.github.ratul.topactivity.extensions.GenericExtensions;
 import io.github.ratul.topactivity.repository.DataRepository;
@@ -48,9 +49,14 @@ public class AccessibilityMonitoringService extends AccessibilityService {
      * every poll tick.
      */
     private volatile long contentVersion;
+    private final UiEventLog announcementLog = new UiEventLog(UiEventLog.DEFAULT_CAPACITY);
 
     public long getContentVersion() {
         return contentVersion;
+    }
+
+    public UiEventLog getAnnouncementLog() {
+        return announcementLog;
     }
 
     /**
@@ -152,6 +158,9 @@ public class AccessibilityMonitoringService extends AccessibilityService {
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
         int eventType = event.getEventType();
+        if (eventType == AccessibilityEvent.TYPE_ANNOUNCEMENT) {
+            recordAnnouncement(event);
+        }
         if (eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
                 || eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) {
             contentVersion++;
@@ -161,6 +170,28 @@ public class AccessibilityMonitoringService extends AccessibilityService {
         if (eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             handleWindowStateChange(event);
         }
+    }
+
+    private void recordAnnouncement(AccessibilityEvent event) {
+        CharSequence pkgSeq = event.getPackageName();
+        String pkg = pkgSeq == null ? "" : pkgSeq.toString();
+        if (getPackageName().contentEquals(pkg)) return;
+        StringBuilder text = new StringBuilder();
+        List<CharSequence> parts = event.getText();
+        if (parts != null) {
+            for (CharSequence part : parts) {
+                if (part == null) continue;
+                if (text.length() > 0) text.append(' ');
+                text.append(part);
+            }
+        }
+        if (text.length() == 0) {
+            CharSequence desc = event.getContentDescription();
+            if (desc != null) text.append(desc);
+        }
+        CharSequence clsSeq = event.getClassName();
+        announcementLog.addAnnouncement(System.currentTimeMillis(), pkg,
+                clsSeq == null ? "" : clsSeq.toString(), text);
     }
 
     private void handleWindowStateChange(AccessibilityEvent event) {
@@ -208,6 +239,7 @@ public class AccessibilityMonitoringService extends AccessibilityService {
 
     @Override
     public void onDestroy() {
+        announcementLog.clear();
         instance = null;
         super.onDestroy();
     }

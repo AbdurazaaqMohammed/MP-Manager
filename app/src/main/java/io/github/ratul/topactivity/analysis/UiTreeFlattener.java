@@ -33,10 +33,16 @@ public final class UiTreeFlattener {
     public static final class Result {
         public final List<Row> rows;
         public final int matchCount;
+        public final String error;
 
         Result(List<Row> rows, int matchCount) {
+            this(rows, matchCount, null);
+        }
+
+        Result(List<Row> rows, int matchCount, String error) {
             this.rows = rows;
             this.matchCount = matchCount;
+            this.error = error;
         }
     }
 
@@ -51,7 +57,8 @@ public final class UiTreeFlattener {
 
     public static Result flatten(UiSnapshot snapshot, Set<Integer> expanded, String query) {
         if (snapshot == null) return new Result(new ArrayList<>(), 0);
-        String needle = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
+        String rawQuery = query == null ? "" : query.trim();
+        String needle = rawQuery.toLowerCase(Locale.ROOT);
         List<Row> rows = new ArrayList<>();
         if (needle.isEmpty()) {
             Set<Integer> open = expanded == null ? new HashSet<>() : expanded;
@@ -61,9 +68,35 @@ public final class UiTreeFlattener {
 
         Set<Integer> matches = new HashSet<>();
         Set<Integer> ancestors = new HashSet<>();
-        collectMatches(snapshot.root, needle, matches, ancestors);
+        if (UiSelector.isStructured(rawQuery)) {
+            UiSelector.Query selector;
+            try {
+                selector = UiSelector.parse(rawQuery);
+            } catch (UiSelector.ParseException e) {
+                return new Result(new ArrayList<>(), 0, e.getMessage());
+            }
+            collectSelectorMatches(snapshot, snapshot.root, selector, matches, ancestors);
+        } else {
+            collectMatches(snapshot.root, needle, matches, ancestors);
+        }
         addMatches(snapshot.root, matches, ancestors, rows);
         return new Result(rows, matches.size());
+    }
+
+    private static boolean collectSelectorMatches(UiSnapshot snapshot, UiNode node,
+                                                    UiSelector.Query selector,
+                                                    Set<Integer> matches,
+                                                    Set<Integer> ancestors) {
+        boolean descendantMatched = false;
+        for (UiNode child : node.children) {
+            if (collectSelectorMatches(snapshot, child, selector, matches, ancestors)) {
+                descendantMatched = true;
+            }
+        }
+        boolean matched = selector.matches(snapshot, node);
+        if (matched) matches.add(node.index);
+        if (descendantMatched) ancestors.add(node.index);
+        return matched || descendantMatched;
     }
 
     private static void addVisible(UiNode node, Set<Integer> expanded, Set<Integer> only,

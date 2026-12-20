@@ -25,6 +25,7 @@ import android.graphics.Rect;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.WindowManager;
@@ -48,6 +49,7 @@ import io.github.ratul.topactivity.ui.UiAnalysisPanel;
 
 public class InspectOverlayManager {
 
+    private static final String TAG = "UiAnalysis";
     private static final long POLL_INTERVAL_MS = 400L;
 
     private final Context context;
@@ -128,6 +130,7 @@ public class InspectOverlayManager {
         try {
             windowManager.addView(overlay, layoutParams);
         } catch (RuntimeException e) {
+            Log.e(TAG, "inspect overlay add failed", e);
             // Surface missing overlay permission instead of crashing.
             isInspecting = false;
             App.showToast(context, context.getString(R.string.inspect_unavailable));
@@ -238,10 +241,17 @@ public class InspectOverlayManager {
             panelOpen = true;
             newPanel.show(snapshot, index, candidates, pos);
         } catch (RuntimeException e) {
-            if (newPanel != null) newPanel.dismissWindow();
+            Log.e(TAG, "analysis panel open failed", e);
+            if (newPanel != null) {
+                try {
+                    newPanel.dismissWindow();
+                } catch (RuntimeException ignored) {
+                }
+            }
             panel = null;
             panelOpen = false;
-            feedback(context.getString(R.string.inspect_unavailable));
+            hide();
+            App.showToast(context, context.getString(R.string.ui_analysis_panel_failed));
         }
     }
 
@@ -294,7 +304,8 @@ public class InspectOverlayManager {
                     if (service == AccessibilityMonitoringService.getInstance()) {
                         captured = service.captureUiSnapshot();
                     }
-                } catch (RuntimeException ignored) {
+                } catch (RuntimeException e) {
+                    Log.w(TAG, "snapshot capture failed", e);
                 }
                 final UiSnapshot result = captured;
                 mainHandler.post(() -> finishCapture(token, service, result));
@@ -368,7 +379,13 @@ public class InspectOverlayManager {
         captureInFlight = false;
         UiAnalysisPanel oldPanel = panel;
         panel = null;
-        if (oldPanel != null) oldPanel.dismissWindow();
+        if (oldPanel != null) {
+            try {
+                oldPanel.dismissWindow();
+            } catch (RuntimeException e) {
+                Log.w(TAG, "analysis panel dismiss failed", e);
+            }
+        }
         if (captureExecutor != null) {
             captureExecutor.shutdownNow();
             captureExecutor = null;
@@ -383,8 +400,8 @@ public class InspectOverlayManager {
             overlayView.stopDrawing();
             try {
                 windowManager.removeView(overlayView);
-            } catch (IllegalArgumentException ignored) {
-                // Ignore a view that is not attached.
+            } catch (RuntimeException e) {
+                Log.w(TAG, "inspect overlay remove failed", e);
             }
             overlayView = null;
         }
@@ -403,16 +420,13 @@ public class InspectOverlayManager {
         final int nodeIndex;
         final Rect bounds;
         final String className;
-        String label;
+        String[] labelLines;
         float labelWidth;
 
-        ViewBox(int nodeIndex, Rect bounds, String className, String label,
-                float labelWidth) {
+        ViewBox(int nodeIndex, Rect bounds, String className) {
             this.nodeIndex = nodeIndex;
             this.bounds = bounds;
             this.className = className;
-            this.label = label;
-            this.labelWidth = labelWidth;
         }
     }
 
@@ -433,6 +447,7 @@ public class InspectOverlayManager {
 
         private final InspectOverlayManager manager;
         private final float density;
+        private final float scaledDensity;
         private List<ViewBox> viewBoxes = Collections.emptyList();
         private UiSnapshot snapshot;
         private int selectedNodeIndex = -1;
@@ -445,6 +460,7 @@ public class InspectOverlayManager {
             this.manager = manager;
             density = context.getResources().getDisplayMetrics().density;
             float scaled = density <= 0f ? 1f : density;
+            scaledDensity = scaled;
 
             boxPaint.setStyle(Paint.Style.STROKE);
             boxPaint.setStrokeWidth(Math.max(1f, 1f * scaled));
@@ -494,12 +510,18 @@ public class InspectOverlayManager {
         void setSelectedNodeIndex(int nodeIndex) {
             if (selectedNodeIndex == nodeIndex) return;
             selectedNodeIndex = nodeIndex;
-            if (nodeIndex >= 0) {
-                for (ViewBox box : viewBoxes) {
-                    if (box.nodeIndex == nodeIndex && box.label == null) {
-                        box.label = labelFor(box.className);
-                        box.labelWidth = textPaint.measureText(box.label);
-                        break;
+            for (ViewBox box : viewBoxes) {
+                box.labelLines = null;
+                box.labelWidth = 0f;
+            }
+            if (nodeIndex >= 0 && snapshot != null) {
+                UiNode node = snapshot.nodeAt(nodeIndex);
+                if (node != null) {
+                    for (ViewBox box : viewBoxes) {
+                        if (box.nodeIndex == nodeIndex) {
+                            setBoxLabel(box, node);
+                            break;
+                        }
                     }
                 }
             }
@@ -523,13 +545,9 @@ public class InspectOverlayManager {
                 UiBounds local = bounds.offsetBy(-overlayOffsetX, -overlayOffsetY);
                 Rect adjusted = new Rect(local.left, local.top, local.right, local.bottom);
                 if (adjusted.width() <= 0 || adjusted.height() <= 0) continue;
-                String label = null;
-                float labelWidth = 0f;
-                if (node.index == selectedNodeIndex) {
-                    label = labelFor(node.className);
-                    labelWidth = textPaint.measureText(label);
-                }
-                boxes.add(new ViewBox(node.index, adjusted, node.className, label, labelWidth));
+                ViewBox box = new ViewBox(node.index, adjusted, node.className);
+                if (node.index == selectedNodeIndex) setBoxLabel(box, node);
+                boxes.add(box);
             }
             viewBoxes = boxes;
         }
@@ -591,31 +609,54 @@ public class InspectOverlayManager {
             }
         }
 
-        private String labelFor(String className) {
-            String shortName = UiText.shortClassName(className);
-            if (!shortName.isEmpty()) return shortName;
-            return getContext().getString(android.R.string.unknownName);
+        private void setBoxLabel(ViewBox box, UiNode node) {
+            String shortName = UiText.shortClassName(node.className);
+            if (shortName.isEmpty()) shortName = getContext().getString(android.R.string.unknownName);
+            List<String> lines = new ArrayList<>(4);
+            lines.add(shortName);
+            String id = UiText.shortResourceId(node.resourceId);
+            if (!id.isEmpty()) lines.add(getContext().getString(R.string.ui_lens_id, id));
+            String label = !UiText.isBlank(node.contentDescription)
+                    ? node.contentDescription : node.text;
+            if (!UiText.isBlank(label)) {
+                lines.add(getContext().getString(R.string.ui_lens_text, UiText.preview(label, 36)));
+            }
+            UiBounds bounds = node.bounds;
+            lines.add(getContext().getString(R.string.ui_lens_bounds,
+                    bounds.width(), bounds.height(),
+                    Math.round(bounds.width() / scaledDensity),
+                    Math.round(bounds.height() / scaledDensity)));
+            box.labelLines = lines.toArray(new String[0]);
+            float width = 0f;
+            for (String line : box.labelLines) {
+                width = Math.max(width, textPaint.measureText(line));
+            }
+            box.labelWidth = width;
         }
 
         private void drawLabel(Canvas canvas, ViewBox box, int alpha) {
-            if (box.label == null) return;
+            if (box.labelLines == null || box.labelLines.length == 0) return;
             Rect b = box.bounds;
-            float textSize = textPaint.getTextSize();
-            float textX = b.left + 4f;
-            float textY = b.top - 4f;
-            if (textY - textSize - 2f < 0f) {
-                textY = b.top + textSize + 4f;
-            }
-            float maxX = getWidth() - box.labelWidth - 8f;
-            if (textX > maxX) textX = Math.max(4f, maxX);
-            float left = textX - 2f;
-            float top = textY - textSize - 2f;
-            float right = textX + box.labelWidth + 4f;
-            float bottom = textY + 2f;
+            Paint.FontMetrics fm = textPaint.getFontMetrics();
+            float lineHeight = fm.descent - fm.ascent + 2f * scaledDensity;
+            float pad = 3f * scaledDensity;
+            float totalHeight = pad * 2f + lineHeight * box.labelLines.length;
+            float left = Math.max(2f, Math.min(b.left + 2f,
+                    getWidth() - box.labelWidth - pad * 2f - 2f));
+            float top = b.top - totalHeight - 3f * scaledDensity;
+            if (top < 2f) top = b.bottom + 3f * scaledDensity;
+            float maxTop = getHeight() - totalHeight - 2f;
+            if (top > maxTop) top = Math.max(2f, maxTop);
+            float right = Math.min(getWidth() - 2f, left + box.labelWidth + pad * 2f);
+            float bottom = top + totalHeight;
             textPaint.setAlpha(alpha);
             textBgPaint.setAlpha(alpha == 255 ? 204 : (int) (204 * alpha / 255f));
             canvas.drawRect(left, top, right, bottom, textBgPaint);
-            canvas.drawText(box.label, textX, textY, textPaint);
+            float baseline = top + pad - fm.ascent;
+            for (String line : box.labelLines) {
+                canvas.drawText(line, left + pad, baseline, textPaint);
+                baseline += lineHeight;
+            }
         }
     }
 }

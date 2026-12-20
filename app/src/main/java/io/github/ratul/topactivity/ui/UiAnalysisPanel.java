@@ -2,6 +2,8 @@ package io.github.ratul.topactivity.ui;
 
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.Intent;
+import android.net.Uri;
 import android.content.ComponentCallbacks;
 import android.content.Context;
 import android.content.res.ColorStateList;
@@ -36,6 +38,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.content.FileProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -48,6 +51,9 @@ import com.google.android.material.slider.Slider;
 import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.textfield.TextInputLayout;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
@@ -62,14 +68,18 @@ import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.ratul.topactivity.analysis.UiAnalysis;
 import io.github.ratul.topactivity.analysis.UiAnalysisEngine;
+import io.github.ratul.topactivity.analysis.UiEventLog;
 import io.github.ratul.topactivity.analysis.UiNode;
+import io.github.ratul.topactivity.analysis.UiNodeLocator;
 import io.github.ratul.topactivity.analysis.UiSnapshot;
 import io.github.ratul.topactivity.analysis.UiSnapshotExporter;
 import io.github.ratul.topactivity.analysis.UiText;
 import io.github.ratul.topactivity.analysis.UiTreeFlattener;
 import io.github.ratul.topactivity.manager.InspectOverlayManager;
+import io.github.ratul.topactivity.services.AccessibilityMonitoringService;
 import io.github.ratul.topactivity.utils.DatabaseUtil;
 import io.github.ratul.topactivity.utils.UiAnalysisState;
 
@@ -135,9 +145,12 @@ public final class UiAnalysisPanel {
     private TextView overviewCaptured;
     private TextView overviewDuration;
     private TextView truncatedNotice;
+    private TextView announcementSummary;
+    private MaterialButton copyAnnouncementsButton;
 
     private TextInputLayout searchField;
     private EditText searchInput;
+    private TextView searchError;
     private TextView treeCount;
     private RecyclerView treeList;
     private LinearLayoutManager treeLayoutManager;
@@ -148,6 +161,8 @@ public final class UiAnalysisPanel {
     private LinearLayout attributesGroups;
     private TextView attributesEmpty;
     private MaterialButton copyNodeButton;
+    private MaterialButton copyXPathButton;
+    private MaterialButton copyAppiumButton;
     private boolean showEmpty;
 
     private TextView issuesCount;
@@ -744,6 +759,38 @@ public final class UiAnalysisPanel {
         windowRows.addView(truncatedNotice);
         box.addView(windowCard);
 
+        TextView announcementTitle = makeSectionTitle(R.string.ui_analysis_section_announcements);
+        LinearLayout.LayoutParams announcementTitleParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        announcementTitleParams.topMargin = dp(16);
+        announcementTitleParams.bottomMargin = dp(8);
+        box.addView(announcementTitle, announcementTitleParams);
+
+        MaterialCardView announcementCard = new MaterialCardView(context);
+        announcementCard.setCardBackgroundColor(color(
+                com.google.android.material.R.attr.colorSurfaceContainer, Color.DKGRAY));
+        announcementCard.setRadius(dp(14));
+        announcementCard.setCardElevation(0f);
+        announcementCard.setStrokeWidth(0);
+        LinearLayout announcementRows = new LinearLayout(context);
+        announcementRows.setOrientation(LinearLayout.VERTICAL);
+        announcementRows.setPaddingRelative(dp(12), dp(10), dp(12), dp(10));
+        announcementCard.addView(announcementRows, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        announcementSummary = makeText(context.getString(R.string.ui_analysis_announcements_empty),
+                12f, com.google.android.material.R.attr.colorOnSurfaceVariant, false);
+        announcementSummary.setMaxLines(12);
+        announcementSummary.setEllipsize(TextUtils.TruncateAt.END);
+        announcementRows.addView(announcementSummary);
+        copyAnnouncementsButton = UiButtons.create(context,
+                R.string.ui_analysis_copy_announcements, UiButtons.Variant.OUTLINED);
+        copyAnnouncementsButton.setOnClickListener(v -> copyAnnouncements());
+        LinearLayout.LayoutParams copyAnnouncementParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        copyAnnouncementParams.topMargin = dp(8);
+        announcementRows.addView(copyAnnouncementsButton, copyAnnouncementParams);
+        box.addView(announcementCard);
+
         TextView exportTitle = makeSectionTitle(R.string.ui_analysis_section_export);
         LinearLayout.LayoutParams exportParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -757,10 +804,14 @@ public final class UiAnalysisPanel {
                 UiButtons.Variant.OUTLINED);
         MaterialButton copyReport = UiButtons.create(context, R.string.ui_analysis_copy_report,
                 UiButtons.Variant.OUTLINED);
+        MaterialButton shareHtml = UiButtons.create(context, R.string.ui_analysis_share_html,
+                UiButtons.Variant.OUTLINED);
         copyJson.setOnClickListener(v -> copyJson());
         copyReport.setOnClickListener(v -> copyReport());
+        shareHtml.setOnClickListener(v -> shareHtmlReport());
         exportBar.addView(copyJson);
         exportBar.addView(copyReport);
+        exportBar.addView(shareHtml);
         box.addView(exportBar);
 
         pages[0] = scroll;
@@ -806,6 +857,12 @@ public final class UiAnalysisPanel {
                 }
             });
         }
+
+        searchError = makeText("", 12f,
+                com.google.android.material.R.attr.colorError, false);
+        searchError.setPaddingRelative(dp(16), 0, dp(16), dp(4));
+        searchError.setVisibility(View.GONE);
+        nodeTreeBody.addView(searchError);
 
         treeCount = makeText("", 12f,
                 com.google.android.material.R.attr.colorOnSurfaceVariant, false);
@@ -875,7 +932,15 @@ public final class UiAnalysisPanel {
         copyNodeButton = UiButtons.create(context, R.string.ui_analysis_copy_node_json,
                 UiButtons.Variant.OUTLINED);
         copyNodeButton.setOnClickListener(v -> copyNodeJson());
+        copyXPathButton = UiButtons.create(context, R.string.ui_analysis_copy_xpath,
+                UiButtons.Variant.OUTLINED);
+        copyXPathButton.setOnClickListener(v -> copyXPath());
+        copyAppiumButton = UiButtons.create(context, R.string.ui_analysis_copy_appium_python,
+                UiButtons.Variant.OUTLINED);
+        copyAppiumButton.setOnClickListener(v -> copyAppiumPython());
         copyBar.addView(copyNodeButton);
+        copyBar.addView(copyXPathButton);
+        copyBar.addView(copyAppiumButton);
         attributesBody.addView(copyBar);
 
         View emptyToggle = MpFields.switchControl(context,
@@ -1192,11 +1257,54 @@ public final class UiAnalysisPanel {
         } else {
             truncatedNotice.setVisibility(View.GONE);
         }
+        updateAnnouncements();
+    }
+
+    private void updateAnnouncements() {
+        if (announcementSummary == null || copyAnnouncementsButton == null) return;
+        AccessibilityMonitoringService service = AccessibilityMonitoringService.getInstance();
+        UiEventLog log = service == null ? null : service.getAnnouncementLog();
+        List<UiEventLog.Entry> entries = log == null
+                ? Collections.emptyList() : log.snapshot();
+        if (entries.isEmpty()) {
+            announcementSummary.setText(R.string.ui_analysis_announcements_empty);
+            copyAnnouncementsButton.setEnabled(false);
+            return;
+        }
+        copyAnnouncementsButton.setEnabled(true);
+        StringBuilder out = new StringBuilder();
+        int limit = Math.min(entries.size(), 6);
+        for (int i = 0; i < limit; i++) {
+            UiEventLog.Entry entry = entries.get(i);
+            if (out.length() > 0) out.append('\n');
+            String cls = UiText.shortClassName(entry.className);
+            if (cls.isEmpty()) cls = context.getString(android.R.string.unknownName);
+            out.append(context.getString(R.string.ui_analysis_announcement_format,
+                    DateFormat.format("HH:mm:ss", entry.timestampMillis), cls,
+                    UiText.preview(entry.text, 120)));
+        }
+        if (entries.size() > limit) {
+            if (out.length() > 0) out.append('\n');
+            out.append(context.getString(R.string.ui_analysis_announcements_more,
+                    entries.size() - limit));
+        }
+        announcementSummary.setText(out.toString());
     }
 
     private void updateTreeRows() {
         if (snapshot == null || treeAdapter == null) return;
         UiTreeFlattener.Result result = UiTreeFlattener.flatten(snapshot, expanded, query);
+        if (!UiText.isBlank(result.error)) {
+            searchError.setVisibility(View.VISIBLE);
+            searchError.setText(context.getString(R.string.ui_analysis_selector_error,
+                    result.error));
+            treeCount.setText(context.getString(R.string.ui_analysis_search_count, 0, 0));
+            treeAdapter.setRows(result.rows, selectedIndex);
+            treeEmpty.setVisibility(View.GONE);
+            treeList.setVisibility(View.GONE);
+            return;
+        }
+        searchError.setVisibility(View.GONE);
         treeAdapter.setRows(result.rows, selectedIndex);
         if (!UiText.isBlank(query)) {
             treeCount.setText(context.getString(R.string.ui_analysis_search_count,
@@ -1224,11 +1332,11 @@ public final class UiAnalysisPanel {
         UiNode node = selectedNode();
         if (node == null || snapshot == null) {
             attributesEmpty.setVisibility(View.VISIBLE);
-            copyNodeButton.setEnabled(false);
+            setAttributeCopyEnabled(false);
             return;
         }
         attributesEmpty.setVisibility(View.GONE);
-        copyNodeButton.setEnabled(true);
+        setAttributeCopyEnabled(true);
         List<UiNodeAttributes.Group> groups = UiNodeAttributes.build(context, snapshot, node,
                 showEmpty);
         LayoutInflater inflater = LayoutInflater.from(context);
@@ -1394,11 +1502,94 @@ public final class UiAnalysisPanel {
                 R.string.ui_analysis_copied_report);
     }
 
+    private void setAttributeCopyEnabled(boolean enabled) {
+        if (copyNodeButton != null) copyNodeButton.setEnabled(enabled);
+        if (copyXPathButton != null) copyXPathButton.setEnabled(enabled);
+        if (copyAppiumButton != null) copyAppiumButton.setEnabled(enabled);
+    }
+
     private void copyNodeJson() {
         UiNode node = selectedNode();
         if (node == null || snapshot == null) return;
         copyToClipboard(UiSnapshotExporter.nodeToJson(snapshot, node),
                 R.string.ui_analysis_copied_node);
+    }
+
+    private void copyXPath() {
+        UiNode node = selectedNode();
+        if (node == null || snapshot == null) return;
+        copyToClipboard(UiNodeLocator.toXPath(snapshot, node),
+                R.string.ui_analysis_copied_xpath);
+    }
+
+    private void copyAppiumPython() {
+        UiNode node = selectedNode();
+        if (node == null || snapshot == null) return;
+        copyToClipboard(UiNodeLocator.toAppiumPython(snapshot, node),
+                R.string.ui_analysis_copied_appium_python);
+    }
+
+    private void copyAnnouncements() {
+        AccessibilityMonitoringService service = AccessibilityMonitoringService.getInstance();
+        UiEventLog log = service == null ? null : service.getAnnouncementLog();
+        if (log == null || log.size() == 0) {
+            showFeedback(context.getString(R.string.ui_analysis_announcements_empty));
+            return;
+        }
+        copyToClipboard(log.formatPlain(), R.string.ui_analysis_copied_announcements);
+    }
+
+    private void shareHtmlReport() {
+        if (snapshot == null || analysis == null) return;
+        final UiSnapshot exportSnapshot = snapshot;
+        final UiAnalysis exportAnalysis = analysis;
+        final Context app = context.getApplicationContext() == null
+                ? context : context.getApplicationContext();
+        showFeedback(context.getString(R.string.ui_analysis_sharing_html));
+        AppExecutors.io().execute(() -> {
+            try {
+                File dir = new File(app.getCacheDir(), "ui-analysis-reports");
+                if (!dir.exists() && !dir.mkdirs()) {
+                    throw new java.io.IOException("Could not create report directory");
+                }
+                long now = System.currentTimeMillis();
+                File[] oldFiles = dir.listFiles();
+                if (oldFiles != null) {
+                    for (File old : oldFiles) {
+                        if (old.isFile() && now - old.lastModified() > 7L * 24L * 60L * 60L * 1000L) {
+                            //noinspection ResultOfMethodCallIgnored
+                            old.delete();
+                        }
+                    }
+                }
+                File report = new File(dir,
+                        "ui-analysis-" + exportSnapshot.capturedAtMillis + ".html");
+                byte[] bytes = UiSnapshotExporter.toHtml(exportSnapshot, exportAnalysis)
+                        .getBytes(StandardCharsets.UTF_8);
+                try (FileOutputStream output = new FileOutputStream(report)) {
+                    output.write(bytes);
+                }
+                Uri uri = FileProvider.getUriForFile(app,
+                        app.getPackageName() + ".provider", report);
+                Intent send = new Intent(Intent.ACTION_SEND);
+                send.setType("text/html");
+                send.putExtra(Intent.EXTRA_STREAM, uri);
+                send.putExtra(Intent.EXTRA_SUBJECT, app.getString(
+                        R.string.ui_analysis_share_subject_format, exportSnapshot.packageName));
+                send.setClipData(ClipData.newUri(app.getContentResolver(),
+                        "UI Analysis report", uri));
+                send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                        | Intent.FLAG_ACTIVITY_NEW_TASK);
+                Intent chooser = Intent.createChooser(send,
+                        app.getString(R.string.ui_analysis_share_html));
+                chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                        | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                app.startActivity(chooser);
+            } catch (Exception e) {
+                AppExecutors.mainHandler().post(() -> showFeedback(
+                        context.getString(R.string.ui_analysis_share_failed)));
+            }
+        });
     }
 
     private void copyToClipboard(String text, int feedbackRes) {

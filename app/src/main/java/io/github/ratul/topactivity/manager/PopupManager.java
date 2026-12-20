@@ -139,30 +139,16 @@ public class PopupManager {
         Pair<Integer, Integer> screenSize = GenericExtensions.getScreenSize(windowManager);
         int displayWidth = screenSize.first;
         recordingScaleFactor = mapPreferenceToWindowSize(DatabaseUtil.getWindowSize());
-        int viewSize = (int) (displayWidth * recordingScaleFactor);
+        int viewSize = Math.max(1, Math.min(displayWidth,
+                (int) Math.round(displayWidth * recordingScaleFactor)));
         transparency = DatabaseUtil.getUiAnalysisOverlayTransparency();
 
         WindowManager.LayoutParams layoutParams = WindowManagerUtil.getLayoutParams();
-        layoutParams.gravity = Gravity.CENTER;
+        layoutParams.gravity = Gravity.TOP | Gravity.START;
         layoutParams.width = viewSize;
         layoutParams.alpha = overlayAlpha();
         recordingParams = layoutParams;
 
-        try {
-            windowManager.addView(baseView, layoutParams);
-        } catch (RuntimeException e) {
-            baseView = null;
-            recordingParams = null;
-            showToast(context.getString(R.string.inspect_unavailable));
-            return;
-        }
-
-        if (!configCallbacksRegistered) {
-            // Use the application context. Activity relaunch must not
-            // drop the rotation reclamp registration.
-            context.registerComponentCallbacks(configCallbacks);
-            configCallbacksRegistered = true;
-        }
         appNameView = view.findViewById(R.id.app_name);
         packageNameView = view.findViewById(R.id.package_name);
         classNameView = view.findViewById(R.id.class_name);
@@ -228,8 +214,61 @@ public class PopupManager {
         });
 
         view.setOnTouchListener(new DragTouchManager(windowManager, layoutParams));
+        view.measure(View.MeasureSpec.makeMeasureSpec(viewSize, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        OverlayWindowGeometry.Position initial = OverlayWindowGeometry.centered(
+                viewSize, view.getMeasuredHeight(), screenSize.first, screenSize.second);
+        layoutParams.x = initial.x;
+        layoutParams.y = initial.y;
+        try {
+            windowManager.addView(baseView, layoutParams);
+        } catch (RuntimeException e) {
+            baseView = null;
+            recordingParams = null;
+            inspectBtn = null;
+            settingsBtn = null;
+            minimizeBtn = null;
+            closeBtn = null;
+            transparencyPanel = null;
+            transparencyValue = null;
+            appNameView = null;
+            packageNameView = null;
+            classNameView = null;
+            showToast(context.getString(R.string.inspect_unavailable));
+            return;
+        }
+
+        if (!configCallbacksRegistered) {
+            // Use the application context. Activity relaunch must not
+            // drop the rotation reclamp registration.
+            context.registerComponentCallbacks(configCallbacks);
+            configCallbacksRegistered = true;
+        }
+        view.addOnLayoutChangeListener((v, left, top, right, bottom,
+                                        oldLeft, oldTop, oldRight, oldBottom) -> {
+            if (v == baseView && !minimized) clampRecordingPanel();
+        });
         bindState(DataRepository.getInstance().getAppState());
         DataRepository.getInstance().addListener(stateListener);
+    }
+
+    private void clampRecordingPanel() {
+        if (baseView == null || recordingParams == null || windowManager == null) return;
+        if (!baseView.isAttachedToWindow()) return;
+        Pair<Integer, Integer> screen = GenericExtensions.getScreenSize(windowManager);
+        int width = Math.max(1, Math.min(screen.first,
+                recordingParams.width > 0 ? recordingParams.width : baseView.getWidth()));
+        int height = Math.max(baseView.getHeight(), baseView.getMeasuredHeight());
+        if (height <= 0) height = dp(48);
+        OverlayWindowGeometry.Position clamped = OverlayWindowGeometry.clamp(
+                recordingParams.x, recordingParams.y, width, height, screen.first, screen.second);
+        if (clamped.x == recordingParams.x && clamped.y == recordingParams.y) return;
+        recordingParams.x = clamped.x;
+        recordingParams.y = clamped.y;
+        try {
+            windowManager.updateViewLayout(baseView, recordingParams);
+        } catch (RuntimeException ignored) {
+        }
     }
 
     private void toggleTransparencyPanel() {
@@ -462,12 +501,22 @@ public class PopupManager {
             int bubbleSize = bubbleView.getWidth() > 0 ? bubbleView.getWidth() : dp(56);
             snapBubbleToEdge(bubbleView, bubbleParams, bubbleSize);
         }
-        if (baseView != null && recordingParams != null && !minimized) {
+        if (baseView != null && recordingParams != null) {
             Pair<Integer, Integer> screen = GenericExtensions.getScreenSize(windowManager);
-            recordingParams.width = (int) (screen.first * recordingScaleFactor);
-            try {
-                windowManager.updateViewLayout(baseView, recordingParams);
-            } catch (RuntimeException ignored) {
+            recordingParams.width = Math.max(1, Math.min(screen.first,
+                    (int) Math.round(screen.first * recordingScaleFactor)));
+            int panelHeight = Math.max(baseView.getHeight(), baseView.getMeasuredHeight());
+            if (panelHeight <= 0) panelHeight = dp(96);
+            OverlayWindowGeometry.Position clamped = OverlayWindowGeometry.clamp(
+                    recordingParams.x, recordingParams.y, recordingParams.width,
+                    panelHeight, screen.first, screen.second);
+            recordingParams.x = clamped.x;
+            recordingParams.y = clamped.y;
+            if (!minimized && baseView.isAttachedToWindow()) {
+                try {
+                    windowManager.updateViewLayout(baseView, recordingParams);
+                } catch (RuntimeException ignored) {
+                }
             }
         }
     }
@@ -495,6 +544,7 @@ public class PopupManager {
         }
         minimized = false;
         applyTransparency();
+        baseView.post(this::clampRecordingPanel);
     }
 
     private void bindState(ServiceState serviceState) {

@@ -13,6 +13,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.ratul.topactivity.analysis.UiAction;
 import io.github.ratul.topactivity.analysis.UiActions;
 import io.github.ratul.topactivity.analysis.UiBounds;
+import io.github.ratul.topactivity.analysis.UiMeasurements;
 import io.github.ratul.topactivity.analysis.UiNode;
 import io.github.ratul.topactivity.analysis.UiSnapshot;
 import io.github.ratul.topactivity.analysis.UiText;
@@ -108,6 +109,26 @@ public final class UiNodeAttributes {
         addText(geometry, context.getString(R.string.ui_analysis_attr_bounds_in_window),
                 node.boundsInWindow == null ? "" : node.boundsInWindow.toString(), none);
         groups.add(new Group(context.getString(R.string.ui_analysis_group_geometry), geometry));
+
+        List<Row> measurements = new ArrayList<>();
+        if (snapshot != null) {
+            UiMeasurements.Edges screen = UiMeasurements.marginsToScreen(
+                    node, snapshot.screenWidth, snapshot.screenHeight);
+            addAlways(measurements, context.getString(R.string.ui_analysis_attr_screen_margins),
+                    formatEdges(context, screen, density));
+        }
+        UiMeasurements.Edges parentGaps = UiMeasurements.gapsToParent(node);
+        if (parentGaps != null) {
+            addAlways(measurements, context.getString(R.string.ui_analysis_attr_parent_gaps),
+                    formatEdges(context, parentGaps, density));
+        }
+        UiMeasurements.Gap previousGap = UiMeasurements.gapToPreviousSibling(node);
+        addText(measurements, context.getString(R.string.ui_analysis_attr_prev_gap),
+                previousGap == null ? "" : formatGap(context, previousGap, density), none);
+        UiMeasurements.Gap nextGap = UiMeasurements.gapToNextSibling(node);
+        addText(measurements, context.getString(R.string.ui_analysis_attr_next_gap),
+                nextGap == null ? "" : formatGap(context, nextGap, density), none);
+        groups.add(new Group(context.getString(R.string.ui_analysis_group_measurements), measurements));
 
         List<Row> state = new ArrayList<>();
         addBool(state, context.getString(R.string.ui_analysis_attr_visible_to_user),
@@ -219,6 +240,26 @@ public final class UiNodeAttributes {
 
     private static void addBool(List<Row> rows, String label, boolean value) {
         rows.add(new Row(label, String.valueOf(value), value));
+    }
+
+    private static String formatEdges(Context context, UiMeasurements.Edges edges, float density) {
+        String px = context.getString(R.string.ui_analysis_measure_edges_px_format,
+                edges.left, edges.top, edges.right, edges.bottom);
+        String dp = context.getString(R.string.ui_analysis_measure_edges_dp_format,
+                UiMeasurements.pxToDp(edges.left, density),
+                UiMeasurements.pxToDp(edges.top, density),
+                UiMeasurements.pxToDp(edges.right, density),
+                UiMeasurements.pxToDp(edges.bottom, density));
+        return px + "\n" + dp;
+    }
+
+    private static String formatGap(Context context, UiMeasurements.Gap gap, float density) {
+        String px = context.getString(R.string.ui_analysis_measure_gap_px_format,
+                gap.horizontalPx, gap.verticalPx);
+        String dp = context.getString(R.string.ui_analysis_measure_gap_dp_format,
+                UiMeasurements.pxToDp(gap.horizontalPx, density),
+                UiMeasurements.pxToDp(gap.verticalPx, density));
+        return px + "\n" + dp;
     }
 
     private static String formatPath(int[] path) {
