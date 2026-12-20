@@ -1,0 +1,168 @@
+package io.github.abdurazaaqmohammed.feature.organizer;
+
+import android.app.Activity;
+import android.app.Dialog;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.View;
+import android.widget.Button;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+
+import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+
+import java.util.List;
+
+/**
+ * Live console for one rule run: shows a preview, asks for confirmation,
+ * then streams progress/log lines with a Stop button. Self-contained and
+ * main-thread safe.
+ */
+public final class OrganizerRunDialog {
+
+    private final Dialog dialog;
+    private final TextView statusView;
+    private final TextView logView;
+    private final ScrollView scrollView;
+    private final Button actionButton;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final StringBuilder buffer = new StringBuilder();
+    private final Activity activity;
+
+    private List<OrganizerExecutor.Plan> pendingPlans;
+    private OrganizerRule pendingRule;
+
+    public OrganizerRunDialog(@NonNull Activity activity, @NonNull String title) {
+        this.activity = activity;
+        View v = BaseDialog.inflate(activity, R.layout.dialog_organizer_run);
+        statusView = v.findViewById(R.id.orgStatusView);
+        logView = v.findViewById(R.id.orgLogView);
+        scrollView = v.findViewById(R.id.orgLogScroll);
+        actionButton = v.findViewById(R.id.orgActionButton);
+
+        dialog = BaseDialog.builder(activity)
+                .setTitle(title)
+                .setView(v)
+                .setCancelable(false)
+                .create();
+        actionButton.setOnClickListener(btn -> {
+            if (pendingPlans != null) {
+                // Currently showing preview -> actually run it.
+                actionButton.setText(R.string.organizer_stop);
+                actionButton.setOnClickListener(b2 -> {
+                    appendLine(activity.getString(R.string.organizer_stopping));
+                    requestStop();
+                });
+                runPlans();
+            }
+        });
+    }
+
+    public void show() {
+        if (!activity.isFinishing() && !activity.isDestroyed() && !dialog.isShowing()) {
+            statusView.setText(R.string.organizer_scanning);
+            logView.setText("");
+            dialog.show();
+        }
+    }
+
+    public void dismiss() {
+        main.post(() -> {
+            if (dialog.isShowing()) {
+                try { dialog.dismiss(); } catch (Exception ignored) {}
+            }
+        });
+    }
+
+    /** Called after preview finishes: list the planned files and show a confirm button. */
+    public void onPreview(List<OrganizerExecutor.Plan> plans, OrganizerRule rule) {
+        main.post(() -> {
+            this.pendingPlans = plans;
+            this.pendingRule = rule;
+            buffer.setLength(0);
+            logView.setText("");
+            if (plans.isEmpty()) {
+                statusView.setText(R.string.organizer_preview_empty);
+                logView.setText(R.string.organizer_preview_empty_hint);
+                actionButton.setText(R.string.organizer_close);
+                actionButton.setOnClickListener(v -> dismiss());
+                return;
+            }
+            statusView.setText(activity.getString(R.string.organizer_preview_count, plans.size()));
+            StringBuilder sb = new StringBuilder();
+            int shown = Math.min(plans.size(), 40);
+            for (int i = 0; i < shown; i++) {
+                OrganizerExecutor.Plan p = plans.get(i);
+                sb.append("• ").append(p.displayName);
+                if (rule.needsTargetDir() && p.destAbs != null && !p.destAbs.equals(p.srcAbs)) {
+                    sb.append("\n    → ").append(p.destAbs);
+                }
+                sb.append('\n');
+            }
+            if (plans.size() > shown) {
+                sb.append(activity.getString(R.string.organizer_preview_more, plans.size() - shown));
+            }
+            logView.setText(sb.toString());
+            scrollView.post(() -> scrollView.scrollTo(0, 0));
+            actionButton.setText(activity.getString(R.string.organizer_run_count, plans.size()));
+        });
+    }
+
+    private void runPlans() {
+        if (pendingPlans == null || pendingRule == null) return;
+        List<OrganizerExecutor.Plan> plans = pendingPlans;
+        OrganizerRule rule = pendingRule;
+        pendingPlans = null; // prevent the confirm button from starting a second run
+        statusView.setText(activity.getString(R.string.organizer_running, 0, plans.size()));
+        buffer.setLength(0);
+        logView.setText("");
+        OrganizerExecutor executor = new OrganizerExecutor(activity, rule, new OrganizerExecutor.Callback() {
+            @Override
+            public void onLog(String message) {
+                appendLine(message);
+            }
+
+            @Override
+            public void onProgress(int done, int total) {
+                statusView.setText(activity.getString(R.string.organizer_running, done, total));
+            }
+
+            @Override
+            public void onPlan(List<OrganizerExecutor.Plan> unused) {}
+
+            @Override
+            public void onFinished(boolean stopped, int done, int failed, boolean preview) {
+                String status;
+                if (stopped) {
+                    status = activity.getString(R.string.organizer_stopped, done, failed);
+                } else {
+                    status = activity.getString(R.string.organizer_finished, done, failed);
+                }
+                statusView.setText(status);
+                actionButton.setText(R.string.organizer_close);
+                actionButton.setOnClickListener(v -> dismiss());
+            }
+        });
+        // Keep a handle so the Stop button can cancel this executor.
+        hostRef = executor;
+        executor.execute(plans);
+    }
+
+    private OrganizerExecutor hostRef;
+
+    /** Forward a stop request to the active executor. */
+    public void requestStop() {
+        if (hostRef != null) hostRef.stop();
+    }
+
+    private void appendLine(String line) {
+        main.post(() -> {
+            buffer.append(line).append('\n');
+            logView.setText(buffer.toString());
+            scrollView.post(() -> scrollView.fullScroll(View.FOCUS_DOWN));
+        });
+    }
+}

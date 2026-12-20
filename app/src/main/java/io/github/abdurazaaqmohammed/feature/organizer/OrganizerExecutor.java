@@ -1,0 +1,248 @@
+package io.github.abdurazaaqmohammed.feature.organizer;
+
+import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
+
+import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
+
+import java.io.File;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Runs an {@link OrganizerRule} off the main thread: scans the source folder,
+ * matches files against the rule conditions, then applies the chosen action.
+ * Supports a preview pass (no writes) and cooperative cancellation.
+ */
+public final class OrganizerExecutor {
+
+    /** One planned file operation, shown in preview and consumed by execute(). */
+    public static final class Plan {
+        public final String srcAbs;
+        public final String destAbs;
+        public final String displayName;
+
+        Plan(String srcAbs, String destAbs, String displayName) {
+            this.srcAbs = srcAbs;
+            this.destAbs = destAbs;
+            this.displayName = displayName;
+        }
+    }
+
+    public interface Callback {
+        void onLog(String message);
+        void onProgress(int done, int total);
+        void onPlan(List<Plan> plans);
+        void onFinished(boolean stopped, int done, int failed, boolean preview);
+    }
+
+    private final Context context;
+    private final OrganizerRule rule;
+    private final Callback callback;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private volatile boolean stopRequested;
+
+    public OrganizerExecutor(Context context, OrganizerRule rule, Callback callback) {
+        this.context = context.getApplicationContext();
+        this.rule = rule;
+        this.callback = callback;
+    }
+
+    public void stop() {
+        stopRequested = true;
+    }
+
+    /** Collect the files the rule would touch, without changing anything. */
+    public void preview() {
+        new Thread(() -> {
+            List<Plan> plans = collect();
+            main.post(() -> {
+                callback.onPlan(plans);
+                callback.onFinished(stopRequested, plans.size(), 0, true);
+            });
+        }, "organizer-preview").start();
+    }
+
+    /** Apply the given plan list. */
+    public void execute(List<Plan> plans) {
+        new Thread(() -> {
+            int done = 0;
+            int failed = 0;
+            int total = plans.size();
+            for (Plan plan : plans) {
+                if (stopRequested) break;
+                try {
+                    apply(plan, done + 1);
+                    done++;
+                } catch (Exception e) {
+                    failed++;
+                    log(context.getString(R.string.organizer_log_fail, plan.displayName,
+                            e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()));
+                }
+                final int progress = done + failed;
+                main.post(() -> callback.onProgress(progress, total));
+            }
+            final int d = done, f = failed;
+            main.post(() -> callback.onFinished(stopRequested, d, f, false));
+        }, "organizer-execute").start();
+    }
+
+    // ------------------------------------------------------------------
+    // Scanning + matching
+    // ------------------------------------------------------------------
+
+    private List<Plan> collect() {
+        List<Plan> plans = new ArrayList<>();
+        List<String> exts = rule.extensions();
+        long now = System.currentTimeMillis();
+        long cutoff = rule.modifiedWithinDays > 0
+                ? now - (long) rule.modifiedWithinDays * 24 * 60 * 60 * 1000
+                : Long.MIN_VALUE;
+        int indexCounters = 0;
+        for (String file : scan(rule.sourceDir, rule.recursive)) {
+            if (stopRequested) break;
+            String name = new File(file).getName();
+            if (!exts.isEmpty() && !matchesExt(name, exts)) continue;
+            long size = PrivilegeManager.Files.getSize(context, file);
+            if (rule.minSizeBytes > 0 && size < rule.minSizeBytes) continue;
+            if (rule.modifiedWithinDays > 0) {
+                long mtime = PrivilegeManager.Files.getMtime(context, file);
+                if (mtime < cutoff) continue;
+            }
+            indexCounters++;
+            String dest = resolveDest(file, name, indexCounters);
+            plans.add(new Plan(file, dest, name));
+        }
+        return plans;
+    }
+
+    private List<String> scan(String dir, boolean recursive) {
+        List<String> out = new ArrayList<>();
+        if (dir == null || dir.trim().isEmpty()) return out;
+        File[] entries = PrivilegeManager.Files.listWithStat(context, dir);
+        if (entries == null) return out;
+        for (File f : entries) {
+            if (stopRequested) break;
+            if (f == null) continue;
+            String path = f.getAbsolutePath();
+            if (f.isDirectory()) {
+                if (recursive) out.addAll(scan(path, true));
+            } else {
+                out.add(path);
+            }
+        }
+        return out;
+    }
+
+    private static boolean matchesExt(String name, List<String> exts) {
+        int dot = name.lastIndexOf('.');
+        if (dot < 0 || dot == name.length() - 1) return false;
+        String ext = name.substring(dot + 1).toLowerCase();
+        return exts.contains(ext);
+    }
+
+    /** Resolve destination path for a matched file, applying rename template / auto-rename. */
+    private String resolveDest(String src, String name, int index) {
+        if (rule.action == OrganizerRule.Action.DELETE) {
+            return src; // no destination
+        }
+        if (rule.action == OrganizerRule.Action.RENAME) {
+            String parent = new File(src).getParent() == null ? "" : new File(src).getParent();
+            String renamed = applyTemplate(name, index);
+            return parent.isEmpty() ? renamed : parent + File.separator + renamed;
+        }
+        // MOVE / COPY
+        String targetDir = rule.targetDir == null ? "" : rule.targetDir.trim();
+        String dest = targetDir.isEmpty()
+                ? src
+                : targetDir + File.separator + name;
+        if (rule.conflict == OrganizerRule.Conflict.AUTO_RENAME
+                && PrivilegeManager.Files.exists(context, dest)) {
+            dest = uniquePath(dest);
+        }
+        return dest;
+    }
+
+    private String applyTemplate(String name, int index) {
+        String template = rule.renameTemplate == null || rule.renameTemplate.trim().isEmpty()
+                ? "{name}_{index}.{ext}" : rule.renameTemplate.trim();
+        int dot = name.lastIndexOf('.');
+        String base = dot > 0 ? name.substring(0, dot) : name;
+        String ext = dot > 0 && dot < name.length() - 1 ? name.substring(dot + 1) : "";
+        String date = new SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(new Date());
+        return template.replace("{name}", base)
+                .replace("{ext}", ext)
+                .replace("{index}", String.valueOf(index))
+                .replace("{date}", date);
+    }
+
+    private String uniquePath(String dest) {
+        File f = new File(dest);
+        String parent = f.getParent() == null ? "" : f.getParent();
+        String n = f.getName();
+        int dot = n.lastIndexOf('.');
+        String base = dot > 0 ? n.substring(0, dot) : n;
+        String ext = dot > 0 ? n.substring(dot) : "";
+        for (int i = 1; i < 10000; i++) {
+            String candidate = (parent.isEmpty() ? "" : parent + File.separator)
+                    + base + "_" + i + ext;
+            if (!PrivilegeManager.Files.exists(context, candidate)) return candidate;
+        }
+        return dest;
+    }
+
+    // ------------------------------------------------------------------
+    // Action execution
+    // ------------------------------------------------------------------
+
+    private void apply(Plan plan, int index) throws Exception {
+        boolean elevated = PrivilegeManager.Files.needsElevated(context, plan.srcAbs);
+        // Never let MOVE/COPY/RENAME resolve onto the source itself; OVERWRITE
+        // would otherwise delete the source before moving it.
+        if (rule.action != OrganizerRule.Action.DELETE
+                && plan.destAbs != null && plan.destAbs.equals(plan.srcAbs)) {
+            throw new IllegalStateException("source and destination are the same");
+        }
+        switch (rule.action) {
+            case DELETE -> {
+                log(context.getString(R.string.organizer_log_delete, plan.displayName));
+                PrivilegeManager.Files.delete(context, plan.srcAbs, elevated);
+            }
+            case MOVE -> {
+                prepareDest(plan.destAbs, elevated);
+                log(context.getString(R.string.organizer_log_move, plan.displayName));
+                PrivilegeManager.Files.move(context, plan.srcAbs, plan.destAbs, elevated);
+            }
+            case COPY -> {
+                prepareDest(plan.destAbs, elevated);
+                log(context.getString(R.string.organizer_log_copy, plan.displayName));
+                PrivilegeManager.Files.copyFile(context, plan.srcAbs, plan.destAbs, elevated);
+            }
+            case RENAME -> {
+                prepareDest(plan.destAbs, elevated);
+                log(context.getString(R.string.organizer_log_rename, plan.displayName));
+                PrivilegeManager.Files.rename(context, plan.srcAbs, plan.destAbs, elevated);
+            }
+        }
+    }
+
+    private void prepareDest(String destAbs, boolean elevated) throws Exception {
+        File parent = new File(destAbs).getParentFile();
+        if (parent != null && !PrivilegeManager.Files.exists(context, parent.getAbsolutePath())) {
+            PrivilegeManager.Files.mkdir(context, parent.getAbsolutePath(), elevated);
+        }
+        if (PrivilegeManager.Files.exists(context, destAbs)
+                && rule.conflict == OrganizerRule.Conflict.OVERWRITE) {
+            PrivilegeManager.Files.delete(context, destAbs, elevated);
+        }
+    }
+
+    private void log(String message) {
+        main.post(() -> callback.onLog(message));
+    }
+}

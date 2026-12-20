@@ -102,6 +102,7 @@ public final class ToolLauncher {
             case "web_js_console" -> JavaScriptConsoleActivity.class;
             case "web_project_preview" -> ProjectPreviewActivity.class;
             case "file_crypto" -> io.github.abdurazaaqmohammed.feature.crypto.FileCryptoActivity.class;
+            case "organizer" -> io.github.abdurazaaqmohammed.feature.organizer.OrganizerActivity.class;
             case "tools", "partition_dumper", "jiagu_dumper" -> ToolsHubActivity.class;
             case "recycle_bin", "ftp_server", "network_client", "archive_passwords", "layout",
                     "color_picker" -> MainActivity.class;
