@@ -376,7 +376,33 @@ public class AppOpsDetailActivity extends BaseActivity {
 
     private void toastFailure(CommandOutcome outcome) {
         String detail = TextUtils.isEmpty(outcome.error) ? getString(R.string.app_ops_unknown) : outcome.error;
+        // Dhizuku-only devices hit "no capable channel / Dhizuku cannot run
+        // shell commands" on every action; that deserves the explain dialog
+        // with the per-channel status, not a transient toast. Everything
+        // else (timeouts, real command errors) keeps the toast path.
+        if (detail.contains("Requires root or Shizuku")
+                || detail.contains("Dhizuku")) {
+            showPrivilegeDialog(detail);
+            return;
+        }
         feedback(getString(R.string.app_ops_action_failed, detail));
+    }
+
+    /** Explains why the action cannot run, with each channel's live status. */
+    private void showPrivilegeDialog(String detail) {
+        // The localized summary line first; the engine reason (an
+        // untranslated diagnostic) goes below it for power users.
+        StringBuilder message = new StringBuilder(getString(R.string.app_ops_no_capable_channel));
+        if (!TextUtils.equals(detail, getString(R.string.app_ops_no_capable_channel))) {
+            message.append('\n').append(detail);
+        }
+        for (String line : AppOpsEngine.channelStatusLines(this)) {
+            message.append('\n').append(line);
+        }
+        DialogUtil.showHorizontal(BaseDialog.builder(this)
+                .setTitle(getString(R.string.app_ops_privilege_required_title))
+                .setMessage(message)
+                .setPositiveButton(android.R.string.ok, null));
     }
 
     /** Puts a switch back where it was after its action failed. */
@@ -403,12 +429,18 @@ public class AppOpsDetailActivity extends BaseActivity {
 
         // No root/Shizuku backend: explain why the live state is empty and
         // disable every mutating control instead of letting the user press
-        // placebo buttons that silently do nothing.
+        // placebo buttons that silently do nothing. The banner lists the
+        // live status of each privilege channel so the user can see which
+        // one is missing what.
         boolean elevated = data.elevatedAvailable;
         if (bannerError != null) {
             bannerError.setVisibility(elevated ? View.GONE : View.VISIBLE);
             if (!elevated && bannerErrorText != null) {
-                bannerErrorText.setText(R.string.app_ops_requires_elevated);
+                StringBuilder banner = new StringBuilder(getString(R.string.app_ops_requires_elevated));
+                for (String line : AppOpsEngine.channelStatusLines(this)) {
+                    banner.append('\n').append(line);
+                }
+                bannerErrorText.setText(banner);
             }
         }
 
@@ -479,7 +511,6 @@ public class AppOpsDetailActivity extends BaseActivity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPaddingRelative(28, 22, 28, 22);
-        row.setTag(p.label + " " + p.name + " " + p.opName);
 
         LinearLayout textCol = new LinearLayout(this);
         textCol.setOrientation(LinearLayout.VERTICAL);
@@ -492,6 +523,18 @@ public class AppOpsDetailActivity extends BaseActivity {
         tvTitle.setTextColor(MaterialColors.getColor(this,
                 com.google.android.material.R.attr.colorOnSurface, Color.BLACK));
         textCol.addView(tvTitle);
+
+        // Localized one-line description under the identifier; the
+        // identifier itself stays untranslated.
+        if (!TextUtils.isEmpty(p.description)) {
+            TextView tvPermDesc = new TextView(this);
+            tvPermDesc.setText(p.description);
+            tvPermDesc.setTextSize(12f);
+            tvPermDesc.setTextColor(secondaryLabelColor());
+            tvPermDesc.setPadding(0, 2, 0, 0);
+            textCol.addView(tvPermDesc);
+        }
+        row.setTag(p.label + " " + p.name + " " + p.opName + " " + p.description);
 
         // SMART TAG: Fake Granted (Restrained)
         if (p.isFakeGranted) {
