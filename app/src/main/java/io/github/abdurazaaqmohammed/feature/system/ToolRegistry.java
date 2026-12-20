@@ -90,7 +90,9 @@ public final class ToolRegistry {
             new Definition("web_js_console", R.string.tool_web_console_title, R.string.tool_web_console_subtitle,
                     R.drawable.terminal_24px, R.string.cat_web_preview, "tools", false, false),
             new Definition("web_project_preview", R.string.tool_web_project_preview_title, R.string.tool_web_project_preview_subtitle,
-                    R.drawable.ic_web_layers_24, R.string.cat_web_preview, "tools", false, false));
+                    R.drawable.ic_web_layers_24, R.string.cat_web_preview, "tools", false, false),
+            new Definition("organizer", R.string.organizer_title, R.string.organizer_tool_subtitle,
+                    R.drawable.baseline_sort_24, R.string.cat_storage, "tools", false, false));
 
     private ToolRegistry() {}
 
