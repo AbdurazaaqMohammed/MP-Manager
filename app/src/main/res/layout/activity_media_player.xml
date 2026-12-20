@@ -205,7 +205,7 @@
             android:layout_gravity="end"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@drawable/ic_rotate_cw_24"
-            android:contentDescription="@string/video_orientation" />
+            android:contentDescription="@string/orientation_toggle" />
         <ImageButton
             android:id="@+id/btnSettings"
             android:layout_width="48dp"

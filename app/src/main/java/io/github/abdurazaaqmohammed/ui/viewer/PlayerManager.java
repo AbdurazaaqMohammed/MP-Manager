@@ -710,7 +710,7 @@ public class PlayerManager {
 
     public void next() {
         if (queue.isEmpty()) return;
-        if (repeatMode == RepeatMode.ONE) { seekTo(0); return; }
+        if (repeatMode == RepeatMode.ONE) { replayCurrent(); return; }
         int next = getNextIndex();
         if (next >= 0) { currentIndex = next; playCurrent(); }
         else { stop(); notifyState(PlayState.ENDED); }
@@ -919,6 +919,26 @@ public class PlayerManager {
         }
     }
 
+    /**
+     * Restart the current item from the beginning and resume playback. A plain
+     * seekTo(0) is not enough: after completion the platform MediaPlayer enters
+     * the prepared state and stays paused until start() is called again. The
+     * software (libvlc) engine already resumes inside seekTo(), so only the
+     * platform path needs an explicit start().
+     */
+    private void replayCurrent() {
+        PlaybackEngine mp = mediaPlayer;
+        if (mp == null) return;
+        seekTo(0);
+        if (mp.platformPlayer() != null) {
+            requestAudioFocus();
+            mp.start();
+        }
+        playbackStartedMs = SystemClock.elapsedRealtime();
+        notifyState(PlayState.PLAYING);
+        startProgressUpdater();
+    }
+
     public void skipForward() { seekTo(getCurrentPosition() + skipDuration); }
     public void skipBackward() { seekTo(getCurrentPosition() - skipDuration); }
 
@@ -1058,7 +1078,7 @@ public class PlayerManager {
                 seekTo(abRepeatA);
                 return;
             }
-            if (repeatMode == RepeatMode.ONE) { seekTo(0); return; }
+            if (repeatMode == RepeatMode.ONE) { replayCurrent(); return; }
             int next = getNextIndex();
             if (next >= 0) { currentIndex = next; playCurrent(); }
             else {
