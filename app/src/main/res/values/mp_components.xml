@@ -254,7 +254,7 @@
         <item name="dividerThickness">@dimen/mp_stroke_thin</item>
     </style>
 
-    <style name="Widget.MPManager.SectionHeader">
+    <style name="Widget.MPManager.SectionHeader" parent="">
         <item name="android:textAppearance">@style/TextAppearance.MPManager.SectionHeader</item>
         <item name="android:textColor">?attr/colorPrimary</item>
         <item name="android:paddingStart">@dimen/mp_space_md</item>
@@ -276,14 +276,14 @@
         <item name="endIconTint">?attr/colorOnSurfaceVariant</item>
     </style>
 
-    <style name="Widget.MPManager.EmptyState">
+    <style name="Widget.MPManager.EmptyState" parent="">
         <item name="android:gravity">center</item>
         <item name="android:padding">@dimen/mp_space_lg</item>
         <item name="android:textAppearance">@style/TextAppearance.MPManager.BodyMedium</item>
         <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
     </style>
 
-    <style name="Widget.MPManager.BottomBar">
+    <style name="Widget.MPManager.BottomBar" parent="">
         <item name="android:minHeight">@dimen/mp_bottom_bar_height</item>
         <item name="android:background">?attr/colorSurfaceContainer</item>
         <item name="android:paddingStart">@dimen/mp_space_md</item>
@@ -292,7 +292,7 @@
         <item name="android:paddingBottom">@dimen/mp_space_sm</item>
     </style>
 
-    <style name="Widget.MPManager.StatusPill">
+    <style name="Widget.MPManager.StatusPill" parent="">
         <item name="android:textAppearance">@style/TextAppearance.MPManager.LabelMedium</item>
         <item name="android:paddingStart">@dimen/mp_space_sm</item>
         <item name="android:paddingEnd">@dimen/mp_space_sm</item>
