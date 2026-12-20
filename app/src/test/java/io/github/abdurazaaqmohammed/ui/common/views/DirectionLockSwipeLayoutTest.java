@@ -34,9 +34,16 @@ public class DirectionLockSwipeLayoutTest {
 
     @Test
     public void clearVerticalMovementLocksVertical() {
-        assertEquals(MODE_VERTICAL, DirectionLockSwipeLayout.resolveAxis(0, 40, SLOP));
+        assertEquals(MODE_VERTICAL, DirectionLockSwipeLayout.resolveAxis(0, 60, SLOP));
         assertEquals(MODE_VERTICAL, DirectionLockSwipeLayout.resolveAxis(10, 60, SLOP));
         assertEquals(MODE_VERTICAL, DirectionLockSwipeLayout.resolveAxis(30, 61, SLOP));
+    }
+
+    @Test
+    public void verticalNeedsTwoTouchSlops() {
+        // One slop of vertical movement stays open for a horizontal turn.
+        assertEquals(MODE_UNDECIDED, DirectionLockSwipeLayout.resolveAxis(0, 40, SLOP));
+        assertEquals(MODE_VERTICAL, DirectionLockSwipeLayout.resolveAxis(0, 48, SLOP));
     }
 
     @Test

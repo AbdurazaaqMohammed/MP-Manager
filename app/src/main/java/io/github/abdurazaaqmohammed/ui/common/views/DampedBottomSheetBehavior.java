@@ -2,7 +2,9 @@ package io.github.abdurazaaqmohammed.ui.common.views;
 
 import android.content.Context;
 import android.util.AttributeSet;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 
 import androidx.annotation.NonNull;
 import androidx.coordinatorlayout.widget.CoordinatorLayout;
@@ -27,6 +29,10 @@ public class DampedBottomSheetBehavior<V extends View> extends BottomSheetBehavi
     private final float hideFraction;
     private float accumulatedDownPx;
     private boolean downDragActive;
+    private float downX;
+    private float downY;
+    /** True from the first horizontal move until the finger lifts. */
+    private boolean horizontalGesture;
 
     public DampedBottomSheetBehavior() {
         this(android.content.res.Resources.getSystem().getDisplayMetrics().density);
@@ -57,6 +63,46 @@ public class DampedBottomSheetBehavior<V extends View> extends BottomSheetBehavi
         return movedDownPx >= sheetHeightPx * hideFraction;
     }
 
+    /**
+     * Stops the sheet from following a gesture that is already horizontal.
+     * A horizontal swipe must not close the sheet or move it down.
+     */
+    @Override
+    public boolean onInterceptTouchEvent(@NonNull CoordinatorLayout parent, @NonNull V child,
+                                         @NonNull MotionEvent event) {
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                downX = event.getX();
+                downY = event.getY();
+                horizontalGesture = false;
+                break;
+            case MotionEvent.ACTION_MOVE: {
+                if (!horizontalGesture) {
+                    int slop = ViewConfiguration.get(parent.getContext()).getScaledTouchSlop();
+                    int axis = DirectionLockSwipeLayout.resolveAxis(
+                            event.getX() - downX, event.getY() - downY, slop);
+                    if (axis == DirectionLockSwipeLayout.MODE_HORIZONTAL) {
+                        horizontalGesture = true;
+                    } else if (axis != DirectionLockSwipeLayout.MODE_VERTICAL) {
+                        // Wait for a clear vertical drag. A diagonal start must
+                        // not let the sheet follow the finger before the axis
+                        // is known.
+                        return false;
+                    }
+                }
+                if (horizontalGesture) return false;
+                break;
+            }
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_CANCEL:
+                horizontalGesture = false;
+                break;
+            default:
+                break;
+        }
+        return super.onInterceptTouchEvent(parent, child, event);
+    }
+
     @Override
     public boolean onStartNestedScroll(@NonNull CoordinatorLayout parent, @NonNull V child,
                                        @NonNull View directTargetChild, @NonNull View target,
@@ -73,6 +119,7 @@ public class DampedBottomSheetBehavior<V extends View> extends BottomSheetBehavi
     public void onNestedPreScroll(@NonNull CoordinatorLayout coordinatorLayout, @NonNull V child,
                                   @NonNull View target, int dx, int dy,
                                   @NonNull int[] consumed, int type) {
+        if (horizontalGesture) return;
         if (type == ViewCompat.TYPE_TOUCH) {
             int state = getState();
             if (dy < 0 && !target.canScrollVertically(-1)

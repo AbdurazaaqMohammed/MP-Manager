@@ -54,6 +54,15 @@ public class DirectionLockSwipeLayout extends FrameLayout {
     }
 
     @Override
+    public void requestDisallowInterceptTouchEvent(boolean disallowIntercept) {
+        // A scrolling child asks to keep the gesture. Keep the horizontal lock
+        // possible until the drag is clearly vertical.
+        if (mode == MODE_VERTICAL || !disallowIntercept) {
+            super.requestDisallowInterceptTouchEvent(disallowIntercept);
+        }
+    }
+
+    @Override
     public boolean onInterceptTouchEvent(MotionEvent ev) {
         ViewPager2 target = pager;
         if (target == null || !target.isUserInputEnabled() || !hasMultiplePages(target)) {
@@ -91,14 +100,14 @@ public class DirectionLockSwipeLayout extends FrameLayout {
     /**
      * Resolves the axis of a drag from its offset.
      * Horizontal wins when it passed the touch slop and vertical is not
-     * clearly larger. An ambiguous drag stays undecided.
+     * clearly larger. Vertical needs two touch slops, so a diagonal start
+     * can still become horizontal. An ambiguous drag stays undecided.
      */
     static int resolveAxis(float dx, float dy, int touchSlop) {
         float adx = Math.abs(dx);
         float ady = Math.abs(dy);
-        if (adx < touchSlop && ady < touchSlop) return MODE_UNDECIDED;
         if (adx >= touchSlop && ady <= adx * VERTICAL_LOCK_RATIO) return MODE_HORIZONTAL;
-        if (ady >= touchSlop && ady > adx * VERTICAL_LOCK_RATIO) return MODE_VERTICAL;
+        if (ady >= touchSlop * 2 && ady > adx * VERTICAL_LOCK_RATIO) return MODE_VERTICAL;
         return MODE_UNDECIDED;
     }
 
