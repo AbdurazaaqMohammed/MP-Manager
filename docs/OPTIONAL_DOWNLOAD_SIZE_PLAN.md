@@ -1,11 +1,5 @@
 # Optional-download size plan — candidates beyond Rive
 
-Status update 2026-12-20: quick win one of three shipped. The release
-build now enables ABI splits plus R8 deep optimization
-(`-Pmp.abiSplits=true -Pmp.r8Optimize=true`). Measured on 1.1.4-14:
-universal 25.77 to 24.34 MiB, arm64-v8a 21.71 MiB. Quick wins two and
-three, and candidates C4, C5, and C6, stay open.
-
 Baseline: full-flavor universal release APK **45.223 MiB** (compressed
 entries 44.915) at `cccfcb06`. Rive conversion (this change) removes
 `librive-android.so` (~10.3 MiB compressed universal; classes and the
