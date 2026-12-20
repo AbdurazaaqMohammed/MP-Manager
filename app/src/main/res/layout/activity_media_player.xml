@@ -39,6 +39,20 @@
             android:visibility="gone" />
 
         <TextView
+            android:id="@+id/speedOverlay"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:background="#B3000000"
+            android:paddingStart="24dp"
+            android:paddingEnd="24dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="12dp"
+            android:textColor="@android:color/white"
+            android:textSize="24sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+        <TextView
             android:id="@+id/errorMessage"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -184,6 +198,14 @@
             android:visibility="gone"
             android:contentDescription="@string/picture_in_picture" />
 
+        <ImageButton
+            android:id="@+id/btnOrientation"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_gravity="end"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_rotate_cw_24"
+            android:contentDescription="@string/orientation_toggle" />
         <ImageButton
             android:id="@+id/btnSettings"
             android:layout_width="48dp"

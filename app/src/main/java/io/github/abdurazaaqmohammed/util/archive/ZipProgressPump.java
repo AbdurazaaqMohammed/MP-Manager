@@ -64,6 +64,12 @@ public final class ZipProgressPump {
                 return;
             }
 
+            String current = monitor.getFileName();
+            if (current != null && !current.equals(lastSeen)) {
+                lastSeen = current;
+                if (currentPath != null) currentPath.accept(current);
+            }
+
             long work = monitor.getWorkCompleted();
             if (work < accounted) {
                 // A new zip4j task started and reset its counters; the bytes it
@@ -75,12 +81,6 @@ public final class ZipProgressPump {
             if (delta > 0 && delta < 4L * 1024 * 1024 * 1024) {
                 accounted = work;
                 if (byteSink != null) byteSink.onBytes(delta);
-            }
-
-            String current = monitor.getFileName();
-            if (current != null && !current.equals(lastSeen)) {
-                lastSeen = current;
-                if (currentPath != null) currentPath.accept(current);
             }
         }
     }

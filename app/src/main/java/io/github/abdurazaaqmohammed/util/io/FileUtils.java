@@ -51,6 +51,13 @@ public class FileUtils {
         /** A new item is about to be written. {@code destination} may be null. */
         void onFile(File source, File destination);
 
+        /**
+         * Reports the uncompressed/expected size in bytes of the current item
+         * so a per-file progress bar can be drawn. Pass {@code -1} when unknown.
+         */
+        default void onFileSize(long totalBytes) {
+        }
+
         /** {@code count} more bytes were written. */
         void onBytes(long count);
 
@@ -548,7 +555,10 @@ public class FileUtils {
      * without one the original single-shot path is kept untouched.
      */
     public static void copyFile(File sourceFile, File destinationFile, TransferListener listener) throws IOException {
-        if (listener != null) listener.onFile(sourceFile, destinationFile);
+        if (listener != null) {
+            listener.onFile(sourceFile, destinationFile);
+            listener.onFileSize(sourceFile.length());
+        }
         if (sourceFile.getCanonicalFile().equals(destinationFile.getCanonicalFile())) {
             throw new IOException("Source and destination are the same file: " + sourceFile);
         }

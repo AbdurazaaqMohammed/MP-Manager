@@ -159,6 +159,13 @@ public class FileOperationsHelper {
         ProgressManager pm = new ProgressManager(context, true);
         pm.setText(text);
         if (operationRes != 0) pm.setOperation(operationRes);
+        if (operationRes == R.string.op_copying
+                || operationRes == R.string.op_moving
+                || operationRes == R.string.op_extracting) {
+            pm.setDualProgress(true);
+            pm.setShowItemCounterInTitle(true);
+            pm.setIncrementItemsOnFile(true);
+        }
         // Copy, move and delete all honour the token, so the dialog offers
         // the pause and cancel buttons.
         pm.setControllable(true);
@@ -181,7 +188,7 @@ public class FileOperationsHelper {
 
     private void advanceActiveProgress(int done, int total) {
         ProgressManager pm = activeProgress;
-        if (pm != null && total > 0) pm.setProgress(Math.min(done, total), total);
+        if (pm != null && total > 0) pm.setItemsAtLeast(Math.min(done, total), total);
     }
 
     /** Snaps the dialog to 100% right before it closes, so it never stops short. */
@@ -199,7 +206,7 @@ public class FileOperationsHelper {
             try {
                 op.run();
             } catch (Exception e) {
-                if (!TransferCancelledException.isCancellation(e)) {
+                if (!TransferCancelledException.isCancellation(e) && !pm.isCancelling()) {
                     new ErrorUtil(context).showError(e);
                 }
             } finally {
@@ -228,7 +235,7 @@ public class FileOperationsHelper {
                 applyMeasure(measureInfo(items).total);
                 op.run();
             } catch (Exception e) {
-                if (!TransferCancelledException.isCancellation(e)) {
+                if (!TransferCancelledException.isCancellation(e) && !pm.isCancelling()) {
                     new ErrorUtil(context).showError(e);
                 }
             } finally {
@@ -2572,6 +2579,10 @@ public class FileOperationsHelper {
                 int totalEntries = archiveEntryCount(readable);
                 long totalBytes = archiveUncompressedSize(readable);
                 pm.setOperation(R.string.op_extracting);
+                pm.setDualProgress(true);
+                pm.setShowItemCounterInTitle(true);
+                pm.setIncrementItemsOnFile(true);
+                pm.setDisplayBasePath(destDir);
                 pm.setFile(archive);
                 pm.setPaths(archive, destDir);
                 pm.setProgress(0, totalEntries);
@@ -2597,7 +2608,8 @@ public class FileOperationsHelper {
                             FileUtils.deleteTree(destDir, null);
                             return;
                         }
-                        // A retry restarts the byte count from zero.
+                        // A retry restarts the byte and entry counters from zero.
+                        pm.setProgress(0, totalEntries);
                         pm.setBytes(0L, totalBytes);
                     }
                 }
@@ -2648,7 +2660,13 @@ public class FileOperationsHelper {
     private static int archiveEntryCount(File archive) {
         String lower = archive.getName().toLowerCase(Locale.ROOT);
         try {
-            if (lower.endsWith(".zip")) return Math.max(1, ZipCompat.listHeadersOrEmpty(archive).size());
+            if (lower.endsWith(".zip")) {
+                int files = 0;
+                for (FileHeader fh : ZipCompat.listHeadersOrEmpty(archive)) {
+                    if (!fh.isDirectory()) files++;
+                }
+                return Math.max(1, files);
+            }
             File[] kids = archive.listFiles();
             if (kids != null && kids.length > 0) return kids.length;
         } catch (Exception ignored) {

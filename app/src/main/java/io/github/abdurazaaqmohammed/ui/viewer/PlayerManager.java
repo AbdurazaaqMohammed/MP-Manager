@@ -710,7 +710,7 @@ public class PlayerManager {
 
     public void next() {
         if (queue.isEmpty()) return;
-        if (repeatMode == RepeatMode.ONE) { seekTo(0); return; }
+        if (repeatMode == RepeatMode.ONE) { replayCurrent(); return; }
         int next = getNextIndex();
         if (next >= 0) { currentIndex = next; playCurrent(); }
         else { stop(); notifyState(PlayState.ENDED); }
@@ -919,6 +919,26 @@ public class PlayerManager {
         }
     }
 
+    /**
+     * Restart the current item from the beginning and resume playback. A plain
+     * seekTo(0) is not enough: after completion the platform MediaPlayer enters
+     * the prepared state and stays paused until start() is called again. The
+     * software (libvlc) engine already resumes inside seekTo(), so only the
+     * platform path needs an explicit start().
+     */
+    private void replayCurrent() {
+        PlaybackEngine mp = mediaPlayer;
+        if (mp == null) return;
+        seekTo(0);
+        if (mp.platformPlayer() != null) {
+            requestAudioFocus();
+            mp.start();
+        }
+        playbackStartedMs = SystemClock.elapsedRealtime();
+        notifyState(PlayState.PLAYING);
+        startProgressUpdater();
+    }
+
     public void skipForward() { seekTo(getCurrentPosition() + skipDuration); }
     public void skipBackward() { seekTo(getCurrentPosition() - skipDuration); }
 
@@ -958,6 +978,9 @@ public class PlayerManager {
     }
 
     public void setSurface(Surface surface) {
+        // A Surface from a destroyed SurfaceView is released and unusable.
+        // Treat it as no surface so MediaPlayer never throws.
+        if (surface != null && !surface.isValid()) surface = null;
         boolean changed = surface != videoSurface;
         this.videoSurface = surface;
         if (changed) lastSurfaceChangeMs = SystemClock.elapsedRealtime();
@@ -1015,7 +1038,7 @@ public class PlayerManager {
                 .build());
 
         newPlayer.setVideoSource(isVideo);
-        if (videoSurface != null && isVideo) newPlayer.setSurface(videoSurface);
+        if (videoSurface != null && videoSurface.isValid() && isVideo) newPlayer.setSurface(videoSurface);
 
         resetSubtitlesForNewItem();
         newPlayer.setOnTimedTextListener((mp, text) -> {
@@ -1058,7 +1081,7 @@ public class PlayerManager {
                 seekTo(abRepeatA);
                 return;
             }
-            if (repeatMode == RepeatMode.ONE) { seekTo(0); return; }
+            if (repeatMode == RepeatMode.ONE) { replayCurrent(); return; }
             int next = getNextIndex();
             if (next >= 0) { currentIndex = next; playCurrent(); }
             else {

@@ -136,6 +136,8 @@ public class App extends Application {
             try {
                 // Tools (except a few built-ins like Storage Manager) ship as
                 // downloadable packs now; load whatever the user installed.
+                // Accent colors come from static M3 overlays selected in
+                // ColorSchemeDialog, not from bundled local theme packs.
                 PackManager.loadInstalledPacks(this);
             } catch (Exception ignored) {
             }

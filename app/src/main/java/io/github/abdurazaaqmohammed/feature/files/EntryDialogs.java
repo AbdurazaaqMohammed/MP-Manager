@@ -406,6 +406,7 @@ public class EntryDialogs {
             Runnable doDelete = () -> {
                 ProgressManager pm = new ProgressManager(context, false);
                 pm.showCount(true);
+                pm.setShowItemCounterInTitle(true);
                 pm.setControllable(true);
                 pm.setOperation(R.string.op_deleting);
                 pm.show();
@@ -553,7 +554,9 @@ public class EntryDialogs {
                             state.clearSelection();
                             context.refreshPaneAfterChange(pane1, null);
                         });
-                        if (!TransferCancelledException.isCancellation(e)) new ErrorUtil(context).showError(e);
+                        if (!TransferCancelledException.isCancellation(e) && !pm.isCancelling()) {
+                            new ErrorUtil(context).showError(e);
+                        }
                     }
                 });
                 pm.bindFuture(future);
@@ -1240,6 +1243,9 @@ public class EntryDialogs {
         // Compression honours the pause and cancel buttons.
         ProgressManager pm = new ProgressManager(context, false);
         pm.showCount(true);
+        pm.setDualProgress(true);
+        pm.setShowItemCounterInTitle(true);
+        pm.setIncrementItemsOnFile(true);
         pm.setOperation(R.string.op_compressing);
         pm.setText(context.rss.getString(R.string.compressing));
         pm.setControllable(true);
@@ -1371,8 +1377,11 @@ public class EntryDialogs {
                         zipControl = ZipTransferControl.attach(zf, pm.control());
                         // zip4j reports chunk-level progress through its monitor;
                         // the pump turns that into the live byte rate.
-                        pump = new ZipProgressPump(zf.getProgressMonitor(), listener,
-                                path -> listener.onFile(new File(path), null));
+                        pump = new ZipProgressPump(zf.getProgressMonitor(), listener, path -> {
+                            File src = new File(path);
+                            listener.onFile(src, null);
+                            if (src.isFile()) listener.onFileSize(src.length());
+                        });
                         pump.start();
                         int compressed = 0;
                         for (File source : finalSources) {
@@ -1382,7 +1391,7 @@ public class EntryDialogs {
                                 zf.addFolder(source, zipParameters);
                             else zf.addFile(source, zipParameters);
                             compressed += Math.max(1, FileUtils.countFilesForProgress(source, 20000));
-                            pm.setProgress(Math.min(compressed, totalSources), totalSources);
+                            pm.setItemsAtLeast(Math.min(compressed, totalSources), totalSources);
                         }
                         if (pm.control().isCancelled()) throw new TransferCancelledException();
                         if (finalToRoot) PrivilegeManager.Files.uploadFile(context, finalOutput, outputZip.getAbsolutePath());

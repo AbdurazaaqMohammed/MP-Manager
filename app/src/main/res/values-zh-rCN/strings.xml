@@ -8,7 +8,7 @@
     <string name="about_tap_for_license">点击项目查看其许可证和源码链接</string>
 
     <string name="about_version">版本 %1$s</string>
-    <string name="accent_color">强调色</string>
+    <string name="accent_color">编辑主题配色</string>
     <string name="accent_custom">自定义</string>
     <string name="accent_custom_value">自定义（%1$s）</string>
     <string name="accent_follow_material">跟随 Material 颜色</string>
@@ -21,6 +21,8 @@
     <string name="accent_preset_purple">紫色</string>
     <string name="accent_preset_red">红色</string>
     <string name="accent_preset_teal">青色</string>
+    <string name="accent_preset_magenta">品红</string>
+    <string name="color_scheme_title">配色方案</string>
     <string name="accessibility_permission_description">请为 %1$s 启用无障碍服务，以便使用 UI 分析</string>
     <string name="accessibility_permission_title">无障碍</string>
     <string name="accessibility_service_description">我们使用无障碍服务来监控窗口状态变化事件。所有数据均离线处理，不保留日志。</string>
@@ -1827,6 +1829,10 @@
     <string name="history_cleared">历史记录已清除</string>
     <string name="history_max_items">历史记录最大数量</string>
     <string name="history_retention_days">保留天数（0 = 永不过期）</string>
+    <string name="history_batch_delete">批量删除</string>
+    <string name="history_item_deleted">已从历史记录中移除</string>
+    <string name="history_items_deleted">已移除 %1$d 条历史记录</string>
+    <string name="confirm_delete_history_items">删除选中的 %1$d 条历史记录？</string>
     <string name="history_settings">历史记录设置</string>
     <string name="history_tab">历史</string>
     <string name="html_menu_open_external">在浏览器中打开</string>
@@ -1881,7 +1887,12 @@
     <string name="image_viewer">图像查看器</string>
     <string name="img_above_zero">值必须大于零</string>
     <string name="img_aspect">自定义宽高比</string>
-    <string name="img_crop_msg">无损裁剪需要下载 JPEG 工具。或者现在以标准质量裁剪。</string>
+    <string name="img_crop_msg">无损裁剪保留原始 JPEG 数据，并将裁剪对齐到 16 像素块。精确裁剪保留精确选区，但会重新编码图像。</string>
+    <string name="img_crop_remember">记住我的选择</string>
+    <string name="img_precise_crop">精确裁剪</string>
+    <string name="img_lossless_unavailable">此 JPEG 不支持无损裁剪，已使用精确裁剪。</string>
+    <string name="img_copy_name">%1$s（副本）</string>
+    <string name="img_copy_name_n">%1$s（副本 %2$d）</string>
     <string name="img_crop_quality">裁剪质量</string>
     <string name="img_enter_numbers">输入数字</string>
     <string name="img_exif">EXIF 标签</string>
@@ -2892,6 +2903,10 @@
     <string name="querier_title">资源查询器</string>
     <string name="querier_use_format">使用 @type/name 或 @id</string>
     <string name="queue">队列</string>
+    <string name="orientation_toggle">切换横竖屏</string>
+    <string name="orientation_follow">跟随系统</string>
+    <string name="orientation_landscape">横屏</string>
+    <string name="orientation_portrait">竖屏</string>
     <string name="quick_edit">快速编辑</string>
     <string name="quick_transfer_allow_receiving">请在接收设备上允许接收，并保持 MP Manager 在前台或启用后台接收</string>
     <string name="quick_transfer_cancel">取消</string>
@@ -3082,7 +3097,7 @@
     <string name="replacement_errors">替换错误</string>
     <string name="reported_mime">报告的 MIME</string>
     <string name="reset">重置</string>
-    <string name="resize_and_save">调整大小并保存</string>
+    <string name="resize_and_save">裁剪或调整大小</string>
     <string name="resolution">分辨率</string>
     <string name="resolved_value">已解析：%1$s</string>
     <string name="resource_id">资源 ID</string>
@@ -4399,5 +4414,9 @@
     <string name="ui_lens_id">id %1$s</string>
     <string name="ui_lens_text">文本：%1$s</string>
     <string name="ui_lens_bounds">%1$d × %2$d px · %3$d × %4$d dp</string>
-    
+
+<!-- 安装包标签 -->
+    <string name="install_packages">安装包</string>
+    <string name="no_install_packages">未找到安装包</string>
+    <string name="install_packages_scan_hint">扫描共享存储中的 APK、拆分 APK、APKS、XAPK、APKM 和 AAB 文件。较新的 Android 版本可能需要额外权限。</string>
     </resources>

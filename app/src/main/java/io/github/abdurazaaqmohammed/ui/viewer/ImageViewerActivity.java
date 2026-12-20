@@ -15,6 +15,8 @@ import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.format.DateFormat;
 import android.util.Log;
 import android.util.LruCache;
@@ -59,7 +61,10 @@ import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
@@ -102,6 +107,8 @@ public class ImageViewerActivity extends BaseActivity {
     private int restoredIndex = -1;
     private float[] restoredZoom;
     private final Set<Integer> checkedPositions = new HashSet<>();
+    private final Map<String, int[]> imageDims = new ConcurrentHashMap<>();
+    private final AtomicInteger imageCacheEpoch = new AtomicInteger();
 
     interface PageProvider {
         int getPage();
@@ -265,12 +272,13 @@ public class ImageViewerActivity extends BaseActivity {
             if (!isChecked) checkedPositions.clear();
         });
 
+        pager.setItemAnimator(null);
         snapHelper = new PagerSnapHelper();
         snapHelper.attachToRecyclerView(pager);
 
         ZoomPagerLayoutManager pagerLayout = new ZoomPagerLayoutManager(this);
         pager.setLayoutManager(pagerLayout);
-        pagerAdapter = new ImagePagerAdapter(imagePaths);
+        pagerAdapter = new ImagePagerAdapter(imagePaths, imageDims, imageCacheEpoch);
         pagerAdapter.restoredIndex = restoredIndex;
         pagerAdapter.restoredZoom = restoredZoom;
         pager.setAdapter(pagerAdapter);
@@ -643,21 +651,6 @@ public class ImageViewerActivity extends BaseActivity {
         titleText.setText(displayFile.getName());
         counterText.setText((pos + 1) + "/" + imagePaths.size());
 
-        String resolution = "";
-        if (SvgRenderer.isSvgName(path)) {
-            int[] svgSize = SvgRenderer.measureFile(path);
-            if (svgSize != null) {
-                resolution = svgSize[0] + "x" + svgSize[1];
-            }
-        } else {
-            BitmapFactory.Options opts = new BitmapFactory.Options();
-            opts.inJustDecodeBounds = true;
-            BitmapFactory.decodeFile(path, opts);
-            if (opts.outWidth > 0 && opts.outHeight > 0) {
-                resolution = opts.outWidth + "x" + opts.outHeight;
-            }
-        }
-
         String modDate = "";
         long modified = file.lastModified();
         if (!displayPath.equals(path)) {
@@ -668,7 +661,24 @@ public class ImageViewerActivity extends BaseActivity {
             modDate = DateFormat.getDateFormat(this).format(new Date(modified));
         }
 
-        subtitleText.setText(modDate + (resolution.isEmpty() ? "" : "  " + resolution));
+        int[] dims = imageDims.get(path);
+        if (dims != null) {
+            String resolution = dims[0] > 0 && dims[1] > 0 ? dims[0] + "x" + dims[1] : "";
+            subtitleText.setText(modDate + (resolution.isEmpty() ? "" : "  " + resolution));
+        } else {
+            subtitleText.setText(modDate);
+            final String requestedPath = path;
+            AppExecutors.io().execute(() -> {
+                int[] loaded = readImageDims(requestedPath);
+                imageDims.put(requestedPath, loaded != null ? loaded : new int[]{0, 0});
+                AppExecutors.runOnUiIfAlive(ImageViewerActivity.this, () -> {
+                    if (currentIndex >= 0 && currentIndex < imagePaths.size()
+                            && imagePaths.get(currentIndex).equals(requestedPath)) {
+                        updateForPosition(currentIndex);
+                    }
+                });
+            });
+        }
 
         boolean checked = checkedPositions.contains(pos);
         batchCheck.setOnCheckedChangeListener(null);
@@ -824,7 +834,14 @@ public class ImageViewerActivity extends BaseActivity {
     }
 
     private void refreshCurrentImage() {
-        if (pagerAdapter != null) pagerAdapter.notifyItemChanged(currentIndex);
+        if (pagerAdapter != null) {
+            if (currentIndex >= 0 && currentIndex < imagePaths.size()) {
+                String path = imagePaths.get(currentIndex);
+                imageDims.remove(path);
+                pagerAdapter.invalidate(path);
+            }
+            pagerAdapter.notifyItemChanged(currentIndex);
+        }
         updateForPosition(currentIndex);
     }
 
@@ -1104,21 +1121,74 @@ public class ImageViewerActivity extends BaseActivity {
     }
 
 
+    private static int[] readImageDims(String path) {
+        try {
+            if (SvgRenderer.isSvgName(path)) {
+                return SvgRenderer.measureFile(path);
+            }
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            BitmapFactory.decodeFile(path, bounds);
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null;
+            int w = bounds.outWidth;
+            int h = bounds.outHeight;
+            try {
+                int orientation = new ExifInterface(path).getAttributeInt(
+                        ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
+                if (orientation == ExifInterface.ORIENTATION_ROTATE_90
+                        || orientation == ExifInterface.ORIENTATION_ROTATE_270
+                        || orientation == ExifInterface.ORIENTATION_TRANSPOSE
+                        || orientation == ExifInterface.ORIENTATION_TRANSVERSE) {
+                    int swap = w;
+                    w = h;
+                    h = swap;
+                }
+            } catch (Exception ignored) {
+            }
+            return new int[]{w, h};
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     private static class ImagePagerAdapter extends RecyclerView.Adapter<ImagePagerAdapter.ViewHolder> {
         int restoredIndex = -1;
         float[] restoredZoom;
         private final List<String> paths;
-        private final LruCache<String, Bitmap> bitmapCache = new LruCache<>(4);
+        private final Map<String, int[]> dims;
+        private final AtomicInteger epoch;
+        private final Handler mainHandler = new Handler(Looper.getMainLooper());
+        private final LruCache<String, Bitmap> bitmapCache;
+        private final Set<String> inFlight = new HashSet<>();
+        private final Map<String, ViewHolder> waiting = new java.util.HashMap<>();
         private boolean comicMode;
         private boolean comicFitHeight;
 
-        ImagePagerAdapter(List<String> paths) {
+        ImagePagerAdapter(List<String> paths, Map<String, int[]> dims, AtomicInteger epoch) {
             this.paths = paths;
+            this.dims = dims;
+            this.epoch = epoch;
+            int maxBytes = (int) Math.min(64L * 1024L * 1024L,
+                    Math.max(8L * 1024L * 1024L, Runtime.getRuntime().maxMemory() / 6L));
+            this.bitmapCache = new LruCache<>(maxBytes) {
+                @Override
+                protected int sizeOf(@NonNull String key, @NonNull Bitmap value) {
+                    return Math.max(1, value.getByteCount());
+                }
+            };
         }
 
         void setComicMode(boolean comic) { comicMode = comic; }
 
         void setComicFitHeight(boolean fitHeight) { comicFitHeight = fitHeight; }
+
+        void invalidate(String path) {
+            if (path == null) return;
+            bitmapCache.remove(path);
+            inFlight.remove(path);
+            waiting.remove(path);
+            epoch.incrementAndGet();
+        }
 
         @NonNull @Override
         public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
@@ -1133,21 +1203,34 @@ public class ImageViewerActivity extends BaseActivity {
         @Override
         public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
             String path = paths.get(position);
+            if (holder.boundPath != null && !holder.boundPath.equals(path)) {
+                waiting.remove(holder.boundPath, holder);
+            }
+            holder.boundPath = path;
             Bitmap cached = bitmapCache.get(path);
-            Bitmap bitmap = (cached != null && !cached.isRecycled()) ? cached : decodeSampled(path, 2048);
-            if (bitmap != null && cached != bitmap) {
-                bitmapCache.put(path, bitmap);
+            if (cached != null && cached.isRecycled()) {
+                bitmapCache.remove(path);
+                cached = null;
             }
-            if (bitmap != null) {
-                holder.imageView.setImageBitmap(bitmap);
+            int[] known = dims.get(path);
+            int iw = cached != null ? cached.getWidth() : known != null ? known[0] : 0;
+            int ih = cached != null ? cached.getHeight() : known != null ? known[1] : 0;
+            configureHolder(holder, iw, ih);
+            if (cached != null) {
+                applyBitmap(holder, position, cached);
             } else {
-                holder.imageView.setImageResource(android.R.drawable.ic_menu_gallery);
+                holder.imageView.setImageDrawable(null);
+                holder.imageView.resetZoom();
+                waiting.put(path, holder);
+                requestDecode(path, position);
+                preloadNeighbors(position);
             }
+        }
+
+        private void configureHolder(ViewHolder holder, int imageWidth, int imageHeight) {
             holder.row.setComicMode(comicMode);
             holder.row.setComicFitHeight(comicFitHeight);
-            holder.row.setImageSize(
-                    bitmap != null ? bitmap.getWidth() : 0,
-                    bitmap != null ? bitmap.getHeight() : 0);
+            holder.row.setImageSize(imageWidth, imageHeight);
             int height = comicMode
                     ? ViewGroup.LayoutParams.WRAP_CONTENT
                     : ViewGroup.LayoutParams.MATCH_PARENT;
@@ -1159,14 +1242,67 @@ public class ImageViewerActivity extends BaseActivity {
                 lp.height = height;
             }
             holder.itemView.setLayoutParams(lp);
-            holder.imageView.resetZoom();
+        }
+
+        private void applyBitmap(ViewHolder holder, int position, Bitmap bitmap) {
+            holder.imageView.setImageBitmap(bitmap);
             if (position == restoredIndex && restoredZoom != null) {
                 holder.imageView.restoreZoomState(restoredZoom);
                 restoredZoom = null;
             }
         }
 
-        private Bitmap decodeSampled(String path, int maxSize) {
+        private void preloadNeighbors(int position) {
+            preload(position - 1);
+            preload(position + 1);
+        }
+
+        private void preload(int position) {
+            if (position < 0 || position >= paths.size()) return;
+            String path = paths.get(position);
+            Bitmap cached = bitmapCache.get(path);
+            if (cached != null && !cached.isRecycled()) return;
+            requestDecode(path, position);
+        }
+
+        private void requestDecode(String path, int position) {
+            if (inFlight.contains(path)) return;
+            inFlight.add(path);
+            final int startEpoch = epoch.get();
+            AppExecutors.io().execute(() -> {
+                Bitmap decoded = null;
+                try {
+                    decoded = decodeSampled(path, 2048);
+                } catch (Throwable ignored) {
+                }
+                final Bitmap result = decoded;
+                if (result != null) {
+                    dims.put(path, new int[]{result.getWidth(), result.getHeight()});
+                }
+                mainHandler.post(() -> {
+                    inFlight.remove(path);
+                    if (result == null) {
+                        ViewHolder failed = waiting.remove(path);
+                        if (failed != null && path.equals(failed.boundPath)) {
+                            failed.imageView.setImageResource(android.R.drawable.ic_menu_gallery);
+                        }
+                        return;
+                    }
+                    if (epoch.get() != startEpoch) {
+                        result.recycle();
+                        return;
+                    }
+                    bitmapCache.put(path, result);
+                    ViewHolder target = waiting.remove(path);
+                    if (target != null && path.equals(target.boundPath)) {
+                        target.row.setImageSize(result.getWidth(), result.getHeight());
+                        applyBitmap(target, position, result);
+                    }
+                });
+            });
+        }
+
+        private static Bitmap decodeSampled(String path, int maxSize) {
             if (SvgRenderer.isSvgName(path)) {
                 return SvgRenderer.decodeViewerBitmap(path, maxSize);
             }
@@ -1213,6 +1349,7 @@ public class ImageViewerActivity extends BaseActivity {
         static class ViewHolder extends RecyclerView.ViewHolder {
             final ComicRow row;
             final ZoomableImageView imageView;
+            String boundPath;
             ViewHolder(ComicRow row, ZoomableImageView imageView) {
                 super(row);
                 this.row = row;

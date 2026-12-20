@@ -39,12 +39,24 @@ def abiSplitsEnabled = providers.gradleProperty('mp.abiSplits')
 def r8OptimizeEnabled = providers.gradleProperty('mp.r8Optimize')
         .map { it.toBoolean() }
         .getOrElse(false)
-if (abiSplitsEnabled) {
+// Opt-in arm64-only build used by the release workflow. Produces a single
+// APK bundling only arm64-v8a native libraries, so the downstream ABI check
+// and rename steps keep working without depending on per-ABI split task names.
+// Ordinary local builds are unaffected because this stays off by default.
+def arm64Only = providers.gradleProperty('mp.arm64Only')
+        .map { it.toBoolean() }
+        .getOrElse(false)
+if (abiSplitsEnabled && !arm64Only) {
     android.splits.abi {
         enable true
         reset()
         include 'armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64'
         universalApk true
+    }
+}
+if (arm64Only) {
+    android.defaultConfig.ndk {
+        abiFilters 'arm64-v8a'
     }
 }
 

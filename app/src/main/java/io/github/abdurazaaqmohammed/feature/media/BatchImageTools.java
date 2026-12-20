@@ -19,7 +19,7 @@ import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.archive.JpegMetaStrip;
-import io.github.abdurazaaqmohammed.utils.JpegtranJni;
+import io.github.abdurazaaqmohammed.util.image.JpegLosslessTransformer;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
@@ -172,38 +172,13 @@ public class BatchImageTools {
                         return;
                     }
                     ArrayList<File> targets = new ArrayList<>(images);
-                    boolean needJni = false;
-                    for (File f : targets) {
-                        if (isJpegPath(f.getName())) {
-                            needJni = true;
-                            break;
-                        }
-                    }
-                    if (needJni && !PrivilegeManager.Native.loadJpegtranJni(context)) {
-                        dialogUtil.styleAlertDialog(dialogUtil.getDialogBuilder()
-                                .setTitle(R.string.crop_quality)
-                                .setMessage(R.string.jpegtran_info)
-                                .setNegativeButton(android.R.string.cancel, null)
-                                .setNeutralButton(R.string.standard_crop, (dd, ww) -> runBatchCrop(targets, reqW, reqH, true))
-                                .setPositiveButton(R.string.lossless, (dd, ww) -> PrivilegeManager.Native.ensureJpegtran(context,
-                                        new PrivilegeManager.Native.ReadyCallback() {
-                                            public void onReady() {
-                                                runBatchCrop(targets, reqW, reqH, false);
-                                            }
-
-                                            public void onError(String message) {
-                                                feedback( message);
-                                            }
-                                        })).create());
-                    } else {
-                        runBatchCrop(targets, reqW, reqH, false);
-                    }
+                    runBatchCrop(targets, reqW, reqH);
                 }).create();
         KeyboardUtil.resizeForIme(cropDialog);
         dialogUtil.styleAlertDialog(cropDialog);
     }
 
-    private void runBatchCrop(List<File> images, int reqW, int reqH, boolean forceLossy) {
+    private void runBatchCrop(List<File> images, int reqW, int reqH) {
         ProgressManager pm = new ProgressManager(context, false)
                 .setOperation(R.string.image_editor)
                 .setText(context.rss.getString(R.string.processing_x, images.isEmpty() ? "" : images.get(0).getName()))
@@ -214,7 +189,6 @@ public class BatchImageTools {
             int done = 0;
             int skipped = 0;
             try {
-                boolean useJni = PrivilegeManager.Native.loadJpegtranJni(context);
                 int total = images.size();
                 pm.setProgress(0, Math.max(1, total));
                 pm.setItems(0, total);
@@ -236,27 +210,17 @@ public class BatchImageTools {
                     backupImage(f);
                     boolean jpeg = isJpegPath(f.getName());
                     boolean cropped = false;
-                    if (jpeg && useJni && !forceLossy) {
-                        // Lossless crop works on whole iMCU blocks (16 px is safe
-                        // for every subsampling mode). If the selection is too
-                        // small to align, fall back to a standard crop.
-                        int lx = x - x % 16;
-                        int ly = y - y % 16;
-                        int lw = w - w % 16;
-                        int lh = h - h % 16;
-                        if (lw > 0 && lh > 0) {
-                            File tmp = null;
-                            try {
-                                tmp = File.createTempFile("batchcrop-", ".jpg", context.getCacheDir());
-                                PrivilegeManager.Native.runJpegtranJni(context, JpegtranJni.OP_CROP,
-                                        f.getAbsolutePath(), tmp.getAbsolutePath(), lw, lh, lx, ly);
-                                FileUtils.copyFile(tmp, f);
-                                cropped = true;
-                            } catch (Throwable ignored) {
-                                // Keep the original file and use the standard crop.
-                            } finally {
-                                if (tmp != null) tmp.delete();
-                            }
+                    if (jpeg) {
+                        File tmp = null;
+                        try {
+                            tmp = File.createTempFile("batchcrop-", ".jpg", context.getCacheDir());
+                            JpegLosslessTransformer.crop(f, tmp, x, y, w, h);
+                            FileUtils.copyFile(tmp, f);
+                            cropped = true;
+                        } catch (Throwable ignored) {
+                            // Keep the original file and use the standard crop.
+                        } finally {
+                            if (tmp != null) tmp.delete();
                         }
                     }
                     if (!cropped) {
