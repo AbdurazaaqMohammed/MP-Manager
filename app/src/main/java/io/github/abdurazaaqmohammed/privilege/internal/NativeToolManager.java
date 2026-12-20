@@ -150,7 +150,6 @@ public class NativeToolManager {
     }
 
     public static boolean isJpegtranReady(Context context) {
-        if (bundledFile(context, "libjpegtran_jni.so") != null) return true;
         return markerOk(nativeRoot(context), 4) && jpegtranJniLib(context).isFile();
     }
 
@@ -161,8 +160,7 @@ public class NativeToolManager {
     }
 
     public static void ensureJpegtran(Activity activity, ReadyCallback cb) {
-        if (bundledFile(activity, "libjpegtran.so") != null
-                || bundledFile(activity, "libjpegtran_jni.so") != null) {
+        if (bundledFile(activity, "libjpegtran.so") != null) {
             cb.onReady();
             return;
         }
@@ -175,8 +173,6 @@ public class NativeToolManager {
     }
 
     public static boolean loadJpegtranJni(Context context) {
-        File bundled = bundledFile(context, "libjpegtran_jni.so");
-        if (bundled != null) return JpegtranJni.load(bundled.getAbsolutePath());
         File lib = jpegtranJniLib(context);
         if (!lib.isFile()) return false;
         return JpegtranJni.load(lib.getAbsolutePath());
@@ -204,10 +200,7 @@ public class NativeToolManager {
         if (!out.isFile() || out.length() == 0) throw new IOException("Empty output");
     }
 
-    // Package-private for the dialog instrumented test: it drives the
-    // missing-pack prompt directly, because ensureJpegtran now short-circuits
-    // on the bundled JNI library before any dialog is built.
-    static void ensurePacks(Activity activity, String[] zips, String[] packs, int version, ReadyCallback cb) {
+    private static void ensurePacks(Activity activity, String[] zips, String[] packs, int version, ReadyCallback cb) {
         List<Integer> missing = new ArrayList<>();
         for (int i = 0; i < packs.length; i++) {
             if (!markerOk(packDir(activity, packs[i]), version)) missing.add(i);
