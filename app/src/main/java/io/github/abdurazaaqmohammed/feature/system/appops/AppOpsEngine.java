@@ -718,6 +718,22 @@ public class AppOpsEngine {
         knownOps.put("GET_USAGE_STATS", new int[]{R.string.app_op_label_get_usage_stats, R.string.app_op_desc_get_usage_stats});
         knownOps.put("VIBRATE", new int[]{R.string.app_op_label_vibrate, R.string.app_op_desc_vibrate});
 
+        // Additional standard platform ops seen in the wild; each entry
+        // carries an English label plus a localized description.
+        knownOps.put("ACCEPT_HANDOVER", new int[]{R.string.app_op_label_accept_handover, R.string.app_op_desc_accept_handover});
+        knownOps.put("ACCESS_MEDIA_LOCATION", new int[]{R.string.app_op_label_access_media_location, R.string.app_op_desc_access_media_location});
+        knownOps.put("READ_CELL_BROADCASTS", new int[]{R.string.app_op_label_read_cell_broadcasts, R.string.app_op_desc_read_cell_broadcasts});
+        knownOps.put("RECEIVE_EMERGENCY_BROADCAST", new int[]{R.string.app_op_label_receive_emergency_broadcast, R.string.app_op_desc_receive_emergency_broadcast});
+        knownOps.put("START_MEDIA_PLAYBACK", new int[]{R.string.app_op_label_start_media_playback, R.string.app_op_desc_start_media_playback});
+        knownOps.put("TURN_SCREEN_ON", new int[]{R.string.app_op_label_turn_screen_on, R.string.app_op_desc_turn_screen_on});
+        knownOps.put("USE_SIP", new int[]{R.string.app_op_label_use_sip, R.string.app_op_desc_use_sip});
+        knownOps.put("ADD_VOICEMAIL", new int[]{R.string.app_op_label_add_voicemail, R.string.app_op_desc_add_voicemail});
+        knownOps.put("READ_PHONE_NUMBERS", new int[]{R.string.app_op_label_read_phone_numbers, R.string.app_op_desc_read_phone_numbers});
+        knownOps.put("MANAGE_IPSEC", new int[]{R.string.app_op_label_manage_ipsec, R.string.app_op_desc_manage_ipsec});
+        knownOps.put("PROCESS_OUTGOING_CALLS", new int[]{R.string.app_op_label_process_outgoing_calls, R.string.app_op_desc_process_outgoing_calls});
+        knownOps.put("UWB_RANGING", new int[]{R.string.app_op_label_uwb_ranging, R.string.app_op_desc_uwb_ranging});
+        knownOps.put("READ_INSTALL_SESSIONS", new int[]{R.string.app_op_label_read_install_sessions, R.string.app_op_desc_read_install_sessions});
+
         // MIUI OEM specific ops
         knownOps.put("MIUIOP(10008)", new int[]{R.string.app_op_label_miui_autostart, R.string.app_op_desc_miui_autostart});
         knownOps.put("MIUIOP(10017)", new int[]{R.string.app_op_label_miui_shortcut, R.string.app_op_desc_miui_shortcut});
@@ -743,9 +759,11 @@ public class AppOpsEngine {
             String rej = (val != null) ? val[2] : "";
 
             // Unknown ops keep the platform identifier as the title and
-            // localize only the description line under it.
+            // show the readable word-by-word expansion under it. The
+            // expansion is identifier-derived text, so it is not
+            // translated — same rule as the untranslated titles.
             String label = opKey;
-            String desc = context.getString(R.string.app_op_desc_platform_op, opKey);
+            String desc = humanizeOpKey(opKey);
 
             if (knownOps.containsKey(opKey)) {
                 int[] info = knownOps.get(opKey);
@@ -753,7 +771,7 @@ public class AppOpsEngine {
                 desc = context.getString(info[1]);
             } else if (opKey.startsWith("MIUIOP(")) {
                 label = "MIUI Op " + opKey.substring(7, opKey.length() - 1);
-                desc = context.getString(R.string.app_op_desc_miui_generic, opKey);
+                desc = label;
             }
 
             data.appOps.add(new AppOpsDetailData.AppOpEntry(opKey, label, desc, effectiveMode, time, rej));
@@ -817,6 +835,26 @@ public class AppOpsEngine {
             default: return null;
         }
         return context.getString(key);
+    }
+
+    /**
+     * Turns an op identifier into a readable phrase by splitting on
+     * underscores, lowercasing every word, and capitalizing the first
+     * word: {@code RUN_IN_BACKGROUND} becomes "Run in background". This is
+     * the honest last-resort description for ops missing from the
+     * dictionary; it is identifier-derived text and stays untranslated.
+     */
+    static String humanizeOpKey(String opKey) {
+        if (opKey == null || opKey.isEmpty()) return opKey;
+        String[] words = opKey.toLowerCase(Locale.ROOT).split("_+");
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < words.length; i++) {
+            if (words[i].isEmpty()) continue;
+            if (out.length() > 0) out.append(' ');
+            char first = Character.toUpperCase(words[i].charAt(0));
+            out.append(first).append(words[i].substring(1));
+        }
+        return out.length() > 0 ? out.toString() : opKey;
     }
 
     private static String mapPermToOp(String simplePermName) {
