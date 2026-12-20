@@ -1242,6 +1242,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         // tinting and light-icon appearance come from the shared ThemeRegistry
         // implementation so every activity renders bars identically.
         ThemeRegistry.applySystemBars(this);
+        HomeDarkPalette.applySystemBars(this);
     }
 
     /**
@@ -1310,6 +1311,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         //WindowCompat.setDecorFitsSystemWindows(getWindow(), true);
 
         setContentView(R.layout.activity_main);
+        HomeDarkPalette.applyChrome(this);
         setupSystemBars();
         paneHighlight.attach();
         checkStoragePerm();
@@ -4510,6 +4512,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             getTheme().resolveAttribute(android.R.attr.selectableItemBackground, outValue, true);
             if (outValue.resourceId != 0) button.setBackgroundResource(outValue.resourceId);
             button.setImageResource(R.drawable.tools_24px);
+            if (HomeDarkPalette.appliesTo(this)) {
+                button.setImageTintList(ColorStateList.valueOf(HomeDarkPalette.HEADER_ICON));
+            }
             button.setContentDescription(getString(R.string.plugin_hook_actions));
             button.setVisibility(View.GONE);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(

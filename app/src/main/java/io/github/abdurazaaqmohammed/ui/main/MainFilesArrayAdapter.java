@@ -127,6 +127,8 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
         return isSearchResultsMode;
     }
     public final boolean pane1; //THIS IS WHETHER THE ADAPTER IS FOR PANE 1 OR 2 NOT THE LAST CLICKED PANE
+    /** Home-screen dark charcoal palette gate (never light/Black/pack). */
+    private final boolean homeDarkPalette;
     private final DialogUtil dialogUtil;
     private final UIHelper uiHelper;
     private final FileIconLoader iconLoader;
@@ -531,9 +533,10 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
             this.archiveMutable = false;
         }
         this.rowStyle = new FileRowStyle(context);
+        this.homeDarkPalette = HomeDarkPalette.appliesTo(context);
         dialogUtil = context.dialogUtil;
         uiHelper = context.uiHelper;
-        iconLoader = new FileIconLoader(context, isInZip);
+        iconLoader = new FileIconLoader(context, isInZip, false, homeDarkPalette);
         if (prefetchChildren != null) {
             iconLoader.prefetchListingSizes(prefetchChildren);
         }
@@ -676,13 +679,18 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
          */
         int lastBoundPosition = RecyclerView.NO_POSITION;
 
-        ViewHolder(View v) {
+        ViewHolder(View v, boolean homeDarkPalette) {
             super(v);
             fileNameView = v.findViewById(R.id.fileName);
             fileIconView = v.findViewById(R.id.fileIcon);
             appBadgeView = v.findViewById(R.id.appBadge);
             pinView = v.findViewById(R.id.rowFolderPin);
             fileDateView = v.findViewById(R.id.fileDate);
+            if (homeDarkPalette) {
+                defaultNameColor = HomeDarkPalette.FILENAME;
+                fileDateView.setTextColor(HomeDarkPalette.DATE);
+                return;
+            }
             int color;
             try {
                 color = fileNameView.getCurrentTextColor();
@@ -697,7 +705,8 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         ViewHolder holder = new ViewHolder(
-                LayoutInflater.from(context).inflate(R.layout.list_file, parent, false));
+                LayoutInflater.from(context).inflate(R.layout.list_file, parent, false),
+                homeDarkPalette);
         // One gesture detector per row view instead of per bind: building one
         // allocated a GestureDetector and two interpolators on every bind.
         holder.touchListener = new SwipeTouchListener(
@@ -875,9 +884,12 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
         // colorSecondaryContainer is the Material 3 selected-row color: a soft
         // tint that keeps the row's normal text readable in every theme,
         // unlike the previous Color.DKGRAY which swallowed dark text in the
-        // light theme.
-        int background = selected ? MaterialColors.getColor(convertView,
-                com.google.android.material.R.attr.colorSecondaryContainer, Color.TRANSPARENT)
+        // light theme. Home dark uses the charcoal palette's neutral row tint.
+        int background = selected
+                ? (homeDarkPalette ? HomeDarkPalette.ROW_SELECTED_BG
+                        : MaterialColors.getColor(convertView,
+                                com.google.android.material.R.attr.colorSecondaryContainer,
+                                Color.TRANSPARENT))
                 : Color.TRANSPARENT;
         if (holder.appliedBackgroundColor != background) {
             convertView.setBackgroundColor(background);

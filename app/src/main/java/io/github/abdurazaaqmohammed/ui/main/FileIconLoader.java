@@ -140,11 +140,14 @@ public class FileIconLoader {
             cachedDexIcon, cachedArscIcon,
             cachedMusicIcon, cachedArchiveIcon, cachedPdfIcon, cachedTextIcon, cachedFileIcon, cachedStickerIcon, cachedElfIcon, cachedImgIcon,
             cachedDbIcon, cachedFontIcon, cachedBinaryIcon, cachedProtoIcon, cachedDocIcon, cachedSheetIcon, cachedSlideIcon, cachedScriptIcon, cachedBackupIcon, cachedCertIcon;
+    /** Home-row flat palette variants (dark built-in theme only); 3D/packs resolve normally. */
+    private static Drawable cachedHomeUpFolderIcon, cachedHomeFolderIcon, cachedHomeFileIcon;
     private static final Map<FileIconSpec, Drawable> cachedCodeIcons = new IdentityHashMap<>();
     private static int cachedIconTheme = -1;
     private static int cachedIconEpoch = -1;
     private static boolean cachedIconDark;
     private static boolean cachedIcon3d;
+    private static boolean cachedIconHomeDark;
     private static int cachedIconBucket = -1;
     /**
      * Bumped whenever {@link #ensureCachedIcons} rebuilds the shared theme
@@ -164,6 +167,8 @@ public class FileIconLoader {
 
     private final MainActivity context;
     private final boolean isInZip;
+    /** Explicit home-row opt-in for the flat charcoal folder/file palette. */
+    private final boolean homeDarkRows;
 
     /**
      * Row metrics snapshotted once per listing (one loader instance serves one
@@ -258,12 +263,18 @@ public class FileIconLoader {
     }
 
     public FileIconLoader(MainActivity context, boolean isInZip) {
-        this(context, isInZip, false);
+        this(context, isInZip, false, false);
     }
 
     public FileIconLoader(MainActivity context, boolean isInZip, boolean metadataOnly) {
+        this(context, isInZip, metadataOnly, false);
+    }
+
+    public FileIconLoader(MainActivity context, boolean isInZip, boolean metadataOnly,
+                          boolean homeDarkRows) {
         this.context = context;
         this.isInZip = isInZip;
+        this.homeDarkRows = homeDarkRows && HomeDarkPalette.appliesTo(context);
         reloadDisplayPrefs();
         String mode;
         try {
@@ -311,6 +322,18 @@ public class FileIconLoader {
         }
     }
 
+    private Drawable upFolderIcon() {
+        return homeDarkRows ? cachedHomeUpFolderIcon : cachedUpFolderIcon;
+    }
+
+    private Drawable folderIcon() {
+        return homeDarkRows ? cachedHomeFolderIcon : cachedFolderIcon;
+    }
+
+    private Drawable genericFileIcon() {
+        return homeDarkRows ? cachedHomeFileIcon : cachedFileIcon;
+    }
+
     public static Drawable getCachedApkIcon() {
         return cachedApkIcon;
     }
@@ -319,7 +342,7 @@ public class FileIconLoader {
     public void setupUpView(ImageView icon, TextView detail) {
         syncThemeIcons();
         icon.setTag(null);
-        icon.setImageDrawable(cachedUpFolderIcon);
+        icon.setImageDrawable(upFolderIcon());
         if (detail != null) {
             pendingFolderRows.remove(detail);
             detail.setTag(null);
@@ -333,7 +356,7 @@ public class FileIconLoader {
         syncThemeIcons();
         icon.setTag(null);
         detail.setTag(null);
-        icon.setImageDrawable(up ? cachedUpFolderIcon : (directory ? cachedFolderIcon : resolveNonFolderIcon(name, icon, false)));
+        icon.setImageDrawable(up ? upFolderIcon() : (directory ? folderIcon() : resolveNonFolderIcon(name, icon, false)));
         applyDateTextSize(detail);
         if (up) {
             detail.setText("");
@@ -352,12 +375,12 @@ public class FileIconLoader {
         if (zipEntry == null) return;
         syncThemeIcons();
         if (zipEntry.isDirectory() && "..".equals(zipEntry.getName())) {
-            fileIconView.setImageDrawable(cachedUpFolderIcon);
+            fileIconView.setImageDrawable(upFolderIcon());
             fileDateView.setVisibility(View.INVISIBLE);
             return;
         }
         if (zipEntry.isDirectory() && zipEntry.getFullPath() != null) {
-            fileIconView.setImageDrawable(cachedFolderIcon);
+            fileIconView.setImageDrawable(folderIcon());
             fileDateView.setVisibility(View.VISIBLE);
             applyDateTextSize(fileDateView);
             StringBuilder sb = new StringBuilder(UiPrefs.formatDate(datePattern, zipEntry.getLastModified()));
@@ -366,7 +389,7 @@ public class FileIconLoader {
             }
             fileDateView.setText(sb);
         } else if (zipEntry.isDirectory()) {
-            fileIconView.setImageDrawable(cachedFolderIcon);
+            fileIconView.setImageDrawable(folderIcon());
             fileDateView.setVisibility(View.INVISIBLE);
         } else {
             setupZipEntryNonFolderIconView(zipEntry, fileIconView);
@@ -511,7 +534,7 @@ public class FileIconLoader {
         syncThemeIcons();
         long[] meta = metaOf(file);
         if (meta[0] == 1) {
-            fileIconView.setImageDrawable(cachedFolderIcon);
+            fileIconView.setImageDrawable(folderIcon());
             showFolderDate(file, fileDateView, meta);
         } else {
             pendingFolderRows.remove(fileDateView);
@@ -1717,10 +1740,10 @@ public class FileIconLoader {
             } else if (FileUtils.isElf(path)) {
                 resolved = cachedElfIcon;
             } else if (!isInZip) {
-                resolved = cachedFileIcon;
+                resolved = genericFileIcon();
                 loadMagicOrElfIconAsync(path, fileIconView);
             } else {
-                resolved = cachedFileIcon;
+                resolved = genericFileIcon();
             }
         }
         iconMemo.put(path, resolved);
@@ -1964,13 +1987,16 @@ public class FileIconLoader {
         int epoch = ThemeRegistry.currentEpoch();
         boolean dark = ThemeRegistry.isDarkTheme(context);
         boolean use3d = UiPrefs.use3dIcons(context);
+        boolean homeDark = HomeDarkPalette.appliesTo(context);
         if (cachedIconTheme == theme && cachedIconEpoch == epoch
                 && cachedIconDark == dark && cachedIcon3d == use3d
+                && cachedIconHomeDark == homeDark
                 && cachedIconBucket == bucket) return;
         cachedIconTheme = theme;
         cachedIconEpoch = epoch;
         cachedIconDark = dark;
         cachedIcon3d = use3d;
+        cachedIconHomeDark = homeDark;
         cachedIconBucket = bucket;
         // iconCache (magic probe, sticker/zip tiles) and zipThumbCache (image
         // fallback tile) can hold theme art; drop it so a theme switch never
@@ -1979,6 +2005,8 @@ public class FileIconLoader {
         zipThumbCache.clear();
         cachedUpFolderIcon = FileIconSpec.parentDrawable(context);
         cachedFolderIcon = FileIconSpec.FOLDER.drawable(context);
+        cachedHomeUpFolderIcon = FileIconSpec.parentDrawable(context, true);
+        cachedHomeFolderIcon = FileIconSpec.FOLDER.drawable(context, true);
         cachedApkIcon = FileIconSpec.APK.drawable(context);
         cachedImageIcon = FileIconSpec.IMAGE.drawable(context);
         cachedVideoIcon = FileIconSpec.VIDEO.drawable(context);
@@ -2008,6 +2036,7 @@ public class FileIconLoader {
         cachedBackupIcon = FileIconSpec.BACKUP.drawable(context);
         cachedCertIcon = FileIconSpec.CERTIFICATE.drawable(context);
         cachedFileIcon = FileIconSpec.forPath("", false, theme).drawable(context);
+        cachedHomeFileIcon = FileIconSpec.FILE.drawable(context, true);
         // Content-loaded kinds the pack explicitly configures: their pack art
         // wins and resolveNonFolderIcon skips the content load. Pack changes
         // bump the theme epoch, so this stays current.

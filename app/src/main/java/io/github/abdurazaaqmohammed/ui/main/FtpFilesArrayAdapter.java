@@ -82,6 +82,7 @@ public class FtpFilesArrayAdapter extends RecyclerView.Adapter<FtpFilesArrayAdap
     private final FileRowStyle rowStyle;
     private final FileIconLoader icons;
     private final DialogUtil dialogUtil;
+    private final boolean homeDarkPalette;
 
     public FtpFilesArrayAdapter(MainActivity context, FTPFileWrapper[] values, boolean pane1, IEZFtpClient ftpClient) {
         this.context = context;
@@ -90,7 +91,8 @@ public class FtpFilesArrayAdapter extends RecyclerView.Adapter<FtpFilesArrayAdap
         this.ftpClient = ftpClient;
         this.dialogUtil = new DialogUtil(context);
         rowStyle = new FileRowStyle(context);
-        icons = new FileIconLoader(context, false, true);
+        homeDarkPalette = HomeDarkPalette.appliesTo(context);
+        icons = new FileIconLoader(context, false, true, homeDarkPalette);
     }
 
     private void feedback(CharSequence message) {
@@ -140,7 +142,13 @@ public class FtpFilesArrayAdapter extends RecyclerView.Adapter<FtpFilesArrayAdap
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        return new ViewHolder(LayoutInflater.from(context).inflate(R.layout.list_file, parent, false));
+        ViewHolder holder = new ViewHolder(
+                LayoutInflater.from(context).inflate(R.layout.list_file, parent, false));
+        if (homeDarkPalette) {
+            holder.fileNameView.setTextColor(HomeDarkPalette.FILENAME);
+            holder.fileDateView.setTextColor(HomeDarkPalette.DATE);
+        }
+        return holder;
     }
 
     @Override

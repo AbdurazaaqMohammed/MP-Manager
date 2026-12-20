@@ -278,6 +278,10 @@ public final class BottomBarViewBinder {
     }
 
     private void tintOnSurface(ImageView view) {
+        if (HomeDarkPalette.appliesTo(activity)) {
+            ImageViewCompat.setImageTintList(view, HomeDarkPalette.bottomBarIconTint());
+            return;
+        }
         TypedValue value = new TypedValue();
         activity.getTheme().resolveAttribute(
                 com.google.android.material.R.attr.colorOnSurface, value, true);

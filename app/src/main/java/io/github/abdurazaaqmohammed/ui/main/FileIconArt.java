@@ -39,18 +39,27 @@ public final class FileIconArt {
 
     /** Returns a crisp 3D {@link Drawable} for {@code spec} adapted to the active theme, or flat when disabled. */
     public static Drawable drawable(Context context, FileIconSpec spec) {
-        if (!UiPrefs.use3dIcons(context)) {
-            return spec.flatDrawable(context);
-        }
         return drawable(context, spec, false);
+    }
+
+    /** Home-row variant: flat icons may use the home charcoal palette; 3D art is unchanged. */
+    public static Drawable drawable(Context context, FileIconSpec spec, boolean homeDarkPalette) {
+        if (!UiPrefs.use3dIcons(context)) {
+            return spec.flatDrawable(context, homeDarkPalette);
+        }
+        return draw3dDrawable(context, spec, false);
     }
 
     /** Returns a crisp 3D Rose-Gold parent folder ("..") drawable, or flat when disabled. */
     public static Drawable parentFolderDrawable(Context context) {
+        return parentFolderDrawable(context, false);
+    }
+
+    public static Drawable parentFolderDrawable(Context context, boolean homeDarkPalette) {
         if (!UiPrefs.use3dIcons(context)) {
-            return FileIconSpec.flatParentDrawable(context);
+            return FileIconSpec.flatParentDrawable(context, homeDarkPalette);
         }
-        return drawable(context, FileIconSpec.FOLDER, true);
+        return draw3dDrawable(context, FileIconSpec.FOLDER, true);
     }
 
     /** Draws {@code spec} directly onto {@code canvas} within a square of {@code sizePx}. */
@@ -83,7 +92,7 @@ public final class FileIconArt {
         canvas.restoreToCount(save);
     }
 
-    private static Drawable drawable(Context context, FileIconSpec spec, boolean parentUp) {
+    private static Drawable draw3dDrawable(Context context, FileIconSpec spec, boolean parentUp) {
         Resources res = context.getResources();
         float density = Math.max(1f, res.getDisplayMetrics().density);
         int sizePx = Math.min(192, Math.max(96, Math.round(48f * density)));

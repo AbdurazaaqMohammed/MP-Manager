@@ -43,6 +43,7 @@ public final class RemoteFilesArrayAdapter extends RecyclerView.Adapter<RemoteFi
     public final RemoteFile[] files;
     private final FileRowStyle rowStyle;
     private final FileIconLoader icons;
+    private final boolean homeDarkPalette;
 
     public RemoteFilesArrayAdapter(MainActivity activity, RemoteFile folder, RemoteFile[] files, boolean pane1) {
         this.activity = activity;
@@ -50,7 +51,8 @@ public final class RemoteFilesArrayAdapter extends RecyclerView.Adapter<RemoteFi
         this.files = files;
         this.pane1 = pane1;
         rowStyle = new FileRowStyle(activity);
-        icons = new FileIconLoader(activity, false, true);
+        homeDarkPalette = HomeDarkPalette.appliesTo(activity);
+        icons = new FileIconLoader(activity, false, true, homeDarkPalette);
     }
 
     public void reloadDisplayPrefs() {
@@ -80,7 +82,12 @@ public final class RemoteFilesArrayAdapter extends RecyclerView.Adapter<RemoteFi
     }
 
     @NonNull @Override public Holder onCreateViewHolder(@NonNull ViewGroup parent, int type) {
-        return new Holder(LayoutInflater.from(activity).inflate(R.layout.list_file, parent, false));
+        Holder holder = new Holder(LayoutInflater.from(activity).inflate(R.layout.list_file, parent, false));
+        if (homeDarkPalette) {
+            holder.name.setTextColor(HomeDarkPalette.FILENAME);
+            holder.detail.setTextColor(HomeDarkPalette.DATE);
+        }
+        return holder;
     }
 
     @Override public void onBindViewHolder(@NonNull Holder holder, int position) {

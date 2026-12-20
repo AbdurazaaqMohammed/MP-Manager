@@ -288,9 +288,16 @@ public record FileIconSpec(int glyph, int background, int foreground, int label)
     /** Drawable for this spec: a pack PNG when the active pack overrides this
      *  key, otherwise the built-in 3D/flat rendering (preference-driven). */
     public Drawable drawable(Context context) {
+        return drawable(context, false);
+    }
+
+    /** Home-row variant. Pack art still wins. The charcoal tile palette
+     *  replaces flat folder and generic-file colors on the dark home screen only.
+     *  3D artwork does not change. */
+    public Drawable drawable(Context context, boolean homeDarkPalette) {
         Bitmap pack = packBitmap(context, iconKey());
         if (pack != null) return new BitmapDrawable(context.getResources(), pack);
-        return FileIconArt.drawable(context, this);
+        return FileIconArt.drawable(context, this, homeDarkPalette);
     }
 
     /**
@@ -298,30 +305,50 @@ public record FileIconSpec(int glyph, int background, int foreground, int label)
      * key; otherwise the built-in parent folder rendering applies.
      */
     public static Drawable parentDrawable(Context context) {
+        return parentDrawable(context, false);
+    }
+
+    public static Drawable parentDrawable(Context context, boolean homeDarkPalette) {
         Bitmap pack = packBitmap(context, "parent_folder");
         if (pack != null) return new BitmapDrawable(context.getResources(), pack);
-        return FileIconArt.parentFolderDrawable(context);
+        return FileIconArt.parentFolderDrawable(context, homeDarkPalette);
     }
 
     /** Classic flat vector tile drawable used when 3D icons preference is disabled. */
     public Drawable flatDrawable(Context context) {
+        return flatDrawable(context, false);
+    }
+
+    Drawable flatDrawable(Context context, boolean homeDarkPalette) {
         float density = context.getResources().getDisplayMetrics().density;
         // PDF keeps its own white-page artwork: tinting the old glyph white on
         // the crimson tile erased the "PDF" cutout and read as a white square.
         if (this == PDF) return new PdfIconDrawable(density);
+        boolean homeDark = homeDarkPalette && HomeDarkPalette.appliesTo(context);
         GradientDrawable backgroundDrawable = new GradientDrawable();
         backgroundDrawable.setCornerRadius(6 * density);
         int tile = background;
+        int glyphTint = foreground;
         if (glyph == R.drawable.ic_folder_mt) {
-            tile = ThemeRegistry.packColor(context, "folder_icon_bg", 0xFF252525);
+            if (homeDark) {
+                tile = HomeDarkPalette.FOLDER_TILE;
+                glyphTint = HomeDarkPalette.FOLDER_GLYPH;
+            } else {
+                tile = ThemeRegistry.packColor(context, "folder_icon_bg", 0xFF252525);
+            }
         } else if (glyph == R.drawable.baseline_insert_drive_file_24) {
-            tile = ThemeRegistry.packColor(context, "file_icon_bg", tile);
+            if (homeDark) {
+                tile = HomeDarkPalette.FILE_TILE;
+                glyphTint = HomeDarkPalette.FILE_GLYPH;
+            } else {
+                tile = ThemeRegistry.packColor(context, "file_icon_bg", tile);
+            }
         }
         backgroundDrawable.setColor(tile);
         Drawable raw = ResourcesCompat.getDrawable(context.getResources(), glyph, context.getTheme());
         if (raw == null) return backgroundDrawable;
         Drawable icon = raw.mutate();
-        DrawableCompat.setTint(icon, foreground);
+        DrawableCompat.setTint(icon, glyphTint);
         LayerDrawable layer = new LayerDrawable(new Drawable[]{backgroundDrawable, icon});
         int inset = Math.round(6 * density);
         layer.setLayerInset(1, inset, inset, inset, inset);
@@ -330,6 +357,10 @@ public record FileIconSpec(int glyph, int background, int foreground, int label)
 
     /** Classic flat parent folder ("..") drawable. */
     public static Drawable flatParentDrawable(Context context) {
-        return FOLDER.flatDrawable(context);
+        return flatParentDrawable(context, false);
+    }
+
+    static Drawable flatParentDrawable(Context context, boolean homeDarkPalette) {
+        return FOLDER.flatDrawable(context, homeDarkPalette);
     }
 }
