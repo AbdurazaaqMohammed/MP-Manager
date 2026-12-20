@@ -2279,7 +2279,6 @@ Layout Inspector
     <string name="accent_preset_orange">橙色</string>
     <string name="accent_preset_red">红色</string>
     <string name="accent_preset_pink">粉色</string>
-    <string name="accent_custom_value">自定义（%1$s）</string>
     <string name="custom_color">自定义颜色</string>
     <string name="shared_entry_no_media">不是视频或音频文件。</string>
     <string name="shared_entry_single_media">媒体播放器需要单个媒体文件。</string>
@@ -4167,7 +4166,6 @@ Layout Inspector
         <item quantity="other">已选择 %1$d 个文件</item>
     </plurals>
     <string name="ui_analysis_subtitle_capturing">正在捕获窗口…</string>
-    <string name="ui_analysis_subtitle_format">%1$s · %2$s</string>
     <string name="ui_analysis_refresh">重新捕获</string>
     <string name="ui_analysis_minimize">最小化面板</string>
     <string name="ui_analysis_done">完成</string>
@@ -4223,8 +4221,6 @@ Layout Inspector
     <string name="ui_analysis_tree_count">显示 %1$d 个节点，共 %2$d 个</string>
     <string name="ui_analysis_search_count">%1$d 个匹配 · %2$d 行</string>
     <string name="ui_analysis_no_nodes">没有匹配的节点</string>
-    <string name="ui_analysis_tree_meta_depth">深度 %1$d</string>
-    <string name="ui_analysis_tree_meta_children">%1$d 个子节点</string>
     <string name="ui_analysis_tree_subtitle_format">%1$s · %2$s</string>
     <string name="ui_analysis_show_empty">显示空值和默认值</string>
     <string name="ui_analysis_attributes_empty">选择一个节点以查看其属性。</string>
@@ -4336,11 +4332,9 @@ Layout Inspector
     <string name="ui_analysis_activity_record">活动记录</string>
     <string name="ui_analysis_no_records">暂无记录</string>
     <string name="ui_analysis_disable_unavailable">请在 Android 无障碍设置中关闭服务。</string>
-    <string name="ui_analysis_tap_node_prompt">请点击屏幕上的节点</string>
     <string name="ui_analysis_nav_parent">父节点</string>
     <string name="ui_analysis_nav_children">子节点</string>
     <string name="ui_analysis_nav_touch_nodes">触摸节点</string>
-    <string name="ui_analysis_node_tree_section">节点树</string>
     <string name="ui_analysis_expand_section">展开 %1$s</string>
     <string name="ui_analysis_collapse_section">收起 %1$s</string>
     <string name="ui_analysis_close_panel">关闭检查器</string>

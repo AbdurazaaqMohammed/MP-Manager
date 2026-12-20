@@ -22,6 +22,7 @@ import android.content.Intent;
 import android.graphics.Rect;
 import android.os.Build;
 import android.util.DisplayMetrics;
+import android.util.Log;
 import android.util.LruCache;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
@@ -39,6 +40,7 @@ import io.github.ratul.topactivity.repository.DataRepository;
 @SuppressLint("AccessibilityPolicy")
 public class AccessibilityMonitoringService extends AccessibilityService {
 
+    private static final String TAG = "UiAnalysis";
     private static AccessibilityMonitoringService instance;
 
     /**
@@ -66,7 +68,10 @@ public class AccessibilityMonitoringService extends AccessibilityService {
     public UiSnapshot captureUiSnapshot() {
         long captureVersion = contentVersion;
         AccessibilityNodeInfo root = getCaptureRoot();
-        if (root == null) return null;
+        if (root == null) {
+            Log.w(TAG, "Capture skipped: no inspectable window root");
+            return null;
+        }
         try {
             DisplayMetrics metrics = getResources().getDisplayMetrics();
             int width = metrics.widthPixels;
@@ -87,9 +92,14 @@ public class AccessibilityMonitoringService extends AccessibilityService {
                     if (real.density > 0f) density = real.density;
                 }
             }
-            return AndroidUiCapture.capture(root, width, height, density, orientation,
-                    captureVersion);
+            UiSnapshot snapshot = AndroidUiCapture.capture(root, width, height, density,
+                    orientation, captureVersion);
+            if (snapshot == null) {
+                Log.w(TAG, "Capture failed: accessibility tree walk returned no snapshot");
+            }
+            return snapshot;
         } catch (RuntimeException e) {
+            Log.w(TAG, "Capture failed", e);
             return null;
         } finally {
             recycleNode(root);
@@ -144,9 +154,14 @@ public class AccessibilityMonitoringService extends AccessibilityService {
                 AccessibilityNodeInfo root = null;
                 try {
                     root = window.getRoot();
-                } catch (RuntimeException ignored) {
+                } catch (RuntimeException e) {
+                    Log.w(TAG, "Capture root: getRoot failed for window " + window.getId(), e);
                 }
-                if (root == null) continue;
+                if (root == null) {
+                    Log.w(TAG, "Capture root: application window " + window.getId()
+                            + " has no accessible root");
+                    continue;
+                }
                 if (window.isActive() || window.isFocused()) {
                     recycleNode(firstRoot);
                     return root;
@@ -154,7 +169,12 @@ public class AccessibilityMonitoringService extends AccessibilityService {
                 if (firstRoot == null) firstRoot = root;
                 else recycleNode(root);
             }
-        } catch (RuntimeException ignored) {
+            if (firstRoot == null) {
+                Log.w(TAG, "Capture root: no accessible application window (excluded="
+                        + excludeWindowId + ")");
+            }
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Capture root: window search failed", e);
         }
         return firstRoot;
     }

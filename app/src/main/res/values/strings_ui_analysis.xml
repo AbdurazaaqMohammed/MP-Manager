@@ -1,6 +1,5 @@
 <resources>
     <string name="ui_analysis_subtitle_capturing">Capturing window…</string>
-    <string name="ui_analysis_subtitle_format">%1$s · %2$s</string>
     <string name="ui_analysis_refresh">Capture again</string>
     <string name="ui_analysis_minimize">Minimize panel</string>
     <string name="ui_analysis_done">Done</string>
@@ -56,8 +55,6 @@
     <string name="ui_analysis_tree_count">Showing %1$d of %2$d nodes</string>
     <string name="ui_analysis_search_count">%1$d matches · %2$d rows</string>
     <string name="ui_analysis_no_nodes">No nodes match the search</string>
-    <string name="ui_analysis_tree_meta_depth">depth %1$d</string>
-    <string name="ui_analysis_tree_meta_children">%1$d children</string>
     <string name="ui_analysis_tree_subtitle_format">%1$s · %2$s</string>
     <string name="ui_analysis_show_empty">Show empty and default values</string>
     <string name="ui_analysis_attributes_empty">Select a node to see its attributes.</string>
@@ -169,11 +166,9 @@
     <string name="ui_analysis_activity_record">Activity Record</string>
     <string name="ui_analysis_no_records">No records</string>
     <string name="ui_analysis_disable_unavailable">Use Android Accessibility Settings to disable the service.</string>
-    <string name="ui_analysis_tap_node_prompt">Please tap a node on the screen</string>
     <string name="ui_analysis_nav_parent">Parent</string>
     <string name="ui_analysis_nav_children">Children</string>
     <string name="ui_analysis_nav_touch_nodes">Touch nodes</string>
-    <string name="ui_analysis_node_tree_section">Node tree</string>
     <string name="ui_analysis_expand_section">Expand %1$s</string>
     <string name="ui_analysis_collapse_section">Collapse %1$s</string>
     <string name="ui_analysis_close_panel">Close inspector</string>
