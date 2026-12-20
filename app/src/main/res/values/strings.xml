@@ -3457,6 +3457,8 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="app_op_desc_miui_get_oaid">Access the Xiaomi Open Anonymous Device Identifier (MIUI)</string>
     <string name="app_op_label_miui_get_oaid">Get anonymous ID - OAID (MIUI)</string>
     <string name="app_op_desc_miui_service_link">Allow wake-up by other background services (MIUI)</string>
+    <string name="app_op_desc_platform_op">Platform op: %1$s</string>
+    <string name="app_op_desc_miui_generic">Xiaomi HyperOS/MIUI proprietary permission op: %1$s</string>
     <string name="app_op_label_miui_service_link">Chain start / Service link (MIUI)</string>
     <string name="app_ops_action_failed">Action failed: %1$s</string>
     <string name="app_ops_refreshing">Refreshing…</string>

@@ -742,8 +742,10 @@ public class AppOpsEngine {
             String time = (val != null) ? val[1] : "";
             String rej = (val != null) ? val[2] : "";
 
+            // Unknown ops keep the platform identifier as the title and
+            // localize only the description line under it.
             String label = opKey;
-            String desc = "Platform Op: " + opKey;
+            String desc = context.getString(R.string.app_op_desc_platform_op, opKey);
 
             if (knownOps.containsKey(opKey)) {
                 int[] info = knownOps.get(opKey);
@@ -751,7 +753,7 @@ public class AppOpsEngine {
                 desc = context.getString(info[1]);
             } else if (opKey.startsWith("MIUIOP(")) {
                 label = "MIUI Op " + opKey.substring(7, opKey.length() - 1);
-                desc = "Xiaomi HyperOS/MIUI proprietary permission op: " + opKey;
+                desc = context.getString(R.string.app_op_desc_miui_generic, opKey);
             }
 
             data.appOps.add(new AppOpsDetailData.AppOpEntry(opKey, label, desc, effectiveMode, time, rej));
