@@ -156,10 +156,11 @@ public class UiMeasurementsTest {
         assertEquals(1, duplicateOccurrences);
         assertNotNull(duplicate);
         assertEquals(duplicateFirst.index, duplicate.nodeIndex);
-        // The covered node keeps screen bounds, so it counts too: the
-        // accessibility visible-to-user flag is false under the overlay.
-        assertEquals(3, duplicate.value1);
+        assertEquals(2, duplicate.value1);
         assertEquals(UiFinding.Severity.WARNING, duplicate.severity);
+        assertFalse(analysis.findings.stream().anyMatch(
+                f -> f.type == UiFinding.Type.DUPLICATE_ID
+                        && f.nodeIndex == duplicateHidden.index));
     }
 
     private static int countType(List<UiFinding> findings, UiFinding.Type type, int nodeIndex) {
