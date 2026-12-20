@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Canonical Design System tokens for MP Manager (4dp grid).
+         Reference these tokens in styles and layouts instead of raw dp literals. -->
+
+    <!-- Spacing scale -->
+    <dimen name="mp_space_xxs">2dp</dimen>
+    <dimen name="mp_space_xs">4dp</dimen>
+    <dimen name="mp_space_sm">8dp</dimen>
+    <dimen name="mp_space_md_sm">12dp</dimen>
+    <dimen name="mp_space_md">16dp</dimen>
+    <dimen name="mp_space_lg">24dp</dimen>
+    <dimen name="mp_space_xl">32dp</dimen>
+
+    <!-- Layout and component gutters -->
+    <dimen name="mp_screen_padding_horizontal">@dimen/mp_space_md</dimen>
+    <dimen name="mp_screen_padding_vertical">@dimen/mp_space_md_sm</dimen>
+    <dimen name="mp_card_padding">@dimen/mp_space_md</dimen>
+    <dimen name="mp_card_padding_compact">@dimen/mp_space_md_sm</dimen>
+    <dimen name="mp_dialog_padding_horizontal">@dimen/mp_space_lg</dimen>
+    <dimen name="mp_dialog_padding_vertical">@dimen/mp_space_md</dimen>
+    <dimen name="mp_section_gap">@dimen/mp_space_md</dimen>
+    <dimen name="mp_item_gap">@dimen/mp_space_sm</dimen>
+
+    <!-- Corner radius scale -->
+    <dimen name="mp_radius_xs">4dp</dimen>
+    <dimen name="mp_radius_sm">8dp</dimen>
+    <dimen name="mp_radius_md_sm">12dp</dimen>
+    <dimen name="mp_radius_md">16dp</dimen>
+    <dimen name="mp_radius_lg">20dp</dimen>
+    <dimen name="mp_radius_xl">24dp</dimen>
+
+    <!-- Touch targets, chrome heights, and icon scale -->
+    <dimen name="mp_touch_target">48dp</dimen>
+    <dimen name="mp_list_row_min_height">56dp</dimen>
+    <dimen name="mp_list_row_compact_height">48dp</dimen>
+    <dimen name="mp_list_row_vertical_padding">10dp</dimen>
+    <dimen name="mp_top_bar_height">56dp</dimen>
+    <dimen name="mp_bottom_bar_height">64dp</dimen>
+    <dimen name="mp_icon_xs">16dp</dimen>
+    <dimen name="mp_icon_sm">18dp</dimen>
+    <dimen name="mp_icon_md">24dp</dimen>
+    <dimen name="mp_icon_lg">32dp</dimen>
+    <dimen name="mp_icon_xl">40dp</dimen>
+
+    <!-- Stroke widths and tonal elevation steps -->
+    <dimen name="mp_stroke_thin">1dp</dimen>
+    <dimen name="mp_stroke_focused">2dp</dimen>
+    <dimen name="mp_elevation_flat">0dp</dimen>
+    <dimen name="mp_elevation_raised">2dp</dimen>
+    <dimen name="mp_elevation_overlay">4dp</dimen>
+</resources>
