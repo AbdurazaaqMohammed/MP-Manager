@@ -11,6 +11,9 @@
     <string name="ui_analysis_tab_nodes">Nodes</string>
     <string name="ui_analysis_tab_attributes">Attributes</string>
     <string name="ui_analysis_tab_issues">Issues</string>
+    <string name="ui_analysis_favorites">Favorites</string>
+    <string name="ui_analysis_add_favorite">Add %1$s to favorites</string>
+    <string name="ui_analysis_remove_favorite">Remove %1$s from favorites</string>
     <string name="ui_analysis_copy_json">Copy JSON</string>
     <string name="ui_analysis_copy_report">Copy report</string>
     <string name="ui_analysis_copy_node_json">Copy node JSON</string>

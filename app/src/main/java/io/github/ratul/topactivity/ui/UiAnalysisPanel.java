@@ -44,6 +44,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.FileProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.viewpager2.widget.ViewPager2;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
@@ -60,7 +61,9 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
@@ -129,8 +132,10 @@ public final class UiAnalysisPanel {
     private LinearLayout attributesBody;
     private boolean attributesExpanded = true;
     private TabLayout tabLayout;
+    private ViewPager2 pagePager;
     private final View[] pages = new View[4];
     private int currentTab = 0;
+    private final List<String> favoriteAttributes = new ArrayList<>();
 
     private TextView valueNodes;
     private TextView valueDepth;
@@ -211,6 +216,9 @@ public final class UiAnalysisPanel {
                 ? wrapWindowManager(themed, accessibilityWindowManager) : themed;
         MaterialAlertDialogBuilder builder = BaseDialog.builder(dialogTheme);
         this.context = builder.getContext();
+        currentTab = DatabaseUtil.getUiAnalysisLastTab();
+        favoriteAttributes.addAll(UiAnalysisState.parseFavorites(
+                DatabaseUtil.getUiAnalysisFavoriteAttributes()));
         buildContent();
         builder.setView(root);
         dialog = builder.create();
@@ -492,26 +500,26 @@ public final class UiAnalysisPanel {
         refreshButton.setOnClickListener(v -> {
             if (!capturing && manager != null) manager.requestRefresh();
         });
-        header.addView(refreshButton, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        header.addView(refreshButton, new LinearLayout.LayoutParams(dp(48), dp(48)));
 
         settingsButton = makeCompactIconButton(R.drawable.baseline_settings_24,
                 R.string.ui_analysis_transparency_settings);
         settingsButton.setOnClickListener(v -> toggleTransparencyPanel());
-        header.addView(settingsButton, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        header.addView(settingsButton, new LinearLayout.LayoutParams(dp(48), dp(48)));
 
         MaterialButton minimizeButton = makeCompactIconButton(
                 R.drawable.baseline_compress_24, R.string.ui_analysis_minimize);
         minimizeButton.setOnClickListener(v -> {
             if (manager != null) manager.onPanelMinimize();
         });
-        header.addView(minimizeButton, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        header.addView(minimizeButton, new LinearLayout.LayoutParams(dp(48), dp(48)));
 
         MaterialButton closeButton = makeCompactIconButton(
                 R.drawable.close_24px, R.string.ui_analysis_close_panel);
         closeButton.setOnClickListener(v -> {
             if (manager != null) manager.onPanelDone();
         });
-        header.addView(closeButton, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        header.addView(closeButton, new LinearLayout.LayoutParams(dp(48), dp(48)));
 
         View.OnTouchListener dragListener = createDragListener();
         handle.setOnTouchListener(dragListener);
@@ -559,10 +567,28 @@ public final class UiAnalysisPanel {
         content.addView(contentFrame, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        buildOverviewPage(contentFrame);
-        buildTreePage(contentFrame);
-        buildAttributesPage(contentFrame);
-        buildIssuesPage(contentFrame);
+        pagePager = new ViewPager2(context);
+        pagePager.setOrientation(ViewPager2.ORIENTATION_HORIZONTAL);
+        contentFrame.addView(pagePager, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        buildOverviewPage();
+        buildTreePage();
+        buildAttributesPage();
+        buildIssuesPage();
+        pagePager.setAdapter(new PagesAdapter());
+        // Keep every page attached so each page keeps its own scroll state.
+        pagePager.setOffscreenPageLimit(pages.length - 1);
+        pagePager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
+            @Override
+            public void onPageSelected(int position) {
+                currentTab = UiAnalysisState.clampTab(position);
+                DatabaseUtil.setUiAnalysisLastTab(currentTab);
+                if (tabLayout == null || tabLayout.getSelectedTabPosition() == position) return;
+                TabLayout.Tab tab = tabLayout.getTabAt(position);
+                if (tab != null) tab.select();
+            }
+        });
         showPage(currentTab);
 
         content.addView(makeDivider(), new LinearLayout.LayoutParams(
@@ -693,7 +719,7 @@ public final class UiAnalysisPanel {
         LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(dp(40));
+        row.setMinimumHeight(dp(48));
         row.setPaddingRelative(dp(16), 0, dp(4), 0);
 
         String title = context.getString(titleRes);
@@ -711,7 +737,7 @@ public final class UiAnalysisPanel {
             applyAttributesExpanded();
         });
         attributesToggle = toggle;
-        row.addView(toggle, new LinearLayout.LayoutParams(dp(36), dp(36)));
+        row.addView(toggle, new LinearLayout.LayoutParams(dp(48), dp(48)));
         return row;
     }
 
@@ -729,7 +755,7 @@ public final class UiAnalysisPanel {
         }
     }
 
-    private void buildOverviewPage(FrameLayout contentFrame) {
+    private void buildOverviewPage() {
         ScrollView scroll = new ScrollView(context);
         scroll.setFillViewport(true);
         scroll.setClipToPadding(false);
@@ -841,11 +867,9 @@ public final class UiAnalysisPanel {
         box.addView(exportBar);
 
         pages[0] = scroll;
-        contentFrame.addView(scroll, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     }
 
-    private void buildTreePage(FrameLayout contentFrame) {
+    private void buildTreePage() {
         LinearLayout page = new LinearLayout(context);
         page.setOrientation(LinearLayout.VERTICAL);
 
@@ -956,11 +980,9 @@ public final class UiAnalysisPanel {
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         pages[1] = page;
-        contentFrame.addView(page, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     }
 
-    private void buildAttributesPage(FrameLayout contentFrame) {
+    private void buildAttributesPage() {
         attributesScroll = new ScrollView(context);
         attributesScroll.setFillViewport(true);
         attributesScroll.setClipToPadding(false);
@@ -1016,11 +1038,9 @@ public final class UiAnalysisPanel {
         applyAttributesExpanded();
 
         pages[2] = attributesScroll;
-        contentFrame.addView(attributesScroll, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     }
 
-    private void buildIssuesPage(FrameLayout contentFrame) {
+    private void buildIssuesPage() {
         LinearLayout page = new LinearLayout(context);
         page.setOrientation(LinearLayout.VERTICAL);
         issuesCount = makeText("", 13f,
@@ -1054,8 +1074,6 @@ public final class UiAnalysisPanel {
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         pages[3] = page;
-        contentFrame.addView(page, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     }
 
     private TextView addMetricCard(LinearLayout row, int labelRes) {
@@ -1312,10 +1330,52 @@ public final class UiAnalysisPanel {
     }
 
     private void showPage(int index) {
-        for (int i = 0; i < pages.length; i++) {
-            if (pages[i] != null) pages[i].setVisibility(i == index ? View.VISIBLE : View.GONE);
+        currentTab = UiAnalysisState.clampTab(index);
+        DatabaseUtil.setUiAnalysisLastTab(currentTab);
+        if (tabLayout != null && tabLayout.getSelectedTabPosition() != currentTab) {
+            TabLayout.Tab tab = tabLayout.getTabAt(currentTab);
+            if (tab != null) tab.select();
         }
-        currentTab = index;
+        if (pagePager != null && pagePager.getCurrentItem() != currentTab) {
+            pagePager.setCurrentItem(currentTab, false);
+        }
+    }
+
+    /**
+     * Returns the four prebuilt pages. Every page stays attached, so a page
+     * keeps its own scroll state while another page is visible.
+     */
+    private final class PagesAdapter extends RecyclerView.Adapter<PagesAdapter.PageHolder> {
+
+        @Override
+        public int getItemViewType(int position) {
+            return position;
+        }
+
+        @NonNull
+        @Override
+        public PageHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            View page = pages[viewType];
+            // ViewPager2 rejects pages that do not fill the pager.
+            page.setLayoutParams(new ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            return new PageHolder(page);
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull PageHolder holder, int position) {
+        }
+
+        @Override
+        public int getItemCount() {
+            return pages.length;
+        }
+
+        final class PageHolder extends RecyclerView.ViewHolder {
+            PageHolder(@NonNull View itemView) {
+                super(itemView);
+            }
+        }
     }
 
     private void updateOverview() {
@@ -1429,40 +1489,91 @@ public final class UiAnalysisPanel {
         List<UiNodeAttributes.Group> groups = UiNodeAttributes.build(context, snapshot, node,
                 showEmpty);
         LayoutInflater inflater = LayoutInflater.from(context);
+        Map<String, UiNodeAttributes.Row> rowsByLabel = new LinkedHashMap<>();
         for (UiNodeAttributes.Group group : groups) {
-            TextView groupTitle = makeText(group.title, 13f,
-                    com.google.android.material.R.attr.colorPrimary, true);
-            groupTitle.setPaddingRelative(dp(16), dp(12), dp(16), dp(4));
-            attributesGroups.addView(groupTitle);
             for (UiNodeAttributes.Row attr : group.rows) {
-                View row = inflater.inflate(R.layout.item_ui_analysis_info_row,
-                        attributesGroups, false);
-                TextView label = row.findViewById(R.id.ui_info_label);
-                TextView value = row.findViewById(R.id.ui_info_value);
-                label.setText(attr.label);
-                AppFont.applyTo(label);
-                value.setText(attr.value);
-                AppFont.applyTo(value);
-                value.setMaxLines(12);
-                value.setEllipsize(TextUtils.TruncateAt.END);
-                MaterialButton copy = UiButtons.createIcon(context,
-                        R.drawable.baseline_content_copy_24,
-                        R.string.ui_analysis_copy_value);
-                copy.setContentDescription(context.getString(R.string.ui_analysis_copy_field,
-                        attr.label));
-                copy.setBackgroundTintList(ColorStateList.valueOf(Color.TRANSPARENT));
-                copy.setOnClickListener(v -> copyToClipboard(attr.value,
-                        R.string.ui_analysis_copied_value));
-                LinearLayout.LayoutParams copyParams = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT);
-                copyParams.setMarginStart(dp(4));
-                ((ViewGroup) row).addView(copy, copyParams);
-                attributesGroups.addView(row);
+                rowsByLabel.putIfAbsent(attr.label, attr);
             }
+        }
+        List<UiNodeAttributes.Row> favoriteRows = new ArrayList<>();
+        for (String label : favoriteAttributes) {
+            UiNodeAttributes.Row attr = rowsByLabel.get(label);
+            if (attr != null) favoriteRows.add(attr);
+        }
+        if (!favoriteRows.isEmpty()) {
+            addAttributeGroupTitle(context.getString(R.string.ui_analysis_favorites));
+            for (UiNodeAttributes.Row attr : favoriteRows) addAttributeRow(attr, inflater);
+        }
+        for (UiNodeAttributes.Group group : groups) {
+            addAttributeGroupTitle(group.title);
+            for (UiNodeAttributes.Row attr : group.rows) addAttributeRow(attr, inflater);
         }
         if (resetScroll && attributesScroll != null) {
             attributesScroll.post(() -> attributesScroll.scrollTo(0, 0));
+        }
+    }
+
+    private void addAttributeGroupTitle(CharSequence title) {
+        TextView groupTitle = makeText(title, 13f,
+                com.google.android.material.R.attr.colorPrimary, true);
+        groupTitle.setPaddingRelative(dp(16), dp(12), dp(16), dp(4));
+        attributesGroups.addView(groupTitle);
+    }
+
+    private void addAttributeRow(UiNodeAttributes.Row attr, LayoutInflater inflater) {
+        View row = inflater.inflate(R.layout.item_ui_analysis_info_row,
+                attributesGroups, false);
+        TextView label = row.findViewById(R.id.ui_info_label);
+        TextView value = row.findViewById(R.id.ui_info_value);
+        label.setText(attr.label);
+        AppFont.applyTo(label);
+        value.setText(attr.value);
+        AppFont.applyTo(value);
+        value.setMaxLines(12);
+        value.setEllipsize(TextUtils.TruncateAt.END);
+
+        boolean favorite = favoriteAttributes.contains(attr.label);
+        MaterialButton star = UiButtons.createIcon(context,
+                favorite ? R.drawable.ic_starred : R.drawable.ic_star,
+                context.getString(favorite
+                                ? R.string.ui_analysis_remove_favorite
+                                : R.string.ui_analysis_add_favorite,
+                        attr.label));
+        star.setBackgroundTintList(ColorStateList.valueOf(Color.TRANSPARENT));
+        star.setIconTint(ColorStateList.valueOf(color(favorite
+                        ? com.google.android.material.R.attr.colorPrimary
+                        : com.google.android.material.R.attr.colorOnSurfaceVariant,
+                Color.GRAY)));
+        star.setOnClickListener(v -> toggleFavorite(attr.label));
+        LinearLayout.LayoutParams starParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        starParams.setMarginStart(dp(4));
+        ((ViewGroup) row).addView(star, starParams);
+
+        MaterialButton copy = UiButtons.createIcon(context,
+                R.drawable.baseline_content_copy_24,
+                R.string.ui_analysis_copy_value);
+        copy.setContentDescription(context.getString(R.string.ui_analysis_copy_field,
+                attr.label));
+        copy.setBackgroundTintList(ColorStateList.valueOf(Color.TRANSPARENT));
+        copy.setOnClickListener(v -> copyToClipboard(attr.value,
+                R.string.ui_analysis_copied_value));
+        LinearLayout.LayoutParams copyParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        copyParams.setMarginStart(dp(4));
+        ((ViewGroup) row).addView(copy, copyParams);
+        attributesGroups.addView(row);
+    }
+
+    private void toggleFavorite(String label) {
+        UiAnalysisState.toggleFavorite(favoriteAttributes, label);
+        DatabaseUtil.setUiAnalysisFavoriteAttributes(
+                UiAnalysisState.formatFavorites(favoriteAttributes));
+        int scrollY = attributesScroll == null ? 0 : attributesScroll.getScrollY();
+        rebuildAttributes(false);
+        if (attributesScroll != null) {
+            attributesScroll.post(() -> attributesScroll.scrollTo(0, scrollY));
         }
     }
 

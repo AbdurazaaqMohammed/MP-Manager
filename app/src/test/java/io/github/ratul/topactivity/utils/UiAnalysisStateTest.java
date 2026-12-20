@@ -32,4 +32,30 @@ public class UiAnalysisStateTest {
         assertEquals(1f, UiAnalysisState.alphaForTransparency(-5), 0.0001f);
         assertEquals(0f, UiAnalysisState.alphaForTransparency(120), 0.0001f);
     }
+
+    @Test
+    public void tabClampsToSupportedRange() {
+        assertEquals(0, UiAnalysisState.clampTab(-1));
+        assertEquals(2, UiAnalysisState.clampTab(2));
+        assertEquals(3, UiAnalysisState.clampTab(9));
+    }
+
+    @Test
+    public void favoritesRoundTripAndKeepOrder() {
+        java.util.List<String> favorites = UiAnalysisState.parseFavorites("Class\nText\nClass\n\n");
+        assertEquals(java.util.Arrays.asList("Class", "Text"), favorites);
+        assertEquals("Class\nText", UiAnalysisState.formatFavorites(favorites));
+        assertEquals("", UiAnalysisState.formatFavorites(null));
+    }
+
+    @Test
+    public void favoriteToggleAddsFirstAndRemoves() {
+        java.util.List<String> favorites = new java.util.ArrayList<>();
+        assertTrue(UiAnalysisState.toggleFavorite(favorites, "Class"));
+        assertTrue(UiAnalysisState.toggleFavorite(favorites, "Text"));
+        assertEquals(java.util.Arrays.asList("Text", "Class"), favorites);
+        assertFalse(UiAnalysisState.toggleFavorite(favorites, "Class"));
+        assertEquals(java.util.Arrays.asList("Text"), favorites);
+        assertFalse(UiAnalysisState.toggleFavorite(favorites, "  "));
+    }
 }
