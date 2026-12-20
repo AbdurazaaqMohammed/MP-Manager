@@ -1,18 +1,26 @@
 package io.github.abdurazaaqmohammed.feature.organizer;
 
 import android.app.Activity;
-import android.app.Dialog;
+import android.content.Context;
 import android.os.Handler;
-import android.os.Looper;
+import android.view.LayoutInflater;
 import android.view.View;
-import android.widget.Button;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
+
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 import java.util.List;
 
@@ -23,35 +31,50 @@ import java.util.List;
  */
 public final class OrganizerRunDialog {
 
-    private final Dialog dialog;
+    private final AlertDialog dialog;
     private final TextView statusView;
     private final TextView logView;
     private final ScrollView scrollView;
-    private final Button actionButton;
-    private final Button cancelButton;
-    private final Handler main = new Handler(Looper.getMainLooper());
+    private final MaterialButton actionButton;
+    private final MaterialButton cancelButton;
+    private final Handler main = AppExecutors.mainHandler();
     private final StringBuilder buffer = new StringBuilder();
     private final Activity activity;
 
     private List<OrganizerExecutor.Plan> pendingPlans;
     private OrganizerRule pendingRule;
     private OrganizerExecutor previewExecutor;
+    private OrganizerExecutor hostRef;
     private volatile boolean released;
 
     public OrganizerRunDialog(@NonNull Activity activity, @NonNull String title) {
         this.activity = activity;
-        View v = BaseDialog.inflate(activity, R.layout.dialog_organizer_run);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        // Build the dialog widgets with the builder context so the dialog
+        // overlay theme is inherited instead of the activity theme.
+        Context context = builder.getContext();
+        View v = LayoutInflater.from(context)
+                .inflate(R.layout.dialog_organizer_run, null, false);
         statusView = v.findViewById(R.id.orgStatusView);
         logView = v.findViewById(R.id.orgLogView);
         scrollView = v.findViewById(R.id.orgLogScroll);
-        actionButton = v.findViewById(R.id.orgActionButton);
-        cancelButton = v.findViewById(R.id.orgCancelButton);
 
-        dialog = BaseDialog.builder(activity)
+        LinearLayout buttonRow = v.findViewById(R.id.orgButtonRow);
+        cancelButton = UiButtons.create(context, android.R.string.cancel, UiButtons.Variant.TEXT);
+        actionButton = UiButtons.create(context, R.string.organizer_run, UiButtons.Variant.PRIMARY);
+        buttonRow.addView(cancelButton, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        actionParams.setMarginStart(UiButtons.dp(context, 8));
+        buttonRow.addView(actionButton, actionParams);
+
+        dialog = builder
                 .setTitle(title)
                 .setView(v)
                 .setCancelable(false)
                 .create();
+        DialogUtil.keepButtonsHorizontal(dialog);
         // Defaults; actual roles are (re)assigned per phase via configButtons.
         cancelButton.setOnClickListener(btn -> cancelAndDismiss());
         actionButton.setOnClickListener(btn -> {
@@ -130,7 +153,7 @@ public final class OrganizerRunDialog {
             for (int i = 0; i < shown; i++) {
                 OrganizerExecutor.Plan p = plans.get(i);
                 sb.append("• ").append(p.displayName);
-                if (rule.needsTargetDir() && p.destAbs != null && !p.destAbs.equals(p.srcAbs)) {
+                if (p.destAbs != null && !p.destAbs.equals(p.srcAbs)) {
                     sb.append("\n    → ").append(p.destAbs);
                 }
                 sb.append('\n');
@@ -196,8 +219,6 @@ public final class OrganizerRunDialog {
         hostRef = executor;
         executor.execute(plans);
     }
-
-    private OrganizerExecutor hostRef;
 
     /** Forward a stop request to the active executor. */
     public void requestStop() {

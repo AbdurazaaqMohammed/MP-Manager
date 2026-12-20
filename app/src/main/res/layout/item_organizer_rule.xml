@@ -51,8 +51,8 @@
 
         <ImageButton
             android:id="@+id/org_item_run"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/organizer_run"
             app:srcCompat="@drawable/play_24px"
@@ -60,8 +60,8 @@
 
         <ImageButton
             android:id="@+id/org_item_edit"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/organizer_edit"
             app:srcCompat="@drawable/edit_24px"
@@ -69,8 +69,8 @@
 
         <ImageButton
             android:id="@+id/org_item_delete"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/organizer_delete"
             app:srcCompat="@drawable/baseline_delete_24"

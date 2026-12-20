@@ -3,24 +3,27 @@ package io.github.abdurazaaqmohammed.feature.organizer;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
-import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.material.appbar.MaterialToolbar;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.floatingactionbutton.FloatingActionButton;
+import com.google.android.material.button.MaterialButton;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.ListPageScaffold;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -30,46 +33,58 @@ public final class OrganizerActivity extends BaseActivity {
 
     public static final String EXTRA_RULE_ID = "org_rule_id";
 
-    private static final int REQ_EDIT = 1001;
+    private static final int MENU_HELP = 1;
+    private static final String KEY_SCROLL = "org_list_scroll";
 
     private OrganizerStore store;
     private final List<OrganizerRule> rules = new ArrayList<>();
     private RuleAdapter adapter;
-    private TextView emptyView;
+    private ListPageScaffold scaffold;
     private OrganizerRunDialog activeDialog;
+    private ActivityResultLauncher<Intent> editLauncher;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_organizer);
 
-        MaterialToolbar toolbar = findViewById(R.id.org_toolbar);
-        toolbar.setNavigationOnClickListener(v -> finish());
-        toolbar.setOnMenuItemClickListener(item -> {
-            if (item.getItemId() == R.id.action_org_help) {
+        scaffold = ListPageScaffold.bind(this, getString(R.string.organizer_title));
+        scaffold.setEmptyText(getString(R.string.organizer_empty));
+        adapter = new RuleAdapter();
+        scaffold.list().setAdapter(adapter);
+
+        editLauncher = registerForActivityResult(
+                new ActivityResultContracts.StartActivityForResult(),
+                result -> {
+                    if (result.getResultCode() == RESULT_OK) reload();
+                });
+
+        MaterialButton newRule = scaffold.addAction(
+                getString(R.string.organizer_new), UiButtons.Variant.PRIMARY,
+                v -> openEditor(null));
+        newRule.setContentDescription(getString(R.string.organizer_new));
+
+        Menu menu = scaffold.toolbar().getMenu();
+        menu.add(Menu.NONE, MENU_HELP, Menu.NONE, R.string.organizer_help_title)
+                .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_NEVER);
+        scaffold.toolbar().setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == MENU_HELP) {
                 showHelp();
                 return true;
             }
             return false;
         });
 
-        emptyView = findViewById(R.id.org_empty);
-        RecyclerView recycler = findViewById(R.id.org_recycler);
-        recycler.setLayoutManager(new LinearLayoutManager(this));
-        adapter = new RuleAdapter();
-        recycler.setAdapter(adapter);
-
-        FloatingActionButton fab = findViewById(R.id.org_fab);
-        fab.setOnClickListener(v -> openEditor(null));
-
         store = new OrganizerStore(this);
         reload();
+        if (savedInstanceState != null) {
+            scaffold.restoreScrollState(savedInstanceState.getParcelable(KEY_SCROLL));
+        }
     }
 
     @Override
-    public boolean onCreateOptionsMenu(android.view.Menu menu) {
-        getMenuInflater().inflate(R.menu.menu_org_list, menu);
-        return true;
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (scaffold != null) outState.putParcelable(KEY_SCROLL, scaffold.saveScrollState());
     }
 
     @Override
@@ -82,33 +97,29 @@ public final class OrganizerActivity extends BaseActivity {
         rules.clear();
         rules.addAll(store.load());
         adapter.notifyDataSetChanged();
-        emptyView.setVisibility(rules.isEmpty() ? View.VISIBLE : View.GONE);
+        boolean empty = rules.isEmpty();
+        scaffold.emptyView().setVisibility(empty ? View.VISIBLE : View.GONE);
+        scaffold.list().setVisibility(empty ? View.GONE : View.VISIBLE);
     }
 
     private void openEditor(OrganizerRule rule) {
         Intent intent = new Intent(this, RuleEditorActivity.class);
         if (rule != null) intent.putExtra(EXTRA_RULE_ID, rule.id);
-        startActivityForResult(intent, REQ_EDIT);
-    }
-
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQ_EDIT && resultCode == RESULT_OK) reload();
+        editLauncher.launch(intent);
     }
 
     private void runRule(OrganizerRule rule) {
         if (rule.sourceDir == null || rule.sourceDir.trim().isEmpty()) {
-            Toast.makeText(this, R.string.organizer_need_source, Toast.LENGTH_SHORT).show();
+            feedback(getString(R.string.organizer_need_source));
             return;
         }
         if (rule.needsTargetDir() && (rule.targetDir == null || rule.targetDir.trim().isEmpty())) {
-            Toast.makeText(this, R.string.organizer_need_target, Toast.LENGTH_SHORT).show();
+            feedback(getString(R.string.organizer_need_target));
             return;
         }
         if (rule.action == OrganizerRule.Action.RENAME
                 && (rule.renameTemplate == null || rule.renameTemplate.trim().isEmpty())) {
-            Toast.makeText(this, R.string.organizer_need_template, Toast.LENGTH_SHORT).show();
+            feedback(getString(R.string.organizer_need_template));
             return;
         }
         OrganizerRunDialog dialog = new OrganizerRunDialog(this, rule.name);
@@ -135,6 +146,11 @@ public final class OrganizerActivity extends BaseActivity {
         executor.preview();
     }
 
+    private void feedback(CharSequence message) {
+        if (isFinishing() || isDestroyed()) return;
+        MpFeedback.show(this, message, scaffold == null ? null : scaffold.actions());
+    }
+
     @Override
     protected void onDestroy() {
         if (activeDialog != null && activeDialog.isShowing()) {
@@ -145,7 +161,7 @@ public final class OrganizerActivity extends BaseActivity {
     }
 
     private void confirmDelete(OrganizerRule rule) {
-        new MaterialAlertDialogBuilder(this)
+        BaseDialog.builder(this)
                 .setTitle(R.string.organizer_delete_title)
                 .setMessage(getString(R.string.organizer_delete_msg, rule.name))
                 .setNegativeButton(android.R.string.cancel, null)

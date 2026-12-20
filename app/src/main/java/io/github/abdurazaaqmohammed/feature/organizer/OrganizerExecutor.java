@@ -2,10 +2,10 @@ package io.github.abdurazaaqmohammed.feature.organizer;
 
 import android.content.Context;
 import android.os.Handler;
-import android.os.Looper;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 import java.io.File;
 import java.io.IOException;
@@ -50,7 +50,7 @@ public final class OrganizerExecutor {
     private final Context context;
     private final OrganizerRule rule;
     private final Callback callback;
-    private final Handler main = new Handler(Looper.getMainLooper());
+    private final Handler main = AppExecutors.mainHandler();
     private volatile boolean stopRequested;
 
     public OrganizerExecutor(Context context, OrganizerRule rule, Callback callback) {
@@ -65,7 +65,7 @@ public final class OrganizerExecutor {
 
     /** Collect the files the rule would touch, without changing anything. */
     public void preview() {
-        new Thread(() -> {
+        AppExecutors.io().execute(() -> {
             List<Plan> plans = new ArrayList<>();
             String failure = null;
             try {
@@ -85,12 +85,12 @@ public final class OrganizerExecutor {
                             String.valueOf(rule.sourceDir), error));
                 }
             });
-        }, "organizer-preview").start();
+        });
     }
 
     /** Apply the given plan list. */
     public void execute(List<Plan> plans) {
-        new Thread(() -> {
+        AppExecutors.io().execute(() -> {
             int done = 0;
             int failed = 0;
             int total = plans.size();
@@ -109,7 +109,7 @@ public final class OrganizerExecutor {
             }
             final int d = done, f = failed;
             main.post(() -> callback.onFinished(stopRequested, d, f, false));
-        }, "organizer-execute").start();
+        });
     }
 
     // ------------------------------------------------------------------
@@ -128,8 +128,8 @@ public final class OrganizerExecutor {
             if (stopRequested) break;
             String name = new File(file).getName();
             if (!exts.isEmpty() && !matchesExt(name, exts)) continue;
-            long size = PrivilegeManager.Files.getSize(context, file);
-            if (rule.minSizeBytes > 0 && size < rule.minSizeBytes) continue;
+            if (rule.minSizeBytes > 0
+                    && PrivilegeManager.Files.getSize(context, file) < rule.minSizeBytes) continue;
             if (rule.modifiedWithinDays > 0) {
                 long mtime = PrivilegeManager.Files.getMtime(context, file);
                 if (mtime < cutoff) continue;
