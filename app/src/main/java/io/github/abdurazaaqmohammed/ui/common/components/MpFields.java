@@ -5,15 +5,19 @@ import android.text.InputFilter;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.LayoutInflater;
+import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.Filter;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.widget.TooltipCompat;
 
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.slider.Slider;
@@ -116,6 +120,130 @@ public final class MpFields {
             input.setOnItemClickListener((parent, view, position, id) -> onSelected.onChanged(position));
         }
         return layout;
+    }
+
+    /** Views of one exposed dropdown, resolved from the include tag. */
+    public static final class ActionSelect {
+        @NonNull public final FrameLayout root;
+        @NonNull public final TextInputLayout layout;
+        @NonNull public final MaterialAutoCompleteTextView input;
+        @NonNull public final MaterialButton actionButton;
+        @NonNull public final LinearLayout actionRow;
+
+        ActionSelect(@NonNull FrameLayout root,
+                     @NonNull TextInputLayout layout,
+                     @NonNull MaterialAutoCompleteTextView input,
+                     @NonNull MaterialButton actionButton,
+                     @NonNull LinearLayout actionRow) {
+            this.root = root;
+            this.layout = layout;
+            this.input = input;
+            this.actionButton = actionButton;
+            this.actionRow = actionRow;
+        }
+    }
+
+    /**
+     * Attaches an exposed dropdown that carries one trailing text action
+     * inside the box, from an {@code view_field_exposed_select_action}
+     * include tag. The overlay is transparent by design: the field border
+     * must stay continuously visible behind the action row. Callers set
+     * their own adapters; the input stays select-only. The input's end
+     * padding follows the measured action row width, so localized action
+     * labels never push the value text under the buttons.
+     */
+    @NonNull
+    public static ActionSelect attachActionSelect(@NonNull View includeTag,
+                                                  @Nullable CharSequence label,
+                                                  @NonNull CharSequence actionText) {
+        ActionSelect select = attachSelect(includeTag, label);
+        TextInputLayout layout = select.layout;
+        MaterialButton button = select.actionButton;
+        LinearLayout actionRow = select.actionRow;
+        // attachSelect hides the row for the plain variant. Restore it:
+        // this variant always shows divider + button.
+        actionRow.setVisibility(View.VISIBLE);
+
+        MaterialAutoCompleteTextView input = select.input;
+        button.setText(actionText);
+        AppFont.applyTo(button);
+        // A long localized action label must truncate instead of pushing
+        // the value text out of the box. Long-press shows the full label.
+        button.setMaxWidth(select.root.getResources().getDimensionPixelSize(
+                R.dimen.action_select_max_button_width));
+        TooltipCompat.setTooltipText(button, actionText);
+
+        // Value text must stop before divider + action label. Measure the
+        // row synchronously instead of waiting for layout: callers set the
+        // value text right after attach, and a layout-pass callback would
+        // race that text change.
+        actionRow.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
+        int fixedEndInset = select.root.getResources()
+                .getDimensionPixelSize(R.dimen.action_select_end_inset);
+        int inset = fixedEndInset + actionRow.getMeasuredWidth();
+        input.setPaddingRelative(input.getPaddingStart(), input.getPaddingTop(),
+                inset, input.getPaddingBottom());
+        // Layout passes can reset editor paddings (hint animation and the
+        // first adapter pass both touch the editor). Re-assert after the
+        // row has been laid out; cheap and idempotent.
+        actionRow.post(() -> {
+            if (input.getPaddingEnd() != inset) {
+                input.setPaddingRelative(input.getPaddingStart(), input.getPaddingTop(),
+                        inset, input.getPaddingBottom());
+            }
+        });
+        return select;
+    }
+
+    /**
+     * Attaches a plain exposed dropdown without an embedded action, from
+     * the same {@code view_field_exposed_select_action} include tag. The
+     * divider and the button stay hidden, so the field reads as a plain
+     * dropdown with a continuous border. Callers set their own adapters;
+     * the input stays select-only.
+     */
+    @NonNull
+    public static ActionSelect attachSelect(@NonNull View includeTag,
+                                            @Nullable CharSequence label) {
+        FrameLayout root = (FrameLayout) includeTag;
+        TextInputLayout layout = root.findViewById(R.id.mp_action_select_layout);
+        MaterialAutoCompleteTextView input = root.findViewById(R.id.mp_action_select_input);
+        MaterialButton button = root.findViewById(R.id.mp_action_select_button);
+        LinearLayout actionRow = root.findViewById(R.id.mp_action_select_action_row);
+
+        layout.setHint(label);
+        // See outlinedText: each inflated field gets unique IDs instead of
+        // the template's shared ones.
+        layout.setId(View.generateViewId());
+        input.setId(View.generateViewId());
+        button.setId(View.generateViewId());
+        // No action: hide the divider and the button. The hidden row also
+        // means the value text needs no extra end padding.
+        actionRow.setVisibility(View.GONE);
+        AppFont.applyTo(input);
+        ActionSelect select = new ActionSelect(root, layout, input, button, actionRow);
+        // The IDs above are unique per inflated field, so a later lookup by
+        // template ID would find nothing. Keep the resolved field on the root.
+        root.setTag(R.id.mp_action_select_root, select);
+        return select;
+    }
+
+    /**
+     * Resolves an already attached action-select include tag without
+     * touching its state. Use on re-entry paths that only read or write
+     * the value text; a second {@code attachSelect} call would re-run the
+     * one-time setup (unique IDs, hint, listeners' target input).
+     */
+    @NonNull
+    public static ActionSelect resolveSelect(@NonNull View includeTag) {
+        FrameLayout root = (FrameLayout) includeTag;
+        Object attached = root.getTag(R.id.mp_action_select_root);
+        if (attached instanceof ActionSelect) return (ActionSelect) attached;
+        TextInputLayout layout = root.findViewById(R.id.mp_action_select_layout);
+        MaterialAutoCompleteTextView input = root.findViewById(R.id.mp_action_select_input);
+        MaterialButton button = root.findViewById(R.id.mp_action_select_button);
+        LinearLayout actionRow = root.findViewById(R.id.mp_action_select_action_row);
+        return new ActionSelect(root, layout, input, button, actionRow);
     }
 
     @NonNull

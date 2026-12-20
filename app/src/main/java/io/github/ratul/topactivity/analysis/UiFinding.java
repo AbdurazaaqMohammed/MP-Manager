@@ -19,7 +19,10 @@ public final class UiFinding {
         DISABLED_CLICKABLE,
         PASSWORD_FIELD,
         DEEP_NESTING,
-        TRUNCATED_SNAPSHOT
+        TRUNCATED_SNAPSHOT,
+        IMAGE_WITHOUT_LABEL,
+        EMPTY_EDITABLE,
+        DUPLICATE_ID
     }
 
     public final Type type;

@@ -12,7 +12,6 @@ import androidx.exifinterface.media.ExifInterface;
 
 import android.graphics.Matrix;
 import android.graphics.Rect;
-import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -25,7 +24,6 @@ import android.view.ViewGroup;
 import android.widget.CheckBox;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -50,11 +48,9 @@ import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.slider.Slider;
 
-import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
-import java.io.InputStreamReader;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
@@ -69,7 +65,6 @@ import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
-import io.github.abdurazaaqmohammed.utils.JpegtranJni;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.svg.SvgVectorConverter;
@@ -578,7 +573,7 @@ public class ImageViewerActivity extends BaseActivity {
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
         // Recreation (theme change etc.) must reopen on the page being read;
-        // the comic scroll position is not derivable elsewhere (§8.101).
+        // the comic scroll position is not derivable elsewhere (آ§8.101).
         int page = comicMode ? getCurrentPage() : currentIndex;
         outState.putInt(STATE_CURRENT_INDEX, page >= 0 ? page : currentIndex);
         if (!comicMode && pager != null) {
@@ -972,109 +967,6 @@ public class ImageViewerActivity extends BaseActivity {
         }
     }
 
-    private void checkNativeTools() {
-        ProgressManager pm = new ProgressManager(this, true)
-                .setOperation(R.string.native_required)
-                .setText(getString(R.string.loading))
-                .setCancellable(true)
-                .setHideable(false)
-                .show();
-        Future<?> future = AppExecutors.io().submit(() -> {
-            try {
-                StringBuilder sb = new StringBuilder();
-            sb.append(PrivilegeManager.Native.diagnoseExec(ImageViewerActivity.this));
-            sb.append("ABI: ").append(PrivilegeManager.Native.deviceAbi()).append("\n");
-            File pack = new File(getFilesDir(), "native/native-" + PrivilegeManager.Native.deviceAbi());
-            sb.append("Pack dir: ").append(pack.isDirectory() ? "present" : "missing").append("\n");
-            try {
-                File nativeLibDir = new File(getApplicationInfo().nativeLibraryDir);
-                String[] bundled = nativeLibDir.list((dir, name) ->
-                        name.equals("libperl.so") || name.equals("libjpegtran.so") || name.startsWith("libperl_xs_"));
-                sb.append("Bundled tools: ");
-                if (bundled == null || bundled.length == 0) sb.append("none\n");
-                else {
-                    for (int i = 0; i < bundled.length; i++) {
-                        if (i > 0) sb.append(", ");
-                        sb.append(bundled[i]);
-                    }
-                    sb.append("\n");
-                }
-            } catch (Exception e) {
-                sb.append("Bundled tools: error ").append(e.getMessage()).append("\n");
-            }
-            File jpegtran = PrivilegeManager.Native.jpegtranBinary(this);
-            sb.append("jpegtran: ").append(PrivilegeManager.Native.describeFile(jpegtran)).append("\n");
-            if (jpegtran.isFile()) {
-                try {
-                    System.load(jpegtran.getAbsolutePath());
-                    sb.append("System.load probe: LOADED\n");
-                } catch (Throwable t) {
-                    sb.append("System.load probe: FAILED ").append(t.getMessage()).append("\n");
-                }
-            }
-            if (jpegtran.isFile()) {
-                try {
-                    List<String> cmd = new ArrayList<>();
-                    cmd.add(jpegtran.getAbsolutePath());
-                    Process process = new ProcessBuilder(cmd).redirectErrorStream(true).start();
-                    pm.bindProcess(process);
-                    StringBuilder out = new StringBuilder();
-                    try (BufferedReader br = new BufferedReader(
-                            new InputStreamReader(process.getInputStream()))) {
-                        char[] buf = new char[2048];
-                        int n;
-                        while ((n = br.read(buf)) != -1 && out.length() < 2048) out.append(buf, 0, n);
-                    }
-                    process.waitFor();
-                    String firstLine = out.length() == 0 ? "(no output)" : out.toString().split("\n")[0];
-                    sb.append("jpegtran exec: OK (").append(firstLine.trim()).append(")\n");
-                } catch (Exception e) {
-                    sb.append("jpegtran exec: FAILED ").append(e.getMessage()).append("\n");
-                }
-            }
-            File jniLib = new File(getFilesDir(), "native/" + "native-" + PrivilegeManager.Native.deviceAbi() + "/lib/libjpegtran_jni.so");
-            sb.append("jni lib: ").append(PrivilegeManager.Native.describeFile(jniLib)).append("\n");
-            if (jniLib.isFile()) {
-                try {
-                    if (JpegtranJni.load(jniLib.getAbsolutePath())) {
-                        sb.append("JNI load probe: LOADED\n");
-                    } else {
-                        sb.append("JNI load probe: FAILED\n");
-                    }
-                } catch (Throwable t) {
-                    sb.append("JNI load probe: FAILED ").append(t.getMessage()).append("\n");
-                }
-            }
-                String report = sb.toString();
-                if (pm.isCancelling() || Thread.currentThread().isInterrupted()) return;
-                AppExecutors.runOnUiIfAlive(ImageViewerActivity.this, () -> {
-                    if (pm.isCancelling()) return;
-                    MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
-                    Context dialogContext = builder.getContext();
-                    // Monospace stays intentional: this is probe report data.
-                    TextView text = new TextView(dialogContext);
-                    text.setTextSize(13);
-                    text.setTypeface(Typeface.MONOSPACE);
-                    text.setTextIsSelectable(true);
-                    int pad = dp(12);
-                    text.setPadding(pad, pad, pad, pad);
-                    text.setText(report.trim());
-                    int backgroundInset = Extensions.dp2px(dialogContext, 24);
-                    builder.setBackgroundInsetTop(backgroundInset)
-                            .setBackgroundInsetBottom(backgroundInset);
-                    AlertDialog reportDialog = DialogUtil.showHorizontal(builder
-                            .setTitle(getString(R.string.native_required))
-                            .setView(boundedScroll(dialogContext, text))
-                            .setPositiveButton(android.R.string.ok, null));
-                    applyChrome(reportDialog);
-                });
-            } finally {
-                pm.onFinished();
-                pm.dismiss();
-            }
-        });
-        pm.bindFuture(future);
-    }
 
 
 

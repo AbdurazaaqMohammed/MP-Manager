@@ -1109,7 +1109,6 @@ Dizeler yapılandırdığınız harici hizmete gönderilir.</string>
     <string name="translation_showing_untranslated">Yalnızca çevrilmeyenler gösteriliyor</string>
     <string name="translation_showing_all">Tüm dizeler gösteriliyor</string>
     <string name="translation_dict_dir_failed">Sözlükler klasörü oluşturulamadı</string>
-    <string name="accent_follow_material">Material rengini takip et</string>
     <string name="accent_custom_value">Özel (%1$s)</string>
     <string name="tools_hub_status">Durum:</string>
     <string name="tools_hub_trusted">Güvenilen</string>
@@ -1278,9 +1277,7 @@ Dizeler yapılandırdığınız harici hizmete gönderilir.</string>
     <string name="img_exif_saved">EXIF kaydedildi</string>
     <string name="img_only_jpeg">Yalnızca JPEG\'de kaldırılabilir meta veri bulunur</string>
     <string name="img_meta_stripped">Meta veriler kaldırıldı</string>
-    <string name="img_jni_missing">JNI kitaplığı kullanılabilir değil</string>
     <string name="discard">At</string>
-    <string name="img_standard_crop">Standart kırpma</string>
     <string name="dex_replace_strings">Dizeleri değiştir</string>
     <string name="dex_decrypt_strings">Dizelerin şifresini çöz</string>
     <string name="dex_decrypted_n">%2$s içinde %1$d dizenin şifresi çözüldü</string>
@@ -1406,15 +1403,8 @@ Dizeler yapılandırdığınız harici hizmete gönderilir.</string>
     <string name="hex_paste">Yapıştır</string>
     <string name="hex_delete_selection_msg">%1$d bayt silinsin mi? Sonrasındaki her şey geri kayar ve dosya küçülür.</string>
     <string name="hex_selection_too_large">Seçim çok büyük (maks. %1$d MB)</string>
-    <string name="native_required">Yerel araçlar gerekli</string>
-    <string name="native_need_download">Bu özellik için yerel ikili dosyalar (~%1$s MB indirme) gerekir. Şimdi indirilsin mi?</string>
     <string name="download">İndir</string>
-    <string name="native_pack_server">Araç paketi sunucusu</string>
-    <string name="native_pack_msg">packs.json ve paket zip dosyalarını barındıran temel URL. Varsayılan için boş bırakın.</string>
-    <string name="native_downloading">Yerel araçlar indiriliyor</string>
-    <string name="set_url">URL Ayarla</string>
     <string name="op_cancelled">İptal edildi</string>
-    <string name="url_saved_reopen">URL kaydedildi, özelliği yeniden açın</string>
     <string name="sig_invalid_password">Geçersiz parola</string>
     <string name="sig_enter_password_first">Biyometriyi etkinleştirmek için önce parolayı girin</string>
     <string name="sig_no_password">Parola girilmedi</string>
@@ -1541,7 +1531,6 @@ Dizeler yapılandırdığınız harici hizmete gönderilir.</string>
     <string name="set_exif_tags">EXIF etiketlerini ayarla</string>
     <string name="updated_i_of_i">%1$d / %2$d güncellendi</string>
     <string name="saved_i_of_i_to_x">%1$d / %2$d şuraya kaydedildi: %3$s</string>
-    <string name="downloading_x">%1$s indiriliyor</string>
     <string name="save_to_folder">Klasöre kaydet</string>
     <string name="shizuku_needed">Bu klasör için Shizuku gerekir. Devam etmek için Shizuku\'yu yükleyin ve erişim izni verin.</string>
     <string name="shizuku_install">Shizuku\'yu Yükle</string>
@@ -1669,10 +1658,6 @@ Dizeler yapılandırdığınız harici hizmete gönderilir.</string>
     <string name="crop">Kırp</string>
     <string name="crop_X_imgs">%1$d görseli kırp</string>
     <string name="enter_width_and_height">Genişlik ve yükseklik girin</string>
-    <string name="jpegtran_info">Kayıpsız kırpma için jpegtran\'ı indirebilir veya şimdi standart kaliteyle kırpabilirsiniz.</string>
-    <string name="standard_crop">Standart kırpma</string>
-    <string name="lossless">Kayıpsız</string>
-    <string name="crop_quality">Kırpma kalitesi</string>
     <string name="cropped_xskippedx">%1$d kırpıldı, %2$d atlandı</string>
     <string name="remove_metadata">Meta verileri kaldır</string>
     <string name="strip_metadata_info">%1$d dosyadan meta veriler kaldırılsın mı?</string>

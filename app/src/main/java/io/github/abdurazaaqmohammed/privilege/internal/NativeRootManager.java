@@ -280,11 +280,7 @@ public final class NativeRootManager {
             try {
                 try (InputStream in = context.getAssets().open(assetPath);
                      FileOutputStream out = new FileOutputStream(temporary)) {
-                    byte[] buffer = new byte[32768];
-                    int len;
-                    while ((len = in.read(buffer)) != -1) {
-                        out.write(buffer, 0, len);
-                    }
+                    FileUtils.copyFile(in, out);
                     out.getFD().sync();
                 }
                 if (temporary.length() == 0 || !temporary.setExecutable(true, false)

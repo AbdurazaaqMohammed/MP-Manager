@@ -1,7 +1,9 @@
 package io.github.abdurazaaqmohammed.i18n;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
@@ -18,9 +20,17 @@ public class LanguagePacksTagTest {
         assertEquals("zh-CN", LanguagePacks.normalizeTag("zh-MO"));
         assertEquals("zh-CN", LanguagePacks.normalizeTag("zh-Hant-MO"));
         assertEquals("zh-CN", LanguagePacks.normalizeTag("zh-SG"));
-        // Chinese ships as bundled zh-rCN resources; no pack download.
-        assertNull(LanguagePacks.packNameForTag("zh-TW"));
-        assertNull(LanguagePacks.packNameForTag("zh-Hant-TW"));
+        // Chinese is a downloadable pack like every other locale.
+        assertEquals("zh-rCN", LanguagePacks.packNameForTag("zh-TW"));
+        assertEquals("zh-rCN", LanguagePacks.packNameForTag("zh-Hant-TW"));
+    }
+
+    @Test
+    public void installedPackRefreshIsDueOnceADay() {
+        long day = 24L * 60L * 60L * 1000L;
+        assertTrue(LanguagePacks.isRefreshDue(0L, 1000L));
+        assertFalse(LanguagePacks.isRefreshDue(1000L, 1000L + day - 1));
+        assertTrue(LanguagePacks.isRefreshDue(1000L, 1000L + day));
     }
 
     @Test
@@ -47,9 +57,7 @@ public class LanguagePacksTagTest {
         assertEquals("id", LanguagePacks.normalizeTag("in"));
         assertEquals("id", LanguagePacks.normalizeTag("id-ID"));
         assertEquals("ja", LanguagePacks.normalizeTag("ja-JP"));
-        // Chinese resolves through the bundled zh-rCN resources, so the
-        // pack lookup intentionally returns null.
-        assertNull(LanguagePacks.packNameForTag("zh-CN"));
+        assertEquals("zh-rCN", LanguagePacks.packNameForTag("zh-CN"));
         assertEquals("in", LanguagePacks.packNameForTag("id"));
         assertNull(LanguagePacks.normalizeTag("en"));
         assertNull(LanguagePacks.normalizeTag("en-US"));

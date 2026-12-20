@@ -687,7 +687,7 @@ public class APKExtractorActivity extends BaseActivity {
                 EditText searchBar = findViewById(R.id.search_bar);
                 if (packageAdapter != null && searchBar != null)
                     packageAdapter.getFilter().filter(searchBar.getText());
-                if (found.isEmpty()) feedback(rss.getString(R.string.install_packages_scan_hint));
+                if (found.isEmpty()) feedback(rss.getString(R.string.no_install_packages));
             });
         });
     }

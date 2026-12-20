@@ -1084,7 +1084,6 @@
 <string name="translation_showing_untranslated">未翻訳のみ表示中</string>
 <string name="translation_showing_all">すべての文字列を表示中</string>
 <string name="translation_dict_dir_failed">辞書フォルダーを作成できませんでした</string>
-<string name="accent_follow_material">マテリアルカラーに従う</string>
 <string name="accent_custom_value">カスタム（%1$s）</string>
 <string name="tools_hub_status">状態:</string>
 <string name="tools_hub_trusted">信頼済み</string>
@@ -1253,9 +1252,7 @@
 <string name="img_exif_saved">EXIFを保存しました</string>
 <string name="img_only_jpeg">削除できるメタデータがあるのはJPEGのみです</string>
 <string name="img_meta_stripped">メタデータを削除しました</string>
-<string name="img_jni_missing">JNIライブラリを利用できません</string>
 <string name="discard">破棄</string>
-<string name="img_standard_crop">標準切り抜き</string>
 <string name="dex_replace_strings">文字列を置換</string>
 <string name="dex_decrypt_strings">文字列を復号</string>
 <string name="dex_decrypted_n">%2$s内の%1$d個の文字列を復号しました</string>
@@ -1380,15 +1377,8 @@
 <string name="hex_paste">貼り付け</string>
 <string name="hex_delete_selection_msg">%1$dバイトを削除しますか？後続のデータが前に詰められ、ファイルが小さくなります。</string>
 <string name="hex_selection_too_large">選択範囲が大きすぎます（最大%1$d MB）</string>
-<string name="native_required">ネイティブツールが必要です</string>
-<string name="native_need_download">この機能にはネイティブバイナリ（約%1$s MBのダウンロード）が必要です。今すぐダウンロードしますか？</string>
 <string name="download">ダウンロード</string>
-<string name="native_pack_server">ツールパックサーバー</string>
-<string name="native_pack_msg">packs.jsonとパックZIPをホストするベースURLです。空欄の場合はデフォルトを使用します。</string>
-<string name="native_downloading">ネイティブツールをダウンロード中</string>
-<string name="set_url">URLを設定</string>
 <string name="op_cancelled">キャンセルされました</string>
-<string name="url_saved_reopen">URLを保存しました。機能を再度開いてください</string>
 <string name="sig_invalid_password">無効なパスワード</string>
 <string name="sig_enter_password_first">生体認証を有効にするには、先にパスワードを入力してください</string>
 <string name="sig_no_password">パスワードが入力されていません</string>
@@ -1514,7 +1504,6 @@
 <string name="set_exif_tags">EXIFタグを設定</string>
 <string name="updated_i_of_i">%2$d件中%1$d件を更新しました</string>
 <string name="saved_i_of_i_to_x">%2$d件中%1$d件を%3$sに保存しました</string>
-<string name="downloading_x">%1$sをダウンロード中</string>
 <string name="save_to_folder">フォルダーに保存</string>
 <string name="shizuku_needed">このフォルダーにはShizukuが必要です。Shizukuをインストールしてアクセスを許可してから続行してください。</string>
 <string name="shizuku_install">Shizukuをインストール</string>
@@ -1642,10 +1631,6 @@
 <string name="crop">切り抜き</string>
 <string name="crop_X_imgs">%1$d枚の画像を切り抜き</string>
 <string name="enter_width_and_height">幅と高さを入力してください</string>
-<string name="jpegtran_info">jpegtranをダウンロードしてロスレス切り抜きを行うか、標準品質で今すぐ切り抜けます。</string>
-<string name="standard_crop">標準切り抜き</string>
-<string name="lossless">ロスレス</string>
-<string name="crop_quality">切り抜き品質</string>
 <string name="cropped_xskippedx">%1$d枚切り抜き、%2$d枚スキップ</string>
 <string name="remove_metadata">メタデータを削除</string>
 <string name="strip_metadata_info">%1$d個のファイルからメタデータを削除しますか？</string>

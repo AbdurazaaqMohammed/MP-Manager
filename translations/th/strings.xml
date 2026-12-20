@@ -231,7 +231,6 @@
     <string name="crop">ครอป</string>
     <string name="crop_X_imgs">ครอป %1$d รูปภาพ</string>
     <string name="crop_images">ครอปรูปภาพ</string>
-    <string name="crop_quality">คุณภาพการครอป</string>
     <string name="cropped_xskippedx">ครอป %1$d, ข้าม %2$d</string>
     <string name="current_folder_path">เส้นทางโฟลเดอร์ปัจจุบัน</string>
     <string name="custom">กำหนดเอง</string>
@@ -315,7 +314,6 @@
     <string name="dont_save">ไม่บันทึก</string>
     <string name="downgrade">ดาวน์เกรด</string>
     <string name="download">ดาวน์โหลด</string>
-    <string name="downloading_x">กำลังดาวน์โหลด %1$s</string>
     <string name="drag_to_reorder">ลากเพื่อจัดลำดับใหม่</string>
     <string name="dump_dex_markers">Dump DEX Markers</string>
     <string name="duplicate_line">ทำสำเนาบรรทัด</string>
@@ -554,7 +552,6 @@
     <string name="img_exif_saved">บันทึก EXIF แล้ว</string>
     <string name="img_flip_h">พลิกแนวนอน</string>
     <string name="img_flip_v">พลิกแนวตั้ง</string>
-    <string name="img_jni_missing">ไลบรารี JNI ไม่พร้อมใช้งาน</string>
     <string name="img_lossless">ไม่สูญเสียคุณภาพ</string>
     <string name="img_meta_stripped">ลบ metadata แล้ว</string>
     <string name="img_no_exif">ไม่มี EXIF ในไฟล์นี้</string>
@@ -562,7 +559,6 @@
     <string name="img_orientation_kept">รักษาการวางแนวไว้ตามเดิม</string>
     <string name="img_rot_l">หมุนซ้าย</string>
     <string name="img_rot_r">หมุนขวา</string>
-    <string name="img_standard_crop">ครอปมาตรฐาน</string>
     <string name="img_strip">ลบ</string>
     <string name="img_strip_meta">ลบ metadata</string>
     <string name="img_strip_msg">ลบ EXIF และ metadata อื่นๆ? พิกเซลของภาพจะเหมือนเดิม</string>
@@ -600,7 +596,6 @@
     <string name="ip_address_hint">ที่อยู่ IP</string>
     <string name="italic">ตัวเอียง</string>
     <string name="items">%1$d รายการ</string>
-    <string name="jpegtran_info">คุณสามารถดาวน์โหลด jpegtran เพื่อครอปแบบไม่สูญเสียคุณภาพ หรือครอปตอนนี้ด้วยคุณภาพมาตรฐาน</string>
     <string name="jump_to_line">ไปยังบรรทัด</string>
     <string name="keep_rss">เก็บเส้นทาง res ต้นฉบับ</string>
     <string name="keep_screen_on">เปิดหน้าจอค้างไว้: %1$s</string>
@@ -639,7 +634,6 @@
     <string name="logger_writing_apk">กำลังเขียน apk …</string>
     <string name="long_select">เลือกแบบยาว</string>
     <string name="longs">Long</string>
-    <string name="lossless">ไม่สูญเสียคุณภาพ</string>
     <string name="manage_profiles">จัดการโปรไฟล์</string>
     <string name="manage_storage">จัดการพื้นที่จัดเก็บ</string>
     <string name="manifest_toggles">สลับการตั้งค่า Manifest</string>
@@ -697,11 +691,6 @@
     <string name="music_unknown_artist">ศิลปินที่ไม่รู้จัก</string>
     <string name="mute">ปิดเสียง</string>
     <string name="name">ชื่อ</string>
-    <string name="native_downloading">กำลังดาวน์โหลดเครื่องมือเนทีฟ</string>
-    <string name="native_need_download">ฟีเจอร์นี้ต้องใช้ไฟล์ไบนารีเนทีฟ (ดาวน์โหลด ~%1$s MB) ดาวน์โหลดตอนนี้?</string>
-    <string name="native_pack_msg">Base URL ที่โฮสต์ packs.json พร้อมกับไฟล์ zip ของแพ็ก เว้นว่างเพื่อใช้ค่าเริ่มต้น</string>
-    <string name="native_pack_server">เซิร์ฟเวอร์แพ็กเครื่องมือ</string>
-    <string name="native_required">ต้องใช้เครื่องมือเนทีฟ</string>
     <string name="navigate_create_failed">ไม่สามารถไปยังหรือสร้างเส้นทาง %1$s ได้</string>
     <string name="navigation">การนำทาง</string>
     <string name="navigation_drawer_close">ปิดแถบนำทาง</string>
@@ -1003,7 +992,6 @@ androidx/
     <string name="set_point_a">ตั้งจุด A</string>
     <string name="set_point_b">ตั้งจุด B</string>
     <string name="set_uid">ตั้งค่า UID</string>
-    <string name="set_url">ตั้งค่า URL</string>
     <string name="settings">การตั้งค่า</string>
     <string name="shape">รูปร่าง</string>
     <string name="share">แชร์</string>
@@ -1070,7 +1058,6 @@ androidx/
     <string name="split">แยก</string>
     <string name="split_json_large_files">แยก JSON (ใช้สำหรับไฟล์ขนาดใหญ่)</string>
     <string name="staged_tap_apply_changes_to_apply">%1$d รายการที่เตรียมไว้ - แตะนำการเปลี่ยนแปลงไปใช้เพื่อดำเนินการ</string>
-    <string name="standard_crop">ครอปมาตรฐาน</string>
     <string name="start">เริ่ม</string>
     <string name="start_new_search">เริ่มการค้นหาใหม่</string>
     <string name="start_of_line">ต้นบรรทัด</string>
@@ -1217,7 +1204,6 @@ androidx/
     <string name="uploading">กำลังอัปโหลด %1$s</string>
     <string name="url">URL</string>
     <string name="url_for_open_url">URL (สำหรับเปิด URL)</string>
-    <string name="url_saved_reopen">บันทึก URL แล้ว เปิดฟีเจอร์ใหม่</string>
     <string name="usage_access_description">กรุณาอนุญาตสิทธิ์ Usage Access สำหรับ %1$s เพื่อให้สามารถใช้ Layout Inspector ได้</string>
     <string name="usage_access_title">Usage Access</string>
     <string name="use_actual_mime">ใช้ MIME type จริง</string>
@@ -1964,7 +1950,6 @@ androidx/
 <string name="translation_showing_untranslated">กำลังแสดงเฉพาะรายการที่ยังไม่แปล</string>
 <string name="translation_showing_all">กำลังแสดงสตริงทั้งหมด</string>
 <string name="translation_dict_dir_failed">ไม่สามารถสร้างโฟลเดอร์พจนานุกรมได้</string>
-<string name="accent_follow_material">ใช้สีตามธีม Material</string>
 <string name="accent_custom_value">กำหนดเอง (%1$s)</string>
 <string name="shared_entry_no_media">ไม่ใช่ไฟล์วิดีโอหรือไฟล์เสียง</string>
 <string name="shared_entry_single_media">เครื่องเล่นสื่อต้องการไฟล์สื่อไฟล์เดียว</string>

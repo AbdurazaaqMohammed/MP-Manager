@@ -1,7 +1,13 @@
-name: Build MP-Manager APK
+# Manual release pipeline. Builds the full flavor in release mode: one
+# universal APK. Unit tests gate the build. Tag pushes (v*) also publish
+# a GitHub release.
+name: Build MP-Manager release APKs
 
 on:
   workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
 
 permissions:
   contents: write
@@ -9,6 +15,14 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+
+    # The signing keystore ships in the repository (app/release.keystore,
+    # alias mido). Do not set RELEASE_STORE_FILE: the default resolves to
+    # app/release.keystore relative to the app module.
+    env:
+      RELEASE_STORE_PASSWORD: '000000'
+      RELEASE_KEY_ALIAS: mido
+      RELEASE_KEY_PASSWORD: '000000'
 
     steps:
       - name: Checkout source
@@ -20,6 +34,9 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      # Caches ~/.gradle. The MuPDF fitz AAR comes from the flaky
+      # maven.ghostscript.com source; after the first green run the cache
+      # serves it and the remote source stops mattering.
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
@@ -46,37 +63,63 @@ jobs:
           print(f"Total replacements: {count}")
           PY
 
-      - name: Build APK
-        run: ./gradlew assembleFullDebug -Pmp.arm64Only=true
+      # Gate: no APK leaves CI when a test fails.
+      - name: Run unit tests
+        run: ./gradlew testFullDebugUnitTest
 
-      - name: Verify only arm64-v8a present
+      - name: Build release APKs
+        run: ./gradlew assembleFullRelease -x lint
+
+      - name: Verify APK signatures
         run: |
-          apk=$(find app/build/outputs/apk -type f -name '*.apk' | head -n1)
-          echo "Checking $apk"
-          libs=$(unzip -l "$apk" | awk '/lib\// {print $4}' | cut -d/ -f2 | sort -u)
-          echo "ABIs in APK:"
-          echo "$libs"
-          if echo "$libs" | grep -qv '^arm64-v8a$'; then
-            echo "ERROR: non-arm64 ABI found!" >&2
+          APKSIGNER="$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}" \
+            /usr/lib/android-sdk /opt/android-sdk -name apksigner -type f 2>/dev/null | sort | tail -1)"
+          if [ -z "$APKSIGNER" ]; then
+            echo "apksigner not found in known SDK locations" >&2
             exit 1
           fi
+          EXPECT="491faec7068273194bd602176470b6e50aabb373a33854baddb5c8f9c9dbdc7e"
+          status=0
+          for apk in app/build/outputs/apk/full/release/*.apk; do
+            got="$("$APKSIGNER" verify --print-certs "$apk" 2>/dev/null \
+                  | awk '/SHA-256 digest/{print tolower($NF); exit}')"
+            if [ "$got" = "$EXPECT" ]; then
+              echo "OK   $(basename "$apk") signed by the mido certificate"
+            else
+              echo "FAIL $(basename "$apk") certificate mismatch (got: ${got:-none})" >&2
+              status=1
+            fi
+          done
+          exit $status
 
-      - name: Rename Built APK
+      - name: Collect and rename APKs
         run: |
-          BUILD_DATE=$(TZ=Africa/Cairo date +'%-d-%-m-%y')
+          VERSION=$(grep -oP 'versionName "\K[^"]+' app/build.gradle | head -1)
           OUT_DIR="app/build/outputs/named-apk"
           mkdir -p "$OUT_DIR"
-          mapfile -t apks < <(find app/build/outputs/apk -type f -name '*.apk' | sort)
-          if (( ${#apks[@]} == 0 )); then
-            echo "No APK files were produced" >&2
-            exit 1
-          fi
-          cp "${apks[0]}" "$OUT_DIR/MP ${BUILD_DATE} arm64.apk"
+          for apk in app/build/outputs/apk/full/release/*.apk; do
+            base=$(basename "$apk" .apk)   # app-full-<abi>-release
+            abi=${base#app-full-}          # <abi>-release
+            abi=${abi%-release}            # universal | arm64-v8a | ...
+            cp "$apk" "$OUT_DIR/MP-Manager-${VERSION}-${abi}.apk"
+          done
           ls -lh "$OUT_DIR"
 
-      - name: Upload APK
+      - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
-          name: MP-Manager-APK
+          name: MP-Manager-release-APKs
           path: app/build/outputs/named-apk/*.apk
           if-no-files-found: error
+
+      - name: Publish GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" \
+            --title "MP-Manager ${GITHUB_REF_NAME}" \
+            --generate-notes \
+            app/build/outputs/named-apk/*.apk \
+            || gh release upload "${GITHUB_REF_NAME}" \
+                 --clobber app/build/outputs/named-apk/*.apk

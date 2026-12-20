@@ -1090,7 +1090,6 @@ Le stringhe vengono inviate al servizio esterno che hai configurato.</string>
 <string name="translation_showing_untranslated">Mostrate solo le non tradotte</string>
 <string name="translation_showing_all">Mostrate tutte le stringhe</string>
 <string name="translation_dict_dir_failed">Impossibile creare la cartella dei dizionari</string>
-<string name="accent_follow_material">Segui colore material</string>
 <string name="accent_custom_value">Personalizzato (%1$s)</string>
 <string name="tools_hub_status">Stato:</string>
 <string name="tools_hub_trusted">Attendibile</string>
@@ -1259,9 +1258,7 @@ Le stringhe vengono inviate al servizio esterno che hai configurato.</string>
 <string name="img_exif_saved">EXIF salvato</string>
 <string name="img_only_jpeg">Solo JPEG ha metadati rimovibili</string>
 <string name="img_meta_stripped">Metadati rimossi</string>
-<string name="img_jni_missing">Libreria JNI non disponibile</string>
 <string name="discard">Scarta</string>
-<string name="img_standard_crop">Ritaglio standard</string>
 <string name="dex_replace_strings">Sostituisci stringhe</string>
 <string name="dex_decrypt_strings">Decrittografa stringhe</string>
 <string name="dex_decrypted_n">%1$d stringhe decrittografate in %2$s</string>
@@ -1386,15 +1383,8 @@ Le stringhe vengono inviate al servizio esterno che hai configurato.</string>
 <string name="hex_paste">Incolla</string>
 <string name="hex_delete_selection_msg">Eliminare %1$d byte? Tutto ciò che segue si sposta indietro e il file si riduce.</string>
 <string name="hex_selection_too_large">Selezione troppo grande (max %1$d MB)</string>
-<string name="native_required">Strumenti nativi richiesti</string>
-<string name="native_need_download">Questa funzione richiede i binari nativi (~%1$s MB di download). Scaricare ora?</string>
 <string name="download">Scarica</string>
-<string name="native_pack_server">Server dei pacchetti di strumenti</string>
-<string name="native_pack_msg">URL di base che ospita packs.json più i file ZIP dei pacchetti. Lascia vuoto per il valore predefinito.</string>
-<string name="native_downloading">Download degli strumenti nativi</string>
-<string name="set_url">Imposta URL</string>
 <string name="op_cancelled">Annullato</string>
-<string name="url_saved_reopen">URL salvato: riapri la funzione</string>
 <string name="sig_invalid_password">Password non valida</string>
 <string name="sig_enter_password_first">Inserisci prima la password per attivare i dati biometrici</string>
 <string name="sig_no_password">Nessuna password inserita</string>
@@ -1520,7 +1510,6 @@ Le stringhe vengono inviate al servizio esterno che hai configurato.</string>
 <string name="set_exif_tags">Imposta tag EXIF</string>
 <string name="updated_i_of_i">Aggiornati %1$d di %2$d</string>
 <string name="saved_i_of_i_to_x">Salvati %1$d di %2$d in %3$s</string>
-<string name="downloading_x">Download di %1$s</string>
 <string name="save_to_folder">Salva in cartella</string>
 <string name="shizuku_needed">Questa cartella richiede Shizuku. Installa Shizuku e concedi l\'accesso per continuare.</string>
 <string name="shizuku_install">Installa Shizuku</string>
@@ -1648,10 +1637,6 @@ Le stringhe vengono inviate al servizio esterno che hai configurato.</string>
 <string name="crop">Ritaglia</string>
 <string name="crop_X_imgs">Ritaglia %1$d immagini</string>
 <string name="enter_width_and_height">Inserisci larghezza e altezza</string>
-<string name="jpegtran_info">Puoi scaricare jpegtran per un ritaglio senza perdita oppure ritagliare ora con qualità standard.</string>
-<string name="standard_crop">Ritaglio standard</string>
-<string name="lossless">Senza perdita</string>
-<string name="crop_quality">Qualità ritaglio</string>
 <string name="cropped_xskippedx">Ritagliate %1$d, saltate %2$d</string>
 <string name="remove_metadata">Rimuovi metadati</string>
 <string name="strip_metadata_info">Rimuovere i metadati da %1$d file?</string>

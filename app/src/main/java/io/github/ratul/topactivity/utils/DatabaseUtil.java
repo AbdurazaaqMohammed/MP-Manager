@@ -117,4 +117,21 @@ public final class DatabaseUtil {
         getPrefs().edit().putInt("ui_analysis_overlay_transparency",
                 UiAnalysisState.clampTransparency(value)).apply();
     }
+
+    public static int getUiAnalysisLastTab() {
+        return UiAnalysisState.clampTab(getPrefs().getInt("ui_analysis_last_tab", 0));
+    }
+
+    public static void setUiAnalysisLastTab(int value) {
+        getPrefs().edit().putInt("ui_analysis_last_tab", UiAnalysisState.clampTab(value)).apply();
+    }
+
+    public static String getUiAnalysisFavoriteAttributes() {
+        return getPrefs().getString("ui_analysis_favorite_attributes", "");
+    }
+
+    public static void setUiAnalysisFavoriteAttributes(String value) {
+        getPrefs().edit().putString("ui_analysis_favorite_attributes",
+                value == null ? "" : value).apply();
+    }
 }

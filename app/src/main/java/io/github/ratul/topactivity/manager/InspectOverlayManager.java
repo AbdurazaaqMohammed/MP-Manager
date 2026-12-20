@@ -25,8 +25,10 @@ import android.graphics.Rect;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.MotionEvent;
+import android.view.View;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
 
@@ -48,13 +50,20 @@ import io.github.ratul.topactivity.ui.UiAnalysisPanel;
 
 public class InspectOverlayManager {
 
+    private static final String TAG = "UiAnalysis";
     private static final long POLL_INTERVAL_MS = 400L;
+    // Accessibility windows can briefly lag behind a focus change (for
+    // example right after the analysis panel takes focus), so allow a
+    // couple of quick retries before surfacing a capture failure.
+    private static final int CAPTURE_ATTEMPTS = 3;
+    private static final long CAPTURE_RETRY_DELAY_MS = 120L;
 
     private final Context context;
     private final WindowManager windowManager;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final Runnable pollRunnable = this::pollLive;
 
+    private InspectTouchCaptureView touchView;
     private InspectOverlayView overlayView;
     private UiAnalysisPanel panel;
     private boolean isInspecting;
@@ -83,8 +92,48 @@ public class InspectOverlayManager {
         this.windowManager = (WindowManager) context.getSystemService(Context.WINDOW_SERVICE);
     }
 
+    private WindowManager.LayoutParams createOverlayWindowParams(int flags,
+                                                                 boolean accessibilityOverlay) {
+        int type;
+        if (accessibilityOverlay) {
+            // Accessibility overlays are excluded from the window occlusion
+            // calculation used by AccessibilityService.getWindows(), so the
+            // app underneath stays inspectable while the panel is open.
+            type = WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY;
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            type = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
+        } else {
+            type = WindowManager.LayoutParams.TYPE_PHONE;
+        }
+        WindowManager.LayoutParams layoutParams = new WindowManager.LayoutParams(
+                WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.MATCH_PARENT,
+                type,
+                flags,
+                PixelFormat.TRANSLUCENT
+        );
+        layoutParams.gravity = Gravity.CENTER;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            layoutParams.layoutInDisplayCutoutMode =
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            layoutParams.setFitInsetsTypes(0);
+        }
+        return layoutParams;
+    }
+
+    private void removeWindowView(View view, String label) {
+        if (view == null) return;
+        try {
+            windowManager.removeViewImmediate(view);
+        } catch (RuntimeException e) {
+            Log.w(TAG, label + " remove failed", e);
+        }
+    }
+
     public void show() {
-        if (overlayView != null) return;
+        if (isInspecting || overlayView != null || touchView != null) return;
         captureToken++;
         captureInFlight = false;
         lastObservedVersion = -1;
@@ -98,37 +147,67 @@ public class InspectOverlayManager {
         panelOpen = false;
         panel = null;
 
-        InspectOverlayView overlay = new InspectOverlayView(context, this);
+        // TYPE_ACCESSIBILITY_OVERLAY windows must be added through the
+        // AccessibilityService's WindowManager, which carries the overlay
+        // window token and keeps the app underneath in getWindows().
+        WindowManager serviceWindowManager = null;
+        AccessibilityMonitoringService overlayService = AccessibilityMonitoringService.getInstance();
+        if (overlayService != null) {
+            serviceWindowManager = (WindowManager) overlayService
+                    .getSystemService(Context.WINDOW_SERVICE);
+        }
+        WindowManager activeOverlayManager =
+                serviceWindowManager != null ? serviceWindowManager : windowManager;
+        boolean accessibilityOverlay = serviceWindowManager != null;
+
+        InspectTouchCaptureView capture = new InspectTouchCaptureView(context, this);
+        int captureFlags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+                | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
+                | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN;
+        try {
+            activeOverlayManager.addView(capture,
+                    createOverlayWindowParams(captureFlags, accessibilityOverlay));
+        } catch (RuntimeException e) {
+            if (!accessibilityOverlay) {
+                Log.e(TAG, "inspect capture layer add failed", e);
+                isInspecting = false;
+                App.showToast(context, context.getString(R.string.inspect_unavailable));
+                return;
+            }
+            Log.w(TAG, "accessibility capture layer add failed; using app overlay", e);
+            accessibilityOverlay = false;
+            activeOverlayManager = windowManager;
+            try {
+                activeOverlayManager.addView(capture,
+                        createOverlayWindowParams(captureFlags, false));
+            } catch (RuntimeException fallbackError) {
+                Log.e(TAG, "inspect capture layer add failed", fallbackError);
+                isInspecting = false;
+                App.showToast(context, context.getString(R.string.inspect_unavailable));
+                return;
+            }
+        }
+        touchView = capture;
+
+        InspectOverlayView overlay = new InspectOverlayView(context);
         overlay.setLayoutParams(new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT
         ));
-
-        WindowManager.LayoutParams layoutParams = new WindowManager.LayoutParams(
-                WindowManager.LayoutParams.MATCH_PARENT,
-                WindowManager.LayoutParams.MATCH_PARENT,
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-                        ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-                        : WindowManager.LayoutParams.TYPE_PHONE,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                        | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
-                        | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
-                        | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-                PixelFormat.TRANSLUCENT
-        );
-        layoutParams.gravity = Gravity.CENTER;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            layoutParams.layoutInDisplayCutoutMode =
-                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            layoutParams.setFitInsetsTypes(0);
-        }
-
+        // The drawing layer never receives touches. The separate capture layer
+        // below the floating controls receives the selection taps.
+        int drawFlags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+                | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN;
         try {
-            windowManager.addView(overlay, layoutParams);
+            activeOverlayManager.addView(overlay,
+                    createOverlayWindowParams(drawFlags, accessibilityOverlay));
         } catch (RuntimeException e) {
-            // Surface missing overlay permission instead of crashing.
+            Log.e(TAG, "inspect overlay add failed", e);
+            touchView = null;
+            removeWindowView(capture, "inspect capture layer");
             isInspecting = false;
             App.showToast(context, context.getString(R.string.inspect_unavailable));
             return;
@@ -145,27 +224,20 @@ public class InspectOverlayManager {
     }
 
     public void inspectViewAt(int x, int y) {
-        if (!isInspecting) return;
+        if (!isInspecting || overlayView == null) return;
         AccessibilityMonitoringService service = AccessibilityMonitoringService.getInstance();
         if (service == null) {
             feedback(context.getString(R.string.inspect_unavailable));
             return;
         }
-        if (panelOpen) {
-            if (liveSnapshot != null) processTapWithSnapshot(x, y, liveSnapshot);
-            else {
-                pendingTap = new int[]{x, y};
-                startCapture();
-            }
-            return;
-        }
         if (liveSnapshot != null && service == snapshotService
                 && service.getContentVersion() == snapshotVersion) {
             processTapWithSnapshot(x, y, liveSnapshot);
-        } else {
-            pendingTap = new int[]{x, y};
-            if (!captureInFlight) startCapture();
+            return;
         }
+        pendingTap = new int[]{x, y};
+        clearSelectionState(true);
+        if (!captureInFlight) startCapture();
     }
 
     public void requestRefresh() {
@@ -200,12 +272,17 @@ public class InspectOverlayManager {
         UiAnalysisPanel oldPanel = panel;
         panel = null;
         panelOpen = false;
+        clearSelectionState(false);
+        if (oldPanel != null) oldPanel.dismissWindow();
+        maybeStartLiveCapture(true);
+    }
+
+    private void clearSelectionState(boolean updatePanel) {
+        selectedIndex = -1;
         hitCandidates = Collections.emptyList();
         candidatePos = 0;
-        selectedIndex = -1;
-        if (oldPanel != null) oldPanel.dismissWindow();
         if (overlayView != null) overlayView.setSelectedNodeIndex(-1);
-        maybeStartLiveCapture(true);
+        if (updatePanel && panelOpen && panel != null) panel.clearSelection();
     }
 
     public void onPanelDone() {
@@ -216,6 +293,7 @@ public class InspectOverlayManager {
         if (snapshot == null) return;
         List<UiNode> candidates = UiHitTester.findCandidates(snapshot, x, y);
         if (candidates.isEmpty()) {
+            clearSelectionState(true);
             feedback(context.getString(R.string.ui_analysis_no_node_at_point));
             return;
         }
@@ -237,11 +315,36 @@ public class InspectOverlayManager {
             panel = newPanel;
             panelOpen = true;
             newPanel.show(snapshot, index, candidates, pos);
+            return;
         } catch (RuntimeException e) {
-            if (newPanel != null) newPanel.dismissWindow();
+            Log.w(TAG, "accessibility overlay panel failed; retrying with app overlay", e);
+            if (newPanel != null) {
+                try {
+                    newPanel.dismissWindow();
+                } catch (RuntimeException ignored) {
+                }
+            }
+            newPanel = null;
             panel = null;
             panelOpen = false;
-            feedback(context.getString(R.string.inspect_unavailable));
+        }
+        try {
+            newPanel = new UiAnalysisPanel(context, this, false);
+            panel = newPanel;
+            panelOpen = true;
+            newPanel.show(snapshot, index, candidates, pos);
+        } catch (RuntimeException e) {
+            Log.e(TAG, "analysis panel open failed", e);
+            if (newPanel != null) {
+                try {
+                    newPanel.dismissWindow();
+                } catch (RuntimeException ignored) {
+                }
+            }
+            panel = null;
+            panelOpen = false;
+            hide();
+            App.showToast(context, context.getString(R.string.ui_analysis_panel_failed));
         }
     }
 
@@ -277,10 +380,12 @@ public class InspectOverlayManager {
         if (!isInspecting || captureInFlight) return;
         AccessibilityMonitoringService service = AccessibilityMonitoringService.getInstance();
         if (service == null) {
+            Log.w(TAG, "capture skipped: accessibility service unavailable");
             handleCaptureFailure();
             return;
         }
         if (captureExecutor == null || captureExecutor.isShutdown()) {
+            Log.w(TAG, "capture skipped: capture executor unavailable");
             handleCaptureFailure();
             return;
         }
@@ -290,27 +395,44 @@ public class InspectOverlayManager {
         try {
             captureExecutor.execute(() -> {
                 UiSnapshot captured = null;
-                try {
-                    if (service == AccessibilityMonitoringService.getInstance()) {
-                        captured = service.captureUiSnapshot();
+                for (int attempt = 1; attempt <= CAPTURE_ATTEMPTS && captured == null; attempt++) {
+                    if (service != AccessibilityMonitoringService.getInstance()) {
+                        Log.w(TAG, "capture aborted: accessibility service changed");
+                        break;
                     }
-                } catch (RuntimeException ignored) {
+                    try {
+                        captured = service.captureUiSnapshot();
+                    } catch (RuntimeException e) {
+                        Log.w(TAG, "snapshot capture failed on attempt " + attempt, e);
+                    }
+                    if (captured == null && attempt < CAPTURE_ATTEMPTS) {
+                        try {
+                            Thread.sleep(CAPTURE_RETRY_DELAY_MS);
+                        } catch (InterruptedException e) {
+                            Thread.currentThread().interrupt();
+                            break;
+                        }
+                    }
+                }
+                if (captured == null) {
+                    Log.w(TAG, "capture failed after " + CAPTURE_ATTEMPTS + " attempts");
                 }
                 final UiSnapshot result = captured;
                 mainHandler.post(() -> finishCapture(token, service, result));
             });
         } catch (RuntimeException e) {
+            Log.w(TAG, "capture task rejected", e);
             captureInFlight = false;
             handleCaptureFailure();
         }
     }
 
     private void handleCaptureFailure() {
+        pendingTap = null;
         if (panelOpen && panel != null) {
             panel.setCapturing(false);
             panel.showFeedback(context.getString(R.string.ui_analysis_capture_failed));
-        } else if (pendingTap != null) {
-            pendingTap = null;
+        } else {
             feedback(context.getString(R.string.ui_analysis_capture_failed));
         }
     }
@@ -323,32 +445,32 @@ public class InspectOverlayManager {
             handleCaptureFailure();
             return;
         }
-        int refreshedSelection = panelOpen && panel != null
-                ? resolveRefreshSelection(result) : -1;
+        UiSnapshot previousSnapshot = liveSnapshot;
         liveSnapshot = result;
         snapshotService = service;
         snapshotVersion = result.contentVersion;
         int[] tap = pendingTap;
         pendingTap = null;
-
+        if (tap != null) {
+            processTapWithSnapshot(tap[0], tap[1], result);
+            return;
+        }
         if (panelOpen && panel != null) {
-            selectedIndex = refreshedSelection;
+            selectedIndex = resolveRefreshSelection(previousSnapshot, result);
             hitCandidates = Collections.emptyList();
             candidatePos = 0;
             overlayView.setSnapshot(result, selectedIndex);
             panel.updateSnapshot(result, selectedIndex);
-        } else if (tap != null) {
-            processTapWithSnapshot(tap[0], tap[1], result);
         } else {
-            overlayView.setSnapshot(result, -1);
+            overlayView.setSnapshot(result, selectedIndex);
         }
     }
 
-    private int resolveRefreshSelection(UiSnapshot newSnapshot) {
-        if (newSnapshot == null) return 0;
-        UiNode oldNode = liveSnapshot == null ? null : liveSnapshot.nodeAt(selectedIndex);
+    private int resolveRefreshSelection(UiSnapshot oldSnapshot, UiSnapshot newSnapshot) {
+        if (newSnapshot == null || oldSnapshot == null) return -1;
+        UiNode oldNode = oldSnapshot.nodeAt(selectedIndex);
         UiNode node = oldNode == null ? null : newSnapshot.navigate(oldNode.path);
-        return node != null ? node.index : 0;
+        return node != null ? node.index : -1;
     }
 
     private void feedback(String message) {
@@ -360,6 +482,7 @@ public class InspectOverlayManager {
     }
 
     public void hide() {
+        if (!isInspecting && overlayView == null && touchView == null && panel == null) return;
         isInspecting = false;
         panelOpen = false;
         pendingTap = null;
@@ -368,7 +491,13 @@ public class InspectOverlayManager {
         captureInFlight = false;
         UiAnalysisPanel oldPanel = panel;
         panel = null;
-        if (oldPanel != null) oldPanel.dismissWindow();
+        if (oldPanel != null) {
+            try {
+                oldPanel.dismissWindow();
+            } catch (RuntimeException e) {
+                Log.w(TAG, "analysis panel dismiss failed", e);
+            }
+        }
         if (captureExecutor != null) {
             captureExecutor.shutdownNow();
             captureExecutor = null;
@@ -379,15 +508,15 @@ public class InspectOverlayManager {
         liveSnapshot = null;
         snapshotService = null;
         snapshotVersion = -1;
-        if (overlayView != null) {
-            overlayView.stopDrawing();
-            try {
-                windowManager.removeView(overlayView);
-            } catch (IllegalArgumentException ignored) {
-                // Ignore a view that is not attached.
-            }
-            overlayView = null;
+        InspectOverlayView oldOverlay = overlayView;
+        overlayView = null;
+        if (oldOverlay != null) {
+            oldOverlay.stopDrawing();
+            removeWindowView(oldOverlay, "inspect overlay");
         }
+        InspectTouchCaptureView oldTouch = touchView;
+        touchView = null;
+        removeWindowView(oldTouch, "inspect capture layer");
         if (onHideListener != null) onHideListener.run();
     }
 
@@ -403,16 +532,13 @@ public class InspectOverlayManager {
         final int nodeIndex;
         final Rect bounds;
         final String className;
-        String label;
+        String[] labelLines;
         float labelWidth;
 
-        ViewBox(int nodeIndex, Rect bounds, String className, String label,
-                float labelWidth) {
+        ViewBox(int nodeIndex, Rect bounds, String className) {
             this.nodeIndex = nodeIndex;
             this.bounds = bounds;
             this.className = className;
-            this.label = label;
-            this.labelWidth = labelWidth;
         }
     }
 
@@ -431,8 +557,8 @@ public class InspectOverlayManager {
         final Paint highlightPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         final Paint highlightFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-        private final InspectOverlayManager manager;
         private final float density;
+        private final float scaledDensity;
         private List<ViewBox> viewBoxes = Collections.emptyList();
         private UiSnapshot snapshot;
         private int selectedNodeIndex = -1;
@@ -440,11 +566,11 @@ public class InspectOverlayManager {
         private int overlayOffsetX;
         private int overlayOffsetY;
 
-        InspectOverlayView(Context context, InspectOverlayManager manager) {
+        InspectOverlayView(Context context) {
             super(context);
-            this.manager = manager;
             density = context.getResources().getDisplayMetrics().density;
             float scaled = density <= 0f ? 1f : density;
+            scaledDensity = scaled;
 
             boxPaint.setStyle(Paint.Style.STROKE);
             boxPaint.setStrokeWidth(Math.max(1f, 1f * scaled));
@@ -494,12 +620,18 @@ public class InspectOverlayManager {
         void setSelectedNodeIndex(int nodeIndex) {
             if (selectedNodeIndex == nodeIndex) return;
             selectedNodeIndex = nodeIndex;
-            if (nodeIndex >= 0) {
-                for (ViewBox box : viewBoxes) {
-                    if (box.nodeIndex == nodeIndex && box.label == null) {
-                        box.label = labelFor(box.className);
-                        box.labelWidth = textPaint.measureText(box.label);
-                        break;
+            for (ViewBox box : viewBoxes) {
+                box.labelLines = null;
+                box.labelWidth = 0f;
+            }
+            if (nodeIndex >= 0 && snapshot != null) {
+                UiNode node = snapshot.nodeAt(nodeIndex);
+                if (node != null) {
+                    for (ViewBox box : viewBoxes) {
+                        if (box.nodeIndex == nodeIndex) {
+                            setBoxLabel(box, node);
+                            break;
+                        }
                     }
                 }
             }
@@ -523,13 +655,9 @@ public class InspectOverlayManager {
                 UiBounds local = bounds.offsetBy(-overlayOffsetX, -overlayOffsetY);
                 Rect adjusted = new Rect(local.left, local.top, local.right, local.bottom);
                 if (adjusted.width() <= 0 || adjusted.height() <= 0) continue;
-                String label = null;
-                float labelWidth = 0f;
-                if (node.index == selectedNodeIndex) {
-                    label = labelFor(node.className);
-                    labelWidth = textPaint.measureText(label);
-                }
-                boxes.add(new ViewBox(node.index, adjusted, node.className, label, labelWidth));
+                ViewBox box = new ViewBox(node.index, adjusted, node.className);
+                if (node.index == selectedNodeIndex) setBoxLabel(box, node);
+                boxes.add(box);
             }
             viewBoxes = boxes;
         }
@@ -543,24 +671,6 @@ public class InspectOverlayManager {
             if (location[0] != overlayOffsetX || location[1] != overlayOffsetY) {
                 rebuildBoxes();
                 invalidate();
-            }
-        }
-
-        @Override
-        public boolean onTouchEvent(MotionEvent event) {
-            if (!manager.isInspecting()) return false;
-            switch (event.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                case MotionEvent.ACTION_MOVE:
-                case MotionEvent.ACTION_CANCEL:
-                    return true;
-                case MotionEvent.ACTION_UP:
-                    int x = (int) event.getRawX();
-                    int y = (int) event.getRawY();
-                    manager.inspectViewAt(x, y);
-                    return true;
-                default:
-                    return super.onTouchEvent(event);
             }
         }
 
@@ -591,31 +701,85 @@ public class InspectOverlayManager {
             }
         }
 
-        private String labelFor(String className) {
-            String shortName = UiText.shortClassName(className);
-            if (!shortName.isEmpty()) return shortName;
-            return getContext().getString(android.R.string.unknownName);
+        private void setBoxLabel(ViewBox box, UiNode node) {
+            String shortName = UiText.shortClassName(node.className);
+            if (shortName.isEmpty()) shortName = getContext().getString(android.R.string.unknownName);
+            List<String> lines = new ArrayList<>(4);
+            lines.add(shortName);
+            String id = UiText.shortResourceId(node.resourceId);
+            if (!id.isEmpty()) lines.add(getContext().getString(R.string.ui_lens_id, id));
+            String label = !UiText.isBlank(node.contentDescription)
+                    ? node.contentDescription : node.text;
+            if (!UiText.isBlank(label)) {
+                lines.add(getContext().getString(R.string.ui_lens_text, UiText.preview(label, 36)));
+            }
+            UiBounds bounds = node.bounds;
+            lines.add(getContext().getString(R.string.ui_lens_bounds,
+                    bounds.width(), bounds.height(),
+                    Math.round(bounds.width() / scaledDensity),
+                    Math.round(bounds.height() / scaledDensity)));
+            box.labelLines = lines.toArray(new String[0]);
+            float width = 0f;
+            for (String line : box.labelLines) {
+                width = Math.max(width, textPaint.measureText(line));
+            }
+            box.labelWidth = width;
         }
 
         private void drawLabel(Canvas canvas, ViewBox box, int alpha) {
-            if (box.label == null) return;
+            if (box.labelLines == null || box.labelLines.length == 0) return;
             Rect b = box.bounds;
-            float textSize = textPaint.getTextSize();
-            float textX = b.left + 4f;
-            float textY = b.top - 4f;
-            if (textY - textSize - 2f < 0f) {
-                textY = b.top + textSize + 4f;
-            }
-            float maxX = getWidth() - box.labelWidth - 8f;
-            if (textX > maxX) textX = Math.max(4f, maxX);
-            float left = textX - 2f;
-            float top = textY - textSize - 2f;
-            float right = textX + box.labelWidth + 4f;
-            float bottom = textY + 2f;
+            Paint.FontMetrics fm = textPaint.getFontMetrics();
+            float lineHeight = fm.descent - fm.ascent + 2f * scaledDensity;
+            float pad = 3f * scaledDensity;
+            float totalHeight = pad * 2f + lineHeight * box.labelLines.length;
+            float left = Math.max(2f, Math.min(b.left + 2f,
+                    getWidth() - box.labelWidth - pad * 2f - 2f));
+            float top = b.top - totalHeight - 3f * scaledDensity;
+            if (top < 2f) top = b.bottom + 3f * scaledDensity;
+            float maxTop = getHeight() - totalHeight - 2f;
+            if (top > maxTop) top = Math.max(2f, maxTop);
+            float right = Math.min(getWidth() - 2f, left + box.labelWidth + pad * 2f);
+            float bottom = top + totalHeight;
             textPaint.setAlpha(alpha);
             textBgPaint.setAlpha(alpha == 255 ? 204 : (int) (204 * alpha / 255f));
             canvas.drawRect(left, top, right, bottom, textBgPaint);
-            canvas.drawText(box.label, textX, textY, textPaint);
+            float baseline = top + pad - fm.ascent;
+            for (String line : box.labelLines) {
+                canvas.drawText(line, left + pad, baseline, textPaint);
+                baseline += lineHeight;
+            }
+        }
+    }
+
+    static final class InspectTouchCaptureView extends View {
+
+        private final InspectOverlayManager manager;
+
+        InspectTouchCaptureView(Context context, InspectOverlayManager manager) {
+            super(context);
+            this.manager = manager;
+            setBackgroundColor(Color.TRANSPARENT);
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent event) {
+            if (!manager.isInspecting()) return false;
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                case MotionEvent.ACTION_MOVE:
+                case MotionEvent.ACTION_CANCEL:
+                    return true;
+                case MotionEvent.ACTION_UP:
+                    final int x = (int) event.getRawX();
+                    final int y = (int) event.getRawY();
+                    manager.mainHandler.post(() -> {
+                        if (manager.isInspecting()) manager.inspectViewAt(x, y);
+                    });
+                    return true;
+                default:
+                    return false;
+            }
         }
     }
 }

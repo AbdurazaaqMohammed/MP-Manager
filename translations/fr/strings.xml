@@ -1090,7 +1090,6 @@ Les chaînes sont envoyées au service externe que vous avez configuré.</string
 <string name="translation_showing_untranslated">Affichage des non traduites uniquement</string>
 <string name="translation_showing_all">Affichage de toutes les chaînes</string>
 <string name="translation_dict_dir_failed">Impossible de créer le dossier des dictionnaires</string>
-<string name="accent_follow_material">Suivre la couleur material</string>
 <string name="accent_custom_value">Personnalisée (%1$s)</string>
 <string name="tools_hub_status">État :</string>
 <string name="tools_hub_trusted">Approuvé</string>
@@ -1259,9 +1258,7 @@ Les chaînes sont envoyées au service externe que vous avez configuré.</string
 <string name="img_exif_saved">EXIF enregistré</string>
 <string name="img_only_jpeg">Seul le JPEG possède des métadonnées amovibles</string>
 <string name="img_meta_stripped">Métadonnées supprimées</string>
-<string name="img_jni_missing">Bibliothèque JNI indisponible</string>
 <string name="discard">Abandonner</string>
-<string name="img_standard_crop">Recadrage standard</string>
 <string name="dex_replace_strings">Remplacer les chaînes</string>
 <string name="dex_decrypt_strings">Décrypter les chaînes</string>
 <string name="dex_decrypted_n">%1$d chaînes décryptées dans %2$s</string>
@@ -1386,15 +1383,8 @@ Les chaînes sont envoyées au service externe que vous avez configuré.</string
 <string name="hex_paste">Coller</string>
 <string name="hex_delete_selection_msg">Supprimer %1$d octets ? Tout ce qui suit sera décalé et le fichier rétrécira.</string>
 <string name="hex_selection_too_large">Sélection trop grande (max %1$d Mo)</string>
-<string name="native_required">Outils natifs requis</string>
-<string name="native_need_download">Cette fonctionnalité nécessite des binaires natifs (téléchargement d’environ %1$s Mo). Télécharger maintenant ?</string>
 <string name="download">Télécharger</string>
-<string name="native_pack_server">Serveur de packs d’outils</string>
-<string name="native_pack_msg">URL de base hébergeant packs.json et les fichiers ZIP des packs. Laissez vide pour la valeur par défaut.</string>
-<string name="native_downloading">Téléchargement des outils natifs</string>
-<string name="set_url">Définir l’URL</string>
 <string name="op_cancelled">Annulé</string>
-<string name="url_saved_reopen">URL enregistrée, rouvrez la fonctionnalité</string>
 <string name="sig_invalid_password">Mot de passe invalide</string>
 <string name="sig_enter_password_first">Saisissez d’abord un mot de passe pour activer la biométrie</string>
 <string name="sig_no_password">Aucun mot de passe saisi</string>
@@ -1520,7 +1510,6 @@ Les chaînes sont envoyées au service externe que vous avez configuré.</string
 <string name="set_exif_tags">Définir les balises EXIF</string>
 <string name="updated_i_of_i">%1$d mis à jour sur %2$d</string>
 <string name="saved_i_of_i_to_x">%1$d enregistrés sur %2$d dans %3$s</string>
-<string name="downloading_x">Téléchargement de %1$s</string>
 <string name="save_to_folder">Enregistrer dans un dossier</string>
 <string name="shizuku_needed">Ce dossier nécessite Shizuku. Installez Shizuku et accordez l’accès pour continuer.</string>
 <string name="shizuku_install">Installer Shizuku</string>
@@ -1648,10 +1637,6 @@ Les chaînes sont envoyées au service externe que vous avez configuré.</string
 <string name="crop">Recadrer</string>
 <string name="crop_X_imgs">Recadrer %1$d images</string>
 <string name="enter_width_and_height">Saisissez la largeur et la hauteur</string>
-<string name="jpegtran_info">Vous pouvez télécharger jpegtran pour un recadrage sans perte, ou recadrer maintenant en qualité standard.</string>
-<string name="standard_crop">Recadrage standard</string>
-<string name="lossless">Sans perte</string>
-<string name="crop_quality">Qualité du recadrage</string>
 <string name="cropped_xskippedx">Recadrées : %1$d, ignorées : %2$d</string>
 <string name="remove_metadata">Supprimer les métadonnées</string>
 <string name="strip_metadata_info">Supprimer les métadonnées de %1$d fichiers ?</string>

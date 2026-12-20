@@ -22,6 +22,7 @@ import android.content.Intent;
 import android.graphics.Rect;
 import android.os.Build;
 import android.util.DisplayMetrics;
+import android.util.Log;
 import android.util.LruCache;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
@@ -31,6 +32,7 @@ import android.view.accessibility.AccessibilityWindowInfo;
 import java.util.List;
 
 import io.github.ratul.topactivity.analysis.AndroidUiCapture;
+import io.github.ratul.topactivity.analysis.UiEventLog;
 import io.github.ratul.topactivity.analysis.UiSnapshot;
 import io.github.ratul.topactivity.extensions.GenericExtensions;
 import io.github.ratul.topactivity.repository.DataRepository;
@@ -38,6 +40,7 @@ import io.github.ratul.topactivity.repository.DataRepository;
 @SuppressLint("AccessibilityPolicy")
 public class AccessibilityMonitoringService extends AccessibilityService {
 
+    private static final String TAG = "UiAnalysis";
     private static AccessibilityMonitoringService instance;
 
     /**
@@ -48,9 +51,14 @@ public class AccessibilityMonitoringService extends AccessibilityService {
      * every poll tick.
      */
     private volatile long contentVersion;
+    private final UiEventLog announcementLog = new UiEventLog(UiEventLog.DEFAULT_CAPACITY);
 
     public long getContentVersion() {
         return contentVersion;
+    }
+
+    public UiEventLog getAnnouncementLog() {
+        return announcementLog;
     }
 
     /**
@@ -60,7 +68,10 @@ public class AccessibilityMonitoringService extends AccessibilityService {
     public UiSnapshot captureUiSnapshot() {
         long captureVersion = contentVersion;
         AccessibilityNodeInfo root = getCaptureRoot();
-        if (root == null) return null;
+        if (root == null) {
+            Log.w(TAG, "Capture skipped: no inspectable window root");
+            return null;
+        }
         try {
             DisplayMetrics metrics = getResources().getDisplayMetrics();
             int width = metrics.widthPixels;
@@ -81,13 +92,40 @@ public class AccessibilityMonitoringService extends AccessibilityService {
                     if (real.density > 0f) density = real.density;
                 }
             }
-            return AndroidUiCapture.capture(root, width, height, density, orientation,
-                    captureVersion);
+            UiSnapshot snapshot = AndroidUiCapture.capture(root, width, height, density,
+                    orientation, captureVersion);
+            if (snapshot == null) {
+                Log.w(TAG, "Capture failed: accessibility tree walk returned no snapshot");
+            }
+            return snapshot;
         } catch (RuntimeException e) {
+            Log.w(TAG, "Capture failed", e);
             return null;
         } finally {
             recycleNode(root);
         }
+    }
+
+    private boolean isOwnPackage(CharSequence packageName) {
+        return packageName != null && getPackageName().contentEquals(packageName);
+    }
+
+    private boolean isOwnOverlayRoot(AccessibilityNodeInfo root) {
+        if (root == null || !isOwnPackage(root.getPackageName())) return false;
+        int windowId = root.getWindowId();
+        try {
+            List<AccessibilityWindowInfo> windows = getWindows();
+            if (windows != null) {
+                for (AccessibilityWindowInfo window : windows) {
+                    if (window.getId() != windowId) continue;
+                    // Our own activity window is a valid inspection target.
+                    // Overlay and dialog windows are not.
+                    return window.getType() != AccessibilityWindowInfo.TYPE_APPLICATION;
+                }
+            }
+        } catch (RuntimeException ignored) {
+        }
+        return true;
     }
 
     private AccessibilityNodeInfo getCaptureRoot() {
@@ -96,17 +134,13 @@ public class AccessibilityMonitoringService extends AccessibilityService {
             active = getRootInActiveWindow();
         } catch (RuntimeException ignored) {
         }
-        if (active != null && !getPackageName().contentEquals(
-                String.valueOf(active.getPackageName()))) {
+        if (active != null && !isOwnOverlayRoot(active)) {
             return active;
         }
         int excludeWindowId = active == null ? -1 : active.getWindowId();
         AccessibilityNodeInfo target = findTargetApplicationRoot(excludeWindowId);
-        if (target != null) {
-            recycleNode(active);
-            return target;
-        }
-        return active;
+        recycleNode(active);
+        return target;
     }
 
     private AccessibilityNodeInfo findTargetApplicationRoot(int excludeWindowId) {
@@ -120,9 +154,14 @@ public class AccessibilityMonitoringService extends AccessibilityService {
                 AccessibilityNodeInfo root = null;
                 try {
                     root = window.getRoot();
-                } catch (RuntimeException ignored) {
+                } catch (RuntimeException e) {
+                    Log.w(TAG, "Capture root: getRoot failed for window " + window.getId(), e);
                 }
-                if (root == null) continue;
+                if (root == null) {
+                    Log.w(TAG, "Capture root: application window " + window.getId()
+                            + " has no accessible root");
+                    continue;
+                }
                 if (window.isActive() || window.isFocused()) {
                     recycleNode(firstRoot);
                     return root;
@@ -130,7 +169,12 @@ public class AccessibilityMonitoringService extends AccessibilityService {
                 if (firstRoot == null) firstRoot = root;
                 else recycleNode(root);
             }
-        } catch (RuntimeException ignored) {
+            if (firstRoot == null) {
+                Log.w(TAG, "Capture root: no accessible application window (excluded="
+                        + excludeWindowId + ")");
+            }
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Capture root: window search failed", e);
         }
         return firstRoot;
     }
@@ -152,8 +196,12 @@ public class AccessibilityMonitoringService extends AccessibilityService {
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
         int eventType = event.getEventType();
-        if (eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
-                || eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) {
+        if (eventType == AccessibilityEvent.TYPE_ANNOUNCEMENT) {
+            recordAnnouncement(event);
+        }
+        if ((eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+                || eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)
+                && !isOwnPackage(event.getPackageName())) {
             contentVersion++;
         }
         if (!DataRepository.getInstance().getAppState().isRunning()) return;
@@ -161,6 +209,28 @@ public class AccessibilityMonitoringService extends AccessibilityService {
         if (eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             handleWindowStateChange(event);
         }
+    }
+
+    private void recordAnnouncement(AccessibilityEvent event) {
+        CharSequence pkgSeq = event.getPackageName();
+        String pkg = pkgSeq == null ? "" : pkgSeq.toString();
+        if (getPackageName().contentEquals(pkg)) return;
+        StringBuilder text = new StringBuilder();
+        List<CharSequence> parts = event.getText();
+        if (parts != null) {
+            for (CharSequence part : parts) {
+                if (part == null) continue;
+                if (text.length() > 0) text.append(' ');
+                text.append(part);
+            }
+        }
+        if (text.length() == 0) {
+            CharSequence desc = event.getContentDescription();
+            if (desc != null) text.append(desc);
+        }
+        CharSequence clsSeq = event.getClassName();
+        announcementLog.addAnnouncement(System.currentTimeMillis(), pkg,
+                clsSeq == null ? "" : clsSeq.toString(), text);
     }
 
     private void handleWindowStateChange(AccessibilityEvent event) {
@@ -184,8 +254,13 @@ public class AccessibilityMonitoringService extends AccessibilityService {
         if (isActivity) DataRepository.getInstance().updateData(pkg, cls);
     }
 
+    private void dismissOverlaySession() {
+        DataRepository.getInstance().updateStatus(false);
+    }
+
     @Override
     public void onInterrupt() {
+        dismissOverlaySession();
     }
 
     @Override
@@ -202,12 +277,15 @@ public class AccessibilityMonitoringService extends AccessibilityService {
 
     @Override
     public boolean onUnbind(Intent intent) {
+        dismissOverlaySession();
         instance = null;
         return true;
     }
 
     @Override
     public void onDestroy() {
+        dismissOverlaySession();
+        announcementLog.clear();
         instance = null;
         super.onDestroy();
     }

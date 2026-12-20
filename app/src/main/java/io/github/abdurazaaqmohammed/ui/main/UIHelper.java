@@ -139,7 +139,15 @@ new AboutLibrary("Apache Log4j 2", "Apache Software Foundation", "https://loggin
                 new AboutLibrary("Rive Android runtime", "Rive", "https://github.com/rive-app/rive-android", "MIT", "rive-MIT.txt"),
                 new AboutLibrary("LogFox", "Maksim Zoteev", "https://github.com/F0x1d/LogFox", "GPL-3.0", "GPL-3.0+.txt"),
                 new AboutLibrary("dpt-shell", "luoyesiqiu", "https://github.com/luoyesiqiu/dpt-shell", "MIT", "MIT.txt"),
-                new AboutLibrary("dx", "Android Open Source Project", "https://android.googlesource.com/platform/dalvik/+/refs/heads/master/dx/", "Apache-2.0", "Apache-2.0.txt")
+                new AboutLibrary("dx", "Android Open Source Project", "https://android.googlesource.com/platform/dalvik/+/refs/heads/master/dx/", "Apache-2.0", "Apache-2.0.txt"),
+                new AboutLibrary("AutoJs6", "SuperMonster003", "https://github.com/SuperMonster003/AutoJs6", "MPL-2.0", "MPL-2.0.txt"),
+                new AboutLibrary("ViewOwl", "foxtrotdev", "https://github.com/foxtrotdev/ViewOwl", "MIT", "MIT.txt"),
+                new AboutLibrary("ElementCheck", "vitvu", "https://github.com/vitvu/ElementCheck", "No license file", ""),
+                new AboutLibrary("Current-Activity", "codehasan", "https://github.com/codehasan/Current-Activity", "GPL-3.0", "GPL-3.0+.txt"),
+                new AboutLibrary("gkd", "gkd-kit", "https://github.com/gkd-kit/gkd", "GPL-3.0", "GPL-3.0+.txt"),
+                new AboutLibrary("inspect", "gkd-kit", "https://github.com/gkd-kit/inspect", "No license file", ""),
+                new AboutLibrary("ui-layout-inspector", "ReySunDev", "https://github.com/ReySunDev/ui-layout-inspector", "MIT", "MIT.txt"),
+                new AboutLibrary("Android-Accessibility-Inspector-App", "jwlilly", "https://github.com/jwlilly/Android-Accessibility-Inspector-App", "GPL-3.0", "GPL-3.0+.txt")
         );
 
         LinearLayout libsContainer = aboutView.findViewById(R.id.aboutLibs);

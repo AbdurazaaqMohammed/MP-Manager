@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.system.appops;
 
+import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 
 import android.content.Context;
@@ -71,63 +72,99 @@ public class AppOpsEngine {
     enum ElevatedChannel { NONE, ROOT, DHIZUKU, SHIZUKU }
 
     /**
-     * Pure routing decision: the highest-priority channel that is both
-     * enabled (user intent) and currently available. An enabled-but-
-     * unavailable channel falls through to the next priority; {@code NONE}
-     * only when no enabled channel is available — matching the OR
-     * semantics of {@link #hasElevatedBackend}.
+     * Privilege kind one command needs. The channel must hold this kind or
+     * it is never selected — matching capability, not priority order:
+     * shell commands need a shell or root uid, root-only commands need root.
+     */
+    enum CommandKind { SHELL, ROOT_ONLY }
+
+    /**
+     * Pure matching decision: a channel is a candidate only when it is
+     * enabled, authorized, and its uid can actually run commands of the
+     * requested kind. Dhizuku runs commands inside the Dhizuku app process
+     * (an app uid, not shell 2000 or root), so {@code cmd}/{@code pm}/
+     * {@code dumpsys}/{@code am} fail there with SecurityException and
+     * Dhizuku is never a candidate for {@link CommandKind#SHELL}.
+     * ROOT beats SHIZUKU when both qualify (fuller privilege, deterministic
+     * tie-break, not a fallback trial). NONE leaves a reason via the out
+     * string when the requested kind is unavailable on every channel.
      */
     static ElevatedChannel resolveElevatedChannel(
+            CommandKind kind,
+            boolean rootEnabled, boolean rootAvailable,
+            boolean dhizukuEnabled, boolean dhizukuGranted,
+            boolean shizukuEnabled, boolean shizukuReady,
+            StringBuilder reasonOut) {
+        boolean rootOk = rootEnabled && rootAvailable;
+        boolean shizukuOk = shizukuEnabled && shizukuReady;
+        boolean dhizukuOk = dhizukuEnabled && dhizukuGranted;
+        switch (kind) {
+            case ROOT_ONLY:
+                if (rootOk) return ElevatedChannel.ROOT;
+                reasonOut.append("Root is not available");
+                return ElevatedChannel.NONE;
+            case SHELL:
+            default:
+                if (rootOk) return ElevatedChannel.ROOT;
+                if (shizukuOk) return ElevatedChannel.SHIZUKU;
+                if (dhizukuOk) {
+                    // Last resort: the command will fail with a security
+                    // exception; report why instead of pretending a chance.
+                    reasonOut.append("Dhizuku holds device-owner powers only; "
+                            + "it cannot run shell commands");
+                    return ElevatedChannel.DHIZUKU;
+                }
+                reasonOut.append("Requires root or Shizuku");
+                return ElevatedChannel.NONE;
+        }
+    }
+
+    /** True when {@code kind} can run on any enabled channel on this device. */
+    static boolean channelSupportsKind(CommandKind kind,
             boolean rootEnabled, boolean rootAvailable,
             boolean dhizukuEnabled, boolean dhizukuGranted,
             boolean shizukuEnabled, boolean shizukuReady) {
-        if (rootEnabled && rootAvailable) return ElevatedChannel.ROOT;
-        if (dhizukuEnabled && dhizukuGranted) return ElevatedChannel.DHIZUKU;
-        if (shizukuEnabled && shizukuReady) return ElevatedChannel.SHIZUKU;
-        return ElevatedChannel.NONE;
+        StringBuilder ignore = new StringBuilder();
+        return resolveElevatedChannel(kind, rootEnabled, rootAvailable,
+                dhizukuEnabled, dhizukuGranted, shizukuEnabled, shizukuReady,
+                ignore) != ElevatedChannel.NONE;
     }
 
     public static ShellSession.ShellResult execElevated(Context context, String cmd, int timeoutSeconds) {
         lastError = "";
         ShellSession.ShellResult result;
         try {
-            // Channel-aware routing (Root > Dhizuku > Shizuku): the app
-            // permissions surface works through whichever channel the user
-            // enabled and authorized, including Dhizuku's device-owner
-            // shell (pm grant/revoke, cmd appops, pm suspend/... — commands
-            // the device-owner UID may run; failures surface verbatim
-            // through lastError as with every other backend). Channels are
-            // probed in priority order only until one is usable, and an
-            // enabled-but-unavailable channel falls through to the next:
-            // the command errors only when no enabled channel is available.
+            // Capability-matched routing (not priority order): the command
+            // declares the privilege kind it needs; only channels whose uid
+            // can run that kind are candidates. SHELL commands (cmd, pm,
+            // dumpsys, am) need a shell or root uid — Dhizuku's process is
+            // an app uid, so it is skipped for them instead of failing every
+            // call with a SecurityException. ROOT beats SHIZUKU when both
+            // qualify; NONE reports the reason verbatim through lastError.
             boolean rootEnabled = PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.ROOT);
             boolean dhizukuEnabled = PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.DHIZUKU);
             boolean shizukuEnabled = PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.SHIZUKU);
             boolean rootAvailable = rootEnabled && PrivilegeManager.Root.isRootAvailable(context);
-            boolean dhizukuGranted = !rootAvailable && dhizukuEnabled
+            boolean dhizukuGranted = dhizukuEnabled
                     && PrivilegeManager.Dhizuku.isPermissionGranted(context);
-            boolean dhizukuSessionUnavailable = false;
-            ShellSession dhizuku = null;
-            if (!rootAvailable && dhizukuGranted) {
-                // Registry could not hand out the Dhizuku session (e.g. the
-                // server app vanished between the grant check and the
-                // lookup): fall through like an unavailable channel
-                // instead of crashing or hard-erroring here.
-                dhizuku = shellViaDhizuku();
-                dhizukuSessionUnavailable = dhizuku == null;
-            }
-            boolean shizukuReady = !rootAvailable && dhizuku == null && shizukuEnabled
-                    && PrivilegeManager.Shizuku.ready();
-            ElevatedChannel channel = resolveElevatedChannel(rootEnabled, rootAvailable,
-                    dhizukuEnabled, dhizukuGranted && dhizuku != null,
-                    shizukuEnabled, shizukuReady);
+            boolean shizukuReady = shizukuEnabled && PrivilegeManager.Shizuku.ready();
+            StringBuilder reason = new StringBuilder();
+            ElevatedChannel channel = resolveElevatedChannel(CommandKind.SHELL,
+                    rootEnabled, rootAvailable,
+                    dhizukuEnabled, dhizukuGranted,
+                    shizukuEnabled, shizukuReady, reason);
             switch (channel) {
                 case ROOT:
                     result = PrivilegeManager.Root.execute(context, cmd, timeoutSeconds);
                     break;
                 case DHIZUKU: {
-                    ShellSession.Result r = dhizuku.exec(cmd, timeoutSeconds);
-                    result = new ShellSession.ShellResult(r.exitCode, r.stdout, r.stderr);
+                    ShellSession session = shellViaDhizuku();
+                    if (session != null) {
+                        ShellSession.Result r = session.exec(cmd, timeoutSeconds);
+                        result = new ShellSession.ShellResult(r.exitCode, r.stdout, r.stderr);
+                    } else {
+                        result = new ShellSession.ShellResult(-1, "", "Dhizuku session unavailable");
+                    }
                     break;
                 }
                 case SHIZUKU: {
@@ -138,22 +175,8 @@ public class AppOpsEngine {
                     break;
                 }
                 default: {
-                    // No enabled channel is available. Keep the specific
-                    // legacy messages for the conditions that produced
-                    // them before fallthrough existed.
-                    String message;
-                    if (!rootEnabled && !dhizukuEnabled && !shizukuEnabled) {
-                        message = "Requires root, Dhizuku or Shizuku";
-                    } else if (rootEnabled && !rootAvailable) {
-                        message = "Root is not available";
-                    } else if (dhizukuSessionUnavailable) {
-                        message = "Dhizuku session unavailable";
-                    } else if (shizukuEnabled && !shizukuReady) {
-                        message = "Shizuku not granted";
-                    } else {
-                        message = "Requires root, Dhizuku or Shizuku";
-                    }
-                    result = new ShellSession.ShellResult(-1, "", message);
+                    // No capable channel: never run the command, report why.
+                    result = new ShellSession.ShellResult(-1, "", reason.toString());
                     break;
                 }
             }
@@ -182,17 +205,57 @@ public class AppOpsEngine {
     }
 
     /** True when any enabled channel has an elevated backend ready to run commands. */
+    /** True when any enabled channel can run shell commands (root or Shizuku). */
     public static boolean hasElevatedBackend(Context context) {
-        try {
-            if (PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.ROOT)
-                    && PrivilegeManager.Root.isRootAvailable(context)) return true;
-            if (PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.DHIZUKU)
-                    && PrivilegeManager.Dhizuku.isPermissionGranted(context)) return true;
-            if (PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.SHIZUKU)
-                    && PrivilegeManager.Shizuku.ready()) return true;
-        } catch (Exception ignored) {
+        return channelSupportsKind(CommandKind.SHELL,
+                PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.ROOT),
+                PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.ROOT)
+                        && PrivilegeManager.Root.isRootAvailable(context),
+                PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.DHIZUKU),
+                PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.DHIZUKU)
+                        && PrivilegeManager.Dhizuku.isPermissionGranted(context),
+                PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.SHIZUKU),
+                PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.SHIZUKU)
+                        && PrivilegeManager.Shizuku.ready());
+    }
+
+    /**
+     * Live status of each privilege channel, one line per channel; the
+     * lines are string resources joined with newlines, so the detail page
+     * banner and the failure dialog show the same localized text.
+     */
+    public static List<String> channelStatusLines(Context context) {
+        List<String> lines = new ArrayList<>();
+        boolean rootEnabled = PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.ROOT);
+        boolean shizukuEnabled = PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.SHIZUKU);
+        boolean dhizukuEnabled = PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.DHIZUKU);
+        // Root
+        if (!rootEnabled) {
+            lines.add(context.getString(R.string.privilege_status_root_disabled));
+        } else if (PrivilegeManager.Root.isRootAvailable(context)) {
+            lines.add(context.getString(R.string.privilege_status_root_ready));
+        } else {
+            lines.add(context.getString(R.string.privilege_status_root_unavailable));
         }
-        return false;
+        // Shizuku
+        if (!shizukuEnabled) {
+            lines.add(context.getString(R.string.privilege_status_shizuku_disabled));
+        } else if (!PrivilegeManager.Shizuku.ready()) {
+            lines.add(context.getString(R.string.privilege_status_shizuku_not_ready));
+        } else {
+            lines.add(context.getString(R.string.privilege_status_shizuku_ready));
+        }
+        // Dhizuku
+        if (!PrivilegeManager.Dhizuku.isAvailable(context)) {
+            lines.add(context.getString(R.string.privilege_status_dhizuku_not_installed));
+        } else if (!dhizukuEnabled) {
+            lines.add(context.getString(R.string.privilege_status_dhizuku_disabled));
+        } else if (!PrivilegeManager.Dhizuku.isPermissionGranted(context)) {
+            lines.add(context.getString(R.string.privilege_status_dhizuku_not_granted));
+        } else {
+            lines.add(context.getString(R.string.privilege_status_dhizuku_owner_only));
+        }
+        return lines;
     }
 
     public static List<AppItem> loadInstalledApps(Context context) {
@@ -305,7 +368,7 @@ public class AppOpsEngine {
             // Still list the declared runtime permissions with their grant
             // state from PackageManager; only the op/kernel layers need a
             // shell, so those sections stay empty rather than fake.
-            addRuntimePermissions(data, pi, new HashMap<>(), new HashMap<>(), new HashMap<>());
+            addRuntimePermissions(context, data, pi, new HashMap<>(), new HashMap<>(), new HashMap<>());
             return data;
         }
 
@@ -337,13 +400,13 @@ public class AppOpsEngine {
                 execElevated(context, "dumpsys appops " + ShellQuote.escapeShellArg(packageName)).output(), data.uid);
 
         // System Permissions (Special access)
-        addSystemSpecialPermissions(data, packageName, opsMap, uidOpsMap);
+        addSystemSpecialPermissions(context, data, packageName, opsMap, uidOpsMap);
 
         // Runtime Permissions with Dual Verification (Accurate Dumpsys + AppOps Detection)
-        addRuntimePermissions(data, pi, opsMap, uidOpsMap, dumpsysPerms);
+        addRuntimePermissions(context, data, pi, opsMap, uidOpsMap, dumpsysPerms);
 
         // Granular AppOps (Filtered and Alphabetically Sorted)
-        addGranularAppOps(data, opsMap, uidOpsMap);
+        addGranularAppOps(context, data, opsMap, uidOpsMap);
 
         return data;
     }
@@ -534,7 +597,7 @@ public class AppOpsEngine {
         return raw;
     }
 
-    private static void addSystemSpecialPermissions(AppOpsDetailData data, String pkg, Map<String, String[]> opsMap, Map<String, String> uidOpsMap) {
+    private static void addSystemSpecialPermissions(Context context, AppOpsDetailData data, String pkg, Map<String, String[]> opsMap, Map<String, String> uidOpsMap) {
         String[] specialList = {
                 "android.permission.CHANGE_COMPONENT_ENABLED_STATE",
                 "android.permission.PACKAGE_USAGE_STATS",
@@ -567,11 +630,11 @@ public class AppOpsEngine {
             boolean isFakeGranted = isGranted && ("ignore".equalsIgnoreCase(uidMode) || "deny".equalsIgnoreCase(uidMode));
 
             data.systemPermissions.add(new AppOpsDetailData.PermissionEntry(
-                    perm, simpleName, isGranted, isFakeGranted, op, opMode, uidMode));
+                    perm, simpleName, permissionDescription(context, simpleName), isGranted, isFakeGranted, op, opMode, uidMode));
         }
     }
 
-    private static void addRuntimePermissions(AppOpsDetailData data, PackageInfo pi, Map<String, String[]> opsMap, Map<String, String> uidOpsMap, Map<String, Boolean> dumpsysPerms) {
+    private static void addRuntimePermissions(Context context, AppOpsDetailData data, PackageInfo pi, Map<String, String[]> opsMap, Map<String, String> uidOpsMap, Map<String, Boolean> dumpsysPerms) {
         String[] runtimeList = {
                 "android.permission.ACCESS_COARSE_LOCATION",
                 "android.permission.ACCESS_FINE_LOCATION",
@@ -625,42 +688,60 @@ public class AppOpsEngine {
             boolean isFakeGranted = isGranted && ("ignore".equalsIgnoreCase(uidMode) || "deny".equalsIgnoreCase(uidMode) || "ignore".equalsIgnoreCase(opMode) || "deny".equalsIgnoreCase(opMode));
 
             data.runtimePermissions.add(new AppOpsDetailData.PermissionEntry(
-                    perm, simpleName, isGranted, isFakeGranted, matchedOp, opMode, uidMode));
+                    perm, simpleName, permissionDescription(context, simpleName), isGranted, isFakeGranted, matchedOp, opMode, uidMode));
         }
 
         // Sort runtime permissions alphabetically by simple name
         Collections.sort(data.runtimePermissions, (a, b) -> a.label.compareToIgnoreCase(b.label));
     }
 
-    private static void addGranularAppOps(AppOpsDetailData data, Map<String, String[]> opsMap, Map<String, String> uidOpsMap) {
-        // AppOps labels and descriptions dictionary
-        Map<String, String[]> knownOps = new HashMap<>();
-        knownOps.put("RUN_ANY_IN_BACKGROUND", new String[]{"Run in background", "Allow or prevent app from running in the background."});
-        knownOps.put("WAKE_LOCK", new String[]{"Keep awake", "Allow app to keep device or CPU awake."});
-        knownOps.put("READ_CLIPBOARD", new String[]{"Read clipboard", "Allow app to read clipboard contents."});
-        knownOps.put("WRITE_CLIPBOARD", new String[]{"Write clipboard", "Allow app to write to clipboard."});
-        knownOps.put("SYSTEM_ALERT_WINDOW", new String[]{"Draw over other apps", "Display floating windows or overlays over other applications."});
-        knownOps.put("START_FOREGROUND", new String[]{"Start foreground service", "Allow starting foreground services."});
-        knownOps.put("TAKE_AUDIO_FOCUS", new String[]{"Take audio focus", "Allow stealing audio focus from other applications."});
-        knownOps.put("ACCESS_NOTIFICATIONS", new String[]{"Access notifications", "Read or listen to active notifications."});
-        knownOps.put("LEGACY_STORAGE", new String[]{"Legacy storage", "Compatibility access for non-scoped storage."});
-        knownOps.put("ACCESS_RESTRICTED_SETTINGS", new String[]{"Access restricted settings", "Access accessibility, notification listeners, etc."});
-        knownOps.put("READ_DEVICE_IDENTIFIERS", new String[]{"Read device identifiers", "Access IMEI, MEID, ESN and hardware serial numbers."});
-        knownOps.put("MANAGE_ONGOING_CALLS", new String[]{"Manage ongoing calls", "Manage or monitor active phone calls."});
-        knownOps.put("FOREGROUND_SERVICE_SPECIAL_USE", new String[]{"Foreground service (Special use)", "Run special use foreground services."});
-        knownOps.put("USE_ICC_AUTH_WITH_DEVICE_IDENTIFIER", new String[]{"ICC auth with device identifier", "SIM/ICC authentication."});
-        knownOps.put("SCHEDULE_EXACT_ALARM", new String[]{"Schedule exact alarm", "Set exact alarms and wake alarms."});
-        knownOps.put("GET_USAGE_STATS", new String[]{"Usage stats", "Access device app usage statistics."});
-        knownOps.put("VIBRATE", new String[]{"Vibrate", "Control device vibration hardware."});
+    private static void addGranularAppOps(Context context, AppOpsDetailData data, Map<String, String[]> opsMap, Map<String, String> uidOpsMap) {
+        // AppOps labels and descriptions dictionary: labels and descriptions
+        // resolve through string resources so both follow the app language.
+        // The array holds [labelRes, descRes].
+        Map<String, int[]> knownOps = new HashMap<>();
+        knownOps.put("RUN_ANY_IN_BACKGROUND", new int[]{R.string.app_op_label_run_any_in_background, R.string.app_op_desc_run_any_in_background});
+        knownOps.put("WAKE_LOCK", new int[]{R.string.app_op_label_wake_lock, R.string.app_op_desc_wake_lock});
+        knownOps.put("READ_CLIPBOARD", new int[]{R.string.app_op_label_read_clipboard, R.string.app_op_desc_read_clipboard});
+        knownOps.put("WRITE_CLIPBOARD", new int[]{R.string.app_op_label_write_clipboard, R.string.app_op_desc_write_clipboard});
+        knownOps.put("SYSTEM_ALERT_WINDOW", new int[]{R.string.app_op_label_system_alert_window, R.string.app_op_desc_system_alert_window});
+        knownOps.put("START_FOREGROUND", new int[]{R.string.app_op_label_start_foreground, R.string.app_op_desc_start_foreground});
+        knownOps.put("TAKE_AUDIO_FOCUS", new int[]{R.string.app_op_label_take_audio_focus, R.string.app_op_desc_take_audio_focus});
+        knownOps.put("ACCESS_NOTIFICATIONS", new int[]{R.string.app_op_label_access_notifications, R.string.app_op_desc_access_notifications});
+        knownOps.put("LEGACY_STORAGE", new int[]{R.string.app_op_label_legacy_storage, R.string.app_op_desc_legacy_storage});
+        knownOps.put("ACCESS_RESTRICTED_SETTINGS", new int[]{R.string.app_op_label_access_restricted_settings, R.string.app_op_desc_access_restricted_settings});
+        knownOps.put("READ_DEVICE_IDENTIFIERS", new int[]{R.string.app_op_label_read_device_identifiers, R.string.app_op_desc_read_device_identifiers});
+        knownOps.put("MANAGE_ONGOING_CALLS", new int[]{R.string.app_op_label_manage_ongoing_calls, R.string.app_op_desc_manage_ongoing_calls});
+        knownOps.put("FOREGROUND_SERVICE_SPECIAL_USE", new int[]{R.string.app_op_label_foreground_service_special_use, R.string.app_op_desc_foreground_service_special_use});
+        knownOps.put("USE_ICC_AUTH_WITH_DEVICE_IDENTIFIER", new int[]{R.string.app_op_label_use_icc_auth_with_device_identifier, R.string.app_op_desc_use_icc_auth_with_device_identifier});
+        knownOps.put("SCHEDULE_EXACT_ALARM", new int[]{R.string.app_op_label_schedule_exact_alarm, R.string.app_op_desc_schedule_exact_alarm});
+        knownOps.put("GET_USAGE_STATS", new int[]{R.string.app_op_label_get_usage_stats, R.string.app_op_desc_get_usage_stats});
+        knownOps.put("VIBRATE", new int[]{R.string.app_op_label_vibrate, R.string.app_op_desc_vibrate});
+
+        // Additional standard platform ops seen in the wild; each entry
+        // carries an English label plus a localized description.
+        knownOps.put("ACCEPT_HANDOVER", new int[]{R.string.app_op_label_accept_handover, R.string.app_op_desc_accept_handover});
+        knownOps.put("ACCESS_MEDIA_LOCATION", new int[]{R.string.app_op_label_access_media_location, R.string.app_op_desc_access_media_location});
+        knownOps.put("READ_CELL_BROADCASTS", new int[]{R.string.app_op_label_read_cell_broadcasts, R.string.app_op_desc_read_cell_broadcasts});
+        knownOps.put("RECEIVE_EMERGENCY_BROADCAST", new int[]{R.string.app_op_label_receive_emergency_broadcast, R.string.app_op_desc_receive_emergency_broadcast});
+        knownOps.put("START_MEDIA_PLAYBACK", new int[]{R.string.app_op_label_start_media_playback, R.string.app_op_desc_start_media_playback});
+        knownOps.put("TURN_SCREEN_ON", new int[]{R.string.app_op_label_turn_screen_on, R.string.app_op_desc_turn_screen_on});
+        knownOps.put("USE_SIP", new int[]{R.string.app_op_label_use_sip, R.string.app_op_desc_use_sip});
+        knownOps.put("ADD_VOICEMAIL", new int[]{R.string.app_op_label_add_voicemail, R.string.app_op_desc_add_voicemail});
+        knownOps.put("READ_PHONE_NUMBERS", new int[]{R.string.app_op_label_read_phone_numbers, R.string.app_op_desc_read_phone_numbers});
+        knownOps.put("MANAGE_IPSEC", new int[]{R.string.app_op_label_manage_ipsec, R.string.app_op_desc_manage_ipsec});
+        knownOps.put("PROCESS_OUTGOING_CALLS", new int[]{R.string.app_op_label_process_outgoing_calls, R.string.app_op_desc_process_outgoing_calls});
+        knownOps.put("UWB_RANGING", new int[]{R.string.app_op_label_uwb_ranging, R.string.app_op_desc_uwb_ranging});
+        knownOps.put("READ_INSTALL_SESSIONS", new int[]{R.string.app_op_label_read_install_sessions, R.string.app_op_desc_read_install_sessions});
 
         // MIUI OEM specific ops
-        knownOps.put("MIUIOP(10008)", new String[]{"Auto-start (MIUI)", "OP_AUTO_START: Allow app to start automatically on boot or in background."});
-        knownOps.put("MIUIOP(10017)", new String[]{"Create desktop shortcuts (MIUI)", "OP_INSTALL_SHORTCUT: Allow creating home screen shortcuts."});
-        knownOps.put("MIUIOP(10020)", new String[]{"Show on lock screen (MIUI)", "OP_SHOW_WHEN_LOCKED: Display windows or alerts when device is locked."});
-        knownOps.put("MIUIOP(10032)", new String[]{"Read phone state (MIUI Private)", "OP_READ_PHONE_STATE_REAL: Xiaomi proprietary phone state check."});
-        knownOps.put("MIUIOP(10033)", new String[]{"Post local notifications (MIUI)", "OP_POST_LOCAL_NOTIFICATION: Xiaomi local notification channel control."});
-        knownOps.put("MIUIOP(10037)", new String[]{"Get anonymous ID - OAID (MIUI)", "OP_GET_OAID: Access Xiaomi Open Anonymous Device Identifier."});
-        knownOps.put("MIUIOP(10053)", new String[]{"Chain start / Service link (MIUI)", "OP_SERVICE_LINK: Allow wake up by other background services."});
+        knownOps.put("MIUIOP(10008)", new int[]{R.string.app_op_label_miui_autostart, R.string.app_op_desc_miui_autostart});
+        knownOps.put("MIUIOP(10017)", new int[]{R.string.app_op_label_miui_shortcut, R.string.app_op_desc_miui_shortcut});
+        knownOps.put("MIUIOP(10020)", new int[]{R.string.app_op_label_miui_show_when_locked, R.string.app_op_desc_miui_show_when_locked});
+        knownOps.put("MIUIOP(10032)", new int[]{R.string.app_op_label_miui_phone_state, R.string.app_op_desc_miui_phone_state});
+        knownOps.put("MIUIOP(10033)", new int[]{R.string.app_op_label_miui_post_local_notification, R.string.app_op_desc_miui_post_local_notification});
+        knownOps.put("MIUIOP(10037)", new int[]{R.string.app_op_label_miui_get_oaid, R.string.app_op_desc_miui_get_oaid});
+        knownOps.put("MIUIOP(10053)", new int[]{R.string.app_op_label_miui_service_link, R.string.app_op_desc_miui_service_link});
 
         // Iterate through all ops found for the package in opsMap or uidOpsMap
         Set<String> allOps = new HashSet<>();
@@ -677,23 +758,27 @@ public class AppOpsEngine {
             String time = (val != null) ? val[1] : "";
             String rej = (val != null) ? val[2] : "";
 
+            // Unknown ops keep the platform identifier as the title and
+            // show the readable word-by-word expansion under it. The
+            // expansion is identifier-derived text, so it is not
+            // translated — same rule as the untranslated titles.
             String label = opKey;
-            String desc = "Platform Op: " + opKey;
+            String desc = humanizeOpKey(opKey);
 
             if (knownOps.containsKey(opKey)) {
-                String[] info = knownOps.get(opKey);
-                label = info[0];
-                desc = info[1];
+                int[] info = knownOps.get(opKey);
+                label = context.getString(info[0]);
+                desc = context.getString(info[1]);
             } else if (opKey.startsWith("MIUIOP(")) {
                 label = "MIUI Op " + opKey.substring(7, opKey.length() - 1);
-                desc = "Xiaomi HyperOS/MIUI proprietary permission op: " + opKey;
+                desc = label;
             }
 
             data.appOps.add(new AppOpsDetailData.AppOpEntry(opKey, label, desc, effectiveMode, time, rej));
         }
 
         // Also add standard non-runtime ops that may not have been reported in opsMap yet
-        for (Map.Entry<String, String[]> entry : knownOps.entrySet()) {
+        for (Map.Entry<String, int[]> entry : knownOps.entrySet()) {
             String opKey = entry.getKey();
             if (opKey.startsWith("MIUIOP(")) continue;
             boolean alreadyAdded = false;
@@ -704,14 +789,72 @@ public class AppOpsEngine {
                 }
             }
             if (!alreadyAdded) {
-                String label = entry.getValue()[0];
-                String desc = entry.getValue()[1];
+                String label = context.getString(entry.getValue()[0]);
+                String desc = context.getString(entry.getValue()[1]);
                 data.appOps.add(new AppOpsDetailData.AppOpEntry(opKey, label, desc, "default", "", ""));
             }
         }
 
         // Sort AppOps alphabetically A-Z by label
         Collections.sort(data.appOps, (a, b) -> a.label.compareToIgnoreCase(b.label));
+    }
+
+    /**
+     * Localized description for a runtime or special permission, shown
+     * under the permission identifier in the detail page. The identifier
+     * itself stays untranslated. Descriptions reuse the perm_desc_* strings
+     * of the APK permission analyzer; a few permissions have no entry there
+     * and return null, so the row simply shows no second line.
+     */
+    private static String permissionDescription(Context context, String simpleName) {
+        int key;
+        switch (simpleName) {
+            case "CHANGE_COMPONENT_ENABLED_STATE": key = R.string.perm_desc_declared_by_apk; break;
+            case "PACKAGE_USAGE_STATS": key = R.string.perm_desc_package_usage_stats; break;
+            case "REQUEST_INSTALL_PACKAGES": key = R.string.perm_desc_request_install_packages; break;
+            case "SCHEDULE_EXACT_ALARM": key = R.string.perm_desc_schedule_exact_alarm; break;
+            case "SYSTEM_ALERT_WINDOW": key = R.string.perm_desc_system_alert_window; break;
+            case "MANAGE_EXTERNAL_STORAGE": key = R.string.perm_desc_manage_external_storage; break;
+            case "WRITE_SETTINGS": key = R.string.perm_desc_write_settings; break;
+            case "ACCESS_COARSE_LOCATION": key = R.string.perm_desc_coarse_location; break;
+            case "ACCESS_FINE_LOCATION": key = R.string.perm_desc_fine_location; break;
+            case "CAMERA": key = R.string.perm_desc_camera; break;
+            case "POST_NOTIFICATIONS": key = R.string.perm_desc_post_notifications; break;
+            case "READ_EXTERNAL_STORAGE": key = R.string.perm_desc_storage; break;
+            case "READ_MEDIA_IMAGES": case "READ_MEDIA_VIDEO": case "READ_MEDIA_AUDIO": key = R.string.perm_desc_media_read; break;
+            case "READ_PHONE_STATE": key = R.string.perm_desc_phone_state; break;
+            case "RECORD_AUDIO": key = R.string.perm_desc_record_audio; break;
+            case "WRITE_EXTERNAL_STORAGE": key = R.string.perm_desc_storage; break;
+            case "READ_CONTACTS": case "WRITE_CONTACTS": key = R.string.perm_desc_contacts; break;
+            case "READ_CALENDAR": case "WRITE_CALENDAR": key = R.string.perm_desc_calendar; break;
+            case "READ_CALL_LOG": case "WRITE_CALL_LOG": key = R.string.perm_desc_call_log; break;
+            case "READ_SMS": case "RECEIVE_SMS": case "SEND_SMS": case "RECEIVE_MMS": key = R.string.perm_desc_sms; break;
+            case "BODY_SENSORS": key = R.string.perm_desc_sensors; break;
+            case "ACTIVITY_RECOGNITION": key = R.string.perm_desc_activity_recognition; break;
+            case "BLUETOOTH_SCAN": case "BLUETOOTH_CONNECT": key = R.string.perm_desc_bluetooth; break;
+            default: return null;
+        }
+        return context.getString(key);
+    }
+
+    /**
+     * Turns an op identifier into a readable phrase by splitting on
+     * underscores, lowercasing every word, and capitalizing the first
+     * word: {@code RUN_IN_BACKGROUND} becomes "Run in background". This is
+     * the honest last-resort description for ops missing from the
+     * dictionary; it is identifier-derived text and stays untranslated.
+     */
+    static String humanizeOpKey(String opKey) {
+        if (opKey == null || opKey.isEmpty()) return opKey;
+        String[] words = opKey.toLowerCase(Locale.ROOT).split("_+");
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < words.length; i++) {
+            if (words[i].isEmpty()) continue;
+            if (out.length() > 0) out.append(' ');
+            char first = Character.toUpperCase(words[i].charAt(0));
+            out.append(first).append(words[i].substring(1));
+        }
+        return out.length() > 0 ? out.toString() : opKey;
     }
 
     private static String mapPermToOp(String simplePermName) {

@@ -39,7 +39,7 @@ import dalvik.system.DexClassLoader;
  * from Maven Central over HTTPS, verified against embedded SHA-256 digests
  * (artifact and every extracted library), cached under the app's private
  * files directory and loaded from there — the same model the app already uses
- * for AAPT2 and jpegtran. Plain SQLite/LevelDB work offline and never touch
+ * for AAPT2. Plain SQLite/LevelDB work offline and never touch
  * this code. A failed verification always discards the artifact instead of
  * loading it, and no code is fetched over plain HTTP or from arbitrary URLs.</p>
  */

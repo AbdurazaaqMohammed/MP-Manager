@@ -1120,9 +1120,7 @@
     <string name="img_exif_saved">EXIF disimpan</string>
     <string name="img_only_jpeg">Hanya JPEG yang memiliki metadata yang dapat dihapus</string>
     <string name="img_meta_stripped">Metadata dikupas</string>
-    <string name="img_jni_missing">Pustaka JNI tidak tersedia</string>
     <string name="discard">Buang</string>
-    <string name="img_standard_crop">Pemotongan standar</string>
     <string name="dex_replace_strings">Ganti string</string>
     <string name="dex_merge">Gabungkan berkas dex</string>
     <string name="arsc_editor">ARSC Editor</string>
@@ -1220,15 +1218,8 @@
     <string name="hex_invalid_offset">Offset tidak valid</string>
     <string name="hex_unsaved">Perubahan belum disimpan</string>
     <string name="hex_discard_unsaved">Buang perubahan yang belum disimpan?</string>
-    <string name="native_required">Alat native diperlukan</string>
-    <string name="native_need_download">Fitur ini memerlukan biner native (unduhan ~%1$s MB). Unduh sekarang?</string>
     <string name="download">Unduh</string>
-    <string name="native_pack_server">Server paket alat</string>
-    <string name="native_pack_msg">URL dasar yang meng-host packs.json beserta zip paket. Biarkan kosong untuk default.</string>
-    <string name="native_downloading">Mengunduh alat native</string>
-    <string name="set_url">Setel URL</string>
     <string name="op_cancelled">Dibatalkan</string>
-    <string name="url_saved_reopen">URL disimpan, buka ulang fiturnya</string>
     <string name="sig_invalid_password">Kata sandi tidak valid</string>
     <string name="sig_enter_password_first">Masukkan kata sandi terlebih dahulu untuk mengaktifkan biometrik</string>
     <string name="sig_no_password">Tidak ada kata sandi dimasukkan</string>
@@ -1355,7 +1346,6 @@
     <string name="set_exif_tags">Setel tag EXIF</string>
     <string name="updated_i_of_i">%1$d dari %2$d diperbarui</string>
     <string name="saved_i_of_i_to_x">%1$d dari %2$d disimpan ke %3$s</string>
-    <string name="downloading_x">Mengunduh %1$s</string>
     <string name="save_to_folder">Simpan ke folder</string>
     <string name="shizuku_needed">Folder ini memerlukan Shizuku. Pasang Shizuku dan berikan akses untuk melanjutkan.</string>
     <string name="shizuku_install">Pasang Shizuku</string>
@@ -1483,10 +1473,6 @@
     <string name="crop">Potong</string>
     <string name="crop_X_imgs">Potong %1$d gambar</string>
     <string name="enter_width_and_height">Masukkan lebar dan tinggi</string>
-    <string name="jpegtran_info">Anda dapat mengunduh jpegtran untuk pemotongan tanpa kerugian atau potong sekarang dengan kualitas standar.</string>
-    <string name="standard_crop">Pemotongan standar</string>
-    <string name="lossless">Tanpa kerugian</string>
-    <string name="crop_quality">Kualitas potong</string>
     <string name="cropped_xskippedx">Dipotong %1$d, Dilewati %2$d</string>
     <string name="remove_metadata">Hapus metadata</string>
     <string name="strip_metadata_info">Kupas metadata dari %1$d berkas?</string>
@@ -1925,7 +1911,6 @@
     <string name="translation_showing_untranslated">Menampilkan hanya yang belum diterjemahkan</string>
     <string name="translation_showing_all">Menampilkan semua string</string>
     <string name="translation_dict_dir_failed">Tidak dapat membuat folder kamus</string>
-    <string name="accent_follow_material">Ikuti warna material</string>
     <string name="accent_custom_value">Kustom (%1$s)</string>
     <string name="shared_entry_no_media">Bukan berkas video atau audio.</string>
     <string name="shared_entry_single_media">Pemutar media memerlukan satu berkas media.</string>

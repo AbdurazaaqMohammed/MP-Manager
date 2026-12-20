@@ -55,16 +55,18 @@ public final class UiTreeAdapter extends RecyclerView.Adapter<UiTreeAdapter.Hold
         this.listener = listener;
         basePaddingStart = UiButtons.dp(context, 4);
         paddingEnd = UiButtons.dp(context, 8);
-        indentStep = UiButtons.dp(context, 12);
+        indentStep = UiButtons.dp(context, 8);
         unselectedBackgroundRes = resolveSelectableBackground(context);
         titleColor = MaterialColors.getColor(context,
                 com.google.android.material.R.attr.colorOnSurface, 0);
         matchColor = MaterialColors.getColor(context,
                 com.google.android.material.R.attr.colorPrimary, 0);
         selectedBackground = new GradientDrawable();
-        selectedBackground.setCornerRadius(UiButtons.dp(context, 10));
+        selectedBackground.setCornerRadius(UiButtons.dp(context, 8));
         selectedBackground.setColor(MaterialColors.getColor(context,
-                com.google.android.material.R.attr.colorSecondaryContainer, 0));
+                com.google.android.material.R.attr.colorSurfaceContainerHighest,
+                MaterialColors.getColor(context,
+                        com.google.android.material.R.attr.colorSecondaryContainer, 0)));
         setHasStableIds(true);
     }
 
@@ -123,7 +125,7 @@ public final class UiTreeAdapter extends RecyclerView.Adapter<UiTreeAdapter.Hold
         holder.subtitle.setText(buildSubtitle(row));
         holder.subtitle.setVisibility(holder.subtitle.getText().length() == 0 ? View.GONE : View.VISIBLE);
 
-        int indent = basePaddingStart + Math.min(node.depth, 18) * indentStep;
+        int indent = basePaddingStart + Math.min(node.depth, 9) * indentStep;
         holder.itemView.setPaddingRelative(indent, 0, paddingEnd, 0);
         holder.itemView.setSelected(node.index == selectedIndex);
         if (node.index == selectedIndex) {
@@ -152,24 +154,20 @@ public final class UiTreeAdapter extends RecyclerView.Adapter<UiTreeAdapter.Hold
 
     private String buildSubtitle(UiTreeFlattener.Row row) {
         UiNode node = row.node;
-        List<String> parts = new ArrayList<>();
-        String shortId = UiText.shortResourceId(node.resourceId);
-        if (!shortId.isEmpty()) parts.add(shortId);
+        String value = "";
         if (!UiText.isBlank(node.text)) {
-            parts.add("\"" + UiText.preview(node.text, 32) + "\"");
+            value = "\"" + UiText.preview(node.text, 90) + "\"";
         } else if (!UiText.isBlank(node.contentDescription)) {
-            parts.add("\"" + UiText.preview(node.contentDescription, 32) + "\"");
+            value = "\"" + UiText.preview(node.contentDescription, 90) + "\"";
+        } else if (!UiText.isBlank(node.hintText)) {
+            value = "\"" + UiText.preview(node.hintText, 90) + "\"";
         }
-        parts.add(context.getString(R.string.ui_analysis_tree_meta_depth, node.depth));
-        if (node.hasChildren()) {
-            parts.add(context.getString(R.string.ui_analysis_tree_meta_children, node.children.size()));
+        String shortId = UiText.shortResourceId(node.resourceId);
+        if (!value.isEmpty() && !shortId.isEmpty()) {
+            return context.getString(R.string.ui_analysis_tree_subtitle_format, value, shortId);
         }
-        String joined = "";
-        for (String part : parts) {
-            if (joined.isEmpty()) joined = part;
-            else joined = context.getString(R.string.ui_analysis_tree_subtitle_format, joined, part);
-        }
-        return joined;
+        if (!value.isEmpty()) return value;
+        return shortId;
     }
 
     static final class Holder extends RecyclerView.ViewHolder {
@@ -186,10 +184,16 @@ public final class UiTreeAdapter extends RecyclerView.Adapter<UiTreeAdapter.Hold
             int iconTint = MaterialColors.getColor(context,
                     com.google.android.material.R.attr.colorOnSurfaceVariant, 0);
             if (iconTint != 0) toggle.setIconTint(ColorStateList.valueOf(iconTint));
+            toggle.setMinWidth(0);
+            toggle.setMinimumWidth(0);
+            toggle.setMinHeight(0);
+            toggle.setMinimumHeight(0);
+            toggle.setIconSize(UiButtons.dp(context, 20));
+            toggle.setPadding(UiButtons.dp(context, 4), UiButtons.dp(context, 4),
+                    UiButtons.dp(context, 4), UiButtons.dp(context, 4));
             ((LinearLayout) itemView).addView(toggle, 0,
                     new LinearLayout.LayoutParams(
-                            ViewGroup.LayoutParams.WRAP_CONTENT,
-                            ViewGroup.LayoutParams.WRAP_CONTENT));
+                            UiButtons.dp(context, 36), UiButtons.dp(context, 40)));
             title = itemView.findViewById(R.id.ui_node_title);
             subtitle = itemView.findViewById(R.id.ui_node_subtitle);
             title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);

@@ -3,7 +3,10 @@ package io.github.ratul.topactivity.analysis;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 /**
  * Pure analysis engine for UI snapshots.
@@ -35,6 +38,8 @@ public final class UiAnalysisEngine {
         }
 
         List<UiFinding> findings = new ArrayList<>();
+        Map<String, Integer> visibleIdCounts = new LinkedHashMap<>();
+        Map<String, Integer> visibleIdFirstIndex = new LinkedHashMap<>();
         int visibleNodes = 0;
         int clickableNodes = 0;
         int focusableNodes = 0;
@@ -56,6 +61,15 @@ public final class UiAnalysisEngine {
             if (node.focusable) focusableNodes++;
             if (!UiText.isBlank(node.text)) textNodes++;
 
+            if (!UiText.isBlank(node.resourceId)) {
+                Integer idCount = visibleIdCounts.get(node.resourceId);
+                if (idCount == null) {
+                    visibleIdCounts.put(node.resourceId, 1);
+                    visibleIdFirstIndex.put(node.resourceId, node.index);
+                } else {
+                    visibleIdCounts.put(node.resourceId, idCount + 1);
+                }
+            }
             UiBounds bounds = node.bounds;
             int widthPx = bounds.width();
             int heightPx = bounds.height();
@@ -88,6 +102,22 @@ public final class UiAnalysisEngine {
             if (node.password) {
                 findings.add(new UiFinding(UiFinding.Type.PASSWORD_FIELD,
                         UiFinding.Severity.INFO, node.index, 0, 0));
+            }
+            if (isImageLike(node) && !node.isLabeledInSubtree()) {
+                findings.add(new UiFinding(UiFinding.Type.IMAGE_WITHOUT_LABEL,
+                        UiFinding.Severity.WARNING, node.index, 0, 0));
+            }
+            if (node.editable && UiText.isBlank(node.hintText) && UiText.isBlank(node.text)) {
+                findings.add(new UiFinding(UiFinding.Type.EMPTY_EDITABLE,
+                        UiFinding.Severity.INFO, node.index, 0, 0));
+            }
+        }
+
+        for (Map.Entry<String, Integer> entry : visibleIdCounts.entrySet()) {
+            if (entry.getValue() > 1) {
+                Integer first = visibleIdFirstIndex.get(entry.getKey());
+                findings.add(new UiFinding(UiFinding.Type.DUPLICATE_ID,
+                        UiFinding.Severity.WARNING, first == null ? 0 : first, entry.getValue(), 0));
             }
         }
 
@@ -125,5 +155,10 @@ public final class UiAnalysisEngine {
         UiMetrics metrics = new UiMetrics(count, visibleNodes, clickableNodes, focusableNodes,
                 textNodes, leafNodes, snapshot.maxDepth(), maxChildren, errors, warnings, infos);
         return new UiAnalysis(metrics, findings);
+    }
+
+    private static boolean isImageLike(UiNode node) {
+        String className = node.className.toLowerCase(Locale.ROOT);
+        return className.contains("imageview") || className.contains("imagebutton");
     }
 }

@@ -104,5 +104,5 @@ The engine selects the minimal valid instruction format matching the register in
 | :--- | :--- | :--- | :--- | :--- |
 | **Stage 1** | `PrivacyBytecodeEngineTest` | `./gradlew :app:testFullDebugUnitTest` | [`stage-1` Release](https://github.com/1456319/MP-Manager/releases/tag/stage-1) | **Released** |
 | **Stage 2** | `PrivacyScannerEngineTest` | `./gradlew :app:testFullDebugUnitTest` | [`stage-2` Release](https://github.com/1456319/MP-Manager/releases/tag/stage-2) | **Released** |
-| **Stage 3** | `PrivacyBytecodeEngineTest` | `./gradlew :app:testFullDebugUnitTest` | [`stage-3` Release](https://github.com/1456319/MP-Manager/releases/tag/stage-3) | **Released** |
-| **Stage 4** | `DomainSinkholeTest` | `./gradlew :app:testFullDebugUnitTest` | [`stage-4` Release](https://github.com/1456319/MP-Manager/releases/tag/stage-4) | **Building in CI** |
+| **Stage 3** | `PrivacyBytecodeEngineTest` | `./gradlew :app:testFullDebugUnitTest` | [`stage-3` Release](https://github.com/1456319/MP-Manager/releases/tag/stage-3) | **Released, partial.** The audit dialog exists (`PrivacyAuditDialog`). The planned findings tree view does not. Sanitization runs in STANDARD or AGGRESSIVE mode, not per-finding choice. |
+| **Stage 4** | `DomainSinkholeTest` | `./gradlew :app:testFullDebugUnitTest` | [`stage-4` Release](https://github.com/1456319/MP-Manager/releases/tag/stage-4) | **Released** |

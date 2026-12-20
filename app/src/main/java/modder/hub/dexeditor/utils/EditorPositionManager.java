@@ -41,6 +41,7 @@ import android.os.Looper;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 import java.io.File;
+import java.io.IOException;
 import java.lang.reflect.Type;
 import java.util.HashMap;
 import java.util.Map;
@@ -85,7 +86,7 @@ public class EditorPositionManager {
 
     private void load() {
         if (file.exists()) {
-            String json = FileUtil.readFile(file.getAbsolutePath());
+            String json = readJson();
             if (json != null && !json.isEmpty()) {
                 try {
                     Type type = new TypeToken<Map<String, Position>>() {}.getType();
@@ -112,7 +113,25 @@ public class EditorPositionManager {
 
     private void persistNow() {
         String json = gson.toJson(positions);
-        FileUtil.writeFile(file.getAbsolutePath(), json);
+        writeJson(json);
+    }
+
+    private String readJson() {
+        try {
+            return new String(java.nio.file.Files.readAllBytes(file.toPath()),
+                    java.nio.charset.StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    private void writeJson(String json) {
+        try {
+            java.nio.file.Files.write(file.toPath(),
+                    json.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
     }
 
     public Position getPosition(String className) {

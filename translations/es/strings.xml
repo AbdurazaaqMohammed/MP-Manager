@@ -954,9 +954,7 @@ Layout Inspector
     <string name="img_exif_saved">EXIF guardado</string>
     <string name="img_only_jpeg">Solo JPEG tiene metadatos eliminables</string>
     <string name="img_meta_stripped">Metadatos eliminados</string>
-    <string name="img_jni_missing">Librería JNI no disponible</string>
     <string name="discard">Descartar</string>
-    <string name="img_standard_crop">Recorte estándar</string>
     <string name="dex_replace_strings">Reemplazar cadenas</string>
     <string name="dex_merge">Combinar archivos dex</string>
     <string name="arsc_editor">Editor ARSC</string>
@@ -1054,15 +1052,8 @@ Layout Inspector
     <string name="hex_invalid_offset">Desplazamiento no válido</string>
     <string name="hex_unsaved">Cambios sin guardar</string>
     <string name="hex_discard_unsaved">¿Descartar cambios sin guardar?</string>
-    <string name="native_required">Se necesitan herramientas nativas</string>
-    <string name="native_need_download">Esta función necesita binarios nativos (descarga de ~%1$s MB). ¿Descargar ahora?</string>
     <string name="download">Descargar</string>
-    <string name="native_pack_server">Servidor de paquetes de herramientas</string>
-    <string name="native_pack_msg">URL base que aloja packs.json más los zips de paquetes. Déjalo vacío para el predeterminado.</string>
-    <string name="native_downloading">Descargando herramientas nativas</string>
-    <string name="set_url">Establecer URL</string>
     <string name="op_cancelled">Cancelado</string>
-    <string name="url_saved_reopen">URL guardada, vuelve a abrir la función</string>
     <string name="sig_invalid_password">Contraseña no válida</string>
     <string name="sig_enter_password_first">Introduce primero la contraseña para activar la biometría</string>
     <string name="sig_no_password">No se introdujo contraseña</string>
@@ -1189,7 +1180,6 @@ Layout Inspector
     <string name="set_exif_tags">Establecer etiquetas EXIF</string>
     <string name="updated_i_of_i">Actualizados %1$d de %2$d</string>
     <string name="saved_i_of_i_to_x">Guardados %1$d de %2$d en %3$s</string>
-    <string name="downloading_x">Descargando %1$s</string>
     <string name="save_to_folder">Guardar en carpeta</string>
     <string name="shizuku_needed">Esta carpeta requiere Shizuku. Instala Shizuku y concede acceso para continuar.</string>
     <string name="shizuku_install">Instalar Shizuku</string>
@@ -1312,10 +1302,6 @@ Layout Inspector
     <string name="crop">Recortar</string>
     <string name="crop_X_imgs">Recortar %1$d imágenes</string>
     <string name="enter_width_and_height">Introduce ancho y alto</string>
-    <string name="jpegtran_info">Puedes descargar jpegtran para recorte sin pérdida o recortar ahora con calidad estándar.</string>
-    <string name="standard_crop">Recorte estándar</string>
-    <string name="lossless">Sin pérdida</string>
-    <string name="crop_quality">Calidad de recorte</string>
     <string name="cropped_xskippedx">Recortadas %1$d, omitidas %2$d</string>
     <string name="remove_metadata">Eliminar metadatos</string>
     <string name="strip_metadata_info">¿Eliminar metadatos de %1$d archivos?</string>
@@ -1948,7 +1934,6 @@ Layout Inspector
     <string name="translation_showing_untranslated">Mostrando solo las sin traducir</string>
     <string name="translation_showing_all">Mostrando todas las cadenas</string>
     <string name="translation_dict_dir_failed">No se pudo crear la carpeta de diccionarios</string>
-    <string name="accent_follow_material">Seguir el color material</string>
     <string name="accent_custom_value">Personalizado (%1$s)</string>
     <string name="shared_entry_no_media">No es un archivo de vídeo o audio.</string>
     <string name="shared_entry_single_media">El reproductor multimedia necesita un único archivo multimedia.</string>

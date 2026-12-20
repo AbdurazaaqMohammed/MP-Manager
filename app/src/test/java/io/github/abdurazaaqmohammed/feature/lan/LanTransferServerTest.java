@@ -10,6 +10,7 @@ import java.io.RandomAccessFile;
 import java.io.OutputStream;
 import java.io.InputStream;
 import java.lang.reflect.Field;
+import java.net.BindException;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
@@ -509,7 +510,17 @@ public class LanTransferServerTest {
         server.close();
         assertFalse(server.isRunning());
         LanTransferServer restarted = new LanTransferServer(incoming, "Test peer", PIN, port);
-        restarted.start();
+        long deadline = System.nanoTime() + 2_000_000_000L;
+        while (true) {
+            try {
+                restarted.start();
+                break;
+            } catch (BindException e) {
+                // An unrelated local socket can take the port while the suite runs.
+                if (System.nanoTime() >= deadline) throw e;
+                Thread.sleep(25);
+            }
+        }
         try {
             assertTrue(restarted.isRunning());
             assertEquals(LanTransferProtocol.VERSION,

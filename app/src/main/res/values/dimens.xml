@@ -7,4 +7,10 @@
     <dimen name="mp_content_padding">16dp</dimen>
     <dimen name="mp_toolbar_height">56dp</dimen>
     <dimen name="mp_elevation">4dp</dimen>
+    <!-- Action-select field: fixed gap between the action row and the
+         dropdown end icon. attachActionSelect adds the measured row width. -->
+    <dimen name="action_select_end_inset">44dp</dimen>
+    <!-- Action-select field: ceiling for the embedded action label. A
+         longer localized label truncates; long-press shows the full text. -->
+    <dimen name="action_select_max_button_width">160dp</dimen>
 </resources>

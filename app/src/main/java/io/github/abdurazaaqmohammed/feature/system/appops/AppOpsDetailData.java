@@ -37,15 +37,18 @@ public class AppOpsDetailData {
     public static class PermissionEntry {
         public final String name;
         public final String label;
+        /** Localized one-line description shown under the label; null when none. */
+        public final String description;
         public boolean isGranted;
         public boolean isFakeGranted; // True if runtime says granted, but AppOp ignores/rejects!
         public String opName;
         public String opMode;
         public String uidMode;
 
-        public PermissionEntry(String name, String label, boolean isGranted, boolean isFakeGranted, String opName, String opMode, String uidMode) {
+        public PermissionEntry(String name, String label, String description, boolean isGranted, boolean isFakeGranted, String opName, String opMode, String uidMode) {
             this.name = name;
             this.label = label;
+            this.description = description;
             this.isGranted = isGranted;
             this.isFakeGranted = isFakeGranted;
             this.opName = opName;

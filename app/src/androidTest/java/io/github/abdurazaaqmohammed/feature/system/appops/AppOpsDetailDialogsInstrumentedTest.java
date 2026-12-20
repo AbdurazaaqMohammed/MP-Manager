@@ -181,13 +181,13 @@ public class AppOpsDetailDialogsInstrumentedTest {
         fabricated.label = "ProbeApp";
         for (int i = 0; i < 40; i++) {
             fabricated.systemPermissions.add(new AppOpsDetailData.PermissionEntry(
-                    "probe_perm_" + i, "probemarker Perm " + i, false, false,
-                    "android:probe_op_" + i, "default", ""));
+                    "probe_perm_" + i, "probemarker Perm " + i, "Probe description",
+                    false, false, "android:probe_op_" + i, "default", ""));
         }
         for (int i = 0; i < 5; i++) {
             fabricated.systemPermissions.add(new AppOpsDetailData.PermissionEntry(
-                    "other_perm_" + i, "Other Perm " + i, false, false,
-                    "android:other_op_" + i, "default", ""));
+                    "other_perm_" + i, "Other Perm " + i, "Other description",
+                    false, false, "android:other_op_" + i, "default", ""));
         }
         instrumentation.runOnMainSync(() -> {
             try {
@@ -238,7 +238,8 @@ public class AppOpsDetailDialogsInstrumentedTest {
         awaitDetached(opDialog);
 
         AppOpsDetailData.PermissionEntry perm = new AppOpsDetailData.PermissionEntry(
-                "probe_perm", "ProbePerm", false, false, "android:probe_op", "allow", "");
+                "probe_perm", "ProbePerm", "Probe description", false, false,
+                "android:probe_op", "allow", "");
         invokeHost("showKernelOpModeDialog",
                 new Class<?>[]{AppOpsDetailData.PermissionEntry.class}, perm);
         View kernel = pollByTitle(
@@ -321,7 +322,8 @@ public class AppOpsDetailDialogsInstrumentedTest {
 
     @Test public void permissionRowTitleUsesOnSurfaceToken() throws Exception {
         AppOpsDetailData.PermissionEntry perm = new AppOpsDetailData.PermissionEntry(
-                "probe_perm", "ProbePerm", false, false, "android:probe_op", "allow", "");
+                "probe_perm", "ProbePerm", "Probe description", false, false,
+                "android:probe_op", "allow", "");
         Method create = AppOpsDetailActivity.class.getDeclaredMethod("createPermissionRow",
                 AppOpsDetailData.PermissionEntry.class, boolean.class);
         create.setAccessible(true);

@@ -1090,7 +1090,6 @@
 <string name="translation_showing_untranslated">미번역만 표시 중</string>
 <string name="translation_showing_all">모든 문자열 표시 중</string>
 <string name="translation_dict_dir_failed">사전 폴더를 만들 수 없습니다</string>
-<string name="accent_follow_material">머티리얼 색상 따르기</string>
 <string name="accent_custom_value">직접 입력(%1$s)</string>
 <string name="tools_hub_status">상태:</string>
 <string name="tools_hub_trusted">신뢰함</string>
@@ -1259,9 +1258,7 @@
 <string name="img_exif_saved">EXIF 저장됨</string>
 <string name="img_only_jpeg">메타데이터를 삭제할 수 있는 것은 JPEG뿐입니다</string>
 <string name="img_meta_stripped">메타데이터 삭제됨</string>
-<string name="img_jni_missing">JNI 라이브러리를 사용할 수 없습니다</string>
 <string name="discard">버리기</string>
-<string name="img_standard_crop">표준 자르기</string>
 <string name="dex_replace_strings">문자열 바꾸기</string>
 <string name="dex_decrypt_strings">문자열 복호화</string>
 <string name="dex_decrypted_n">문자열 %1$d개가 %2$s에서 복호화됨</string>
@@ -1386,15 +1383,8 @@
 <string name="hex_paste">붙여넣기</string>
 <string name="hex_delete_selection_msg">%1$d바이트를 삭제할까요? 뒤의 모든 내용이 앞으로 당겨지고 파일이 줄어듭니다.</string>
 <string name="hex_selection_too_large">선택 영역이 너무 큽니다(최대 %1$d MB)</string>
-<string name="native_required">네이티브 도구 필요</string>
-<string name="native_need_download">이 기능에는 네이티브 바이너리가 필요합니다(약 %1$s MB 다운로드). 지금 다운로드할까요?</string>
 <string name="download">다운로드</string>
-<string name="native_pack_server">도구 팩 서버</string>
-<string name="native_pack_msg">packs.json과 팩 zip 파일을 호스팅하는 기본 URL입니다. 비워 두면 기본값을 사용합니다.</string>
-<string name="native_downloading">네이티브 도구 다운로드 중</string>
-<string name="set_url">URL 설정</string>
 <string name="op_cancelled">취소됨</string>
-<string name="url_saved_reopen">URL이 저장되었습니다. 기능을 다시 열어주세요</string>
 <string name="sig_invalid_password">잘못된 비밀번호입니다</string>
 <string name="sig_enter_password_first">생체 인증을 사용하려면 먼저 비밀번호를 입력하세요</string>
 <string name="sig_no_password">입력한 비밀번호가 없습니다</string>
@@ -1520,7 +1510,6 @@
 <string name="set_exif_tags">EXIF 태그 설정</string>
 <string name="updated_i_of_i">%1$d/%2$d 업데이트됨</string>
 <string name="saved_i_of_i_to_x">%1$d/%2$d를 %3$s에 저장함</string>
-<string name="downloading_x">%1$s 다운로드 중</string>
 <string name="save_to_folder">폴더에 저장</string>
 <string name="shizuku_needed">이 폴더에는 Shizuku가 필요합니다. Shizuku를 설치하고 액세스 권한을 부여하세요.</string>
 <string name="shizuku_install">Shizuku 설치</string>
@@ -1648,10 +1637,6 @@
 <string name="crop">자르기</string>
 <string name="crop_X_imgs">이미지 %1$d개 자르기</string>
 <string name="enter_width_and_height">너비와 높이 입력</string>
-<string name="jpegtran_info">jpegtran을 다운로드하면 무손실로 자를 수 있고, 아니면 지금 표준 품질로 자를 수 있습니다.</string>
-<string name="standard_crop">표준 자르기</string>
-<string name="lossless">무손실</string>
-<string name="crop_quality">자르기 품질</string>
 <string name="cropped_xskippedx">%1$d개 잘라냄, %2$d개 건너뜀</string>
 <string name="remove_metadata">메타데이터 삭제</string>
 <string name="strip_metadata_info">파일 %1$d개에서 메타데이터를 삭제할까요?</string>

@@ -9,7 +9,6 @@
     <string name="about_version">نسخه %1$s</string>
     <string name="accent_color">رنگ تأکیدی</string>
     <string name="accent_custom_value">سفارشی (%1$s)</string>
-    <string name="accent_follow_material">پیروی از رنگ متریال</string>
     <string name="accessibility_permission_description">لطفاً خدمات دسترسی را برای %1$s فعال کنید تا بتوانید از ناظر لایه (Layout Inspector) استفاده کنید.</string>
     <string name="accessibility_permission_title">قابلیت دسترسی</string>
     <string name="accessibility_service_description">ما از خدمات دسترسی برای پایش رویدادهای تغییر وضعیت پنجره استفاده می‌کنیم. تمام اطلاعات به‌صورت محلی پردازش می‌شوند و هیچ‌گونه گزارشی ذخیره نمی‌گردد.</string>
@@ -418,7 +417,6 @@
     <string name="crop_X_imgs">برش %1$d تصویر</string>
     
     <string name="crop_images">برش تصاویر</string>
-    <string name="crop_quality">برش کیفیت</string>
     <string name="cropped_xskippedx">%1$d مورد برش داده شد، %2$d مورد رد شد</string>
     <string name="current_folder_path">مسیر پوشهٔ فعلی</string>
     <string name="current_time">زمان فعلی</string>
@@ -549,7 +547,6 @@
     <string name="dont_save">ذخیره نشود</string>
     <string name="downgrade">کاهش نسخه</string>
     <string name="download">بارگیری</string>
-    <string name="downloading_x">در حال بارگیری %1$s</string>
     <string name="drag_to_reorder">برای تغییر ترتیب، بکشید</string>
     <string name="drawable_bg_black">سیاه</string>
     <string name="drawable_bg_checkerboard">شطرنجی</string>
@@ -1047,7 +1044,6 @@
     <string name="img_exif_saved">‏EXIF ذخیره شد</string>
     <string name="img_flip_h">برگردان افقی</string>
     <string name="img_flip_v">برگرداندن عمودی</string>
-    <string name="img_jni_missing">کتابخانه JNI در دسترس نیست</string>
     <string name="img_lossless">بدون افت کیفیت</string>
     <string name="img_meta_stripped">‏Metadata حذف شد</string>
     <string name="img_no_exif">‏EXIF در این پرونده وجود ندارد</string>
@@ -1055,7 +1051,6 @@
     <string name="img_orientation_kept">جهت گیری همانطور که هست حفظ شد</string>
     <string name="img_rot_l">چرخاندن به چپ</string>
     <string name="img_rot_r">چرخاندن به راست</string>
-    <string name="img_standard_crop">برش معیاری</string>
     <string name="img_strip">پاکسازی</string>
     <string name="img_strip_meta">حذف metadata</string>
     <string name="img_strip_msg">حذف EXIF و سایر metadata ها؟ پیکسل های تصویر یکسان می مانند.</string>
@@ -1151,7 +1146,6 @@
 
 برنامه stub با برنامه واقعی یافت شده در استخراج جایگزین می‌شود و همه فراخوانی های تزریق شده حذف می‌شوند. نتیجه باید قبل از نصب امضا شود.</string>
     <string name="jiagu_wait_hint">انتظار پس از اجرا برای باز‌شدن بسته‌بندی (ثانیه)</string>
-    <string name="jpegtran_info">می‌توانید jpegtran برای برش تصویر بدون افت کیفیت بارگیری کنید یا هم اکنون با کیفیت معیاری برش دهید.</string>
     <string name="jump_to_line">پرش به خط</string>
     <string name="keep">نگه داشتن</string>
     <string name="keep_aspect_ratio">حفظ نسبت تصویر</string>
@@ -1251,7 +1245,6 @@
     <string name="logger_writing_apk">در حال نوشتن apk …</string>
     <string name="long_select">انتخاب طولانی</string>
     <string name="longs">طولانی</string>
-    <string name="lossless">بدون از دست رفتن</string>
     <string name="manage_profiles">مدیریت نمایه</string>
     <string name="manage_storage">مدیریت ذخیره‌سازی</string>
     <string name="manifest_toggles">تغییر وضعیت Manifest</string>
@@ -1367,11 +1360,6 @@
     <string name="music_unknown_artist">هنرمند ناشناخته</string>
     <string name="mute">بی‌صدا</string>
     <string name="name">نام</string>
-    <string name="native_downloading">بارگیری ابزارهای بومی</string>
-    <string name="native_need_download">این ویژگی به دودویی های بومی نیاز دارد (~%1$s مگابایت). الان بارگیری شود؟</string>
-    <string name="native_pack_msg">‏URL پایه میزبان packs.json به علاوه zip های بسته. برای پیش فرض خالی بگذارید.</string>
-    <string name="native_pack_server">کارگزار بسته ابزار</string>
-    <string name="native_required">ابزارهای بومی مورد نیاز است</string>
     <string name="navigate_create_failed">رفتن به مسیر یا ایجاد مسیر %1$s انجام نشد</string>
     <string name="navigation">پیمایش</string>
     <string name="navigation_drawer_close">بستن کشوی پیمایش</string>
@@ -1857,7 +1845,6 @@
     <string name="set_point_a">تنظیم نقطه ا</string>
     <string name="set_point_b">تنظیم نقطه ب</string>
     <string name="set_uid">تنظیم UID</string>
-    <string name="set_url">تنظیم URL</string>
     <string name="setedit_open_warning">این ویرایشگر با دسترسی روت، تنظیمات سیستم، امن و سراسری اندروید و ویژگی‌های سیستم را تغییر می‌دهد.
 
 تغییر یا حذف اشتباه یک تنظیم می‌تواند باعث کرش کردن برنامه‌ها، از کار افتادن قابلیت‌های دستگاه (دوربین، حسگرها، شبکه) یا مجبور شدن شما به پاک‌سازی کامل دستگاه برای بازیابی عملکرد شود.
@@ -2019,7 +2006,6 @@
     <string name="splits_label">بخش‌ها</string>
     <string name="sqlite_viewer">نمایشگر SQLite</string>
     <string name="staged_tap_apply_changes_to_apply">%1$d مرحله‌بندی شده - روی اعمال تغییرات برای اعمال ضربه بزنید</string>
-    <string name="standard_crop">برش معیاری</string>
     <string name="start">شروع</string>
     <string name="start_new_search">راه‌اندازی جستجوی جدید</string>
     <string name="start_of_line">شروع خط</string>
@@ -2308,7 +2294,6 @@
     <string name="upper_case">حروف بزرگ</string>
     <string name="url">نشانی URL</string>
     <string name="url_for_open_url">نشانی URL</string>
-    <string name="url_saved_reopen">نشانی URL ذخیره شد، ویژگی را دوباره باز کنید</string>
     <string name="usage_access_description">لطفاً اجازه دسترسی به استفاده را برای %1$s اعطا کنید تا بتوانید از ناظر لایه استفاده کنید</string>
     <string name="usage_access_title">دسترسی استفاده</string>
     <string name="use_actual_mime">استفاده از MIME type واقعی</string>

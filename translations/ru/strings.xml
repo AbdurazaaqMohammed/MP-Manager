@@ -848,9 +848,7 @@
     <string name="img_exif_saved">EXIF сохранён</string>
     <string name="img_only_jpeg">Только JPEG имеет удаляемые метаданные</string>
     <string name="img_meta_stripped">Метаданные удалены</string>
-    <string name="img_jni_missing">JNI-библиотека недоступна</string>
     <string name="discard">Отбросить</string>
-    <string name="img_standard_crop">Стандартная обрезка</string>
     <string name="dex_replace_strings">Заменить строки</string>
     <string name="dex_merge">Объединить dex-файлы</string>
     <string name="arsc_editor">Редактор ARSC</string>
@@ -948,15 +946,8 @@
     <string name="hex_invalid_offset">Недопустимое смещение</string>
     <string name="hex_unsaved">Несохранённые изменения</string>
     <string name="hex_discard_unsaved">Отбросить несохранённые изменения?</string>
-    <string name="native_required">Требуются нативные инструменты</string>
-    <string name="native_need_download">Для этой функции нужны нативные бинарные файлы (загрузка ~%1$s МБ). Скачать сейчас?</string>
     <string name="download">Скачать</string>
-    <string name="native_pack_server">Сервер пакетов инструментов</string>
-    <string name="native_pack_msg">Базовый URL с packs.json и zip-пакетами. Оставьте пустым для значения по умолчанию.</string>
-    <string name="native_downloading">Загрузка нативных инструментов</string>
-    <string name="set_url">Задать URL</string>
     <string name="op_cancelled">Отменено</string>
-    <string name="url_saved_reopen">URL сохранён, откройте функцию заново</string>
     <string name="sig_invalid_password">Неверный пароль</string>
     <string name="sig_enter_password_first">Сначала введите пароль, чтобы включить биометрию</string>
     <string name="sig_no_password">Пароль не введён</string>
@@ -1083,7 +1074,6 @@
     <string name="set_exif_tags">Установить теги EXIF</string>
     <string name="updated_i_of_i">Обновлено %1$d из %2$d</string>
     <string name="saved_i_of_i_to_x">Сохранено %1$d из %2$d в %3$s</string>
-    <string name="downloading_x">Загрузка %1$s</string>
     <string name="save_to_folder">Сохранить в папку</string>
     <string name="search_history_limit">Лимит истории поиска</string>
     <string name="find_usages">Найти использования</string>
@@ -1201,10 +1191,6 @@
     <string name="crop">Обрезать</string>
     <string name="crop_X_imgs">Обрезать изображений: %1$d</string>
     <string name="enter_width_and_height">Введите ширину и высоту</string>
-    <string name="jpegtran_info">Можно скачать jpegtran для обрезки без потерь или обрезать сейчас со стандартным качеством.</string>
-    <string name="standard_crop">Стандартная обрезка</string>
-    <string name="lossless">Без потерь</string>
-    <string name="crop_quality">Качество обрезки</string>
     <string name="cropped_xskippedx">Обрезано %1$d, пропущено %2$d</string>
     <string name="remove_metadata">Удалить метаданные</string>
     <string name="strip_metadata_info">Удалить метаданные из %1$d файлов?</string>
@@ -1932,7 +1918,6 @@
     <string name="translation_showing_untranslated">Показаны только непереведённые</string>
     <string name="translation_showing_all">Показаны все строки</string>
     <string name="translation_dict_dir_failed">Не удалось создать папку словарей</string>
-    <string name="accent_follow_material">Использовать цвет material</string>
     <string name="accent_custom_value">Свой (%1$s)</string>
     <string name="shared_entry_no_media">Это не видео- или аудиофайл.</string>
     <string name="shared_entry_single_media">Плееру нужен один медиафайл.</string>

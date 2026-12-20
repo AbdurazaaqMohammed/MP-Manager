@@ -1237,9 +1237,7 @@
     <string name="img_exif_saved">تم حفظ EXIF</string>
     <string name="img_only_jpeg">JPEG فقط هي التي تحتوي على بيانات وصفية قابلة للإزالة</string>
     <string name="img_meta_stripped">تم تجريد البيانات الوصفية</string>
-    <string name="img_jni_missing">مكتبة JNI غير متوفرة</string>
     <string name="discard">تجاهل</string>
-    <string name="img_standard_crop">اقتصاص قياسي</string>
     <string name="dex_replace_strings">استبدال النصوص (strings)</string>
     <string name="dex_decrypt_strings">فك تشفير النصوص</string>
     <string name="dex_decrypted_n">تم فك تشفير %1$d نص في %2$s</string>
@@ -1342,15 +1340,8 @@
     <string name="hex_invalid_offset">إزاحة غير صالحة</string>
     <string name="hex_unsaved">تغييرات غير محفوظة</string>
     <string name="hex_discard_unsaved">تجاهل التغييرات غير المحفوظة؟</string>
-    <string name="native_required">مطلوب أدوات أصلية (Native tools)</string>
-    <string name="native_need_download">تحتاج هذه الميزة إلى ثنائيات أصلية (تنزيل حوالي %1$s ميغابايت). هل ترغب في التنزيل الآن؟</string>
     <string name="download">تنزيل</string>
-    <string name="native_pack_server">خادم حزم الأدوات</string>
-    <string name="native_pack_msg">الرابط الأساسي (URL) الذي يستضيف packs.json بالإضافة إلى حزم zip. اتركه فارغاً للافتراضي.</string>
-    <string name="native_downloading">جارٍ تنزيل الأدوات الأصلية</string>
-    <string name="set_url">تعيين الرابط</string>
     <string name="op_cancelled">أُلغيت العملية</string>
-    <string name="url_saved_reopen">تم حفظ الرابط، أعد فتح الميزة</string>
     <string name="sig_invalid_password">كلمة المرور غير صالحة</string>
     <string name="sig_enter_password_first">أدخل كلمة المرور أولاً لتمكين المقاييس الحيوية (البصمة/الوجه)</string>
     <string name="sig_no_password">لم يتم إدخال كلمة مرور</string>
@@ -1511,7 +1502,6 @@
     <string name="set_exif_tags">تعيين علامات EXIF</string>
     <string name="updated_i_of_i">تم تحديث %1$d من %2$d</string>
     <string name="saved_i_of_i_to_x">تم حفظ %1$d من %2$d إلى %3$s</string>
-    <string name="downloading_x">جارٍ تنزيل %1$s</string>
     <string name="save_to_folder">حفظ في مجلد</string>
     <string name="shizuku_needed">يتطلب هذا المجلد شيزوكو. قم بتثبيت شيزوكو وامنح الوصول للمتابعة.</string>
     <string name="shizuku_install">تثبيت شيزوكو</string>
@@ -1666,10 +1656,6 @@
     <string name="crop">اقتصاص</string>
     <string name="crop_X_imgs">اقتصاص %1$d صورة(صور)</string>
     <string name="enter_width_and_height">أدخل العرض والارتفاع</string>
-    <string name="jpegtran_info">يمكنك تنزيل jpegtran للاقتصاص بدون فقدان الجودة (lossless) أو الاقتصاص الآن بالجودة القياسية.</string>
-    <string name="standard_crop">اقتصاص قياسي</string>
-    <string name="lossless">بدون فقدان (Lossless)</string>
-    <string name="crop_quality">جودة الاقتصاص</string>
     <string name="cropped_xskippedx">تم اقتصاص %1$d، وتم تخطي %2$d</string>
     <string name="remove_metadata">إزالة البيانات الوصفية (Metadata)</string>
     <string name="strip_metadata_info">هل تريد تجريد البيانات الوصفية من %1$d ملف(ملفات)؟</string>
@@ -2413,7 +2399,6 @@
     <string name="arsc_add_language_hint">رمز اللغة (مثل ar أو zh-rCN أو fr)</string>
     <string name="arsc_translation_no_strings">لم يتم العثور على موارد نصوص</string>
     <string name="arsc_translation_applied">تم تطبيق %1$d من التعديلات</string>
-    <string name="accent_follow_material">اتبع لون Material</string>
     <string name="accent_custom_value">مخصص (%1$s)</string>
     <string name="shared_entry_no_media">ليس ملف فيديو أو صوت.</string>
     <string name="shared_entry_single_media">يحتاج مشغل الوسائط إلى ملف وسائط واحد.</string>
@@ -4634,7 +4619,6 @@
     </plurals>
     <string name="native_re_symbol_section">القسم %1$d</string>
     <string name="ui_analysis_subtitle_capturing">جارٍ التقاط النافذة…</string>
-    <string name="ui_analysis_subtitle_format">%1$s · %2$s</string>
     <string name="ui_analysis_refresh">إعادة الالتقاط</string>
     <string name="ui_analysis_minimize">تصغير اللوحة</string>
     <string name="ui_analysis_done">تم</string>
@@ -4690,8 +4674,6 @@
     <string name="ui_analysis_tree_count">عرض %1$d من %2$d عقدة</string>
     <string name="ui_analysis_search_count">%1$d تطابق · %2$d صف</string>
     <string name="ui_analysis_no_nodes">لا توجد عقد تطابق البحث</string>
-    <string name="ui_analysis_tree_meta_depth">العمق %1$d</string>
-    <string name="ui_analysis_tree_meta_children">%1$d عقدة فرعية</string>
     <string name="ui_analysis_tree_subtitle_format">%1$s · %2$s</string>
     <string name="ui_analysis_show_empty">إظهار القيم الفارغة والافتراضية</string>
     <string name="ui_analysis_attributes_empty">اختر عقدة لعرض سماتها.</string>
@@ -4803,11 +4785,9 @@
     <string name="ui_analysis_activity_record">سجل النشاط</string>
     <string name="ui_analysis_no_records">لا توجد سجلات</string>
     <string name="ui_analysis_disable_unavailable">استخدم إعدادات إمكانية الوصول في Android لتعطيل الخدمة.</string>
-    <string name="ui_analysis_tap_node_prompt">يرجى النقر على عقدة على الشاشة</string>
     <string name="ui_analysis_nav_parent">الأصل</string>
     <string name="ui_analysis_nav_children">الأبناء</string>
     <string name="ui_analysis_nav_touch_nodes">لمس العقد</string>
-    <string name="ui_analysis_node_tree_section">شجرة العقد</string>
     <string name="ui_analysis_expand_section">توسيع %1$s</string>
     <string name="ui_analysis_collapse_section">طي %1$s</string>
     <string name="ui_analysis_close_panel">إغلاق الفاحص</string>

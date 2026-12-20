@@ -1,5 +1,8 @@
 # Unified Reader Plan
 
+Status: implemented (verified 2026-12-20). One note: AZW3 support
+reuses the MOBI parser path, not a separate parser.
+
 This document describes the unified reader for MP Manager.
 The reader replaces the separate PDF viewer and EPUB reader screens.
 The reader uses one settings model for all supported formats.

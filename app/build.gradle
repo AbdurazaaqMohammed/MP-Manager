@@ -27,11 +27,10 @@ android {
         versionCode 14
         versionName "1.1.4"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
-        // The APK ships English and Simplified Chinese resources. Other
-        // locales still load from downloadable language packs in
-        // app-private storage. Prune library locale resources too,
-        // because no other locale is bundled.
-        resourceConfigurations += ['en', 'zh-rCN']
+        // The APK ships English resources only. Every other locale loads
+        // from a downloadable language pack in app-private storage. Prune
+        // library locale resources too, because no other locale is bundled.
+        resourceConfigurations += ['en']
         // Sentinel CMake arguments: part of AGP's native configuration hash,
         // so adding/removing the arm64 prebuilts forces a CMake reconfigure
         // instead of silently reusing a stale .cxx cache built the other way.

@@ -1084,7 +1084,6 @@
 <string name="translation_showing_untranslated">A mostrar apenas as sem tradução</string>
 <string name="translation_showing_all">A mostrar todas as strings</string>
 <string name="translation_dict_dir_failed">Não foi possível criar a pasta de dicionários</string>
-<string name="accent_follow_material">Seguir cor material</string>
 <string name="accent_custom_value">Personalizada (%1$s)</string>
 <string name="tools_hub_status">Estado:</string>
 <string name="tools_hub_trusted">Fidedigno</string>
@@ -1253,9 +1252,7 @@
 <string name="img_exif_saved">EXIF guardado</string>
 <string name="img_only_jpeg">Apenas o JPEG tem metadados removíveis</string>
 <string name="img_meta_stripped">Metadados removidos</string>
-<string name="img_jni_missing">Biblioteca JNI indisponível</string>
 <string name="discard">Descartar</string>
-<string name="img_standard_crop">Recorte padrão</string>
 <string name="dex_replace_strings">Substituir strings</string>
 <string name="dex_decrypt_strings">Desencriptar strings</string>
 <string name="dex_decrypted_n">%1$d strings desencriptadas em %2$s</string>
@@ -1380,15 +1377,8 @@
 <string name="hex_paste">Colar</string>
 <string name="hex_delete_selection_msg">Eliminar %1$d bytes? Tudo o que vem depois é deslocado para trás e o ficheiro encolhe.</string>
 <string name="hex_selection_too_large">Seleção demasiado grande (máx. %1$d MB)</string>
-<string name="native_required">Ferramentas nativas necessárias</string>
-<string name="native_need_download">Esta função precisa de binários nativos (~%1$s MB de transferência). Transferir agora?</string>
 <string name="download">Transferir</string>
-<string name="native_pack_server">Servidor de pacotes de ferramentas</string>
-<string name="native_pack_msg">URL base que aloja packs.json e os zips dos pacotes. Deixe vazio para usar a predefinição.</string>
-<string name="native_downloading">A transferir ferramentas nativas</string>
-<string name="set_url">Definir URL</string>
 <string name="op_cancelled">Cancelado</string>
-<string name="url_saved_reopen">URL guardado; reabra a função</string>
 <string name="sig_invalid_password">Palavra-passe inválida</string>
 <string name="sig_enter_password_first">Introduza primeiro a palavra-passe para ativar a biometria</string>
 <string name="sig_no_password">Nenhuma palavra-passe introduzida</string>
@@ -1514,7 +1504,6 @@
 <string name="set_exif_tags">Definir tags EXIF</string>
 <string name="updated_i_of_i">Atualizados %1$d de %2$d</string>
 <string name="saved_i_of_i_to_x">Guardados %1$d de %2$d em %3$s</string>
-<string name="downloading_x">A transferir %1$s</string>
 <string name="save_to_folder">Guardar na pasta</string>
 <string name="shizuku_needed">Esta pasta requer o Shizuku. Instale o Shizuku e conceda acesso para continuar.</string>
 <string name="shizuku_install">Instalar Shizuku</string>
@@ -1642,10 +1631,6 @@
 <string name="crop">Recortar</string>
 <string name="crop_X_imgs">Recortar %1$d imagens</string>
 <string name="enter_width_and_height">Introduza largura e altura</string>
-<string name="jpegtran_info">Pode transferir o jpegtran para recortar sem perdas ou recortar agora com qualidade padrão.</string>
-<string name="standard_crop">Recorte padrão</string>
-<string name="lossless">Sem perdas</string>
-<string name="crop_quality">Qualidade do recorte</string>
 <string name="cropped_xskippedx">Recortadas %1$d, ignoradas %2$d</string>
 <string name="remove_metadata">Remover metadados</string>
 <string name="strip_metadata_info">Remover metadados de %1$d ficheiros?</string>

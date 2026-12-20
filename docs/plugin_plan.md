@@ -1,8 +1,11 @@
 # Plugin system implementation tracks
 
+Status: implemented. All tracks below are in the tree (verified
+2026-12-20). This file records the implementation scope of the
+2026-11-22 proposal, not a request to start another implementation.
+
 The current external-plugin authoring guide is
-[THIRD_PARTY_PLUGINS.md](THIRD_PARTY_PLUGINS.md). This file records the implementation
-scope of the 2026-11-22 proposal, not a request to start another implementation.
+[THIRD_PARTY_PLUGINS.md](THIRD_PARTY_PLUGINS.md).
 
 ## A — Build and authoring workflow
 
