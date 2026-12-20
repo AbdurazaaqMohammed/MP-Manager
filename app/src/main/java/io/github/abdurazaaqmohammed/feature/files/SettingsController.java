@@ -23,6 +23,7 @@ import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -994,7 +995,11 @@ public class SettingsController {
     }
 
     private void setupLanguageSettings(ViewFinder root) {
-        AutoCompleteTextView languageTv = root.findViewById(R.id.languageTv);
+        MpFields.ActionSelect languageSelect = MpFields.attachActionSelect(
+                root.findViewById(R.id.languageSelect),
+                activity.getString(R.string.language),
+                activity.getString(R.string.language_pack_import));
+        AutoCompleteTextView languageTv = languageSelect.input;
         String[] langTags = {"", "ar", "en", "es", "fa", "id", "ru", "th", "tr", "vi", "zh-CN",
                 "de", "fr", "it", "pt", "ja", "ko", "hi"};
         String[] langLabels = {activity.getString(R.string.language_system), "العربية", "English",
@@ -1006,10 +1011,8 @@ public class SettingsController {
         int selected = matchLocaleTagIndex(langTags, current);
         languageTv.setText(langLabels[selected], false);
         updateImportedPackControls(root);
-        View importPackBtn = root.findViewById(R.id.importLanguagePackBtn);
-        if (importPackBtn != null) {
-            importPackBtn.setOnClickListener(v -> pickLanguagePack(root));
-        }
+        View importPackBtn = languageSelect.actionButton;
+        importPackBtn.setOnClickListener(v -> pickLanguagePack(root));
         View removePackBtn = root.findViewById(R.id.removeLanguagePackBtn);
         if (removePackBtn != null) {
             removePackBtn.setOnClickListener(v -> confirmRemoveImportedPack(root));
@@ -1400,7 +1403,11 @@ public class SettingsController {
     }
 
     private void setupFontSettings(ViewFinder root, SharedPreferences settings) {
-        AutoCompleteTextView fontTv = root.findViewById(R.id.fontTv);
+        MpFields.ActionSelect fontSelect = MpFields.attachActionSelect(
+                root.findViewById(R.id.fontSelect),
+                activity.getString(R.string.app_font),
+                activity.getString(R.string.font_pick));
+        AutoCompleteTextView fontTv = fontSelect.input;
         List<String> values = new ArrayList<>();
         List<String> labels = new ArrayList<>();
         final String defaultLabel = activity.getString(R.string.font_default_label);
@@ -1490,7 +1497,7 @@ public class SettingsController {
             activity.recreate();
         });
 
-        root.findViewById(R.id.pickFontBtn).setOnClickListener(v -> pickCustomFont(settings));
+        fontSelect.actionButton.setOnClickListener(v -> pickCustomFont(settings));
 
         if (cachedFonts == null) {
             AppExecutors.io().execute(() -> {
@@ -1581,8 +1588,16 @@ public class SettingsController {
     }
 
     private void setupFolderSettings(ViewFinder root, SharedPreferences settings) {
-        AutoCompleteTextView startup1 = root.findViewById(R.id.startupTv1);
-        AutoCompleteTextView startup2 = root.findViewById(R.id.startupTv2);
+        MpFields.ActionSelect startupSelect1 = MpFields.attachActionSelect(
+                root.findViewById(R.id.startupSelect1),
+                activity.getString(R.string.startup_pane_1),
+                activity.getString(R.string.pick_folder));
+        MpFields.ActionSelect startupSelect2 = MpFields.attachActionSelect(
+                root.findViewById(R.id.startupSelect2),
+                activity.getString(R.string.startup_pane_2),
+                activity.getString(R.string.pick_folder));
+        AutoCompleteTextView startup1 = startupSelect1.input;
+        AutoCompleteTextView startup2 = startupSelect2.input;
         startup1.setSingleLine(true);
         startup1.setEllipsize(TextUtils.TruncateAt.END);
         startup2.setSingleLine(true);
@@ -1595,19 +1610,18 @@ public class SettingsController {
         startup2.setOnItemClickListener((p, v, pos, id) ->
                 settings.edit().putString("startup_2", pos == 1 ? "last" : "home").apply());
 
-        root.findViewById(R.id.pickHomeBtn1).setOnClickListener(v ->
+        startupSelect1.actionButton.setOnClickListener(v ->
                 pickDirInto(null, "settings_home_1", chosen -> {
                     settings.edit().putString("home1", chosen).apply();
                     if (host != null) host.setHomeDir1(new File(chosen));
                     refreshStartupOptions(startup1, 1);
                 }));
-        root.findViewById(R.id.pickHomeBtn2).setOnClickListener(v ->
+        startupSelect2.actionButton.setOnClickListener(v ->
                 pickDirInto(null, "settings_home_2", chosen -> {
                     settings.edit().putString("home2", chosen).apply();
                     if (host != null) host.setHomeDir2(new File(chosen));
                     refreshStartupOptions(startup2, 2);
                 }));
-
         TextView appPathTv = root.findViewById(R.id.appPathTv);
         appPathTv.setText(UiPrefs.appPathDir(activity, UiPrefs.defaultAppDir()));
         root.findViewById(R.id.pickAppPathBtn).setOnClickListener(v ->

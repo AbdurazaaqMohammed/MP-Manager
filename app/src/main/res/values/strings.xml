@@ -4177,7 +4177,7 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="multi_activity_windows_enable">Enable anyway</string>
     <string name="language_pack_downloading">Downloading language pack…</string>
     <string name="language_pack_download_failed">Could not download the language pack. Check your connection and try again.</string>
-    <string name="language_pack_import">Import language pack</string>
+    <string name="language_pack_import">Import JSON language pack</string>
     <string name="language_pack_import_hint">Import a JSON language pack to change the translations for its language.</string>
     <string name="language_pack_import_success">Imported language pack: %1$s</string>
     <string name="language_pack_import_failed">Could not import language pack: %1$s</string>

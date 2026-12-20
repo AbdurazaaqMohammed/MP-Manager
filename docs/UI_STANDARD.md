@@ -75,6 +75,16 @@ NOTE: Activity-context construction can lose the applied theme.
 Build fields with `MpFields`.
 Use `outlinedText` for text input fields.
 Use `exposedSelect` for exposed dropdown fields.
+Use `attachActionSelect` for an exposed dropdown with one embedded
+trailing text action. Inflate `view_field_exposed_select_action`
+through an `<include>` tag. Pass the include tag, the hint, and the
+action label to `attachActionSelect`. Use the returned `ActionSelect`
+`input` for the adapter and the value text. Use the returned
+`actionButton` for the click listener. The action row has no
+background and the button has a transparent tint. Do not add a
+background there: an opaque layer hides the field border behind it.
+The action label truncates at 160dp. A long press shows a tooltip
+with the full label.
 Use `checkBox` for checkboxes.
 Use `switchControl` for switches.
 Use `ConfirmingSwitch.attach` for a switch that needs a confirmation

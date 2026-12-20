@@ -4148,7 +4148,7 @@ Layout Inspector
     <string name="tools_hub_summary">%1$d 个工具</string>
     <string name="language_pack_downloading">正在下载语言包…</string>
     <string name="language_pack_download_failed">无法下载语言包。请检查网络连接后重试。</string>
-    <string name="language_pack_import">导入语言包</string>
+    <string name="language_pack_import">导入 JSON 语言包</string>
     <string name="language_pack_import_hint">导入 JSON 语言包以更改对应语言的翻译。</string>
     <string name="language_pack_import_success">已导入语言包：%1$s</string>
     <string name="language_pack_import_failed">无法导入语言包：%1$s</string>

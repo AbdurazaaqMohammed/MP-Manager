@@ -3,17 +3,22 @@ package io.github.abdurazaaqmohammed.ui.common.components;
 import android.content.Context;
 import android.text.InputFilter;
 import android.text.InputType;
+import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.LayoutInflater;
+import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.Filter;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.widget.TooltipCompat;
 
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.slider.Slider;
@@ -116,6 +121,77 @@ public final class MpFields {
             input.setOnItemClickListener((parent, view, position, id) -> onSelected.onChanged(position));
         }
         return layout;
+    }
+
+    /** Views of one embedded-action dropdown, resolved from the include tag. */
+    public static final class ActionSelect {
+        @NonNull public final FrameLayout root;
+        @NonNull public final MaterialAutoCompleteTextView input;
+        @NonNull public final MaterialButton actionButton;
+
+        ActionSelect(@NonNull FrameLayout root,
+                     @NonNull MaterialAutoCompleteTextView input,
+                     @NonNull MaterialButton actionButton) {
+            this.root = root;
+            this.input = input;
+            this.actionButton = actionButton;
+        }
+    }
+
+    /**
+     * Attaches an exposed dropdown that carries one trailing text action
+     * inside the box, from an {@code view_field_exposed_select_action}
+     * include tag. The overlay is transparent by design: the field border
+     * must stay continuously visible behind the action row. Callers set
+     * their own adapters; the input stays select-only. The input's end
+     * padding follows the measured action row width, so localized action
+     * labels never push the value text under the buttons.
+     */
+    @NonNull
+    public static ActionSelect attachActionSelect(@NonNull View includeTag,
+                                                  @Nullable CharSequence label,
+                                                  @NonNull CharSequence actionText) {
+        FrameLayout root = (FrameLayout) includeTag;
+        TextInputLayout layout = root.findViewById(R.id.mp_action_select_layout);
+        MaterialAutoCompleteTextView input = root.findViewById(R.id.mp_action_select_input);
+        MaterialButton button = root.findViewById(R.id.mp_action_select_button);
+        LinearLayout actionRow = root.findViewById(R.id.mp_action_select_action_row);
+
+        layout.setHint(label);
+        // See outlinedText: each inflated field gets unique IDs instead of
+        // the template's shared ones.
+        layout.setId(View.generateViewId());
+        input.setId(View.generateViewId());
+        button.setId(View.generateViewId());
+        button.setText(actionText);
+        AppFont.applyTo(input);
+        AppFont.applyTo(button);
+        // A long localized action label must truncate instead of pushing
+        // the value text out of the box. Long-press shows the full label.
+        button.setMaxWidth(root.getResources().getDimensionPixelSize(
+                R.dimen.action_select_max_button_width));
+        TooltipCompat.setTooltipText(button, actionText);
+
+        // Value text must stop before divider + action label. Measure the
+        // row synchronously instead of waiting for layout: callers set the
+        // value text right after attach, and a layout-pass callback would
+        // race that text change.
+        actionRow.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
+        int fixedEndInset = root.getResources()
+                .getDimensionPixelSize(R.dimen.action_select_end_inset);
+        int inset = fixedEndInset + actionRow.getMeasuredWidth();
+        input.setPadding(input.getPaddingStart(), input.getPaddingTop(),
+                inset, input.getPaddingBottom());
+        // Layout passes can reset editor paddings (hint animation and the
+        // first adapter pass both touch the editor). Re-assert after the
+        // row has been laid out; cheap and idempotent.
+        actionRow.post(() -> {
+            if (input.getPaddingEnd() != inset) {
+                input.setPadding(input.getPaddingStart(), input.getPaddingTop(),
+                        inset, input.getPaddingBottom());
+            }
+        });
+        return new ActionSelect(root, input, button);
     }
 
     @NonNull
