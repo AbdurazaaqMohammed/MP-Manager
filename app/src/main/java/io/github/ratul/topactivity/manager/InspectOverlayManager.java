@@ -52,6 +52,11 @@ public class InspectOverlayManager {
 
     private static final String TAG = "UiAnalysis";
     private static final long POLL_INTERVAL_MS = 400L;
+    // Accessibility windows can briefly lag behind a focus change (for
+    // example right after the analysis panel takes focus), so allow a
+    // couple of quick retries before surfacing a capture failure.
+    private static final int CAPTURE_ATTEMPTS = 3;
+    private static final long CAPTURE_RETRY_DELAY_MS = 120L;
 
     private final Context context;
     private final WindowManager windowManager;
@@ -87,13 +92,23 @@ public class InspectOverlayManager {
         this.windowManager = (WindowManager) context.getSystemService(Context.WINDOW_SERVICE);
     }
 
-    private WindowManager.LayoutParams createOverlayWindowParams(int flags) {
+    private WindowManager.LayoutParams createOverlayWindowParams(int flags,
+                                                                 boolean accessibilityOverlay) {
+        int type;
+        if (accessibilityOverlay) {
+            // Accessibility overlays are excluded from the window occlusion
+            // calculation used by AccessibilityService.getWindows(), so the
+            // app underneath stays inspectable while the panel is open.
+            type = WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY;
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            type = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
+        } else {
+            type = WindowManager.LayoutParams.TYPE_PHONE;
+        }
         WindowManager.LayoutParams layoutParams = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.MATCH_PARENT,
                 WindowManager.LayoutParams.MATCH_PARENT,
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-                        ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-                        : WindowManager.LayoutParams.TYPE_PHONE,
+                type,
                 flags,
                 PixelFormat.TRANSLUCENT
         );
@@ -132,19 +147,46 @@ public class InspectOverlayManager {
         panelOpen = false;
         panel = null;
 
+        // TYPE_ACCESSIBILITY_OVERLAY windows must be added through the
+        // AccessibilityService's WindowManager, which carries the overlay
+        // window token and keeps the app underneath in getWindows().
+        WindowManager serviceWindowManager = null;
+        AccessibilityMonitoringService overlayService = AccessibilityMonitoringService.getInstance();
+        if (overlayService != null) {
+            serviceWindowManager = (WindowManager) overlayService
+                    .getSystemService(Context.WINDOW_SERVICE);
+        }
+        WindowManager activeOverlayManager =
+                serviceWindowManager != null ? serviceWindowManager : windowManager;
+        boolean accessibilityOverlay = serviceWindowManager != null;
+
         InspectTouchCaptureView capture = new InspectTouchCaptureView(context, this);
-        WindowManager.LayoutParams captureParams = createOverlayWindowParams(
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                        | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
-                        | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
-                        | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN);
+        int captureFlags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+                | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
+                | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN;
         try {
-            windowManager.addView(capture, captureParams);
+            activeOverlayManager.addView(capture,
+                    createOverlayWindowParams(captureFlags, accessibilityOverlay));
         } catch (RuntimeException e) {
-            Log.e(TAG, "inspect capture layer add failed", e);
-            isInspecting = false;
-            App.showToast(context, context.getString(R.string.inspect_unavailable));
-            return;
+            if (!accessibilityOverlay) {
+                Log.e(TAG, "inspect capture layer add failed", e);
+                isInspecting = false;
+                App.showToast(context, context.getString(R.string.inspect_unavailable));
+                return;
+            }
+            Log.w(TAG, "accessibility capture layer add failed; using app overlay", e);
+            accessibilityOverlay = false;
+            activeOverlayManager = windowManager;
+            try {
+                activeOverlayManager.addView(capture,
+                        createOverlayWindowParams(captureFlags, false));
+            } catch (RuntimeException fallbackError) {
+                Log.e(TAG, "inspect capture layer add failed", fallbackError);
+                isInspecting = false;
+                App.showToast(context, context.getString(R.string.inspect_unavailable));
+                return;
+            }
         }
         touchView = capture;
 
@@ -155,13 +197,13 @@ public class InspectOverlayManager {
         ));
         // The drawing layer never receives touches. The separate capture layer
         // below the floating controls receives the selection taps.
-        WindowManager.LayoutParams drawParams = createOverlayWindowParams(
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                        | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
-                        | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
-                        | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN);
+        int drawFlags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+                | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN;
         try {
-            windowManager.addView(overlay, drawParams);
+            activeOverlayManager.addView(overlay,
+                    createOverlayWindowParams(drawFlags, accessibilityOverlay));
         } catch (RuntimeException e) {
             Log.e(TAG, "inspect overlay add failed", e);
             touchView = null;
@@ -273,6 +315,24 @@ public class InspectOverlayManager {
             panel = newPanel;
             panelOpen = true;
             newPanel.show(snapshot, index, candidates, pos);
+            return;
+        } catch (RuntimeException e) {
+            Log.w(TAG, "accessibility overlay panel failed; retrying with app overlay", e);
+            if (newPanel != null) {
+                try {
+                    newPanel.dismissWindow();
+                } catch (RuntimeException ignored) {
+                }
+            }
+            newPanel = null;
+            panel = null;
+            panelOpen = false;
+        }
+        try {
+            newPanel = new UiAnalysisPanel(context, this, false);
+            panel = newPanel;
+            panelOpen = true;
+            newPanel.show(snapshot, index, candidates, pos);
         } catch (RuntimeException e) {
             Log.e(TAG, "analysis panel open failed", e);
             if (newPanel != null) {
@@ -320,10 +380,12 @@ public class InspectOverlayManager {
         if (!isInspecting || captureInFlight) return;
         AccessibilityMonitoringService service = AccessibilityMonitoringService.getInstance();
         if (service == null) {
+            Log.w(TAG, "capture skipped: accessibility service unavailable");
             handleCaptureFailure();
             return;
         }
         if (captureExecutor == null || captureExecutor.isShutdown()) {
+            Log.w(TAG, "capture skipped: capture executor unavailable");
             handleCaptureFailure();
             return;
         }
@@ -333,17 +395,33 @@ public class InspectOverlayManager {
         try {
             captureExecutor.execute(() -> {
                 UiSnapshot captured = null;
-                try {
-                    if (service == AccessibilityMonitoringService.getInstance()) {
-                        captured = service.captureUiSnapshot();
+                for (int attempt = 1; attempt <= CAPTURE_ATTEMPTS && captured == null; attempt++) {
+                    if (service != AccessibilityMonitoringService.getInstance()) {
+                        Log.w(TAG, "capture aborted: accessibility service changed");
+                        break;
                     }
-                } catch (RuntimeException e) {
-                    Log.w(TAG, "snapshot capture failed", e);
+                    try {
+                        captured = service.captureUiSnapshot();
+                    } catch (RuntimeException e) {
+                        Log.w(TAG, "snapshot capture failed on attempt " + attempt, e);
+                    }
+                    if (captured == null && attempt < CAPTURE_ATTEMPTS) {
+                        try {
+                            Thread.sleep(CAPTURE_RETRY_DELAY_MS);
+                        } catch (InterruptedException e) {
+                            Thread.currentThread().interrupt();
+                            break;
+                        }
+                    }
+                }
+                if (captured == null) {
+                    Log.w(TAG, "capture failed after " + CAPTURE_ATTEMPTS + " attempts");
                 }
                 final UiSnapshot result = captured;
                 mainHandler.post(() -> finishCapture(token, service, result));
             });
         } catch (RuntimeException e) {
+            Log.w(TAG, "capture task rejected", e);
             captureInFlight = false;
             handleCaptureFailure();
         }
