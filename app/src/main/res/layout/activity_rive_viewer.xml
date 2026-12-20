@@ -8,10 +8,9 @@
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/riveToolbar"
+        style="@style/Widget.MPManager.Toolbar"
         android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
-        android:background="?attr/colorSurface"
-        app:titleTextColor="?attr/colorOnSurface" />
+        android:layout_height="?attr/actionBarSize" />
 
     <FrameLayout
         android:id="@+id/riveStage"
@@ -41,19 +40,19 @@
 
     <View
         android:layout_width="match_parent"
-        android:layout_height="1dp"
+        android:layout_height="@dimen/mp_stroke_thin"
         android:background="?attr/colorOutlineVariant" />
 
     <LinearLayout
         android:id="@+id/riveControls"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="?attr/colorSurface"
+        android:background="?attr/colorSurfaceContainerLow"
         android:orientation="vertical"
-        android:paddingStart="20dp"
-        android:paddingTop="14dp"
-        android:paddingEnd="20dp"
-        android:paddingBottom="18dp">
+        android:paddingStart="@dimen/mp_screen_padding_horizontal"
+        android:paddingTop="@dimen/mp_space_md_sm"
+        android:paddingEnd="@dimen/mp_screen_padding_horizontal"
+        android:paddingBottom="@dimen/mp_space_md">
 
         <LinearLayout
             android:id="@+id/riveArtboardSection"
@@ -62,65 +61,69 @@
             android:orientation="vertical"
             android:visibility="gone">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:labelFor="@id/riveArtboardSpinner"
-                android:text="@string/rive_artboard"
-                android:textAppearance="?attr/textAppearanceLabelMedium"
-                android:textColor="?attr/colorOnSurfaceVariant" />
-
-            <Spinner
-                android:id="@+id/riveArtboardSpinner"
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/riveArtboardDropdown"
+                style="@style/Widget.MPManager.Dropdown"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="6dp"
-                android:minHeight="48dp" />
+                android:layout_marginBottom="@dimen/mp_space_sm"
+                android:hint="@string/rive_artboard"
+                app:endIconMode="dropdown_menu">
+
+                <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                    android:id="@+id/riveArtboardSpinner"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="none" />
+
+            </com.google.android.material.textfield.TextInputLayout>
 
         </LinearLayout>
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:labelFor="@id/riveContentSpinner"
-            android:text="@string/rive_animation"
-            android:textAppearance="?attr/textAppearanceLabelMedium"
-            android:textColor="?attr/colorOnSurfaceVariant" />
-
-        <Spinner
-            android:id="@+id/riveContentSpinner"
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/riveContentDropdown"
+            style="@style/Widget.MPManager.Dropdown"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:minHeight="48dp" />
+            android:hint="@string/rive_animation"
+            app:endIconMode="dropdown_menu">
+
+            <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                android:id="@+id/riveContentSpinner"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="none" />
+
+        </com.google.android.material.textfield.TextInputLayout>
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="@dimen/mp_space_md_sm"
             android:orientation="horizontal">
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/rivePlayButton"
-                style="@style/Widget.Material3.Button.TonalButton"
+                style="@style/Widget.MPManager.Button.Tonal"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="@string/rive_play"
                 app:icon="@drawable/play_24px"
                 app:iconGravity="textStart"
-                app:iconPadding="8dp" />
+                app:iconPadding="@dimen/mp_space_sm" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/riveRestartButton"
-                style="@style/Widget.Material3.Button.OutlinedButton"
+                style="@style/Widget.MPManager.Button.Outlined"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
+                android:layout_marginStart="@dimen/mp_space_sm"
                 android:layout_weight="1"
                 android:text="@string/rive_restart"
                 app:icon="@drawable/baseline_refresh_24"
                 app:iconGravity="textStart"
-                app:iconPadding="8dp" />
+                app:iconPadding="@dimen/mp_space_sm" />
 
         </LinearLayout>
 

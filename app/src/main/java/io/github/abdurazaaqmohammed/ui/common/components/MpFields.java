@@ -124,23 +124,37 @@ public final class MpFields {
         layout.setId(android.view.View.generateViewId());
         if (input == null) return layout;
         input.setId(android.view.View.generateViewId());
+        bindExposedSelect(layout, input, entries, selectedIndex, onSelected);
+        return layout;
+    }
 
+    /**
+     * Binds select-only dropdown entries to an existing Material dropdown.
+     * Use a non-filtering adapter to keep all options visible.
+     */
+    public static void bindExposedSelect(@NonNull TextInputLayout layout,
+                                         @NonNull MaterialAutoCompleteTextView input,
+                                         @NonNull CharSequence[] entries,
+                                         int selectedIndex,
+                                         @Nullable ValueListener<Integer> onSelected) {
         input.setInputType(InputType.TYPE_NULL);
         input.setKeyListener(null);
         input.setThreshold(0);
         AppFont.applyTo(input);
-        input.setAdapter(new AllOptionsAdapter(context, entries));
+        input.setAdapter(new AllOptionsAdapter(layout.getContext(), entries));
 
         int safeIndex = selectedIndex >= 0 && selectedIndex < entries.length ? selectedIndex : 0;
-        if (entries.length > 0) {
-            input.setText(entries[safeIndex], false);
-        }
-        input.setOnClickListener(v -> input.showDropDown());
-        layout.setEndIconOnClickListener(v -> input.showDropDown());
+        input.setText(entries.length > 0 ? entries[safeIndex] : "", false);
+        View.OnClickListener openDropdown = v -> {
+            if (input.isEnabled() && entries.length > 0) input.showDropDown();
+        };
+        input.setOnClickListener(openDropdown);
+        layout.setEndIconOnClickListener(openDropdown);
         if (onSelected != null) {
             input.setOnItemClickListener((parent, view, position, id) -> onSelected.onChanged(position));
+        } else {
+            input.setOnItemClickListener(null);
         }
-        return layout;
     }
 
     /** Views of one exposed dropdown, resolved from the include tag. */
