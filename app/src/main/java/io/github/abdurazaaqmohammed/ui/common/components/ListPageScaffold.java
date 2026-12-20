@@ -14,6 +14,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.widget.TextViewCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -57,8 +58,6 @@ import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
  * owns.
  */
 public final class ListPageScaffold {
-
-    private static final int EMPTY_TOP_BOTTOM_DP = 24;
 
     /** Reports the current single selection; {@code index} is {@link RecyclerView#NO_POSITION} when cleared. */
     public interface OnSelectionChangedListener {
@@ -123,7 +122,7 @@ public final class ListPageScaffold {
      */
     @NonNull
     public static ListPageScaffold bind(@NonNull Activity activity, @Nullable CharSequence title) {
-        int gutter = UiButtons.dp(activity, 16);
+        int gutter = UiButtons.dimen(activity, R.dimen.mp_screen_padding_horizontal);
         int onSurface = SettingsPageScaffold.resolveOnSurfaceColor(activity);
 
         PageFrame frame = PageFrame.create(activity, title);
@@ -133,7 +132,7 @@ public final class ListPageScaffold {
 
         LinearLayout header = new LinearLayout(activity);
         header.setOrientation(LinearLayout.VERTICAL);
-        header.setPadding(gutter, gutter, gutter, gutter / 2);
+        header.setPaddingRelative(gutter, gutter, gutter, UiButtons.dimen(activity, R.dimen.mp_space_sm));
         header.setVisibility(View.GONE);
         body.addView(header, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -152,11 +151,11 @@ public final class ListPageScaffold {
 
         TextView emptyView = new TextView(activity);
         emptyView.setGravity(Gravity.CENTER);
-        emptyView.setTextSize(14f);
+        TextViewCompat.setTextAppearance(emptyView, R.style.TextAppearance_MPManager_BodyMedium);
         emptyView.setTextColor(MaterialColors.getColor(activity,
                 com.google.android.material.R.attr.colorOnSurfaceVariant, onSurface));
-        int emptyPad = UiButtons.dp(activity, EMPTY_TOP_BOTTOM_DP);
-        emptyView.setPadding(emptyPad, emptyPad, emptyPad, emptyPad);
+        int emptyPad = UiButtons.dimen(activity, R.dimen.mp_space_lg);
+        emptyView.setPaddingRelative(emptyPad, emptyPad, emptyPad, emptyPad);
         emptyView.setText(activity.getString(R.string.no_items_to_display));
         emptyView.setVisibility(View.GONE);
         AppFont.applyTo(emptyView);
@@ -392,16 +391,16 @@ public final class ListPageScaffold {
     // Row rendering
 
     private View createRowView(@NonNull Context context) {
-        int gutter = UiButtons.dp(context, 16);
-        int indicatorWidth = UiButtons.dp(context, 4);
-        int textGap = UiButtons.dp(context, 12);
-        int rowVertical = UiButtons.dp(context, 10);
+        int gutter = UiButtons.dimen(context, R.dimen.mp_screen_padding_horizontal);
+        int indicatorWidth = UiButtons.dimen(context, R.dimen.mp_space_xs);
+        int textGap = UiButtons.dimen(context, R.dimen.mp_space_md_sm);
+        int rowVertical = UiButtons.dimen(context, R.dimen.mp_list_row_vertical_padding);
         int onSurface = SettingsPageScaffold.resolveOnSurfaceColor(activity);
 
         LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(UiButtons.dp(context, 56));
+        row.setMinimumHeight(UiButtons.dimen(context, R.dimen.mp_list_row_min_height));
         // Give the row explicit recycler params so it fills the list width. A
         // manually created item view otherwise keeps wrap-content width, which
         // right-aligns short rows in RTL and makes labels/strips drift.
@@ -430,7 +429,7 @@ public final class ListPageScaffold {
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView title = new TextView(context);
-        title.setTextSize(16f);
+        TextViewCompat.setTextAppearance(title, R.style.TextAppearance_MPManager_BodyLarge);
         title.setTextColor(onSurface);
         // Mirror the label to the row's start edge so it stays next to the
         // leading selection strip in RTL as well as LTR.
@@ -444,7 +443,7 @@ public final class ListPageScaffold {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         TextView supporting = new TextView(context);
-        supporting.setTextSize(12f);
+        TextViewCompat.setTextAppearance(supporting, R.style.TextAppearance_MPManager_BodySmall);
         supporting.setTextColor(MaterialColors.getColor(context,
                 com.google.android.material.R.attr.colorOnSurfaceVariant, onSurface));
         supporting.setGravity(Gravity.START | Gravity.TOP);
@@ -453,7 +452,7 @@ public final class ListPageScaffold {
         AppFont.applyTo(supporting);
         LinearLayout.LayoutParams supportingParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        supportingParams.topMargin = UiButtons.dp(context, 2);
+        supportingParams.topMargin = UiButtons.dimen(context, R.dimen.mp_space_xxs);
         text.addView(supporting, supportingParams);
 
         return row;

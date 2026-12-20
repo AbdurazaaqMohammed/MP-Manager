@@ -14,6 +14,7 @@ import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputLayout;
 
+import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
 
@@ -103,8 +104,8 @@ public final class FormPageScaffold {
                          @Nullable CharSequence supporting,
                          @NonNull TextInputLayout field) {
         View row = settings.addRow(label, supporting, field);
-        int bottom = UiButtons.dp(activity, 16);
-        row.setPadding(row.getPaddingLeft(), row.getPaddingTop(), row.getPaddingRight(), bottom);
+        int bottom = UiButtons.dimen(activity, R.dimen.mp_space_md);
+        row.setPaddingRelative(row.getPaddingStart(), row.getPaddingTop(), row.getPaddingEnd(), bottom);
         return row;
     }
 

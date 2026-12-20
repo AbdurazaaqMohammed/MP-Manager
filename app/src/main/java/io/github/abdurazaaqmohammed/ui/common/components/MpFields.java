@@ -82,6 +82,27 @@ public final class MpFields {
         return layout;
     }
 
+    /** Pill search field with leading search icon and clear-text trailing action. */
+    @NonNull
+    public static TextInputLayout searchField(@NonNull Context context,
+                                              @Nullable CharSequence label,
+                                              @Nullable CharSequence placeholder) {
+        TextInputLayout layout = (TextInputLayout) LayoutInflater.from(context)
+                .inflate(R.layout.view_field_search, null, false);
+        layout.setHint(label);
+        layout.setExpandedHintEnabled(false);
+        layout.setPlaceholderText(placeholder);
+
+        TextInputEditText input = layout.findViewById(R.id.mp_search_input);
+        layout.setId(android.view.View.generateViewId());
+        if (input != null) {
+            input.setId(android.view.View.generateViewId());
+            input.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+            AppFont.applyTo(input);
+        }
+        return layout;
+    }
+
     /**
      * Select-only Material exposed dropdown. The label belongs to the layout;
      * the selected value is the editor text. A non-filtering adapter keeps all

@@ -16,6 +16,7 @@ import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
 
+import androidx.annotation.DimenRes;
 import androidx.annotation.DrawableRes;
 import androidx.annotation.LayoutRes;
 import androidx.annotation.NonNull;
@@ -98,14 +99,15 @@ public final class UiButtons {
         MaterialButton button = (MaterialButton) LayoutInflater.from(context).inflate(layoutRes, null, false);
         // Preserve the themed visual insets while giving standard actions a
         // full touch target. Explicit compact-pill callers can still opt out.
-        button.setMinHeight(Math.max(button.getMinHeight(), dp(context, 48)));
-        button.setMinimumHeight(Math.max(button.getMinimumHeight(), dp(context, 48)));
+        int touchTarget = dimen(context, R.dimen.mp_touch_target);
+        button.setMinHeight(Math.max(button.getMinHeight(), touchTarget));
+        button.setMinimumHeight(Math.max(button.getMinimumHeight(), touchTarget));
         button.setText(text);
         if (iconRes != 0) {
             button.setIconResource(iconRes);
             button.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START);
-            button.setIconSize(dp(context, 18));
-            button.setIconPadding(dp(context, 8));
+            button.setIconSize(dimen(context, R.dimen.mp_icon_sm));
+            button.setIconPadding(dimen(context, R.dimen.mp_space_sm));
         }
         return button;
     }
@@ -119,10 +121,11 @@ public final class UiButtons {
                                             CharSequence contentDesc) {
         MaterialButton button = (MaterialButton) LayoutInflater.from(context)
                 .inflate(R.layout.view_button_icon_tonal, null, false);
-        button.setMinHeight(Math.max(button.getMinHeight(), dp(context, 48)));
-        button.setMinimumHeight(Math.max(button.getMinimumHeight(), dp(context, 48)));
-        button.setMinWidth(Math.max(button.getMinWidth(), dp(context, 48)));
-        button.setMinimumWidth(Math.max(button.getMinimumWidth(), dp(context, 48)));
+        int touchTarget = dimen(context, R.dimen.mp_touch_target);
+        button.setMinHeight(Math.max(button.getMinHeight(), touchTarget));
+        button.setMinimumHeight(Math.max(button.getMinimumHeight(), touchTarget));
+        button.setMinWidth(Math.max(button.getMinWidth(), touchTarget));
+        button.setMinimumWidth(Math.max(button.getMinimumWidth(), touchTarget));
         button.setIconResource(iconRes);
         button.setContentDescription(contentDesc);
         // An icon-only button has no text to align to. Center the icon in the
@@ -139,7 +142,8 @@ public final class UiButtons {
     public static void configureCompactPill(MaterialButton button) {
         Context ctx = button.getContext();
         button.setAllCaps(false);
-        button.setCornerRadius(dp(ctx, 18));
+        button.setCornerRadius(dimen(ctx, R.dimen.mp_radius_lg));
+        // Opt-in compact pill height (dense toolbars and headers).
         button.setMinHeight(dp(ctx, 38));
         button.setMinimumHeight(dp(ctx, 38));
         button.setInsetTop(dp(ctx, 2));
@@ -162,7 +166,8 @@ public final class UiButtons {
     public static ResponsiveButtonBar createResponsiveBar(Context context, boolean alignEnd) {
         ResponsiveButtonBar bar = new ResponsiveButtonBar(context);
         bar.setAlignEnd(alignEnd);
-        bar.setPadding(dp(context, 12), dp(context, 6), dp(context, 12), dp(context, 6));
+        int padH = dimen(context, R.dimen.mp_space_md_sm);
+        bar.setPadding(padH, dp(context, 6), padH, dp(context, 6));
         return bar;
     }
 
@@ -194,14 +199,17 @@ public final class UiButtons {
         ResponsiveButtonBar row = new ResponsiveButtonBar(context);
         row.setFillRowWidth(false);
         row.setAlignEnd(false);
-        row.setPadding(dp(context, 16), dp(context, 8), dp(context, 16), dp(context, 8));
+        int padH = dimen(context, R.dimen.mp_space_md);
+        int padV = dimen(context, R.dimen.mp_space_sm);
+        row.setPadding(padH, padV, padH, padV);
 
         TextView counter = new TextView(context);
         counter.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         counter.setTextColor(MaterialColors.getColor(
                 context, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY));
         counter.setGravity(Gravity.CENTER_VERTICAL);
-        counter.setPaddingRelative(0, dp(context, 4), dp(context, 8), dp(context, 4));
+        int padY = dimen(context, R.dimen.mp_space_xs);
+        counter.setPaddingRelative(0, padY, padV, padY);
         row.addView(counter);
 
         MaterialButton actionBtn = create(context, actionLabel, R.drawable.baseline_select_all_24, Variant.TONAL);
@@ -214,12 +222,17 @@ public final class UiButtons {
 
     public static void applyTonalDividerBadge(View badge, Context context, int bgAttr, int strokeAttr) {
         GradientDrawable d = new GradientDrawable();
-        d.setCornerRadius(dp(context, 16));
+        d.setCornerRadius(dimen(context, R.dimen.mp_radius_md));
         d.setColor(MaterialColors.getColor(context, bgAttr, Color.TRANSPARENT));
         if (strokeAttr != 0) {
-            d.setStroke(dp(context, 1), MaterialColors.getColor(context, strokeAttr, Color.TRANSPARENT));
+            d.setStroke(dimen(context, R.dimen.mp_stroke_thin),
+                    MaterialColors.getColor(context, strokeAttr, Color.TRANSPARENT));
         }
         badge.setBackground(d);
+    }
+
+    public static int dimen(@NonNull Context context, @DimenRes int resId) {
+        return context.getResources().getDimensionPixelSize(resId);
     }
 
     public static int dp(Context context, int value) {

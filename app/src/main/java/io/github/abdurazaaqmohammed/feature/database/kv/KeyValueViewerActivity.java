@@ -183,12 +183,9 @@ public class KeyValueViewerActivity extends BaseActivity {
         toolbar.setNavigationOnClickListener(v -> attemptFinish());
         root.addView(toolbar, wrap());
 
-        searchLayout = MpFields.outlinedText(this,
-                getString(R.string.database_prefix_hint), null, false);
-        searchLayout.setStartIconDrawable(R.drawable.search_24px);
-        searchLayout.setEndIconMode(TextInputLayout.END_ICON_CLEAR_TEXT);
+        searchLayout = MpFields.searchField(this,
+                getString(R.string.database_prefix_hint), null);
         searchInput = (TextInputEditText) searchLayout.getEditText();
-        searchInput.setSingleLine(true);
         searchInput.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {

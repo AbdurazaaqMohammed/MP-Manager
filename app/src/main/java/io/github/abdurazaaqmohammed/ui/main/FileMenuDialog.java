@@ -92,7 +92,7 @@ public final class FileMenuDialog {
             if (activity.isFinishing() || activity.isDestroyed()) return;
             boolean grid = FileMenuOrder.isTwoColumn(activity);
             MaterialAlertDialogBuilder builder = grid ? BaseDialog.builder(activity) : null;
-            BottomSheetDialog sheet = grid ? null : new BottomSheetDialog(activity);
+            BottomSheetDialog sheet = grid ? null : BaseDialog.bottomSheet(activity);
             Context dialogContext = grid ? builder.getContext() : sheet.getContext();
             View view = grid
                     ? BaseDialog.inflate(dialogContext, R.layout.dialog_file_menu)
