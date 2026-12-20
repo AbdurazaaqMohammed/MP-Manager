@@ -186,8 +186,14 @@ public final class ThemeDialogs {
                     text = themed.getString(
                             io.github.abdurazaaqmohammed.MPManager.R.string.accent_follow_system);
                 } else if (isCustom) {
-                    text = themed.getString(
-                            io.github.abdurazaaqmohammed.MPManager.R.string.accent_custom);
+                    // The swatch already shows the color; the label carries
+                    // the exact value so the user can compare or re-enter it.
+                    text = customColor != 0
+                            ? themed.getString(
+                                    io.github.abdurazaaqmohammed.MPManager.R.string.accent_custom_value,
+                                    String.format("#%06X", customColor & 0xFFFFFF))
+                            : themed.getString(
+                                    io.github.abdurazaaqmohammed.MPManager.R.string.accent_custom);
                 } else {
                     text = ThemeRegistry.accentPresetLabel(themed, presets[position][0]);
                 }

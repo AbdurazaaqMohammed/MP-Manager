@@ -142,6 +142,10 @@
     <string name="history_settings">历史记录设置</string>
     <string name="history_max_items">历史记录最大数量</string>
     <string name="history_retention_days">保留天数（0 = 永不过期）</string>
+    <string name="history_batch_delete">批量删除</string>
+    <string name="history_item_deleted">已从历史记录中移除</string>
+    <string name="history_items_deleted">已移除 %1$d 条历史记录</string>
+    <string name="confirm_delete_history_items">删除选中的 %1$d 条历史记录？</string>
     <string name="newFileOrFolder">新建文件或文件夹</string>
     <string name="search_activities">搜索 Activity</string>
     <string name="framework_version">框架版本</string>
@@ -931,6 +935,11 @@ Layout Inspector
     <string name="menu_add_bookmark">添加到书签</string>
     <string name="menu_swap_panes">交换窗格</string>
     <string name="sidebar_extract">提取 APK</string>
+    <string name="orientation_toggle">切换横竖屏</string>
+    <string name="orientation_follow">跟随系统</string>
+    <string name="orientation_landscape">横屏</string>
+    <string name="orientation_portrait">竖屏</string>
+    <string name="no_install_packages">未找到安装包</string>
     <string name="sidebar_layout_inspector">UI 分析</string>
     <string name="sidebar_tools">工具箱</string>
     <string name="show_plugin_groups_sidebar">在侧边栏中显示插件</string>
@@ -1005,16 +1014,19 @@ Layout Inspector
     <string name="img_strip_msg">移除 EXIF 和其他元数据？图像像素保持不变。</string>
     <string name="img_strip">移除</string>
     <string name="img_crop_quality">裁剪质量</string>
-    <string name="img_crop_msg">无损裁剪需要下载 JPEG 工具。或者现在以标准质量裁剪。</string>
+    <string name="img_crop_msg">无损裁剪保留原始 JPEG 数据，并将裁剪对齐到 16 像素块。精确裁剪保留精确选区，但会重新编码图像。</string>
+    <string name="img_crop_remember">记住我的选择</string>
+    <string name="img_precise_crop">精确裁剪</string>
+    <string name="img_lossless_unavailable">此 JPEG 不支持无损裁剪，已使用精确裁剪。</string>
+    <string name="img_copy_name">%1$s（副本）</string>
+    <string name="img_copy_name_n">%1$s（副本 %2$d）</string>
     <string name="img_lossless">无损</string>
     <string name="img_orientation_kept">方向保持原样</string>
     <string name="img_no_exif">此文件中没有 EXIF</string>
     <string name="img_exif_saved">EXIF 已保存</string>
     <string name="img_only_jpeg">仅 JPEG 有可移除的元数据</string>
     <string name="img_meta_stripped">元数据已移除</string>
-    <string name="img_jni_missing">JNI 库不可用</string>
     <string name="discard">丢弃</string>
-    <string name="img_standard_crop">标准裁剪</string>
     <string name="dex_replace_strings">替换字符串</string>
     <string name="dex_merge">合并 dex 文件</string>
     <string name="arsc_editor">ARSC 编辑器</string>
@@ -1418,10 +1430,6 @@ Layout Inspector
     <string name="crop">裁剪</string>
     <string name="crop_X_imgs">裁剪 %1$d 张图像</string>
     <string name="enter_width_and_height">输入宽度和高度</string>
-    <string name="jpegtran_info">您可以下载 jpegtran 进行无损裁剪，或现在以标准质量裁剪。</string>
-    <string name="standard_crop">标准裁剪</string>
-    <string name="lossless">无损</string>
-    <string name="crop_quality">裁剪质量</string>
     <string name="cropped_xskippedx">已裁剪 %1$d，已跳过 %2$d</string>
     <string name="remove_metadata">移除元数据</string>
     <string name="strip_metadata_info">从 %1$d 个文件中移除元数据？</string>
@@ -2135,7 +2143,7 @@ Layout Inspector
     <string name="edit_app_details">整理应用信息</string>
     <string name="special_permissions">特殊权限</string>
     <string name="mime">MIME 类型</string>
-    <string name="resize_and_save">调整大小并保存</string>
+    <string name="resize_and_save">裁剪或调整大小</string>
     <string name="keep_aspect_ratio">保持宽高比</string>
     <string name="stretch_image">拉伸图片</string>
     <string name="width">宽度</string>
@@ -2191,7 +2199,7 @@ Layout Inspector
     <string name="logcat_add_shortcut">添加到主屏幕</string>
     <string name="logcat_shortcut_old_android">快捷方式需要 Android 8.0 或更高版本</string>
     <string name="logcat_shortcut_unsupported">启动器不允许使用快捷方式</string>
-    <string name="accent_color">强调色</string>
+    <string name="accent_color">编辑主题配色</string>
     <string name="translation_jump">跳转到字符串</string>
     <string name="translation_jump_hint">字符串编号 (1..%1$d)</string>
     <string name="translation_string_n">字符串 %1$d</string>
@@ -2261,7 +2269,6 @@ Layout Inspector
     <string name="translation_showing_untranslated">仅显示未翻译项</string>
     <string name="translation_showing_all">显示所有字符串</string>
     <string name="translation_dict_dir_failed">无法创建词典文件夹</string>
-    <string name="accent_follow_material">跟随 Material 颜色</string>
     <string name="accent_follow_system">跟随系统</string>
     <string name="accent_custom">自定义</string>
     <string name="accent_preset_purple">紫色</string>

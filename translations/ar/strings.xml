@@ -1237,9 +1237,7 @@
     <string name="img_exif_saved">تم حفظ EXIF</string>
     <string name="img_only_jpeg">JPEG فقط هي التي تحتوي على بيانات وصفية قابلة للإزالة</string>
     <string name="img_meta_stripped">تم تجريد البيانات الوصفية</string>
-    <string name="img_jni_missing">مكتبة JNI غير متوفرة</string>
     <string name="discard">تجاهل</string>
-    <string name="img_standard_crop">اقتصاص قياسي</string>
     <string name="dex_replace_strings">استبدال النصوص (strings)</string>
     <string name="dex_decrypt_strings">فك تشفير النصوص</string>
     <string name="dex_decrypted_n">تم فك تشفير %1$d نص في %2$s</string>
@@ -1666,10 +1664,6 @@
     <string name="crop">اقتصاص</string>
     <string name="crop_X_imgs">اقتصاص %1$d صورة(صور)</string>
     <string name="enter_width_and_height">أدخل العرض والارتفاع</string>
-    <string name="jpegtran_info">يمكنك تنزيل jpegtran للاقتصاص بدون فقدان الجودة (lossless) أو الاقتصاص الآن بالجودة القياسية.</string>
-    <string name="standard_crop">اقتصاص قياسي</string>
-    <string name="lossless">بدون فقدان (Lossless)</string>
-    <string name="crop_quality">جودة الاقتصاص</string>
     <string name="cropped_xskippedx">تم اقتصاص %1$d، وتم تخطي %2$d</string>
     <string name="remove_metadata">إزالة البيانات الوصفية (Metadata)</string>
     <string name="strip_metadata_info">هل تريد تجريد البيانات الوصفية من %1$d ملف(ملفات)؟</string>
@@ -2413,7 +2407,6 @@
     <string name="arsc_add_language_hint">رمز اللغة (مثل ar أو zh-rCN أو fr)</string>
     <string name="arsc_translation_no_strings">لم يتم العثور على موارد نصوص</string>
     <string name="arsc_translation_applied">تم تطبيق %1$d من التعديلات</string>
-    <string name="accent_follow_material">اتبع لون Material</string>
     <string name="accent_custom_value">مخصص (%1$s)</string>
     <string name="shared_entry_no_media">ليس ملف فيديو أو صوت.</string>
     <string name="shared_entry_single_media">يحتاج مشغل الوسائط إلى ملف وسائط واحد.</string>

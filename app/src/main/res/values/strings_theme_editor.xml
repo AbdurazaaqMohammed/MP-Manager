@@ -29,9 +29,6 @@
     <string name="theme_editor_subtitle_light">Light</string>
     <string name="theme_editor_subtitle_dark">Dark</string>
 
-    <!-- Name of a bundled preset theme, e.g. "Blue · Light". -->
-    <string name="preset_theme_name">%1$s · %2$s</string>
-
     <!-- Editor -->
     <string name="theme_editor_title">Edit theme</string>
     <string name="theme_editor_preview_description">Theme preview showing a file list with the selected colors, wallpaper and icons. Updates as you edit.</string>

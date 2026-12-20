@@ -1090,7 +1090,6 @@
 <string name="translation_showing_untranslated">미번역만 표시 중</string>
 <string name="translation_showing_all">모든 문자열 표시 중</string>
 <string name="translation_dict_dir_failed">사전 폴더를 만들 수 없습니다</string>
-<string name="accent_follow_material">머티리얼 색상 따르기</string>
 <string name="accent_custom_value">직접 입력(%1$s)</string>
 <string name="tools_hub_status">상태:</string>
 <string name="tools_hub_trusted">신뢰함</string>
@@ -1259,9 +1258,7 @@
 <string name="img_exif_saved">EXIF 저장됨</string>
 <string name="img_only_jpeg">메타데이터를 삭제할 수 있는 것은 JPEG뿐입니다</string>
 <string name="img_meta_stripped">메타데이터 삭제됨</string>
-<string name="img_jni_missing">JNI 라이브러리를 사용할 수 없습니다</string>
 <string name="discard">버리기</string>
-<string name="img_standard_crop">표준 자르기</string>
 <string name="dex_replace_strings">문자열 바꾸기</string>
 <string name="dex_decrypt_strings">문자열 복호화</string>
 <string name="dex_decrypted_n">문자열 %1$d개가 %2$s에서 복호화됨</string>
@@ -1648,10 +1645,6 @@
 <string name="crop">자르기</string>
 <string name="crop_X_imgs">이미지 %1$d개 자르기</string>
 <string name="enter_width_and_height">너비와 높이 입력</string>
-<string name="jpegtran_info">jpegtran을 다운로드하면 무손실로 자를 수 있고, 아니면 지금 표준 품질로 자를 수 있습니다.</string>
-<string name="standard_crop">표준 자르기</string>
-<string name="lossless">무손실</string>
-<string name="crop_quality">자르기 품질</string>
 <string name="cropped_xskippedx">%1$d개 잘라냄, %2$d개 건너뜀</string>
 <string name="remove_metadata">메타데이터 삭제</string>
 <string name="strip_metadata_info">파일 %1$d개에서 메타데이터를 삭제할까요?</string>
