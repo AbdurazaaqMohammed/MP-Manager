@@ -28,6 +28,7 @@ public final class OrganizerRunDialog {
     private final TextView logView;
     private final ScrollView scrollView;
     private final Button actionButton;
+    private final Button cancelButton;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final StringBuilder buffer = new StringBuilder();
     private final Activity activity;
@@ -44,30 +45,53 @@ public final class OrganizerRunDialog {
         logView = v.findViewById(R.id.orgLogView);
         scrollView = v.findViewById(R.id.orgLogScroll);
         actionButton = v.findViewById(R.id.orgActionButton);
+        cancelButton = v.findViewById(R.id.orgCancelButton);
 
         dialog = BaseDialog.builder(activity)
                 .setTitle(title)
                 .setView(v)
                 .setCancelable(false)
                 .create();
+        // Defaults; actual roles are (re)assigned per phase via configButtons.
+        cancelButton.setOnClickListener(btn -> cancelAndDismiss());
         actionButton.setOnClickListener(btn -> {
-            if (pendingPlans != null) {
-                // Currently showing preview -> actually run it.
-                actionButton.setText(R.string.organizer_stop);
-                actionButton.setOnClickListener(b2 -> {
-                    appendLine(activity.getString(R.string.organizer_stopping));
-                    requestStop();
-                });
-                runPlans();
-            }
+            if (pendingPlans != null) runPlans();
         });
+    }
+
+    /** Cancel closes the dialog without touching files and stops any preview work. */
+    private void cancelAndDismiss() {
+        if (previewExecutor != null) previewExecutor.stop();
+        dismiss();
     }
 
     public void show() {
         if (!activity.isFinishing() && !activity.isDestroyed() && !dialog.isShowing()) {
             statusView.setText(R.string.organizer_scanning);
             logView.setText("");
+            // While scanning, only offer Cancel; confirm controls appear after preview.
+            configButtons(true, android.R.string.cancel, v -> cancelAndDismiss(),
+                    false, 0, null);
             dialog.show();
+        }
+    }
+
+    /** Configure the two-button row; hidden buttons ignore their text/listener. */
+    private void configButtons(boolean showCancel, int cancelText, View.OnClickListener cancelClick,
+                               boolean showAction, Object actionText, View.OnClickListener actionClick) {
+        cancelButton.setVisibility(showCancel ? View.VISIBLE : View.GONE);
+        if (showCancel) {
+            cancelButton.setText(cancelText);
+            cancelButton.setOnClickListener(cancelClick);
+        }
+        actionButton.setVisibility(showAction ? View.VISIBLE : View.GONE);
+        if (showAction) {
+            if (actionText instanceof Integer) {
+                actionButton.setText((Integer) actionText);
+            } else if (actionText instanceof CharSequence) {
+                actionButton.setText((CharSequence) actionText);
+            }
+            actionButton.setOnClickListener(actionClick);
         }
     }
 
@@ -95,8 +119,9 @@ public final class OrganizerRunDialog {
             if (plans.isEmpty()) {
                 statusView.setText(R.string.organizer_preview_empty);
                 logView.setText(R.string.organizer_preview_empty_hint);
-                actionButton.setText(R.string.organizer_close);
-                actionButton.setOnClickListener(v -> dismiss());
+                // Nothing to run: show a single Close button on the right.
+                configButtons(false, 0, null,
+                        true, R.string.organizer_close, v -> dismiss());
                 return;
             }
             statusView.setText(activity.getString(R.string.organizer_preview_count, plans.size()));
@@ -115,7 +140,10 @@ public final class OrganizerRunDialog {
             }
             logView.setText(sb.toString());
             scrollView.post(() -> scrollView.scrollTo(0, 0));
-            actionButton.setText(activity.getString(R.string.organizer_run_count, plans.size()));
+            // Matched files: Cancel (left) + Run on N (right), side by side.
+            configButtons(true, android.R.string.cancel, v -> cancelAndDismiss(),
+                    true, activity.getString(R.string.organizer_run_count, plans.size()),
+                    v -> runPlans());
         });
     }
 
@@ -127,6 +155,13 @@ public final class OrganizerRunDialog {
         statusView.setText(activity.getString(R.string.organizer_running, 0, plans.size()));
         buffer.setLength(0);
         logView.setText("");
+        // Running: a single Stop button (no Close, so a run is never orphaned).
+        configButtons(false, 0, null,
+                true, R.string.organizer_stop,
+                v -> {
+                    appendLine(activity.getString(R.string.organizer_stopping));
+                    requestStop();
+                });
         OrganizerExecutor executor = new OrganizerExecutor(activity, rule, new OrganizerExecutor.Callback() {
             @Override
             public void onLog(String message) {
@@ -152,8 +187,8 @@ public final class OrganizerRunDialog {
                         status = activity.getString(R.string.organizer_finished, done, failed);
                     }
                     statusView.setText(status);
-                    actionButton.setText(R.string.organizer_close);
-                    actionButton.setOnClickListener(v -> dismiss());
+                    configButtons(false, 0, null,
+                            true, R.string.organizer_close, v -> dismiss());
                 });
             }
         });
