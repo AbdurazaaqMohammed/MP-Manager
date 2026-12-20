@@ -7,19 +7,19 @@
     android:clickable="true"
     android:focusable="true"
     app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
-    app:cardCornerRadius="28dp"
-    app:cardElevation="2dp"
+    app:cardCornerRadius="@dimen/mp_radius_xl"
+    app:cardElevation="@dimen/mp_elevation_flat"
     app:strokeColor="?attr/colorOutlineVariant"
-    app:strokeWidth="1dp">
+    app:strokeWidth="@dimen/mp_stroke_thin">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
-        android:minHeight="48dp"
+        android:minHeight="@dimen/mp_touch_target"
         android:orientation="horizontal"
-        android:paddingStart="16dp"
-        android:paddingEnd="6dp">
+        android:paddingStart="@dimen/mp_space_md"
+        android:paddingEnd="@dimen/mp_space_xs">
 
         <ImageView
             android:layout_width="20dp"
@@ -28,39 +28,38 @@
             android:src="@drawable/baseline_search_24"
             app:tint="?attr/colorOnSurfaceVariant" />
 
-        <EditText
+        <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/settingsSearchInput"
             android:layout_width="0dp"
-            android:layout_height="48dp"
+            android:layout_height="@dimen/mp_touch_target"
             android:layout_weight="1"
             android:background="@null"
             android:hint="@string/search_settings"
             android:imeOptions="actionSearch"
             android:inputType="text"
-            android:paddingStart="12dp"
-            android:paddingEnd="8dp"
+            android:paddingStart="@dimen/mp_space_md_sm"
+            android:paddingEnd="@dimen/mp_space_sm"
             android:singleLine="true"
+            android:textAppearance="@style/TextAppearance.MPManager.BodyLarge"
             android:textColor="?attr/colorOnSurface"
-            android:textColorHint="?attr/colorOnSurfaceVariant"
-            android:textSize="15sp" />
+            android:textColorHint="?attr/colorOnSurfaceVariant" />
 
         <TextView
             android:id="@+id/settingsSearchCount"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:paddingStart="4dp"
-            android:paddingEnd="4dp"
+            android:paddingStart="@dimen/mp_space_xs"
+            android:paddingEnd="@dimen/mp_space_xs"
+            android:textAppearance="@style/TextAppearance.MPManager.BodySmall"
             android:textColor="?attr/colorOnSurfaceVariant"
-            android:textSize="12sp"
             android:visibility="gone" />
 
         <ImageButton
             android:id="@+id/settingsSearchClear"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            style="@style/Widget.MPManager.IconButton"
+            android:layout_width="@dimen/mp_touch_target"
+            android:layout_height="@dimen/mp_touch_target"
             android:contentDescription="@string/clear"
-            android:padding="10dp"
             android:src="@drawable/close_24px"
             android:visibility="gone"
             app:tint="?attr/colorOnSurfaceVariant" />

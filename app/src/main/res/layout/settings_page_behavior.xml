@@ -9,32 +9,30 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingStart="8dp"
-        android:paddingEnd="8dp"
-        android:paddingTop="8dp"
-        android:paddingBottom="16dp">
+        android:paddingStart="@dimen/mp_space_md_sm"
+        android:paddingEnd="@dimen/mp_space_md_sm"
+        android:paddingTop="@dimen/mp_space_sm"
+        android:paddingBottom="@dimen/mp_space_md">
 
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/sectionHapticCard"
+            style="@style/Widget.MPManager.Card.Section"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:outlineSpotShadowColor="@android:color/transparent"
-            app:cardElevation="0dp"
-            app:cardCornerRadius="16dp">
+            android:layout_marginBottom="@dimen/mp_space_md_sm">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="@dimen/mp_card_padding">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/haptics_enabled"
-                    android:layout_marginBottom="8dp"
-                    android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+                    android:layout_marginBottom="@dimen/mp_space_sm"
+                    android:textAppearance="@style/TextAppearance.MPManager.TitleMedium"
                     android:textColor="?attr/colorOnSurface" />
 
                 <com.google.android.material.materialswitch.MaterialSwitch
@@ -77,25 +75,23 @@
         
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/sectionBehaviorCard"
+            style="@style/Widget.MPManager.Card.Section"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:outlineSpotShadowColor="@android:color/transparent"
-            app:cardElevation="0dp"
-            app:cardCornerRadius="16dp">
+            android:layout_marginBottom="@dimen/mp_space_md_sm">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="@dimen/mp_card_padding">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/behavior"
-                    android:layout_marginBottom="8dp"
-                    android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+                    android:layout_marginBottom="@dimen/mp_space_sm"
+                    android:textAppearance="@style/TextAppearance.MPManager.TitleMedium"
                     android:textColor="?attr/colorOnSurface" />
 
                 <com.google.android.material.materialswitch.MaterialSwitch
@@ -241,25 +237,23 @@
 
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/sectionSigningCard"
+            style="@style/Widget.MPManager.Card.Section"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:outlineSpotShadowColor="@android:color/transparent"
-            app:cardElevation="0dp"
-            app:cardCornerRadius="16dp">
+            android:layout_marginBottom="@dimen/mp_space_md_sm">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="@dimen/mp_card_padding">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/signing_card"
-                    android:layout_marginBottom="8dp"
-                    android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+                    android:layout_marginBottom="@dimen/mp_space_sm"
+                    android:textAppearance="@style/TextAppearance.MPManager.TitleMedium"
                     android:textColor="?attr/colorOnSurface" />
 
                 <com.google.android.material.checkbox.MaterialCheckBox

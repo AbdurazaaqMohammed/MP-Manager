@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:card_view="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fillViewport="true">
@@ -10,26 +9,23 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingStart="12dp"
-        android:paddingEnd="12dp"
-        android:paddingTop="8dp"
-        android:paddingBottom="16dp">
+        android:paddingStart="@dimen/mp_space_md_sm"
+        android:paddingEnd="@dimen/mp_space_md_sm"
+        android:paddingTop="@dimen/mp_space_sm"
+        android:paddingBottom="@dimen/mp_space_md">
 
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/sectionThemeCard"
+            style="@style/Widget.MPManager.Card.Section"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            android:outlineSpotShadowColor="@android:color/transparent"
-            card_view:cardElevation="0dp"
-            app:cardElevation="0dp"
-            app:cardCornerRadius="16dp">
+            android:layout_marginBottom="@dimen/mp_space_md_sm">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="@dimen/mp_card_padding">
 
                 <TextView
                     android:id="@+id/themeCardTitle"
@@ -37,7 +33,7 @@
                     android:layout_height="wrap_content"
                     android:text="@string/theme"
                     android:textColor="?attr/colorOnSurface"
-                    android:textAppearance="@style/TextAppearance.Material3.TitleMedium" />
+                    android:textAppearance="@style/TextAppearance.MPManager.TitleMedium" />
 
                 <com.google.android.material.button.MaterialButtonToggleGroup
                     android:id="@+id/themeToggleGroup"
@@ -141,26 +137,24 @@
 
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/sectionAppearanceCard"
+            style="@style/Widget.MPManager.Card.Section"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            android:outlineSpotShadowColor="@android:color/transparent"
-            app:cardElevation="0dp"
-            app:cardCornerRadius="16dp">
+            android:layout_marginBottom="@dimen/mp_space_md_sm">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="@dimen/mp_card_padding">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/appearance"
                     android:textColor="?attr/colorOnSurface"
-                    android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
-                    android:layout_marginBottom="8dp" />
+                    android:textAppearance="@style/TextAppearance.MPManager.TitleMedium"
+                    android:layout_marginBottom="@dimen/mp_space_sm" />
 
                 <LinearLayout
                     android:id="@+id/accentColorRow"
@@ -283,26 +277,24 @@
 
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/sectionLayoutCard"
+            style="@style/Widget.MPManager.Card.Section"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:outlineSpotShadowColor="@android:color/transparent"
-            app:cardElevation="0dp"
-            app:cardCornerRadius="16dp">
+            android:layout_marginBottom="@dimen/mp_space_md_sm">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="@dimen/mp_card_padding">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/settings_layout"
                     android:textColor="?attr/colorOnSurface"
-                    android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
-                    android:layout_marginBottom="8dp" />
+                    android:textAppearance="@style/TextAppearance.MPManager.TitleMedium"
+                    android:layout_marginBottom="@dimen/mp_space_sm" />
 
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/settingsLayoutToggle"
