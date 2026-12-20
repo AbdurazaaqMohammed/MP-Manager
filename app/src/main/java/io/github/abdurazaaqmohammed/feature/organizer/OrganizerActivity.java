@@ -1,6 +1,5 @@
 package io.github.abdurazaaqmohammed.feature.organizer;
 
-import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -37,6 +36,7 @@ public final class OrganizerActivity extends BaseActivity {
     private final List<OrganizerRule> rules = new ArrayList<>();
     private RuleAdapter adapter;
     private TextView emptyView;
+    private OrganizerRunDialog activeDialog;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -112,6 +112,7 @@ public final class OrganizerActivity extends BaseActivity {
             return;
         }
         OrganizerRunDialog dialog = new OrganizerRunDialog(this, rule.name);
+        activeDialog = dialog;
         dialog.show();
         OrganizerExecutor executor = new OrganizerExecutor(this, rule, new OrganizerExecutor.Callback() {
             @Override
@@ -130,11 +131,20 @@ public final class OrganizerActivity extends BaseActivity {
                 // The dialog handles its own finish state during execution.
             }
         });
-        // Stop button during execution must reach this preview executor's successor.
+        dialog.attachPreviewExecutor(executor);
         executor.preview();
     }
 
-    private void confirmDelete(OrganizerRule rule, int position) {
+    @Override
+    protected void onDestroy() {
+        if (activeDialog != null && activeDialog.isShowing()) {
+            activeDialog.release();
+        }
+        activeDialog = null;
+        super.onDestroy();
+    }
+
+    private void confirmDelete(OrganizerRule rule) {
         new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.organizer_delete_title)
                 .setMessage(getString(R.string.organizer_delete_msg, rule.name))
@@ -172,7 +182,7 @@ public final class OrganizerActivity extends BaseActivity {
             h.actionIcon.setImageResource(iconFor(rule.action));
             h.run.setOnClickListener(v -> runRule(rule));
             h.edit.setOnClickListener(v -> openEditor(rule));
-            h.delete.setOnClickListener(v -> confirmDelete(rule, position));
+            h.delete.setOnClickListener(v -> confirmDelete(rule));
         }
 
         @Override

@@ -10,7 +10,6 @@ import android.widget.ArrayAdapter;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.Spinner;
-import android.widget.Toast;
 
 import androidx.annotation.Nullable;
 
@@ -26,7 +25,6 @@ public final class RuleEditorActivity extends BaseActivity {
 
     private OrganizerStore store;
     private OrganizerRule editing;
-    private boolean isNew;
 
     private EditText nameInput;
     private EditText sourceInput;
@@ -90,7 +88,6 @@ public final class RuleEditorActivity extends BaseActivity {
         }
         if (found == null) {
             editing = new OrganizerRule(OrganizerStore.newId(), "", "");
-            isNew = true;
             setTitle(R.string.organizer_edit_new);
         } else {
             editing = found.copy();

@@ -124,13 +124,20 @@ public final class OrganizerExecutor {
     private List<String> scan(String dir, boolean recursive) {
         List<String> out = new ArrayList<>();
         if (dir == null || dir.trim().isEmpty()) return out;
-        File[] entries = PrivilegeManager.Files.listWithStat(context, dir);
+        // listWithStat only works with an elevated backend (root/Shizuku) and
+        // returns null otherwise — use plain File first so the feature works
+        // for ordinary users, then fall back to the privileged listing.
+        File[] entries = new File(dir).listFiles();
+        if (entries == null) entries = PrivilegeManager.Files.listWithStat(context, dir);
         if (entries == null) return out;
         for (File f : entries) {
             if (stopRequested) break;
             if (f == null) continue;
             String path = f.getAbsolutePath();
-            if (f.isDirectory()) {
+            // f.isDirectory() is unreliable for privileged listings; the
+            // privilege API falls back to java.io.File when unprivileged.
+            boolean isDir = f.isDirectory() || PrivilegeManager.Files.isDirectory(context, path);
+            if (isDir) {
                 if (recursive) out.addAll(scan(path, true));
             } else {
                 out.add(path);

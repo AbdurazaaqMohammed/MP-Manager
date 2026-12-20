@@ -34,6 +34,8 @@ public final class OrganizerRunDialog {
 
     private List<OrganizerExecutor.Plan> pendingPlans;
     private OrganizerRule pendingRule;
+    private OrganizerExecutor previewExecutor;
+    private volatile boolean released;
 
     public OrganizerRunDialog(@NonNull Activity activity, @NonNull String title) {
         this.activity = activity;
@@ -77,9 +79,15 @@ public final class OrganizerRunDialog {
         });
     }
 
+    private void postIfAlive(Runnable r) {
+        if (!released && !activity.isFinishing() && !activity.isDestroyed()) {
+            main.post(r);
+        }
+    }
+
     /** Called after preview finishes: list the planned files and show a confirm button. */
     public void onPreview(List<OrganizerExecutor.Plan> plans, OrganizerRule rule) {
-        main.post(() -> {
+        postIfAlive(() -> {
             this.pendingPlans = plans;
             this.pendingRule = rule;
             buffer.setLength(0);
@@ -127,7 +135,8 @@ public final class OrganizerRunDialog {
 
             @Override
             public void onProgress(int done, int total) {
-                statusView.setText(activity.getString(R.string.organizer_running, done, total));
+                postIfAlive(() -> statusView.setText(
+                        activity.getString(R.string.organizer_running, done, total)));
             }
 
             @Override
@@ -135,15 +144,17 @@ public final class OrganizerRunDialog {
 
             @Override
             public void onFinished(boolean stopped, int done, int failed, boolean preview) {
-                String status;
-                if (stopped) {
-                    status = activity.getString(R.string.organizer_stopped, done, failed);
-                } else {
-                    status = activity.getString(R.string.organizer_finished, done, failed);
-                }
-                statusView.setText(status);
-                actionButton.setText(R.string.organizer_close);
-                actionButton.setOnClickListener(v -> dismiss());
+                postIfAlive(() -> {
+                    String status;
+                    if (stopped) {
+                        status = activity.getString(R.string.organizer_stopped, done, failed);
+                    } else {
+                        status = activity.getString(R.string.organizer_finished, done, failed);
+                    }
+                    statusView.setText(status);
+                    actionButton.setText(R.string.organizer_close);
+                    actionButton.setOnClickListener(v -> dismiss());
+                });
             }
         });
         // Keep a handle so the Stop button can cancel this executor.
@@ -158,11 +169,35 @@ public final class OrganizerRunDialog {
         if (hostRef != null) hostRef.stop();
     }
 
+    /** Attach the preview executor so it can be cancelled if the host goes away. */
+    public void attachPreviewExecutor(OrganizerExecutor executor) {
+        this.previewExecutor = executor;
+    }
+
+    public boolean isShowing() {
+        return dialog.isShowing();
+    }
+
+    /** Called from the host Activity's onDestroy: stop all work and release views. */
+    public void release() {
+        released = true;
+        if (hostRef != null) hostRef.stop();
+        if (previewExecutor != null) previewExecutor.stop();
+        main.removeCallbacksAndMessages(null);
+        if (dialog.isShowing()) {
+            try { dialog.dismiss(); } catch (Exception ignored) {}
+        }
+    }
+
     private void appendLine(String line) {
-        main.post(() -> {
+        postIfAlive(() -> {
             buffer.append(line).append('\n');
+            // Cap the log buffer so a very large run cannot grow unbounded.
+            if (buffer.length() > 20000) {
+                buffer.delete(0, buffer.length() - 20000);
+            }
             logView.setText(buffer.toString());
-            scrollView.post(() -> scrollView.fullScroll(View.FOCUS_DOWN));
+            scrollView.fullScroll(View.FOCUS_DOWN);
         });
     }
 }
