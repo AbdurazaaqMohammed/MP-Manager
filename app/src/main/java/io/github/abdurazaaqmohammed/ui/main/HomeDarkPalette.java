@@ -16,6 +16,9 @@ import android.view.Window;
 import android.widget.ImageView;
 import android.widget.TextView;
 
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.core.widget.ImageViewCompat;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
@@ -108,6 +111,7 @@ public final class HomeDarkPalette {
                                 -> background.syncTopInset(content));
             }
         }
+        applyWindowBarBackground(activity);
 
         if (topBar != null) topBar.setBackgroundColor(TOP_BAR_BG);
 
@@ -186,6 +190,89 @@ public final class HomeDarkPalette {
             } else if (child instanceof TextView label) {
                 label.setTextColor(EMPTY_TEXT);
             }
+        }
+    }
+
+    /**
+     * On edge-to-edge windows AppCompat's subdecor consumes the system-bar
+     * insets, so the content view starts below the status bar and above the
+     * navigation bar. Paint those strips through the window background so they
+     * continue the top and bottom bar colors instead of the theme surface.
+     */
+    private static void applyWindowBarBackground(Activity activity) {
+        Window window = activity.getWindow();
+        if (window == null) return;
+        View decor = window.getDecorView();
+        if (decor == null) return;
+        WindowBarBackground background = new WindowBarBackground(decor);
+        window.setBackgroundDrawable(background);
+        background.sync();
+        decor.getViewTreeObserver().addOnGlobalLayoutListener(background::sync);
+        decor.post(background::sync);
+    }
+
+    /**
+     * Window background that continues the charcoal palette beneath the
+     * system-bar insets: top-bar color behind the status bar, pane color in the
+     * middle and bottom-bar color behind the navigation bar.
+     */
+    private static final class WindowBarBackground extends Drawable {
+        private final Paint paint = new Paint();
+        private final View decor;
+        private int topInset;
+        private int bottomInset;
+
+        WindowBarBackground(View decor) {
+            this.decor = decor;
+            paint.setStyle(Paint.Style.FILL);
+        }
+
+        void sync() {
+            int nextTop = 0;
+            int nextBottom = 0;
+            WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(decor);
+            if (insets != null) {
+                Insets system = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                        | WindowInsetsCompat.Type.displayCutout());
+                nextTop = Math.max(0, system.top);
+                nextBottom = Math.max(0, system.bottom);
+            }
+            if (nextTop != topInset || nextBottom != bottomInset) {
+                topInset = nextTop;
+                bottomInset = nextBottom;
+                invalidateSelf();
+            }
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            Rect bounds = getBounds();
+            if (bounds == null || bounds.isEmpty()) return;
+            paint.setColor(PANE_BG);
+            canvas.drawRect(bounds, paint);
+            if (topInset > 0) {
+                paint.setColor(TOP_BAR_BG);
+                canvas.drawRect(bounds.left, bounds.top, bounds.right,
+                        Math.min(bounds.bottom, bounds.top + topInset), paint);
+            }
+            if (bottomInset > 0) {
+                paint.setColor(BOTTOM_BAR_BG);
+                canvas.drawRect(bounds.left, Math.max(bounds.top, bounds.bottom - bottomInset),
+                        bounds.right, bounds.bottom, paint);
+            }
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+        }
+
+        @Override
+        public void setColorFilter(ColorFilter colorFilter) {
+        }
+
+        @Override
+        public int getOpacity() {
+            return PixelFormat.OPAQUE;
         }
     }
 
