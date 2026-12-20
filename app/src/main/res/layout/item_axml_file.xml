@@ -17,7 +17,7 @@
         android:layout_height="22dp"
         android:layout_gravity="top"
         android:gravity="center"
-        android:textColor="#FFFFFFFF"
+        android:textColor="@android:color/white"
         android:textSize="13sp"
         android:textStyle="bold" />
 

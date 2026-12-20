@@ -75,7 +75,7 @@
         android:layout_marginStart="12dp"
         android:layout_marginEnd="12dp"
         android:layout_marginBottom="8dp"
-        app:cardCornerRadius="24dp"
+        app:cardCornerRadius="@dimen/mp_radius_xl"
         app:cardElevation="0dp"
         app:strokeWidth="1dp"
         app:strokeColor="?attr/colorOutline"
@@ -96,7 +96,7 @@
                 app:tint="?attr/colorOnSurfaceVariant"
                 android:importantForAccessibility="no" />
 
-            <EditText
+            <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/app_ops_search"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"

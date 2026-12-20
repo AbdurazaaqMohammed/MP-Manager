@@ -98,8 +98,9 @@
         android:background="?attr/colorSurface"
         android:orientation="vertical">
 
-        <androidx.appcompat.widget.Toolbar
+        <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/drawer_toolbar"
+            style="@style/Widget.MPManager.Toolbar.SurfaceContainer"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
             app:title="@string/opened_files" />

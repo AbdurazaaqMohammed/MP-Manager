@@ -26,6 +26,25 @@ VENDORED_MARKERS = (
     "com/luoye",
 )
 
+VENDORED_LAYOUTS = {
+    "layout-v21/floating_menu_items.xml",
+    "layout-v21/item_instruction.xml",
+    "layout-v21/method_list.xml",
+    "layout-v21/string_list.xml",
+    "layout/ai_overview_activity.xml",
+    "layout/class_holder.xml",
+    "layout/content_activity_history_item.xml",
+    "layout/dex_editor.xml",
+    "layout/dialog_compilation_options.xml",
+    "layout/dialog_instructions.xml",
+    "layout/floating_menu_items.xml",
+    "layout/floating_menus_customize.xml",
+    "layout/layout_activity_history.xml",
+    "layout/layout_activity_info.xml",
+    "layout/list_method_layout.xml",
+    "layout/tab_item.xml",
+}
+
 XML_COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
 LEGACY_TOOLBAR_RE = re.compile(r"<(?:androidx\.appcompat\.widget\.Toolbar|Toolbar)\b")
 RAW_LEGACY_WIDGET_RE = re.compile(r"<(Button|EditText|Spinner)\b")
@@ -68,6 +87,10 @@ def rel(path: Path) -> str:
 def is_vendored(path: Path) -> bool:
     posix = path.as_posix()
     return any(marker in posix for marker in VENDORED_MARKERS)
+
+
+def is_vendored_layout(path: Path) -> bool:
+    return f"{path.parent.name}/{path.name}" in VENDORED_LAYOUTS
 
 
 def line_number(text: str, offset: int) -> int:
@@ -184,14 +207,17 @@ def collect_targets(args):
             if not p.is_file():
                 continue
             if p.suffix == ".xml" and any(part.startswith("layout") for part in p.parts):
-                layout_files.append(p)
+                if args.include_vendored or not is_vendored_layout(p):
+                    layout_files.append(p)
             elif p.suffix == ".java":
                 if args.include_vendored or not is_vendored(p):
                     java_files.append(p)
     else:
         for layout_dir in sorted(RES_DIR.glob("layout*")):
             if layout_dir.is_dir():
-                layout_files.extend(sorted(layout_dir.glob("*.xml")))
+                for p in sorted(layout_dir.glob("*.xml")):
+                    if args.include_vendored or not is_vendored_layout(p):
+                        layout_files.append(p)
         if args.include_vendored:
             java_root = ROOT / "app" / "src" / "main" / "java"
             java_files = sorted(java_root.rglob("*.java"))

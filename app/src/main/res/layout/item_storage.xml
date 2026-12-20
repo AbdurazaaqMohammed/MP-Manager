@@ -9,7 +9,7 @@
     android:layout_marginBottom="2dp"
     android:foreground="?attr/selectableItemBackground"
     app:cardBackgroundColor="?attr/colorSurfaceContainer"
-    app:cardCornerRadius="12dp"
+    app:cardCornerRadius="@dimen/mp_radius_md_sm"
     app:cardElevation="0dp"
     app:strokeWidth="0dp">
 

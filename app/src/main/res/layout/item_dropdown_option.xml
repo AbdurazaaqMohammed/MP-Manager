@@ -8,7 +8,7 @@
     android:layout_marginTop="4dp"
     android:layout_marginBottom="4dp"
     app:cardBackgroundColor="?attr/colorSurfaceContainer"
-    app:cardCornerRadius="12dp"
+    app:cardCornerRadius="@dimen/mp_radius_md_sm"
     app:cardElevation="0dp"
     app:strokeWidth="0dp">
 
@@ -20,9 +20,9 @@
         android:background="?attr/selectableItemBackground"
         android:orientation="horizontal"
         android:paddingStart="12dp"
-        android:paddingTop="12dp"
+        android:paddingTop="@dimen/mp_space_xs"
         android:paddingEnd="12dp"
-        android:paddingBottom="12dp">
+        android:paddingBottom="@dimen/mp_space_xs">
 
         <ImageView
             android:id="@+id/optionIcon"
@@ -45,11 +45,10 @@
 
         <ImageButton
             android:id="@+id/optionHideButton"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            style="@style/Widget.MPManager.IconButton"
+            android:layout_width="@dimen/mp_touch_target"
+            android:layout_height="@dimen/mp_touch_target"
             android:contentDescription="@string/hide"
-            android:padding="2dp"
             android:visibility="invisible"
             android:src="@drawable/visibility_off_24px"
             app:tint="?attr/colorOnSurfaceVariant" />

@@ -90,7 +90,7 @@
                 android:paddingBottom="4dp"
                 android:visibility="gone">
 
-                <EditText
+                <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/dex_search_input"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"

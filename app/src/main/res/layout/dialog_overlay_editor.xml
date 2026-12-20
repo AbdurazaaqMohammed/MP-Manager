@@ -731,11 +731,12 @@
                     android:layout_marginEnd="4dp"
                     android:hint="@string/title_color">
 
+                    <!-- Intentional default hex input text (UI_STANDARD.md §8). -->
                     <com.google.android.material.textfield.TextInputEditText
+                        android:text="#FF111111"
                         android:id="@+id/overlayTitleColorHex"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="#FF111111"
                         tools:ignore="HardcodedText" />
                 </com.google.android.material.textfield.TextInputLayout>
 
@@ -747,7 +748,7 @@
                     android:insetRight="0dp"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
-                    app:cornerRadius="28dp" />
+                    app:cornerRadius="@dimen/mp_radius_xl" />
             </LinearLayout>
             </LinearLayout>
         </LinearLayout>
