@@ -230,20 +230,9 @@
                     android:max="7"
                     android:layout_marginBottom="8dp" />
 
-                <com.google.android.material.textfield.TextInputLayout
-                    style="@style/Widget.MPManager.Dropdown"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:hint="@string/date_format">
-
-                    <AutoCompleteTextView
-                        android:id="@+id/dateFormatTv"
-                        android:textIsSelectable="false"
-                        android:inputType="none"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:textSize="14sp" />
-                </com.google.android.material.textfield.TextInputLayout>
+                <include
+                    android:id="@+id/dateFormatSelect"
+                    layout="@layout/view_field_exposed_select_action" />
 
                 <include
                     android:id="@+id/languageSelect"
@@ -265,20 +254,10 @@
                     android:minHeight="48dp"
                     android:text="@string/language_pack_remove_imported" />
 
-                <com.google.android.material.textfield.TextInputLayout
-                    style="@style/Widget.MPManager.Dropdown"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:hint="@string/pane_highlight_style">
-
-                    <AutoCompleteTextView
-                        android:id="@+id/paneHighlightTv"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:inputType="none"
-                        android:textSize="14sp" />
-                </com.google.android.material.textfield.TextInputLayout>
+                <include
+                    android:id="@+id/paneHighlightSelect"
+                    layout="@layout/view_field_exposed_select_action"
+                    android:layout_marginTop="8dp" />
 
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/paneHighlightAnimateSwitch"
@@ -293,20 +272,10 @@
                     layout="@layout/view_field_exposed_select_action"
                     android:layout_marginTop="8dp" />
 
-                <com.google.android.material.textfield.TextInputLayout
-                    style="@style/Widget.MPManager.Dropdown"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:hint="@string/folder_transition">
-
-                    <AutoCompleteTextView
-                        android:id="@+id/folderAnimTv"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:inputType="none"
-                        android:textSize="14sp" />
-                </com.google.android.material.textfield.TextInputLayout>
+                <include
+                    android:id="@+id/folderAnimSelect"
+                    layout="@layout/view_field_exposed_select_action"
+                    android:layout_marginTop="8dp" />
 
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>

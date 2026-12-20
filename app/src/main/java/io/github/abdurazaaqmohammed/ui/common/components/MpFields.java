@@ -123,18 +123,24 @@ public final class MpFields {
         return layout;
     }
 
-    /** Views of one embedded-action dropdown, resolved from the include tag. */
+    /** Views of one exposed dropdown, resolved from the include tag. */
     public static final class ActionSelect {
         @NonNull public final FrameLayout root;
+        @NonNull public final TextInputLayout layout;
         @NonNull public final MaterialAutoCompleteTextView input;
         @NonNull public final MaterialButton actionButton;
+        @NonNull public final LinearLayout actionRow;
 
         ActionSelect(@NonNull FrameLayout root,
+                     @NonNull TextInputLayout layout,
                      @NonNull MaterialAutoCompleteTextView input,
-                     @NonNull MaterialButton actionButton) {
+                     @NonNull MaterialButton actionButton,
+                     @NonNull LinearLayout actionRow) {
             this.root = root;
+            this.layout = layout;
             this.input = input;
             this.actionButton = actionButton;
+            this.actionRow = actionRow;
         }
     }
 
@@ -151,24 +157,20 @@ public final class MpFields {
     public static ActionSelect attachActionSelect(@NonNull View includeTag,
                                                   @Nullable CharSequence label,
                                                   @NonNull CharSequence actionText) {
-        FrameLayout root = (FrameLayout) includeTag;
-        TextInputLayout layout = root.findViewById(R.id.mp_action_select_layout);
-        MaterialAutoCompleteTextView input = root.findViewById(R.id.mp_action_select_input);
-        MaterialButton button = root.findViewById(R.id.mp_action_select_button);
-        LinearLayout actionRow = root.findViewById(R.id.mp_action_select_action_row);
+        ActionSelect select = attachSelect(includeTag, label);
+        TextInputLayout layout = select.layout;
+        MaterialButton button = select.actionButton;
+        LinearLayout actionRow = select.actionRow;
+        // attachSelect hides the row for the plain variant. Restore it:
+        // this variant always shows divider + button.
+        actionRow.setVisibility(View.VISIBLE);
 
-        layout.setHint(label);
-        // See outlinedText: each inflated field gets unique IDs instead of
-        // the template's shared ones.
-        layout.setId(View.generateViewId());
-        input.setId(View.generateViewId());
-        button.setId(View.generateViewId());
+        MaterialAutoCompleteTextView input = select.input;
         button.setText(actionText);
-        AppFont.applyTo(input);
         AppFont.applyTo(button);
         // A long localized action label must truncate instead of pushing
         // the value text out of the box. Long-press shows the full label.
-        button.setMaxWidth(root.getResources().getDimensionPixelSize(
+        button.setMaxWidth(select.root.getResources().getDimensionPixelSize(
                 R.dimen.action_select_max_button_width));
         TooltipCompat.setTooltipText(button, actionText);
 
@@ -177,7 +179,7 @@ public final class MpFields {
         // value text right after attach, and a layout-pass callback would
         // race that text change.
         actionRow.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
-        int fixedEndInset = root.getResources()
+        int fixedEndInset = select.root.getResources()
                 .getDimensionPixelSize(R.dimen.action_select_end_inset);
         int inset = fixedEndInset + actionRow.getMeasuredWidth();
         input.setPadding(input.getPaddingStart(), input.getPaddingTop(),
@@ -191,7 +193,52 @@ public final class MpFields {
                         inset, input.getPaddingBottom());
             }
         });
-        return new ActionSelect(root, input, button);
+        return select;
+    }
+
+    /**
+     * Attaches a plain exposed dropdown without an embedded action, from
+     * the same {@code view_field_exposed_select_action} include tag. The
+     * divider and the button stay hidden, so the field reads as a plain
+     * dropdown with a continuous border. Callers set their own adapters;
+     * the input stays select-only.
+     */
+    @NonNull
+    public static ActionSelect attachSelect(@NonNull View includeTag,
+                                            @Nullable CharSequence label) {
+        FrameLayout root = (FrameLayout) includeTag;
+        TextInputLayout layout = root.findViewById(R.id.mp_action_select_layout);
+        MaterialAutoCompleteTextView input = root.findViewById(R.id.mp_action_select_input);
+        MaterialButton button = root.findViewById(R.id.mp_action_select_button);
+        LinearLayout actionRow = root.findViewById(R.id.mp_action_select_action_row);
+
+        layout.setHint(label);
+        // See outlinedText: each inflated field gets unique IDs instead of
+        // the template's shared ones.
+        layout.setId(View.generateViewId());
+        input.setId(View.generateViewId());
+        button.setId(View.generateViewId());
+        // No action: hide the divider and the button. The hidden row also
+        // means the value text needs no extra end padding.
+        actionRow.setVisibility(View.GONE);
+        AppFont.applyTo(input);
+        return new ActionSelect(root, layout, input, button, actionRow);
+    }
+
+    /**
+     * Resolves an already attached action-select include tag without
+     * touching its state. Use on re-entry paths that only read or write
+     * the value text; a second {@code attachSelect} call would re-run the
+     * one-time setup (unique IDs, hint, listeners' target input).
+     */
+    @NonNull
+    public static ActionSelect resolveSelect(@NonNull View includeTag) {
+        FrameLayout root = (FrameLayout) includeTag;
+        TextInputLayout layout = root.findViewById(R.id.mp_action_select_layout);
+        MaterialAutoCompleteTextView input = root.findViewById(R.id.mp_action_select_input);
+        MaterialButton button = root.findViewById(R.id.mp_action_select_button);
+        LinearLayout actionRow = root.findViewById(R.id.mp_action_select_action_row);
+        return new ActionSelect(root, layout, input, button, actionRow);
     }
 
     @NonNull

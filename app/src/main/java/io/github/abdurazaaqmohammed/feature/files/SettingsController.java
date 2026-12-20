@@ -452,12 +452,14 @@ public class SettingsController {
             });
         }
 
-        AutoCompleteTextView minimizedMenuTv = settingsDialog.findViewById(R.id.minimizedProcessesMenuTv);
-        if (minimizedMenuTv != null) {
+        View minimizedMenuRoot = settingsDialog.findViewById(R.id.minimizedProcessesMenuSelect);
+        if (minimizedMenuRoot != null) {
             String[] menuSides = {
                     activity.getString(R.string.shortcut_cat_right),
                     activity.getString(R.string.shortcut_cat_left)
             };
+            AutoCompleteTextView minimizedMenuTv = MpFields.attachSelect(minimizedMenuRoot,
+                    activity.getString(R.string.minimized_processes_menu_side)).input;
             minimizedMenuTv.setAdapter(dropdownAdapter(menuSides));
             minimizedMenuTv.setText(menuSides[UiPrefs.isMinimizedProcessesInLeftMenu(activity) ? 1 : 0], false);
             minimizedMenuTv.setOnItemClickListener((p, v, pos, id) -> {
@@ -467,12 +469,14 @@ public class SettingsController {
             });
         }
 
-        AutoCompleteTextView minimizedDisplayTv = settingsDialog.findViewById(R.id.minimizedProcessesDisplayTv);
-        if (minimizedDisplayTv != null) {
+        View minimizedDisplayRoot = settingsDialog.findViewById(R.id.minimizedProcessesDisplaySelect);
+        if (minimizedDisplayRoot != null) {
             String[] displayModes = {
                     activity.getString(R.string.minimized_display_grouped),
                     activity.getString(R.string.minimized_display_individual)
             };
+            AutoCompleteTextView minimizedDisplayTv = MpFields.attachSelect(minimizedDisplayRoot,
+                    activity.getString(R.string.minimized_processes_display_mode)).input;
             minimizedDisplayTv.setAdapter(dropdownAdapter(displayModes));
             minimizedDisplayTv.setText(displayModes[UiPrefs.isMinimizedProcessesIndividual(activity) ? 1 : 0], false);
             minimizedDisplayTv.setOnItemClickListener((p, v, pos, id) -> {
@@ -756,7 +760,10 @@ public class SettingsController {
 
     public void persist(ViewFinder root) {
         saveSuCommand(root);
-        saveDateFormat(root);
+        View dateSelect = root.findViewById(R.id.dateFormatSelect);
+        if (dateSelect != null) {
+            saveDateFormat(MpFields.resolveSelect(dateSelect).input);
+        }
         saveSearchHistoryLimit(root);
         refreshFileLists();
     }
@@ -1240,7 +1247,9 @@ public class SettingsController {
         SeekBar sizeSeek = root.findViewById(R.id.fileSizeSeek);
         TextView linesLabel = root.findViewById(R.id.fileLinesLabel);
         SeekBar linesSeek = root.findViewById(R.id.fileLinesSeek);
-        AutoCompleteTextView dateTv = root.findViewById(R.id.dateFormatTv);
+        AutoCompleteTextView dateTv = MpFields.attachSelect(
+                root.findViewById(R.id.dateFormatSelect),
+                activity.getString(R.string.date_format)).input;
         LinearLayout previewHolder = root.findViewById(R.id.fileSizePreview);
         View previewRow = LayoutInflater.from(activity).inflate(R.layout.list_file, previewHolder, false);
         TextView pvName = previewRow.findViewById(R.id.fileName);
@@ -1330,8 +1339,10 @@ public class SettingsController {
             }
         });
 
-        AutoCompleteTextView folderAnimTv = root.findViewById(R.id.folderAnimTv);
-        if (folderAnimTv != null) {
+        View folderAnimRoot = root.findViewById(R.id.folderAnimSelect);
+        if (folderAnimRoot != null) {
+            AutoCompleteTextView folderAnimTv = MpFields.attachSelect(folderAnimRoot,
+                    activity.getString(R.string.folder_transition)).input;
             String[] animValues = {UiPrefs.FOLDER_ANIM_OFF, UiPrefs.FOLDER_ANIM_SLIDE, UiPrefs.FOLDER_ANIM_SLIDE_UP, UiPrefs.FOLDER_ANIM_FADE, UiPrefs.FOLDER_ANIM_SLIDE_FADE};
             String[] animLabels = {
                     activity.getString(R.string.folder_anim_off),
@@ -1354,7 +1365,7 @@ public class SettingsController {
         ArrayAdapter<String> dateAdapter = dropdownAdapter(UiPrefs.DATE_PRESETS);
         dateTv.setAdapter(dateAdapter);
         dateTv.setText(UiPrefs.getDatePattern(activity), false);
-        dateTv.setOnItemClickListener((p, v, pos, id) -> saveDateFormat(root));
+        dateTv.setOnItemClickListener((p, v, pos, id) -> saveDateFormat(dateTv));
         dateTv.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int a, int b, int c) {
@@ -1373,7 +1384,9 @@ public class SettingsController {
     }
 
     private void setupPaneHighlightSettings(ViewFinder root, SharedPreferences settings) {
-        AutoCompleteTextView highlightTv = root.findViewById(R.id.paneHighlightTv);
+        AutoCompleteTextView highlightTv = MpFields.attachSelect(
+                root.findViewById(R.id.paneHighlightSelect),
+                activity.getString(R.string.pane_highlight_style)).input;
         String[] values = {"none", "background", "underline", "border", "background_underline"};
         String[] labels = {
                 activity.getString(R.string.highlight_none),
@@ -1560,9 +1573,8 @@ public class SettingsController {
         picker.show();
     }
 
-    private void saveDateFormat(ViewFinder root) {
+    private void saveDateFormat(AutoCompleteTextView dateTv) {
         try {
-            AutoCompleteTextView dateTv = root.findViewById(R.id.dateFormatTv);
             if (dateTv == null) return;
             String pattern = dateTv.getText() != null ? dateTv.getText().toString().trim() : "";
             if (pattern.isEmpty()) return;
@@ -1715,7 +1727,9 @@ public class SettingsController {
                     settings.edit().putBoolean(UiPrefs.CONFIRM_DELETE_KEY, checked).apply());
         }
 
-        AutoCompleteTextView recycleBinModeTv = root.findViewById(R.id.recycleBinModeTv);
+        AutoCompleteTextView recycleBinModeTv = MpFields.attachSelect(
+                root.findViewById(R.id.recycleBinModeSelect),
+                activity.getString(R.string.recycle_bin)).input;
         List<String> binModes = new ArrayList<>();
         binModes.add(activity.getString(R.string.ask));
         binModes.add(activity.getString(R.string.always));
@@ -1729,7 +1743,9 @@ public class SettingsController {
                 RecycleBin.setMode(activity, pos == 1 ? RecycleBin.MODE_ALWAYS
                         : pos == 2 ? RecycleBin.MODE_NEVER : RecycleBin.MODE_ASK));
 
-        AutoCompleteTextView retentionTv = root.findViewById(R.id.recycleBinRetentionTv);
+        AutoCompleteTextView retentionTv = MpFields.attachSelect(
+                root.findViewById(R.id.recycleBinRetentionSelect),
+                activity.getString(R.string.recycle_bin_retention)).input;
         int[] retentionChoices = {1, 7, 30, 0};
         List<String> retentionLabels = new ArrayList<>();
         for (int d : retentionChoices) {
@@ -1746,7 +1762,9 @@ public class SettingsController {
         retentionTv.setOnItemClickListener((p, v, pos, id) ->
                 RecycleBin.setRetentionDays(activity, retentionChoices[pos]));
 
-        AutoCompleteTextView conflictNamingTv = root.findViewById(R.id.conflictNamingStyleTv);
+        AutoCompleteTextView conflictNamingTv = MpFields.attachSelect(
+                root.findViewById(R.id.conflictNamingStyleSelect),
+                activity.getString(R.string.conflict_naming_style)).input;
         List<String> conflictNamingLabels = new ArrayList<>();
         conflictNamingLabels.add(activity.getString(R.string.conflict_naming_underscore));
         conflictNamingLabels.add(activity.getString(R.string.conflict_naming_paren));
@@ -1796,7 +1814,9 @@ public class SettingsController {
         iconTapToggle.setOnCheckedChangeListener((v, checked) ->
                 UiPrefs.setIconTapTogglesSelection(activity, checked));
 
-        AutoCompleteTextView compressTv = root.findViewById(R.id.compressLevelTv);
+        AutoCompleteTextView compressTv = MpFields.attachSelect(
+                root.findViewById(R.id.compressLevelSelect),
+                activity.getString(R.string.compression_level)).input;
         List<String> levels = new ArrayList<>();
         for (CompressionLevel cl : CompressionLevel.values()) {
             levels.add(cl.name());
@@ -1835,7 +1855,9 @@ public class SettingsController {
         MaterialButton grantDhizukuBtn = root.findViewById(R.id.grantDhizukuBtn);
         MaterialSwitch silentInstallToggle = root.findViewById(R.id.silentInstallToggle);
         MaterialSwitch shizukuSilentToggle = root.findViewById(R.id.shizukuSilentToggle);
-        AutoCompleteTextView installerSourceTv = root.findViewById(R.id.installerSourceTv);
+        AutoCompleteTextView installerSourceTv = MpFields.attachSelect(
+                root.findViewById(R.id.installerSourceSelect),
+                activity.getString(R.string.installer_source)).input;
         View installerCustomPkgLayout = root.findViewById(R.id.installerCustomPkgLayout);
         TextInputEditText installerCustomPkgEt = root.findViewById(R.id.installerCustomPkgEt);
         MaterialSwitch rootFileOpsToggle = root.findViewById(R.id.rootFileOpsToggle);
@@ -2281,8 +2303,10 @@ public class SettingsController {
     }
 
     private void setupInstallInfoSetting(ViewFinder root) {
-        AutoCompleteTextView installInfoTv = root.findViewById(R.id.installInfoTv);
-        if (installInfoTv == null) return;
+        View installInfoRoot = root.findViewById(R.id.installInfoSelect);
+        if (installInfoRoot == null) return;
+        AutoCompleteTextView installInfoTv = MpFields.attachSelect(installInfoRoot,
+                activity.getString(R.string.install_info_mode)).input;
         String labelNever = activity.getString(R.string.install_info_never);
         String labelWhenDiffers = activity.getString(R.string.install_info_when_differs);
         String labelAlways = activity.getString(R.string.install_info_always);

@@ -231,7 +231,9 @@ public class MainSettingsThemeInstrumentedTest {
         selectTab(3);
         instrumentation.runOnMainSync(() -> {
             ((EditText) activity.findViewById(R.id.searchHistoryLimitEt)).setText("137");
-            ((AutoCompleteTextView) activity.findViewById(R.id.dateFormatTv)).setText("yyyy/MM/dd", false);
+            View dateFormatSelect = activity.findViewById(R.id.dateFormatSelect);
+            ((AutoCompleteTextView) dateFormatSelect.findViewById(R.id.mp_action_select_input))
+                    .setText("yyyy/MM/dd", false);
             ((EditText) activity.findViewById(R.id.suCommandEt)).setText("su");
             activity.findViewById(R.id.playerModeToggle).performClick();
         });
@@ -353,7 +355,8 @@ public class MainSettingsThemeInstrumentedTest {
                 assertTrue(prefs().getBoolean("right_menu_hide_section_headers", false));
 
                 ((EditText) activity.findViewById(R.id.searchHistoryLimitEt)).setText("137");
-                ((AutoCompleteTextView) activity.findViewById(R.id.dateFormatTv))
+                View dateFormatSelect = activity.findViewById(R.id.dateFormatSelect);
+                ((AutoCompleteTextView) dateFormatSelect.findViewById(R.id.mp_action_select_input))
                         .setText("yyyy/MM/dd", false);
                 ((EditText) activity.findViewById(R.id.suCommandEt)).setText("su");
                 ((CompoundButton) activity.findViewById(R.id.playerModeToggle)).performClick();

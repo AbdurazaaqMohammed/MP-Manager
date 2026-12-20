@@ -203,37 +203,15 @@
                     android:text="@string/right_menu_hide_headers"
                     android:textSize="14sp" />
 
-                <com.google.android.material.textfield.TextInputLayout
-                    style="@style/Widget.MPManager.Dropdown"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:hint="@string/minimized_processes_menu_side"
-                    android:tag="setting_item">
+                <include
+                    android:id="@+id/minimizedProcessesMenuSelect"
+                    layout="@layout/view_field_exposed_select_action"
+                    android:layout_marginTop="8dp" />
 
-                    <AutoCompleteTextView
-                        android:id="@+id/minimizedProcessesMenuTv"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:inputType="none"
-                        android:textSize="14sp" />
-                </com.google.android.material.textfield.TextInputLayout>
-
-                <com.google.android.material.textfield.TextInputLayout
-                    style="@style/Widget.MPManager.Dropdown"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:hint="@string/minimized_processes_display_mode"
-                    android:tag="setting_item">
-
-                    <AutoCompleteTextView
-                        android:id="@+id/minimizedProcessesDisplayTv"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:inputType="none"
-                        android:textSize="14sp" />
-                </com.google.android.material.textfield.TextInputLayout>
+                <include
+                    android:id="@+id/minimizedProcessesDisplaySelect"
+                    layout="@layout/view_field_exposed_select_action"
+                    android:layout_marginTop="8dp" />
 
                 <com.google.android.material.textfield.TextInputLayout
                     style="@style/Widget.MPManager.TextField"
@@ -253,20 +231,10 @@
 
                 <!-- Works without root too, so it stays outside the Root tab's
                      elevated-only section. -->
-                <com.google.android.material.textfield.TextInputLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:hint="@string/install_info_mode"
-                    style="@style/Widget.MPManager.Dropdown">
-
-                    <AutoCompleteTextView
-                        android:id="@+id/installInfoTv"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:textSize="14sp"
-                        android:inputType="none" />
-                </com.google.android.material.textfield.TextInputLayout>
+                <include
+                    android:id="@+id/installInfoSelect"
+                    layout="@layout/view_field_exposed_select_action"
+                    android:layout_marginTop="8dp" />
 
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>

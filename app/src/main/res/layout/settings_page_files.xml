@@ -268,50 +268,20 @@
                     android:alpha="0.7"
                     android:text="@string/confirm_delete_dialog_desc" />
 
-                <com.google.android.material.textfield.TextInputLayout
-                    style="@style/Widget.MPManager.Dropdown"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:hint="@string/recycle_bin">
+                <include
+                    android:id="@+id/recycleBinModeSelect"
+                    layout="@layout/view_field_exposed_select_action"
+                    android:layout_marginTop="4dp" />
 
-                    <AutoCompleteTextView
-                        android:id="@+id/recycleBinModeTv"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:inputType="none"
-                        android:textSize="14sp" />
-                </com.google.android.material.textfield.TextInputLayout>
+                <include
+                    android:id="@+id/recycleBinRetentionSelect"
+                    layout="@layout/view_field_exposed_select_action"
+                    android:layout_marginTop="8dp" />
 
-                <com.google.android.material.textfield.TextInputLayout
-                    style="@style/Widget.MPManager.Dropdown"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:hint="@string/recycle_bin_retention">
-
-                    <AutoCompleteTextView
-                        android:id="@+id/recycleBinRetentionTv"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:inputType="none"
-                        android:textSize="14sp" />
-                </com.google.android.material.textfield.TextInputLayout>
-
-                <com.google.android.material.textfield.TextInputLayout
-                    style="@style/Widget.MPManager.Dropdown"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:hint="@string/conflict_naming_style">
-
-                    <AutoCompleteTextView
-                        android:id="@+id/conflictNamingStyleTv"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:inputType="none"
-                        android:textSize="14sp" />
-                </com.google.android.material.textfield.TextInputLayout>
+                <include
+                    android:id="@+id/conflictNamingStyleSelect"
+                    layout="@layout/view_field_exposed_select_action"
+                    android:layout_marginTop="8dp" />
 
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/preserveSwitch"
@@ -353,20 +323,10 @@
                     android:layout_marginTop="4dp"
                     android:text="@string/icon_tap_toggles_selection" />
 
-                <com.google.android.material.textfield.TextInputLayout
-                    style="@style/Widget.MPManager.Dropdown"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:hint="@string/compression_level">
-
-                    <AutoCompleteTextView
-                        android:id="@+id/compressLevelTv"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:inputType="none"
-                        android:textSize="14sp" />
-                </com.google.android.material.textfield.TextInputLayout>
+                <include
+                    android:id="@+id/compressLevelSelect"
+                    layout="@layout/view_field_exposed_select_action"
+                    android:layout_marginTop="8dp" />
 
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>

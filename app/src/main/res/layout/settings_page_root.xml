@@ -272,19 +272,9 @@
                     android:layout_marginTop="4dp"
                     android:layout_marginBottom="4dp" />
 
-                <com.google.android.material.textfield.TextInputLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:hint="@string/installer_source"
-                    style="@style/Widget.MPManager.Dropdown">
-
-                    <AutoCompleteTextView
-                        android:id="@+id/installerSourceTv"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:textSize="14sp"
-                        android:inputType="none" />
-                </com.google.android.material.textfield.TextInputLayout>
+                <include
+                    android:id="@+id/installerSourceSelect"
+                    layout="@layout/view_field_exposed_select_action" />
 
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/installerCustomPkgLayout"
