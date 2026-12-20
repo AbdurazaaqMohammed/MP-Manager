@@ -2,7 +2,7 @@
 
 ## 1. Purpose
 
-The APK contains English and Simplified Chinese resources.
+The APK contains English resources only.
 Other translated strings are data files.
 The app downloads a pack for the active language.
 The app keeps English as the fallback for every missing key.
@@ -30,9 +30,9 @@ Users can import a custom pack to change translations.
 | `zh-CN` | `zh-rCN` | Simplified Chinese |
 
 The pack name matches the translation source directory under `translations/`.
-The APK bundles Simplified Chinese resources.
-The app does not download the zh-rCN pack during normal use.
-Users can import a zh-rCN pack to override the bundled Chinese text.
+Every supported language, including Simplified Chinese, is a downloadable pack.
+Traditional Chinese tags also use the zh-rCN pack.
+Users can import a custom pack to override a downloaded pack.
 
 ## 3. Source Layout
 
@@ -98,12 +98,15 @@ A custom pack uses the same JSON format as a published pack.
 The `locale` field must name a supported pack.
 The app accepts `zh-CN` as an alias for `zh-rCN`.
 The app accepts `id` as an alias for `in`.
-A custom zh-rCN pack overrides the bundled Chinese resources.
-After removal, the app uses the published pack or the bundled text.
+A custom zh-rCN pack overrides the published Chinese pack.
+After removal, the app uses the published pack or English.
 
 The language picker downloads the pack before it applies a new language.
 The first activity starts a background download when the active pack is missing.
 The app also refreshes a pack when its `appVersionCode` is older than the app.
+The app checks an installed pack against the published file at most once a day.
+The check sends the stored ETag, so an unchanged pack costs one conditional request.
+A changed pack is downloaded and the screen recreates.
 
 If a download fails, the app stays in English and shows a message.
 The language picker can retry the download.
@@ -131,18 +134,16 @@ The app keeps `android:supportsRtl="true"` and `res/xml/locales_config.xml`.
 
 ## 7. Build Configuration
 
-`app/build.gradle` sets `resourceConfigurations += ['en', 'zh-rCN']`.
-This keeps English and Simplified Chinese resources in the APK.
-This removes other app and library locale resources from the APK.
-`tools/sync_zh_resources.py` mirrors `translations/zh-rCN/` into `res/values-zh-rCN/`.
+`app/build.gradle` sets `resourceConfigurations += ['en']`.
+This keeps English resources in the APK.
+This removes app and library locale resources from the APK.
 
 ## 8. Update Translations
 
 1. Edit files under `translations/<pack>/`.
-2. Run `python tools/sync_zh_resources.py` for the bundled Chinese resources.
-3. Run `python tools/build_language_packs.py`.
-4. Check the warnings from the pack builder.
-5. Commit the XML sources, the bundled Chinese mirror, and the JSON packs.
+2. Run `python tools/build_language_packs.py`.
+3. Check the warnings from the pack builder.
+4. Commit the XML sources and the JSON packs.
 
 To fill missing keys automatically, run:
 

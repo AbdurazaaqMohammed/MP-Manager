@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.i18n;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.os.Build;
@@ -20,6 +21,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -49,6 +51,11 @@ public final class LanguagePacks {
     private static final int CONNECT_TIMEOUT_MS = 8000;
     private static final int READ_TIMEOUT_MS = 15000;
     private static final long AUTO_RETRY_COOLDOWN_MS = 15000L;
+    /** How often an installed pack is checked against the published file. */
+    private static final long PACK_REFRESH_INTERVAL_MS = 24L * 60L * 60L * 1000L;
+    private static final String PREFS_NAME = "language_packs";
+    private static final String PREF_CHECKED_AT = "checked_at_";
+    private static final String PREF_ETAG = "etag_";
 
     private static final Map<String, String> TAG_TO_PACK = new HashMap<>();
     private static final String[] PACK_LOCALES = {
@@ -72,16 +79,24 @@ public final class LanguagePacks {
         TAG_TO_PACK.put("th", "th");
         TAG_TO_PACK.put("tr", "tr");
         TAG_TO_PACK.put("vi", "vi");
-        // zh-CN intentionally absent: the APK ships zh-rCN resources
-        // (resourceConfigurations includes zh-rCN), so Chinese resolves
-        // through Android's native resource system and needs no pack.
-        // Mapping it here would make ensureInitialized download the
-        // upstream pack again and its reverse-mapping would override the
-        // newer built-in strings.
+        // Every zh tag normalizes to zh-CN, including Traditional Chinese,
+        // which uses the Simplified Chinese pack.
+        TAG_TO_PACK.put("zh-CN", "zh-rCN");
     }
 
     public interface DownloadCallback {
         void onResult(boolean success);
+    }
+
+    /** One pack fetch: {@code data} is null when the server said not modified. */
+    private static final class Fetched {
+        final byte[] data;
+        final String etag;
+
+        Fetched(byte[] data, String etag) {
+            this.data = data;
+            this.etag = etag;
+        }
     }
 
     private static final class CachedPack {
@@ -189,7 +204,6 @@ public final class LanguagePacks {
         String tag = normalizeTag(rawTag);
         if (tag == null) return null;
         String pack = TAG_TO_PACK.get(tag);
-        if (pack == null && "zh-CN".equals(tag)) pack = "zh-rCN";
         return pack != null && isCustomPack(context, pack) ? pack : null;
     }
 
@@ -254,11 +268,6 @@ public final class LanguagePacks {
         Context app = context.getApplicationContext();
         String tag = activeTag(app);
         String packName = packNameForTag(tag);
-        // Chinese ships as bundled resources. A user-imported zh-rCN pack
-        // overrides those resources without requiring a download.
-        if (packName == null && "zh-CN".equals(tag) && isCustomPack(app, "zh-rCN")) {
-            packName = "zh-rCN";
-        }
         LanguagePack pack = null;
         if (packName != null) {
             CachedPack cached = loadCached(app, packName);
@@ -394,6 +403,64 @@ public final class LanguagePacks {
                     recreateForeground();
                 }
             });
+        } else {
+            maybeRefreshPack(app, packName);
+        }
+    }
+
+    /**
+     * Check an installed pack against the published file at most once a day.
+     * A pack update can ship without a new app version, so the app version
+     * check alone would keep the old strings forever.
+     */
+    private static void maybeRefreshPack(Context app, String packName) {
+        SharedPreferences prefs = prefs(app);
+        long now = System.currentTimeMillis();
+        if (!isRefreshDue(prefs.getLong(PREF_CHECKED_AT + packName, 0L), now)) return;
+        prefs.edit().putLong(PREF_CHECKED_AT + packName, now).apply();
+        String etag = prefs.getString(PREF_ETAG + packName, null);
+        AppExecutors.io().execute(() -> {
+            try {
+                synchronized (DOWNLOAD_LOCK) {
+                    if (IN_FLIGHT.containsKey(packName)) return;
+                }
+                Fetched fetched = fetchPack(packName, etag);
+                rememberEtag(app, packName, fetched.etag);
+                if (fetched.data == null) return;
+                if (isCustomPack(app, packName)) return;
+                File target = packFile(app, packName);
+                if (target.isFile() && target.length() == fetched.data.length
+                        && Arrays.equals(readBytes(target), fetched.data)) {
+                    return;
+                }
+                installPack(app, packName, fetched.data);
+                sync(app);
+                recreateForeground();
+            } catch (IOException | RuntimeException ignored) {
+            }
+        });
+    }
+
+    static boolean isRefreshDue(long checkedAtMs, long nowMs) {
+        return checkedAtMs <= 0L || nowMs - checkedAtMs >= PACK_REFRESH_INTERVAL_MS;
+    }
+
+    private static SharedPreferences prefs(Context context) {
+        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+    }
+
+    private static void rememberEtag(Context context, String packName, String etag) {
+        if (etag == null) return;
+        prefs(context).edit().putString(PREF_ETAG + packName, etag).apply();
+    }
+
+    private static byte[] readBytes(File file) throws IOException {
+        try (InputStream input = new java.io.FileInputStream(file);
+             ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[8192];
+            int read;
+            while ((read = input.read(buffer)) != -1) output.write(buffer, 0, read);
+            return output.toByteArray();
         }
     }
 
@@ -440,8 +507,9 @@ public final class LanguagePacks {
         AppExecutors.io().execute(() -> {
             boolean success = false;
             try {
-                byte[] data = fetchPackBytes(packName);
-                installPack(app, packName, data);
+                Fetched fetched = fetchPack(packName, null);
+                installPack(app, packName, fetched.data);
+                rememberEtag(app, packName, fetched.etag);
                 setCustomPack(app, packName, false);
                 sync(app);
                 success = true;
@@ -467,24 +535,28 @@ public final class LanguagePacks {
         });
     }
 
-    private static byte[] fetchPackBytes(String packName) throws IOException {
+    private static Fetched fetchPack(String packName, String ifNoneMatch) throws IOException {
         IOException last = null;
         for (String base : new String[]{PACK_BASE_URL, FALLBACK_BASE_URL, FASTLY_FALLBACK_BASE_URL}) {
             try {
-                byte[] data = fetchBytes(base + packName + ".json");
-                LanguagePack pack = LanguagePack.parse(new String(data, StandardCharsets.UTF_8));
+                Fetched fetched = fetchBytes(base + packName + ".json", ifNoneMatch);
+                if (fetched.data == null) return fetched;
+                LanguagePack pack = LanguagePack.parse(
+                        new String(fetched.data, StandardCharsets.UTF_8));
                 if (!packName.equals(pack.locale())) {
                     throw new IOException("Pack locale mismatch");
                 }
-                return data;
+                return fetched;
             } catch (IOException | RuntimeException e) {
                 last = e instanceof IOException io ? io : new IOException(e.getMessage(), e);
+                // A validator from one host is meaningless on another.
+                ifNoneMatch = null;
             }
         }
         throw last == null ? new IOException("Language pack download failed") : last;
     }
 
-    private static byte[] fetchBytes(String urlText) throws IOException {
+    private static Fetched fetchBytes(String urlText, String ifNoneMatch) throws IOException {
         URL url = new URL(urlText);
         HttpURLConnection connection = null;
         try {
@@ -498,7 +570,13 @@ public final class LanguagePacks {
                 connection.setInstanceFollowRedirects(false);
                 connection.setUseCaches(false);
                 connection.setRequestProperty("Accept-Encoding", "identity");
+                if (ifNoneMatch != null) {
+                    connection.setRequestProperty("If-None-Match", ifNoneMatch);
+                }
                 int status = connection.getResponseCode();
+                if (status == HttpURLConnection.HTTP_NOT_MODIFIED) {
+                    return new Fetched(null, connection.getHeaderField("ETag"));
+                }
                 if (status == 301 || status == 302 || status == 303 || status == 307 || status == 308) {
                     String location = connection.getHeaderField("Location");
                     connection.disconnect();
@@ -527,7 +605,7 @@ public final class LanguagePacks {
                         throw new IOException("Language pack is too large");
                     }
                 }
-                return output.toByteArray();
+                return new Fetched(output.toByteArray(), connection.getHeaderField("ETag"));
             }
         } finally {
             if (connection != null) connection.disconnect();
