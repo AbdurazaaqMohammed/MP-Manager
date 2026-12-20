@@ -41,7 +41,9 @@ import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.main.BookmarksAdapter;
 import io.github.abdurazaaqmohammed.ui.main.FileIconSpec;
+import io.github.abdurazaaqmohammed.ui.main.HistoryAdapter;
 import io.github.abdurazaaqmohammed.ui.common.util.ViewPagers;
+import io.github.abdurazaaqmohammed.ui.common.views.DirectionLockSwipeLayout;
 import io.github.abdurazaaqmohammed.data.prefs.BookmarkStore;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
@@ -80,6 +82,8 @@ public class BookmarksController {
     private final Map<String, BookmarkListController> groupControllers = new LinkedHashMap<>();
     private BookmarkListController batchController;
     private final Set<Integer> batchSelected = new HashSet<>();
+    private boolean historyBatchMode;
+    private final Set<Integer> historySelected = new HashSet<>();
 
     private BookmarksAdapter bookmarksAdapter;
     private TabLayout bookmarksTabs;
@@ -253,6 +257,8 @@ public class BookmarksController {
         ensureBookmarkMeta();
         bookmarksTabs = activity.findViewById(R.id.bookmarksTabs);
         bookmarksPager = activity.findViewById(R.id.bookmarksPager);
+        View pagerHost = activity.findViewById(R.id.bookmarksPagerHost);
+        if (pagerHost instanceof DirectionLockSwipeLayout lock) lock.bindPager(bookmarksPager);
         View pagerInternal = bookmarksPager.getChildAt(0);
         if (pagerInternal != null) {
             pagerInternal.setNestedScrollingEnabled(false);
@@ -274,6 +280,7 @@ public class BookmarksController {
                 PreferenceManager.getDefaultSharedPreferences(activity)
                         .edit().putInt("bookmarks_last_tab", tab.getPosition()).apply();
                 if (batchController != null) exitBookmarkBatchMode();
+                exitHistoryBatchModeIfActive();
                 exitOrganizeModeIfActive();
                 updateReorderButtonForTab(tab.getPosition());
             }
@@ -489,6 +496,120 @@ public class BookmarksController {
         rv.setAdapter(controller.adapter);
         attachBookmarkTouchHelper(controller);
         return rv;
+    }
+
+    public boolean handleHistoryItemClick(int position) {
+        if (!historyBatchMode) return false;
+        Haptics.perform(historyList, Haptics.Event.SELECTION);
+        if (!historySelected.remove(position)) historySelected.add(position);
+        refreshHistorySelection();
+        return true;
+    }
+
+    public boolean handleHistoryItemLongClick(int position, View anchor) {
+        if (historyBatchMode) return handleHistoryItemClick(position);
+        showHistoryItemMenu(position, anchor);
+        return true;
+    }
+
+    /** Shows the long-press menu for one history item. */
+    public void showHistoryItemMenu(int position, View anchor) {
+        HistoryAdapter adapter = historyAdapter();
+        if (adapter == null) return;
+        NavigationHistoryEntry entry = adapter.getItem(position);
+        if (entry == null) return;
+        Haptics.perform(anchor, Haptics.Event.LONG_PRESS);
+        PopupMenus.show(anchor, menu -> {
+            menu.add(0, 1, 0, R.string.delete).setIcon(R.drawable.baseline_delete_24);
+            menu.add(0, 2, 1, R.string.history_batch_delete).setIcon(R.drawable.baseline_select_all_24);
+            menu.add(0, 3, 2, R.string.menu_add_bookmark).setIcon(R.drawable.baseline_bookmark_24);
+            menu.add(0, 4, 3, R.string.plugin_create_shortcut).setIcon(R.drawable.baseline_open_in_new_24);
+        }, item -> {
+            if (position >= adapter.getCount()) return false;
+            Haptics.perform(anchor, Haptics.Event.ACTION);
+            switch (item.getItemId()) {
+                case 1 -> deleteHistoryItem(position);
+                case 2 -> enterHistoryBatchMode();
+                case 3 -> addBookmark(entry.file());
+                case 4 -> createHistoryShortcut(entry);
+                default -> { return false; }
+            }
+            return true;
+        });
+    }
+
+    private HistoryAdapter historyAdapter() {
+        if (historyList == null) return null;
+        return historyList.getAdapter() instanceof HistoryAdapter adapter ? adapter : null;
+    }
+
+    private void refreshHistorySelection() {
+        HistoryAdapter adapter = historyAdapter();
+        if (adapter == null) return;
+        adapter.setBatchSelection(historyBatchMode, historySelected);
+        adapter.notifyDataSetChanged();
+    }
+
+    private void deleteHistoryItem(int position) {
+        PaneNavigationController navigation = activity.getNavigation();
+        if (navigation == null) return;
+        boolean pane1 = activity.lastPaneSelected == 1;
+        if (!navigation.removeHistoryEntry(pane1, position)) return;
+        if (historyBatchMode) exitHistoryBatchMode();
+        else refreshHistorySelection();
+        MpFeedback.show(activity, activity.getString(R.string.history_item_deleted),
+                activity.findViewById(R.id.bottomBar));
+    }
+
+    private void createHistoryShortcut(NavigationHistoryEntry entry) {
+        File file = entry.file();
+        if (file == null) return;
+        new BookmarkShortcutDialog(activity, file, historyEntryLabel(entry)).show();
+    }
+
+    private static String historyEntryLabel(NavigationHistoryEntry entry) {
+        File file = entry.file();
+        String name = file == null ? "" : file.getName();
+        if (entry.isZip() && !TextUtils.isEmpty(entry.zipPath())) {
+            String inner = new File(entry.zipPath()).getName();
+            if (!TextUtils.isEmpty(inner)) return inner + " (" + name + ")";
+        }
+        return name;
+    }
+
+    public boolean isHistoryBatchMode() {
+        return historyBatchMode;
+    }
+
+    private void enterHistoryBatchMode() {
+        if (batchController != null) exitBookmarkBatchMode();
+        exitOrganizeModeIfActive();
+        historyBatchMode = true;
+        historySelected.clear();
+        refreshHistorySelection();
+        View bar = activity.findViewById(R.id.bookmarksBatchBar);
+        if (bar != null) bar.setVisibility(View.VISIBLE);
+        activity.findViewById(R.id.batchCopy).setVisibility(View.GONE);
+        activity.findViewById(R.id.batchMove).setVisibility(View.GONE);
+    }
+
+    private void exitHistoryBatchMode() {
+        if (!historyBatchMode) return;
+        historyBatchMode = false;
+        historySelected.clear();
+        refreshHistorySelection();
+        View bar = activity.findViewById(R.id.bookmarksBatchBar);
+        if (bar != null) bar.setVisibility(View.GONE);
+        showBookmarkBatchActions();
+    }
+
+    public void exitHistoryBatchModeIfActive() {
+        exitHistoryBatchMode();
+    }
+
+    private void showBookmarkBatchActions() {
+        activity.findViewById(R.id.batchCopy).setVisibility(View.VISIBLE);
+        activity.findViewById(R.id.batchMove).setVisibility(View.VISIBLE);
     }
 
     private void showBookmarksBarMenu(View anchor) {
@@ -1023,9 +1144,11 @@ public class BookmarksController {
     }
 
     private void enterBookmarkBatchMode(BookmarkListController controller) {
+        if (historyBatchMode) exitHistoryBatchMode();
         batchController = controller;
         batchSelected.clear();
         controller.adapter.notifyDataSetChanged();
+        showBookmarkBatchActions();
         activity.findViewById(R.id.bookmarksBatchBar).setVisibility(View.VISIBLE);
     }
 
@@ -1035,9 +1158,14 @@ public class BookmarksController {
         batchSelected.clear();
         if (controller != null) controller.adapter.notifyDataSetChanged();
         activity.findViewById(R.id.bookmarksBatchBar).setVisibility(View.GONE);
+        showBookmarkBatchActions();
     }
 
     private void batchDeleteSelected() {
+        if (historyBatchMode) {
+            confirmDeleteSelectedHistory();
+            return;
+        }
         BookmarkListController source = batchController;
         if (source == null || batchSelected.isEmpty()) return;
         List<Integer> positions = new ArrayList<>(batchSelected);
@@ -1051,6 +1179,27 @@ public class BookmarksController {
          source.adapter.notifyDataSetChanged();
          activity.refreshSidebarAsync(activity.getSidebarSectionOrder());
          exitBookmarkBatchMode();
+    }
+
+    private void confirmDeleteSelectedHistory() {
+        if (historySelected.isEmpty()) return;
+        int count = historySelected.size();
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity)
+                .setTitle(R.string.delete)
+                .setMessage(activity.getString(R.string.confirm_delete_history_items, count))
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.delete, (dialog, which) -> {
+                    PaneNavigationController navigation = activity.getNavigation();
+                    Set<Integer> selected = new HashSet<>(historySelected);
+                    int removed = navigation == null ? 0
+                            : navigation.removeHistoryEntries(activity.lastPaneSelected == 1, selected);
+                    exitHistoryBatchMode();
+                    if (removed > 0) {
+                        MpFeedback.show(activity, activity.getString(R.string.history_items_deleted, removed),
+                                activity.findViewById(R.id.bottomBar));
+                    }
+                });
+        applyChrome(DialogUtil.showHorizontal(builder));
     }
 
     private void batchCopyOrMove(boolean copy) {

@@ -303,4 +303,45 @@ public class PaneNavigationHistoryTest {
         nav.push(true, NavigationHistoryEntry.openedFile(note));
         assertEquals(3, nav.historyFor(true).size());
     }
+
+    @Test
+    public void removeHistoryEntryKeepsCursorOnNearestEntry() {
+        RecordingHost host = new RecordingHost();
+        PaneNavigationController nav = new PaneNavigationController(host);
+        File root = new File("/storage/emulated/0");
+        File docs = new File("/storage/emulated/0/Documents");
+        File downloads = new File("/storage/emulated/0/Download");
+        nav.push(true, new NavigationHistoryEntry(root, false, null));
+        nav.push(true, new NavigationHistoryEntry(docs, false, null));
+        nav.push(true, new NavigationHistoryEntry(downloads, false, null));
+
+        // Remove the newest entry. The cursor stays on the current entry.
+        assertTrue(nav.removeHistoryEntry(true, 0));
+        assertEquals(2, nav.historyFor(true).size());
+        assertEquals(docs, nav.historyFor(true).get(1).file());
+
+        // Remove the older entry. The cursor still points to the same entry.
+        assertTrue(nav.removeHistoryEntry(true, 1));
+        assertEquals(1, nav.historyFor(true).size());
+        assertFalse(nav.navigateBack(true));
+        assertEquals(0, host.loadedFolders.size());
+    }
+
+    @Test
+    public void removeHistoryEntriesDropsSelectionAndClampsCursor() {
+        RecordingHost host = new RecordingHost();
+        PaneNavigationController nav = new PaneNavigationController(host);
+        File root = new File("/storage/emulated/0");
+        File docs = new File("/storage/emulated/0/Documents");
+        File downloads = new File("/storage/emulated/0/Download");
+        nav.push(true, new NavigationHistoryEntry(root, false, null));
+        nav.push(true, new NavigationHistoryEntry(docs, false, null));
+        nav.push(true, new NavigationHistoryEntry(downloads, false, null));
+
+        // Remove the current newest entry and the oldest entry together.
+        assertEquals(2, nav.removeHistoryEntries(true, java.util.Set.of(0, 2)));
+        assertEquals(1, nav.historyFor(true).size());
+        assertEquals(docs, nav.historyFor(true).get(0).file());
+        assertFalse(nav.removeHistoryEntry(true, 5));
+    }
 }

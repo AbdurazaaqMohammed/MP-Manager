@@ -50,6 +50,7 @@ import androidx.exifinterface.media.ExifInterface;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputLayout;
 
@@ -78,7 +79,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.archive.JpegMetaStrip;
-import io.github.abdurazaaqmohammed.utils.JpegtranJni;
+import io.github.abdurazaaqmohammed.util.image.JpegLosslessTransformer;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
@@ -108,6 +109,11 @@ public class ImageEditActivity extends BaseActivity {
     private int imgH;
     private RectF restoredCropRect;
     private MaterialToolbar toolbar;
+    private static final String PREFS_EDITOR = "image_editor";
+    private static final String PREF_JPEG_CROP_MODE = "jpeg_crop_mode";
+    private static final String CROP_MODE_ASK = "ask";
+    private static final String CROP_MODE_LOSSLESS = "lossless";
+    private static final String CROP_MODE_PRECISE = "precise";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -303,11 +309,11 @@ public class ImageEditActivity extends BaseActivity {
         toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
         toolbar.setNavigationOnClickListener(v -> onBackPressed());
         Menu toolbarMenu = toolbar.getMenu();
-        toolbarMenu.add(0, 1, 0, R.string.save).setIcon(R.drawable.save_24px).setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+        toolbarMenu.add(0, R.id.image_editor_save, 0, R.string.save).setIcon(R.drawable.save_24px).setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
         toolbarMenu.add(0, R.id.action_more, 1, R.string.more).setIcon(R.drawable.baseline_more_vert_24).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
         ThemeRegistry.tintMenuIcons(this, toolbarMenu);
         toolbar.setOnMenuItemClickListener(item -> {
-            if (item.getItemId() == 1) {
+            if (item.getItemId() == R.id.image_editor_save) {
                 saveAndFinish();
                 return true;
             }
@@ -320,6 +326,8 @@ public class ImageEditActivity extends BaseActivity {
         PopupMenus.installOverflowButtonLongClick(toolbar,
                 () -> MinimizedEditors.minimize(this, getMinimizeTitle()));
         main.addView(toolbar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        toolbar.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> attachSaveLongPress());
+        toolbar.post(this::attachSaveLongPress);
         infoView = new TextView(this);
         infoView.setTextSize(12);
         int pad = dp(12);
@@ -624,7 +632,11 @@ public class ImageEditActivity extends BaseActivity {
                     return;
                 }
                 dialog.dismiss();
-                applyResizeAndCrop(targetW, targetH, cropX, cropY, baseCropW, baseCropH);
+                if (targetW == baseCropW && targetH == baseCropH) {
+                    applyPureCrop(cropX, cropY, baseCropW, baseCropH);
+                } else {
+                    applyResizeAndCrop(targetW, targetH, cropX, cropY, baseCropW, baseCropH);
+                }
             });
         });
         DialogUtil.keepButtonsHorizontal(dialog);
@@ -748,34 +760,86 @@ public class ImageEditActivity extends BaseActivity {
 
                 pm.control().checkpoint();
                 copyFile(tmp, workingFile);
-
-                // The re-encode dropped EXIF: restore the original's tags
-                // (minus orientation, which the pixels now encode).
                 preserveMetadata();
                 resetOrientationTag();
                 readDims();
                 dirty = true;
                 hasPixelEdits = true;
-
-                // "Resize and save": persist immediately so closing the editor
-                // never loses the stretched image (it lived only in cache).
-                pm.control().checkpoint();
-                Exception persistError = null;
-                if (!fromShared) {
-                    try {
-                        persistWorkingToOriginal();
-                    } catch (Exception e) {
-                        persistError = e;
-                    }
-                }
-                final Exception finalPersistError = persistError;
                 AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> {
-                    if (finalPersistError != null) {
-                        showError(Exceptions.briefMessage(finalPersistError));
-                    }
                     reloadPreview();
                     resetCropToFull();
                     updateInfo();
+                });
+            } catch (Throwable e) {
+                if (e instanceof OutOfMemoryError) System.gc();
+                if (!TransferCancelledException.isCancellation(e) && !pm.isCancelling()) {
+                    AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> showError(Exceptions.briefMessage(e)));
+                }
+            } finally {
+                if (tmp != null) //noinspection ResultOfMethodCallIgnored
+                    tmp.delete();
+                pm.onFinished();
+                pm.dismiss();
+            }
+        });
+        pm.bindFuture(future);
+    }
+
+    private void applyPureCrop(int x, int y, int w, int h) {
+        if (isJpeg) {
+            chooseCropMode(
+                    () -> runPureCrop(x, y, w, h, true),
+                    () -> runPureCrop(x, y, w, h, false));
+        } else {
+            runPureCrop(x, y, w, h, false);
+        }
+    }
+
+    private void runPureCrop(int x, int y, int w, int h, boolean lossless) {
+        ProgressManager pm = new ProgressManager(this, true)
+                .setOperation(R.string.saving)
+                .setText(getString(R.string.saving))
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
+        Future<?> future = AppExecutors.io().submit(() -> {
+            File tmp = null;
+            try {
+                pm.control().checkpoint();
+                boolean cropped = false;
+                if (isJpeg && lossless) {
+                    try {
+                        tmp = File.createTempFile("crop-", ".jpg", getCacheDir());
+                        JpegLosslessTransformer.crop(workingFile, tmp, x, y, w, h);
+                        pm.control().checkpoint();
+                        copyFile(tmp, workingFile);
+                        cropped = true;
+                    } catch (Throwable t) {
+                        if (TransferCancelledException.isCancellation(t)) throw t;
+                    } finally {
+                        if (tmp != null) //noinspection ResultOfMethodCallIgnored
+                            tmp.delete();
+                    }
+                }
+                if (!cropped) {
+                    pm.control().checkpoint();
+                    if (isJpeg) {
+                        applyLossyCrop(workingFile, x, y, w, h);
+                        preserveMetadata();
+                    } else {
+                        applyBitmapOp(null, new int[]{x, y, w, h});
+                    }
+                }
+                resetOrientationTag();
+                readDims();
+                dirty = true;
+                hasPixelEdits = true;
+                final boolean usedFallback = isJpeg && lossless && !cropped;
+                AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> {
+                    reloadPreview();
+                    resetCropToFull();
+                    updateInfo();
+                    if (usedFallback) showError(getString(R.string.img_lossless_unavailable));
                 });
             } catch (Throwable e) {
                 if (e instanceof OutOfMemoryError) System.gc();
@@ -806,16 +870,29 @@ public class ImageEditActivity extends BaseActivity {
                 cropImageRect != null ? new RectF(cropImageRect) : null);
     }
 
+    private void attachSaveLongPress() {
+        if (toolbar == null) return;
+        View saveView = toolbar.findViewById(R.id.image_editor_save);
+        if (saveView == null || Boolean.TRUE.equals(saveView.getTag(R.id.image_editor_save))) return;
+        saveView.setTag(R.id.image_editor_save, Boolean.TRUE);
+        saveView.setOnLongClickListener(v -> {
+            promptSaveCopy();
+            return true;
+        });
+    }
+
     private void showImageMoreMenu() {
         View anchor = toolbar != null ? toolbar.findViewById(R.id.action_more) : null;
         if (anchor == null) anchor = toolbar;
         PopupMenus.show(anchor, menu -> {
             menu.add(0, 1, 0, R.string.save);
-            menu.add(0, 2, 1, R.string.minimize);
-            menu.add(0, 3, 2, R.string.exit);
+            menu.add(0, 4, 1, R.string.save_copy);
+            menu.add(0, 2, 2, R.string.minimize);
+            menu.add(0, 3, 3, R.string.exit);
         }, item -> {
             switch (item.getItemId()) {
                 case 1 -> saveAndFinish();
+                case 4 -> promptSaveCopy();
                 case 2 -> MinimizedEditors.minimize(this, getMinimizeTitle());
                 case 3 -> confirmExit();
             }
@@ -933,61 +1010,78 @@ public class ImageEditActivity extends BaseActivity {
         }
         if (orientation == ExifInterface.ORIENTATION_NORMAL) return;
         int op = -1;
-        if (orientation == ExifInterface.ORIENTATION_FLIP_HORIZONTAL) op = JpegtranJni.OP_FLIP_H;
-        else if (orientation == ExifInterface.ORIENTATION_ROTATE_180) op = JpegtranJni.OP_ROT_180;
-        else if (orientation == ExifInterface.ORIENTATION_FLIP_VERTICAL) op = JpegtranJni.OP_FLIP_V;
-        else if (orientation == ExifInterface.ORIENTATION_TRANSPOSE) op = JpegtranJni.OP_TRANSPOSE;
-        else if (orientation == ExifInterface.ORIENTATION_ROTATE_90) op = JpegtranJni.OP_ROT_90;
-        else if (orientation == ExifInterface.ORIENTATION_TRANSVERSE) op = JpegtranJni.OP_TRANSVERSE;
-        else if (orientation == ExifInterface.ORIENTATION_ROTATE_270) op = JpegtranJni.OP_ROT_270;
+        if (orientation == ExifInterface.ORIENTATION_FLIP_HORIZONTAL) op = JpegLosslessTransformer.OP_FLIP_H;
+        else if (orientation == ExifInterface.ORIENTATION_ROTATE_180) op = JpegLosslessTransformer.OP_ROT_180;
+        else if (orientation == ExifInterface.ORIENTATION_FLIP_VERTICAL) op = JpegLosslessTransformer.OP_FLIP_V;
+        else if (orientation == ExifInterface.ORIENTATION_TRANSPOSE) op = JpegLosslessTransformer.OP_TRANSPOSE;
+        else if (orientation == ExifInterface.ORIENTATION_ROTATE_90) op = JpegLosslessTransformer.OP_ROT_90;
+        else if (orientation == ExifInterface.ORIENTATION_TRANSVERSE) op = JpegLosslessTransformer.OP_TRANSVERSE;
+        else if (orientation == ExifInterface.ORIENTATION_ROTATE_270) op = JpegLosslessTransformer.OP_ROT_270;
         if (op < 0) return;
         try {
-            ensureJniBlocking();
             File tmp = new File(getCacheDir(), "norm_" + System.currentTimeMillis() + ".jpg");
-            PrivilegeManager.Native.runJpegtranJni(this, op, workingFile.getAbsolutePath(), tmp.getAbsolutePath(), 0, 0, 0, 0);
-            copyFile(tmp, workingFile);
-            tmp.delete();
-            ExifInterface exif = new ExifInterface(workingFile.getAbsolutePath());
-            exif.setAttribute(ExifInterface.TAG_ORIENTATION, String.valueOf(ExifInterface.ORIENTATION_NORMAL));
-            exif.saveAttributes();
-            if (isJpeg) JpegMetaStrip.fixJpegMarkerOrder(workingFile);
+            try {
+                JpegLosslessTransformer.transform(workingFile, tmp, op);
+                copyFile(tmp, workingFile);
+            } finally {
+                //noinspection ResultOfMethodCallIgnored
+                tmp.delete();
+            }
+            resetOrientationTag();
         } catch (Exception e) {
-            AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> showError(getString(R.string.img_orientation_kept)));
+            try {
+                normalizeOrientationBitmap(orientation);
+            } catch (Exception fallback) {
+                AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> showError(getString(R.string.img_orientation_kept)));
+            }
         }
     }
 
-    private void ensureJniBlocking() throws Exception {
-        if (PrivilegeManager.Native.loadJpegtranJni(this)) return;
-        final Exception[] failure = new Exception[1];
-        final boolean[] done = {false};
-        AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> PrivilegeManager.Native.ensureJpegtran(this, new PrivilegeManager.Native.ReadyCallback() {
-            public void onReady() {
-                synchronized (done) {
-                    done[0] = true;
-                    done.notifyAll();
-                }
-            }
-
-            public void onError(String message) {
-                synchronized (done) {
-                    failure[0] = new Exception(message);
-                    done.notifyAll();
-                }
-            }
-        }));
-        synchronized (done) {
-            long deadline = System.currentTimeMillis() + 300000;
-            while (!done[0] && failure[0] == null && System.currentTimeMillis() < deadline) {
-                try {
-                    done.wait(1000);
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                    break;
-                }
-            }
+    private void normalizeOrientationBitmap(int orientation) throws Exception {
+        BitmapFactory.Options opts = new BitmapFactory.Options();
+        opts.inPreferredConfig = Bitmap.Config.ARGB_8888;
+        Bitmap src = BitmapFactory.decodeFile(workingFile.getAbsolutePath(), opts);
+        if (src == null) throw new Exception("Cannot decode image");
+        Matrix matrix = new Matrix();
+        switch (orientation) {
+            case ExifInterface.ORIENTATION_FLIP_HORIZONTAL:
+                matrix.postScale(-1, 1);
+                break;
+            case ExifInterface.ORIENTATION_ROTATE_180:
+                matrix.postRotate(180);
+                break;
+            case ExifInterface.ORIENTATION_FLIP_VERTICAL:
+                matrix.postScale(1, -1);
+                break;
+            case ExifInterface.ORIENTATION_TRANSPOSE:
+                matrix.postRotate(90);
+                matrix.postScale(-1, 1);
+                break;
+            case ExifInterface.ORIENTATION_ROTATE_90:
+                matrix.postRotate(90);
+                break;
+            case ExifInterface.ORIENTATION_TRANSVERSE:
+                matrix.postRotate(270);
+                matrix.postScale(-1, 1);
+                break;
+            case ExifInterface.ORIENTATION_ROTATE_270:
+                matrix.postRotate(270);
+                break;
+            default:
+                src.recycle();
+                return;
         }
-        if (failure[0] != null) throw failure[0];
-        if (!PrivilegeManager.Native.loadJpegtranJni(this)) throw new Exception(getString(R.string.img_jni_missing));
+        Bitmap out = Bitmap.createBitmap(src, 0, 0, src.getWidth(), src.getHeight(), matrix, true);
+        try {
+            try (FileOutputStream fos = new FileOutputStream(workingFile)) {
+                out.compress(Bitmap.CompressFormat.JPEG, 95, fos);
+            }
+            preserveMetadata();
+            resetOrientationTag();
+        } finally {
+            if (out != src) out.recycle();
+            src.recycle();
+        }
     }
 
     private void readDims() {
@@ -1076,18 +1170,22 @@ public class ImageEditActivity extends BaseActivity {
             File tmp = null;
             try {
                 pm.control().checkpoint();
-                ensureJniBlocking();
-                pm.control().checkpoint();
                 if (isJpeg) {
-                    int jop = op.equals("left") ? JpegtranJni.OP_ROT_270
-                            : op.equals("right") ? JpegtranJni.OP_ROT_90
-                            : op.equals("flipH") ? JpegtranJni.OP_FLIP_H
-                            : JpegtranJni.OP_FLIP_V;
+                    int jop = op.equals("left") ? JpegLosslessTransformer.OP_ROT_270
+                            : op.equals("right") ? JpegLosslessTransformer.OP_ROT_90
+                            : op.equals("flipH") ? JpegLosslessTransformer.OP_FLIP_H
+                            : JpegLosslessTransformer.OP_FLIP_V;
                     tmp = new File(getCacheDir(), "op_" + System.currentTimeMillis() + ".jpg");
-                    PrivilegeManager.Native.runJpegtranJni(this, jop, workingFile.getAbsolutePath(), tmp.getAbsolutePath(), 0, 0, 0, 0);
-                    pm.control().checkpoint();
-                    copyFile(tmp, workingFile);
-                    resetOrientationTag();
+                    try {
+                        JpegLosslessTransformer.transform(workingFile, tmp, jop);
+                        pm.control().checkpoint();
+                        copyFile(tmp, workingFile);
+                        resetOrientationTag();
+                    } catch (java.io.IOException unsupported) {
+                        // Progressive or unusual JPEG: keep the editor usable.
+                        if (TransferCancelledException.isCancellation(unsupported)) throw unsupported;
+                        applyBitmapOp(op, null);
+                    }
                 } else {
                     applyBitmapOp(op, null);
                 }
@@ -1172,9 +1270,13 @@ public class ImageEditActivity extends BaseActivity {
      *  onto the re-encoded working file, so resized/rotated images keep their
      *  Date Taken, GPS, camera tags etc. */
     private void preserveMetadata() {
+        preserveMetadataTo(workingFile);
+    }
+
+    private void preserveMetadataTo(File target) {
         try {
             ExifInterface src = new ExifInterface(metadataSourceFile().getAbsolutePath());
-            ExifInterface dst = new ExifInterface(workingFile.getAbsolutePath());
+            ExifInterface dst = new ExifInterface(target.getAbsolutePath());
             String[] tags = {
                     ExifInterface.TAG_DATETIME, ExifInterface.TAG_DATETIME_ORIGINAL,
                     ExifInterface.TAG_DATETIME_DIGITIZED, ExifInterface.TAG_MAKE,
@@ -1201,54 +1303,22 @@ public class ImageEditActivity extends BaseActivity {
             }
             if (any) {
                 dst.saveAttributes();
-                if (isJpeg) JpegMetaStrip.fixJpegMarkerOrder(workingFile);
+                if (isJpeg) JpegMetaStrip.fixJpegMarkerOrder(target);
             }
         } catch (Exception ignored) {
         }
-    }
-
-    /** Persists the working copy to the original location: .bak backup first,
-     *  then copy + restore modification time. Throws on failure so callers can
-     *  surface the error instead of silently leaving the edit in cache only. */
-    private void persistWorkingToOriginal() throws Exception {
-        File original = new File(originalPath);
-        String targetPath = getSaveTargetPath();
-        File target = new File(targetPath);
-        long mtimeToPreserve = targetMtime > 0 ? targetMtime : logicalLastModified(original);
-        try {
-            File bak = new File(targetPath + ".bak");
-            writeToTarget(original, bak);
-            if (mtimeToPreserve > 0) {
-                bak.setLastModified(mtimeToPreserve);
-                PrivilegeManager.Files.touchMtime(this, bak.getAbsolutePath(), mtimeToPreserve);
-            }
-        } catch (Exception ignored) {
-        }
-        writeToTarget(workingFile, target);
-        if (isStagedSource()) {
-            try {
-                copyFile(workingFile, original);
-            } catch (Exception ignored) {
-            }
-        }
-        if (mtimeToPreserve > 0) {
-            try {
-                target.setLastModified(mtimeToPreserve);
-                PrivilegeManager.Files.touchMtime(this, targetPath, mtimeToPreserve);
-            } catch (Exception ignored) {
-            }
-        }
-        // Keep the metadata snapshot in sync with what now lives at the original
-        // path so later pixel operations still copy the right tags.
-        metadataSource = null;
     }
 
     private void resetOrientationTag() {
+        resetOrientationTagOn(workingFile);
+    }
+
+    private void resetOrientationTagOn(File target) {
         try {
-            ExifInterface exif = new ExifInterface(workingFile.getAbsolutePath());
+            ExifInterface exif = new ExifInterface(target.getAbsolutePath());
             exif.setAttribute(ExifInterface.TAG_ORIENTATION, String.valueOf(ExifInterface.ORIENTATION_NORMAL));
             exif.saveAttributes();
-            if (isJpeg) JpegMetaStrip.fixJpegMarkerOrder(workingFile);
+            if (isJpeg) JpegMetaStrip.fixJpegMarkerOrder(target);
         } catch (Exception ignored) {
         }
     }
@@ -1525,12 +1595,58 @@ public class ImageEditActivity extends BaseActivity {
         applyChrome(stripDialog);
     }
 
-    private boolean allowLossyCrop;
-
     private boolean hasCrop() {
         RectF crop = cropImageRect;
         return crop != null && crop.width() > 0 && crop.height() > 0
                 && (crop.width() < imgW || crop.height() < imgH || crop.left > 0 || crop.top > 0);
+    }
+
+    private void chooseCropMode(Runnable lossless, Runnable precise) {
+        String mode = getSharedPreferences(PREFS_EDITOR, MODE_PRIVATE)
+                .getString(PREF_JPEG_CROP_MODE, CROP_MODE_ASK);
+        if (CROP_MODE_LOSSLESS.equals(mode)) {
+            lossless.run();
+            return;
+        }
+        if (CROP_MODE_PRECISE.equals(mode)) {
+            precise.run();
+            return;
+        }
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        Context dialogContext = builder.getContext();
+        LinearLayout root = new LinearLayout(dialogContext);
+        root.setOrientation(LinearLayout.VERTICAL);
+        int pad = dp(16);
+        root.setPadding(pad, pad / 2, pad, 0);
+        TextView message = new TextView(dialogContext);
+        message.setText(R.string.img_crop_msg);
+        message.setTextAppearance(
+                com.google.android.material.R.style.TextAppearance_Material3_BodyMedium);
+        message.setTextColor(MaterialColors.getColor(message,
+                com.google.android.material.R.attr.colorOnSurfaceVariant));
+        AppFont.applyTo(message);
+        root.addView(message);
+        CheckBox remember = MpFields.checkBox(dialogContext,
+                getString(R.string.img_crop_remember), false, null);
+        root.addView(remember);
+        AlertDialog dialog = DialogUtil.showHorizontal(builder
+                .setTitle(R.string.img_crop_quality)
+                .setView(root)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setNeutralButton(R.string.img_precise_crop, (d, w) -> {
+                    if (remember.isChecked()) saveCropMode(CROP_MODE_PRECISE);
+                    precise.run();
+                })
+                .setPositiveButton(R.string.img_lossless, (d, w) -> {
+                    if (remember.isChecked()) saveCropMode(CROP_MODE_LOSSLESS);
+                    lossless.run();
+                }));
+        applyChrome(dialog);
+    }
+
+    private void saveCropMode(String mode) {
+        getSharedPreferences(PREFS_EDITOR, MODE_PRIVATE)
+                .edit().putString(PREF_JPEG_CROP_MODE, mode).apply();
     }
 
     private void saveAndFinish() {
@@ -1539,33 +1655,14 @@ public class ImageEditActivity extends BaseActivity {
             finish();
             return;
         }
-        if (hasCrop() && isJpeg && !allowLossyCrop && !PrivilegeManager.Native.loadJpegtranJni(this)) {
-            AlertDialog cropDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
-                    .setTitle(getString(R.string.img_crop_quality))
-                    .setMessage(getString(R.string.img_crop_msg))
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .setNeutralButton(getString(R.string.img_standard_crop), (d, w) -> {
-                        allowLossyCrop = true;
-                        doSave();
-                    })
-                    .setPositiveButton(getString(R.string.img_lossless), (d, w) -> PrivilegeManager.Native.ensureJpegtran(this,
-                            new PrivilegeManager.Native.ReadyCallback() {
-                                public void onReady() {
-                                    doSave();
-                                }
-
-                                public void onError(String message) {
-                                    showError(message);
-                                }
-                            })));
-            applyChrome(cropDialog);
-            return;
+        if (hasCrop() && isJpeg) {
+            chooseCropMode(() -> doSave(true), () -> doSave(false));
+        } else {
+            doSave(false);
         }
-        doSave();
     }
 
     private void applyLossyCrop(File file, int x, int y, int w, int h) throws Exception {
-        // caller persists metadata after this via preserveMetadata() in doSave crop branch
         BitmapFactory.Options opts = new BitmapFactory.Options();
         opts.inPreferredConfig = Bitmap.Config.ARGB_8888;
         Bitmap src = BitmapFactory.decodeFile(file.getAbsolutePath(), opts);
@@ -1588,9 +1685,30 @@ public class ImageEditActivity extends BaseActivity {
         }
     }
 
-    private void doSave() {
-        final boolean lossy = allowLossyCrop;
-        allowLossyCrop = false;
+    private void applyPngCrop(File file, int x, int y, int w, int h) throws Exception {
+        BitmapFactory.Options opts = new BitmapFactory.Options();
+        opts.inPreferredConfig = Bitmap.Config.ARGB_8888;
+        Bitmap src = BitmapFactory.decodeFile(file.getAbsolutePath(), opts);
+        if (src == null) throw new Exception("Cannot decode image");
+        try {
+            x = Math.max(0, Math.min(x, src.getWidth() - 1));
+            y = Math.max(0, Math.min(y, src.getHeight() - 1));
+            w = Math.max(1, Math.min(w, src.getWidth() - x));
+            h = Math.max(1, Math.min(h, src.getHeight() - y));
+            Bitmap out = Bitmap.createBitmap(src, x, y, w, h);
+            try {
+                try (FileOutputStream fos = new FileOutputStream(file)) {
+                    out.compress(Bitmap.CompressFormat.PNG, 100, fos);
+                }
+            } finally {
+                if (out != src) out.recycle();
+            }
+        } finally {
+            src.recycle();
+        }
+    }
+
+    private void doSave(boolean losslessCrop) {
         boolean hasCrop = hasCrop();
         ProgressManager pm = new ProgressManager(this, true)
                 .setOperation(R.string.saving)
@@ -1608,34 +1726,26 @@ public class ImageEditActivity extends BaseActivity {
                     int w = Math.round(crop.width());
                     int h = Math.round(crop.height());
                     boolean cropped = false;
-                    if (isJpeg && !lossy) {
-                        ensureJniBlocking();
-                        pm.control().checkpoint();
-                        int lx = x - x % 16;
-                        int ly = y - y % 16;
-                        int lw = w - w % 16;
-                        int lh = h - h % 16;
-                        if (lw > 0 && lh > 0) {
-                            File tmp = null;
-                            try {
-                                tmp = File.createTempFile("crop-", ".jpg", getCacheDir());
-                                PrivilegeManager.Native.runJpegtranJni(this, JpegtranJni.OP_CROP,
-                                        workingFile.getAbsolutePath(), tmp.getAbsolutePath(), lw, lh, lx, ly);
-                                pm.control().checkpoint();
-                                copyFile(tmp, workingFile);
-                                cropped = true;
-                            } catch (Throwable ignored) {
-                                if (TransferCancelledException.isCancellation(ignored)) throw ignored;
-                                // Keep the original and use the standard crop below.
-                            } finally {
-                                if (tmp != null) tmp.delete();
-                            }
+                    if (isJpeg && losslessCrop) {
+                        File tmp = null;
+                        try {
+                            tmp = File.createTempFile("crop-", ".jpg", getCacheDir());
+                            JpegLosslessTransformer.crop(workingFile, tmp, x, y, w, h);
+                            pm.control().checkpoint();
+                            copyFile(tmp, workingFile);
+                            cropped = true;
+                        } catch (Throwable t) {
+                            if (TransferCancelledException.isCancellation(t)) throw t;
+                        } finally {
+                            if (tmp != null) //noinspection ResultOfMethodCallIgnored
+                                tmp.delete();
                         }
                     }
                     if (!cropped) {
                         pm.control().checkpoint();
                         if (isJpeg) {
                             applyLossyCrop(workingFile, x, y, w, h);
+                            preserveMetadata();
                         } else {
                             applyBitmapOp(null, new int[]{x, y, w, h});
                         }
@@ -1689,6 +1799,121 @@ public class ImageEditActivity extends BaseActivity {
                     AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> showError(Exceptions.briefMessage(e)));
                 }
             } finally {
+                pm.onFinished();
+                pm.dismiss();
+            }
+        });
+        pm.bindFuture(future);
+    }
+
+    private void promptSaveCopy() {
+        File pictures = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES);
+        FilePickerDialog.Properties props = new FilePickerDialog.Properties();
+        props.selection_mode = FilePickerDialog.SINGLE_MODE;
+        props.selection_type = FilePickerDialog.DIR_SELECT;
+        props.preferenceKey = "image_edit_copy_folder";
+        if (pictures != null && pictures.isDirectory()) props.offset = pictures;
+        FilePickerDialog picker = new FilePickerDialog(this, props);
+        picker.setTitle(getString(R.string.save_copy));
+        picker.setDialogSelectionListener(files -> {
+            if (files == null || files.length == 0 || files[0] == null) return;
+            File dir = new File(files[0]);
+            if (hasCrop() && isJpeg) {
+                chooseCropMode(() -> saveCopyToFolder(dir, true), () -> saveCopyToFolder(dir, false));
+            } else {
+                saveCopyToFolder(dir, false);
+            }
+        });
+        picker.show();
+    }
+
+    private String copyBaseName() {
+        String name = fromShared && sharedName != null ? sharedName : displayName();
+        if (name == null || name.isEmpty()) name = "image" + (isJpeg ? ".jpg" : ".png");
+        return name;
+    }
+
+    private File uniqueCopyFile(File dir, String name) throws Exception {
+        if (dir == null || (!dir.isDirectory() && !dir.mkdirs())) {
+            throw new Exception(getString(R.string.failed));
+        }
+        int dot = name.lastIndexOf('.');
+        String base = dot > 0 ? name.substring(0, dot) : name;
+        String ext = dot > 0 ? name.substring(dot) : "";
+        File dest = new File(dir, getString(R.string.img_copy_name, base) + ext);
+        int copy = 2;
+        while (dest.exists()) {
+            dest = new File(dir, getString(R.string.img_copy_name_n, base, copy) + ext);
+            copy++;
+        }
+        return dest;
+    }
+
+    private void saveCopyToFolder(File dir, boolean losslessCrop) {
+        ProgressManager pm = new ProgressManager(this, true)
+                .setOperation(R.string.saving)
+                .setText(getString(R.string.saving))
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
+        Future<?> future = AppExecutors.io().submit(() -> {
+            File temp = null;
+            try {
+                pm.control().checkpoint();
+                File source = workingFile;
+                if (hasCrop()) {
+                    RectF crop = cropImageRect;
+                    int x = Math.round(crop.left);
+                    int y = Math.round(crop.top);
+                    int w = Math.round(crop.width());
+                    int h = Math.round(crop.height());
+                    temp = File.createTempFile("copycrop-", isJpeg ? ".jpg" : ".png", getCacheDir());
+                    copyFile(workingFile, temp);
+                    boolean cropped = false;
+                    if (isJpeg && losslessCrop) {
+                        File tmp = null;
+                        try {
+                            tmp = File.createTempFile("copycrop2-", ".jpg", getCacheDir());
+                            JpegLosslessTransformer.crop(temp, tmp, x, y, w, h);
+                            pm.control().checkpoint();
+                            copyFile(tmp, temp);
+                            cropped = true;
+                        } catch (Throwable t) {
+                            if (TransferCancelledException.isCancellation(t)) throw t;
+                        } finally {
+                            if (tmp != null) //noinspection ResultOfMethodCallIgnored
+                                tmp.delete();
+                        }
+                    }
+                    if (!cropped) {
+                        pm.control().checkpoint();
+                        if (isJpeg) {
+                            applyLossyCrop(temp, x, y, w, h);
+                        } else {
+                            applyPngCrop(temp, x, y, w, h);
+                        }
+                        preserveMetadataTo(temp);
+                    }
+                    resetOrientationTagOn(temp);
+                    source = temp;
+                }
+                pm.control().checkpoint();
+                File dest = uniqueCopyFile(dir, copyBaseName());
+                copyFile(source, dest);
+                pm.control().checkpoint();
+                String savedPath = dest.getAbsolutePath();
+                scanMediaFile(savedPath);
+                AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> {
+                    showError(getString(R.string.logger_saved_to, savedPath));
+                });
+            } catch (Throwable e) {
+                if (e instanceof OutOfMemoryError) System.gc();
+                if (!TransferCancelledException.isCancellation(e) && !pm.isCancelling()) {
+                    AppExecutors.runOnUiIfAlive(ImageEditActivity.this, () -> showError(Exceptions.briefMessage(e)));
+                }
+            } finally {
+                if (temp != null) //noinspection ResultOfMethodCallIgnored
+                    temp.delete();
                 pm.onFinished();
                 pm.dismiss();
             }

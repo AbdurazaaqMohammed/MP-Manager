@@ -188,6 +188,10 @@
     <string name="history_settings">History settings</string>
     <string name="history_max_items">Maximum history items</string>
     <string name="history_retention_days">Retention days (0 = never expire)</string>
+    <string name="history_batch_delete">Batch delete</string>
+    <string name="history_item_deleted">Removed from history</string>
+    <string name="history_items_deleted">Removed %1$d history items</string>
+    <string name="confirm_delete_history_items">Delete %1$d selected history items?</string>
     <string name="newFileOrFolder">New file or folder</string>
     <string name="search_activities">Search activities</string>
     <string name="framework_version">Framework Version</string>
@@ -662,7 +666,7 @@
     <string name="refactored">Refactored %1$s</string>
     <string name="no_root_info_available">No root info available</string>
     <string name="fs_entries">%1$s · %2$d entries</string>
-    <string name="extract_apks">App Manager</string>
+    <string name="extract_apks">Extract APKs</string>
     <string name="share_apks">Share APKs</string>
     <string name="extract_rss">Extract resources.arsc files</string>
     <string name="extract_classes_dex">Extract classes.dex files</string>
@@ -1017,6 +1021,10 @@ Layout Inspector
     <string name="speed">Speed</string>
     <string name="mute">mute</string>
     <string name="queue">queue</string>
+    <string name="orientation_toggle">Toggle screen orientation</string>
+    <string name="orientation_follow">Follow system</string>
+    <string name="orientation_landscape">Landscape</string>
+    <string name="orientation_portrait">Portrait</string>
     <string name="aspect_ratio">Aspect ratio</string>
     <string name="unlock">Unlock</string>
     <string name="aspect_fit">Fit</string>
@@ -1416,7 +1424,7 @@ Layout Inspector
     <string name="menu_hide_selected">Hide selected files</string>
     <string name="menu_add_bookmark">Add to bookmarks</string>
     <string name="menu_swap_panes">Swap panes</string>
-    <string name="sidebar_extract">App Manager</string>
+    <string name="sidebar_extract">Extract APK</string>
     <string name="sidebar_layout_inspector">UI Analysis</string>
     <string name="sidebar_logcat">Logcat</string>
     <string name="logcat_subtitle">View system log output</string>
@@ -1493,7 +1501,7 @@ Layout Inspector
     <string name="plugin_shortcut_old_android">Shortcuts need Android 8 or newer</string>
     <string name="tools_hub_loading">Loading</string>
     <string name="tools_hub_theme">Theme</string>
-    <string name="accent_color">Accent color</string>
+    <string name="accent_color">Edit theme colors</string>
     <string name="color_scheme_title">Color scheme</string>
     <string name="translation_jump">Jump to string</string>
     <string name="translation_jump_hint">String number (1..%1$d)</string>
@@ -1762,7 +1770,7 @@ Strings are sent to the external service you configured.</string>
     <string name="img_flip_v">Flip V</string>
     <string name="img_exif">EXIF tags</string>
     <string name="img_strip_meta">Remove metadata</string>
-    <string name="resize_and_save">Resize selection and save</string>
+    <string name="resize_and_save">Crop or resize</string>
     <string name="keep_aspect_ratio">Keep aspect ratio</string>
     <string name="stretch_image">Stretch image</string>
     <string name="width">Width</string>
@@ -1771,7 +1779,12 @@ Strings are sent to the external service you configured.</string>
     <string name="img_strip_msg">Remove EXIF and other metadata? Image pixels stay identical.</string>
     <string name="img_strip">Strip</string>
     <string name="img_crop_quality">Crop quality</string>
-    <string name="img_crop_msg">Lossless crop needs the JPEG tools download. Or crop now with standard quality.</string>
+    <string name="img_crop_msg">Lossless crop keeps the original JPEG data. It aligns the crop to 16 px blocks. Precise crop keeps the exact selection but re-encodes the image.</string>
+    <string name="img_crop_remember">Remember my choice</string>
+    <string name="img_precise_crop">Precise crop</string>
+    <string name="img_lossless_unavailable">Lossless crop is not supported for this JPEG. The precise crop was used.</string>
+    <string name="img_copy_name">%1$s (copy)</string>
+    <string name="img_copy_name_n">%1$s (copy %2$d)</string>
     <string name="img_lossless">Lossless</string>
     <string name="img_orientation_kept">Orientation kept as-is</string>
     <string name="img_no_exif">No EXIF in this file</string>
@@ -4187,5 +4200,6 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
 
     <!-- Install packages tab -->
     <string name="install_packages">Install packages</string>
+    <string name="no_install_packages">No installation packages found</string>
     <string name="install_packages_scan_hint">Scans shared storage for APK, split APK, APKS, XAPK, APKM and AAB files. Additional permissions can be required on newer Android versions.</string>
 </resources>

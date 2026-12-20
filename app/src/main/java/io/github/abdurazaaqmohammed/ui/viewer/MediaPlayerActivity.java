@@ -4,10 +4,12 @@ import android.app.Activity;
 import android.app.PictureInPictureParams;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.Typeface;
 import android.media.MediaMetadataRetriever;
 import android.os.Build;
@@ -39,6 +41,10 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -72,6 +78,11 @@ public class MediaPlayerActivity extends BaseActivity implements
         PlayerManager.SubtitleListener,
         SurfaceHolder.Callback {
 
+    private static final String PREF_ORIENTATION_MODE = "player_orientation_mode";
+    private static final int ORIENTATION_FOLLOW = 0;
+    private static final int ORIENTATION_LANDSCAPE = 1;
+    private static final int ORIENTATION_PORTRAIT = 2;
+
     private PlayerManager playerManager;
     private SurfaceView surfaceView;
     private FrameLayout videoContainer;
@@ -79,7 +90,7 @@ public class MediaPlayerActivity extends BaseActivity implements
     private View toolbar;
     private ImageView artworkView;
     private TextView trackTitle, trackArtist, trackAlbum, currentTime, totalTime, speedLabel, errorMessage, bufferingIndicator, subtitleView;
-    private ImageButton btnPlayPause, btnNext, btnPrevious, btnRewind, btnFastForward, btnRepeat, btnShuffle, btnMute, btnQueue, btnLock, btnSettings, btnAspect, btnUnlock, btnMinimize, btnPip;
+    private ImageButton btnPlayPause, btnNext, btnPrevious, btnRewind, btnFastForward, btnRepeat, btnShuffle, btnMute, btnQueue, btnLock, btnSettings, btnAspect, btnOrientation, btnUnlock, btnMinimize, btnPip;
     private boolean isMinimizing;
     private boolean pipActive;
     private Button btnSetA, btnSetB;
@@ -101,14 +112,21 @@ public class MediaPlayerActivity extends BaseActivity implements
     private int videoW;
     private int videoH;
     private int aspectMode;
+    // Screen orientation mode: 0 = follow system, 1 = landscape, 2 = portrait
+    private int orientationMode;
     private int fitRetryCount;
     private SharedPreferences prefs;
     private GestureDetector gestureDetector;
     private View seekOverlay;
-    private TextView seekDeltaText, seekTargetText;
+    private TextView seekDeltaText, seekTargetText, speedOverlay;
     private boolean isSwipeSeeking;
     private float touchStartX, touchStartY;
     private int seekStartPosition, seekTargetPosition;
+    private boolean temporarySpeedActive;
+    private int temporarySpeedIndex;
+    private float temporarySpeedStartY;
+    private float temporarySpeedOriginal;
+    private final float[] temporarySpeeds = {0.25f, 0.5f, 0.75f, 1f, 1.5f, 2f, 2.5f, 3f};
     private VelocityTracker velocityTracker;
     private final Handler autoHideHandler = new Handler(Looper.getMainLooper());
     private final Runnable autoHideRunnable = this::hideControls;
@@ -127,9 +145,21 @@ public class MediaPlayerActivity extends BaseActivity implements
         activity.startActivity(intent);
     }
 
+    /**
+     * The player edge-to-edge and hides the system bars itself; the shared
+     * theming layer must not repaint them (its surface color is exactly the
+     * light strip the user sees above the video).
+     */
+    @Override
+    protected boolean themeAppliesSystemBars() {
+        return false;
+    }
+
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // Edge-to-edge: let the window draw behind the status/navigation bars.
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         setContentView(R.layout.activity_media_player);
 
         playerManager = PlayerManager.getInstance(this);
@@ -139,6 +169,8 @@ public class MediaPlayerActivity extends BaseActivity implements
         playerManager.registerSubtitleListener(this);
 
         initViews();
+        applyOrientation();
+        hideSystemBars();
         setupControls();
         setupSeekBar();
         setupVideoSurface();
@@ -178,6 +210,7 @@ public class MediaPlayerActivity extends BaseActivity implements
         seekOverlay = findViewById(R.id.seekOverlay);
         seekDeltaText = findViewById(R.id.seekDeltaText);
         seekTargetText = findViewById(R.id.seekTargetText);
+        speedOverlay = findViewById(R.id.speedOverlay);
         toolbar = findViewById(R.id.toolbar);
 
         btnPlayPause = findViewById(R.id.btnPlayPause);
@@ -193,6 +226,7 @@ public class MediaPlayerActivity extends BaseActivity implements
         btnMinimize = findViewById(R.id.btnMinimize);
         btnSettings = findViewById(R.id.btnSettings);
         btnAspect = findViewById(R.id.btnAspect);
+        btnOrientation = findViewById(R.id.btnOrientation);
         btnUnlock = findViewById(R.id.btnUnlock);
         btnPip = findViewById(R.id.btnPip);
         btnSetA = findViewById(R.id.btnSetA);
@@ -206,6 +240,7 @@ public class MediaPlayerActivity extends BaseActivity implements
         videoW = playerManager.getLastVideoWidth();
         videoH = playerManager.getLastVideoHeight();
         aspectMode = prefs.getInt("video_aspect_mode", 0);
+        orientationMode = prefs.getInt(PREF_ORIENTATION_MODE, ORIENTATION_FOLLOW);
         videoContainer.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, orr, ob) -> {
             if (r - l != orr - ol || b - t != ob - ot) fitVideo();
         });
@@ -250,6 +285,7 @@ public class MediaPlayerActivity extends BaseActivity implements
         btnUnlock.setOnClickListener(v -> setLocked(false));
 
         btnAspect.setOnClickListener(v -> cycleAspectMode());
+        btnOrientation.setOnClickListener(v -> cycleOrientation());
 
         if (btnPip != null) {
             btnPip.setOnClickListener(v -> enterPip());
@@ -312,7 +348,16 @@ public class MediaPlayerActivity extends BaseActivity implements
         } else {
             updateUIForCurrentItem();
             showControls();
+            hideSystemBars();
         }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        // System bars can reappear after transient reveal or when returning
+        // from another screen; re-apply immersive mode whenever we regain focus.
+        if (hasFocus) hideSystemBars();
     }
 
     @Override
@@ -329,6 +374,17 @@ public class MediaPlayerActivity extends BaseActivity implements
     public void onPictureInPictureModeChanged(boolean inPip, @NonNull Configuration newConfig) {
         super.onPictureInPictureModeChanged(inPip, newConfig);
         setPipUi(inPip);
+    }
+
+    @Override
+    public void onConfigurationChanged(@NonNull Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        // The activity handles orientation changes itself (configChanges).
+        // Re-apply the requested orientation and immersive bars, then let the
+        // surface re-fit to the new container dimensions.
+        applyOrientation();
+        hideSystemBars();
+        if (videoContainer != null) videoContainer.post(this::fitVideo);
     }
 
     private void setupSeekBar() {
@@ -391,6 +447,16 @@ public class MediaPlayerActivity extends BaseActivity implements
 
     private void setupGestureControls() {
         gestureDetector = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
+            @Override
+            public void onLongPress(@NonNull MotionEvent e) {
+                if (!playerManager.isPlayingVideo() || controlsLocked || temporarySpeedActive) return;
+                temporarySpeedActive = true;
+                temporarySpeedStartY = e.getY();
+                temporarySpeedOriginal = playerManager.getPlaybackSpeed();
+                float startingSpeed = Math.max(2f, temporarySpeedOriginal);
+                temporarySpeedIndex = nearestTemporarySpeedIndex(startingSpeed);
+                applyTemporarySpeed();
+            }
             @Override
             public boolean onDoubleTap(@NonNull MotionEvent e) {
                 if (controlsLocked) return false;
@@ -455,6 +521,10 @@ public class MediaPlayerActivity extends BaseActivity implements
                 case MotionEvent.ACTION_MOVE:
                     float dx = event.getX() - touchStartX;
                     float dy = event.getY() - touchStartY;
+                    if (temporarySpeedActive) {
+                        updateTemporarySpeed(event.getY());
+                        return true;
+                    }
                     if (!isSwipeSeeking) {
                         float touchSlop = ViewConfiguration.get(this).getScaledTouchSlop();
                         if (Math.abs(dx) > touchSlop && Math.abs(dx) > Math.abs(dy) * 1.2f) {
@@ -490,6 +560,11 @@ public class MediaPlayerActivity extends BaseActivity implements
                     break;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
+                    if (temporarySpeedActive) {
+                        restoreTemporarySpeed();
+                        if (velocityTracker != null) { velocityTracker.recycle(); velocityTracker = null; }
+                        return true;
+                    }
                     if (isSwipeSeeking) {
                         isSwipeSeeking = false;
                         if (seekOverlay != null) seekOverlay.setVisibility(View.GONE);
@@ -516,6 +591,41 @@ public class MediaPlayerActivity extends BaseActivity implements
         });
         videoContainer.setClickable(true);
         videoContainer.setFocusable(true);
+    }
+
+    private int nearestTemporarySpeedIndex(float speed) {
+        int best = 0;
+        float distance = Float.MAX_VALUE;
+        for (int i = 0; i < temporarySpeeds.length; i++) {
+            float d = Math.abs(temporarySpeeds[i] - speed);
+            if (d < distance) { distance = d; best = i; }
+        }
+        return best;
+    }
+
+    private void updateTemporarySpeed(float y) {
+        int next = Math.round((temporarySpeedStartY - y) / (48f * getResources().getDisplayMetrics().density));
+        int bounded = Math.max(0, Math.min(temporarySpeeds.length - 1, temporarySpeedIndex + next));
+        if (bounded != temporarySpeedIndex) {
+            temporarySpeedIndex = bounded;
+            temporarySpeedStartY = y;
+            applyTemporarySpeed();
+        }
+    }
+
+    private void applyTemporarySpeed() {
+        float speed = temporarySpeeds[temporarySpeedIndex];
+        playerManager.setPlaybackSpeed(speed);
+        speedOverlay.setText(String.format(Locale.getDefault(), "%.2fx", speed));
+        speedOverlay.setVisibility(View.VISIBLE);
+        videoContainer.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+    }
+
+    private void restoreTemporarySpeed() {
+        temporarySpeedActive = false;
+        speedOverlay.setVisibility(View.GONE);
+        playerManager.setPlaybackSpeed(temporarySpeedOriginal);
+        updateUIForCurrentItem();
     }
 
     private void showControls() {
@@ -573,6 +683,20 @@ public class MediaPlayerActivity extends BaseActivity implements
         showControlsTemporarily();
     }
 
+    private void cycleOrientation() {
+        if (isInPipMode() || pipActive) return;
+        orientationMode = (orientationMode + 1) % 3;
+        prefs.edit().putInt(PREF_ORIENTATION_MODE, orientationMode).apply();
+        applyOrientation();
+        int messageRes = orientationMode == ORIENTATION_LANDSCAPE
+                ? R.string.orientation_landscape
+                : orientationMode == ORIENTATION_PORTRAIT
+                        ? R.string.orientation_portrait
+                        : R.string.orientation_follow;
+        MpFeedback.show(this, getString(messageRes), null);
+        showControlsTemporarily();
+    }
+
     private String aspectName() {
         switch (aspectMode) {
             case 1: return getString(R.string.aspect_fill);
@@ -580,6 +704,65 @@ public class MediaPlayerActivity extends BaseActivity implements
             case 3: return "4:3";
             default: return getString(R.string.aspect_fit);
         }
+    }
+
+    private void applyOrientation() {
+        int requested = orientationMode == ORIENTATION_LANDSCAPE
+                ? ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                : orientationMode == ORIENTATION_PORTRAIT
+                        ? ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                        : ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
+        setRequestedOrientation(requested);
+    }
+
+    /**
+     * Immersive playback: hide the status and navigation bars so the video
+     * surface fills the entire window. Without this, the bars paint over the
+     * screen edges (top and, in landscape, the side) in the light surface
+     * color, leaving the "white borders" the user sees around the video.
+     * A swipe from the bar edge temporarily reveals them again.
+     */
+    private void hideSystemBars() {
+        if (isFinishing() || isDestroyed() || pipActive || isInPipMode()) return;
+        // Paint the bars (and the window behind them) black, never the light
+        // surface color. Even if a bar briefly resurfaces it blends with the
+        // video letterbox instead of showing a white strip.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            getWindow().setStatusBarColor(Color.BLACK);
+            getWindow().setNavigationBarColor(Color.BLACK);
+            getWindow().setBackgroundDrawable(new ColorDrawable(Color.BLACK));
+        }
+        WindowInsetsControllerCompat controller =
+                WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        if (controller != null) {
+            controller.hide(WindowInsetsCompat.Type.statusBars()
+                    | WindowInsetsCompat.Type.navigationBars());
+            // Show on swipe but auto-hide again, rather than STICKY which keeps
+            // a light bar visible until the next touch.
+            controller.setSystemBarsBehavior(
+                    WindowInsetsControllerCompat.BEHAVIOR_SHOW_BARS_BY_SWIPE);
+        }
+        clearContentInsetsPadding();
+    }
+
+    /**
+     * BaseActivity pads the content view by the system-bar insets so normal
+     * screens avoid the bars. After hiding the bars, many devices (gesture
+     * navigation, transient bars, display cutout) still report non-zero insets,
+     * so that padding survives and reveals the light window background as the
+     * "white borders". Take over the insets listener here and keep padding at
+     * zero for the whole playback session, regardless of what insets report.
+     */
+    private void clearContentInsetsPadding() {
+        View content = getWindow().getDecorView().findViewById(android.R.id.content);
+        if (content == null) return;
+        ViewCompat.setOnApplyWindowInsetsListener(content, (v, insets) -> {
+            v.setPadding(0, 0, 0, 0);
+            // Consume so no child re-applies the system-bar padding.
+            return WindowInsetsCompat.CONSUMED;
+        });
+        content.setPadding(0, 0, 0, 0);
+        ViewCompat.requestApplyInsets(content);
     }
 
     private void fitVideo() {
@@ -658,7 +841,9 @@ public class MediaPlayerActivity extends BaseActivity implements
         fitVideo();
     }
     @Override public void surfaceDestroyed(@NonNull SurfaceHolder holder) {
-        if (!isChangingConfigurations()) playerManager.setSurface(null);
+        // The Surface is released even during a configuration change.
+        // Keep it and the next play() passes a released Surface to MediaPlayer.
+        playerManager.setSurface(null);
     }
 
     private void setupQueueList() {
@@ -1402,6 +1587,7 @@ public class MediaPlayerActivity extends BaseActivity implements
         }
         startService(new Intent(this, MusicService.class));
         videoContainer.post(this::fitVideo);
+        hideSystemBars();
         if (playerManager.getState() == PlayerManager.PlayState.ERROR) offerSoftwareDecoder();
     }
 

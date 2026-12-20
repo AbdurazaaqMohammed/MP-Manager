@@ -139,6 +139,9 @@ final class NativeCopyProcess {
             return true;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
+            if (control != null && (control.isCancelled() || Thread.currentThread().isInterrupted())) {
+                throw new TransferCancelledException();
+            }
             throw new NativeCopyException("Interrupted while waiting for the native copy", e);
         } catch (IOException e) {
             if (control != null && control.isCancelled()) throw new TransferCancelledException();

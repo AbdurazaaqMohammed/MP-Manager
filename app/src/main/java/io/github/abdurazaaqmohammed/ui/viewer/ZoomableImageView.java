@@ -229,7 +229,17 @@ public class ZoomableImageView extends ImageView {
         public boolean onScaleBegin(ScaleGestureDetector detector) {
             cancelZoomAnimation();
             lastPoint.set(detector.getFocusX(), detector.getFocusY());
+            if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
             return true;
+        }
+
+        @Override
+        public void onScaleEnd(ScaleGestureDetector detector) {
+            // A zoomed image owns its drags; at normal scale the pager must
+            // receive swipes again.
+            if (getParent() != null) {
+                getParent().requestDisallowInterceptTouchEvent(getCurrentScale() > 1f);
+            }
         }
 
         @Override
@@ -241,15 +251,21 @@ public class ZoomableImageView extends ImageView {
         }
     }
 
+    private boolean canPan() {
+        return getCurrentScale() > 1.01f || scaleDetector.isInProgress();
+    }
+
     @Override
     public boolean onTouchEvent(MotionEvent event) {
         gestureDetector.onTouchEvent(event);
         scaleDetector.onTouchEvent(event);
         int action = event.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN) {
-            // Keep a scrolling parent (e.g. a bounded dialog body) from
-            // stealing pan/zoom drags once this view owns the gesture.
-            if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+            // Only a zoomed image should block the parent pager or list from
+            // scrolling. At normal scale the parent must get the gesture.
+            if (getParent() != null) {
+                getParent().requestDisallowInterceptTouchEvent(canPan());
+            }
             lastPoint.set(event.getX(), event.getY());
         } else if (action == MotionEvent.ACTION_MOVE) {
             if (!scaleDetector.isInProgress() && event.getPointerCount() == 1) {
@@ -263,9 +279,14 @@ public class ZoomableImageView extends ImageView {
                 }
             }
         } else if (action == MotionEvent.ACTION_POINTER_DOWN) {
+            if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
             lastPoint.set(event.getX(), event.getY());
         } else if (action == MotionEvent.ACTION_POINTER_UP) {
             lastPoint.set(event.getX(), event.getY());
+        } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+            if (getParent() != null) {
+                getParent().requestDisallowInterceptTouchEvent(getCurrentScale() > 1f);
+            }
         }
         return true;
     }
