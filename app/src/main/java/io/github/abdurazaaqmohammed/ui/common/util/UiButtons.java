@@ -125,6 +125,14 @@ public final class UiButtons {
         button.setMinimumWidth(Math.max(button.getMinimumWidth(), dp(context, 48)));
         button.setIconResource(iconRes);
         button.setContentDescription(contentDesc);
+        // An icon-only button has no text to align to. Center the icon in the
+        // touch target. A stretched button must keep the icon centered too.
+        button.setGravity(Gravity.CENTER);
+        button.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START);
+        button.setIconPadding(0);
+        button.setInsetTop(0);
+        button.setInsetBottom(0);
+        button.setPadding(0, 0, 0, 0);
         return button;
     }
 
