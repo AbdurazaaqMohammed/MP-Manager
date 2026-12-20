@@ -1,6 +1,6 @@
-# Manual release pipeline. Builds the full flavor in release mode with
-# ABI splits: one universal APK plus four per-ABI APKs. Unit tests gate
-# the build. Tag pushes (v*) also publish a GitHub release.
+# Manual release pipeline. Builds the full flavor in release mode: one
+# universal APK. Unit tests gate the build. Tag pushes (v*) also publish
+# a GitHub release.
 name: Build MP-Manager release APKs
 
 on:
@@ -68,7 +68,7 @@ jobs:
         run: ./gradlew testFullDebugUnitTest
 
       - name: Build release APKs
-        run: ./gradlew assembleFullRelease -Pmp.abiSplits=true -Pmp.r8Optimize=true -x lint
+        run: ./gradlew assembleFullRelease -x lint
 
       - name: Verify APK signatures
         run: |

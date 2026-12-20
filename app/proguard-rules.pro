@@ -236,7 +236,6 @@
 # Renaming these classes (or their native methods) makes the VM look up
 # Java_<mangled> symbols that do not exist -> UnsatisfiedLinkError.
 -keepclasseswithmembernames,includedescriptorclasses class * { native <methods>; }
--keep class io.github.abdurazaaqmohammed.utils.JpegtranJni { *; }
 -keep class io.github.abdurazaaqmohammed.utils.ZstdBridge { *; }
 # Ghidra decompiler bridge: Java_..._GhidraDecompiler_nativeDecompile is
 # resolved against this exact package/class/method spelling.
