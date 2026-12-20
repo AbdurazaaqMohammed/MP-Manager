@@ -20,15 +20,45 @@ import static org.junit.Assert.assertTrue;
  */
 public class ThemeEditorColorTokensTest {
 
+    /**
+     * M3 semantic roles are chosen through the static overlay in
+     * {@code ColorSchemeDialog}, not through theme-editor chips (see the
+     * note on {@code ThemeEditorDialog.CHIP_TOKENS}). The editor still has
+     * to expose every app chrome and editor surface token.
+     */
+    private static final Set<String> STATIC_SCHEME_TOKENS = Set.of(
+            "colorPrimary", "colorOnPrimary",
+            "colorPrimaryContainer", "colorOnPrimaryContainer",
+            "colorSecondary", "colorOnSecondary",
+            "colorSecondaryContainer", "colorOnSecondaryContainer",
+            "colorTertiary", "colorOnTertiary",
+            "colorTertiaryContainer", "colorOnTertiaryContainer",
+            "colorError", "colorOnError",
+            "colorErrorContainer", "colorOnErrorContainer",
+            "colorSurfaceInverse", "colorOnSurfaceInverse", "colorPrimaryInverse",
+            "colorSurfaceDim", "colorSurfaceBright",
+            "colorOutline", "colorOutlineVariant",
+            "colorSurface", "colorOnSurface",
+            "colorSurfaceVariant", "colorOnSurfaceVariant",
+            "colorSurfaceContainerLowest", "colorSurfaceContainerLow",
+            "colorSurfaceContainer", "colorSurfaceContainerHigh",
+            "colorSurfaceContainerHighest");
+
     @Test
     public void everyContractColorTokenHasAnEditorChip() throws Exception {
         Set<String> chips = new LinkedHashSet<>(Arrays.asList(stringArray("CHIP_TOKENS")));
         Set<String> contract = new LinkedHashSet<>(
                 Arrays.asList(ThemePackContracts.COLOR_TOKENS));
 
-        Set<String> missing = new LinkedHashSet<>(contract);
-        missing.removeAll(chips);
-        assertTrue("contract tokens without an editor chip: " + missing, missing.isEmpty());
+        Set<String> staticScheme = new LinkedHashSet<>(contract);
+        staticScheme.retainAll(STATIC_SCHEME_TOKENS);
+        assertEquals("static scheme token list references unknown contract tokens",
+                STATIC_SCHEME_TOKENS, staticScheme);
+
+        Set<String> expectedChips = new LinkedHashSet<>(contract);
+        expectedChips.removeAll(STATIC_SCHEME_TOKENS);
+        assertEquals("editor chips must cover every editable contract token",
+                expectedChips, chips);
         assertEquals("chips must be unique", chips.size(), stringArray("CHIP_TOKENS").length);
     }
 

@@ -1090,8 +1090,6 @@
 <string name="translation_showing_untranslated">केवल अनानुवादित दिख रहे हैं</string>
 <string name="translation_showing_all">सभी स्ट्रिंग दिख रही हैं</string>
 <string name="translation_dict_dir_failed">शब्दकोश फ़ोल्डर नहीं बन सका</string>
-<string name="accent_follow_material">Material रंग का पालन करें</string>
-<string name="accent_custom_value">कस्टम (%1$s)</string>
 <string name="tools_hub_status">स्थिति:</string>
 <string name="tools_hub_trusted">विश्वसनीय</string>
 <string name="tools_hub_not_trusted">अविश्वसनीय</string>
@@ -1259,9 +1257,7 @@
 <string name="img_exif_saved">EXIF सेव हुआ</string>
 <string name="img_only_jpeg">केवल JPEG में हटाने योग्य मेटाडेटा होता है</string>
 <string name="img_meta_stripped">मेटाडेटा हटा दिया गया</string>
-<string name="img_jni_missing">JNI लाइब्रेरी उपलब्ध नहीं</string>
 <string name="discard">छोड़ें</string>
-<string name="img_standard_crop">मानक क्रॉप</string>
 <string name="dex_replace_strings">स्ट्रिंग बदलें</string>
 <string name="dex_decrypt_strings">स्ट्रिंग डिक्रिप्ट करें</string>
 <string name="dex_decrypted_n">%2$s में %1$d स्ट्रिंग डिक्रिप्ट हुईं</string>
@@ -1648,10 +1644,6 @@
 <string name="crop">क्रॉप करें</string>
 <string name="crop_X_imgs">%1$d इमेज क्रॉप करें</string>
 <string name="enter_width_and_height">चौड़ाई और ऊँचाई दर्ज करें</string>
-<string name="jpegtran_info">नॉन-लॉसी क्रॉप के लिए jpegtran डाउनलोड कर सकते हैं, या अभी मानक गुणवत्ता से क्रॉप करें।</string>
-<string name="standard_crop">मानक क्रॉप</string>
-<string name="lossless">नॉन-लॉसी</string>
-<string name="crop_quality">क्रॉप गुणवत्ता</string>
 <string name="cropped_xskippedx">क्रॉप हुई %1$d, छोड़ी गई %2$d</string>
 <string name="remove_metadata">मेटाडेटा हटाएँ</string>
 <string name="strip_metadata_info">%1$d फ़ाइलों से मेटाडेटा हटाएँ?</string>

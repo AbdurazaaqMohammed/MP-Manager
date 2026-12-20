@@ -1075,8 +1075,6 @@
     <string name="translation_showing_untranslated">Đang chỉ hiển thị các chuỗi chưa dịch</string>
     <string name="translation_showing_all">Đang hiển thị tất cả chuỗi</string>
     <string name="translation_dict_dir_failed">Không thể tạo thư mục từ điển</string>
-    <string name="accent_follow_material">Theo màu Material</string>
-    <string name="accent_custom_value">Tùy chỉnh (%1$s)</string>
     <string name="tools_hub_status">Trạng thái:</string>
     <string name="tools_hub_trusted">Được tin cậy</string>
     <string name="tools_hub_not_trusted">Không được tin cậy</string>
@@ -1244,9 +1242,7 @@
     <string name="img_exif_saved">Đã lưu EXIF</string>
     <string name="img_only_jpeg">Chỉ JPEG có siêu dữ liệu có thể xóa</string>
     <string name="img_meta_stripped">Đã xóa siêu dữ liệu</string>
-    <string name="img_jni_missing">Thư viện JNI không khả dụng</string>
     <string name="discard">Loại bỏ</string>
-    <string name="img_standard_crop">Cắt tiêu chuẩn</string>
     <string name="dex_replace_strings">Thay thế chuỗi</string>
     <string name="dex_decrypt_strings">Giải mã chuỗi</string>
     <string name="dex_decrypted_n">Đã giải mã %1$d chuỗi trong %2$s</string>
@@ -1635,10 +1631,6 @@
     <string name="crop">Cắt ảnh</string>
     <string name="crop_X_imgs">Cắt %1$d ảnh</string>
     <string name="enter_width_and_height">Nhập chiều rộng và chiều cao</string>
-    <string name="jpegtran_info">Bạn có thể tải jpegtran để cắt ảnh không mất dữ liệu, hoặc cắt ngay với chất lượng tiêu chuẩn.</string>
-    <string name="standard_crop">Cắt tiêu chuẩn</string>
-    <string name="lossless">Không mất dữ liệu</string>
-    <string name="crop_quality">Chất lượng cắt</string>
     <string name="cropped_xskippedx">Đã cắt %1$d, Bỏ qua %2$d</string>
     <string name="remove_metadata">Xóa siêu dữ liệu</string>
     <string name="strip_metadata_info">Xóa siêu dữ liệu từ %1$d tệp?</string>

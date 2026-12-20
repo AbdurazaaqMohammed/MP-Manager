@@ -954,9 +954,7 @@ Layout Inspector
     <string name="img_exif_saved">EXIF guardado</string>
     <string name="img_only_jpeg">Solo JPEG tiene metadatos eliminables</string>
     <string name="img_meta_stripped">Metadatos eliminados</string>
-    <string name="img_jni_missing">Librería JNI no disponible</string>
     <string name="discard">Descartar</string>
-    <string name="img_standard_crop">Recorte estándar</string>
     <string name="dex_replace_strings">Reemplazar cadenas</string>
     <string name="dex_merge">Combinar archivos dex</string>
     <string name="arsc_editor">Editor ARSC</string>
@@ -1312,10 +1310,6 @@ Layout Inspector
     <string name="crop">Recortar</string>
     <string name="crop_X_imgs">Recortar %1$d imágenes</string>
     <string name="enter_width_and_height">Introduce ancho y alto</string>
-    <string name="jpegtran_info">Puedes descargar jpegtran para recorte sin pérdida o recortar ahora con calidad estándar.</string>
-    <string name="standard_crop">Recorte estándar</string>
-    <string name="lossless">Sin pérdida</string>
-    <string name="crop_quality">Calidad de recorte</string>
     <string name="cropped_xskippedx">Recortadas %1$d, omitidas %2$d</string>
     <string name="remove_metadata">Eliminar metadatos</string>
     <string name="strip_metadata_info">¿Eliminar metadatos de %1$d archivos?</string>
@@ -1948,8 +1942,6 @@ Layout Inspector
     <string name="translation_showing_untranslated">Mostrando solo las sin traducir</string>
     <string name="translation_showing_all">Mostrando todas las cadenas</string>
     <string name="translation_dict_dir_failed">No se pudo crear la carpeta de diccionarios</string>
-    <string name="accent_follow_material">Seguir el color material</string>
-    <string name="accent_custom_value">Personalizado (%1$s)</string>
     <string name="shared_entry_no_media">No es un archivo de vídeo o audio.</string>
     <string name="shared_entry_single_media">El reproductor multimedia necesita un único archivo multimedia.</string>
     <string name="shared_entry_single_file">La edición hexadecimal necesita un único archivo.</string>

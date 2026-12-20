@@ -848,9 +848,7 @@
     <string name="img_exif_saved">EXIF сохранён</string>
     <string name="img_only_jpeg">Только JPEG имеет удаляемые метаданные</string>
     <string name="img_meta_stripped">Метаданные удалены</string>
-    <string name="img_jni_missing">JNI-библиотека недоступна</string>
     <string name="discard">Отбросить</string>
-    <string name="img_standard_crop">Стандартная обрезка</string>
     <string name="dex_replace_strings">Заменить строки</string>
     <string name="dex_merge">Объединить dex-файлы</string>
     <string name="arsc_editor">Редактор ARSC</string>
@@ -1201,10 +1199,6 @@
     <string name="crop">Обрезать</string>
     <string name="crop_X_imgs">Обрезать изображений: %1$d</string>
     <string name="enter_width_and_height">Введите ширину и высоту</string>
-    <string name="jpegtran_info">Можно скачать jpegtran для обрезки без потерь или обрезать сейчас со стандартным качеством.</string>
-    <string name="standard_crop">Стандартная обрезка</string>
-    <string name="lossless">Без потерь</string>
-    <string name="crop_quality">Качество обрезки</string>
     <string name="cropped_xskippedx">Обрезано %1$d, пропущено %2$d</string>
     <string name="remove_metadata">Удалить метаданные</string>
     <string name="strip_metadata_info">Удалить метаданные из %1$d файлов?</string>
@@ -1932,8 +1926,6 @@
     <string name="translation_showing_untranslated">Показаны только непереведённые</string>
     <string name="translation_showing_all">Показаны все строки</string>
     <string name="translation_dict_dir_failed">Не удалось создать папку словарей</string>
-    <string name="accent_follow_material">Использовать цвет material</string>
-    <string name="accent_custom_value">Свой (%1$s)</string>
     <string name="shared_entry_no_media">Это не видео- или аудиофайл.</string>
     <string name="shared_entry_single_media">Плееру нужен один медиафайл.</string>
     <string name="shared_entry_single_file">Hex-редактирование требует один файл.</string>

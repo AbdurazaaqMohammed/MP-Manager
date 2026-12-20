@@ -1090,8 +1090,6 @@ Les chaînes sont envoyées au service externe que vous avez configuré.</string
 <string name="translation_showing_untranslated">Affichage des non traduites uniquement</string>
 <string name="translation_showing_all">Affichage de toutes les chaînes</string>
 <string name="translation_dict_dir_failed">Impossible de créer le dossier des dictionnaires</string>
-<string name="accent_follow_material">Suivre la couleur material</string>
-<string name="accent_custom_value">Personnalisée (%1$s)</string>
 <string name="tools_hub_status">État :</string>
 <string name="tools_hub_trusted">Approuvé</string>
 <string name="tools_hub_not_trusted">Non approuvé</string>
@@ -1259,9 +1257,7 @@ Les chaînes sont envoyées au service externe que vous avez configuré.</string
 <string name="img_exif_saved">EXIF enregistré</string>
 <string name="img_only_jpeg">Seul le JPEG possède des métadonnées amovibles</string>
 <string name="img_meta_stripped">Métadonnées supprimées</string>
-<string name="img_jni_missing">Bibliothèque JNI indisponible</string>
 <string name="discard">Abandonner</string>
-<string name="img_standard_crop">Recadrage standard</string>
 <string name="dex_replace_strings">Remplacer les chaînes</string>
 <string name="dex_decrypt_strings">Décrypter les chaînes</string>
 <string name="dex_decrypted_n">%1$d chaînes décryptées dans %2$s</string>
@@ -1648,10 +1644,6 @@ Les chaînes sont envoyées au service externe que vous avez configuré.</string
 <string name="crop">Recadrer</string>
 <string name="crop_X_imgs">Recadrer %1$d images</string>
 <string name="enter_width_and_height">Saisissez la largeur et la hauteur</string>
-<string name="jpegtran_info">Vous pouvez télécharger jpegtran pour un recadrage sans perte, ou recadrer maintenant en qualité standard.</string>
-<string name="standard_crop">Recadrage standard</string>
-<string name="lossless">Sans perte</string>
-<string name="crop_quality">Qualité du recadrage</string>
 <string name="cropped_xskippedx">Recadrées : %1$d, ignorées : %2$d</string>
 <string name="remove_metadata">Supprimer les métadonnées</string>
 <string name="strip_metadata_info">Supprimer les métadonnées de %1$d fichiers ?</string>

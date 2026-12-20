@@ -10,8 +10,6 @@
     <string name="about_version">版本 %1$s</string>
     <string name="accent_color">编辑主题配色</string>
     <string name="accent_custom">自定义</string>
-    <string name="accent_custom_value">自定义（%1$s）</string>
-    <string name="accent_follow_material">跟随 Material 颜色</string>
     <string name="accent_follow_system">跟随系统</string>
     <string name="accent_preset_amber">琥珀色</string>
     <string name="accent_preset_blue">蓝色</string>
@@ -819,7 +817,6 @@
     <string name="crop">裁剪</string>
     <string name="crop_X_imgs">裁剪 %1$d 张图像</string>
     <string name="crop_images">裁剪图像</string>
-    <string name="crop_quality">裁剪质量</string>
     <string name="cropped_xskippedx">已裁剪 %1$d，已跳过 %2$d</string>
     <string name="crypto_actions">操作</string>
     <string name="crypto_analysis_copied">分析报告已复制到剪贴板。</string>
@@ -1899,7 +1896,6 @@
     <string name="img_exif_saved">EXIF 已保存</string>
     <string name="img_flip_h">水平翻转</string>
     <string name="img_flip_v">垂直翻转</string>
-    <string name="img_jni_missing">JNI 库不可用</string>
     <string name="img_lossless">无损</string>
     <string name="img_meta_stripped">元数据已移除</string>
     <string name="img_no_exif">此文件中没有 EXIF</string>
@@ -1907,7 +1903,6 @@
     <string name="img_orientation_kept">方向保持原样</string>
     <string name="img_rot_l">左旋</string>
     <string name="img_rot_r">右旋</string>
-    <string name="img_standard_crop">标准裁剪</string>
     <string name="img_strip">移除</string>
     <string name="img_strip_meta">移除元数据</string>
     <string name="img_strip_msg">移除 EXIF 和其他元数据？图像像素保持不变。</string>
@@ -2055,7 +2050,6 @@
     <string name="jiagu_unpack">加固脱壳器</string>
     <string name="jiagu_unpack_confirm">用 %1$d 个转储的 DEX 文件重建此 APK？\n\n转储：%2$s\n\n占位 Application 将替换为转储中找到的真实 Application，并移除所有注入的 hook 调用。结果需签名后才能安装。</string>
     <string name="jiagu_wait_hint">启动后等待脱壳的时间（秒）</string>
-    <string name="jpegtran_info">您可以下载 jpegtran 进行无损裁剪，或现在以标准质量裁剪。</string>
     <string name="json_translation_applied">已应用 %1$d 条 JSON 字符串翻译</string>
     <string name="json_translation_invalid">无效的 JSON：%1$s</string>
     <string name="json_translation_no_strings">此 JSON 文件中未找到可翻译的字符串</string>
@@ -2277,7 +2271,6 @@
     <string name="long_press_menu_hint">长按带 • 标记的菜单可启用更多功能</string>
     <string name="long_select">长按选择</string>
     <string name="longs">长</string>
-    <string name="lossless">无损</string>
     <string name="lp_action_arsc_plus_item">打开节点操作菜单或直接跳转到 ARSC 文本</string>
     <string name="lp_action_class_menu">复制类签名格式或在类树中定位类</string>
     <string name="lp_action_compare_arsc_copy">复制完整资源路径</string>
@@ -3662,7 +3655,6 @@
     <string name="sqlite_viewer">SQLite 查看器</string>
     <string name="sqlite_wrong_passphrase">该密码短语无法打开此数据库。</string>
     <string name="staged_tap_apply_changes_to_apply">%1$d 项已暂存 - 点击应用更改以应用</string>
-    <string name="standard_crop">标准裁剪</string>
     <string name="start">开始</string>
     <string name="start_new_search">开始新搜索</string>
     <string name="start_of_line">行首</string>
@@ -4120,7 +4112,6 @@
     <string name="ui_analysis_no_node_at_point">此位置没有可见节点</string>
     <string name="ui_analysis_no_nodes">没有匹配的节点</string>
     <string name="ui_analysis_no_records">暂无记录</string>
-    <string name="ui_analysis_node_tree_section">节点树</string>
     <string name="ui_analysis_one_click_failed">无法启用无障碍服务，请使用手动启动。</string>
     <string name="ui_analysis_one_click_start">一键启动</string>
     <string name="ui_analysis_one_click_unavailable">Root 或 Shell 权限不可用，请使用手动启动。</string>
@@ -4156,20 +4147,16 @@
     <string name="ui_analysis_status_unavailable">不可用</string>
     <string name="ui_analysis_stop">停止</string>
     <string name="ui_analysis_subtitle_capturing">正在捕获窗口…</string>
-    <string name="ui_analysis_subtitle_format">%1$s · %2$s</string>
     <string name="ui_analysis_tab_attributes">属性</string>
     <string name="ui_analysis_tab_issues">问题</string>
     <string name="ui_analysis_tab_nodes">节点</string>
     <string name="ui_analysis_tab_overview">概览</string>
-    <string name="ui_analysis_tap_node_prompt">请点击屏幕上的节点</string>
     <string name="ui_analysis_toggle_children">展开或折叠子节点</string>
     <string name="ui_analysis_transparency">透明度</string>
     <string name="ui_analysis_transparency_settings">透明度设置</string>
     <string name="ui_analysis_transparency_slider">透明度滑块</string>
     <string name="ui_analysis_transparency_value">%1$d%%</string>
     <string name="ui_analysis_tree_count">显示 %1$d 个节点，共 %2$d 个</string>
-    <string name="ui_analysis_tree_meta_children">%1$d 个子节点</string>
-    <string name="ui_analysis_tree_meta_depth">深度 %1$d</string>
     <string name="ui_analysis_tree_subtitle_format">%1$s · %2$s</string>
     <string name="ui_analysis_truncated_notice">快照不完整。已跳过子节点：%1$d。</string>
     <string name="ui_analysis_usage_required">需要使用情况访问权限，请在 Android 设置中允许。</string>
@@ -4417,6 +4404,5 @@
 
 <!-- 安装包标签 -->
     <string name="install_packages">安装包</string>
-    <string name="no_install_packages">未找到安装包</string>
     <string name="install_packages_scan_hint">扫描共享存储中的 APK、拆分 APK、APKS、XAPK、APKM 和 AAB 文件。较新的 Android 版本可能需要额外权限。</string>
     </resources>
