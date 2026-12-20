@@ -373,7 +373,9 @@ public final class UiAnalysisPanel {
         navigableIndices.clear();
         if (snapshot == null) return;
         for (UiNode node : snapshot.nodes()) {
-            if (node.visibleToUser && !node.bounds.isEmpty()) navigableIndices.add(node.index);
+            // The accessibility "visible to user" flag reads false while the
+            // inspection overlay covers the screen, so use screen bounds.
+            if (!node.bounds.isEmpty()) navigableIndices.add(node.index);
         }
     }
 

@@ -91,7 +91,10 @@ public class UiAnalysisTest {
     }
 
     @Test
-    public void hitTesterPrefersDeepestAndSkipsInvisible() {
+    public void hitTesterPrefersDeepestAndKeepsCoveredNodes() {
+        // The accessibility visible-to-user flag reads false while the
+        // inspection overlay covers the screen, so a bounded node stays a
+        // candidate even when the flag is false.
         UiNode hidden = node(0, 0, 60, 60, "Hidden").visibleToUser(false)
                 .clickable(true).build();
         UiNode leaf = node(0, 0, 60, 60, "Leaf").build();
@@ -100,10 +103,11 @@ public class UiAnalysisTest {
         UiSnapshot snapshot = snapshot(root);
 
         List<UiNode> candidates = UiHitTester.findCandidates(snapshot, 30, 30);
-        assertEquals(3, candidates.size());
+        assertEquals(4, candidates.size());
         assertEquals("Leaf", candidates.get(0).className);
-        assertEquals("Left", candidates.get(1).className);
-        assertEquals("Root", candidates.get(2).className);
+        assertEquals("Hidden", candidates.get(1).className);
+        assertEquals("Left", candidates.get(2).className);
+        assertEquals("Root", candidates.get(3).className);
         assertTrue(UiHitTester.findBest(snapshot, 30, 80) == left);
         assertNull(UiHitTester.findBest(snapshot, 500, 500));
     }
@@ -161,8 +165,11 @@ public class UiAnalysisTest {
         UiAnalysis analysis = UiAnalysisEngine.analyze(snapshot);
 
         assertEquals(8, analysis.metrics.totalNodes);
+        // Every node with screen bounds counts as visible: the accessibility
+        // flag is false under the inspection overlay. Only the zero-size node
+        // is excluded.
         assertEquals(7, analysis.metrics.visibleNodes);
-        assertEquals(2, analysis.metrics.clickableNodes);
+        assertEquals(3, analysis.metrics.clickableNodes);
         assertEquals(2, analysis.metrics.textNodes);
         assertTrue(analysis.metrics.issueCount() > 0);
         assertTrue(analysis.findings.stream().anyMatch(f -> f.type == UiFinding.Type.SMALL_TOUCH_TARGET
@@ -181,7 +188,11 @@ public class UiAnalysisTest {
                 && f.nodeIndex == password.index));
         assertTrue(analysis.findings.stream().anyMatch(f -> f.type == UiFinding.Type.TRUNCATED_SNAPSHOT
                 && f.value1 == 8 && f.value2 == 4));
-        assertFalse(analysis.findings.stream().anyMatch(f -> f.nodeIndex == hidden.index));
+        // The covered node is analyzed like any bounded node now: it is
+        // clickable without a label.
+        assertTrue(analysis.findings.stream().anyMatch(
+                f -> f.type == UiFinding.Type.UNLABELED_CLICKABLE
+                        && f.nodeIndex == hidden.index));
         assertTrue(analysis.findings.get(0).severity == UiFinding.Severity.WARNING);
     }
 

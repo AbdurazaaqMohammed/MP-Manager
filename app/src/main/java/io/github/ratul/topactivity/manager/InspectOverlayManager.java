@@ -571,7 +571,8 @@ public class InspectOverlayManager {
             overlayOffsetY = location[1];
             List<ViewBox> boxes = new ArrayList<>(Math.min(snapshot.nodeCount(), 2048));
             for (UiNode node : snapshot.nodes()) {
-                if (!node.visibleToUser) continue;
+                // The accessibility "visible to user" flag reads false while
+                // the inspection overlay covers the screen, so use bounds.
                 UiBounds bounds = node.bounds;
                 if (bounds.isEmpty()) continue;
                 UiBounds local = bounds.offsetBy(-overlayOffsetX, -overlayOffsetY);

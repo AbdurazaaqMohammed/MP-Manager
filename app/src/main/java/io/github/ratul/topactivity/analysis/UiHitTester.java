@@ -17,7 +17,8 @@ public final class UiHitTester {
         if (snapshot == null) return Collections.emptyList();
         List<UiNode> matches = new ArrayList<>();
         for (UiNode node : snapshot.nodes()) {
-            if (!node.visibleToUser) continue;
+            // The accessibility "visible to user" flag reads false while the
+            // inspection overlay covers the screen, so use screen bounds.
             if (node.bounds.isEmpty()) continue;
             if (node.bounds.contains(x, y)) matches.add(node);
         }

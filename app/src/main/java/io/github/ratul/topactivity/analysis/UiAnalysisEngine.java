@@ -54,7 +54,15 @@ public final class UiAnalysisEngine {
             if (node.depth >= snapshot.maxDepth() && node.index >= maxDepthNode) {
                 maxDepthNode = node.index;
             }
-            if (!node.visibleToUser) continue;
+            // The accessibility "visible to user" flag reads false while the
+            // inspection overlay covers the screen, so count by screen bounds.
+            if (node.bounds.isEmpty()) {
+                if (node.visibleToUser) {
+                    findings.add(new UiFinding(UiFinding.Type.ZERO_SIZE_VISIBLE,
+                            UiFinding.Severity.WARNING, node.index, 0, 0));
+                }
+                continue;
+            }
             visibleNodes++;
             if (!node.hasChildren()) leafNodes++;
             if (node.clickable) clickableNodes++;
@@ -73,11 +81,6 @@ public final class UiAnalysisEngine {
             UiBounds bounds = node.bounds;
             int widthPx = bounds.width();
             int heightPx = bounds.height();
-            if (bounds.isEmpty()) {
-                findings.add(new UiFinding(UiFinding.Type.ZERO_SIZE_VISIBLE,
-                        UiFinding.Severity.WARNING, node.index, widthPx, heightPx));
-                continue;
-            }
             if (snapshot.screenWidth > 0 && snapshot.screenHeight > 0
                     && !bounds.intersects(snapshot.screenWidth, snapshot.screenHeight)) {
                 findings.add(new UiFinding(UiFinding.Type.OFFSCREEN_VISIBLE,
