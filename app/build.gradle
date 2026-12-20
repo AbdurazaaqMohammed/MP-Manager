@@ -27,27 +27,10 @@ android {
         versionCode 14
         versionName "1.1.4"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
-        // The Chinese resources compile straight from the translation
-        // source directory. translations/zh-rCN/ holds valid aapt2 XML,
-        // so no mirror step exists: what translators edit is what the
-        // APK builds. Locale pruning below stays unchanged; it still
-        // decides which locales ship.
-        sourceSets {
-            main {
-                // Compiled Chinese comes from the generated copy of the
-                // translation tree (copyZhResources below). aapt2 needs a
-                // resource root whose child is the values-zh-rCN qualifier
-                // directory, and translations/ also holds the other locale
-                // trees that must stay download-only, so the task copies
-                // translations/zh-rCN one level down into build/generated.
-                res.srcDirs += "$buildDir/generated/zhResources"
-            }
-        }
-        // The APK ships English and Simplified Chinese resources. Other
-        // locales still load from downloadable language packs in
-        // app-private storage. Prune library locale resources too,
-        // because no other locale is bundled.
-        resourceConfigurations += ['en', 'zh-rCN']
+        // The APK ships English resources only. Every other locale loads
+        // from a downloadable language pack in app-private storage. Prune
+        // library locale resources too, because no other locale is bundled.
+        resourceConfigurations += ['en']
         // Sentinel CMake arguments: part of AGP's native configuration hash,
         // so adding/removing the arm64 prebuilts forces a CMake reconfigure
         // instead of silently reusing a stale .cxx cache built the other way.
@@ -324,23 +307,6 @@ androidComponents {
             task.finalizedBy(verifyTask)
         }
     }
-}
-
-// Blind copy of the Chinese translation tree into a resource root, so
-// translations/zh-rCN keeps its flat upstream layout while aapt2 gets
-// the values-zh-rCN qualifier directory it requires. Declared, no-op
-// when inputs are unchanged, and never committed: this replaces the
-// former sync_zh_resources.py mirror step without any manual gate.
-def zhSrc = rootProject.file('translations/zh-rCN')
-def zhDst = new File(buildDir, 'generated/zhResources/values-zh-rCN')
-tasks.register('copyZhResources', Copy) {
-    from(zhSrc) {
-        include '**/*.xml'
-    }
-    into zhDst
-}
-tasks.named('preBuild') {
-    dependsOn 'copyZhResources'
 }
 
 dependencies {
