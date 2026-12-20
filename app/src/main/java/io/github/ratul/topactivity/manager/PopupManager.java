@@ -29,6 +29,7 @@ import android.provider.Settings;
 import android.graphics.Color;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import android.util.Pair;
 import android.util.TypedValue;
 import android.view.ContextThemeWrapper;
@@ -70,6 +71,8 @@ import io.github.ratul.topactivity.utils.UiAnalysisState;
 import io.github.ratul.topactivity.utils.WindowManagerUtil;
 
 public class PopupManager {
+
+    private static final String TAG = "UiAnalysis";
 
     private final Context context;
     private final WeakReference<Activity> activityRef;
@@ -314,10 +317,33 @@ public class PopupManager {
         baseView.post(() -> {
             if (baseView == null) return;
             inspectOverlayManager.show();
-            if (inspectBtn != null && inspectOverlayManager.isShowing()) {
-                inspectBtn.setIconResource(R.drawable.ic_overlay_inspect_active);
+            if (inspectOverlayManager.isShowing()) {
+                raiseRecordingPanelAboveInspectOverlay();
+                if (inspectBtn != null) {
+                    inspectBtn.setIconResource(R.drawable.ic_overlay_inspect_active);
+                }
             }
         });
+    }
+
+    private void raiseRecordingPanelAboveInspectOverlay() {
+        if (baseView == null || recordingParams == null || minimized) return;
+        if (!baseView.isAttachedToWindow()) return;
+        recordingParams.flags |= WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL;
+        recordingParams.flags &= ~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
+        try {
+            windowManager.removeViewImmediate(baseView);
+        } catch (RuntimeException e) {
+            Log.w(TAG, "recording panel detach failed", e);
+            return;
+        }
+        try {
+            windowManager.addView(baseView, recordingParams);
+        } catch (RuntimeException e) {
+            Log.e(TAG, "recording panel reattach failed", e);
+            hide();
+        }
     }
 
     private void requestAccessibilityPermission() {
@@ -345,6 +371,10 @@ public class PopupManager {
     }
 
     private void closeOverlay() {
+        if (inspectOverlayManager.isShowing()) {
+            inspectOverlayManager.hide();
+        }
+        if (inspectBtn != null) inspectBtn.setIconResource(R.drawable.ic_overlay_inspect);
         boolean disableAccessibility = UiAnalysisState.shouldDisableOnStop(
                 DatabaseUtil.isUiAnalysisAutoDisableOnStop(),
                 DatabaseUtil.wasUiAnalysisStartedViaOneClick());
@@ -375,7 +405,7 @@ public class PopupManager {
         ViewGroup.LayoutParams current = baseView.getLayoutParams();
         if (current instanceof WindowManager.LayoutParams params) recordingParams = params;
         try {
-            windowManager.removeView(baseView);
+            windowManager.removeViewImmediate(baseView);
         } catch (RuntimeException e) {
             return;
         }
@@ -612,10 +642,9 @@ public class PopupManager {
     private void removeViewSafely(View view) {
         if (view == null) return;
         try {
-            if (view.isAttachedToWindow() || view.getWindowToken() != null) {
-                windowManager.removeView(view);
-            }
-        } catch (RuntimeException ignored) {
+            windowManager.removeViewImmediate(view);
+        } catch (RuntimeException e) {
+            Log.w(TAG, "overlay view remove failed", e);
         }
     }
 

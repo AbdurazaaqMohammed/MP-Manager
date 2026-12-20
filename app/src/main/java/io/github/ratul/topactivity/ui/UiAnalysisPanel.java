@@ -196,9 +196,8 @@ public final class UiAnalysisPanel {
         MaterialAlertDialogBuilder builder = BaseDialog.builder(themed);
         this.context = builder.getContext();
         buildContent();
+        builder.setView(root);
         dialog = builder.create();
-        dialog.setContentView(root, new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         dialog.setCanceledOnTouchOutside(false);
         dialog.setCancelable(true);
         dialog.setOnCancelListener(d -> {
@@ -251,8 +250,30 @@ public final class UiAnalysisPanel {
     public void updateSelection(UiSnapshot snapshot, int selectedIndex, List<UiNode> candidates,
                                 int candidatePos) {
         if (!shown || snapshot == null) return;
+        boolean snapshotChanged = this.snapshot != snapshot;
         this.snapshot = snapshot;
+        if (snapshotChanged) {
+            this.analysis = UiAnalysisEngine.analyze(snapshot);
+            this.capturing = false;
+            if (refreshButton != null) refreshButton.setEnabled(true);
+            buildNavigableList();
+            expanded.clear();
+            expanded.addAll(UiTreeFlattener.defaultExpanded(snapshot));
+            updateHeader();
+            updateOverview();
+            updateIssues();
+        }
         applySelection(selectedIndex, candidates, candidatePos, true, true);
+    }
+
+    public void clearSelection() {
+        if (!shown) return;
+        selectedIndex = -1;
+        candidates = Collections.emptyList();
+        candidatePos = 0;
+        updateTreeRows();
+        updateFooter();
+        rebuildAttributes(true);
     }
 
     public void updateSnapshot(UiSnapshot snapshot, int selectedIndex) {
