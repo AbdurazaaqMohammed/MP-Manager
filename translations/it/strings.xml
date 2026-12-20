@@ -1090,7 +1090,6 @@ Le stringhe vengono inviate al servizio esterno che hai configurato.</string>
 <string name="translation_showing_untranslated">Mostrate solo le non tradotte</string>
 <string name="translation_showing_all">Mostrate tutte le stringhe</string>
 <string name="translation_dict_dir_failed">Impossibile creare la cartella dei dizionari</string>
-<string name="accent_follow_material">Segui colore material</string>
 <string name="accent_custom_value">Personalizzato (%1$s)</string>
 <string name="tools_hub_status">Stato:</string>
 <string name="tools_hub_trusted">Attendibile</string>
@@ -1259,9 +1258,7 @@ Le stringhe vengono inviate al servizio esterno che hai configurato.</string>
 <string name="img_exif_saved">EXIF salvato</string>
 <string name="img_only_jpeg">Solo JPEG ha metadati rimovibili</string>
 <string name="img_meta_stripped">Metadati rimossi</string>
-<string name="img_jni_missing">Libreria JNI non disponibile</string>
 <string name="discard">Scarta</string>
-<string name="img_standard_crop">Ritaglio standard</string>
 <string name="dex_replace_strings">Sostituisci stringhe</string>
 <string name="dex_decrypt_strings">Decrittografa stringhe</string>
 <string name="dex_decrypted_n">%1$d stringhe decrittografate in %2$s</string>
@@ -1648,10 +1645,6 @@ Le stringhe vengono inviate al servizio esterno che hai configurato.</string>
 <string name="crop">Ritaglia</string>
 <string name="crop_X_imgs">Ritaglia %1$d immagini</string>
 <string name="enter_width_and_height">Inserisci larghezza e altezza</string>
-<string name="jpegtran_info">Puoi scaricare jpegtran per un ritaglio senza perdita oppure ritagliare ora con qualità standard.</string>
-<string name="standard_crop">Ritaglio standard</string>
-<string name="lossless">Senza perdita</string>
-<string name="crop_quality">Qualità ritaglio</string>
 <string name="cropped_xskippedx">Ritagliate %1$d, saltate %2$d</string>
 <string name="remove_metadata">Rimuovi metadati</string>
 <string name="strip_metadata_info">Rimuovere i metadati da %1$d file?</string>

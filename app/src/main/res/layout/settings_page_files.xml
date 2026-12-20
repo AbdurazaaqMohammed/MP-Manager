@@ -37,100 +37,14 @@
                     android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
                     android:textColor="?attr/colorOnSurface" />
 
-                <FrameLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
+                <include
+                    android:id="@+id/startupSelect1"
+                    layout="@layout/view_field_exposed_select_action" />
 
-                    <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.MPManager.Dropdown"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:hint="@string/startup_pane_1">
-
-                        <AutoCompleteTextView
-                            android:id="@+id/startupTv1"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:inputType="none"
-                            android:paddingEnd="124dp"
-                            android:textSize="14sp" />
-                    </com.google.android.material.textfield.TextInputLayout>
-
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="end|center_vertical"
-                        android:layout_marginEnd="44dp"
-                        android:background="?attr/colorSurface"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <View
-                            android:layout_width="1dp"
-                            android:layout_height="28dp"
-                            android:background="?attr/colorOutlineVariant" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/pickHomeBtn1"
-                            style="@style/Widget.MPManager.Button.Text"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:minHeight="48dp"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
-                            android:paddingStart="10dp"
-                            android:paddingEnd="10dp"
-                            android:text="@string/pick_folder" />
-                    </LinearLayout>
-                </FrameLayout>
-
-                <FrameLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp">
-
-                    <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.MPManager.Dropdown"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:hint="@string/startup_pane_2">
-
-                        <AutoCompleteTextView
-                            android:id="@+id/startupTv2"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:inputType="none"
-                            android:paddingEnd="124dp"
-                            android:textSize="14sp" />
-                    </com.google.android.material.textfield.TextInputLayout>
-
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="end|center_vertical"
-                        android:layout_marginEnd="44dp"
-                        android:background="?attr/colorSurface"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <View
-                            android:layout_width="1dp"
-                            android:layout_height="28dp"
-                            android:background="?attr/colorOutlineVariant" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/pickHomeBtn2"
-                            style="@style/Widget.MPManager.Button.Text"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:minHeight="48dp"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
-                            android:paddingStart="10dp"
-                            android:paddingEnd="10dp"
-                            android:text="@string/pick_folder" />
-                    </LinearLayout>
-                </FrameLayout>
+                <include
+                    android:id="@+id/startupSelect2"
+                    layout="@layout/view_field_exposed_select_action"
+                    android:layout_marginTop="8dp" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -354,50 +268,20 @@
                     android:alpha="0.7"
                     android:text="@string/confirm_delete_dialog_desc" />
 
-                <com.google.android.material.textfield.TextInputLayout
-                    style="@style/Widget.MPManager.Dropdown"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:hint="@string/recycle_bin">
+                <include
+                    android:id="@+id/recycleBinModeSelect"
+                    layout="@layout/view_field_exposed_select_action"
+                    android:layout_marginTop="4dp" />
 
-                    <AutoCompleteTextView
-                        android:id="@+id/recycleBinModeTv"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:inputType="none"
-                        android:textSize="14sp" />
-                </com.google.android.material.textfield.TextInputLayout>
+                <include
+                    android:id="@+id/recycleBinRetentionSelect"
+                    layout="@layout/view_field_exposed_select_action"
+                    android:layout_marginTop="8dp" />
 
-                <com.google.android.material.textfield.TextInputLayout
-                    style="@style/Widget.MPManager.Dropdown"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:hint="@string/recycle_bin_retention">
-
-                    <AutoCompleteTextView
-                        android:id="@+id/recycleBinRetentionTv"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:inputType="none"
-                        android:textSize="14sp" />
-                </com.google.android.material.textfield.TextInputLayout>
-
-                <com.google.android.material.textfield.TextInputLayout
-                    style="@style/Widget.MPManager.Dropdown"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:hint="@string/conflict_naming_style">
-
-                    <AutoCompleteTextView
-                        android:id="@+id/conflictNamingStyleTv"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:inputType="none"
-                        android:textSize="14sp" />
-                </com.google.android.material.textfield.TextInputLayout>
+                <include
+                    android:id="@+id/conflictNamingStyleSelect"
+                    layout="@layout/view_field_exposed_select_action"
+                    android:layout_marginTop="8dp" />
 
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/preserveSwitch"
@@ -439,20 +323,10 @@
                     android:layout_marginTop="4dp"
                     android:text="@string/icon_tap_toggles_selection" />
 
-                <com.google.android.material.textfield.TextInputLayout
-                    style="@style/Widget.MPManager.Dropdown"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:hint="@string/compression_level">
-
-                    <AutoCompleteTextView
-                        android:id="@+id/compressLevelTv"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:inputType="none"
-                        android:textSize="14sp" />
-                </com.google.android.material.textfield.TextInputLayout>
+                <include
+                    android:id="@+id/compressLevelSelect"
+                    layout="@layout/view_field_exposed_select_action"
+                    android:layout_marginTop="8dp" />
 
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>

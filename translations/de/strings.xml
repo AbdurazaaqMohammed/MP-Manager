@@ -1090,7 +1090,6 @@ Die Strings werden an den von dir konfigurierten externen Dienst gesendet.</stri
 <string name="translation_showing_untranslated">Nur Unübersetztes wird angezeigt</string>
 <string name="translation_showing_all">Alle Strings werden angezeigt</string>
 <string name="translation_dict_dir_failed">Wörterbuch-Ordner konnte nicht erstellt werden</string>
-<string name="accent_follow_material">Materialfarbe folgen</string>
 <string name="accent_custom_value">Eigene (%1$s)</string>
 <string name="tools_hub_status">Status:</string>
 <string name="tools_hub_trusted">Vertrauenswürdig</string>
@@ -1259,9 +1258,7 @@ Die Strings werden an den von dir konfigurierten externen Dienst gesendet.</stri
 <string name="img_exif_saved">EXIF gespeichert</string>
 <string name="img_only_jpeg">Nur JPEG hat entfernbare Metadaten</string>
 <string name="img_meta_stripped">Metadaten entfernt</string>
-<string name="img_jni_missing">JNI-Bibliothek nicht verfügbar</string>
 <string name="discard">Verwerfen</string>
-<string name="img_standard_crop">Standardzuschnitt</string>
 <string name="dex_replace_strings">Strings ersetzen</string>
 <string name="dex_decrypt_strings">Strings entschlüsseln</string>
 <string name="dex_decrypted_n">%1$d Strings in %2$s entschlüsselt</string>
@@ -1648,10 +1645,6 @@ Die Strings werden an den von dir konfigurierten externen Dienst gesendet.</stri
 <string name="crop">Zuschneiden</string>
 <string name="crop_X_imgs">%1$d Bilder zuschneiden</string>
 <string name="enter_width_and_height">Breite und Höhe eingeben</string>
-<string name="jpegtran_info">Du kannst jpegtran herunterladen, um verlustfrei zuzuschneiden, oder jetzt mit Standardqualität zuschneiden.</string>
-<string name="standard_crop">Standardzuschnitt</string>
-<string name="lossless">Verlustfrei</string>
-<string name="crop_quality">Zuschneidequalität</string>
 <string name="cropped_xskippedx">%1$d zugeschnitten, %2$d übersprungen</string>
 <string name="remove_metadata">Metadaten entfernen</string>
 <string name="strip_metadata_info">Metadaten aus %1$d Dateien entfernen?</string>

@@ -13,7 +13,6 @@ import android.graphics.Rect;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
-import android.widget.AutoCompleteTextView;
 import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.ScrollView;
@@ -53,6 +52,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;
 import io.github.abdurazaaqmohammed.util.misc.SettingsAutoBackupManager;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 
@@ -231,7 +231,9 @@ public class MainSettingsThemeInstrumentedTest {
         selectTab(3);
         instrumentation.runOnMainSync(() -> {
             ((EditText) activity.findViewById(R.id.searchHistoryLimitEt)).setText("137");
-            ((AutoCompleteTextView) activity.findViewById(R.id.dateFormatTv)).setText("yyyy/MM/dd", false);
+            View dateFormatSelect = activity.findViewById(R.id.dateFormatSelect);
+            MpFields.resolveSelect(dateFormatSelect).input
+                    .setText("yyyy/MM/dd", false);
             ((EditText) activity.findViewById(R.id.suCommandEt)).setText("su");
             activity.findViewById(R.id.playerModeToggle).performClick();
         });
@@ -353,7 +355,8 @@ public class MainSettingsThemeInstrumentedTest {
                 assertTrue(prefs().getBoolean("right_menu_hide_section_headers", false));
 
                 ((EditText) activity.findViewById(R.id.searchHistoryLimitEt)).setText("137");
-                ((AutoCompleteTextView) activity.findViewById(R.id.dateFormatTv))
+                View dateFormatSelect = activity.findViewById(R.id.dateFormatSelect);
+                MpFields.resolveSelect(dateFormatSelect).input
                         .setText("yyyy/MM/dd", false);
                 ((EditText) activity.findViewById(R.id.suCommandEt)).setText("su");
                 ((CompoundButton) activity.findViewById(R.id.playerModeToggle)).performClick();

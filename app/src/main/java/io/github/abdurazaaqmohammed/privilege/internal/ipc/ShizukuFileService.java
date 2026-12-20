@@ -40,6 +40,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 import io.github.abdurazaaqmohammed.util.Exceptions;
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.PathGuards;
 import io.github.abdurazaaqmohammed.util.io.ShizukuTraversablePaths;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -199,9 +200,7 @@ public class ShizukuFileService extends IFileService.Stub {
                 for (File f : files) {
                     try (OutputStream out = session.openWrite(f.getName(), 0, f.length());
                          InputStream in = new FileInputStream(f)) {
-                        byte[] buf = new byte[65536];
-                        int n;
-                        while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
+                        FileUtils.copyFile(in, out);
                         session.fsync(out);
                     }
                 }
@@ -723,9 +722,7 @@ public class ShizukuFileService extends IFileService.Stub {
         if (parent != null && !parent.isDirectory() && !parent.mkdirs()) return false;
         try (InputStream in = new FileInputStream(src);
              OutputStream out = new FileOutputStream(dst)) {
-            byte[] buf = new byte[65536];
-            int n;
-            while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
+            FileUtils.copyFile(in, out);
         } catch (Exception e) {
             fail(e.getMessage());
             return false;

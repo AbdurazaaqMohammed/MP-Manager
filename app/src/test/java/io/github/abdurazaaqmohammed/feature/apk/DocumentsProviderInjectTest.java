@@ -48,16 +48,19 @@ public class DocumentsProviderInjectTest {
     @Rule
     public TemporaryFolder tmp = new TemporaryFolder();
 
-    /** A framework resource APK from res/raw: binary manifest, no dex. */
+    /**
+     * A minimal APK with a real binary manifest and no dex, built in place.
+     * The old framework resource APK fixture left the tree with the
+     * framework-download change, so the test synthesizes its own input.
+     */
     private File rawApk() throws Exception {
-        File source = new File("src/main/res/raw/android_28.apk");
-        assumeTrue("android_28.apk fixture is missing", source.isFile());
         File apk = tmp.newFile("framework.apk");
-        try (InputStream in = new FileInputStream(source);
-             OutputStream out = new FileOutputStream(apk)) {
-            byte[] buffer = new byte[16384];
-            int n;
-            while ((n = in.read(buffer)) != -1) out.write(buffer, 0, n);
+        try (com.reandroid.apk.ApkModule module = new com.reandroid.apk.ApkModule()) {
+            module.setLoadDefaultFramework(false);
+            AndroidManifestBlock manifest = new AndroidManifestBlock();
+            manifest.setPackageName("com.example.framework");
+            module.setManifest(manifest);
+            module.writeApk(apk);
         }
         return apk;
     }

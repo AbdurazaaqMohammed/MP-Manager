@@ -75,6 +75,22 @@ NOTE: Activity-context construction can lose the applied theme.
 Build fields with `MpFields`.
 Use `outlinedText` for text input fields.
 Use `exposedSelect` for exposed dropdown fields.
+Use `attachActionSelect` for an exposed dropdown with one embedded
+trailing text action. Inflate `view_field_exposed_select_action`
+through an `<include>` tag. Pass the include tag, the hint, and the
+action label to `attachActionSelect`. Use the returned `ActionSelect`
+`input` for the adapter and the value text. Use the returned
+`actionButton` for the click listener. The action row has no
+background and the button has a transparent tint. Do not add a
+background there: an opaque layer hides the field border behind it.
+The action label truncates at 160dp. A long press shows a tooltip
+with the full label.
+Use `attachSelect` for a plain exposed dropdown without an action.
+Use the same include tag. `attachSelect` hides the divider and the
+button. Do not hand-write a `Widget.MPManager.Dropdown` block in a
+page layout. Use `resolveSelect` on re-entry paths that only read or
+write the value text. A second attach call re-runs the one-time
+setup.
 Use `checkBox` for checkboxes.
 Use `switchControl` for switches.
 Use `ConfirmingSwitch.attach` for a switch that needs a confirmation

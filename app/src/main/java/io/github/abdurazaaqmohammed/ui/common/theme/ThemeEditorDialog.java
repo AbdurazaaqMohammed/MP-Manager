@@ -1767,6 +1767,24 @@ public final class ThemeEditorDialog {
      *  status/nav bars, pane highlight and file icons) and editor tokens
      *  (applied to the Sora scheme) remain, since those do take effect. */
     private static final String[] CHIP_TOKENS = {
+            // Material 3 slots the theme contract accepts; colorLabel
+            // renders them with its color* fallback.
+            "colorPrimary", "colorOnPrimary",
+            "colorPrimaryContainer", "colorOnPrimaryContainer",
+            "colorSecondary", "colorOnSecondary",
+            "colorSecondaryContainer", "colorOnSecondaryContainer",
+            "colorTertiary", "colorOnTertiary",
+            "colorTertiaryContainer", "colorOnTertiaryContainer",
+            "colorError", "colorOnError",
+            "colorErrorContainer", "colorOnErrorContainer",
+            "colorSurfaceInverse", "colorOnSurfaceInverse", "colorPrimaryInverse",
+            "colorSurfaceDim", "colorSurfaceBright",
+            "colorOutline", "colorOutlineVariant",
+            "colorSurface", "colorOnSurface",
+            "colorSurfaceVariant", "colorOnSurfaceVariant",
+            "colorSurfaceContainerLowest", "colorSurfaceContainerLow",
+            "colorSurfaceContainer", "colorSurfaceContainerHigh",
+            "colorSurfaceContainerHighest",
             "nav_bar", "status_bar", "list_highlight", "folder_icon_bg",
             "file_icon_bg", "wallpaper_scrim",
             "editor_background", "editor_text", "editor_gutter",

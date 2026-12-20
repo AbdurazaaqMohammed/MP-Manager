@@ -1084,7 +1084,6 @@
 <string name="translation_showing_untranslated">未翻訳のみ表示中</string>
 <string name="translation_showing_all">すべての文字列を表示中</string>
 <string name="translation_dict_dir_failed">辞書フォルダーを作成できませんでした</string>
-<string name="accent_follow_material">マテリアルカラーに従う</string>
 <string name="accent_custom_value">カスタム（%1$s）</string>
 <string name="tools_hub_status">状態:</string>
 <string name="tools_hub_trusted">信頼済み</string>
@@ -1253,9 +1252,7 @@
 <string name="img_exif_saved">EXIFを保存しました</string>
 <string name="img_only_jpeg">削除できるメタデータがあるのはJPEGのみです</string>
 <string name="img_meta_stripped">メタデータを削除しました</string>
-<string name="img_jni_missing">JNIライブラリを利用できません</string>
 <string name="discard">破棄</string>
-<string name="img_standard_crop">標準切り抜き</string>
 <string name="dex_replace_strings">文字列を置換</string>
 <string name="dex_decrypt_strings">文字列を復号</string>
 <string name="dex_decrypted_n">%2$s内の%1$d個の文字列を復号しました</string>
@@ -1642,10 +1639,6 @@
 <string name="crop">切り抜き</string>
 <string name="crop_X_imgs">%1$d枚の画像を切り抜き</string>
 <string name="enter_width_and_height">幅と高さを入力してください</string>
-<string name="jpegtran_info">jpegtranをダウンロードしてロスレス切り抜きを行うか、標準品質で今すぐ切り抜けます。</string>
-<string name="standard_crop">標準切り抜き</string>
-<string name="lossless">ロスレス</string>
-<string name="crop_quality">切り抜き品質</string>
 <string name="cropped_xskippedx">%1$d枚切り抜き、%2$d枚スキップ</string>
 <string name="remove_metadata">メタデータを削除</string>
 <string name="strip_metadata_info">%1$d個のファイルからメタデータを削除しますか？</string>

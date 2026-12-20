@@ -16,6 +16,8 @@ import net.lingala.zip4j.model.enums.CompressionLevel;
 import net.lingala.zip4j.model.enums.CompressionMethod;
 import net.lingala.zip4j.model.enums.EncryptionMethod;
 
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
+
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
@@ -175,11 +177,7 @@ public final class McpZipTools {
     private static byte[] readEntry(ZipFile zf, FileHeader header) throws ZipException, McpJson.McpToolException {
         try (InputStream in = zf.getInputStream(header)) {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
-            byte[] buffer = new byte[8192];
-            int read;
-            while ((read = in.read(buffer)) != -1) {
-                out.write(buffer, 0, read);
-            }
+            FileUtils.copyFile(in, out);
             return out.toByteArray();
         } catch (IOException e) {
             throw new McpJson.McpToolException("Entry read failed: " + e.getMessage());
@@ -273,11 +271,7 @@ public final class McpZipTools {
         entry.setTime(file.lastModified());
         out.putNextEntry(entry);
         try (InputStream in = new FileInputStream(file)) {
-            byte[] buffer = new byte[16384];
-            int read;
-            while ((read = in.read(buffer)) != -1) {
-                out.write(buffer, 0, read);
-            }
+            FileUtils.copyFile(in, out);
         }
         out.closeEntry();
     }
@@ -374,11 +368,7 @@ public final class McpZipTools {
         entry.setTime(file.lastModified());
         out.putNextEntry(entry);
         try (InputStream in = new FileInputStream(file)) {
-            byte[] buffer = new byte[16384];
-            int read;
-            while ((read = in.read(buffer)) != -1) {
-                out.write(buffer, 0, read);
-            }
+            FileUtils.copyFile(in, out);
         }
         out.closeEntry();
     }
@@ -387,11 +377,7 @@ public final class McpZipTools {
             throws IOException {
         try {
             out.putNextEntry(new ZipEntry(name));
-            byte[] buffer = new byte[16384];
-            int read;
-            while ((read = in.read(buffer)) != -1) {
-                out.write(buffer, 0, read);
-            }
+            FileUtils.copyFile(in, out);
             out.closeEntry();
         } finally {
             in.close();
@@ -599,7 +585,6 @@ public final class McpZipTools {
         }
         int count = 0;
         try (ZipInputStream in = new ZipInputStream(new FileInputStream(zipPath))) {
-            byte[] buffer = new byte[16384];
             ZipEntry entry;
             while ((entry = in.getNextEntry()) != null) {
                 String name = entry.getName();
@@ -614,10 +599,7 @@ public final class McpZipTools {
                     throw new McpJson.McpToolException("Cannot create directory " + parent);
                 }
                 try (FileOutputStream fos = new FileOutputStream(out)) {
-                    int read;
-                    while ((read = in.read(buffer)) != -1) {
-                        fos.write(buffer, 0, read);
-                    }
+                    FileUtils.copyFile(in, fos);
                 }
                 out.setLastModified(entry.getTime());
                 count++;

@@ -30,6 +30,7 @@ import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.main.ColorWheelView;
 
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Example of extracted common UI: theme switching previously required
@@ -186,8 +187,14 @@ public final class ThemeDialogs {
                     text = themed.getString(
                             io.github.abdurazaaqmohammed.MPManager.R.string.accent_follow_system);
                 } else if (isCustom) {
-                    text = themed.getString(
-                            io.github.abdurazaaqmohammed.MPManager.R.string.accent_custom);
+                    // The swatch already shows the color; the label carries
+                    // the exact value so the user can compare or re-enter it.
+                    text = customColor != 0
+                            ? themed.getString(
+                                    io.github.abdurazaaqmohammed.MPManager.R.string.accent_custom_value,
+                                    String.format(Locale.US, "#%06X", customColor & 0xFFFFFF))
+                            : themed.getString(
+                                    io.github.abdurazaaqmohammed.MPManager.R.string.accent_custom);
                 } else {
                     text = ThemeRegistry.accentPresetLabel(themed, presets[position][0]);
                 }
@@ -258,7 +265,7 @@ public final class ThemeDialogs {
             int color = wheel.getColor(255);
             chosen[0] = color;
             previewSwatch.setBackgroundColor(color);
-            String hex = String.format("#%06X", color & 0xFFFFFF);
+            String hex = String.format(Locale.US, "#%06X", color & 0xFFFFFF);
             if (!hex.equalsIgnoreCase(String.valueOf(hexInput.getText()))) {
                 hexInput.setText(hex);
             }

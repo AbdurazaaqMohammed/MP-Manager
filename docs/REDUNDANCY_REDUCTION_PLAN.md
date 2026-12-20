@@ -1,6 +1,7 @@
 # Redundancy Reduction Plan
 
-Status: planned. Do not start a slice without the owner's approval.
+Status: partial. Slice 3 is complete (commit `871f816d2`).
+Do not start a new slice without the owner's approval.
 Source: read-only scan of the tree and the full-release APK, 2026-12-19.
 Each slice is one commit. Each slice passes `assembleLiteDebug`,
 `assembleLiteRelease`, and `git diff --check`.
@@ -50,7 +51,7 @@ Remaining violations: 65 direct `Executors.new*`, 81 raw
 Rule: `AGENTS.md` section 5.2.3. Risk: medium. Regression: editor and
 reader screens under rotation and fast navigation.
 
-## Slice 3: consolidate stream copy on FileUtils
+## Slice 3: consolidate stream copy on FileUtils — DONE (2026-12-20)
 
 Canonical API: `util/io/FileUtils.copyFile(InputStream, OutputStream)`
 (93 files already use it). About 267 hand-written `while (read)` copy
@@ -65,6 +66,23 @@ loops exist across modules.
 
 Rule: `AGENTS.md` section 5.2.4. Risk: low per site, high volume.
 Regression: file copy, zip export, editor save-as paths.
+
+Converted (commit `871f816d2`). Converted sites:
+five loops in `McpZipTools.java`. The staging copy in
+`PrivilegedInstaller.java` (private helper deleted).
+Two loops in `ShizukuFileService.java`.
+The native helper unpack in `NativeRootManager.java`.
+`dexeditor/utils/FileUtil.java` as a wholesale delete.
+FileUtil had no callers left outside five call sites.
+The call sites moved to `FileUtils.copyFile` and `Files.readAllBytes`.
+Verification: `compileFullDebugSources`, `testFullDebugUnitTest`
+(2217 pass, 0 fail, 14 skip).
+
+Kept as shells per the rule (not pure copies). Kept sites: the CRC
+drain in `McpZipTools.java`. The maxBytes caps in
+`ShizukuFileService.java` and `ShizukuManager.java`.
+The truncation reader in `ShizukuShell.java`.
+The decode-and-append loop in `ShizukuFileService.java`.
 
 ## Slice 4: narrow BouncyCastle keep rules
 

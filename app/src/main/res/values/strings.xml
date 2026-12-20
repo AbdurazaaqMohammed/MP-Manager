@@ -1589,7 +1589,6 @@ Strings are sent to the external service you configured.</string>
     <string name="arsc_add_language_hint">Language code (e.g. ar, zh-rCN, fr)</string>
     <string name="arsc_translation_no_strings">No string resources found</string>
     <string name="arsc_translation_applied">Applied %1$d string change(s)</string>
-    <string name="accent_follow_material">Follow material color</string>
     <string name="accent_follow_system">System</string>
     <string name="accent_custom">Custom</string>
     <string name="accent_preset_purple">Purple</string>
@@ -1791,9 +1790,7 @@ Strings are sent to the external service you configured.</string>
     <string name="img_exif_saved">EXIF saved</string>
     <string name="img_only_jpeg">Only JPEG has removable metadata</string>
     <string name="img_meta_stripped">Metadata stripped</string>
-    <string name="img_jni_missing">JNI library not available</string>
     <string name="discard">Discard</string>
-    <string name="img_standard_crop">Standard crop</string>
     <string name="dex_replace_strings">Replace strings</string>
     <string name="dex_decrypt_strings">Decrypt strings</string>
     <string name="dex_decrypted_n">%1$d strings decrypted in %2$s</string>
@@ -2289,10 +2286,6 @@ Strings are sent to the external service you configured.</string>
     <string name="crop">Crop</string>
     <string name="crop_X_imgs">Crop %1$d images</string>
     <string name="enter_width_and_height">Enter width and height</string>
-    <string name="jpegtran_info">You can download jpegtran to lossless crop or crop now with standard quality.</string>
-    <string name="standard_crop">Standard crop</string>
-    <string name="lossless">Lossless</string>
-    <string name="crop_quality">Crop quality</string>
     <string name="cropped_xskippedx">Cropped %1$d, Skipped %2$d</string>
     <string name="remove_metadata">Remove metadata</string>
     <string name="strip_metadata_info">Strip metadata from %1$d files?</string>
@@ -4190,7 +4183,7 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="multi_activity_windows_enable">Enable anyway</string>
     <string name="language_pack_downloading">Downloading language pack…</string>
     <string name="language_pack_download_failed">Could not download the language pack. Check your connection and try again.</string>
-    <string name="language_pack_import">Import language pack</string>
+    <string name="language_pack_import">Import JSON language pack</string>
     <string name="language_pack_import_hint">Import a JSON language pack to change the translations for its language.</string>
     <string name="language_pack_import_success">Imported language pack: %1$s</string>
     <string name="language_pack_import_failed">Could not import language pack: %1$s</string>
@@ -4201,5 +4194,4 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <!-- Install packages tab -->
     <string name="install_packages">Install packages</string>
     <string name="no_install_packages">No installation packages found</string>
-    <string name="install_packages_scan_hint">Scans shared storage for APK, split APK, APKS, XAPK, APKM and AAB files. Additional permissions can be required on newer Android versions.</string>
 </resources>
