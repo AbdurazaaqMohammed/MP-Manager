@@ -1611,9 +1611,12 @@ public class SettingsController {
         AutoCompleteTextView startup1 = startupSelect1.input;
         AutoCompleteTextView startup2 = startupSelect2.input;
         startup1.setSingleLine(true);
-        startup1.setEllipsize(TextUtils.TruncateAt.END);
+        // Middle ellipsize keeps the head and the current folder tail visible
+        // in the same style as the path rows below, and keeps the text clear
+        // of the embedded pick-folder button on long paths.
+        startup1.setEllipsize(TextUtils.TruncateAt.MIDDLE);
         startup2.setSingleLine(true);
-        startup2.setEllipsize(TextUtils.TruncateAt.END);
+        startup2.setEllipsize(TextUtils.TruncateAt.MIDDLE);
         // Option 0 is the pane home folder path; option 1 is last-opened.
         refreshStartupOptions(startup1, 1);
         refreshStartupOptions(startup2, 2);
