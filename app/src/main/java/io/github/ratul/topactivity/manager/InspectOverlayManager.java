@@ -59,6 +59,7 @@ public class InspectOverlayManager {
     private final Runnable pollRunnable = this::pollLive;
 
     private InspectTouchCaptureView touchView;
+    private WindowManager.LayoutParams captureParams;
     private InspectOverlayView overlayView;
     private UiAnalysisPanel panel;
     private boolean isInspecting;
@@ -133,7 +134,7 @@ public class InspectOverlayManager {
         panel = null;
 
         InspectTouchCaptureView capture = new InspectTouchCaptureView(context, this);
-        WindowManager.LayoutParams captureParams = createOverlayWindowParams(
+        captureParams = createOverlayWindowParams(
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                         | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
                         | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
@@ -232,7 +233,27 @@ public class InspectOverlayManager {
         panelOpen = false;
         clearSelectionState(false);
         if (oldPanel != null) oldPanel.dismissWindow();
+        setCaptureTouchable(true);
         maybeStartLiveCapture(true);
+    }
+
+    /**
+     * The analysis panel is an application dialog, so the capture layer sits
+     * above it. Stop the capture layer from taking touches while the panel is
+     * open, or every panel button press becomes an inspect tap.
+     */
+    private void setCaptureTouchable(boolean touchable) {
+        if (touchView == null || captureParams == null) return;
+        if (touchable) {
+            captureParams.flags &= ~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
+        } else {
+            captureParams.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
+        }
+        try {
+            windowManager.updateViewLayout(touchView, captureParams);
+        } catch (RuntimeException e) {
+            Log.w(TAG, "capture layer update failed", e);
+        }
     }
 
     private void clearSelectionState(boolean updatePanel) {
@@ -273,6 +294,7 @@ public class InspectOverlayManager {
             panel = newPanel;
             panelOpen = true;
             newPanel.show(snapshot, index, candidates, pos);
+            setCaptureTouchable(false);
         } catch (RuntimeException e) {
             Log.e(TAG, "analysis panel open failed", e);
             if (newPanel != null) {
@@ -438,6 +460,7 @@ public class InspectOverlayManager {
         }
         InspectTouchCaptureView oldTouch = touchView;
         touchView = null;
+        captureParams = null;
         removeWindowView(oldTouch, "inspect capture layer");
         if (onHideListener != null) onHideListener.run();
     }
