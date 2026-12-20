@@ -11,8 +11,10 @@ import java.io.File;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * Runs an {@link OrganizerRule} off the main thread: scans the source folder,
@@ -24,7 +26,8 @@ public final class OrganizerExecutor {
     /** One planned file operation, shown in preview and consumed by execute(). */
     public static final class Plan {
         public final String srcAbs;
-        public final String destAbs;
+        /** Mutable so AUTO_RENAME can pick a fresh name if a race appears at write time. */
+        public String destAbs;
         public final String displayName;
 
         Plan(String srcAbs, String destAbs, String displayName) {
@@ -104,6 +107,11 @@ public final class OrganizerExecutor {
                 ? now - (long) rule.modifiedWithinDays * 24 * 60 * 60 * 1000
                 : Long.MIN_VALUE;
         int indexCounters = 0;
+        // Destinations already committed to by earlier plans in this batch.
+        // Two source files can map to the same target name (fixed rename
+        // template, or MOVE/COPY from recursive subfolders); tracking them
+        // makes AUTO_RENAME and SKIP behave consistently within one run.
+        Set<String> claimedDest = new HashSet<>();
         for (String file : scan(rule.sourceDir, rule.recursive)) {
             if (stopRequested) break;
             String name = new File(file).getName();
@@ -115,7 +123,11 @@ public final class OrganizerExecutor {
                 if (mtime < cutoff) continue;
             }
             indexCounters++;
-            String dest = resolveDest(file, name, indexCounters);
+            String dest = resolveDest(file, name, indexCounters, claimedDest);
+            // SKIP policy: a colliding target must be left untouched, so the
+            // file is dropped from the plan entirely (never shown as a write).
+            if (dest == null) continue;
+            if (!dest.equals(file)) claimedDest.add(dest);
             plans.add(new Plan(file, dest, name));
         }
         return plans;
@@ -153,26 +165,48 @@ public final class OrganizerExecutor {
         return exts.contains(ext);
     }
 
-    /** Resolve destination path for a matched file, applying rename template / auto-rename. */
-    private String resolveDest(String src, String name, int index) {
+    /**
+     * Resolve the destination path for a matched file, applying the rename
+     * template and the selected conflict policy uniformly for every action.
+     *
+     * @return the final destination, or {@code null} when the SKIP policy says
+     *         the file must be left untouched because its target is occupied.
+     */
+    private String resolveDest(String src, String name, int index, Set<String> claimedDest) {
         if (rule.action == OrganizerRule.Action.DELETE) {
             return src; // no destination
         }
+
+        String dest;
         if (rule.action == OrganizerRule.Action.RENAME) {
             String parent = new File(src).getParent() == null ? "" : new File(src).getParent();
             String renamed = applyTemplate(name, index);
-            return parent.isEmpty() ? renamed : parent + File.separator + renamed;
+            dest = parent.isEmpty() ? renamed : parent + File.separator + renamed;
+        } else {
+            // MOVE / COPY
+            String targetDir = rule.targetDir == null ? "" : rule.targetDir.trim();
+            dest = targetDir.isEmpty() ? src : targetDir + File.separator + name;
         }
-        // MOVE / COPY
-        String targetDir = rule.targetDir == null ? "" : rule.targetDir.trim();
-        String dest = targetDir.isEmpty()
-                ? src
-                : targetDir + File.separator + name;
-        if (rule.conflict == OrganizerRule.Conflict.AUTO_RENAME
-                && PrivilegeManager.Files.exists(context, dest)) {
-            dest = uniquePath(dest);
+
+        // A target equal to the source is a no-op (RENAME template producing
+        // the original name, or an empty targetDir); it is not a collision and
+        // apply() will reject it as a same-path write.
+        if (dest.equals(src)) return dest;
+
+        boolean occupied = claimedDest.contains(dest)
+                || PrivilegeManager.Files.exists(context, dest);
+        if (!occupied) return dest;
+
+        switch (rule.conflict) {
+            case SKIP:
+                return null;
+            case AUTO_RENAME:
+                return uniquePath(dest, claimedDest);
+            case OVERWRITE:
+            default:
+                // prepareDest() deletes an existing target just before the write.
+                return dest;
         }
-        return dest;
     }
 
     private String applyTemplate(String name, int index) {
@@ -188,7 +222,7 @@ public final class OrganizerExecutor {
                 .replace("{date}", date);
     }
 
-    private String uniquePath(String dest) {
+    private String uniquePath(String dest, Set<String> claimedDest) {
         File f = new File(dest);
         String parent = f.getParent() == null ? "" : f.getParent();
         String n = f.getName();
@@ -198,7 +232,10 @@ public final class OrganizerExecutor {
         for (int i = 1; i < 10000; i++) {
             String candidate = (parent.isEmpty() ? "" : parent + File.separator)
                     + base + "_" + i + ext;
-            if (!PrivilegeManager.Files.exists(context, candidate)) return candidate;
+            if (!claimedDest.contains(candidate)
+                    && !PrivilegeManager.Files.exists(context, candidate)) {
+                return candidate;
+            }
         }
         return dest;
     }
@@ -214,6 +251,19 @@ public final class OrganizerExecutor {
         if (rule.action != OrganizerRule.Action.DELETE
                 && plan.destAbs != null && plan.destAbs.equals(plan.srcAbs)) {
             throw new IllegalStateException("source and destination are the same");
+        }
+        // Defensive re-check: the target may have appeared between preview and
+        // execute. Never silently overwrite under SKIP or AUTO_RENAME. For
+        // AUTO_RENAME pick a fresh unique name at write time.
+        if (rule.action != OrganizerRule.Action.DELETE && plan.destAbs != null
+                && PrivilegeManager.Files.exists(context, plan.destAbs)) {
+            if (rule.conflict == OrganizerRule.Conflict.SKIP) {
+                throw new IllegalStateException("target exists (skip)");
+            }
+            if (rule.conflict == OrganizerRule.Conflict.AUTO_RENAME) {
+                String unique = uniquePath(plan.destAbs, new HashSet<>());
+                plan.destAbs = unique;
+            }
         }
         switch (rule.action) {
             case DELETE -> {
