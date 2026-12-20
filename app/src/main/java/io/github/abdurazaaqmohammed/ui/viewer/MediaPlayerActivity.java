@@ -841,7 +841,9 @@ public class MediaPlayerActivity extends BaseActivity implements
         fitVideo();
     }
     @Override public void surfaceDestroyed(@NonNull SurfaceHolder holder) {
-        if (!isChangingConfigurations()) playerManager.setSurface(null);
+        // The Surface is released even during a configuration change.
+        // Keep it and the next play() passes a released Surface to MediaPlayer.
+        playerManager.setSurface(null);
     }
 
     private void setupQueueList() {

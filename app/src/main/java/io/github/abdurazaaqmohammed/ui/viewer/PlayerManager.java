@@ -978,6 +978,9 @@ public class PlayerManager {
     }
 
     public void setSurface(Surface surface) {
+        // A Surface from a destroyed SurfaceView is released and unusable.
+        // Treat it as no surface so MediaPlayer never throws.
+        if (surface != null && !surface.isValid()) surface = null;
         boolean changed = surface != videoSurface;
         this.videoSurface = surface;
         if (changed) lastSurfaceChangeMs = SystemClock.elapsedRealtime();
@@ -1035,7 +1038,7 @@ public class PlayerManager {
                 .build());
 
         newPlayer.setVideoSource(isVideo);
-        if (videoSurface != null && isVideo) newPlayer.setSurface(videoSurface);
+        if (videoSurface != null && videoSurface.isValid() && isVideo) newPlayer.setSurface(videoSurface);
 
         resetSubtitlesForNewItem();
         newPlayer.setOnTimedTextListener((mp, text) -> {

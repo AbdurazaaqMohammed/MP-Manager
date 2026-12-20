@@ -208,7 +208,11 @@ final class PlaybackEngine {
 
     void setSurface(Surface next) {
         if (released) return;
-        if (platform != null) { platform.setSurface(next); return; }
+        if (next != null && !next.isValid()) next = null;
+        if (platform != null) {
+            try { platform.setSurface(next); } catch (RuntimeException ignored) {}
+            return;
+        }
         IVLCVout output = vlc.getVLCVout();
         if (surface == next && next != null && next.isValid() && output.areViewsAttached()) return;
         surface = null;
