@@ -13,7 +13,6 @@ import android.graphics.Rect;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
-import android.widget.AutoCompleteTextView;
 import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.ScrollView;
@@ -53,6 +52,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;
 import io.github.abdurazaaqmohammed.util.misc.SettingsAutoBackupManager;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 
@@ -232,7 +232,7 @@ public class MainSettingsThemeInstrumentedTest {
         instrumentation.runOnMainSync(() -> {
             ((EditText) activity.findViewById(R.id.searchHistoryLimitEt)).setText("137");
             View dateFormatSelect = activity.findViewById(R.id.dateFormatSelect);
-            ((AutoCompleteTextView) dateFormatSelect.findViewById(R.id.mp_action_select_input))
+            MpFields.resolveSelect(dateFormatSelect).input
                     .setText("yyyy/MM/dd", false);
             ((EditText) activity.findViewById(R.id.suCommandEt)).setText("su");
             activity.findViewById(R.id.playerModeToggle).performClick();
@@ -356,7 +356,7 @@ public class MainSettingsThemeInstrumentedTest {
 
                 ((EditText) activity.findViewById(R.id.searchHistoryLimitEt)).setText("137");
                 View dateFormatSelect = activity.findViewById(R.id.dateFormatSelect);
-                ((AutoCompleteTextView) dateFormatSelect.findViewById(R.id.mp_action_select_input))
+                MpFields.resolveSelect(dateFormatSelect).input
                         .setText("yyyy/MM/dd", false);
                 ((EditText) activity.findViewById(R.id.suCommandEt)).setText("su");
                 ((CompoundButton) activity.findViewById(R.id.playerModeToggle)).performClick();

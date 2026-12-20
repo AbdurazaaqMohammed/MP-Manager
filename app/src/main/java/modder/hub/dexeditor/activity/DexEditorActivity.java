@@ -4909,7 +4909,8 @@ public class DexEditorActivity extends BaseActivity {
         }
     }
 
-    private void importSmaliFiles(String[] filePaths, String targetPkg) {        final ProgressManager pm = new ProgressManager(this, false)
+    private void importSmaliFiles(String[] filePaths, String targetPkg) {
+        final ProgressManager pm = new ProgressManager(this, false)
                 .setOperation(R.string.importing)
                 .setText(getString(R.string.importing))
                 .setCancellable(true)

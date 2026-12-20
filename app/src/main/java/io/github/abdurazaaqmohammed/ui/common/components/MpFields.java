@@ -3,7 +3,6 @@ package io.github.abdurazaaqmohammed.ui.common.components;
 import android.content.Context;
 import android.text.InputFilter;
 import android.text.InputType;
-import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -182,14 +181,14 @@ public final class MpFields {
         int fixedEndInset = select.root.getResources()
                 .getDimensionPixelSize(R.dimen.action_select_end_inset);
         int inset = fixedEndInset + actionRow.getMeasuredWidth();
-        input.setPadding(input.getPaddingStart(), input.getPaddingTop(),
+        input.setPaddingRelative(input.getPaddingStart(), input.getPaddingTop(),
                 inset, input.getPaddingBottom());
         // Layout passes can reset editor paddings (hint animation and the
         // first adapter pass both touch the editor). Re-assert after the
         // row has been laid out; cheap and idempotent.
         actionRow.post(() -> {
             if (input.getPaddingEnd() != inset) {
-                input.setPadding(input.getPaddingStart(), input.getPaddingTop(),
+                input.setPaddingRelative(input.getPaddingStart(), input.getPaddingTop(),
                         inset, input.getPaddingBottom());
             }
         });
@@ -222,7 +221,11 @@ public final class MpFields {
         // means the value text needs no extra end padding.
         actionRow.setVisibility(View.GONE);
         AppFont.applyTo(input);
-        return new ActionSelect(root, layout, input, button, actionRow);
+        ActionSelect select = new ActionSelect(root, layout, input, button, actionRow);
+        // The IDs above are unique per inflated field, so a later lookup by
+        // template ID would find nothing. Keep the resolved field on the root.
+        root.setTag(R.id.mp_action_select_root, select);
+        return select;
     }
 
     /**
@@ -234,6 +237,8 @@ public final class MpFields {
     @NonNull
     public static ActionSelect resolveSelect(@NonNull View includeTag) {
         FrameLayout root = (FrameLayout) includeTag;
+        Object attached = root.getTag(R.id.mp_action_select_root);
+        if (attached instanceof ActionSelect) return (ActionSelect) attached;
         TextInputLayout layout = root.findViewById(R.id.mp_action_select_layout);
         MaterialAutoCompleteTextView input = root.findViewById(R.id.mp_action_select_input);
         MaterialButton button = root.findViewById(R.id.mp_action_select_button);

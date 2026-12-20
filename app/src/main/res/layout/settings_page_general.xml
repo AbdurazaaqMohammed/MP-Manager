@@ -236,6 +236,7 @@
 
                 <include
                     android:id="@+id/languageSelect"
+                    android:layout_marginTop="8dp"
                     layout="@layout/view_field_exposed_select_action" />
 
                 <TextView
