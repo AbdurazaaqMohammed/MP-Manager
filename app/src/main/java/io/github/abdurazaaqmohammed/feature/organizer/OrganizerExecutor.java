@@ -8,11 +8,14 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 
 import java.io.File;
+import java.io.IOException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * Runs an {@link OrganizerRule} off the main thread: scans the source folder,
@@ -41,6 +44,9 @@ public final class OrganizerExecutor {
         void onFinished(boolean stopped, int done, int failed, boolean preview);
     }
 
+    /** Hard cap for recursive scans: a deep tree must not exhaust the stack. */
+    private static final int MAX_SCAN_DEPTH = 64;
+
     private final Context context;
     private final OrganizerRule rule;
     private final Callback callback;
@@ -60,10 +66,24 @@ public final class OrganizerExecutor {
     /** Collect the files the rule would touch, without changing anything. */
     public void preview() {
         new Thread(() -> {
-            List<Plan> plans = collect();
+            List<Plan> plans = new ArrayList<>();
+            String failure = null;
+            try {
+                plans = collect();
+            } catch (RuntimeException e) {
+                // The dialog waits for onPlan: always resolve it, even on a
+                // scan error, so the run screen cannot hang in "Scanning".
+                failure = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+            }
+            final List<Plan> result = plans;
+            final String error = failure;
             main.post(() -> {
-                callback.onPlan(plans);
-                callback.onFinished(stopRequested, plans.size(), 0, true);
+                callback.onPlan(result);
+                callback.onFinished(stopRequested, result.size(), error == null ? 0 : 1, true);
+                if (error != null) {
+                    callback.onLog(context.getString(R.string.organizer_log_fail,
+                            String.valueOf(rule.sourceDir), error));
+                }
             });
         }, "organizer-preview").start();
     }
@@ -77,7 +97,7 @@ public final class OrganizerExecutor {
             for (Plan plan : plans) {
                 if (stopRequested) break;
                 try {
-                    apply(plan, done + 1);
+                    apply(plan);
                     done++;
                 } catch (Exception e) {
                     failed++;
@@ -124,12 +144,28 @@ public final class OrganizerExecutor {
     private List<String> scan(String dir, boolean recursive) {
         List<String> out = new ArrayList<>();
         if (dir == null || dir.trim().isEmpty()) return out;
+        // A symlink can point at one of its own parents; without a visited set
+        // the recursive listing would never end.
+        scanInto(dir, recursive, out, new HashSet<>(), 0);
+        return out;
+    }
+
+    private void scanInto(String dir, boolean recursive, List<String> out,
+                          Set<String> visited, int depth) {
+        if (stopRequested || dir == null || dir.trim().isEmpty() || depth > MAX_SCAN_DEPTH) return;
+        String key;
+        try {
+            key = new File(dir).getCanonicalPath();
+        } catch (IOException e) {
+            key = new File(dir).getAbsolutePath();
+        }
+        if (!visited.add(key)) return;
         // listWithStat only works with an elevated backend (root/Shizuku) and
         // returns null otherwise — use plain File first so the feature works
         // for ordinary users, then fall back to the privileged listing.
         File[] entries = new File(dir).listFiles();
         if (entries == null) entries = PrivilegeManager.Files.listWithStat(context, dir);
-        if (entries == null) return out;
+        if (entries == null) return;
         for (File f : entries) {
             if (stopRequested) break;
             if (f == null) continue;
@@ -138,12 +174,11 @@ public final class OrganizerExecutor {
             // privilege API falls back to java.io.File when unprivileged.
             boolean isDir = f.isDirectory() || PrivilegeManager.Files.isDirectory(context, path);
             if (isDir) {
-                if (recursive) out.addAll(scan(path, true));
+                if (recursive) scanInto(path, true, out, visited, depth + 1);
             } else {
                 out.add(path);
             }
         }
-        return out;
     }
 
     private static boolean matchesExt(String name, List<String> exts) {
@@ -207,33 +242,46 @@ public final class OrganizerExecutor {
     // Action execution
     // ------------------------------------------------------------------
 
-    private void apply(Plan plan, int index) throws Exception {
+    private void apply(Plan plan) throws Exception {
         boolean elevated = PrivilegeManager.Files.needsElevated(context, plan.srcAbs);
+        if (rule.action == OrganizerRule.Action.DELETE) {
+            log(context.getString(R.string.organizer_log_delete, plan.displayName));
+            PrivilegeManager.Files.delete(context, plan.srcAbs, elevated);
+            return;
+        }
         // Never let MOVE/COPY/RENAME resolve onto the source itself; OVERWRITE
         // would otherwise delete the source before moving it.
-        if (rule.action != OrganizerRule.Action.DELETE
-                && plan.destAbs != null && plan.destAbs.equals(plan.srcAbs)) {
-            throw new IllegalStateException("source and destination are the same");
+        if (plan.destAbs == null || plan.destAbs.equals(plan.srcAbs)) {
+            log(context.getString(R.string.organizer_log_same, plan.displayName));
+            return;
         }
-        switch (rule.action) {
-            case DELETE -> {
-                log(context.getString(R.string.organizer_log_delete, plan.displayName));
-                PrivilegeManager.Files.delete(context, plan.srcAbs, elevated);
+        // The preview can be stale: a destination may appear between the scan
+        // and the run. Re-check the conflict policy on the effective path so
+        // SKIP never overwrites an existing file.
+        String dest = plan.destAbs;
+        if (PrivilegeManager.Files.exists(context, dest)) {
+            switch (rule.conflict) {
+                case SKIP -> {
+                    log(context.getString(R.string.organizer_log_skip, plan.displayName));
+                    return;
+                }
+                case AUTO_RENAME -> dest = uniquePath(dest);
+                case OVERWRITE -> { /* prepareDest deletes the destination below */ }
             }
+        }
+        prepareDest(dest, elevated);
+        switch (rule.action) {
             case MOVE -> {
-                prepareDest(plan.destAbs, elevated);
                 log(context.getString(R.string.organizer_log_move, plan.displayName));
-                PrivilegeManager.Files.move(context, plan.srcAbs, plan.destAbs, elevated);
+                PrivilegeManager.Files.move(context, plan.srcAbs, dest, elevated);
             }
             case COPY -> {
-                prepareDest(plan.destAbs, elevated);
                 log(context.getString(R.string.organizer_log_copy, plan.displayName));
-                PrivilegeManager.Files.copyFile(context, plan.srcAbs, plan.destAbs, elevated);
+                PrivilegeManager.Files.copyFile(context, plan.srcAbs, dest, elevated);
             }
             case RENAME -> {
-                prepareDest(plan.destAbs, elevated);
                 log(context.getString(R.string.organizer_log_rename, plan.displayName));
-                PrivilegeManager.Files.rename(context, plan.srcAbs, plan.destAbs, elevated);
+                PrivilegeManager.Files.rename(context, plan.srcAbs, dest, elevated);
             }
         }
     }

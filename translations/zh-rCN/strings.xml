@@ -4510,6 +4510,8 @@ Layout Inspector
     <string name="organizer_log_move">正在移动 %1$s</string>
     <string name="organizer_log_copy">正在复制 %1$s</string>
     <string name="organizer_log_rename">正在重命名 %1$s</string>
+    <string name="organizer_log_skip">已跳过 %1$s（目标文件已存在）</string>
+    <string name="organizer_log_same">已跳过 %1$s（源和目标相同）</string>
     <string name="org_edit_basics">基本信息</string>
     <string name="org_edit_name_hint">规则名称</string>
     <string name="org_edit_source_hint">源文件夹（如 /sdcard/Download）</string>

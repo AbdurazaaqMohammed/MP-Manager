@@ -4281,8 +4281,6 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <!-- Install packages tab -->
     <string name="install_packages">Install packages</string>
     <string name="no_install_packages">No installation packages found</string>
-    <string name="install_packages_scan_hint">Scans shared storage for APK, split APK, APKS, XAPK, APKM and AAB files. Additional permissions can be required on newer Android versions.</string>
-
     <!-- File Organizer -->
     <string name="organizer_title">File Organizer</string>
     <string name="organizer_tool_subtitle">Sort files by rules, no scripting</string>
@@ -4320,6 +4318,8 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="organizer_log_move">Moving %1$s</string>
     <string name="organizer_log_copy">Copying %1$s</string>
     <string name="organizer_log_rename">Renaming %1$s</string>
+    <string name="organizer_log_skip">Skipped %1$s (destination exists)</string>
+    <string name="organizer_log_same">Skipped %1$s (source and destination are the same)</string>
     <string name="org_edit_basics">Basics</string>
     <string name="org_edit_name_hint">Rule name</string>
     <string name="org_edit_source_hint">Source folder (e.g. /sdcard/Download)</string>
