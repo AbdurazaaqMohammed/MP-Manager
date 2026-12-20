@@ -1026,6 +1026,11 @@ Layout Inspector
     <string name="aspect_fit">Fit</string>
     <string name="aspect_fill">Fill</string>
     <string name="aspect_mode">Aspect: %1$s</string>
+    <string name="video_orientation">Video orientation</string>
+    <string name="video_orientation_auto">Auto</string>
+    <string name="video_orientation_portrait">Portrait</string>
+    <string name="video_orientation_landscape">Landscape</string>
+    <string name="video_orientation_mode">Orientation: %1$s</string>
     <string name="set_point_a">Set Point A</string>
     <string name="set_point_b">Set Point B</string>
     <string name="clear_ab_repeat">Clear AB Repeat</string>

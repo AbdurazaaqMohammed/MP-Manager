@@ -5,6 +5,7 @@ import android.app.PictureInPictureParams;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Color;
@@ -79,7 +80,7 @@ public class MediaPlayerActivity extends BaseActivity implements
     private View toolbar;
     private ImageView artworkView;
     private TextView trackTitle, trackArtist, trackAlbum, currentTime, totalTime, speedLabel, errorMessage, bufferingIndicator, subtitleView;
-    private ImageButton btnPlayPause, btnNext, btnPrevious, btnRewind, btnFastForward, btnRepeat, btnShuffle, btnMute, btnQueue, btnLock, btnSettings, btnAspect, btnUnlock, btnMinimize, btnPip;
+    private ImageButton btnPlayPause, btnNext, btnPrevious, btnRewind, btnFastForward, btnRepeat, btnShuffle, btnMute, btnQueue, btnLock, btnSettings, btnAspect, btnOrientation, btnUnlock, btnMinimize, btnPip;
     private boolean isMinimizing;
     private boolean pipActive;
     private Button btnSetA, btnSetB;
@@ -105,10 +106,17 @@ public class MediaPlayerActivity extends BaseActivity implements
     private SharedPreferences prefs;
     private GestureDetector gestureDetector;
     private View seekOverlay;
-    private TextView seekDeltaText, seekTargetText;
+    private TextView seekDeltaText, seekTargetText, speedOverlay;
     private boolean isSwipeSeeking;
     private float touchStartX, touchStartY;
     private int seekStartPosition, seekTargetPosition;
+    private boolean temporarySpeedActive;
+    private int temporarySpeedIndex;
+    private float temporarySpeedStartY;
+    private float temporarySpeedOriginal;
+    private final float[] temporarySpeeds = {0.25f, 0.5f, 0.75f, 1f, 1.5f, 2f, 2.5f, 3f};
+    private int savedSystemUiVisibility;
+    private boolean videoSystemUiApplied;
     private VelocityTracker velocityTracker;
     private final Handler autoHideHandler = new Handler(Looper.getMainLooper());
     private final Runnable autoHideRunnable = this::hideControls;
@@ -178,6 +186,7 @@ public class MediaPlayerActivity extends BaseActivity implements
         seekOverlay = findViewById(R.id.seekOverlay);
         seekDeltaText = findViewById(R.id.seekDeltaText);
         seekTargetText = findViewById(R.id.seekTargetText);
+        speedOverlay = findViewById(R.id.speedOverlay);
         toolbar = findViewById(R.id.toolbar);
 
         btnPlayPause = findViewById(R.id.btnPlayPause);
@@ -193,6 +202,7 @@ public class MediaPlayerActivity extends BaseActivity implements
         btnMinimize = findViewById(R.id.btnMinimize);
         btnSettings = findViewById(R.id.btnSettings);
         btnAspect = findViewById(R.id.btnAspect);
+        btnOrientation = findViewById(R.id.btnOrientation);
         btnUnlock = findViewById(R.id.btnUnlock);
         btnPip = findViewById(R.id.btnPip);
         btnSetA = findViewById(R.id.btnSetA);
@@ -206,6 +216,7 @@ public class MediaPlayerActivity extends BaseActivity implements
         videoW = playerManager.getLastVideoWidth();
         videoH = playerManager.getLastVideoHeight();
         aspectMode = prefs.getInt("video_aspect_mode", 0);
+        savedSystemUiVisibility = getWindow().getDecorView().getSystemUiVisibility();
         videoContainer.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, orr, ob) -> {
             if (r - l != orr - ol || b - t != ob - ot) fitVideo();
         });
@@ -250,6 +261,7 @@ public class MediaPlayerActivity extends BaseActivity implements
         btnUnlock.setOnClickListener(v -> setLocked(false));
 
         btnAspect.setOnClickListener(v -> cycleAspectMode());
+        btnOrientation.setOnClickListener(v -> cycleOrientationMode());
 
         if (btnPip != null) {
             btnPip.setOnClickListener(v -> enterPip());
@@ -371,6 +383,7 @@ public class MediaPlayerActivity extends BaseActivity implements
                 if (u) {
                     float speed = Math.max(0.25f, p / 100f);
                     playerManager.setPlaybackSpeed(speed);
+                    prefs.edit().putFloat("video_playback_speed", speed).apply();
                     speedLabel.setText(String.format("%.1fx", speed));
                 }
             }
@@ -391,6 +404,16 @@ public class MediaPlayerActivity extends BaseActivity implements
 
     private void setupGestureControls() {
         gestureDetector = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
+            @Override
+            public void onLongPress(@NonNull MotionEvent e) {
+                if (!playerManager.isPlayingVideo() || controlsLocked || temporarySpeedActive) return;
+                temporarySpeedActive = true;
+                temporarySpeedStartY = e.getY();
+                temporarySpeedOriginal = playerManager.getPlaybackSpeed();
+                float startingSpeed = Math.max(2f, temporarySpeedOriginal);
+                temporarySpeedIndex = nearestTemporarySpeedIndex(startingSpeed);
+                applyTemporarySpeed();
+            }
             @Override
             public boolean onDoubleTap(@NonNull MotionEvent e) {
                 if (controlsLocked) return false;
@@ -455,6 +478,10 @@ public class MediaPlayerActivity extends BaseActivity implements
                 case MotionEvent.ACTION_MOVE:
                     float dx = event.getX() - touchStartX;
                     float dy = event.getY() - touchStartY;
+                    if (temporarySpeedActive) {
+                        updateTemporarySpeed(event.getY());
+                        return true;
+                    }
                     if (!isSwipeSeeking) {
                         float touchSlop = ViewConfiguration.get(this).getScaledTouchSlop();
                         if (Math.abs(dx) > touchSlop && Math.abs(dx) > Math.abs(dy) * 1.2f) {
@@ -490,6 +517,11 @@ public class MediaPlayerActivity extends BaseActivity implements
                     break;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
+                    if (temporarySpeedActive) {
+                        restoreTemporarySpeed();
+                        if (velocityTracker != null) { velocityTracker.recycle(); velocityTracker = null; }
+                        return true;
+                    }
                     if (isSwipeSeeking) {
                         isSwipeSeeking = false;
                         if (seekOverlay != null) seekOverlay.setVisibility(View.GONE);
@@ -516,6 +548,41 @@ public class MediaPlayerActivity extends BaseActivity implements
         });
         videoContainer.setClickable(true);
         videoContainer.setFocusable(true);
+    }
+
+    private int nearestTemporarySpeedIndex(float speed) {
+        int best = 0;
+        float distance = Float.MAX_VALUE;
+        for (int i = 0; i < temporarySpeeds.length; i++) {
+            float d = Math.abs(temporarySpeeds[i] - speed);
+            if (d < distance) { distance = d; best = i; }
+        }
+        return best;
+    }
+
+    private void updateTemporarySpeed(float y) {
+        int next = Math.round((temporarySpeedStartY - y) / (48f * getResources().getDisplayMetrics().density));
+        int bounded = Math.max(0, Math.min(temporarySpeeds.length - 1, temporarySpeedIndex + next));
+        if (bounded != temporarySpeedIndex) {
+            temporarySpeedIndex = bounded;
+            temporarySpeedStartY = y;
+            applyTemporarySpeed();
+        }
+    }
+
+    private void applyTemporarySpeed() {
+        float speed = temporarySpeeds[temporarySpeedIndex];
+        playerManager.setPlaybackSpeed(speed);
+        speedOverlay.setText(String.format(Locale.getDefault(), "%.2fx", speed));
+        speedOverlay.setVisibility(View.VISIBLE);
+        videoContainer.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+    }
+
+    private void restoreTemporarySpeed() {
+        temporarySpeedActive = false;
+        speedOverlay.setVisibility(View.GONE);
+        playerManager.setPlaybackSpeed(temporarySpeedOriginal);
+        updateUIForCurrentItem();
     }
 
     private void showControls() {
@@ -571,6 +638,57 @@ public class MediaPlayerActivity extends BaseActivity implements
         fitVideo();
         MpFeedback.show(this, getString(R.string.aspect_mode, aspectName()), null);
         showControlsTemporarily();
+    }
+
+    private void cycleOrientationMode() {
+        int mode = (prefs.getInt("video_orientation_mode", 0) + 1) % 3;
+        prefs.edit().putInt("video_orientation_mode", mode).apply();
+        applyOrientationMode();
+        MpFeedback.show(this, getString(R.string.video_orientation_mode, orientationName(mode)), null);
+    }
+
+    private String orientationName(int mode) {
+        if (mode == 1) return getString(R.string.video_orientation_portrait);
+        if (mode == 2) return getString(R.string.video_orientation_landscape);
+        return getString(R.string.video_orientation_auto);
+    }
+
+    private void applyOrientationMode() {
+        if (!playerManager.isPlayingVideo()) {
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+            return;
+        }
+        int mode = prefs.getInt("video_orientation_mode", 0);
+        if (mode == 1) {
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+        } else if (mode == 2) {
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+        } else {
+            int rotation = 0;
+            MediaItem item = playerManager.getCurrentItem();
+            if (item != null) {
+                MediaMetadataRetriever retriever = new MediaMetadataRetriever();
+                try {
+                    retriever.setDataSource(this, item.uri);
+                    rotation = Integer.parseInt(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION));
+                } catch (Exception ignored) {
+                } finally {
+                    try { retriever.release(); } catch (Exception ignored) {}
+                }
+            }
+            boolean portrait = ((rotation % 180) == 0) ? videoH > videoW : videoW > videoH;
+            setRequestedOrientation(portrait ? ActivityInfo.SCREEN_ORIENTATION_PORTRAIT : ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+        }
+    }
+
+    private void applyVideoSystemUi(boolean video) {
+        if (video && !isInPipMode()) {
+            getWindow().getDecorView().setSystemUiVisibility(savedSystemUiVisibility | View.SYSTEM_UI_FLAG_FULLSCREEN);
+            videoSystemUiApplied = true;
+        } else if (videoSystemUiApplied) {
+            getWindow().getDecorView().setSystemUiVisibility(savedSystemUiVisibility);
+            videoSystemUiApplied = false;
+        }
     }
 
     private String aspectName() {
@@ -776,6 +894,7 @@ public class MediaPlayerActivity extends BaseActivity implements
         }
 
         updateKeepScreenOn();
+        applyOrientationMode();
         updateRepeatIcon();
         updatePlayPauseIcon();
         btnShuffle.setAlpha(playerManager.isShuffle() ? 1.0f : 0.4f);
@@ -1387,6 +1506,7 @@ public class MediaPlayerActivity extends BaseActivity implements
             // return to full screen can be detected here instead.
             setPipUi(false);
         }
+        applyVideoSystemUi(playerManager.isPlayingVideo());
         if (pendingSoftwareItem != null) {
             if (pendingSoftwareItem == playerManager.getCurrentItem()
                     && playerManager.getState() != PlayerManager.PlayState.STOPPED) playerManager.retryWithSoftwareDecoder();
@@ -1429,6 +1549,7 @@ public class MediaPlayerActivity extends BaseActivity implements
         super.onPause();
         playerManager.decrementUIVisible();
         autoHideHandler.removeCallbacks(autoHideRunnable);
+        applyVideoSystemUi(false);
         if (isFinishing() && !isMinimizing) {
             stopPlaybackAndService();
         } else if (isChangingConfigurations()) {
@@ -1456,6 +1577,7 @@ public class MediaPlayerActivity extends BaseActivity implements
             playerManager.setSurface(null);
         }
         autoHideHandler.removeCallbacks(autoHideRunnable);
+        applyVideoSystemUi(false);
         if (isFinishing() && !isMinimizing) {
             try {
                 playerManager.clearQueue();
