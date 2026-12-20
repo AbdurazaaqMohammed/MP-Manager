@@ -161,7 +161,6 @@ import modder.hub.dexeditor.utils.ClassTree;
 import modder.hub.dexeditor.utils.DexBatchExporter;
 import modder.hub.dexeditor.utils.EditorHelper;
 import modder.hub.dexeditor.utils.EditorPositionManager;
-import modder.hub.dexeditor.utils.FileUtil;
 import modder.hub.dexeditor.utils.Notify_MT;
 import modder.hub.dexeditor.utils.RegexGuard;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
@@ -4900,8 +4899,17 @@ public class DexEditorActivity extends BaseActivity {
         }
     }
 
-    private void importSmaliFiles(String[] filePaths, String targetPkg) {
-        final ProgressManager pm = new ProgressManager(this, false)
+    /** Reads a small text file, returning null on any failure like the old FileUtil.readFile. */
+    private static String readTextQuiet(File file) {
+        try {
+            return new String(java.nio.file.Files.readAllBytes(file.toPath()),
+                    java.nio.charset.StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private void importSmaliFiles(String[] filePaths, String targetPkg) {        final ProgressManager pm = new ProgressManager(this, false)
                 .setOperation(R.string.importing)
                 .setText(getString(R.string.importing))
                 .setCancellable(true)
@@ -4927,7 +4935,7 @@ public class DexEditorActivity extends BaseActivity {
                     File f = item.file;
                     pm.setFile(f.getName());
                     String relPath = item.relativePath;
-                    String code = FileUtil.readFile(f.getAbsolutePath());
+                    String code = readTextQuiet(f);
                     if (code == null || code.trim().isEmpty()) {
                         pm.setProgress(idx + 1, Math.max(1, total));
                         continue;

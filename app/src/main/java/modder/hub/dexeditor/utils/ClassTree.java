@@ -79,6 +79,7 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.FileWriter;
 import java.io.IOException;
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -1365,7 +1366,7 @@ public class ClassTree {
                 if (bakFile.exists()) bakFile.delete();
                 if (!outFile.renameTo(bakFile)) {
                     long mtime = outFile.lastModified();
-                    FileUtil.copyFile(outFile.getAbsolutePath(), bakFile.getAbsolutePath());
+                    FileUtils.copyFile(outFile, bakFile);
                     if (mtime > 0) bakFile.setLastModified(mtime);
                     outFile.delete();
                 }
@@ -1388,7 +1389,7 @@ public class ClassTree {
                 try {
                     if (outFile.exists() && !outFile.delete()) outFile.deleteOnExit();
                     if (!backupOfThisDex.renameTo(outFile)) {
-                        FileUtil.copyFile(backupOfThisDex.getAbsolutePath(), outFile.getAbsolutePath());
+                        FileUtils.copyFile(backupOfThisDex, outFile);
                     }
                 } catch (Exception ignored) {
                 }
