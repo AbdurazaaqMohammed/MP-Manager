@@ -67,7 +67,9 @@ public class NativeToolManagerDialogInstrumentedTest {
                 context.getPackageName().endsWith(".editorregression"));
         prefs = PreferenceManager.getDefaultSharedPreferences(context);
         prefsBefore = new HashMap<>(prefs.getAll());
-        // Force the missing-pack branch deterministically.
+        // Force the missing-pack branch deterministically. The bundled JNI
+        // library makes ensureJpegtran short-circuit, so the dialog contract
+        // test calls ensurePacks directly (see the test bodies below).
         prefs.edit().remove("native_tools_url").commit();
         File packDir = new File(new File(context.getFilesDir(), "native"),
                 "native-" + NativeToolManager.deviceAbi());
@@ -119,7 +121,11 @@ public class NativeToolManagerDialogInstrumentedTest {
         };
 
         // Cancel leg: consent dialog chrome + op_cancelled callback.
-        instrumentation.runOnMainSync(() -> NativeToolManager.ensureJpegtran(host, callback));
+        // ensureJpegtran short-circuits on the bundled JNI library, so
+        // drive the prompt builder (ensurePacks) directly.
+        instrumentation.runOnMainSync(() -> NativeToolManager.ensurePacks(host,
+                new String[]{"native-" + NativeToolManager.deviceAbi() + ".zip"},
+                new String[]{"native-" + NativeToolManager.deviceAbi()}, 4, callback));
         View consent = pollByTitle(host.getString(R.string.native_required), 30_000);
         assertNotNull("Consent dialog shown", consent);
         instrumentation.runOnMainSync(() -> {
@@ -152,7 +158,9 @@ public class NativeToolManagerDialogInstrumentedTest {
         // Set-URL leg: neutral action opens the URL dialog; OK persists
         // the custom URL and reports url_saved_reopen.
         error.set(null);
-        instrumentation.runOnMainSync(() -> NativeToolManager.ensureJpegtran(host, callback));
+        instrumentation.runOnMainSync(() -> NativeToolManager.ensurePacks(host,
+                new String[]{"native-" + NativeToolManager.deviceAbi() + ".zip"},
+                new String[]{"native-" + NativeToolManager.deviceAbi()}, 4, callback));
         View consent2 = pollByTitle(host.getString(R.string.native_required), 30_000);
         assertNotNull("Consent dialog reshown", consent2);
         clickButton(consent2, android.R.id.button3);
