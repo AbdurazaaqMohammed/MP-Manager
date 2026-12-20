@@ -61,11 +61,10 @@
 
             <ImageButton
                 android:id="@+id/wp_open_info_btn"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                style="@style/Widget.MPManager.IconButton"
+                android:layout_width="@dimen/mp_touch_target"
+                android:layout_height="@dimen/mp_touch_target"
                 android:contentDescription="@string/wp_action_inspect_structure"
-                android:padding="12dp"
                 android:src="@drawable/baseline_info_24"
                 app:tint="?attr/colorOnSurfaceVariant" />
         </LinearLayout>
@@ -73,15 +72,12 @@
         <!-- Warning banner shown for incomplete / partially supported projects -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/wp_open_warning_card"
+            style="@style/Widget.MPManager.Card.Outlined"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
+            android:layout_marginBottom="@dimen/mp_space_md_sm"
             android:visibility="gone"
-            app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-            app:cardCornerRadius="14dp"
-            app:cardElevation="0dp"
-            app:strokeColor="?attr/colorOutlineVariant"
-            app:strokeWidth="1dp">
+            app:cardCornerRadius="@dimen/mp_radius_md_sm">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -93,12 +89,13 @@
                 android:paddingEnd="12dp"
                 android:paddingBottom="10dp">
 
+                <!-- Intentional warning amber literal (UI_STANDARD.md §8: no Material 3 warning role). -->
                 <ImageView
+                    app:tint="#E6A100"
                     android:layout_width="20dp"
                     android:layout_height="20dp"
                     android:contentDescription="@string/wp_status_partial"
-                    android:src="@drawable/ic_circle_exclamation_24"
-                    app:tint="#E6A100" />
+                    android:src="@drawable/ic_circle_exclamation_24" />
 
                 <TextView
                     android:id="@+id/wp_open_warning_text"
@@ -114,6 +111,7 @@
         <!-- Primary Action Card: Web Preview -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/wp_open_primary_card"
+            style="@style/Widget.MPManager.Card.Filled"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="10dp"
@@ -121,9 +119,6 @@
             android:focusable="true"
             android:foreground="?attr/selectableItemBackground"
             android:minHeight="68dp"
-            app:cardBackgroundColor="?attr/colorSurfaceContainer"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="0dp"
             app:strokeColor="?attr/colorPrimary"
             app:strokeWidth="1.5dp">
 
@@ -175,17 +170,13 @@
         <!-- Secondary Action Card: Standard Open -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/wp_open_secondary_card"
+            style="@style/Widget.MPManager.Card.Outlined"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:clickable="true"
             android:focusable="true"
             android:foreground="?attr/selectableItemBackground"
-            android:minHeight="68dp"
-            app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="0dp"
-            app:strokeColor="?attr/colorOutlineVariant"
-            app:strokeWidth="1dp">
+            android:minHeight="68dp">
 
             <LinearLayout
                 android:layout_width="match_parent"

@@ -25,13 +25,11 @@
 
             <ImageButton
                 android:id="@+id/lr_btn_eruda"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
+                style="@style/Widget.MPManager.IconButton"
+                android:layout_width="@dimen/mp_touch_target"
+                android:layout_height="@dimen/mp_touch_target"
                 android:layout_gravity="end"
-                android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/wp_eruda_dev_tools"
-                android:padding="12dp"
-                android:scaleType="centerInside"
                 android:src="@drawable/ic_eruda_devtools_24"
                 app:tint="?attr/colorOnSurface" />
         </com.google.android.material.appbar.MaterialToolbar>
@@ -59,14 +57,10 @@
         <!-- Upper Panel: Live Web Preview -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/lr_preview_card"
+            style="@style/Widget.MPManager.Card.Outlined"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="0.50"
-            app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-            app:cardCornerRadius="14dp"
-            app:cardElevation="0dp"
-            app:strokeColor="?attr/colorOutlineVariant"
-            app:strokeWidth="1dp">
+            android:layout_weight="0.50">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -76,14 +70,15 @@
                 <!-- Horizontal scroll keeps every header control visible/tappable on 320-360dp screens. -->
                 <HorizontalScrollView
                     android:layout_width="match_parent"
-                    android:layout_height="40dp"
+                    android:layout_height="wrap_content"
                     android:fillViewport="true"
                     android:scrollbars="none">
 
                     <LinearLayout
                         android:id="@+id/lr_preview_header"
                         android:layout_width="wrap_content"
-                        android:layout_height="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="@dimen/mp_touch_target"
                         android:background="?attr/colorSurfaceContainer"
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
@@ -92,12 +87,10 @@
 
                     <ImageButton
                         android:id="@+id/lr_preview_fs_back"
-                        android:layout_width="34dp"
-                        android:layout_height="38dp"
-                        android:background="?attr/selectableItemBackgroundBorderless"
+                        style="@style/Widget.MPManager.IconButton"
+                        android:layout_width="@dimen/mp_touch_target"
+                        android:layout_height="@dimen/mp_touch_target"
                         android:contentDescription="@string/wp_lc_restore_split"
-                        android:padding="7dp"
-                        android:scaleType="centerInside"
                         android:src="@drawable/ic_back"
                         android:visibility="gone"
                         app:tint="?attr/colorOnSurface" />
@@ -137,20 +130,18 @@
 
                     <ImageButton
                         android:id="@+id/lr_preview_immersive_btn"
-                        android:layout_width="34dp"
-                        android:layout_height="36dp"
-                        android:background="?attr/selectableItemBackgroundBorderless"
+                        style="@style/Widget.MPManager.IconButton"
+                        android:layout_width="@dimen/mp_touch_target"
+                        android:layout_height="@dimen/mp_touch_target"
                         android:contentDescription="@string/wp_lc_immersive_mode"
-                        android:padding="7dp"
-                        android:scaleType="centerInside"
                         android:src="@drawable/visibility_off_24px"
                         android:visibility="gone"
                         app:tint="?attr/colorOnSurfaceVariant" />
 
                     <FrameLayout
                         android:id="@+id/lr_live_sync_btn"
-                        android:layout_width="34dp"
-                        android:layout_height="34dp"
+                        android:layout_width="@dimen/mp_touch_target"
+                        android:layout_height="@dimen/mp_touch_target"
                         android:layout_marginEnd="2dp"
                         android:background="@drawable/bg_lr_header_toggle"
                         android:clickable="true"
@@ -171,54 +162,50 @@
                             android:layout_width="6dp"
                             android:layout_height="6dp"
                             android:layout_gravity="top|end"
-                            android:layout_margin="4dp"
+                            android:layout_margin="6dp"
                             android:importantForAccessibility="no"
                             android:src="@drawable/ic_circle_filled_green_24" />
                     </FrameLayout>
 
                     <ImageButton
                         android:id="@+id/lr_track_code_btn"
-                        android:layout_width="34dp"
-                        android:layout_height="34dp"
+                        android:layout_width="@dimen/mp_touch_target"
+                        android:layout_height="@dimen/mp_touch_target"
                         android:layout_marginEnd="2dp"
                         android:background="@drawable/bg_lr_header_toggle"
                         android:contentDescription="@string/wp_lc_track_code_on"
-                        android:padding="7dp"
+                        android:padding="@dimen/mp_space_md_sm"
                         android:scaleType="centerInside"
                         android:src="@drawable/ic_code_track_24"
                         app:tint="?attr/colorPrimary" />
 
                     <ImageButton
                         android:id="@+id/lr_preview_inspect_btn"
-                        android:layout_width="34dp"
-                        android:layout_height="34dp"
+                        android:layout_width="@dimen/mp_touch_target"
+                        android:layout_height="@dimen/mp_touch_target"
                         android:layout_marginEnd="2dp"
                         android:background="@drawable/bg_lr_header_toggle"
                         android:contentDescription="@string/wp_lc_inspect_tap"
-                        android:padding="7dp"
+                        android:padding="@dimen/mp_space_md_sm"
                         android:scaleType="centerInside"
                         android:src="@drawable/ic_track_target_24"
                         app:tint="?attr/colorOnSurfaceVariant" />
 
                     <ImageButton
                         android:id="@+id/lr_preview_refresh_btn"
-                        android:layout_width="34dp"
-                        android:layout_height="36dp"
-                        android:background="?attr/selectableItemBackgroundBorderless"
+                        style="@style/Widget.MPManager.IconButton"
+                        android:layout_width="@dimen/mp_touch_target"
+                        android:layout_height="@dimen/mp_touch_target"
                         android:contentDescription="@string/wp_lr_manual_refresh"
-                        android:padding="7dp"
-                        android:scaleType="centerInside"
                         android:src="@drawable/ic_refresh"
                         app:tint="?attr/colorOnSurfaceVariant" />
 
                     <ImageButton
                         android:id="@+id/lr_preview_expand_btn"
-                        android:layout_width="34dp"
-                        android:layout_height="36dp"
-                        android:background="?attr/selectableItemBackgroundBorderless"
+                        style="@style/Widget.MPManager.IconButton"
+                        android:layout_width="@dimen/mp_touch_target"
+                        android:layout_height="@dimen/mp_touch_target"
                         android:contentDescription="@string/wp_lc_btn_expand_preview"
-                        android:padding="7dp"
-                        android:scaleType="centerInside"
                         android:src="@drawable/fullscreen_24px"
                         app:tint="?attr/colorOnSurfaceVariant" />
                     </LinearLayout>
@@ -260,9 +247,9 @@
 
                     <ImageButton
                         android:id="@+id/lr_preview_error_close"
-                        android:layout_width="32dp"
-                        android:layout_height="32dp"
-                        android:background="?attr/selectableItemBackgroundBorderless"
+                        style="@style/Widget.MPManager.IconButton"
+                        android:layout_width="@dimen/mp_touch_target"
+                        android:layout_height="@dimen/mp_touch_target"
                         android:contentDescription="@string/wp_lc_error_dismiss"
                         android:src="@drawable/close_24px"
                         app:tint="?attr/colorOnErrorContainer" />
@@ -284,7 +271,7 @@
                         android:id="@+id/lr_eruda_return_bar"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_gravity="top|left"
+                        android:layout_gravity="top|start"
                         android:background="?attr/colorSurfaceContainer"
                         android:clickable="true"
                         android:focusable="true"
@@ -298,7 +285,8 @@
 
                         <LinearLayout
                             android:layout_width="match_parent"
-                            android:layout_height="40dp"
+                            android:layout_height="wrap_content"
+                            android:minHeight="@dimen/mp_touch_target"
                             android:gravity="center_vertical"
                             android:orientation="horizontal"
                             android:paddingStart="10dp"
@@ -327,7 +315,6 @@
                                 style="@style/Widget.MPManager.Button.Tonal"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:minHeight="38dp"
                                 android:paddingStart="12dp"
                                 android:paddingEnd="12dp"
                                 android:text="@string/wp_eruda_back_to_editor"
@@ -338,6 +325,7 @@
 
                     <com.google.android.material.card.MaterialCardView
                         android:id="@+id/lr_immersive_exit_chip"
+                        style="@style/Widget.MPManager.Card.Outlined"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_gravity="top|end"
@@ -346,14 +334,14 @@
                         android:focusable="true"
                         android:visibility="gone"
                         app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
-                        app:cardCornerRadius="18dp"
+                        app:cardCornerRadius="@dimen/mp_radius_lg"
                         app:strokeColor="?attr/colorPrimary"
-                        app:strokeWidth="1dp">
+                        app:strokeWidth="@dimen/mp_stroke_thin">
 
                         <ImageView
-                            android:layout_width="36dp"
-                            android:layout_height="36dp"
-                            android:padding="8dp"
+                            android:layout_width="@dimen/mp_touch_target"
+                            android:layout_height="@dimen/mp_touch_target"
+                            android:padding="@dimen/mp_space_md_sm"
                             android:contentDescription="@string/wp_lc_restore_split"
                             android:src="@drawable/ic_fullscreen_exit_24"
                             app:tint="?attr/colorOnSurface" />
@@ -361,14 +349,11 @@
 
                     <TextView
                         android:id="@+id/lr_empty_state"
+                        style="@style/Widget.MPManager.EmptyState"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_gravity="center"
-                        android:gravity="center"
-                        android:padding="20dp"
                         android:text="@string/wp_no_project_selected"
-                        android:textAppearance="?attr/textAppearanceBodyMedium"
-                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:visibility="gone" />
                 </FrameLayout>
             </LinearLayout>
@@ -390,14 +375,15 @@
                 android:background="?attr/colorOutlineVariant" />
 
             <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.MPManager.Card.Elevated"
                 android:layout_width="42dp"
                 android:layout_height="20dp"
                 android:layout_gravity="center"
                 app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
-                app:cardCornerRadius="10dp"
-                app:cardElevation="2dp"
+                app:cardCornerRadius="@dimen/mp_radius_md_sm"
+                app:cardElevation="@dimen/mp_elevation_raised"
                 app:strokeColor="?attr/colorPrimary"
-                app:strokeWidth="1dp">
+                app:strokeWidth="@dimen/mp_stroke_thin">
 
                 <ImageView
                     android:id="@+id/lr_split_handle_icon"
@@ -413,14 +399,10 @@
         <!-- Lower Panel: Live Code Editor -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/lr_editor_card"
+            style="@style/Widget.MPManager.Card.Outlined"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="0.50"
-            app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-            app:cardCornerRadius="14dp"
-            app:cardElevation="0dp"
-            app:strokeColor="?attr/colorOutlineVariant"
-            app:strokeWidth="1dp">
+            android:layout_weight="0.50">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -529,16 +511,11 @@
                     android:visibility="gone">
 
                     <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        style="@style/Widget.MPManager.SearchField"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:hint="@string/wp_lc_search_code_hint"
-                        app:boxCornerRadiusBottomEnd="20dp"
-                        app:boxCornerRadiusBottomStart="20dp"
-                        app:boxCornerRadiusTopEnd="20dp"
-                        app:boxCornerRadiusTopStart="20dp"
-                        app:startIconDrawable="@drawable/search_24px">
+                        android:hint="@string/wp_lc_search_code_hint">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/lr_editor_search_input"
@@ -694,14 +671,10 @@
         <!-- Dedicated Project File Explorer Panel (Expanded Mode / Sheet View) -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/lr_explorer_card"
+            style="@style/Widget.MPManager.Card.Outlined"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:visibility="gone"
-            app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-            app:cardCornerRadius="14dp"
-            app:cardElevation="0dp"
-            app:strokeColor="?attr/colorOutlineVariant"
-            app:strokeWidth="1dp">
+            android:visibility="gone">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -777,16 +750,11 @@
                     android:visibility="gone">
 
                     <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        style="@style/Widget.MPManager.SearchField"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:hint="@string/wp_lc_search_files_hint"
-                        app:boxCornerRadiusBottomEnd="20dp"
-                        app:boxCornerRadiusBottomStart="20dp"
-                        app:boxCornerRadiusTopEnd="20dp"
-                        app:boxCornerRadiusTopStart="20dp"
-                        app:startIconDrawable="@drawable/search_24px">
+                        android:hint="@string/wp_lc_search_files_hint">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/lr_explorer_search_input"

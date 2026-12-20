@@ -19,13 +19,11 @@
 
             <ImageButton
                 android:id="@+id/pp_btn_eruda"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
+                style="@style/Widget.MPManager.IconButton"
+                android:layout_width="@dimen/mp_touch_target"
+                android:layout_height="@dimen/mp_touch_target"
                 android:layout_gravity="end"
-                android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/wp_eruda_dev_tools"
-                android:padding="12dp"
-                android:scaleType="centerInside"
                 android:src="@drawable/ic_eruda_devtools_24"
                 app:tint="?attr/colorOnSurface" />
         </com.google.android.material.appbar.MaterialToolbar>
@@ -51,9 +49,9 @@
 
             <ImageButton
                 android:id="@+id/pp_btn_explorer"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                style="@style/Widget.MPManager.IconButton"
+                android:layout_width="@dimen/mp_touch_target"
+                android:layout_height="@dimen/mp_touch_target"
                 android:contentDescription="@string/wp_pp_explorer"
                 android:src="@drawable/ic_web_layers_24"
                 app:tint="?attr/colorPrimary" />
@@ -74,7 +72,6 @@
                 style="@style/Widget.MPManager.Button.Tonal"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:minHeight="38dp"
                 android:minWidth="0dp"
                 android:paddingStart="12dp"
                 android:paddingEnd="12dp"
@@ -82,9 +79,9 @@
 
             <ImageButton
                 android:id="@+id/pp_btn_inspect"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                style="@style/Widget.MPManager.IconButton"
+                android:layout_width="@dimen/mp_touch_target"
+                android:layout_height="@dimen/mp_touch_target"
                 android:contentDescription="@string/wp_pp_inspect"
                 android:src="@drawable/baseline_info_24"
                 app:tint="?attr/colorOnSurfaceVariant" />
@@ -102,6 +99,7 @@
 
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/pp_eruda_close_chip"
+                style="@style/Widget.MPManager.Card.Elevated"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="top|end"
@@ -110,10 +108,9 @@
                 android:focusable="true"
                 android:visibility="gone"
                 app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
-                app:cardCornerRadius="18dp"
-                app:cardElevation="3dp"
+                app:cardCornerRadius="@dimen/mp_radius_lg"
                 app:strokeColor="?attr/colorPrimary"
-                app:strokeWidth="1dp">
+                app:strokeWidth="@dimen/mp_stroke_thin">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -142,14 +139,11 @@
 
             <TextView
                 android:id="@+id/pp_empty_state"
+                style="@style/Widget.MPManager.EmptyState"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:gravity="center"
-                android:padding="24dp"
                 android:text="@string/wp_no_project_selected"
-                android:textAppearance="?attr/textAppearanceBodyLarge"
-                android:textColor="?attr/colorOnSurfaceVariant"
                 android:visibility="gone" />
         </FrameLayout>
     </LinearLayout>
@@ -158,7 +152,7 @@
         android:layout_width="300dp"
         android:layout_height="match_parent"
         android:layout_gravity="start"
-        android:background="?attr/colorSurface"
+        android:background="?attr/colorSurfaceContainerLow"
         android:orientation="vertical"
         android:paddingTop="12dp">
 
@@ -187,12 +181,10 @@
 
         <TextView
             android:id="@+id/pp_explorer_empty"
+            style="@style/Widget.MPManager.EmptyState"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:padding="16dp"
             android:text="@string/wp_pp_no_files"
-            android:textAppearance="?attr/textAppearanceBodySmall"
-            android:textColor="?attr/colorOnSurfaceVariant"
             android:visibility="gone" />
     </LinearLayout>
 </androidx.drawerlayout.widget.DrawerLayout>

@@ -33,14 +33,11 @@
 
         <TextView
             android:id="@+id/jc_preview_empty"
+            style="@style/Widget.MPManager.EmptyState"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
-            android:gravity="center"
-            android:padding="16dp"
             android:text="@string/wp_no_project_selected"
-            android:textAppearance="?attr/textAppearanceBodyMedium"
-            android:textColor="?attr/colorOnSurfaceVariant"
             android:visibility="gone" />
     </FrameLayout>
 
@@ -80,7 +77,7 @@
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/jc_chip_all"
-                        style="@style/Widget.Material3.Chip.Filter"
+                        style="@style/Widget.MPManager.Chip.Filter"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:checked="true"
@@ -88,28 +85,28 @@
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/jc_chip_log"
-                        style="@style/Widget.Material3.Chip.Filter"
+                        style="@style/Widget.MPManager.Chip.Filter"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/wp_jc_filter_log" />
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/jc_chip_warn"
-                        style="@style/Widget.Material3.Chip.Filter"
+                        style="@style/Widget.MPManager.Chip.Filter"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/wp_jc_filter_warn" />
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/jc_chip_error"
-                        style="@style/Widget.Material3.Chip.Filter"
+                        style="@style/Widget.MPManager.Chip.Filter"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/wp_jc_filter_error" />
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/jc_chip_network"
-                        style="@style/Widget.Material3.Chip.Filter"
+                        style="@style/Widget.MPManager.Chip.Filter"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/wp_jc_filter_network" />
@@ -121,27 +118,20 @@
                 style="@style/Widget.MPManager.Button.Text"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:minHeight="38dp"
                 android:minWidth="0dp"
                 android:textColor="?attr/colorError"
                 android:text="@string/wp_jc_clear" />
         </LinearLayout>
 
         <com.google.android.material.textfield.TextInputLayout
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
+            style="@style/Widget.MPManager.SearchField"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
-            android:layout_marginTop="4dp"
-            android:layout_marginEnd="12dp"
-            android:layout_marginBottom="4dp"
-            android:hint="@string/wp_jc_search_hint"
-            app:boxCornerRadiusBottomEnd="18dp"
-            app:boxCornerRadiusBottomStart="18dp"
-            app:boxCornerRadiusTopEnd="18dp"
-            app:boxCornerRadiusTopStart="18dp"
-            app:endIconMode="clear_text"
-            app:startIconDrawable="@drawable/baseline_search_24">
+            android:layout_marginStart="@dimen/mp_space_md_sm"
+            android:layout_marginTop="@dimen/mp_space_xs"
+            android:layout_marginEnd="@dimen/mp_space_md_sm"
+            android:layout_marginBottom="@dimen/mp_space_xs"
+            android:hint="@string/wp_jc_search_hint">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/jc_search_input"
@@ -168,14 +158,11 @@
 
             <TextView
                 android:id="@+id/jc_empty"
+                style="@style/Widget.MPManager.EmptyState"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:gravity="center"
-                android:padding="20dp"
-                android:text="@string/wp_jc_empty"
-                android:textAppearance="?attr/textAppearanceBodyMedium"
-                android:textColor="?attr/colorOnSurfaceVariant" />
+                android:text="@string/wp_jc_empty" />
         </FrameLayout>
     </LinearLayout>
 </LinearLayout>
