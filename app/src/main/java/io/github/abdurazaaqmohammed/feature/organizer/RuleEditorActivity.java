@@ -45,6 +45,7 @@ public final class RuleEditorActivity extends BaseActivity {
 
     private int actionIndex;
     private int conflictIndex;
+    private boolean existingRule;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -54,7 +55,7 @@ public final class RuleEditorActivity extends BaseActivity {
         editing = resolveEditing(savedInstanceState);
 
         form = FormPageScaffold.bind(this, getString(
-                isExisting() ? R.string.organizer_edit_existing : R.string.organizer_edit_new));
+                existingRule ? R.string.organizer_edit_existing : R.string.organizer_edit_new));
         buildFields();
         fillFrom(editing);
         updateConditionalRows();
@@ -68,10 +69,6 @@ public final class RuleEditorActivity extends BaseActivity {
         form.addSaveAction(getString(R.string.organizer_save), v -> save());
     }
 
-    private boolean isExisting() {
-        return getIntent() != null && getIntent().getStringExtra(EXTRA_RULE_ID) != null;
-    }
-
     private OrganizerRule resolveEditing(@Nullable Bundle savedInstanceState) {
         OrganizerRule rule = null;
         String id = getIntent() != null ? getIntent().getStringExtra(EXTRA_RULE_ID) : null;
@@ -79,6 +76,7 @@ public final class RuleEditorActivity extends BaseActivity {
             for (OrganizerRule r : store.load()) {
                 if (id.equals(r.id)) {
                     rule = r.copy();
+                    existingRule = true;
                     break;
                 }
             }
