@@ -1369,15 +1369,8 @@
     <string name="hex_paste">Dán</string>
     <string name="hex_delete_selection_msg">Xóa %1$d byte? Mọi thứ phía sau sẽ dịch chuyển lên và tệp sẽ bị thu ngắn.</string>
     <string name="hex_selection_too_large">Vùng chọn quá lớn (tối đa %1$d MB)</string>
-    <string name="native_required">Cần công cụ native</string>
-    <string name="native_need_download">Tính năng này cần các tệp nhị phân native (tải khoảng %1$s MB). Tải xuống ngay?</string>
     <string name="download">Tải xuống</string>
-    <string name="native_pack_server">Máy chủ gói công cụ</string>
-    <string name="native_pack_msg">URL cơ sở lưu trữ packs.json cùng các tệp zip của gói. Để trống để dùng mặc định.</string>
-    <string name="native_downloading">Đang tải công cụ native</string>
-    <string name="set_url">Đặt URL</string>
     <string name="op_cancelled">Đã hủy</string>
-    <string name="url_saved_reopen">Đã lưu URL, hãy mở lại tính năng</string>
     <string name="sig_invalid_password">Mật khẩu không hợp lệ</string>
     <string name="sig_enter_password_first">Nhập mật khẩu trước để bật sinh trắc học</string>
     <string name="sig_no_password">Chưa nhập mật khẩu</string>
@@ -1504,7 +1497,6 @@
     <string name="set_exif_tags">Đặt thẻ EXIF</string>
     <string name="updated_i_of_i">Đã cập nhật %1$d/%2$d</string>
     <string name="saved_i_of_i_to_x">Đã lưu %1$d/%2$d vào %3$s</string>
-    <string name="downloading_x">Đang tải %1$s</string>
     <string name="save_to_folder">Lưu vào thư mục</string>
     <string name="shizuku_needed">Thư mục này cần Shizuku. Hãy cài đặt Shizuku và cấp quyền truy cập để tiếp tục.</string>
     <string name="shizuku_install">Cài đặt Shizuku</string>

@@ -1218,15 +1218,8 @@
     <string name="hex_invalid_offset">Offset tidak valid</string>
     <string name="hex_unsaved">Perubahan belum disimpan</string>
     <string name="hex_discard_unsaved">Buang perubahan yang belum disimpan?</string>
-    <string name="native_required">Alat native diperlukan</string>
-    <string name="native_need_download">Fitur ini memerlukan biner native (unduhan ~%1$s MB). Unduh sekarang?</string>
     <string name="download">Unduh</string>
-    <string name="native_pack_server">Server paket alat</string>
-    <string name="native_pack_msg">URL dasar yang meng-host packs.json beserta zip paket. Biarkan kosong untuk default.</string>
-    <string name="native_downloading">Mengunduh alat native</string>
-    <string name="set_url">Setel URL</string>
     <string name="op_cancelled">Dibatalkan</string>
-    <string name="url_saved_reopen">URL disimpan, buka ulang fiturnya</string>
     <string name="sig_invalid_password">Kata sandi tidak valid</string>
     <string name="sig_enter_password_first">Masukkan kata sandi terlebih dahulu untuk mengaktifkan biometrik</string>
     <string name="sig_no_password">Tidak ada kata sandi dimasukkan</string>
@@ -1353,7 +1346,6 @@
     <string name="set_exif_tags">Setel tag EXIF</string>
     <string name="updated_i_of_i">%1$d dari %2$d diperbarui</string>
     <string name="saved_i_of_i_to_x">%1$d dari %2$d disimpan ke %3$s</string>
-    <string name="downloading_x">Mengunduh %1$s</string>
     <string name="save_to_folder">Simpan ke folder</string>
     <string name="shizuku_needed">Folder ini memerlukan Shizuku. Pasang Shizuku dan berikan akses untuk melanjutkan.</string>
     <string name="shizuku_install">Pasang Shizuku</string>

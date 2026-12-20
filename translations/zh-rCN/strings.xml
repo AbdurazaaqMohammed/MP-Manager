@@ -1124,19 +1124,12 @@ Layout Inspector
     <string name="hex_invalid_offset">无效偏移量</string>
     <string name="hex_unsaved">未保存的更改</string>
     <string name="hex_discard_unsaved">丢弃未保存的更改？</string>
-    <string name="native_required">需要原生工具</string>
-    <string name="native_need_download">此功能需要原生二进制文件（约 %1$s MB 下载）。现在下载？</string>
     <string name="download">下载</string>
     <string name="framework_download_title">下载框架资源</string>
     <string name="framework_download_message">反编译需要此 Android 版本的框架资源（约 2.4 MB），只需下载一次。</string>
     <string name="framework_download_failed">框架下载失败。请检查网络连接后重试。</string>
     <string name="framework_continue_without">不下载继续</string>
-    <string name="native_pack_server">工具包服务器</string>
-    <string name="native_pack_msg">托管 packs.json 和包 zip 的基础 URL。留空使用默认值。</string>
-    <string name="native_downloading">正在下载原生工具</string>
-    <string name="set_url">设置 URL</string>
     <string name="op_cancelled">已取消</string>
-    <string name="url_saved_reopen">URL 已保存，请重新打开该功能</string>
     <string name="sig_invalid_password">密码无效</string>
     <string name="sig_enter_password_first">请先输入密码以启用生物识别</string>
     <string name="sig_no_password">未输入密码</string>
@@ -1295,7 +1288,6 @@ Layout Inspector
     <string name="set_exif_tags">设置 EXIF 标签</string>
     <string name="updated_i_of_i">已更新 %1$d / %2$d</string>
     <string name="saved_i_of_i_to_x">已将 %1$d / %2$d 保存到 %3$s</string>
-    <string name="downloading_x">正在下载 %1$s</string>
     <string name="save_to_folder">保存到文件夹</string>
     <string name="shizuku_needed">此文件夹需要 Shizuku。安装 Shizuku 并授予访问权限以继续。</string>
     <string name="shizuku_install">安装 Shizuku</string>

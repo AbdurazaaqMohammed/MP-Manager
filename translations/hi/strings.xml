@@ -1383,15 +1383,8 @@
 <string name="hex_paste">पेस्ट करें</string>
 <string name="hex_delete_selection_msg">%1$d बाइट हटाएँ? उनके बाद की सब कुछ पीछे खिसकेगा और फ़ाइल छोटी हो जाएगी।</string>
 <string name="hex_selection_too_large">चयन बहुत बड़ा है (अधिकतम %1$d MB)</string>
-<string name="native_required">नेटिव टूल आवश्यक</string>
-<string name="native_need_download">इस सुविधा को नेटिव बाइनरी चाहिए (~%1$s MB डाउनलोड)। अभी डाउनलोड करें?</string>
 <string name="download">डाउनलोड</string>
-<string name="native_pack_server">टूल पैक सर्वर</string>
-<string name="native_pack_msg">packs.json और पैक zip होस्ट करने वाला बेस URL। डिफ़ॉल्ट के लिए खाली छोड़ें।</string>
-<string name="native_downloading">नेटिव टूल डाउनलोड हो रहे हैं</string>
-<string name="set_url">URL सेट करें</string>
 <string name="op_cancelled">रद्द किया गया</string>
-<string name="url_saved_reopen">URL सेव हुआ, सुविधा फिर से खोलें</string>
 <string name="sig_invalid_password">अमान्य पासवर्ड</string>
 <string name="sig_enter_password_first">बायोमेट्रिक्स सक्षम करने के लिए पहले पासवर्ड दर्ज करें</string>
 <string name="sig_no_password">कोई पासवर्ड दर्ज नहीं किया गया</string>
@@ -1517,7 +1510,6 @@
 <string name="set_exif_tags">EXIF टैग सेट करें</string>
 <string name="updated_i_of_i">%2$d में से %1$d अपडेट हुए</string>
 <string name="saved_i_of_i_to_x">%3$s में %2$d में से %1$d सेव हुए</string>
-<string name="downloading_x">%1$s डाउनलोड हो रहा है</string>
 <string name="save_to_folder">फ़ोल्डर में सेव करें</string>
 <string name="shizuku_needed">इस फ़ोल्डर के लिए Shizuku चाहिए। जारी रखने के लिए Shizuku इंस्टॉल करके एक्सेस दें।</string>
 <string name="shizuku_install">Shizuku इंस्टॉल करें</string>

@@ -1383,15 +1383,8 @@
 <string name="hex_paste">붙여넣기</string>
 <string name="hex_delete_selection_msg">%1$d바이트를 삭제할까요? 뒤의 모든 내용이 앞으로 당겨지고 파일이 줄어듭니다.</string>
 <string name="hex_selection_too_large">선택 영역이 너무 큽니다(최대 %1$d MB)</string>
-<string name="native_required">네이티브 도구 필요</string>
-<string name="native_need_download">이 기능에는 네이티브 바이너리가 필요합니다(약 %1$s MB 다운로드). 지금 다운로드할까요?</string>
 <string name="download">다운로드</string>
-<string name="native_pack_server">도구 팩 서버</string>
-<string name="native_pack_msg">packs.json과 팩 zip 파일을 호스팅하는 기본 URL입니다. 비워 두면 기본값을 사용합니다.</string>
-<string name="native_downloading">네이티브 도구 다운로드 중</string>
-<string name="set_url">URL 설정</string>
 <string name="op_cancelled">취소됨</string>
-<string name="url_saved_reopen">URL이 저장되었습니다. 기능을 다시 열어주세요</string>
 <string name="sig_invalid_password">잘못된 비밀번호입니다</string>
 <string name="sig_enter_password_first">생체 인증을 사용하려면 먼저 비밀번호를 입력하세요</string>
 <string name="sig_no_password">입력한 비밀번호가 없습니다</string>
@@ -1517,7 +1510,6 @@
 <string name="set_exif_tags">EXIF 태그 설정</string>
 <string name="updated_i_of_i">%1$d/%2$d 업데이트됨</string>
 <string name="saved_i_of_i_to_x">%1$d/%2$d를 %3$s에 저장함</string>
-<string name="downloading_x">%1$s 다운로드 중</string>
 <string name="save_to_folder">폴더에 저장</string>
 <string name="shizuku_needed">이 폴더에는 Shizuku가 필요합니다. Shizuku를 설치하고 액세스 권한을 부여하세요.</string>
 <string name="shizuku_install">Shizuku 설치</string>

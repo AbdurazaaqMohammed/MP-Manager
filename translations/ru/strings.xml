@@ -946,15 +946,8 @@
     <string name="hex_invalid_offset">Недопустимое смещение</string>
     <string name="hex_unsaved">Несохранённые изменения</string>
     <string name="hex_discard_unsaved">Отбросить несохранённые изменения?</string>
-    <string name="native_required">Требуются нативные инструменты</string>
-    <string name="native_need_download">Для этой функции нужны нативные бинарные файлы (загрузка ~%1$s МБ). Скачать сейчас?</string>
     <string name="download">Скачать</string>
-    <string name="native_pack_server">Сервер пакетов инструментов</string>
-    <string name="native_pack_msg">Базовый URL с packs.json и zip-пакетами. Оставьте пустым для значения по умолчанию.</string>
-    <string name="native_downloading">Загрузка нативных инструментов</string>
-    <string name="set_url">Задать URL</string>
     <string name="op_cancelled">Отменено</string>
-    <string name="url_saved_reopen">URL сохранён, откройте функцию заново</string>
     <string name="sig_invalid_password">Неверный пароль</string>
     <string name="sig_enter_password_first">Сначала введите пароль, чтобы включить биометрию</string>
     <string name="sig_no_password">Пароль не введён</string>
@@ -1081,7 +1074,6 @@
     <string name="set_exif_tags">Установить теги EXIF</string>
     <string name="updated_i_of_i">Обновлено %1$d из %2$d</string>
     <string name="saved_i_of_i_to_x">Сохранено %1$d из %2$d в %3$s</string>
-    <string name="downloading_x">Загрузка %1$s</string>
     <string name="save_to_folder">Сохранить в папку</string>
     <string name="search_history_limit">Лимит истории поиска</string>
     <string name="find_usages">Найти использования</string>

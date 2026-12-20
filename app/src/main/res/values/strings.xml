@@ -1918,19 +1918,12 @@ Strings are sent to the external service you configured.</string>
     <string name="hex_paste">Paste</string>
     <string name="hex_delete_selection_msg">Delete %1$d bytes? Everything after them shifts back and the file shrinks.</string>
     <string name="hex_selection_too_large">Selection too large (max %1$d MB)</string>
-    <string name="native_required">Native tools required</string>
-    <string name="native_need_download">This feature needs native binaries (~%1$s MB download). Download now?</string>
     <string name="download">Download</string>
     <string name="framework_download_title">Download framework resources</string>
     <string name="framework_download_message">Decompiling needs framework resources for this Android version (~2.4 MB), downloaded once.</string>
     <string name="framework_download_failed">Framework download failed. Check your connection and try again.</string>
     <string name="framework_continue_without">Continue without</string>
-    <string name="native_pack_server">Tool pack server</string>
-    <string name="native_pack_msg">Base URL hosting packs.json plus the pack zips. Leave empty for the default.</string>
-    <string name="native_downloading">Downloading native tools</string>
-    <string name="set_url">Set URL</string>
     <string name="op_cancelled">Cancelled</string>
-    <string name="url_saved_reopen">URL saved, reopen the feature</string>
     <string name="sig_invalid_password">Invalid password</string>
     <string name="sig_enter_password_first">Enter password first to enable biometrics</string>
     <string name="sig_no_password">No password entered</string>
@@ -2131,7 +2124,6 @@ Strings are sent to the external service you configured.</string>
     <string name="set_exif_tags">Set EXIF tags</string>
     <string name="updated_i_of_i">Updated %1$d of %2$d</string>
     <string name="saved_i_of_i_to_x">Saved %1$d of %2$d to %3$s</string>
-    <string name="downloading_x">Downloading %1$s</string>
     <string name="save_to_folder">Save to folder</string>
     <string name="shizuku_needed">This folder requires Shizuku. Install Shizuku and grant access to continue.</string>
     <string name="shizuku_install">Install Shizuku</string>

@@ -314,7 +314,6 @@
     <string name="dont_save">ไม่บันทึก</string>
     <string name="downgrade">ดาวน์เกรด</string>
     <string name="download">ดาวน์โหลด</string>
-    <string name="downloading_x">กำลังดาวน์โหลด %1$s</string>
     <string name="drag_to_reorder">ลากเพื่อจัดลำดับใหม่</string>
     <string name="dump_dex_markers">Dump DEX Markers</string>
     <string name="duplicate_line">ทำสำเนาบรรทัด</string>
@@ -692,11 +691,6 @@
     <string name="music_unknown_artist">ศิลปินที่ไม่รู้จัก</string>
     <string name="mute">ปิดเสียง</string>
     <string name="name">ชื่อ</string>
-    <string name="native_downloading">กำลังดาวน์โหลดเครื่องมือเนทีฟ</string>
-    <string name="native_need_download">ฟีเจอร์นี้ต้องใช้ไฟล์ไบนารีเนทีฟ (ดาวน์โหลด ~%1$s MB) ดาวน์โหลดตอนนี้?</string>
-    <string name="native_pack_msg">Base URL ที่โฮสต์ packs.json พร้อมกับไฟล์ zip ของแพ็ก เว้นว่างเพื่อใช้ค่าเริ่มต้น</string>
-    <string name="native_pack_server">เซิร์ฟเวอร์แพ็กเครื่องมือ</string>
-    <string name="native_required">ต้องใช้เครื่องมือเนทีฟ</string>
     <string name="navigate_create_failed">ไม่สามารถไปยังหรือสร้างเส้นทาง %1$s ได้</string>
     <string name="navigation">การนำทาง</string>
     <string name="navigation_drawer_close">ปิดแถบนำทาง</string>
@@ -998,7 +992,6 @@ androidx/
     <string name="set_point_a">ตั้งจุด A</string>
     <string name="set_point_b">ตั้งจุด B</string>
     <string name="set_uid">ตั้งค่า UID</string>
-    <string name="set_url">ตั้งค่า URL</string>
     <string name="settings">การตั้งค่า</string>
     <string name="shape">รูปร่าง</string>
     <string name="share">แชร์</string>
@@ -1211,7 +1204,6 @@ androidx/
     <string name="uploading">กำลังอัปโหลด %1$s</string>
     <string name="url">URL</string>
     <string name="url_for_open_url">URL (สำหรับเปิด URL)</string>
-    <string name="url_saved_reopen">บันทึก URL แล้ว เปิดฟีเจอร์ใหม่</string>
     <string name="usage_access_description">กรุณาอนุญาตสิทธิ์ Usage Access สำหรับ %1$s เพื่อให้สามารถใช้ Layout Inspector ได้</string>
     <string name="usage_access_title">Usage Access</string>
     <string name="use_actual_mime">ใช้ MIME type จริง</string>

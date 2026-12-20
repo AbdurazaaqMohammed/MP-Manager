@@ -1052,15 +1052,8 @@ Layout Inspector
     <string name="hex_invalid_offset">Desplazamiento no válido</string>
     <string name="hex_unsaved">Cambios sin guardar</string>
     <string name="hex_discard_unsaved">¿Descartar cambios sin guardar?</string>
-    <string name="native_required">Se necesitan herramientas nativas</string>
-    <string name="native_need_download">Esta función necesita binarios nativos (descarga de ~%1$s MB). ¿Descargar ahora?</string>
     <string name="download">Descargar</string>
-    <string name="native_pack_server">Servidor de paquetes de herramientas</string>
-    <string name="native_pack_msg">URL base que aloja packs.json más los zips de paquetes. Déjalo vacío para el predeterminado.</string>
-    <string name="native_downloading">Descargando herramientas nativas</string>
-    <string name="set_url">Establecer URL</string>
     <string name="op_cancelled">Cancelado</string>
-    <string name="url_saved_reopen">URL guardada, vuelve a abrir la función</string>
     <string name="sig_invalid_password">Contraseña no válida</string>
     <string name="sig_enter_password_first">Introduce primero la contraseña para activar la biometría</string>
     <string name="sig_no_password">No se introdujo contraseña</string>
@@ -1187,7 +1180,6 @@ Layout Inspector
     <string name="set_exif_tags">Establecer etiquetas EXIF</string>
     <string name="updated_i_of_i">Actualizados %1$d de %2$d</string>
     <string name="saved_i_of_i_to_x">Guardados %1$d de %2$d en %3$s</string>
-    <string name="downloading_x">Descargando %1$s</string>
     <string name="save_to_folder">Guardar en carpeta</string>
     <string name="shizuku_needed">Esta carpeta requiere Shizuku. Instala Shizuku y concede acceso para continuar.</string>
     <string name="shizuku_install">Instalar Shizuku</string>

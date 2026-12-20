@@ -1377,15 +1377,8 @@
 <string name="hex_paste">貼り付け</string>
 <string name="hex_delete_selection_msg">%1$dバイトを削除しますか？後続のデータが前に詰められ、ファイルが小さくなります。</string>
 <string name="hex_selection_too_large">選択範囲が大きすぎます（最大%1$d MB）</string>
-<string name="native_required">ネイティブツールが必要です</string>
-<string name="native_need_download">この機能にはネイティブバイナリ（約%1$s MBのダウンロード）が必要です。今すぐダウンロードしますか？</string>
 <string name="download">ダウンロード</string>
-<string name="native_pack_server">ツールパックサーバー</string>
-<string name="native_pack_msg">packs.jsonとパックZIPをホストするベースURLです。空欄の場合はデフォルトを使用します。</string>
-<string name="native_downloading">ネイティブツールをダウンロード中</string>
-<string name="set_url">URLを設定</string>
 <string name="op_cancelled">キャンセルされました</string>
-<string name="url_saved_reopen">URLを保存しました。機能を再度開いてください</string>
 <string name="sig_invalid_password">無効なパスワード</string>
 <string name="sig_enter_password_first">生体認証を有効にするには、先にパスワードを入力してください</string>
 <string name="sig_no_password">パスワードが入力されていません</string>
@@ -1511,7 +1504,6 @@
 <string name="set_exif_tags">EXIFタグを設定</string>
 <string name="updated_i_of_i">%2$d件中%1$d件を更新しました</string>
 <string name="saved_i_of_i_to_x">%2$d件中%1$d件を%3$sに保存しました</string>
-<string name="downloading_x">%1$sをダウンロード中</string>
 <string name="save_to_folder">フォルダーに保存</string>
 <string name="shizuku_needed">このフォルダーにはShizukuが必要です。Shizukuをインストールしてアクセスを許可してから続行してください。</string>
 <string name="shizuku_install">Shizukuをインストール</string>

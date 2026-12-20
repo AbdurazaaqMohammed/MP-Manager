@@ -1383,15 +1383,8 @@ Le stringhe vengono inviate al servizio esterno che hai configurato.</string>
 <string name="hex_paste">Incolla</string>
 <string name="hex_delete_selection_msg">Eliminare %1$d byte? Tutto ciò che segue si sposta indietro e il file si riduce.</string>
 <string name="hex_selection_too_large">Selezione troppo grande (max %1$d MB)</string>
-<string name="native_required">Strumenti nativi richiesti</string>
-<string name="native_need_download">Questa funzione richiede i binari nativi (~%1$s MB di download). Scaricare ora?</string>
 <string name="download">Scarica</string>
-<string name="native_pack_server">Server dei pacchetti di strumenti</string>
-<string name="native_pack_msg">URL di base che ospita packs.json più i file ZIP dei pacchetti. Lascia vuoto per il valore predefinito.</string>
-<string name="native_downloading">Download degli strumenti nativi</string>
-<string name="set_url">Imposta URL</string>
 <string name="op_cancelled">Annullato</string>
-<string name="url_saved_reopen">URL salvato: riapri la funzione</string>
 <string name="sig_invalid_password">Password non valida</string>
 <string name="sig_enter_password_first">Inserisci prima la password per attivare i dati biometrici</string>
 <string name="sig_no_password">Nessuna password inserita</string>
@@ -1517,7 +1510,6 @@ Le stringhe vengono inviate al servizio esterno che hai configurato.</string>
 <string name="set_exif_tags">Imposta tag EXIF</string>
 <string name="updated_i_of_i">Aggiornati %1$d di %2$d</string>
 <string name="saved_i_of_i_to_x">Salvati %1$d di %2$d in %3$s</string>
-<string name="downloading_x">Download di %1$s</string>
 <string name="save_to_folder">Salva in cartella</string>
 <string name="shizuku_needed">Questa cartella richiede Shizuku. Installa Shizuku e concedi l\'accesso per continuare.</string>
 <string name="shizuku_install">Installa Shizuku</string>

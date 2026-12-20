@@ -547,7 +547,6 @@
     <string name="dont_save">ذخیره نشود</string>
     <string name="downgrade">کاهش نسخه</string>
     <string name="download">بارگیری</string>
-    <string name="downloading_x">در حال بارگیری %1$s</string>
     <string name="drag_to_reorder">برای تغییر ترتیب، بکشید</string>
     <string name="drawable_bg_black">سیاه</string>
     <string name="drawable_bg_checkerboard">شطرنجی</string>
@@ -1361,11 +1360,6 @@
     <string name="music_unknown_artist">هنرمند ناشناخته</string>
     <string name="mute">بی‌صدا</string>
     <string name="name">نام</string>
-    <string name="native_downloading">بارگیری ابزارهای بومی</string>
-    <string name="native_need_download">این ویژگی به دودویی های بومی نیاز دارد (~%1$s مگابایت). الان بارگیری شود؟</string>
-    <string name="native_pack_msg">‏URL پایه میزبان packs.json به علاوه zip های بسته. برای پیش فرض خالی بگذارید.</string>
-    <string name="native_pack_server">کارگزار بسته ابزار</string>
-    <string name="native_required">ابزارهای بومی مورد نیاز است</string>
     <string name="navigate_create_failed">رفتن به مسیر یا ایجاد مسیر %1$s انجام نشد</string>
     <string name="navigation">پیمایش</string>
     <string name="navigation_drawer_close">بستن کشوی پیمایش</string>
@@ -1851,7 +1845,6 @@
     <string name="set_point_a">تنظیم نقطه ا</string>
     <string name="set_point_b">تنظیم نقطه ب</string>
     <string name="set_uid">تنظیم UID</string>
-    <string name="set_url">تنظیم URL</string>
     <string name="setedit_open_warning">این ویرایشگر با دسترسی روت، تنظیمات سیستم، امن و سراسری اندروید و ویژگی‌های سیستم را تغییر می‌دهد.
 
 تغییر یا حذف اشتباه یک تنظیم می‌تواند باعث کرش کردن برنامه‌ها، از کار افتادن قابلیت‌های دستگاه (دوربین، حسگرها، شبکه) یا مجبور شدن شما به پاک‌سازی کامل دستگاه برای بازیابی عملکرد شود.
@@ -2301,7 +2294,6 @@
     <string name="upper_case">حروف بزرگ</string>
     <string name="url">نشانی URL</string>
     <string name="url_for_open_url">نشانی URL</string>
-    <string name="url_saved_reopen">نشانی URL ذخیره شد، ویژگی را دوباره باز کنید</string>
     <string name="usage_access_description">لطفاً اجازه دسترسی به استفاده را برای %1$s اعطا کنید تا بتوانید از ناظر لایه استفاده کنید</string>
     <string name="usage_access_title">دسترسی استفاده</string>
     <string name="use_actual_mime">استفاده از MIME type واقعی</string>
