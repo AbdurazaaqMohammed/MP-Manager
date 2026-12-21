@@ -2,6 +2,8 @@ package io.github.abdurazaaqmohammed.feature.organizer;
 
 import android.os.Bundle;
 import android.os.Environment;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.View;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
@@ -46,6 +48,7 @@ public final class RuleEditorActivity extends BaseActivity {
     private TextInputLayout actionField;
     private TextInputLayout targetField;
     private TextInputLayout templateField;
+    private TextView renamePreview;
     private TextInputLayout conflictField;
     private View targetRow;
     private View templateRow;
@@ -68,6 +71,7 @@ public final class RuleEditorActivity extends BaseActivity {
         buildFields();
         fillFrom(editing);
         updateConditionalRows();
+        updateRenamePreview();
 
         Runnable cancel = () -> {
             setResult(RESULT_CANCELED);
@@ -183,8 +187,24 @@ public final class RuleEditorActivity extends BaseActivity {
         templateField = MpFields.outlinedText(this, null, null, false);
         templateRow = form.addField(getString(R.string.org_edit_template_hint),
                 getString(R.string.org_edit_template_vars), templateField);
-        // Simplified rename presets (issue #1): tap a chip to insert a ready
-        // template, no need to hand-write {name}/{ext}/{index}/{date}.
+        // Live preview: typing a plain name shows exactly how files will be
+        // renamed, so there is no template syntax to learn.
+        renamePreview = new TextView(this);
+        renamePreview.setTextSize(13f);
+        renamePreview.setTextColor(0xFF757575);
+        renamePreview.setPadding(0, UiButtons.dp(this, 4), 0, 0);
+        LinearLayout.LayoutParams previewParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        previewParams.topMargin = UiButtons.dp(this, 2);
+        form.content().addView(renamePreview, previewParams);
+        if (templateField.getEditText() != null) {
+            templateField.getEditText().addTextChangedListener(new TextWatcher() {
+                @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+                @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
+                @Override public void afterTextChanged(Editable s) { updateRenamePreview(); }
+            });
+        }
+        // Advanced preset chips (kept for power users who want {name}/{date}).
         presetRow = buildRenamePresetRow();
         form.content().addView(presetRow);
 
@@ -277,6 +297,23 @@ public final class RuleEditorActivity extends BaseActivity {
         return titledChipRow(R.string.org_rename_presets, row);
     }
 
+    /** Refresh the live "before → after" preview under the name field. */
+    private void updateRenamePreview() {
+        if (renamePreview == null || templateField == null) return;
+        boolean rename = actionForIndex(actionIndex) == OrganizerRule.Action.RENAME;
+        if (!rename) { renamePreview.setVisibility(View.GONE); return; }
+        renamePreview.setVisibility(View.VISIBLE);
+        String template = textOf(templateField);
+        if (template.isEmpty()) {
+            renamePreview.setText(getString(R.string.org_rename_preview_hint));
+            return;
+        }
+        String sample = "IMG_20240101_001.jpg";
+        String result = OrganizerRule.renameFor(sample, template, 1);
+        String result2 = OrganizerRule.renameFor(sample, template, 2);
+        renamePreview.setText(getString(R.string.org_rename_preview, result, result2));
+    }
+
     private void fillFrom(OrganizerRule r) {
         actionIndex = Math.max(0, actionIndex(r.action));
         conflictIndex = Math.max(0, conflictIndex(r.conflict));
@@ -311,6 +348,7 @@ public final class RuleEditorActivity extends BaseActivity {
         templateRow.setVisibility(rename ? View.VISIBLE : View.GONE);
         if (presetRow != null) presetRow.setVisibility(rename ? View.VISIBLE : View.GONE);
         conflictField.setEnabled(target || rename);
+        updateRenamePreview();
     }
 
     private static OrganizerRule.Action actionForIndex(int index) {

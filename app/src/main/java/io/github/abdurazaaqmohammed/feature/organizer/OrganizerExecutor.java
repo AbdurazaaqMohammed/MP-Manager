@@ -276,16 +276,9 @@ public final class OrganizerExecutor {
     }
 
     private String applyTemplate(String name, int index) {
-        String template = rule.renameTemplate == null || rule.renameTemplate.trim().isEmpty()
-                ? "{name}_{index}.{ext}" : rule.renameTemplate.trim();
-        int dot = name.lastIndexOf('.');
-        String base = dot > 0 ? name.substring(0, dot) : name;
-        String ext = dot > 0 && dot < name.length() - 1 ? name.substring(dot + 1) : "";
-        String date = new SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(new Date());
-        return template.replace("{name}", base)
-                .replace("{ext}", ext)
-                .replace("{index}", String.valueOf(index))
-                .replace("{date}", date);
+        // Single source of truth: the editor's live preview calls the same
+        // method, so what the user sees is exactly what gets executed.
+        return OrganizerRule.renameFor(name, rule.renameTemplate, index);
     }
 
     /**

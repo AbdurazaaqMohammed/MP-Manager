@@ -190,4 +190,52 @@ public final class OrganizerRule {
             case DELETE -> "DELETE";
         };
     }
+
+    /**
+     * Resolve the final file name for a RENAME action. Two modes share this
+     * method so the editor's live preview and the executor always agree:
+     *
+     * - Simple mode (the template contains no '{'): the user typed a plain new
+     *   name. The source file's extension is preserved and an auto index is
+     *   appended, e.g. "Photo" on the 2nd file -> "Photo_2.jpg". This is the
+     *   default, no template syntax to learn.
+     * - Advanced mode (template contains any '{'): classic variable expansion
+     *   with {name}, {ext}, {index}, {date}, kept for backwards compatibility
+     *   with existing rules and the preset chips.
+     */
+    public static String renameFor(String fileName, String template, int index) {
+        String name = fileName == null ? "" : fileName;
+        int dot = name.lastIndexOf('.');
+        String base = dot > 0 ? name.substring(0, dot) : name;
+        String ext = dot > 0 && dot < name.length() - 1 ? name.substring(dot + 1) : "";
+
+        String t = template == null ? "" : template.trim();
+        if (t.isEmpty()) t = "{name}_{index}.{ext}";
+
+        if (t.indexOf('{') >= 0) {
+            String date = new java.text.SimpleDateFormat("yyyyMMdd",
+                    java.util.Locale.getDefault()).format(new java.util.Date());
+            return t.replace("{name}", base)
+                    .replace("{ext}", ext)
+                    .replace("{index}", String.valueOf(index))
+                    .replace("{date}", date);
+        }
+
+        // Simple mode: strip an extension the user may have typed themselves.
+        String fixed = sanitizeName(t);
+        int userDot = fixed.lastIndexOf('.');
+        if (userDot > 0 && userDot < fixed.length() - 1
+                && fixed.substring(userDot + 1).matches("[A-Za-z0-9]{1,5}")) {
+            fixed = fixed.substring(0, userDot);
+        }
+        if (fixed.isEmpty()) fixed = base;
+        String suffix = ext.isEmpty() ? "" : "." + ext;
+        return fixed + "_" + Math.max(1, index) + suffix;
+    }
+
+    /** Remove characters that are illegal in a file name on common filesystems. */
+    private static String sanitizeName(String s) {
+        if (s == null) return "";
+        return s.replaceAll("[\\\\/:*?\"<>|\\r\\n\\t]", "_").trim();
+    }
 }
