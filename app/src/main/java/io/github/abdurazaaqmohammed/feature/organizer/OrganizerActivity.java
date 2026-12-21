@@ -242,9 +242,45 @@ public final class OrganizerActivity extends BaseActivity {
             feedback(getString(R.string.organizer_empty));
             return;
         }
-        OrganizerBatchDialog dialog = new OrganizerBatchDialog(this, new ArrayList<>(rules));
-        activeBatchDialog = dialog;
-        dialog.show();
+        // Confirmation with an exact summary of what each rule will do (issue #2/#5)
+        // so the chosen action can be verified before anything is executed.
+        StringBuilder summary = new StringBuilder();
+        for (int i = 0; i < rules.size(); i++) {
+            OrganizerRule r = rules.get(i);
+            String action = actionDisplayName(r.action);
+            String from = r.sourceDir == null ? "-" : r.sourceDir;
+            if (i > 0) summary.append('\n');
+            if (r.action == OrganizerRule.Action.DELETE) {
+                summary.append(getString(R.string.organizer_batch_summary_delete,
+                        i + 1, r.name, action, from));
+            } else {
+                String to = r.targetDir == null || r.targetDir.trim().isEmpty()
+                        ? from : r.targetDir;
+                summary.append(getString(R.string.organizer_batch_summary_line,
+                        i + 1, r.name, action, from, to));
+            }
+        }
+        BaseDialog.builder(this)
+                .setTitle(R.string.organizer_batch_confirm_title)
+                .setMessage(getString(R.string.organizer_batch_confirm_msg, summary.toString()))
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.organizer_confirm_run, (d, w) -> {
+                    OrganizerBatchDialog dialog =
+                            new OrganizerBatchDialog(this, new ArrayList<>(rules));
+                    activeBatchDialog = dialog;
+                    dialog.show();
+                })
+                .show();
+    }
+
+    private String actionDisplayName(OrganizerRule.Action a) {
+        if (a == null) return getString(R.string.organizer_action_move);
+        return switch (a) {
+            case MOVE -> getString(R.string.organizer_action_move);
+            case COPY -> getString(R.string.organizer_action_copy);
+            case RENAME -> getString(R.string.organizer_action_rename);
+            case DELETE -> getString(R.string.organizer_action_delete);
+        };
     }
 
     private OrganizerBatchDialog activeBatchDialog;
@@ -263,7 +299,7 @@ public final class OrganizerActivity extends BaseActivity {
             OrganizerRule rule = rules.get(position);
             h.name.setText(rule.name);
             h.summary.setText(getString(R.string.organizer_rule_summary,
-                    OrganizerRule.actionLabel(rule.action), rule.sourceDir));
+                    actionDisplayName(rule.action), rule.sourceDir));
             h.actionIcon.setImageResource(iconFor(rule.action));
             h.run.setOnClickListener(v -> runRule(rule));
             h.edit.setOnClickListener(v -> openEditor(rule));

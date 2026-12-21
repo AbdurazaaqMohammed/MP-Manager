@@ -158,25 +158,40 @@ public final class OrganizerRunDialog {
             // Build a checkable preview list; every plan starts enabled.
             previewList.removeAllViews();
             for (OrganizerExecutor.Plan p : plans) {
-                p.enabled = true;
                 StringBuilder line = new StringBuilder("• ").append(p.displayName);
                 if (p.destAbs != null && !p.destAbs.equals(p.srcAbs)) {
                     line.append("\n    → ").append(p.destAbs);
                 }
+                if (p.skipReason != null) {
+                    // Matched, but target exists under SKIP policy. Show why,
+                    // keep it disabled so it is not counted as a pending write.
+                    line.append("\n    (").append(p.skipReason).append(')');
+                } else {
+                    p.enabled = true;
+                }
                 CheckBox cb = new CheckBox(activity);
                 cb.setText(line.toString());
-                cb.setChecked(true);
-                cb.setOnCheckedChangeListener((btn, checked) -> {
-                    p.enabled = checked;
-                    updateRunButton();
-                });
+                cb.setChecked(p.enabled);
+                if (p.skipReason != null) {
+                    // Colliding files cannot be forced through SKIP; make the
+                    // disabled state visible instead of letting the user check
+                    // a box that would still be skipped at execution time.
+                    cb.setEnabled(false);
+                } else {
+                    cb.setOnCheckedChangeListener((btn, checked) -> {
+                        p.enabled = checked;
+                        updateRunButton();
+                    });
+                }
                 previewList.addView(cb);
             }
             logView.setVisibility(View.GONE);
             previewList.setVisibility(View.VISIBLE);
             scrollView.post(() -> scrollView.scrollTo(0, 0));
+            int enabledCount = 0;
+            for (OrganizerExecutor.Plan p : plans) if (p.enabled) enabledCount++;
             configButtons(true, android.R.string.cancel, v -> cancelAndDismiss(),
-                    true, activity.getString(R.string.organizer_run_count, plans.size()),
+                    true, activity.getString(R.string.organizer_run_count, enabledCount),
                     v -> runPlans());
         });
     }

@@ -31,11 +31,28 @@ public final class OrganizerExecutor {
         public final String displayName;
         /** User may uncheck a file in the preview to exclude it from the run. */
         public boolean enabled = true;
+        /**
+         * Non-null when the file matches the rule but its target already exists
+         * under the SKIP policy. It stays in the preview (so the user can see
+         * the file WAS matched) but is disabled by default and skipped on run.
+         */
+        public String skipReason;
 
         Plan(String srcAbs, String destAbs, String displayName) {
             this.srcAbs = srcAbs;
             this.destAbs = destAbs;
             this.displayName = displayName;
+        }
+    }
+
+    /** Destination resolution result: path plus whether SKIP policy applies. */
+    private static final class Dest {
+        final String path;
+        final boolean skip;
+
+        Dest(String path, boolean skip) {
+            this.path = path;
+            this.skip = skip;
         }
     }
 
@@ -145,12 +162,19 @@ public final class OrganizerExecutor {
                 if (mtime < cutoff) continue;
             }
             indexCounters++;
-            String dest = resolveDest(file, name, indexCounters, claimedDest);
-            // SKIP policy: a colliding target must be left untouched, so the
-            // file is dropped from the plan entirely (never shown as a write).
-            if (dest == null) continue;
+            Dest resolved = resolveDest(file, name, indexCounters, claimedDest);
+            if (resolved == null) continue;
+            String dest = resolved.path;
             if (!dest.equals(file)) claimedDest.add(dest);
-            plans.add(new Plan(file, dest, name));
+            Plan plan = new Plan(file, dest, name);
+            if (resolved.skip) {
+                // Keep colliding files visible in the preview so the user can
+                // tell the rule DID match them, but disable by default. This
+                // avoids the false "no files matched" when targets already exist.
+                plan.enabled = false;
+                plan.skipReason = context.getString(R.string.organizer_skip_exists);
+            }
+            plans.add(plan);
         }
         return plans;
     }
@@ -178,7 +202,16 @@ public final class OrganizerExecutor {
         // returns null otherwise — use plain File first so the feature works
         // for ordinary users, then fall back to the privileged listing.
         File[] entries = new File(dir).listFiles();
-        if (entries == null) entries = PrivilegeManager.Files.listWithStat(context, dir);
+        // A directory that needs elevation can return an EMPTY array (not null)
+        // to an unprivileged process — e.g. /Android/data. In that case the old
+        // code never tried the privileged backend and reported "no files matched"
+        // even though the folder is full (issue #3). Fall back on empty results
+        // too whenever the path may need elevation.
+        boolean emptyPlain = entries == null || entries.length == 0;
+        if (emptyPlain) {
+            File[] elevated = PrivilegeManager.Files.listWithStat(context, dir);
+            if (elevated != null && elevated.length > 0) entries = elevated;
+        }
         if (entries == null) return;
         for (File f : entries) {
             if (stopRequested) break;
@@ -199,12 +232,13 @@ public final class OrganizerExecutor {
      * Resolve the destination path for a matched file, applying the rename
      * template and the selected conflict policy uniformly for every action.
      *
-     * @return the final destination, or {@code null} when the SKIP policy says
-     *         the file must be left untouched because its target is occupied.
+     * @return the destination plus a SKIP flag. A SKIP collision is no longer
+     *         dropped here: the file stays in the preview (disabled) so the
+     *         user can see it was matched, and apply() re-checks before writing.
      */
-    private String resolveDest(String src, String name, int index, Set<String> claimedDest) {
+    private Dest resolveDest(String src, String name, int index, Set<String> claimedDest) {
         if (rule.action == OrganizerRule.Action.DELETE) {
-            return src; // no destination
+            return new Dest(src, false); // no destination
         }
 
         String dest;
@@ -223,21 +257,21 @@ public final class OrganizerExecutor {
         // A target equal to the source is a no-op (RENAME template producing
         // the original name, or an empty targetDir); it is not a collision and
         // apply() will reject it as a same-path write.
-        if (dest.equals(src)) return dest;
+        if (dest.equals(src)) return new Dest(dest, false);
 
         boolean occupied = claimedDest.contains(dest)
                 || PrivilegeManager.Files.exists(context, dest);
-        if (!occupied) return dest;
+        if (!occupied) return new Dest(dest, false);
 
         switch (rule.conflict) {
             case SKIP:
-                return null;
+                return new Dest(dest, true);
             case AUTO_RENAME:
-                return uniquePath(dest, claimedDest);
+                return new Dest(uniquePath(dest, claimedDest), false);
             case OVERWRITE:
             default:
                 // prepareDest() deletes an existing target just before the write.
-                return dest;
+                return new Dest(dest, false);
         }
     }
 
@@ -324,6 +358,12 @@ public final class OrganizerExecutor {
         // would otherwise delete the source before moving it.
         if (plan.destAbs == null || plan.destAbs.equals(plan.srcAbs)) {
             log(context.getString(R.string.organizer_log_same, plan.displayName));
+            return;
+        }
+        // A SKIP-collision plan stays visible in preview but is disabled. Even
+        // if the user re-checks it, never write over an occupied target.
+        if (plan.skipReason != null) {
+            log(context.getString(R.string.organizer_log_skip, plan.displayName));
             return;
         }
         // The preview can be stale: a destination may appear between the scan

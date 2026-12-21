@@ -4355,4 +4355,27 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="organizer_import_msg">Paste rules previously exported from the organizer. Rules with an existing id are updated; others are added.</string>
     <string name="organizer_import_done">Imported %1$d rules</string>
     <string name="organizer_none_selected">No files selected. Re-check some files and run again.</string>
+    <!-- Simplified rename presets -->
+    <string name="org_rename_presets">Quick formats</string>
+    <string name="org_rename_preset_keep">Keep original name</string>
+    <string name="org_rename_preset_index">Name + number</string>
+    <string name="org_rename_preset_date">Date + name</string>
+    <!-- One-tap file type selection -->
+    <string name="org_quick_types">One-tap file type</string>
+    <string name="org_quick_type_clear">Clear</string>
+    <!-- Chinese action labels shown in editor and summaries -->
+    <string name="organizer_action_move">Move</string>
+    <string name="organizer_action_copy">Copy</string>
+    <string name="organizer_action_rename">Rename</string>
+    <string name="organizer_action_delete">Delete</string>
+    <!-- Batch run confirmation -->
+    <string name="organizer_batch_confirm_title">Run all rules?</string>
+    <string name="organizer_batch_confirm_msg">The following rules will run in order. Files will be changed directly and this cannot be undone:\n\n%1$s</string>
+    <string name="organizer_batch_summary_line">%1$d. %2$s — %3$s\n   from %4$s\n   to %5$s</string>
+    <string name="organizer_batch_summary_delete">%1$d. %2$s — %3$s\n   from %4$s\n   (files will be deleted)</string>
+    <string name="organizer_confirm_run">Run now</string>
+    <!-- SKIP collision marker in preview -->
+    <string name="organizer_skip_exists">target already exists — skipped</string>
+    <!-- Field labels for vertically stacked size / days fields -->
+    <string name="org_edit_days_hint_detail">Only files modified in the last N days. Empty = any time.</string>
 </resources>

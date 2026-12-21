@@ -4547,4 +4547,21 @@ Layout Inspector
     <string name="organizer_import_msg">粘贴之前从整理器导出的规则。id 已存在的规则会被更新，其余会被添加。</string>
     <string name="organizer_import_done">已导入 %1$d 条规则</string>
     <string name="organizer_none_selected">未选中任何文件。请重新勾选后再运行。</string>
+    <string name="org_rename_presets">常用格式</string>
+    <string name="org_rename_preset_keep">保留原名</string>
+    <string name="org_rename_preset_index">原名 + 序号</string>
+    <string name="org_rename_preset_date">日期 + 原名</string>
+    <string name="org_quick_types">一键选文件类型</string>
+    <string name="org_quick_type_clear">清除</string>
+    <string name="organizer_action_move">移动</string>
+    <string name="organizer_action_copy">复制</string>
+    <string name="organizer_action_rename">重命名</string>
+    <string name="organizer_action_delete">删除</string>
+    <string name="organizer_batch_confirm_title">运行全部规则？</string>
+    <string name="organizer_batch_confirm_msg">以下规则将按顺序执行。文件会被直接改动，且无法撤销：\n\n%1$s</string>
+    <string name="organizer_batch_summary_line">%1$d. %2$s — %3$s\n   从 %4$s\n   到 %5$s</string>
+    <string name="organizer_batch_summary_delete">%1$d. %2$s — %3$s\n   从 %4$s\n   （文件将被删除）</string>
+    <string name="organizer_confirm_run">立即运行</string>
+    <string name="organizer_skip_exists">目标已存在 — 已跳过</string>
+    <string name="org_edit_days_hint_detail">仅处理最近 N 天内修改的文件。留空 = 不限时间。</string>
 </resources>

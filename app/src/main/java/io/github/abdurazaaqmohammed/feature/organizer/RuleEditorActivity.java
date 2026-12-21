@@ -3,10 +3,13 @@ package io.github.abdurazaaqmohammed.feature.organizer;
 import android.os.Bundle;
 import android.os.Environment;
 import android.view.View;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.textfield.TextInputLayout;
 import com.google.gson.Gson;
@@ -46,6 +49,7 @@ public final class RuleEditorActivity extends BaseActivity {
     private TextInputLayout conflictField;
     private View targetRow;
     private View templateRow;
+    private View presetRow;
 
     private int actionIndex;
     private int conflictIndex;
@@ -106,49 +110,52 @@ public final class RuleEditorActivity extends BaseActivity {
 
     private void buildFields() {
         form.addSection(getString(R.string.org_edit_basics));
-        nameField = MpFields.outlinedText(this, getString(R.string.org_edit_name_hint), null, false);
+        // IMPORTANT: outlinedText's label/hint are left null. The label and
+        // supporting text are rendered exactly once by form.addField/addRow.
+        // Passing them here as well produced duplicate labels and, in narrow
+        // fields, placeholder text that wrapped over the box (issue #6).
+        nameField = MpFields.outlinedText(this, null, null, false);
         form.addField(getString(R.string.org_edit_name_hint), null, nameField);
-        sourceField = MpFields.outlinedText(this, getString(R.string.org_edit_source_hint), null, false);
+        sourceField = MpFields.outlinedText(this, null, null, false);
         attachFolderPicker(sourceField);
         form.addField(getString(R.string.org_edit_source_hint),
                 getString(R.string.org_edit_pick_hint), sourceField);
 
         form.addSection(getString(R.string.org_edit_filter));
-        patternField = MpFields.outlinedText(this, getString(R.string.org_edit_pattern_hint), null, false);
+        patternField = MpFields.outlinedText(this, null, null, false);
         form.addField(getString(R.string.org_edit_pattern_hint),
                 getString(R.string.org_edit_pattern_hint_detail), patternField);
+        // One-tap file type shortcuts (issue #4): fill the pattern field with
+        // a ready-made extension list instead of typing wildcards by hand.
+        form.content().addView(buildQuickTypeRow());
 
         String[] categoryLabels = new String[CATEGORIES.length];
         for (int i = 0; i < CATEGORIES.length; i++) {
             categoryLabels[i] = categoryLabel(CATEGORIES[i]);
         }
-        categoryField = MpFields.exposedSelect(this, getString(R.string.org_edit_category),
+        // exposedSelect also renders its own hint; pass null and rely on addField.
+        categoryField = MpFields.exposedSelect(this, null,
                 categoryLabels, Math.max(0, categoryIndex(editing.category)),
                 index -> categoryIndex = index);
         form.addField(getString(R.string.org_edit_category),
                 getString(R.string.org_edit_category_hint), categoryField);
 
-        LinearLayout sizeRow = new LinearLayout(this);
-        sizeRow.setOrientation(LinearLayout.HORIZONTAL);
-        minSizeField = MpFields.outlinedText(this, getString(R.string.org_edit_minsize_hint),
-                getString(R.string.org_edit_minsize_hint_detail), false);
-        daysField = MpFields.outlinedText(this, getString(R.string.org_edit_days_hint), null, false);
-        if (daysField.getEditText() != null) {
-            daysField.getEditText().setInputType(
-                    android.text.InputType.TYPE_CLASS_NUMBER);
+        // Size and days as separate full-width rows: the old half-width pair
+        // wrapped its helper text and overlapped neighbouring labels (issue #6).
+        minSizeField = MpFields.outlinedText(this, null, null, false);
+        if (minSizeField.getEditText() != null) {
+            minSizeField.getEditText().setInputType(
+                    android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
         }
-        LinearLayout.LayoutParams halfLeft = new LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        halfLeft.setMarginEnd(UiButtons.dp(this, 6));
-        LinearLayout.LayoutParams halfRight = new LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        halfRight.setMarginStart(UiButtons.dp(this, 6));
-        sizeRow.addView(minSizeField, halfLeft);
-        sizeRow.addView(daysField, halfRight);
-        LinearLayout.LayoutParams sizeParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        sizeParams.topMargin = UiButtons.dp(this, 8);
-        form.content().addView(sizeRow, sizeParams);
+        form.addField(getString(R.string.org_edit_minsize_hint),
+                getString(R.string.org_edit_minsize_hint_detail), minSizeField);
+
+        daysField = MpFields.outlinedText(this, null, null, false);
+        if (daysField.getEditText() != null) {
+            daysField.getEditText().setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        }
+        form.addField(getString(R.string.org_edit_days_hint),
+                getString(R.string.org_edit_days_hint_detail), daysField);
 
         recursiveCheck = MpFields.checkBox(this,
                 getString(R.string.org_edit_recursive), editing.recursive, null);
@@ -159,8 +166,8 @@ public final class RuleEditorActivity extends BaseActivity {
 
         form.addSection(getString(R.string.org_edit_action));
         String[] actionLabels = new String[ACTIONS.length];
-        for (int i = 0; i < ACTIONS.length; i++) actionLabels[i] = OrganizerRule.actionLabel(ACTIONS[i]);
-        actionField = MpFields.exposedSelect(this, getString(R.string.org_edit_action),
+        for (int i = 0; i < ACTIONS.length; i++) actionLabels[i] = actionDisplayName(ACTIONS[i]);
+        actionField = MpFields.exposedSelect(this, null,
                 actionLabels, Math.max(0, actionIndex(editing.action)), index -> {
                     actionIndex = index;
                     updateConditionalRows();
@@ -168,20 +175,106 @@ public final class RuleEditorActivity extends BaseActivity {
         form.addField(getString(R.string.org_edit_action),
                 getString(R.string.org_edit_action_hint), actionField);
 
-        targetField = MpFields.outlinedText(this, getString(R.string.org_edit_target_hint), null, false);
+        targetField = MpFields.outlinedText(this, null, null, false);
         attachFolderPicker(targetField);
         targetRow = form.addField(getString(R.string.org_edit_target_hint),
                 getString(R.string.org_edit_pick_hint), targetField);
 
-        templateField = MpFields.outlinedText(this, getString(R.string.org_edit_template_hint), null, false);
+        templateField = MpFields.outlinedText(this, null, null, false);
         templateRow = form.addField(getString(R.string.org_edit_template_hint),
                 getString(R.string.org_edit_template_vars), templateField);
+        // Simplified rename presets (issue #1): tap a chip to insert a ready
+        // template, no need to hand-write {name}/{ext}/{index}/{date}.
+        presetRow = buildRenamePresetRow();
+        form.content().addView(presetRow);
 
         String[] conflictLabels = new String[CONFLICTS.length];
-        for (int i = 0; i < CONFLICTS.length; i++) conflictLabels[i] = CONFLICTS[i].name();
-        conflictField = MpFields.exposedSelect(this, getString(R.string.org_edit_conflict),
+        for (int i = 0; i < CONFLICTS.length; i++) conflictLabels[i] = conflictDisplayName(CONFLICTS[i]);
+        conflictField = MpFields.exposedSelect(this, null,
                 conflictLabels, Math.max(0, conflictIndex(editing.conflict)), index -> conflictIndex = index);
         form.addField(getString(R.string.org_edit_conflict), null, conflictField);
+    }
+
+    /** A small caption placed above a horizontal chip row. */
+    private LinearLayout titledChipRow(int titleRes, LinearLayout chips) {
+        LinearLayout wrapper = new LinearLayout(this);
+        wrapper.setOrientation(LinearLayout.VERTICAL);
+        TextView caption = new TextView(this);
+        caption.setText(titleRes);
+        caption.setTextSize(12f);
+        caption.setPadding(0, UiButtons.dp(this, 2), 0, 0);
+        wrapper.addView(caption, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        HorizontalScrollView scroller = new HorizontalScrollView(this);
+        scroller.addView(chips);
+        wrapper.addView(scroller, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        return wrapper;
+    }
+
+    /** Row of one-tap file-type buttons that fill the pattern field. */
+    private View buildQuickTypeRow() {
+        String[][] types = {
+                {getString(R.string.org_category_image), "*.jpg,*.jpeg,*.png,*.gif,*.webp,*.bmp,*.heic"},
+                {getString(R.string.org_category_video), "*.mp4,*.mkv,*.avi,*.mov,*.wmv,*.flv,*.webm"},
+                {getString(R.string.org_category_audio), "*.mp3,*.m4a,*.aac,*.flac,*.wav,*.ogg"},
+                {getString(R.string.org_category_document), "*.pdf,*.doc,*.docx,*.txt,*.xls,*.xlsx,*.ppt,*.pptx"},
+                {getString(R.string.org_category_archive), "*.zip,*.7z,*.rar,*.tar,*.gz"},
+                {"APK", "*.apk"}
+        };
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setPadding(0, UiButtons.dp(this, 4), 0, UiButtons.dp(this, 4));
+        for (String[] type : types) {
+            MaterialButton chip = UiButtons.create(this, type[0], UiButtons.Variant.OUTLINED);
+            chip.setMinimumHeight(UiButtons.dp(this, 36));
+            chip.setMinHeight(UiButtons.dp(this, 36));
+            chip.setOnClickListener(v -> {
+                if (patternField.getEditText() != null) {
+                    patternField.getEditText().setText(type[1]);
+                }
+            });
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            cp.setMarginEnd(UiButtons.dp(this, 6));
+            row.addView(chip, cp);
+        }
+        MaterialButton clear = UiButtons.create(this,
+                getString(R.string.org_quick_type_clear), UiButtons.Variant.TEXT);
+        clear.setMinimumHeight(UiButtons.dp(this, 36));
+        clear.setOnClickListener(v -> {
+            if (patternField.getEditText() != null) patternField.getEditText().setText("");
+        });
+        row.addView(clear, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        return titledChipRow(R.string.org_quick_types, row);
+    }
+
+    /** Row of rename preset chips that insert a ready-made template. */
+    private View buildRenamePresetRow() {
+        String[][] presets = {
+                {getString(R.string.org_rename_preset_keep), "{name}.{ext}"},
+                {getString(R.string.org_rename_preset_index), "{name}_{index}.{ext}"},
+                {getString(R.string.org_rename_preset_date), "{date}_{name}.{ext}"}
+        };
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setPadding(0, UiButtons.dp(this, 4), 0, UiButtons.dp(this, 4));
+        for (String[] preset : presets) {
+            MaterialButton chip = UiButtons.create(this, preset[0], UiButtons.Variant.OUTLINED);
+            chip.setMinimumHeight(UiButtons.dp(this, 36));
+            chip.setMinHeight(UiButtons.dp(this, 36));
+            chip.setOnClickListener(v -> {
+                if (templateField.getEditText() != null) {
+                    templateField.getEditText().setText(preset[1]);
+                }
+            });
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            cp.setMarginEnd(UiButtons.dp(this, 6));
+            row.addView(chip, cp);
+        }
+        return titledChipRow(R.string.org_rename_presets, row);
     }
 
     private void fillFrom(OrganizerRule r) {
@@ -216,6 +309,7 @@ public final class RuleEditorActivity extends BaseActivity {
         boolean rename = action == OrganizerRule.Action.RENAME;
         targetRow.setVisibility(target ? View.VISIBLE : View.GONE);
         templateRow.setVisibility(rename ? View.VISIBLE : View.GONE);
+        if (presetRow != null) presetRow.setVisibility(rename ? View.VISIBLE : View.GONE);
         conflictField.setEnabled(target || rename);
     }
 
@@ -272,6 +366,21 @@ public final class RuleEditorActivity extends BaseActivity {
             case DOCUMENT -> getString(R.string.org_category_document);
             case ARCHIVE -> getString(R.string.org_category_archive);
         };
+    }
+
+    private String actionDisplayName(OrganizerRule.Action a) {
+        if (a == null) return getString(R.string.organizer_action_move);
+        return switch (a) {
+            case MOVE -> getString(R.string.organizer_action_move);
+            case COPY -> getString(R.string.organizer_action_copy);
+            case RENAME -> getString(R.string.organizer_action_rename);
+            case DELETE -> getString(R.string.organizer_action_delete);
+        };
+    }
+
+    private String conflictDisplayName(OrganizerRule.Conflict c) {
+        if (c == null) return "SKIP";
+        return c.name();
     }
 
     private static int parseInt(String s) {
