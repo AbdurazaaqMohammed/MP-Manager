@@ -120,6 +120,12 @@ public final class OrganizerBatchDialog {
                     @Override public void onProgress(int d, int t) {}
                     @Override public void onFinished(boolean stopped, int d, int f, boolean isPreview) {}
                     @Override public void onPlan(List<OrganizerExecutor.Plan> plans) {
+                        // Stop may have been pressed while the preview scanned;
+                        // never start a new execute after that.
+                        if (released || stopRequested) {
+                            finish(totalDone, totalFailed);
+                            return;
+                        }
                         if (plans.isEmpty()) {
                             appendLine("  " + activity.getString(R.string.organizer_preview_empty));
                             runNext(index + 1, totalDone, totalFailed);
