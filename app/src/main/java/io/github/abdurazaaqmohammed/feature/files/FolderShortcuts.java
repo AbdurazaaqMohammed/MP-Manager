@@ -103,8 +103,6 @@ public final class FolderShortcuts {
             String last = PreferenceManager.getDefaultSharedPreferences(context)
                     .getString(PREF_DIGEST, null);
             if (digest.equals(last)) {
-                // A previous build may have published organizer shortcuts; purge them.
-                removeLegacy(context);
                 return;
             }
 
@@ -169,19 +167,6 @@ public final class FolderShortcuts {
     private static boolean isOurs(String id) {
         return id.startsWith(BOOKMARK_PREFIX) || DOWNLOAD_ID.equals(id)
                 || id.startsWith(LEGACY_ORGANIZER_PREFIX);
-    }
-
-    /** Even when the digest is unchanged, drop shortcuts from the retired feature. */
-    private static void removeLegacy(Context context) {
-        try {
-            List<String> stale = new ArrayList<>();
-            for (ShortcutInfoCompat s : ShortcutManagerCompat.getDynamicShortcuts(context)) {
-                String id = s.getId();
-                if (id != null && id.startsWith(LEGACY_ORGANIZER_PREFIX)) stale.add(id);
-            }
-            if (!stale.isEmpty()) ShortcutManagerCompat.removeDynamicShortcuts(context, stale);
-        } catch (Throwable ignored) {
-        }
     }
 
     private static boolean isDownloadPath(String path) {
