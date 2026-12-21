@@ -4330,8 +4330,8 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="org_edit_action">Action</string>
     <string name="org_edit_action_hint">MOVE / COPY need a destination; RENAME needs a template; DELETE needs no extra fields.</string>
     <string name="org_edit_target_hint">Destination folder</string>
-    <string name="org_edit_template_hint">New file name</string>
-    <string name="org_edit_template_vars">Just type a name, e.g. Photo. Files become Photo_1.jpg, Photo_2.jpg ... (original extension kept). Advanced formats below.</string>
+    <string name="org_edit_template_hint">Rename</string>
+    <string name="org_edit_template_vars">Pattern: {P} name · {S} extension · {0} number · {z0} padded number. Example: Photo_{0}{S}</string>
     <string name="org_edit_conflict">If a file with the same name exists</string>
     <string name="org_edit_pattern_hint_detail">Extensions (*.apk) or name wildcards (*report*, IMG_?). Comma separated, empty = all.</string>
     <string name="org_edit_category">File category</string>
@@ -4355,13 +4355,18 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="organizer_import_msg">Paste rules previously exported from the organizer. Rules with an existing id are updated; others are added.</string>
     <string name="organizer_import_done">Imported %1$d rules</string>
     <string name="organizer_none_selected">No files selected. Re-check some files and run again.</string>
-    <!-- Simplified rename presets -->
-    <string name="org_rename_presets">Advanced formats (optional)</string>
+    <!-- Rename input modes: simple name vs advanced pattern -->
+    <string name="org_rename_mode_simple">Simple name</string>
+    <string name="org_rename_mode_advanced">Advanced pattern</string>
+    <string name="org_rename_simple_hint">Just type a name, e.g. Photo. Files become Photo_1.jpg, Photo_2.jpg ... (original extension is kept).</string>
+    <!-- Advanced preset patterns (APP token syntax) -->
+    <string name="org_rename_presets">Quick patterns (optional)</string>
     <string name="org_rename_preset_keep">Keep original name</string>
     <string name="org_rename_preset_index">Name + number</string>
     <string name="org_rename_preset_date">Date + name</string>
-    <string name="org_rename_preview">Preview: %1$s  |  %2$s  ...</string>
-    <string name="org_rename_preview_hint">Type a name above to see a live preview.</string>
+    <string name="org_rename_preview_title">Preview (example files):</string>
+    <string name="org_rename_preview_line">%1$s  →  %2$s</string>
+    <string name="org_rename_preview_hint">Type a name or pattern above to see a live preview.</string>
     <!-- One-tap file type selection -->
     <string name="org_quick_types">One-tap file type</string>
     <string name="org_quick_type_clear">Clear</string>

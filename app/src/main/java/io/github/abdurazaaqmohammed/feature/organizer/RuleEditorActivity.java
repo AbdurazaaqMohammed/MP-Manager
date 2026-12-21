@@ -12,6 +12,7 @@ import android.widget.TextView;
 import androidx.annotation.Nullable;
 
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.textfield.TextInputLayout;
 import com.google.gson.Gson;
@@ -48,11 +49,15 @@ public final class RuleEditorActivity extends BaseActivity {
     private TextInputLayout actionField;
     private TextInputLayout targetField;
     private TextInputLayout templateField;
+    private TextView renameHelp;
     private TextView renamePreview;
+    private MaterialButton simpleModeBtn;
+    private MaterialButton advancedModeBtn;
     private TextInputLayout conflictField;
     private View targetRow;
     private View templateRow;
     private View presetRow;
+    private boolean advancedRenameMode;
 
     private int actionIndex;
     private int conflictIndex;
@@ -184,19 +189,61 @@ public final class RuleEditorActivity extends BaseActivity {
         targetRow = form.addField(getString(R.string.org_edit_target_hint),
                 getString(R.string.org_edit_pick_hint), targetField);
 
+        // Rename block: explicit input-mode toggle + one field + live preview.
+        // Built manually (not via addRow) so the mode switch can update its own
+        // help text without duplicating labels.
+        templateRow = buildRenameBlock();
+        form.content().addView(templateRow);
+
+        String[] conflictLabels = new String[CONFLICTS.length];
+        for (int i = 0; i < CONFLICTS.length; i++) conflictLabels[i] = conflictDisplayName(CONFLICTS[i]);
+        conflictField = MpFields.exposedSelect(this, null,
+                conflictLabels, Math.max(0, conflictIndex(editing.conflict)), index -> conflictIndex = index);
+        form.addField(getString(R.string.org_edit_conflict), null, conflictField);
+    }
+
+    /** Build the whole rename editor: label, mode toggle, input, help, preview, presets. */
+    private View buildRenameBlock() {
+        LinearLayout block = new LinearLayout(this);
+        block.setOrientation(LinearLayout.VERTICAL);
+        block.setPadding(0, UiButtons.dp(this, 8), 0, UiButtons.dp(this, 8));
+
+        TextView label = new TextView(this);
+        label.setText(R.string.org_edit_template_hint);
+        label.setTextSize(15f);
+        label.setTextColor(0xFF757575);
+        block.addView(label, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        // Mode toggle: Simple (plain name) vs Advanced (pattern tokens).
+        MaterialButtonToggleGroup toggle = new MaterialButtonToggleGroup(this);
+        toggle.setSingleSelection(true);
+        toggle.setSelectionRequired(true);
+        toggle.setPadding(0, UiButtons.dp(this, 6), 0, 0);
+        simpleModeBtn = UiButtons.create(this, R.string.org_rename_mode_simple, UiButtons.Variant.OUTLINED);
+        advancedModeBtn = UiButtons.create(this, R.string.org_rename_mode_advanced, UiButtons.Variant.OUTLINED);
+        simpleModeBtn.setId(View.generateViewId());
+        advancedModeBtn.setId(View.generateViewId());
+        LinearLayout.LayoutParams btnParams = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        LinearLayout.LayoutParams btnParams2 = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        toggle.addView(simpleModeBtn, btnParams);
+        toggle.addView(advancedModeBtn, btnParams2);
+        toggle.check(advancedRenameMode ? advancedModeBtn.getId() : simpleModeBtn.getId());
+        // check() fires the listener; guard against re-entrant work during build.
+        toggle.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
+            if (!isChecked) return;
+            setRenameMode(checkedId == advancedModeBtn.getId());
+        });
+        block.addView(toggle, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
         templateField = MpFields.outlinedText(this, null, null, false);
-        templateRow = form.addField(getString(R.string.org_edit_template_hint),
-                getString(R.string.org_edit_template_vars), templateField);
-        // Live preview: typing a plain name shows exactly how files will be
-        // renamed, so there is no template syntax to learn.
-        renamePreview = new TextView(this);
-        renamePreview.setTextSize(13f);
-        renamePreview.setTextColor(0xFF757575);
-        renamePreview.setPadding(0, UiButtons.dp(this, 4), 0, 0);
-        LinearLayout.LayoutParams previewParams = new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams fieldParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        previewParams.topMargin = UiButtons.dp(this, 2);
-        form.content().addView(renamePreview, previewParams);
+        fieldParams.topMargin = UiButtons.dp(this, 8);
+        block.addView(templateField, fieldParams);
         if (templateField.getEditText() != null) {
             templateField.getEditText().addTextChangedListener(new TextWatcher() {
                 @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
@@ -204,15 +251,40 @@ public final class RuleEditorActivity extends BaseActivity {
                 @Override public void afterTextChanged(Editable s) { updateRenamePreview(); }
             });
         }
-        // Advanced preset chips (kept for power users who want {name}/{date}).
-        presetRow = buildRenamePresetRow();
-        form.content().addView(presetRow);
 
-        String[] conflictLabels = new String[CONFLICTS.length];
-        for (int i = 0; i < CONFLICTS.length; i++) conflictLabels[i] = conflictDisplayName(CONFLICTS[i]);
-        conflictField = MpFields.exposedSelect(this, null,
-                conflictLabels, Math.max(0, conflictIndex(editing.conflict)), index -> conflictIndex = index);
-        form.addField(getString(R.string.org_edit_conflict), null, conflictField);
+        renameHelp = new TextView(this);
+        renameHelp.setTextSize(12f);
+        renameHelp.setTextColor(0xFF9E9E9E);
+        renameHelp.setPadding(0, UiButtons.dp(this, 4), 0, 0);
+        block.addView(renameHelp, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        renamePreview = new TextView(this);
+        renamePreview.setTextSize(13f);
+        renamePreview.setTextColor(0xFF616161);
+        renamePreview.setPadding(UiButtons.dp(this, 10), UiButtons.dp(this, 10),
+                UiButtons.dp(this, 10), UiButtons.dp(this, 10));
+        renamePreview.setBackgroundColor(0x0A000000);
+        LinearLayout.LayoutParams previewParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        previewParams.topMargin = UiButtons.dp(this, 6);
+        block.addView(renamePreview, previewParams);
+
+        // Advanced preset chips (APP token syntax) — shown only in advanced mode.
+        presetRow = buildRenamePresetRow();
+        block.addView(presetRow, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        return block;
+    }
+
+    /** Switch between simple name input and advanced pattern mode. */
+    private void setRenameMode(boolean advanced) {
+        advancedRenameMode = advanced;
+        renameHelp.setText(advanced
+                ? getString(R.string.org_edit_template_vars)
+                : getString(R.string.org_rename_simple_hint));
+        presetRow.setVisibility(advanced ? View.VISIBLE : View.GONE);
+        updateRenamePreview();
     }
 
     /** A small caption placed above a horizontal chip row. */
@@ -270,12 +342,12 @@ public final class RuleEditorActivity extends BaseActivity {
         return titledChipRow(R.string.org_quick_types, row);
     }
 
-    /** Row of rename preset chips that insert a ready-made template. */
+    /** Row of rename preset chips that insert a ready-made APP-syntax pattern. */
     private View buildRenamePresetRow() {
         String[][] presets = {
-                {getString(R.string.org_rename_preset_keep), "{name}.{ext}"},
-                {getString(R.string.org_rename_preset_index), "{name}_{index}.{ext}"},
-                {getString(R.string.org_rename_preset_date), "{date}_{name}.{ext}"}
+                {getString(R.string.org_rename_preset_keep), "{P}{S}"},
+                {getString(R.string.org_rename_preset_index), "{P}_{0}{S}"},
+                {getString(R.string.org_rename_preset_date), "{date}_{P}{S}"}
         };
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -297,7 +369,7 @@ public final class RuleEditorActivity extends BaseActivity {
         return titledChipRow(R.string.org_rename_presets, row);
     }
 
-    /** Refresh the live "before → after" preview under the name field. */
+    /** Refresh the live, per-file "before → after" preview under the name field. */
     private void updateRenamePreview() {
         if (renamePreview == null || templateField == null) return;
         boolean rename = actionForIndex(actionIndex) == OrganizerRule.Action.RENAME;
@@ -308,10 +380,14 @@ public final class RuleEditorActivity extends BaseActivity {
             renamePreview.setText(getString(R.string.org_rename_preview_hint));
             return;
         }
-        String sample = "IMG_20240101_001.jpg";
-        String result = OrganizerRule.renameFor(sample, template, 1);
-        String result2 = OrganizerRule.renameFor(sample, template, 2);
-        renamePreview.setText(getString(R.string.org_rename_preview, result, result2));
+        String[] samples = {"IMG_20240101_001.jpg", "IMG_20240101_002.jpg", "report.pdf"};
+        StringBuilder sb = new StringBuilder(getString(R.string.org_rename_preview_title)).append('\n');
+        for (int i = 0; i < samples.length; i++) {
+            String result = OrganizerRule.renameFor(samples[i], template, i + 1);
+            sb.append(getString(R.string.org_rename_preview_line, samples[i], result));
+            if (i < samples.length - 1) sb.append('\n');
+        }
+        renamePreview.setText(sb.toString());
     }
 
     private void fillFrom(OrganizerRule r) {
@@ -335,9 +411,17 @@ public final class RuleEditorActivity extends BaseActivity {
         if (r.targetDir != null && targetField.getEditText() != null) {
             targetField.getEditText().setText(r.targetDir);
         }
+        // Decide the initial mode from the saved value: any '{' means a
+        // pattern (advanced), otherwise it is a plain fixed name (simple).
+        advancedRenameMode = r.renameTemplate != null && r.renameTemplate.contains("{");
         if (r.renameTemplate != null && templateField.getEditText() != null) {
             templateField.getEditText().setText(r.renameTemplate);
         }
+        if (simpleModeBtn != null && advancedModeBtn != null) {
+            MaterialButtonToggleGroup toggle = (MaterialButtonToggleGroup) simpleModeBtn.getParent();
+            toggle.check(advancedRenameMode ? advancedModeBtn.getId() : simpleModeBtn.getId());
+        }
+        setRenameMode(advancedRenameMode);
     }
 
     private void updateConditionalRows() {
@@ -346,7 +430,9 @@ public final class RuleEditorActivity extends BaseActivity {
         boolean rename = action == OrganizerRule.Action.RENAME;
         targetRow.setVisibility(target ? View.VISIBLE : View.GONE);
         templateRow.setVisibility(rename ? View.VISIBLE : View.GONE);
-        if (presetRow != null) presetRow.setVisibility(rename ? View.VISIBLE : View.GONE);
+        if (presetRow != null) {
+            presetRow.setVisibility(rename && advancedRenameMode ? View.VISIBLE : View.GONE);
+        }
         conflictField.setEnabled(target || rename);
         updateRenamePreview();
     }

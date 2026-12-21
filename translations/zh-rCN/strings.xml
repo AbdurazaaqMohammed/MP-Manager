@@ -4522,8 +4522,8 @@ Layout Inspector
     <string name="org_edit_action">动作</string>
     <string name="org_edit_action_hint">移动 / 复制需填目标文件夹；重命名需填模板；删除无需额外字段。</string>
     <string name="org_edit_target_hint">目标文件夹</string>
-    <string name="org_edit_template_hint">新文件名</string>
-    <string name="org_edit_template_vars">直接输入名字，例如「照片」。文件会变成 照片_1.jpg、照片_2.jpg……（保留原扩展名）。下方有高级格式可选。</string>
+    <string name="org_edit_template_hint">重命名</string>
+    <string name="org_edit_template_vars">模式语法：{P} 文件名 · {S} 扩展名 · {0} 序号 · {z0} 补零序号。示例：照片_{0}{S}</string>
     <string name="org_edit_conflict">遇到同名文件时</string>
     <string name="org_edit_pattern_hint_detail">扩展名（*.apk）或文件名通配符（*报告*，IMG_?）。逗号分隔，留空=全部。</string>
     <string name="org_edit_category">文件类型</string>
@@ -4547,12 +4547,16 @@ Layout Inspector
     <string name="organizer_import_msg">粘贴之前从整理器导出的规则。id 已存在的规则会被更新，其余会被添加。</string>
     <string name="organizer_import_done">已导入 %1$d 条规则</string>
     <string name="organizer_none_selected">未选中任何文件。请重新勾选后再运行。</string>
-    <string name="org_rename_presets">高级格式（可选）</string>
+    <string name="org_rename_mode_simple">简单输入</string>
+    <string name="org_rename_mode_advanced">高级模板</string>
+    <string name="org_rename_simple_hint">直接输入名字，例如「照片」。文件会变成 照片_1.jpg、照片_2.jpg……（保留原扩展名）。</string>
+    <string name="org_rename_presets">快捷模板（可选）</string>
     <string name="org_rename_preset_keep">保留原名</string>
     <string name="org_rename_preset_index">原名 + 序号</string>
     <string name="org_rename_preset_date">日期 + 原名</string>
-    <string name="org_rename_preview">预览：%1$s ｜ %2$s ……</string>
-    <string name="org_rename_preview_hint">在上方输入名字，这里会实时预览效果。</string>
+    <string name="org_rename_preview_title">预览（示例文件）：</string>
+    <string name="org_rename_preview_line">%1$s  →  %2$s</string>
+    <string name="org_rename_preview_hint">在上方输入名字或模板，这里会实时显示效果。</string>
     <string name="org_quick_types">一键选文件类型</string>
     <string name="org_quick_type_clear">清除</string>
     <string name="organizer_action_move">移动</string>
