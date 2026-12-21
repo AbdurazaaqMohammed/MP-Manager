@@ -79,6 +79,24 @@ public final class OrganizerActivity extends BaseActivity {
         if (savedInstanceState != null) {
             scaffold.restoreScrollState(savedInstanceState.getParcelable(KEY_SCROLL));
         }
+        // Launched from a desktop shortcut: auto-open that rule's preview once.
+        maybeRunShortcutRule();
+    }
+
+    /** If opened via an organizer shortcut, run the requested rule once. */
+    private void maybeRunShortcutRule() {
+        Intent intent = getIntent();
+        if (intent == null) return;
+        String ruleId = intent.getStringExtra(EXTRA_RULE_ID);
+        if (ruleId == null || ruleId.isEmpty()) return;
+        // Consume the extra so a config change / onResume does not re-run it.
+        intent.removeExtra(EXTRA_RULE_ID);
+        for (OrganizerRule rule : rules) {
+            if (ruleId.equals(rule.id)) {
+                runRule(rule);
+                break;
+            }
+        }
     }
 
     @Override
@@ -91,6 +109,8 @@ public final class OrganizerActivity extends BaseActivity {
     protected void onResume() {
         super.onResume();
         if (store != null) reload();
+        // Keep desktop shortcuts in sync with any edits made in RuleEditorActivity.
+        OrganizerShortcuts.refresh(this);
     }
 
     private void reload() {
@@ -168,6 +188,7 @@ public final class OrganizerActivity extends BaseActivity {
                 .setPositiveButton(R.string.organizer_delete, (d, w) -> {
                     store.delete(rule.id);
                     reload();
+                    OrganizerShortcuts.refresh(this);
                 })
                 .show();
     }

@@ -305,6 +305,12 @@
             android:noHistory="true"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar" />
         <activity
+            android:name="io.github.abdurazaaqmohammed.feature.organizer.OrganizerShortcutActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@style/Theme.Material3.DayNight.NoActionBar" />
+        <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:name="io.github.abdurazaaqmohammed.feature.system.ToolRunnerActivity"
             android:exported="false">

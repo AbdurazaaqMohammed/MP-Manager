@@ -1278,6 +1278,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(this);
         PrivilegeManager.Shizuku.init(this);
         DirSizeCache.init(this);
+        // Publish saved organizer rules as desktop long-press shortcuts.
+        // Safe no-op on launchers/API levels that ignore dynamic shortcuts.
+        io.github.abdurazaaqmohammed.feature.organizer.OrganizerShortcuts.refresh(this);
         // Logcat capture is opt-in at app start; opening the Logcat screen
         // always starts it regardless of this preference.
         if (PreferenceManager.getDefaultSharedPreferences(this)
