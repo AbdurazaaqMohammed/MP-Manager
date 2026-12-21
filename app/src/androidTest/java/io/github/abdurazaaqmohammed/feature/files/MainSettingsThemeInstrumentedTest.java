@@ -111,7 +111,7 @@ public class MainSettingsThemeInstrumentedTest {
             try {
                 instrumentation.runOnMainSync(() -> {
                     MaterialToolbar toolbar = toolbar();
-                    assertEquals(activity.getString(R.string.settings), toolbar.getTitle());
+                    assertEquals(activity.getString(R.string.general), toolbar.getTitle());
                     assertNotNull(toolbar.getNavigationIcon());
                     assertEquals(activity.getString(androidx.appcompat.R.string.abc_action_bar_up_description),
                             toolbar.getNavigationContentDescription());

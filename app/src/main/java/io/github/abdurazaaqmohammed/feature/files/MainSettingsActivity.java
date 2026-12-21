@@ -3,7 +3,6 @@ package io.github.abdurazaaqmohammed.feature.files;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
-import android.graphics.Rect;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextUtils;
@@ -37,7 +36,6 @@ import androidx.viewpager2.widget.ViewPager2;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
-import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.navigation.NavigationBarView;
@@ -49,6 +47,8 @@ import java.util.function.Consumer;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.components.SettingsPageScaffold;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
 
@@ -108,7 +108,9 @@ public class MainSettingsActivity extends BaseActivity {
     private final boolean[] pageAttached = new boolean[PAGE_LAYOUTS.length];
     private boolean syncingFromPager;
 
-    private MaterialCardView searchCard;
+    private MaterialToolbar toolbar;
+    private View searchContainer;
+    private ImageButton searchAction;
     private EditText searchInput;
     private ImageButton searchClear;
     private TextView searchCount;
@@ -117,11 +119,8 @@ public class MainSettingsActivity extends BaseActivity {
     private int[] lastMatchesByIndex = new int[0];
     private int lastTotalMatches;
     private int touchSlop;
-    private int searchTopPaddingPx;
-    private boolean searchPillDown;
-    private float searchDownX;
-    private float searchDownY;
-    private final Rect tmpHitRect = new Rect();
+    private boolean searchExpanded;
+    private int currentTabIndex = DEFAULT_TAB;
 
     private Consumer<ActivityResult> pendingExternalSetting;
     private final ActivityResultLauncher<Intent> externalSettingLauncher =
@@ -143,10 +142,8 @@ public class MainSettingsActivity extends BaseActivity {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
         unifiedMode = prefs.getBoolean(PREF_UNIFIED_LAYOUT, false);
         touchSlop = ViewConfiguration.get(this).getScaledTouchSlop();
-        searchTopPaddingPx = Math.round(64 * getResources().getDisplayMetrics().density);
 
-        // The content frame hosts the pages and, above them, the floating
-        // search bar and the no-results overlay (present in both modes).
+        // The content frame hosts the pages and the no-results overlay.
         FrameLayout contentFrame = new FrameLayout(this);
         if (unifiedMode) {
             unifiedScroll = new NestedScrollView(this);
@@ -184,15 +181,18 @@ public class MainSettingsActivity extends BaseActivity {
                 this, getString(R.string.settings), body);
         scaffold.root().setId(R.id.settingsActivityRoot);
         scaffold.actions().setVisibility(View.GONE);
-        MaterialToolbar toolbar = scaffold.toolbar();
+        toolbar = scaffold.toolbar();
         toolbar.setId(R.id.settingsToolbar);
-        toolbar.setNavigationIcon(R.drawable.ic_left_arrow_mt);
+        toolbar.setNavigationIcon(R.drawable.ic_back);
         toolbar.setNavigationIconTint(scaffold.onSurfaceColor());
         toolbar.setNavigationContentDescription(
                 androidx.appcompat.R.string.abc_action_bar_up_description);
-        toolbar.setNavigationOnClickListener(v -> finish());
+        toolbar.setNavigationOnClickListener(v -> {
+            if (searchExpanded) collapseSearch();
+            else finish();
+        });
 
-        installSearchBar(contentFrame);
+        installToolbarSearch(toolbar, contentFrame, scaffold.onSurfaceColor());
 
         MainActivity host = resolveHost();
         controller = new SettingsController(this, host, this::launchExternalSetting);
@@ -212,6 +212,7 @@ public class MainSettingsActivity extends BaseActivity {
         if (savedInstanceState != null) {
             String query = savedInstanceState.getString(STATE_SEARCH_QUERY, "");
             if (!TextUtils.isEmpty(query)) {
+                expandSearch(false);
                 searchInput.setText(query);
             } else if (unifiedMode && unifiedScroll != null) {
                 int scrollY = savedInstanceState.getInt(STATE_UNIFIED_SCROLL, 0);
@@ -267,10 +268,12 @@ public class MainSettingsActivity extends BaseActivity {
             @Override
             public void onPageSelected(int position) {
                 if (position < 0 || position >= nav.getMenu().size()) return;
+                currentTabIndex = position;
                 ensurePageAttached(position);
                 syncingFromPager = true;
                 nav.getMenu().getItem(position).setChecked(true);
                 syncingFromPager = false;
+                updateToolbarTitle();
                 refreshSearchEmptyVisibility();
             }
         });
@@ -278,10 +281,12 @@ public class MainSettingsActivity extends BaseActivity {
         // "_v2": the tab order changed once, so old saved indices are stale.
         int last = prefs.getInt("main_settings_tab_v2", DEFAULT_TAB);
         int initialTab = Math.max(0, Math.min(last, PAGE_LAYOUTS.length - 1));
+        currentTabIndex = initialTab;
         syncingFromPager = true;
         nav.getMenu().getItem(initialTab).setChecked(true);
         syncingFromPager = false;
         pager.setCurrentItem(initialTab, false);
+        updateToolbarTitle();
 
         ensurePageAttached(initialTab);
         scheduleRemainingPages(initialTab);
@@ -309,7 +314,7 @@ public class MainSettingsActivity extends BaseActivity {
             registerSection(pageIndex, content, section);
             if (pageIndex == DEFAULT_TAB) bindLayoutToggle(content);
         }
-        applySearchTopPadding(unifiedScroll);
+        updateToolbarTitle();
     }
 
     /**
@@ -365,7 +370,6 @@ public class MainSettingsActivity extends BaseActivity {
             pageAttached[index] = true;
             controller.attachPage(index, new SingleRootView(inflated));
             registerSection(index, inflated, null);
-            applySearchTopPadding(inflated);
             if (inflated instanceof ScrollView scrollView) {
                 attachDragDismissKeyboard(scrollView);
             }
@@ -450,42 +454,84 @@ public class MainSettingsActivity extends BaseActivity {
 
     // ----------------------------------------------------------------- search
 
-    private void installSearchBar(FrameLayout contentFrame) {
-        float density = getResources().getDisplayMetrics().density;
-        int sideMargin = Math.round(12 * density);
-        int topMargin = Math.round(8 * density);
+    private void updateToolbarTitle() {
+        if (toolbar == null) return;
+        if (searchExpanded) {
+            toolbar.setTitle("");
+        } else if (unifiedMode) {
+            toolbar.setTitle(R.string.settings);
+        } else {
+            toolbar.setTitle(tabTitle(currentTabIndex));
+        }
+    }
 
-        View pill = LayoutInflater.from(this).inflate(R.layout.settings_search_bar, contentFrame, false);
-        FrameLayout.LayoutParams pillParams = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        pillParams.gravity = Gravity.TOP;
-        pillParams.setMargins(sideMargin, topMargin, sideMargin, 0);
-        contentFrame.addView(pill, pillParams);
+    private void installToolbarSearch(MaterialToolbar targetToolbar,
+                                      FrameLayout contentFrame,
+                                      int onSurfaceColor) {
+        searchAction = new ImageButton(this);
+        searchAction.setImageResource(R.drawable.baseline_search_24);
+        searchAction.setContentDescription(getString(R.string.search_settings));
+        searchAction.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        searchAction.setImageTintList(ColorStateList.valueOf(onSurfaceColor));
+        int iconPad = UiButtons.dimen(this, R.dimen.mp_space_md_sm);
+        searchAction.setPadding(iconPad, iconPad, iconPad, iconPad);
+        android.util.TypedValue ripple = new android.util.TypedValue();
+        getTheme().resolveAttribute(
+                androidx.appcompat.R.attr.selectableItemBackgroundBorderless, ripple, true);
+        searchAction.setBackgroundResource(ripple.resourceId);
+        int touchSize = UiButtons.dimen(this, R.dimen.mp_touch_target);
+        MaterialToolbar.LayoutParams actionParams = new MaterialToolbar.LayoutParams(
+                touchSize, touchSize, Gravity.END | Gravity.CENTER_VERTICAL);
+        targetToolbar.addView(searchAction, actionParams);
+        searchAction.setOnClickListener(v -> expandSearch(true));
 
-        searchCard = pill.findViewById(R.id.settingsSearchCard);
-        searchInput = pill.findViewById(R.id.settingsSearchInput);
-        searchCount = pill.findViewById(R.id.settingsSearchCount);
-        searchClear = pill.findViewById(R.id.settingsSearchClear);
+        View inlineSearch = LayoutInflater.from(this)
+                .inflate(R.layout.settings_search_bar, targetToolbar, false);
+        MaterialToolbar.LayoutParams searchParams = new MaterialToolbar.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        targetToolbar.addView(inlineSearch, searchParams);
 
-        searchCard.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, orr, ob) -> {
-            int desired = v.getHeight() + topMargin + Math.round(8 * density);
-            if (desired > topMargin && desired != searchTopPaddingPx) {
-                searchTopPaddingPx = desired;
-                if (unifiedMode) {
-                    applySearchTopPadding(unifiedScroll);
-                } else {
-                    for (View page : inflatedPages) {
-                        if (page != null) applySearchTopPadding(page);
-                    }
-                }
-            }
-        });
+        searchContainer = inlineSearch.findViewById(R.id.settingsSearchCard);
+        searchInput = inlineSearch.findViewById(R.id.settingsSearchInput);
+        searchCount = inlineSearch.findViewById(R.id.settingsSearchCount);
+        searchClear = inlineSearch.findViewById(R.id.settingsSearchClear);
+        AppFont.applyTo(searchInput);
+        AppFont.applyTo(searchCount);
+        searchContainer.setVisibility(View.GONE);
 
         searchEmpty = makeNoResultsView();
         FrameLayout.LayoutParams emptyParams = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         emptyParams.gravity = Gravity.CENTER;
         contentFrame.addView(searchEmpty, emptyParams);
+    }
+
+    private void expandSearch(boolean showIme) {
+        if (searchExpanded) return;
+        searchExpanded = true;
+        searchAction.setVisibility(View.GONE);
+        searchContainer.setVisibility(View.VISIBLE);
+        updateToolbarTitle();
+        if (clearSearchBack != null) clearSearchBack.setEnabled(true);
+        ensureAllPagesAttached();
+        if (showIme) {
+            searchInput.requestFocus();
+            searchInput.post(() -> showKeyboard(searchInput));
+        }
+    }
+
+    private void collapseSearch() {
+        if (!searchExpanded) return;
+        searchExpanded = false;
+        if (!TextUtils.isEmpty(searchInput.getText())) {
+            searchInput.setText("");
+        }
+        searchInput.clearFocus();
+        hideKeyboard(searchInput);
+        searchContainer.setVisibility(View.GONE);
+        searchAction.setVisibility(View.VISIBLE);
+        updateToolbarTitle();
+        if (clearSearchBack != null) clearSearchBack.setEnabled(false);
     }
 
     private View makeNoResultsView() {
@@ -522,9 +568,7 @@ public class MainSettingsActivity extends BaseActivity {
         clearSearchBack = new OnBackPressedCallback(false) {
             @Override
             public void handleOnBackPressed() {
-                searchInput.setText("");
-                searchInput.clearFocus();
-                hideKeyboard(searchInput);
+                collapseSearch();
             }
         };
         getOnBackPressedDispatcher().addCallback(this, clearSearchBack);
@@ -543,7 +587,7 @@ public class MainSettingsActivity extends BaseActivity {
                 String query = s == null ? "" : s.toString();
                 boolean hasQuery = !TextUtils.isEmpty(query.trim());
                 searchClear.setVisibility(TextUtils.isEmpty(query) ? View.GONE : View.VISIBLE);
-                clearSearchBack.setEnabled(hasQuery);
+                clearSearchBack.setEnabled(searchExpanded || hasQuery);
                 // Searching spans every tab, so pages must all be attached
                 // before filtering (they normally attach a frame later anyway).
                 ensureAllPagesAttached();
@@ -570,18 +614,8 @@ public class MainSettingsActivity extends BaseActivity {
             return false;
         });
 
-        searchCard.setOnClickListener(v -> {
-            searchInput.requestFocus();
-            showKeyboard(searchInput);
-        });
-
         if (unifiedMode && unifiedScroll != null) {
             attachDragDismissKeyboard(unifiedScroll);
-            float restElevation = 2f * getResources().getDisplayMetrics().density;
-            float scrolledElevation = 6f * getResources().getDisplayMetrics().density;
-            unifiedScroll.setOnScrollChangeListener((NestedScrollView.OnScrollChangeListener)
-                    (v, scrollX, scrollY, oldScrollX, oldScrollY) ->
-                            searchCard.setCardElevation(scrollY > 0 ? scrolledElevation : restElevation));
         }
     }
 
@@ -674,68 +708,6 @@ public class MainSettingsActivity extends BaseActivity {
                 scrollView.scrollTo(0, 0);
             }
         }
-    }
-
-    private void applySearchTopPadding(@Nullable View scrollRoot) {
-        // NestedScrollView does not extend ScrollView, so handle both.
-        if (scrollRoot instanceof ScrollView scrollView
-                && scrollView.getPaddingTop() != searchTopPaddingPx) {
-            scrollView.setPadding(scrollView.getPaddingLeft(), searchTopPaddingPx,
-                    scrollView.getPaddingRight(), scrollView.getPaddingBottom());
-        } else if (scrollRoot instanceof NestedScrollView nestedScrollView
-                && nestedScrollView.getPaddingTop() != searchTopPaddingPx) {
-            nestedScrollView.setPadding(nestedScrollView.getPaddingLeft(), searchTopPaddingPx,
-                    nestedScrollView.getPaddingRight(), nestedScrollView.getPaddingBottom());
-        }
-    }
-
-    @Override
-    public boolean dispatchTouchEvent(MotionEvent ev) {
-        // Tapping the floating pill while the unified page is still flinging
-        // must land on the pill, not be swallowed by the scroll.
-        if (unifiedMode && searchCard != null && unifiedScroll != null && searchInput != null) {
-            int action = ev.getActionMasked();
-            int rawX = Math.round(ev.getRawX());
-            int rawY = Math.round(ev.getRawY());
-            if (action == MotionEvent.ACTION_DOWN) {
-                if (isPointInsideView(searchCard, rawX, rawY)) {
-                    searchPillDown = true;
-                    searchDownX = ev.getRawX();
-                    searchDownY = ev.getRawY();
-                    unifiedScroll.fling(0);
-                } else {
-                    searchPillDown = false;
-                }
-            } else if (action == MotionEvent.ACTION_MOVE && searchPillDown) {
-                if (Math.hypot(ev.getRawX() - searchDownX, ev.getRawY() - searchDownY) > touchSlop) {
-                    searchPillDown = false;
-                }
-            } else if (action == MotionEvent.ACTION_UP && searchPillDown) {
-                searchPillDown = false;
-                boolean onClear = isPointInsideView(searchClear, rawX, rawY);
-                boolean handled = super.dispatchTouchEvent(ev);
-                if (!onClear) {
-                    if (!searchInput.hasFocus()) {
-                        searchInput.requestFocus();
-                    }
-                    searchInput.post(() -> showKeyboard(searchInput));
-                } else if (searchInput.length() > 0) {
-                    searchInput.setText("");
-                }
-                return handled;
-            } else if (action == MotionEvent.ACTION_CANCEL) {
-                searchPillDown = false;
-            }
-        }
-        return super.dispatchTouchEvent(ev);
-    }
-
-    private boolean isPointInsideView(@Nullable View view, int rawX, int rawY) {
-        if (view == null || view.getVisibility() != View.VISIBLE) return false;
-        int[] loc = new int[2];
-        view.getLocationOnScreen(loc);
-        tmpHitRect.set(loc[0], loc[1], loc[0] + view.getWidth(), loc[1] + view.getHeight());
-        return tmpHitRect.contains(rawX, rawY);
     }
 
     private void showKeyboard(View v) {
