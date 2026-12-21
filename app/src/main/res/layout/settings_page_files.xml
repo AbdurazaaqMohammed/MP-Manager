@@ -45,7 +45,6 @@
                     <ImageView
                         android:layout_width="@dimen/mp_icon_md"
                         android:layout_height="@dimen/mp_icon_md"
-                        android:layout_marginEnd="@dimen/mp_space_xs"
                         android:importantForAccessibility="no"
                         android:src="@drawable/baseline_home_24"
                         app:tint="?attr/colorOnSurfaceVariant" />
@@ -76,7 +75,6 @@
                     <ImageView
                         android:layout_width="@dimen/mp_icon_md"
                         android:layout_height="@dimen/mp_icon_md"
-                        android:layout_marginEnd="@dimen/mp_space_xs"
                         android:importantForAccessibility="no"
                         android:src="@drawable/baseline_home_24"
                         app:tint="?attr/colorOnSurfaceVariant" />
@@ -135,6 +133,7 @@
                             android:id="@+id/appPathTv"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/mp_space_xxs"
                             android:ellipsize="middle"
                             android:singleLine="true"
                             android:textAppearance="@style/TextAppearance.MPManager.BodySmall"
@@ -196,6 +195,7 @@
                             android:id="@+id/apkExtractPathTv"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/mp_space_xxs"
                             android:ellipsize="middle"
                             android:singleLine="true"
                             android:textAppearance="@style/TextAppearance.MPManager.BodySmall"
@@ -257,6 +257,7 @@
                             android:id="@+id/logsPathTv"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/mp_space_xxs"
                             android:ellipsize="middle"
                             android:singleLine="true"
                             android:textAppearance="@style/TextAppearance.MPManager.BodySmall"
@@ -298,7 +299,7 @@
                         android:layout_height="@dimen/mp_icon_md"
                         android:layout_marginEnd="@dimen/mp_space_md"
                         android:importantForAccessibility="no"
-                        android:src="@drawable/baseline_delete_24"
+                        android:src="@drawable/ic_dustbin"
                         app:tint="?attr/colorOnSurfaceVariant" />
 
                     <LinearLayout
@@ -318,6 +319,7 @@
                             android:id="@+id/recycleBinPathTv"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/mp_space_xxs"
                             android:ellipsize="middle"
                             android:singleLine="true"
                             android:textAppearance="@style/TextAppearance.MPManager.BodySmall"
@@ -363,8 +365,8 @@
                     android:gravity="center_vertical"
                     android:paddingStart="@dimen/mp_space_md"
                     android:paddingEnd="@dimen/mp_space_md"
-                    android:paddingTop="@dimen/mp_space_xs"
-                    android:paddingBottom="@dimen/mp_space_xs">
+                    android:paddingTop="@dimen/mp_space_md_sm"
+                    android:paddingBottom="@dimen/mp_space_md_sm">
 
                     <ImageView
                         android:layout_width="@dimen/mp_icon_md"
@@ -374,13 +376,27 @@
                         android:src="@drawable/save_24px"
                         app:tint="?attr/colorOnSurfaceVariant" />
 
-                    <com.google.android.material.materialswitch.MaterialSwitch
-                        android:id="@+id/backupSwitch"
-                        style="@style/Widget.MPManager.SettingsSwitch"
+                    <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="@string/gen_backup" />
+                        android:layout_marginEnd="@dimen/mp_space_md"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/gen_backup"
+                            android:textAppearance="@style/TextAppearance.MPManager.BodyLarge"
+                            android:textColor="?attr/colorOnSurface" />
+                    </LinearLayout>
+
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/backupSwitch"
+                        style="@style/Widget.MPManager.SettingsSwitch.Standalone"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:contentDescription="@string/gen_backup" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -397,8 +413,8 @@
                     android:gravity="center_vertical"
                     android:paddingStart="@dimen/mp_space_md"
                     android:paddingEnd="@dimen/mp_space_md"
-                    android:paddingTop="@dimen/mp_space_sm"
-                    android:paddingBottom="@dimen/mp_space_sm">
+                    android:paddingTop="@dimen/mp_space_md_sm"
+                    android:paddingBottom="@dimen/mp_space_md_sm">
 
                     <ImageView
                         android:layout_width="@dimen/mp_icon_md"
@@ -412,23 +428,31 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
+                        android:layout_marginEnd="@dimen/mp_space_md"
                         android:orientation="vertical">
-
-                        <com.google.android.material.materialswitch.MaterialSwitch
-                            android:id="@+id/showRestoreDialogToggle"
-                            style="@style/Widget.MPManager.SettingsSwitch"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/show_restore_dialog" />
 
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:paddingBottom="@dimen/mp_space_xs"
+                            android:text="@string/show_restore_dialog"
+                            android:textAppearance="@style/TextAppearance.MPManager.BodyLarge"
+                            android:textColor="?attr/colorOnSurface" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/mp_space_xxs"
                             android:text="@string/show_restore_dialog_desc"
                             android:textAppearance="@style/TextAppearance.MPManager.BodySmall"
                             android:textColor="?attr/colorOnSurfaceVariant" />
                     </LinearLayout>
+
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/showRestoreDialogToggle"
+                        style="@style/Widget.MPManager.SettingsSwitch.Standalone"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:contentDescription="@string/show_restore_dialog" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -445,8 +469,8 @@
                     android:gravity="center_vertical"
                     android:paddingStart="@dimen/mp_space_md"
                     android:paddingEnd="@dimen/mp_space_md"
-                    android:paddingTop="@dimen/mp_space_sm"
-                    android:paddingBottom="@dimen/mp_space_sm">
+                    android:paddingTop="@dimen/mp_space_md_sm"
+                    android:paddingBottom="@dimen/mp_space_md_sm">
 
                     <ImageView
                         android:layout_width="@dimen/mp_icon_md"
@@ -460,23 +484,31 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
+                        android:layout_marginEnd="@dimen/mp_space_md"
                         android:orientation="vertical">
-
-                        <com.google.android.material.materialswitch.MaterialSwitch
-                            android:id="@+id/deferredArchiveSaveToggle"
-                            style="@style/Widget.MPManager.SettingsSwitch"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/deferred_archive_save" />
 
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:paddingBottom="@dimen/mp_space_xs"
+                            android:text="@string/deferred_archive_save"
+                            android:textAppearance="@style/TextAppearance.MPManager.BodyLarge"
+                            android:textColor="?attr/colorOnSurface" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/mp_space_xxs"
                             android:text="@string/deferred_archive_save_desc"
                             android:textAppearance="@style/TextAppearance.MPManager.BodySmall"
                             android:textColor="?attr/colorOnSurfaceVariant" />
                     </LinearLayout>
+
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/deferredArchiveSaveToggle"
+                        style="@style/Widget.MPManager.SettingsSwitch.Standalone"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:contentDescription="@string/deferred_archive_save" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -493,8 +525,8 @@
                     android:gravity="center_vertical"
                     android:paddingStart="@dimen/mp_space_md"
                     android:paddingEnd="@dimen/mp_space_md"
-                    android:paddingTop="@dimen/mp_space_sm"
-                    android:paddingBottom="@dimen/mp_space_sm">
+                    android:paddingTop="@dimen/mp_space_md_sm"
+                    android:paddingBottom="@dimen/mp_space_md_sm">
 
                     <ImageView
                         android:layout_width="@dimen/mp_icon_md"
@@ -508,23 +540,31 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
+                        android:layout_marginEnd="@dimen/mp_space_md"
                         android:orientation="vertical">
-
-                        <com.google.android.material.materialswitch.MaterialSwitch
-                            android:id="@+id/confirmDeleteToggle"
-                            style="@style/Widget.MPManager.SettingsSwitch"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/confirm_delete_dialog" />
 
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:paddingBottom="@dimen/mp_space_xs"
+                            android:text="@string/confirm_delete_dialog"
+                            android:textAppearance="@style/TextAppearance.MPManager.BodyLarge"
+                            android:textColor="?attr/colorOnSurface" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/mp_space_xxs"
                             android:text="@string/confirm_delete_dialog_desc"
                             android:textAppearance="@style/TextAppearance.MPManager.BodySmall"
                             android:textColor="?attr/colorOnSurfaceVariant" />
                     </LinearLayout>
+
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/confirmDeleteToggle"
+                        style="@style/Widget.MPManager.SettingsSwitch.Standalone"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:contentDescription="@string/confirm_delete_dialog" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -545,7 +585,6 @@
                     <ImageView
                         android:layout_width="@dimen/mp_icon_md"
                         android:layout_height="@dimen/mp_icon_md"
-                        android:layout_marginEnd="@dimen/mp_space_xs"
                         android:importantForAccessibility="no"
                         android:src="@drawable/ic_dustbin"
                         app:tint="?attr/colorOnSurfaceVariant" />
@@ -576,7 +615,6 @@
                     <ImageView
                         android:layout_width="@dimen/mp_icon_md"
                         android:layout_height="@dimen/mp_icon_md"
-                        android:layout_marginEnd="@dimen/mp_space_xs"
                         android:importantForAccessibility="no"
                         android:src="@drawable/ic_history"
                         app:tint="?attr/colorOnSurfaceVariant" />
@@ -607,7 +645,6 @@
                     <ImageView
                         android:layout_width="@dimen/mp_icon_md"
                         android:layout_height="@dimen/mp_icon_md"
-                        android:layout_marginEnd="@dimen/mp_space_xs"
                         android:importantForAccessibility="no"
                         android:src="@drawable/baseline_drive_file_rename_outline_24"
                         app:tint="?attr/colorOnSurfaceVariant" />
@@ -634,8 +671,8 @@
                     android:gravity="center_vertical"
                     android:paddingStart="@dimen/mp_space_md"
                     android:paddingEnd="@dimen/mp_space_md"
-                    android:paddingTop="@dimen/mp_space_xs"
-                    android:paddingBottom="@dimen/mp_space_xs">
+                    android:paddingTop="@dimen/mp_space_md_sm"
+                    android:paddingBottom="@dimen/mp_space_md_sm">
 
                     <ImageView
                         android:layout_width="@dimen/mp_icon_md"
@@ -645,13 +682,27 @@
                         android:src="@drawable/ic_calendar_today_24"
                         app:tint="?attr/colorOnSurfaceVariant" />
 
-                    <com.google.android.material.materialswitch.MaterialSwitch
-                        android:id="@+id/preserveSwitch"
-                        style="@style/Widget.MPManager.SettingsSwitch"
+                    <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="@string/preserve_mtime" />
+                        android:layout_marginEnd="@dimen/mp_space_md"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/preserve_mtime"
+                            android:textAppearance="@style/TextAppearance.MPManager.BodyLarge"
+                            android:textColor="?attr/colorOnSurface" />
+                    </LinearLayout>
+
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/preserveSwitch"
+                        style="@style/Widget.MPManager.SettingsSwitch.Standalone"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:contentDescription="@string/preserve_mtime" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -714,8 +765,8 @@
                     android:gravity="center_vertical"
                     android:paddingStart="@dimen/mp_space_md"
                     android:paddingEnd="@dimen/mp_space_md"
-                    android:paddingTop="@dimen/mp_space_xs"
-                    android:paddingBottom="@dimen/mp_space_xs">
+                    android:paddingTop="@dimen/mp_space_md_sm"
+                    android:paddingBottom="@dimen/mp_space_md_sm">
 
                     <ImageView
                         android:layout_width="@dimen/mp_icon_md"
@@ -725,13 +776,27 @@
                         android:src="@drawable/ic_grid"
                         app:tint="?attr/colorOnSurfaceVariant" />
 
-                    <com.google.android.material.materialswitch.MaterialSwitch
-                        android:id="@+id/fileMenuTwoColumnSwitch"
-                        style="@style/Widget.MPManager.SettingsSwitch"
+                    <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="@string/two_column_file_menu" />
+                        android:layout_marginEnd="@dimen/mp_space_md"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/two_column_file_menu"
+                            android:textAppearance="@style/TextAppearance.MPManager.BodyLarge"
+                            android:textColor="?attr/colorOnSurface" />
+                    </LinearLayout>
+
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/fileMenuTwoColumnSwitch"
+                        style="@style/Widget.MPManager.SettingsSwitch.Standalone"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:contentDescription="@string/two_column_file_menu" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -748,8 +813,8 @@
                     android:gravity="center_vertical"
                     android:paddingStart="@dimen/mp_space_md"
                     android:paddingEnd="@dimen/mp_space_md"
-                    android:paddingTop="@dimen/mp_space_xs"
-                    android:paddingBottom="@dimen/mp_space_xs">
+                    android:paddingTop="@dimen/mp_space_md_sm"
+                    android:paddingBottom="@dimen/mp_space_md_sm">
 
                     <ImageView
                         android:layout_width="@dimen/mp_icon_md"
@@ -759,13 +824,27 @@
                         android:src="@drawable/lock_24px"
                         app:tint="?attr/colorOnSurfaceVariant" />
 
-                    <com.google.android.material.materialswitch.MaterialSwitch
-                        android:id="@+id/filePermsSwitch"
-                        style="@style/Widget.MPManager.SettingsSwitch"
+                    <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="@string/show_file_permissions" />
+                        android:layout_marginEnd="@dimen/mp_space_md"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/show_file_permissions"
+                            android:textAppearance="@style/TextAppearance.MPManager.BodyLarge"
+                            android:textColor="?attr/colorOnSurface" />
+                    </LinearLayout>
+
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/filePermsSwitch"
+                        style="@style/Widget.MPManager.SettingsSwitch.Standalone"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:contentDescription="@string/show_file_permissions" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -782,8 +861,8 @@
                     android:gravity="center_vertical"
                     android:paddingStart="@dimen/mp_space_md"
                     android:paddingEnd="@dimen/mp_space_md"
-                    android:paddingTop="@dimen/mp_space_xs"
-                    android:paddingBottom="@dimen/mp_space_xs">
+                    android:paddingTop="@dimen/mp_space_md_sm"
+                    android:paddingBottom="@dimen/mp_space_md_sm">
 
                     <ImageView
                         android:layout_width="@dimen/mp_icon_md"
@@ -793,13 +872,27 @@
                         android:src="@drawable/baseline_select_all_24"
                         app:tint="?attr/colorOnSurfaceVariant" />
 
-                    <com.google.android.material.materialswitch.MaterialSwitch
-                        android:id="@+id/iconTapToggle"
-                        style="@style/Widget.MPManager.SettingsSwitch"
+                    <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="@string/icon_tap_toggles_selection" />
+                        android:layout_marginEnd="@dimen/mp_space_md"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/icon_tap_toggles_selection"
+                            android:textAppearance="@style/TextAppearance.MPManager.BodyLarge"
+                            android:textColor="?attr/colorOnSurface" />
+                    </LinearLayout>
+
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/iconTapToggle"
+                        style="@style/Widget.MPManager.SettingsSwitch.Standalone"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:contentDescription="@string/icon_tap_toggles_selection" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -820,7 +913,6 @@
                     <ImageView
                         android:layout_width="@dimen/mp_icon_md"
                         android:layout_height="@dimen/mp_icon_md"
-                        android:layout_marginEnd="@dimen/mp_space_xs"
                         android:importantForAccessibility="no"
                         android:src="@drawable/baseline_compress_24"
                         app:tint="?attr/colorOnSurfaceVariant" />

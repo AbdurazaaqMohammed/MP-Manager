@@ -847,7 +847,7 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
         if (type == 0) {
             holder.itemView.setElevation(0f);
             MarqueeTextHelper.setTextPreservingMarquee(holder.headerTitle, entry.label, marqueeActive);
-            holder.headerDragHandle.setVisibility(organizeMode ? View.VISIBLE : View.INVISIBLE);
+            holder.headerDragHandle.setVisibility(organizeMode ? View.VISIBLE : View.GONE);
             holder.headerDragHandle.setOnTouchListener((v, event) -> {
                 if (event.getActionMasked() == MotionEvent.ACTION_DOWN && callbacks != null) {
                     callbacks.onEntryDragHandleTouched(entry, holder);
@@ -953,8 +953,8 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
         view.setTranslationY(0f);
         view.setElevation(0f);
         holder.optionDragHandle.setVisibility(organizeMode && entry.type != EntryType.STORAGE
-                && !isBuiltinBookmark(entry) ? View.VISIBLE : View.INVISIBLE);
-        holder.optionHideButton.setVisibility(organizeMode && entry.type != EntryType.STORAGE ? View.VISIBLE : View.INVISIBLE);
+                && !isBuiltinBookmark(entry) ? View.VISIBLE : View.GONE);
+        holder.optionHideButton.setVisibility(organizeMode && entry.type != EntryType.STORAGE ? View.VISIBLE : View.GONE);
         holder.optionHideButton.setContentDescription(context.getString(hidden ? R.string.restore_sidebar_item : R.string.hide));
         holder.optionHideButton.setOnClickListener(v -> {
             if (callbacks != null) callbacks.onEntryHideRequested(entry);
@@ -984,7 +984,7 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
             if (callbacks != null) callbacks.onEntryLongPressed(entry, v);
             return true;
         });
-        int surfaceColor = MaterialColors.getColor(view, com.google.android.material.R.attr.colorSurfaceContainer, Color.TRANSPARENT);
+        int surfaceColor = MaterialColors.getColor(view, com.google.android.material.R.attr.colorSurfaceContainerHigh, Color.TRANSPARENT);
         if (view instanceof MaterialCardView card) card.setCardBackgroundColor(surfaceColor);
     }
 

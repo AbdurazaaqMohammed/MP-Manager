@@ -185,6 +185,7 @@ public class MainSettingsActivity extends BaseActivity {
         scaffold.actions().setVisibility(View.GONE);
         toolbar = scaffold.toolbar();
         toolbar.setId(R.id.settingsToolbar);
+        toolbar.setBackgroundResource(R.drawable.bg_top_bar_surface);
         toolbar.setNavigationIcon(R.drawable.ic_back);
         toolbar.setNavigationIconTint(scaffold.onSurfaceColor());
         toolbar.setNavigationContentDescription(
@@ -313,6 +314,7 @@ public class MainSettingsActivity extends BaseActivity {
             inflatedPages[pageIndex] = content;
             pageAttached[pageIndex] = true;
             controller.attachPage(pageIndex, new SingleRootView(content));
+            wireSwitchRowClicks(content);
             registerSection(pageIndex, content, section);
             if (pageIndex == DEFAULT_TAB) bindLayoutToggle(content);
         }
@@ -373,6 +375,7 @@ public class MainSettingsActivity extends BaseActivity {
         if (!pageAttached[index] && controller != null) {
             pageAttached[index] = true;
             controller.attachPage(index, new SingleRootView(inflated));
+            wireSwitchRowClicks(inflated);
             registerSection(index, inflated, null);
             if (inflated instanceof ScrollView scrollView) {
                 attachDragDismissKeyboard(scrollView);
@@ -381,6 +384,31 @@ public class MainSettingsActivity extends BaseActivity {
             // A page attached late (staggered tabs) must obey an active query.
             if (searchController != null && searchController.isActive()) {
                 searchController.reapply();
+            }
+        }
+    }
+
+    /** Make the full row toggle a standalone MaterialSwitch when no listener exists. */
+    private void wireSwitchRowClicks(@Nullable View root) {
+        if (root == null) return;
+        if (root instanceof MaterialSwitch sw && TextUtils.isEmpty(sw.getText())) {
+            if (sw.getParent() instanceof LinearLayout row
+                    && !row.hasOnClickListeners() && !row.isClickable()) {
+                android.util.TypedValue ripple = new android.util.TypedValue();
+                getTheme().resolveAttribute(
+                        androidx.appcompat.R.attr.selectableItemBackground, ripple, true);
+                row.setBackgroundResource(ripple.resourceId);
+                row.setClickable(true);
+                row.setFocusable(true);
+                row.setOnClickListener(v -> {
+                    if (sw.isEnabled()) sw.toggle();
+                });
+            }
+            return;
+        }
+        if (root instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                wireSwitchRowClicks(group.getChildAt(i));
             }
         }
     }

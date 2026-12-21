@@ -226,12 +226,12 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:minHeight="@dimen/mp_list_row_min_height"
-                    android:orientation="horizontal"
                     android:gravity="center_vertical"
+                    android:orientation="horizontal"
                     android:paddingStart="@dimen/mp_space_md"
                     android:paddingEnd="@dimen/mp_space_md"
-                    android:paddingTop="@dimen/mp_space_xs"
-                    android:paddingBottom="@dimen/mp_space_xs">
+                    android:paddingTop="@dimen/mp_space_md_sm"
+                    android:paddingBottom="@dimen/mp_space_md_sm">
 
                     <ImageView
                         android:layout_width="@dimen/mp_icon_md"
@@ -241,13 +241,27 @@
                         android:src="@drawable/baseline_refresh_24"
                         app:tint="?attr/colorOnSurfaceVariant" />
 
-                    <com.google.android.material.materialswitch.MaterialSwitch
-                        android:id="@+id/checkUpdatesToggle"
-                        style="@style/Widget.MPManager.SettingsSwitch"
+                    <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="@string/check_for_updates" />
+                        android:layout_marginEnd="@dimen/mp_space_md"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/check_for_updates"
+                            android:textAppearance="@style/TextAppearance.MPManager.BodyLarge"
+                            android:textColor="?attr/colorOnSurface" />
+                    </LinearLayout>
+
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/checkUpdatesToggle"
+                        style="@style/Widget.MPManager.SettingsSwitch.Standalone"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:contentDescription="@string/check_for_updates" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -323,12 +337,12 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:minHeight="@dimen/mp_list_row_min_height"
-                    android:orientation="horizontal"
                     android:gravity="center_vertical"
+                    android:orientation="horizontal"
                     android:paddingStart="@dimen/mp_space_md"
                     android:paddingEnd="@dimen/mp_space_md"
-                    android:paddingTop="@dimen/mp_space_sm"
-                    android:paddingBottom="@dimen/mp_space_sm"
+                    android:paddingTop="@dimen/mp_space_md_sm"
+                    android:paddingBottom="@dimen/mp_space_md_sm"
                     android:tag="setting_item">
 
                     <ImageView
@@ -343,20 +357,21 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
+                        android:layout_marginEnd="@dimen/mp_space_md"
                         android:orientation="vertical">
 
-                        <com.google.android.material.materialswitch.MaterialSwitch
-                            android:id="@+id/autoBackupSettingsSwitch"
-                            style="@style/Widget.MPManager.SettingsSwitch"
+                        <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="@string/auto_backup_settings" />
+                            android:text="@string/auto_backup_settings"
+                            android:textAppearance="@style/TextAppearance.MPManager.BodyLarge"
+                            android:textColor="?attr/colorOnSurface" />
 
                         <TextView
                             android:id="@+id/autoBackupSettingsSummary"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginBottom="@dimen/mp_space_xs"
+                            android:layout_marginTop="@dimen/mp_space_xxs"
                             android:text="@string/auto_backup_settings_summary"
                             android:textAppearance="@style/TextAppearance.MPManager.BodySmall"
                             android:textColor="?attr/colorOnSurfaceVariant" />
@@ -365,9 +380,17 @@
                             android:id="@+id/autoBackupPathText"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/mp_space_xxs"
                             android:textAppearance="@style/TextAppearance.MPManager.BodySmall"
                             android:textColor="?attr/colorOnSurfaceVariant" />
                     </LinearLayout>
+
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/autoBackupSettingsSwitch"
+                        style="@style/Widget.MPManager.SettingsSwitch.Standalone"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:contentDescription="@string/auto_backup_settings" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 

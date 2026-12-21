@@ -12,5 +12,5 @@
     <dimen name="action_select_end_inset">44dp</dimen>
     <!-- Action-select field: ceiling for the embedded action label. A
          longer localized label truncates; long-press shows the full text. -->
-    <dimen name="action_select_max_button_width">160dp</dimen>
+    <dimen name="action_select_max_button_width">124dp</dimen>
 </resources>

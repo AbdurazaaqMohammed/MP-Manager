@@ -1284,8 +1284,12 @@ public class SettingsController {
                 sampleName, false).drawable(activity));
         previewHolder.addView(previewRow);
 
-        MaterialSwitch use3dSwitch = new MaterialSwitch(activity);
-        use3dSwitch.setText(R.string.use_3d_icons_title);
+        MaterialSwitch use3dSwitch = root.findViewById(R.id.use3dIconsSwitch);
+        if (use3dSwitch == null) {
+            use3dSwitch = new MaterialSwitch(activity);
+            use3dSwitch.setText(R.string.use_3d_icons_title);
+            previewHolder.addView(use3dSwitch);
+        }
         use3dSwitch.setChecked(UiPrefs.use3dIcons(activity));
         use3dSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
             UiPrefs.setUse3dIcons(activity, isChecked);
@@ -1294,7 +1298,6 @@ public class SettingsController {
                     sampleName, false).drawable(activity));
             refreshFileLists();
         });
-        previewHolder.addView(use3dSwitch);
 
         int scale = UiPrefs.getScale(activity);
         sizeSeek.setProgress(scale - 60);

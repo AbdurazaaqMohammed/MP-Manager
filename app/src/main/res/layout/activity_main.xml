@@ -607,7 +607,7 @@
 
     <LinearLayout
         android:id="@+id/sidebar_drawer"
-        android:layout_width="280dp"
+        android:layout_width="288dp"
         android:layout_height="match_parent"
         android:layout_gravity="start"
         android:background="@drawable/bg_sidebar"
@@ -623,9 +623,9 @@
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingStart="@dimen/mp_space_md"
-            android:paddingTop="6dp"
+            android:paddingTop="@dimen/mp_space_sm"
             android:paddingEnd="@dimen/mp_space_md_sm"
-            android:paddingBottom="0dp">
+            android:paddingBottom="@dimen/mp_space_sm">
 
             <ImageView
                 android:layout_width="@dimen/mp_icon_xl"
@@ -653,6 +653,11 @@
                 app:tint="?attr/colorOnSurface" />
 
         </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/mp_stroke_thin"
+            android:background="?attr/colorOutlineVariant" />
 
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/sidebarMinimizedCard"
@@ -756,7 +761,7 @@
 
     <LinearLayout
         android:id="@+id/right_menu_drawer"
-        android:layout_width="272dp"
+        android:layout_width="288dp"
         android:layout_height="match_parent"
         android:layout_gravity="end"
         android:background="@drawable/bg_sidebar_right"
@@ -769,7 +774,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:paddingStart="@dimen/mp_space_md"
-            android:paddingTop="@dimen/mp_space_xs"
+            android:paddingTop="@dimen/mp_space_sm"
             android:paddingEnd="@dimen/mp_space_md"
             android:paddingBottom="0dp"
             android:textAppearance="@style/TextAppearance.MPManager.Mono"

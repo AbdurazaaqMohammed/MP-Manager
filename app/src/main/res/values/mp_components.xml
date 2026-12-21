@@ -282,7 +282,7 @@
     <style name="Widget.MPManager.Dropdown.Segmented" parent="Widget.Material3.TextInputLayout.FilledBox.ExposedDropdownMenu">
         <item name="boxStrokeWidth">0dp</item>
         <item name="boxStrokeWidthFocused">0dp</item>
-        <item name="boxBackgroundColor">@android:color/transparent</item>
+        <item name="boxBackgroundColor">?attr/colorSurfaceContainer</item>
         <item name="hintTextAppearance">@style/TextAppearance.MPManager.LabelMedium</item>
         <item name="hintTextColor">?attr/colorOnSurfaceVariant</item>
         <item name="endIconTint">?attr/colorOnSurfaceVariant</item>
@@ -291,7 +291,7 @@
     <style name="Widget.MPManager.SettingsTextField" parent="Widget.Material3.TextInputLayout.FilledBox">
         <item name="boxStrokeWidth">0dp</item>
         <item name="boxStrokeWidthFocused">0dp</item>
-        <item name="boxBackgroundColor">@android:color/transparent</item>
+        <item name="boxBackgroundColor">?attr/colorSurfaceContainer</item>
         <item name="hintTextAppearance">@style/TextAppearance.MPManager.LabelMedium</item>
         <item name="hintTextColor">?attr/colorOnSurfaceVariant</item>
     </style>
@@ -336,6 +336,11 @@
         <item name="android:minHeight">@dimen/mp_touch_target</item>
         <item name="android:textAppearance">@style/TextAppearance.MPManager.BodyLarge</item>
         <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+
+    <style name="Widget.MPManager.SettingsSwitch.Standalone" parent="Widget.MPManager.Switch">
+        <item name="android:minWidth">@dimen/mp_touch_target</item>
+        <item name="android:minHeight">@dimen/mp_touch_target</item>
     </style>
 
     <style name="Widget.MPManager.SettingsSeekBar" parent="Widget.AppCompat.SeekBar">

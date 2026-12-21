@@ -192,41 +192,18 @@ public final class MpFields {
                                                   @Nullable CharSequence label,
                                                   @NonNull CharSequence actionText) {
         ActionSelect select = attachSelect(includeTag, label);
-        TextInputLayout layout = select.layout;
         MaterialButton button = select.actionButton;
         LinearLayout actionRow = select.actionRow;
         // attachSelect hides the row for the plain variant. Restore it:
-        // this variant always shows divider + button.
+        // this variant always shows divider + button beside the dropdown.
         actionRow.setVisibility(View.VISIBLE);
 
-        MaterialAutoCompleteTextView input = select.input;
         button.setText(actionText);
         AppFont.applyTo(button);
-        // A long localized action label must truncate instead of pushing
-        // the value text out of the box. Long-press shows the full label.
+        // Truncate long localized action labels; long-press shows the full text.
         button.setMaxWidth(select.root.getResources().getDimensionPixelSize(
                 R.dimen.action_select_max_button_width));
         TooltipCompat.setTooltipText(button, actionText);
-
-        // Value text must stop before divider + action label. Measure the
-        // row synchronously instead of waiting for layout: callers set the
-        // value text right after attach, and a layout-pass callback would
-        // race that text change.
-        actionRow.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
-        int fixedEndInset = select.root.getResources()
-                .getDimensionPixelSize(R.dimen.action_select_end_inset);
-        int inset = fixedEndInset + actionRow.getMeasuredWidth();
-        input.setPaddingRelative(input.getPaddingStart(), input.getPaddingTop(),
-                inset, input.getPaddingBottom());
-        // Layout passes can reset editor paddings (hint animation and the
-        // first adapter pass both touch the editor). Re-assert after the
-        // row has been laid out; cheap and idempotent.
-        actionRow.post(() -> {
-            if (input.getPaddingEnd() != inset) {
-                input.setPaddingRelative(input.getPaddingStart(), input.getPaddingTop(),
-                        inset, input.getPaddingBottom());
-            }
-        });
         return select;
     }
 

@@ -25,7 +25,7 @@
         android:layout_height="@dimen/mp_touch_target"
         android:contentDescription="@string/drag_to_reorder"
         android:padding="@dimen/mp_space_md_sm"
-        android:visibility="invisible"
+        android:visibility="gone"
         android:src="@drawable/drag_handle_24px"
         app:tint="?attr/colorOnSurfaceVariant" />
 
