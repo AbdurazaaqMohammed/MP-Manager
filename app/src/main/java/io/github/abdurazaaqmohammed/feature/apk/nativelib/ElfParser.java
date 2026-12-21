@@ -523,6 +523,13 @@ public class ElfParser implements AutoCloseable {
         return null;
     }
 
+    public synchronized Section sectionByIndex(int index) throws IOException {
+        for (Section s : sections()) {
+            if (s.index == index) return s;
+        }
+        return null;
+    }
+
     public synchronized Map<String, String> dynamicInfo() throws IOException {
         Section dynamic = section(".dynamic");
         Section dynstr = section(".dynstr");
@@ -554,6 +561,39 @@ public class ElfParser implements AutoCloseable {
                 default:
                     break;
             }
+        }
+        return out;
+    }
+
+    /** Returns every dynamic entry (tag, value, resolved name) for init/fini
+     *  array and relocation lookups. Tag 0 terminates the table. */
+    public synchronized List<DynamicEntry> dynamicEntries() throws IOException {
+        Section dynamic = section(".dynamic");
+        Section dynstr = section(".dynstr");
+        List<DynamicEntry> out = new ArrayList<>();
+        if (dynamic == null) return out;
+        byte[] str = new byte[0];
+        if (dynstr != null) {
+            long available = Math.max(0, raf.length() - dynstr.offset);
+            int toRead = (int) Math.min(dynstr.size, Math.min(4 * 1024 * 1024, available));
+            str = new byte[toRead];
+            if (toRead > 0) {
+                raf.seek(dynstr.offset);
+                raf.readFully(str);
+            }
+        }
+        int entrySize = is64 ? 16 : 8;
+        int count = (int) (dynamic.size / entrySize);
+        for (int i = 0; i < count; i++) {
+            raf.seek(dynamic.offset + (long) i * entrySize);
+            long tag = readWord();
+            long value = readWord();
+            if (tag == 0) break;
+            DynamicEntry e = new DynamicEntry();
+            e.tag = tag;
+            e.value = value;
+            e.name = cstring(str, (int) value);
+            out.add(e);
         }
         return out;
     }

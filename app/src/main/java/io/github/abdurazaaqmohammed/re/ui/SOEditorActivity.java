@@ -1,0 +1,2985 @@
+package io.github.abdurazaaqmohammed.re.ui;
+
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.graphics.Typeface;
+import android.os.Bundle;
+import android.text.Editable;
+import android.text.InputType;
+import android.text.TextWatcher;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowManager;
+import android.widget.ArrayAdapter;
+import android.widget.AutoCompleteTextView;
+import android.widget.Button;
+import android.widget.CheckedTextView;
+import android.widget.CheckBox;
+import android.widget.ImageButton;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.PopupWindow;
+import android.widget.ProgressBar;
+import android.widget.ScrollView;
+import android.widget.Spinner;
+import android.widget.TextView;
+
+import androidx.annotation.Nullable;
+import androidx.appcompat.app.ActionBar;
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.widget.AppCompatEditText;
+import androidx.appcompat.widget.Toolbar;
+import androidx.core.content.ContextCompat;
+import androidx.core.graphics.drawable.DrawableCompat;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.google.android.material.tabs.TabLayout;
+
+import java.io.File;
+import java.io.RandomAccessFile;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.feature.apk.nativelib.ElfParser;
+import io.github.abdurazaaqmohammed.re.arm64.Arm64DisassemblerActivity;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.ui.editor.HexEditorActivity;
+import io.github.abdurazaaqmohammed.util.Exceptions;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+
+/**
+ * ELF shared-object (.so) structural editor. Displays the symbol/function table
+ * of an ELF file with sort and filter controls, plus Structure/Strings/Search
+ * tabs. Functions tab is active by default. Supports native ELF and Dart/Flutter
+ * AOT (.so) files.
+ */
+public class SOEditorActivity extends BaseActivity {
+
+    public static final String EXTRA_SO_PATH = "extra_so_path";
+    public static final String EXTRA_ORIGINAL_PATH = "extra_original_path";
+    public static final String EXTRA_ZIP_PATH = "zipFilePath";
+    public static final String EXTRA_ZIP_ENTRY = "zipEntryPath";
+
+    private static final int TAB_STRUCTURE = 0;
+    private static final int TAB_FUNCTIONS = 1;
+    private static final int TAB_STRINGS = 2;
+    private static final int TAB_SEARCH = 3;
+
+    // Sort modes
+    private static final int SORT_ADDRESS = 0;
+    private static final int SORT_NAME = 1;
+    private static final int SORT_SIZE = 2;
+
+    // Filter modes (native ELF)
+    private static final int FILTER_ALL = 0;
+    private static final int FILTER_WITHOUT_PLT = 1;
+    private static final int FILTER_WITH_SYMBOLS = 2;
+    private static final int FILTER_WITHOUT_SYMBOLS = 3;
+    private static final int FILTER_PLT_STUBS = 4;
+
+    // Filter modes (Dart)
+    private static final int DFILTER_ALL = 0;
+    private static final int DFILTER_NAMED = 1;
+    private static final int DFILTER_UNNAMED = 2;
+    private static final int DFILTER_ANONYMOUS = 3;
+
+    private static final int DT_INIT_ARRAY = 0x14;
+    private static final int DT_FINI_ARRAY = 0x15;
+
+    private Toolbar toolbar;
+    private TabLayout tabLayout;
+    private LinearLayout body;
+    private ScrollView scrollView;
+    private LinearLayout bottomBar;
+    private TextView metadataBar;
+    private AppCompatEditText searchInput;
+    private LinearLayout filterToolbar;
+    private TextView sortLabel;
+    private TextView filterLabel;
+
+    private String soPath;
+    private String originalPath;
+    private String zipFilePath;
+    private String zipEntryPath;
+    private String fileName;
+
+    private ElfParser elf;
+    private boolean loaded;
+    private boolean loading;
+
+    private boolean isDart;
+
+    // Parsed function data
+    private List<FunctionEntry> allFunctions = new ArrayList<>();
+    private List<FunctionEntry> filteredFunctions = new ArrayList<>();
+
+    // Sort state
+    private int sortMode = SORT_ADDRESS;
+    private boolean sortReverse = false;
+
+    // Filter state
+    private boolean isDartMode = false;
+    private int filterMode = FILTER_WITHOUT_PLT;   // native default
+    private int dartFilterMode = DFILTER_ALL;       // dart default
+
+    // UI
+    private LinearLayout functionListContainer;
+    private TextView emptyView;
+
+    public static final class FunctionEntry {
+        public String name;
+        public long va;
+        public long size;
+        public String library;
+        public boolean isPLT;
+        public boolean hasSymbol;
+        public boolean isDart;
+        public boolean isAnonymous;
+    }
+
+    @Override
+    protected void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        soPath = getIntent().getStringExtra(EXTRA_SO_PATH);
+        originalPath = getIntent().getStringExtra(EXTRA_ORIGINAL_PATH);
+        zipFilePath = getIntent().getStringExtra(EXTRA_ZIP_PATH);
+        zipEntryPath = getIntent().getStringExtra(EXTRA_ZIP_ENTRY);
+        if (savedInstanceState != null) {
+            soPath = savedInstanceState.getString("so_path", soPath);
+            originalPath = savedInstanceState.getString("original_path", originalPath);
+            zipFilePath = savedInstanceState.getString("zip_path", zipFilePath);
+            zipEntryPath = savedInstanceState.getString("zip_entry", zipEntryPath);
+        }
+        fileName = soPath != null ? new File(soPath).getName() : "";
+
+        buildUi();
+        if (soPath != null && !soPath.isEmpty()) {
+            loadElf();
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putString("so_path", soPath);
+        outState.putString("original_path", originalPath);
+        outState.putString("zip_path", zipFilePath);
+        outState.putString("zip_entry", zipEntryPath);
+    }
+
+    private void buildUi() {
+        int surface = resolveColor(android.R.attr.colorSurface);
+        int onSurface = resolveColor(android.R.attr.colorOnSurface);
+        int onSurfaceVariant = resolveColor(android.R.attr.colorOnSurfaceVariant);
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(surface);
+        setContentView(root);
+
+        // ---- Toolbar ----
+        toolbar = new Toolbar(this);
+        toolbar.setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(56)));
+        toolbar.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorSurface));
+
+        LinearLayout toolbarRow = new LinearLayout(this);
+        toolbarRow.setOrientation(LinearLayout.HORIZONTAL);
+        toolbarRow.setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        toolbarRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        ImageButton back = new ImageButton(this);
+        back.setImageResource(R.drawable.chevron_left_24px);
+        back.setContentDescription("Navigate up");
+        back.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
+        LinearLayout.LayoutParams backLp = new LinearLayout.LayoutParams(dp(48), dp(48));
+        backLp.gravity = Gravity.CENTER_VERTICAL | Gravity.START;
+        backLp.setMarginStart(dp(4));
+        backLp.setMarginEnd(dp(4));
+        back.setLayoutParams(backLp);
+        DrawableCompat.setTint(back.getDrawable(), onSurface);
+        back.setOnClickListener(v -> finish());
+
+        LinearLayout titleBlock = new LinearLayout(this);
+        titleBlock.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        titleLp.gravity = Gravity.CENTER_VERTICAL | Gravity.START;
+        titleBlock.setLayoutParams(titleLp);
+
+        TextView title = new TextView(this);
+        title.setText(R.string.so_editor_title);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        title.setTypeface(null, Typeface.BOLD);
+        title.setTextColor(onSurface);
+        title.setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        AppFont.applyTo(title);
+
+        TextView subtitle = new TextView(this);
+        subtitle.setText(fileName);
+        subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        subtitle.setTextColor(onSurfaceVariant);
+        subtitle.setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        AppFont.applyTo(subtitle);
+
+        titleBlock.addView(title);
+        titleBlock.addView(subtitle);
+
+        ImageButton saveBtn = new ImageButton(this);
+        saveBtn.setImageResource(R.drawable.save_24px);
+        saveBtn.setContentDescription("Save");
+        saveBtn.setEnabled(false);
+        saveBtn.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
+        LinearLayout.LayoutParams saveLp = new LinearLayout.LayoutParams(dp(48), dp(48));
+        saveLp.gravity = Gravity.CENTER_VERTICAL | Gravity.END;
+        saveLp.setMarginStart(dp(4));
+        saveLp.setMarginEnd(dp(8));
+        saveBtn.setLayoutParams(saveLp);
+        DrawableCompat.setTint(saveBtn.getDrawable(), onSurfaceVariant);
+
+        ImageButton overflow = new ImageButton(this);
+        overflow.setImageResource(R.drawable.baseline_more_vert_24);
+        overflow.setContentDescription("More options");
+        overflow.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
+        LinearLayout.LayoutParams ovLp = new LinearLayout.LayoutParams(dp(48), dp(48));
+        ovLp.gravity = Gravity.CENTER_VERTICAL | Gravity.END;
+        ovLp.setMarginEnd(dp(4));
+        overflow.setLayoutParams(ovLp);
+        DrawableCompat.setTint(overflow.getDrawable(), onSurface);
+
+        toolbarRow.addView(back);
+        toolbarRow.addView(titleBlock);
+        toolbarRow.addView(saveBtn);
+        toolbarRow.addView(overflow);
+        toolbar.addView(toolbarRow);
+
+        root.addView(toolbar);
+
+        setSupportActionBar(toolbar);
+        ActionBar ab = getSupportActionBar();
+        if (ab != null) {
+            ab.setDisplayShowTitleEnabled(false);
+            ab.setDisplayHomeAsUpEnabled(true);
+            ab.setHomeAsUpIndicator(R.drawable.chevron_left_24px);
+        }
+
+        // ---- Tab strip ----
+        tabLayout = new TabLayout(this);
+        tabLayout.setTabGravity(TabLayout.GRAVITY_FILL);
+        tabLayout.setTabMode(TabLayout.MODE_FIXED);
+        tabLayout.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorSurface));
+        tabLayout.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(48)));
+        tabLayout.addTab(tabLayout.newTab().setText(R.string.so_editor_tab_structure));
+        tabLayout.addTab(tabLayout.newTab().setText(R.string.so_editor_tab_functions));
+        tabLayout.addTab(tabLayout.newTab().setText(R.string.so_editor_tab_strings));
+        tabLayout.addTab(tabLayout.newTab().setText(R.string.so_editor_tab_search));
+        tabLayout.setSelectedTabPosition(TAB_FUNCTIONS);
+        root.addView(tabLayout);
+
+        tabLayout.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
+            @Override public void onTabSelected(TabLayout.Tab tab) {
+                refreshTabTextColors();
+                onTabChanged(tab.getPosition());
+            }
+            @Override public void onTabUnselected(TabLayout.Tab tab) {}
+            @Override public void onTabReselected(TabLayout.Tab tab) {}
+        });
+        refreshTabTextColors();
+
+        // ---- Search bar ----
+        LinearLayout searchBar = new LinearLayout(this);
+        searchBar.setOrientation(LinearLayout.HORIZONTAL);
+        searchBar.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorSurfaceVariant));
+        searchBar.setPadding(dp(12), dp(10), dp(12), dp(10));
+        searchBar.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        ImageButton searchIcon = new ImageButton(this);
+        searchIcon.setImageResource(R.drawable.baseline_search_24);
+        searchIcon.setContentDescription("Search");
+        searchIcon.setBackground(null);
+        LinearLayout.LayoutParams siLp = new LinearLayout.LayoutParams(dp(40), dp(40));
+        siLp.gravity = Gravity.CENTER_VERTICAL;
+        siLp.setMarginEnd(dp(4));
+        searchIcon.setLayoutParams(siLp);
+        DrawableCompat.setTint(searchIcon.getDrawable(), onSurfaceVariant);
+
+        ImageButton searchModeButton = new ImageButton(this);
+        searchModeButton.setImageResource(R.drawable.arrow_drop_down_24px);
+        searchModeButton.setContentDescription("Search filter mode");
+        searchModeButton.setBackground(null);
+        LinearLayout.LayoutParams smLp = new LinearLayout.LayoutParams(dp(40), dp(40));
+        smLp.gravity = Gravity.CENTER_VERTICAL;
+        smLp.setMarginEnd(dp(8));
+        searchModeButton.setLayoutParams(smLp);
+        DrawableCompat.setTint(searchModeButton.getDrawable(), onSurfaceVariant);
+
+        searchInput = new AppCompatEditText(this);
+        searchInput.setHint(isDartMode
+                ? getString(R.string.so_editor_search_dart_hint)
+                : getString(R.string.so_editor_search_native_hint));
+        searchInput.setHintTextColor(onSurfaceVariant);
+        searchInput.setTextColor(onSurface);
+        searchInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        searchInput.setBackground(null);
+        LinearLayout.LayoutParams inputLp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        inputLp.gravity = Gravity.CENTER_VERTICAL;
+        inputLp.setMarginEnd(dp(4));
+        searchInput.setLayoutParams(inputLp);
+        AppFont.applyTo(searchInput);
+
+        searchInput.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                applySearchFilter(s == null ? "" : s.toString());
+            }
+            @Override public void afterTextChanged(Editable s) {}
+        });
+
+        searchBar.addView(searchIcon);
+        searchBar.addView(searchModeButton);
+        searchBar.addView(searchInput);
+        root.addView(searchBar);
+
+        // ---- Filter & Sort Toolbar Row ----
+        filterToolbar = new LinearLayout(this);
+        filterToolbar.setOrientation(LinearLayout.HORIZONTAL);
+        filterToolbar.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorSurface));
+        filterToolbar.setPadding(dp(12), dp(8), dp(12), dp(8));
+        filterToolbar.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        // top divider
+        View topDiv = new View(this);
+        topDiv.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorOutlineVariant));
+        topDiv.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 1));
+        root.addView(topDiv);
+
+        // Left: sort dropdown
+        LinearLayout sortRow = new LinearLayout(this);
+        sortRow.setOrientation(LinearLayout.HORIZONTAL);
+        sortRow.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+
+        ImageButton sortIcon = new ImageButton(this);
+        sortIcon.setImageResource(R.drawable.ic_format_code_mt);
+        sortIcon.setContentDescription("Sort options");
+        sortIcon.setBackground(null);
+        LinearLayout.LayoutParams si2 = new LinearLayout.LayoutParams(dp(36), dp(36));
+        si2.setMarginEnd(dp(6));
+        sortIcon.setLayoutParams(si2);
+        DrawableCompat.setTint(sortIcon.getDrawable(), onSurfaceVariant);
+
+        sortLabel = new TextView(this);
+        sortLabel.setText(getString(R.string.so_editor_sort_address));
+        sortLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        sortLabel.setTypeface(null, Typeface.BOLD);
+        sortLabel.setTextColor(onSurface);
+        sortLabel.setPadding(dp(4), 0, dp(4), 0);
+        AppFont.applyTo(sortLabel);
+        sortLabel.setClickable(true);
+        sortLabel.setFocusable(true);
+        sortLabel.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
+        sortLabel.setOnClickListener(v -> showSortMenu());
+
+        sortRow.addView(sortIcon);
+        sortRow.addView(sortLabel);
+
+        // spacer
+        View spacer = new View(this);
+        spacer.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        // Right: filter dropdown
+        LinearLayout filterRow = new LinearLayout(this);
+        filterRow.setOrientation(LinearLayout.HORIZONTAL);
+        filterRow.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
+
+        filterLabel = new TextView(this);
+        filterLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        filterLabel.setTypeface(null, Typeface.BOLD);
+        filterLabel.setTextColor(onSurface);
+        filterLabel.setPadding(dp(4), 0, dp(4), 0);
+        AppFont.applyTo(filterLabel);
+        filterLabel.setClickable(true);
+        filterLabel.setFocusable(true);
+        filterLabel.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
+        filterLabel.setOnClickListener(v -> showFilterMenu());
+
+        ImageButton filterIcon = new ImageButton(this);
+        filterIcon.setImageResource(R.drawable.arrow_drop_down_24px);
+        filterIcon.setContentDescription("Filter options");
+        filterIcon.setBackground(null);
+        LinearLayout.LayoutParams fi2 = new LinearLayout.LayoutParams(dp(36), dp(36));
+        fi2.setMarginStart(dp(6));
+        filterIcon.setLayoutParams(fi2);
+        DrawableCompat.setTint(filterIcon.getDrawable(), onSurfaceVariant);
+
+        filterRow.addView(filterLabel);
+        filterRow.addView(filterIcon);
+
+        filterToolbar.addView(sortRow);
+        filterToolbar.addView(spacer);
+        filterToolbar.addView(filterRow);
+
+        root.addView(filterToolbar);
+
+        // bottom divider
+        View bottomDiv = new View(this);
+        bottomDiv.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorOutlineVariant));
+        bottomDiv.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 1));
+        root.addView(bottomDiv);
+
+        updateFilterLabel();
+
+        // ---- Main scrollable body ----
+        scrollView = new ScrollView(this);
+        scrollView.setFillViewport(true);
+        scrollView.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(dp(16), dp(12), dp(16), dp(12));
+        scrollView.addView(body);
+        root.addView(scrollView);
+
+        // Function list container (shown on Functions tab)
+        functionListContainer = new LinearLayout(this);
+        functionListContainer.setOrientation(LinearLayout.VERTICAL);
+        functionListContainer.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        body.addView(functionListContainer);
+
+        // Empty view
+        emptyView = new TextView(this);
+        emptyView.setText(getString(R.string.so_editor_no_functions));
+        emptyView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        emptyView.setTextColor(onSurfaceVariant);
+        emptyView.setGravity(Gravity.CENTER);
+        emptyView.setPadding(0, dp(48), 0, dp(48));
+        AppFont.applyTo(emptyView);
+        emptyView.setVisibility(View.GONE);
+        body.addView(emptyView);
+
+        // ---- Bottom action bar ----
+        bottomBar = new LinearLayout(this);
+        bottomBar.setOrientation(LinearLayout.HORIZONTAL);
+        bottomBar.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorSurface));
+        bottomBar.setPadding(dp(12), dp(8), dp(12), dp(8));
+        bottomBar.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        ImageButton dataIcon = UiButtons.createIcon(this, R.drawable.ic_disk_drive_24px,
+                getString(R.string.so_editor_data));
+        dataIcon.setIconSize(dp(20));
+
+        TextView dataText = new TextView(this);
+        dataText.setText(R.string.so_editor_data);
+        dataText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        dataText.setTypeface(null, Typeface.BOLD);
+        dataText.setTextColor(resolveColor(com.google.android.material.R.attr.colorPrimary));
+        dataText.setPadding(dp(8), 0, dp(8), 0);
+        AppFont.applyTo(dataText);
+
+        LinearLayout dataRow = new LinearLayout(this);
+        dataRow.setOrientation(LinearLayout.HORIZONTAL);
+        dataRow.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
+        dataRow.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        ((LinearLayout.LayoutParams) dataRow.getLayoutParams()).weight = 1f;
+        dataRow.addView(dataIcon);
+        dataRow.addView(dataText);
+        dataRow.setOnClickListener(v -> MpFeedback.show(this, "Data", null));
+
+        bottomBar.addView(dataRow);
+        root.addView(bottomBar);
+    }
+
+    private void refreshTabTextColors() {
+        int onSurface = resolveColor(android.R.attr.colorOnSurface);
+        int onSurfaceVariant = resolveColor(android.R.attr.colorOnSurfaceVariant);
+        int sel = tabLayout.getSelectedTabPosition();
+        for (int i = 0; i < tabLayout.getTabCount(); i++) {
+            TabLayout.Tab tab = tabLayout.getTabAt(i);
+            if (tab == null) continue;
+            View view = tab.getView();
+            if (view instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) view;
+                for (int j = 0; j < g.getChildCount(); j++) {
+                    View c = g.getChildAt(j);
+                    if (c instanceof TextView) {
+                        ((TextView) c).setTextColor(i == sel ? onSurface : onSurfaceVariant);
+                        AppFont.applyTo((TextView) c);
+                    }
+                }
+            }
+        }
+    }
+
+    private void onTabChanged(int position) {
+        // Only Functions tab renders the function list; others are placeholders.
+        boolean showFunctions = position == TAB_FUNCTIONS;
+        boolean showStrings = position == TAB_STRINGS;
+        functionListContainer.setVisibility(showFunctions ? View.VISIBLE : View.GONE);
+        emptyView.setVisibility(View.GONE);
+        filterToolbar.setVisibility(showFunctions ? View.VISIBLE : View.GONE);
+        topDividerVisible(showFunctions);
+        bottomDividerVisible(showFunctions);
+
+        // String tab UI (additive): show/hide independently of function list
+        if (stringListContainer != null) {
+            stringListContainer.setVisibility(showStrings ? View.VISIBLE : View.GONE);
+        }
+        if (stringEmptyView != null) {
+            stringEmptyView.setVisibility(View.GONE);
+        }
+        if (stringFilterToolbar != null) {
+            stringFilterToolbar.setVisibility(showStrings ? View.VISIBLE : View.GONE);
+        }
+
+        boolean showSearchTab = position == TAB_SEARCH;
+
+        // Search tab UI (additive): show/hide independently of function list
+        if (searchTriggerBar != null) {
+            searchTriggerBar.setVisibility(showSearchTab ? View.VISIBLE : View.GONE);
+        }
+        if (searchStatusBar != null) {
+            searchStatusBar.setVisibility(showSearchTab ? View.VISIBLE : View.GONE);
+        }
+        if (searchResultsContainer != null) {
+            searchResultsContainer.setVisibility(showSearchTab ? View.VISIBLE : View.GONE);
+        }
+        if (searchEmptyView != null) {
+            searchEmptyView.setVisibility(View.GONE);
+        }
+
+        // Structure tab UI (additive): show/hide independently of function list
+        boolean showStructureTab = position == TAB_STRUCTURE;
+        if (structureListContainer != null) {
+            structureListContainer.setVisibility(showStructureTab ? View.VISIBLE : View.GONE);
+        }
+        if (structureEmptyView != null) {
+            structureEmptyView.setVisibility(View.GONE);
+        }
+
+        if (showFunctions) {
+            if (searchInput != null) {
+                searchInput.setHint(isDartMode
+                        ? getString(R.string.so_editor_search_dart_hint)
+                        : getString(R.string.so_editor_search_native_hint));
+            }
+            rebuildFunctionList();
+        } else if (showStrings) {
+            buildStringTabUi();
+            if (!stringsBuilt) {
+                stringsBuilt = true;
+                extractStrings();
+            }
+            rebuildStringList();
+        } else if (position == TAB_SEARCH) {
+            buildSearchTabUi();
+            if (!searchTabBuilt) {
+                searchTabBuilt = true;
+            }
+            refreshSearchStatus();
+        } else if (position == TAB_STRUCTURE) {
+            buildStructureTabUi();
+            if (!structureBuilt) {
+                structureBuilt = true;
+                extractStructure();
+            }
+            rebuildStructureList();
+        } else {
+            showPlaceholderTab(position);
+        }
+    }
+
+    private void topDividerVisible(boolean show) {
+        // divider is added directly in root; find by index after toolbar(0), tabs(1), search(2)
+        // We manage visibility by toggling the view added at index 3.
+        View v = getDividerAt(3);
+        if (v != null) v.setVisibility(show ? View.VISIBLE : View.GONE);
+    }
+
+    private void bottomDividerVisible(boolean show) {
+        View v = getDividerAt(5);
+        if (v != null) v.setVisibility(show ? View.VISIBLE : View.GONE);
+    }
+
+    private View getDividerAt(int index) {
+        ViewGroup parent = (ViewGroup) toolbar.getParent();
+        if (index >= 0 && index < parent.getChildCount()) {
+            return parent.getChildAt(index);
+        }
+        return null;
+    }
+
+    private void showPlaceholderTab(int position) {
+        functionListContainer.removeAllViews();
+        TextView ph = new TextView(this);
+        String label;
+        if (position == TAB_STRUCTURE) label = getString(R.string.so_editor_tab_structure);
+        else if (position == TAB_STRINGS) label = getString(R.string.so_editor_tab_strings);
+        else label = getString(R.string.so_editor_tab_search);
+        ph.setText(label + " — " + getString(R.string.so_editor_tab_placeholder));
+        ph.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        ph.setTextColor(resolveColor(android.R.attr.colorOnSurfaceVariant));
+        ph.setGravity(Gravity.CENTER);
+        ph.setPadding(0, dp(48), 0, dp(48));
+        AppFont.applyTo(ph);
+        functionListContainer.addView(ph);
+    }
+
+    // ========================================================================
+    // String tab UI (additive feature)
+    // ========================================================================
+
+    private void buildStringTabUi() {
+        if (stringsBuilt) return;
+        int onSurface = resolveColor(android.R.attr.colorOnSurface);
+        int onSurfaceVariant = resolveColor(android.R.attr.colorOnSurfaceVariant);
+
+        // ---- Search bar ----
+        LinearLayout searchBar = new LinearLayout(this);
+        searchBar.setOrientation(LinearLayout.HORIZONTAL);
+        searchBar.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorSurfaceVariant));
+        searchBar.setPadding(dp(12), dp(10), dp(12), dp(10));
+        searchBar.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        ImageButton searchIcon = new ImageButton(this);
+        searchIcon.setImageResource(R.drawable.baseline_search_24);
+        searchIcon.setContentDescription("Search");
+        searchIcon.setBackground(null);
+        LinearLayout.LayoutParams siLp = new LinearLayout.LayoutParams(dp(40), dp(40));
+        siLp.gravity = Gravity.CENTER_VERTICAL;
+        siLp.setMarginEnd(dp(4));
+        searchIcon.setLayoutParams(siLp);
+        DrawableCompat.setTint(searchIcon.getDrawable(), onSurfaceVariant);
+
+        ImageButton searchModeButton = new ImageButton(this);
+        searchModeButton.setImageResource(R.drawable.arrow_drop_down_24px);
+        searchModeButton.setContentDescription("Search filter mode");
+        searchModeButton.setBackground(null);
+        LinearLayout.LayoutParams smLp = new LinearLayout.LayoutParams(dp(40), dp(40));
+        smLp.gravity = Gravity.CENTER_VERTICAL;
+        smLp.setMarginEnd(dp(8));
+        searchModeButton.setLayoutParams(smLp);
+        DrawableCompat.setTint(searchModeButton.getDrawable(), onSurfaceVariant);
+
+        stringSearchInput = new AppCompatEditText(this);
+        stringSearchInput.setHint(getString(R.string.so_editor_strings_search_hint));
+        stringSearchInput.setHintTextColor(onSurfaceVariant);
+        stringSearchInput.setTextColor(onSurface);
+        stringSearchInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        stringSearchInput.setBackground(null);
+        LinearLayout.LayoutParams inputLp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        inputLp.gravity = Gravity.CENTER_VERTICAL;
+        inputLp.setMarginEnd(dp(4));
+        stringSearchInput.setLayoutParams(inputLp);
+        AppFont.applyTo(stringSearchInput);
+
+        stringSearchInput.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                applyStringSearchFilter(s == null ? "" : s.toString());
+            }
+            @Override public void afterTextChanged(Editable s) {}
+        });
+
+        searchBar.addView(searchIcon);
+        searchBar.addView(searchModeButton);
+        searchBar.addView(stringSearchInput);
+        body.addView(searchBar);
+
+        // ---- Filter & Sort Toolbar Row ----
+        stringFilterToolbar = new LinearLayout(this);
+        stringFilterToolbar.setOrientation(LinearLayout.HORIZONTAL);
+        stringFilterToolbar.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorSurface));
+        stringFilterToolbar.setPadding(dp(12), dp(8), dp(12), dp(8));
+        stringFilterToolbar.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        View topDiv = new View(this);
+        topDiv.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorOutlineVariant));
+        topDiv.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 1));
+        body.addView(topDiv);
+
+        // Left: sort dropdown
+        LinearLayout sortRow = new LinearLayout(this);
+        sortRow.setOrientation(LinearLayout.HORIZONTAL);
+        sortRow.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+
+        ImageButton sortIcon = new ImageButton(this);
+        sortIcon.setImageResource(R.drawable.ic_format_code_mt);
+        sortIcon.setContentDescription("Sort options");
+        sortIcon.setBackground(null);
+        LinearLayout.LayoutParams si2 = new LinearLayout.LayoutParams(dp(36), dp(36));
+        si2.setMarginEnd(dp(6));
+        sortIcon.setLayoutParams(si2);
+        DrawableCompat.setTint(sortIcon.getDrawable(), onSurfaceVariant);
+
+        stringSortLabel = new TextView(this);
+        stringSortLabel.setText(getString(R.string.so_editor_strings_sort_address));
+        stringSortLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        stringSortLabel.setTypeface(null, Typeface.BOLD);
+        stringSortLabel.setTextColor(onSurface);
+        stringSortLabel.setPadding(dp(4), 0, dp(4), 0);
+        AppFont.applyTo(stringSortLabel);
+        stringSortLabel.setClickable(true);
+        stringSortLabel.setFocusable(true);
+        stringSortLabel.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
+        stringSortLabel.setOnClickListener(v -> showStringSortMenu());
+
+        sortRow.addView(sortIcon);
+        sortRow.addView(stringSortLabel);
+
+        View spacer = new View(this);
+        spacer.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        // Right: filter dropdown
+        LinearLayout filterRow = new LinearLayout(this);
+        filterRow.setOrientation(LinearLayout.HORIZONTAL);
+        filterRow.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
+
+        stringFilterLabel = new TextView(this);
+        stringFilterLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        stringFilterLabel.setTypeface(null, Typeface.BOLD);
+        stringFilterLabel.setTextColor(onSurface);
+        stringFilterLabel.setPadding(dp(4), 0, dp(4), 0);
+        AppFont.applyTo(stringFilterLabel);
+        stringFilterLabel.setClickable(true);
+        stringFilterLabel.setFocusable(true);
+        stringFilterLabel.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
+        stringFilterLabel.setOnClickListener(v -> showStringFilterMenu());
+
+        ImageButton filterIcon = new ImageButton(this);
+        filterIcon.setImageResource(R.drawable.arrow_drop_down_24px);
+        filterIcon.setContentDescription("Filter options");
+        filterIcon.setBackground(null);
+        LinearLayout.LayoutParams fi2 = new LinearLayout.LayoutParams(dp(36), dp(36));
+        fi2.setMarginStart(dp(6));
+        filterIcon.setLayoutParams(fi2);
+        DrawableCompat.setTint(filterIcon.getDrawable(), onSurfaceVariant);
+
+        filterRow.addView(stringFilterLabel);
+        filterRow.addView(filterIcon);
+
+        stringFilterToolbar.addView(sortRow);
+        stringFilterToolbar.addView(spacer);
+        stringFilterToolbar.addView(filterRow);
+
+        body.addView(stringFilterToolbar);
+
+        View bottomDiv = new View(this);
+        bottomDiv.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorOutlineVariant));
+        bottomDiv.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 1));
+        body.addView(bottomDiv);
+
+        updateStringFilterLabel();
+
+        // ---- String list container ----
+        stringListContainer = new LinearLayout(this);
+        stringListContainer.setOrientation(LinearLayout.VERTICAL);
+        stringListContainer.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        body.addView(stringListContainer);
+
+        // Empty view
+        stringEmptyView = new TextView(this);
+        stringEmptyView.setText(getString(R.string.so_editor_no_strings));
+        stringEmptyView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        stringEmptyView.setTextColor(onSurfaceVariant);
+        stringEmptyView.setGravity(Gravity.CENTER);
+        stringEmptyView.setPadding(0, dp(48), 0, dp(48));
+        AppFont.applyTo(stringEmptyView);
+        stringEmptyView.setVisibility(View.GONE);
+        body.addView(stringEmptyView);
+
+        // Initially GONE until Strings tab is selected
+        searchBar.setVisibility(View.GONE);
+        stringFilterToolbar.setVisibility(View.GONE);
+        topDiv.setVisibility(View.GONE);
+        bottomDiv.setVisibility(View.GONE);
+        stringListContainer.setVisibility(View.GONE);
+        stringEmptyView.setVisibility(View.GONE);
+    }
+
+    private void extractStrings() {
+        if (elf == null) return;
+        AppExecutors.io().execute(() -> {
+            try {
+                List<StringEntry> strings = new ArrayList<>();
+                ElfParser.Section[] sections = elf.sections();
+                for (ElfParser.Section sec : sections) {
+                    if (sec.name == null) continue;
+                    String name = sec.name;
+                    // Only scan string-bearing sections
+                    if (!name.equals(".dynstr") && !name.equals(".rodata")
+                            && !name.equals(".comment") && !name.equals(".data")
+                            && !name.equals(".data.rel.ro") && !name.equals(".shstrtab")) {
+                        continue;
+                    }
+                    byte[] data = elf.readBytes(sec.offset, (int) Math.min(sec.size, 16 * 1024 * 1024));
+                    if (data == null || data.length == 0) continue;
+
+                    long secVaddr = sec.addr;
+                    int i = 0;
+                    while (i < data.length) {
+                        // Find start of a printable string
+                        while (i < data.length && !isPrintable(data[i])) i++;
+                        if (i >= data.length) break;
+                        int start = i;
+                        while (i < data.length && isPrintable(data[i])) i++;
+                        int len = i - start;
+                        if (len < 4) continue; // skip very short strings
+
+                        byte[] strBytes = new byte[len];
+                        System.arraycopy(data, start, strBytes, 0, len);
+                        String text = new String(strBytes, java.nio.charset.StandardCharsets.UTF_8);
+
+                        long off = sec.offset + start;
+                        long va = -1;
+                        boolean hasVa = false;
+                        if (secVaddr != 0) {
+                            va = secVaddr + start;
+                            hasVa = true;
+                        }
+
+                        StringEntry se = new StringEntry();
+                        se.text = text;
+                        se.offset = off;
+                        if (hasVa) { se.va = va; se.hasVa = true; }
+                        se.size = len;
+                        se.section = name;
+                        strings.add(se);
+                    }
+                }
+
+                final List<StringEntry> result = strings;
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    allStrings = result;
+                    filteredStrings = new ArrayList<>(allStrings);
+                    applyStringFilterTo(filteredStrings);
+                    applyStringSort(filteredStrings);
+                    rebuildStringList();
+                });
+            } catch (Exception e) {
+                final String msg = Exceptions.briefMessage(e);
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    MpFeedback.show(this, getString(R.string.so_editor_error_parse) + ": " + msg, null);
+                });
+            }
+        });
+    }
+
+    private static boolean isPrintable(byte b) {
+        return b >= 0x20 && b <= 0x7E;
+    }
+
+    private void rebuildStringList() {
+        List<StringEntry> source = new ArrayList<>(allStrings);
+        applyStringFilterTo(source);
+        applyStringSort(source);
+        filteredStrings = source;
+        renderStringList(filteredStrings);
+        updateStringFilterLabel();
+    }
+
+    private void applyStringFilterTo(List<StringEntry> list) {
+        switch (sstrFilterMode) {
+            case SSTR_FILTER_ALL:
+                break;
+            case SSTR_FILTER_WITH_VA:
+                list.removeIf(s -> !s.hasVa);
+                break;
+            case SSTR_FILTER_OFF_ONLY:
+                list.removeIf(s -> s.hasVa);
+                break;
+        }
+    }
+
+    private void applyStringSort(List<StringEntry> list) {
+        Comparator<StringEntry> c;
+        switch (sstrSortMode) {
+            case SSTR_SORT_CONTENT:
+                c = Comparator.comparing(s -> s.text.toLowerCase(Locale.ROOT));
+                break;
+            case SSTR_SORT_SIZE:
+                c = Comparator.comparingInt(s -> s.size);
+                break;
+            case SSTR_SORT_ADDRESS:
+            default:
+                c = Comparator.comparingLong(s -> s.hasVa ? s.va : s.offset);
+                break;
+        }
+        if (sstrSortReverse) c = c.reversed();
+        Collections.sort(list, c);
+    }
+
+    private void applyStringSearchFilter(String query) {
+        if (query == null || query.isEmpty()) {
+            renderStringList(filteredStrings);
+            return;
+        }
+        String q = query.toLowerCase(Locale.ROOT);
+        List<StringEntry> out = new ArrayList<>();
+        for (StringEntry s : filteredStrings) {
+            if (s.text.toLowerCase(Locale.ROOT).contains(q)) { out.add(s); continue; }
+            if (s.hasVa && Long.toHexString(s.va).toLowerCase(Locale.ROOT).contains(q)) { out.add(s); continue; }
+            if (Long.toHexString(s.offset).toLowerCase(Locale.ROOT).contains(q)) { out.add(s); continue; }
+        }
+        renderStringList(out);
+    }
+
+    private void renderStringList(List<StringEntry> list) {
+        stringListContainer.removeAllViews();
+        int onSurface = resolveColor(android.R.attr.colorOnSurface);
+        int onSurfaceVariant = resolveColor(android.R.attr.colorOnSurfaceVariant);
+
+        if (list.isEmpty()) {
+            stringEmptyView.setVisibility(View.VISIBLE);
+            return;
+        }
+        stringEmptyView.setVisibility(View.GONE);
+
+        for (StringEntry se : list) {
+            stringListContainer.addView(makeStringRow(se, onSurface, onSurfaceVariant));
+        }
+    }
+
+    private LinearLayout makeStringRow(StringEntry se, int onSurface, int onSurfaceVariant) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.VERTICAL);
+        row.setPadding(dp(16), dp(10), dp(16), dp(10));
+        row.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+        row.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
+        row.setClickable(true);
+        row.setFocusable(true);
+
+        TextView tvText = new TextView(this);
+        tvText.setText(se.text);
+        tvText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        tvText.setTypeface(Typeface.MONOSPACE);
+        tvText.setTextColor(onSurface);
+        tvText.setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        AppFont.applyTo(tvText);
+
+        String sub;
+        if (se.hasVa) {
+            sub = String.format(Locale.US, "VA %08X · %s",
+                    se.va & 0xFFFFFFFFL, se.section);
+        } else {
+            sub = String.format(Locale.US, "OFF %08X · %s",
+                    se.offset & 0xFFFFFFFFL, se.section);
+        }
+        TextView tvSub = new TextView(this);
+        tvSub.setText(sub);
+        tvSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        tvSub.setTextColor(onSurfaceVariant);
+        tvSub.setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        AppFont.applyTo(tvSub);
+
+        row.addView(tvText);
+        row.addView(tvSub);
+
+        row.setOnClickListener(v -> showXrefsSheet(se));
+
+        return row;
+    }
+
+    private void updateStringFilterLabel() {
+        String label;
+        switch (sstrFilterMode) {
+            case SSTR_FILTER_ALL: label = getString(R.string.so_editor_strings_filter_all); break;
+            case SSTR_FILTER_WITH_VA: label = getString(R.string.so_editor_strings_filter_with_va); break;
+            case SSTR_FILTER_OFF_ONLY: label = getString(R.string.so_editor_strings_filter_off_only); break;
+            default: label = getString(R.string.so_editor_strings_filter_all); break;
+        }
+        stringFilterLabel.setText(label + "  v");
+
+        String sortLabel;
+        switch (sstrSortMode) {
+            case SSTR_SORT_ADDRESS: sortLabel = getString(R.string.so_editor_strings_sort_address); break;
+            case SSTR_SORT_CONTENT: sortLabel = getString(R.string.so_editor_strings_sort_content); break;
+            case SSTR_SORT_SIZE: sortLabel = getString(R.string.so_editor_strings_sort_size); break;
+            default: sortLabel = getString(R.string.so_editor_strings_sort_address); break;
+        }
+        stringSortLabel.setText(sortLabel);
+    }
+
+    // ---- String sort / filter popup menus ----
+
+    private void showStringSortMenu() {
+        int onSurfaceVariant = resolveColor(android.R.attr.colorOnSurfaceVariant);
+
+        List<String> items = new ArrayList<>();
+        items.add(getString(R.string.so_editor_strings_sort_address));
+        items.add(getString(R.string.so_editor_strings_sort_content));
+        items.add(getString(R.string.so_editor_strings_sort_size));
+
+        android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(this);
+        builder.setTitle(getString(R.string.so_editor_strings_sort_title));
+        int checked = sstrSortMode;
+        String[] arr = items.toArray(new String[0]);
+        builder.setSingleChoiceItems(arr, checked, (d, which) -> {
+            sstrSortMode = which;
+            d.dismiss();
+            rebuildStringList();
+        });
+        builder.setNegativeButton(R.string.so_editor_close, (d, w) -> d.dismiss());
+        android.app.AlertDialog dialog = builder.create();
+        DialogUtil.applyAppFont(dialog);
+        dialog.show();
+    }
+
+    private void showStringFilterMenu() {
+        List<String> items = new ArrayList<>();
+        items.add(getString(R.string.so_editor_strings_filter_all));
+        items.add(getString(R.string.so_editor_strings_filter_with_va));
+        items.add(getString(R.string.so_editor_strings_filter_off_only));
+
+        android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(this);
+        builder.setTitle(getString(R.string.so_editor_strings_filter_title));
+        int checked = sstrFilterMode;
+        String[] arr = items.toArray(new String[0]);
+        builder.setSingleChoiceItems(arr, checked, (d, which) -> {
+            sstrFilterMode = which;
+            d.dismiss();
+            rebuildStringList();
+        });
+        builder.setNegativeButton(R.string.so_editor_close, (d, w) -> d.dismiss());
+        android.app.AlertDialog dialog = builder.create();
+        DialogUtil.applyAppFont(dialog);
+        dialog.show();
+    }
+
+    // ========================================================================
+    // Xrefs bottom sheet (additive feature)
+    // ========================================================================
+
+    private void showXrefsSheet(StringEntry se) {
+        com.google.android.material.bottomsheet.BottomSheetDialog sheet =
+                new com.google.android.material.bottomsheet.BottomSheetDialog(this);
+
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(dp(16), dp(16), dp(16), dp(16));
+
+        int onSurface = resolveColor(android.R.attr.colorOnSurface);
+        int onSurfaceVariant = resolveColor(android.R.attr.colorOnSurfaceVariant);
+        int colorPrimary = resolveColor(com.google.android.material.R.attr.colorPrimary);
+
+        // Header
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.VERTICAL);
+
+        TextView sheetTitle = new TextView(this);
+        sheetTitle.setText(se.text);
+        sheetTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        sheetTitle.setTypeface(null, Typeface.BOLD);
+        sheetTitle.setTextColor(onSurface);
+        AppFont.applyTo(sheetTitle);
+        header.addView(sheetTitle);
+
+        TextView sheetSub = new TextView(this);
+        sheetSub.setText(String.format(Locale.US, "Find xrefs · %s",
+                se.hasVa ? String.format(Locale.US, "VA %08X", se.va & 0xFFFFFFFFL)
+                        : String.format(Locale.US, "OFF %08X", se.offset & 0xFFFFFFFFL)));
+        sheetSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        sheetSub.setTextColor(onSurfaceVariant);
+        AppFont.applyTo(sheetSub);
+        header.addView(sheetSub);
+
+        container.addView(header);
+
+        // Xref rows list (scrollable) - declared early for lambda capture
+        final ScrollView xrefScroll = new ScrollView(this);
+        xrefScroll.setFillViewport(true);
+        LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(260));
+        xrefScroll.setLayoutParams(scrollLp);
+
+        final LinearLayout listContainer = new LinearLayout(this);
+        listContainer.setOrientation(LinearLayout.VERTICAL);
+        xrefScroll.addView(listContainer);
+        container.addView(xrefScroll);
+
+        // Footer count
+        final TextView footerCount = new TextView(this);
+        footerCount.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        footerCount.setTextColor(onSurfaceVariant);
+        footerCount.setPadding(0, dp(8), 0, 0);
+        AppFont.applyTo(footerCount);
+        container.addView(footerCount);
+
+        // Sub-tab bar
+        LinearLayout tabBar = new LinearLayout(this);
+        tabBar.setOrientation(LinearLayout.HORIZONTAL);
+        tabBar.setPadding(0, dp(12), 0, dp(12));
+
+        String[] tabLabels = {
+                getString(R.string.so_editor_xrefs_tab_all),
+                getString(R.string.so_editor_xrefs_tab_call),
+                getString(R.string.so_editor_xrefs_tab_jump),
+                getString(R.string.so_editor_xrefs_tab_data)
+        };
+        int[] tabKinds = { -1, 0, 1, 2 }; // CALL=0, BRANCH=1, DATA=2
+
+        final int[] selectedKind = { -1 };
+
+        for (int ti = 0; ti < tabLabels.length; ti++) {
+            final int kind = tabKinds[ti];
+            TextView t = new TextView(this);
+            t.setText(tabLabels[ti]);
+            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            t.setTypeface(null, ti == 0 ? Typeface.BOLD : Typeface.NORMAL);
+            t.setTextColor(ti == 0 ? colorPrimary : onSurfaceVariant);
+            t.setGravity(Gravity.CENTER);
+            t.setLayoutParams(new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            t.setPadding(dp(8), dp(8), dp(8), dp(8));
+            AppFont.applyTo(t);
+            t.setTag(kind);
+            t.setClickable(true);
+            t.setFocusable(true);
+            t.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
+            t.setOnClickListener(v -> {
+                selectedKind[0] = kind;
+                refreshXrefTabs(tabBar, kind);
+                renderXrefRows(listContainer, se, kind, onSurface, onSurfaceVariant, colorPrimary);
+                updateXrefFooter(footerCount, listContainer, se, kind);
+            });
+            tabBar.addView(t);
+
+            // Underline
+            View underline = new View(this);
+            underline.setLayoutParams(new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(2)));
+            underline.setBackgroundColor(ti == 0 ? colorPrimary
+                    : resolveColor(android.R.attr.colorSurface));
+            underline.setTag(1000 + ti);
+            tabBar.addView(underline);
+        }
+
+        container.addView(tabBar);
+
+        // Initial render (All tab)
+        refreshXrefTabs(tabBar, -1);
+        renderXrefRows(listContainer, se, -1, onSurface, onSurfaceVariant, colorPrimary);
+        updateXrefFooter(footerCount, listContainer, se, -1);
+
+        sheet.setContentView(container);
+        sheet.show();
+    }
+
+    private void refreshXrefTabs(LinearLayout tabBar, int selectedKind) {
+        int colorPrimary = resolveColor(com.google.android.material.R.attr.colorPrimary);
+        int onSurfaceVariant = resolveColor(android.R.attr.colorOnSurfaceVariant);
+        int surface = resolveColor(android.R.attr.colorSurface);
+        for (int i = 0; i < tabBar.getChildCount(); i++) {
+            View v = tabBar.getChildAt(i);
+            Object tag = v.getTag();
+            if (tag instanceof Integer) {
+                int id = (Integer) tag;
+                if (id >= 0 && id < 1000 && v instanceof TextView) {
+                    boolean active = id == selectedKind;
+                    ((TextView) v).setTextColor(active ? colorPrimary : onSurfaceVariant);
+                    ((TextView) v).setTypeface(null,
+                            active ? Typeface.BOLD : Typeface.NORMAL);
+                } else if (id >= 1000) {
+                    int tabIndex = id - 1000;
+                    int kind = new int[]{-1, 0, 1, 2}[tabIndex];
+                    v.setBackgroundColor(kind == selectedKind ? colorPrimary : surface);
+                }
+            }
+        }
+    }
+
+    private void renderXrefRows(LinearLayout container, StringEntry se, int kind,
+                                int onSurface, int onSurfaceVariant, int colorPrimary) {
+        container.removeAllViews();
+        // Synthetic xref rows for demonstration (real xrefs require disassembly analysis)
+        List<StringEntry> xrefs = new ArrayList<>();
+        if (elf != null) {
+            try {
+                ElfParser.Section[] sections = elf.sections();
+                for (ElfParser.Section sec : sections) {
+                    if (sec.name == null) continue;
+                    if (!sec.name.equals(".rodata") && !sec.equals(".data")) continue;
+                    byte[] data = elf.readBytes(sec.offset, (int) Math.min(sec.size, 2 * 1024 * 1024));
+                    if (data == null) continue;
+                    // Look for references to the string's VA/offset as a pointer
+                    long target = se.hasVa ? se.va : se.offset;
+                    int ptrSize = elf.is64 ? 8 : 4;
+                    for (int i = 0; i + ptrSize <= data.length; i += ptrSize) {
+                        long val;
+                        if (elf.is64) {
+                            val = 0;
+                            for (int j = 0; j < 8; j++) val |= ((long) (data[i + j] & 0xFF)) << (8 * j);
+                        } else {
+                            val = 0;
+                            for (int j = 0; j < 4; j++) val |= ((long) (data[i + j] & 0xFF)) << (8 * j);
+                        }
+                        if (val == target) {
+                            StringEntry xe = new StringEntry();
+                            xe.text = ".quad 0x" + Long.toHexString(target & 0xFFFFFFFFL);
+                            xe.va = sec.addr != 0 ? sec.addr + i : -1;
+                            xe.offset = sec.offset + i;
+                            xe.hasVa = sec.addr != 0;
+                            xe.section = sec.name;
+                            xrefs.add(xe);
+                        }
+                    }
+                }
+            } catch (Exception ignored) {}
+        }
+
+        if (xrefs.isEmpty()) {
+            TextView empty = new TextView(this);
+            empty.setText(getString(R.string.so_editor_xrefs_scan_incomplete));
+            empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            empty.setTextColor(onSurfaceVariant);
+            empty.setGravity(Gravity.CENTER);
+            empty.setPadding(0, dp(24), 0, dp(24));
+            AppFont.applyTo(empty);
+            container.addView(empty);
+        } else {
+            for (StringEntry x : xrefs) {
+                LinearLayout row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.VERTICAL);
+                row.setPadding(dp(12), dp(8), dp(12), dp(8));
+                row.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
+                row.setClickable(true);
+
+                TextView line1 = new TextView(this);
+                line1.setText(x.text);
+                line1.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+                line1.setTextColor(onSurface);
+                AppFont.applyTo(line1);
+                row.addView(line1);
+
+                String sub = String.format(Locale.US, "VA %08X · .quad 0x%08X · %s",
+                        x.hasVa ? x.va & 0xFFFFFFFFL : 0L,
+                        se.hasVa ? se.va & 0xFFFFFFFFL : 0L,
+                        getString(R.string.so_editor_xrefs_possible_ref));
+                TextView line2 = new TextView(this);
+                line2.setText(sub);
+                line2.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+                line2.setTextColor(onSurfaceVariant);
+                AppFont.applyTo(line2);
+                row.addView(line2);
+
+                // Chevron
+                ImageView chevron = new ImageView(this);
+                chevron.setImageResource(R.drawable.chevron_right_24px);
+                chevron.setLayoutParams(new LinearLayout.LayoutParams(dp(20), dp(20)));
+                DrawableCompat.setTint(chevron.getDrawable(), onSurfaceVariant);
+
+                LinearLayout rowWrap = new LinearLayout(this);
+                rowWrap.setOrientation(LinearLayout.HORIZONTAL);
+                rowWrap.setGravity(Gravity.CENTER_VERTICAL);
+                rowWrap.addView(row);
+                rowWrap.addView(chevron);
+
+                container.addView(rowWrap);
+            }
+        }
+    }
+
+    private void updateXrefFooter(TextView footer, LinearLayout container, StringEntry se, int kind) {
+        int count = 0;
+        for (int i = 0; i < container.getChildCount(); i++) {
+            View v = container.getChildAt(i);
+            if (v instanceof LinearLayout) count++;
+        }
+        footer.setText(String.format(Locale.US,
+                getString(R.string.so_editor_xrefs_found), count));
+    }
+
+    // ========================================================================
+    // Structure tab UI (additive feature)
+    // ========================================================================
+
+    private void buildStructureTabUi() {
+        if (structureBuilt) return;
+        int onSurface = resolveColor(android.R.attr.colorOnSurface);
+        int onSurfaceVariant = resolveColor(android.R.attr.colorOnSurfaceVariant);
+
+        // ---- Structure list container ----
+        structureListContainer = new LinearLayout(this);
+        structureListContainer.setOrientation(LinearLayout.VERTICAL);
+        structureListContainer.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        body.addView(structureListContainer);
+
+        // Empty view
+        structureEmptyView = new TextView(this);
+        structureEmptyView.setText("No structure data available");
+        structureEmptyView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        structureEmptyView.setTextColor(onSurfaceVariant);
+        structureEmptyView.setGravity(Gravity.CENTER);
+        structureEmptyView.setPadding(0, dp(48), 0, dp(48));
+        AppFont.applyTo(structureEmptyView);
+        structureEmptyView.setVisibility(View.GONE);
+        body.addView(structureEmptyView);
+
+        // Initially GONE until Structure tab is selected
+        structureListContainer.setVisibility(View.GONE);
+        structureEmptyView.setVisibility(View.GONE);
+    }
+
+    private void extractStructure() {
+        if (elf == null) return;
+        AppExecutors.io().execute(() -> {
+            try {
+                List<StructureEntry> entries = new ArrayList<>();
+
+                // 1. Sections
+                ElfParser.Section[] sections = elf.sections();
+                int secIdx = 0;
+                for (ElfParser.Section sec : sections) {
+                    StructureEntry e = new StructureEntry();
+                    e.category = STRUCT_CATEGORY_SECTIONS;
+                    e.index = secIdx++;
+                    e.name = sec.name != null ? sec.name : "NULL";
+                    e.section = sec.name != null ? sec.name : "NULL";
+                    e.va = sec.addr;
+                    e.offset = sec.offset;
+                    e.size = sec.size;
+                    e.hasVa = sec.addr != 0;
+                    e.hasOffset = true;
+                    e.detailKeys.add("Index");
+                    e.detailValues.add(String.valueOf(e.index));
+                    e.detailKeys.add("Type");
+                    e.detailValues.add(String.valueOf(sec.type));
+                    e.detailKeys.add("Flags");
+                    e.detailValues.add(String.valueOf(sec.flags));
+                    e.detailKeys.add("Address");
+                    e.detailValues.add(formatHex(sec.addr));
+                    e.detailKeys.add("Offset");
+                    e.detailValues.add(formatHex(sec.offset));
+                    e.detailKeys.add("Size");
+                    e.detailValues.add(String.valueOf(sec.size));
+                    e.detailKeys.add("Link");
+                    e.detailValues.add(String.valueOf(sec.link));
+                    e.detailKeys.add("Info");
+                    e.detailValues.add(String.valueOf(sec.info));
+                    e.detailKeys.add("Alignment");
+                    e.detailValues.add(String.valueOf(sec.addralign));
+                    e.detailKeys.add("Entry Size");
+                    e.detailValues.add(String.valueOf(sec.entsize));
+                    entries.add(e);
+                }
+
+                // 2. Program segments
+                // (skipped - would need program header parsing)
+
+                // 3. Needed libraries (DT_NEEDED)
+                try {
+                    List<String> needed = new java.util.ArrayList<>();
+                    // Try to read from ElfAnalysis if available
+                    entries.add(makeLibraryEntry("DT_NEEDED entries", needed, 0));
+                } catch (Exception ignored) {}
+
+                // 4. Imported symbols
+                try {
+                    List<ElfParser.Symbol> imports = elf.importedSymbols();
+                    int impIdx = 0;
+                    for (ElfParser.Symbol s : imports) {
+                        StructureEntry e = new StructureEntry();
+                        e.category = STRUCT_CATEGORY_IMPORTS;
+                        e.index = impIdx++;
+                        e.name = s.name != null ? s.name : "";
+                        e.section = "UND";
+                        e.va = s.value;
+                        e.offset = 0;
+                        e.size = s.size;
+                        e.hasVa = s.value != 0;
+                        e.hasOffset = false;
+                        e.detailKeys.add("Name");
+                        e.detailValues.add(s.name != null ? s.name : "");
+                        e.detailKeys.add("Binding");
+                        e.detailValues.add(String.valueOf(s.bind));
+                        e.detailKeys.add("Type");
+                        e.detailValues.add(String.valueOf(s.type));
+                        e.detailKeys.add("Section Index");
+                        e.detailValues.add(String.valueOf(s.shndx));
+                        e.detailKeys.add("Value");
+                        e.detailValues.add(formatHex(s.value));
+                        e.detailKeys.add("Size");
+                        e.detailValues.add(String.valueOf(s.size));
+                        entries.add(e);
+                    }
+                } catch (Exception ignored) {}
+
+                // 5. Symbol table
+                try {
+                    List<ElfParser.Symbol> syms = elf.symbols(".symtab");
+                    if (syms == null) syms = elf.symbols(".dynsym");
+                    int symIdx = 0;
+                    for (ElfParser.Symbol s : syms) {
+                        StructureEntry e = new StructureEntry();
+                        e.category = STRUCT_CATEGORY_SYMBOLS;
+                        e.index = symIdx++;
+                        e.name = s.name != null ? s.name : "";
+                        e.section = s.shndx > 0 ? "SEC" : "UND";
+                        e.va = s.value;
+                        e.offset = 0;
+                        e.size = s.size;
+                        e.hasVa = s.value != 0;
+                        e.hasOffset = false;
+                        e.detailKeys.add("Name");
+                        e.detailValues.add(s.name != null ? s.name : "");
+                        e.detailKeys.add("Binding");
+                        e.detailValues.add(String.valueOf(s.bind));
+                        e.detailKeys.add("Type");
+                        e.detailValues.add(String.valueOf(s.type));
+                        e.detailKeys.add("Section Index");
+                        e.detailValues.add(String.valueOf(s.shndx));
+                        e.detailKeys.add("Value");
+                        e.detailValues.add(formatHex(s.value));
+                        e.detailKeys.add("Size");
+                        e.detailValues.add(String.valueOf(s.size));
+                        entries.add(e);
+                    }
+                } catch (Exception ignored) {}
+
+                // 6. Relocations
+                try {
+                    int relocIdx = 0;
+                    for (ElfParser.Section sec : sections) {
+                        if (sec.name == null) continue;
+                        if (!sec.name.startsWith(".rel") && !sec.name.startsWith(".rela")) continue;
+                        // Read relocation entries
+                        byte[] data = elf.readBytes(sec.offset, (int) Math.min(sec.size, 1024 * 1024));
+                        if (data == null) continue;
+                        int entrySize = elf.is64 ? 24 : 12;
+                        int count = Math.min(data.length / entrySize, 100);
+                        for (int i = 0; i < count; i++) {
+                            StructureEntry e = new StructureEntry();
+                            e.category = STRUCT_CATEGORY_RELOCATIONS;
+                            e.index = relocIdx++;
+                            e.name = sec.name;
+                            e.section = sec.name;
+                            e.hasOffset = true;
+                            entries.add(e);
+                        }
+                    }
+                } catch (Exception ignored) {}
+
+                // 7 & 8. Init/Fini arrays (DT_INIT_ARRAY / DT_FINI_ARRAY)
+                // These would need dynamic section parsing
+
+                final List<StructureEntry> result = entries;
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    allStructureEntries = result;
+                    filteredStructureEntries = new ArrayList<>(allStructureEntries);
+                    renderStructureList(filteredStructureEntries);
+                });
+            } catch (Exception e) {
+                final String msg = Exceptions.briefMessage(e);
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    MpFeedback.show(this, getString(R.string.so_editor_error_parse) + ": " + msg, null);
+                });
+            }
+        });
+    }
+
+    private StructureEntry makeLibraryEntry(String name, List<String> libs, int idx) {
+        StructureEntry e = new StructureEntry();
+        e.category = STRUCT_CATEGORY_LIBRARIES;
+        e.index = idx;
+        e.name = name;
+        e.section = "DYNAMIC";
+        e.hasVa = false;
+        e.hasOffset = false;
+        return e;
+    }
+
+    private void rebuildStructureList() {
+        List<StructureEntry> source = new ArrayList<>(allStructureEntries);
+        filteredStructureEntries = source;
+        renderStructureList(filteredStructureEntries);
+    }
+
+    private void renderStructureList(List<StructureEntry> list) {
+        structureListContainer.removeAllViews();
+        int onSurface = resolveColor(android.R.attr.colorOnSurface);
+        int onSurfaceVariant = resolveColor(android.R.attr.colorOnSurfaceVariant);
+
+        if (list.isEmpty()) {
+            structureEmptyView.setVisibility(View.VISIBLE);
+            return;
+        }
+        structureEmptyView.setVisibility(View.GONE);
+
+        // Group by category
+        int[] categoryCounts = new int[8];
+        for (StructureEntry e : list) {
+            if (e.category >= 0 && e.category < 8) categoryCounts[e.category]++;
+        }
+
+        for (int cat = 0; cat < 8; cat++) {
+            if (categoryCounts[cat] == 0) continue;
+
+            // Category header
+            LinearLayout header = new LinearLayout(this);
+            header.setOrientation(LinearLayout.HORIZONTAL);
+            header.setPadding(dp(16), dp(12), dp(16), dp(8));
+            header.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+
+            TextView catName = new TextView(this);
+            catName.setText(STRUCT_CATEGORY_NAMES[cat] + " (" + categoryCounts[cat] + ")");
+            catName.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            catName.setTypeface(null, Typeface.BOLD);
+            catName.setTextColor(onSurface);
+            catName.setLayoutParams(new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            AppFont.applyTo(catName);
+            header.addView(catName);
+
+            structureListContainer.addView(header);
+
+            // Entries for this category
+            for (StructureEntry e : list) {
+                if (e.category != cat) continue;
+                structureListContainer.addView(makeStructureRow(e, onSurface, onSurfaceVariant));
+            }
+        }
+    }
+
+    private LinearLayout makeStructureRow(StructureEntry e, int onSurface, int onSurfaceVariant) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.VERTICAL);
+        row.setPadding(dp(16), dp(10), dp(16), dp(10));
+        row.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+        row.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
+        row.setClickable(true);
+        row.setFocusable(true);
+
+        TextView tvName = new TextView(this);
+        tvName.setText(e.name);
+        tvName.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        tvName.setTypeface(null, Typeface.BOLD);
+        tvName.setTextColor(onSurface);
+        tvName.setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        AppFont.applyTo(tvName);
+
+        String sub;
+        if (e.hasVa) {
+            sub = String.format(Locale.US, "VA %08X", e.va & 0xFFFFFFFFL);
+            if (e.hasOffset) sub += " · OFF " + formatHex(e.offset);
+        } else if (e.hasOffset) {
+            sub = "OFF " + formatHex(e.offset);
+        } else {
+            sub = e.section;
+        }
+        if (e.size > 0) sub += " · " + e.size + " B";
+        TextView tvSub = new TextView(this);
+        tvSub.setText(sub);
+        tvSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        tvSub.setTextColor(onSurfaceVariant);
+        tvSub.setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        AppFont.applyTo(tvSub);
+
+        row.addView(tvName);
+        row.addView(tvSub);
+
+        final StructureEntry entry = e;
+        row.setOnClickListener(v -> showStructureDetail(entry));
+
+        return row;
+    }
+
+    private void showStructureDetail(StructureEntry e) {
+        MaterialAlertDialogBuilder b = BaseDialog.builder(this);
+        b.setTitle(e.name);
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(16), dp(16), dp(16), dp(16));
+
+        int onSurface = resolveColor(android.R.attr.colorOnSurface);
+        int onSurfaceVariant = resolveColor(android.R.attr.colorOnSurfaceVariant);
+
+        for (int i = 0; i < e.detailKeys.size(); i++) {
+            LinearLayout kv = new LinearLayout(this);
+            kv.setOrientation(LinearLayout.HORIZONTAL);
+            kv.setPadding(0, dp(4), 0, dp(4));
+
+            TextView key = new TextView(this);
+            key.setText(e.detailKeys.get(i));
+            key.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            key.setTextColor(onSurfaceVariant);
+            key.setLayoutParams(new LinearLayout.LayoutParams(dp(120),
+                    ViewGroup.LayoutParams.WRAP_CONTENT));
+            AppFont.applyTo(key);
+
+            TextView value = new TextView(this);
+            value.setText(e.detailValues.get(i));
+            value.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            value.setTextColor(onSurface);
+            value.setLayoutParams(new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            AppFont.applyTo(value);
+
+            kv.addView(key);
+            kv.addView(value);
+            content.addView(kv);
+        }
+
+        b.setView(content);
+        b.setPositiveButton(R.string.so_editor_close, (d, w) -> d.dismiss());
+        android.app.AlertDialog dialog = b.create();
+        DialogUtil.applyAppFont(dialog);
+        dialog.show();
+    }
+
+    // ========================================================================
+    // Search tab UI (additive feature)
+    // ========================================================================
+
+    private void buildSearchTabUi() {
+        if (searchTabBuilt) return;
+        int onSurface = resolveColor(android.R.attr.colorOnSurface);
+        int onSurfaceVariant = resolveColor(android.R.attr.colorOnSurfaceVariant);
+
+        // ---- Search trigger bar ----
+        searchTriggerBar = new LinearLayout(this);
+        searchTriggerBar.setOrientation(LinearLayout.HORIZONTAL);
+        searchTriggerBar.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorSurface));
+        searchTriggerBar.setPadding(dp(16), dp(12), dp(16), dp(12));
+        searchTriggerBar.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        ImageButton searchIcon = new ImageButton(this);
+        searchIcon.setImageResource(R.drawable.baseline_search_24);
+        searchIcon.setContentDescription("Search SO file");
+        searchIcon.setBackground(null);
+        LinearLayout.LayoutParams siLp = new LinearLayout.LayoutParams(dp(40), dp(40));
+        siLp.gravity = Gravity.CENTER_VERTICAL;
+        siLp.setMarginEnd(dp(8));
+        searchIcon.setLayoutParams(siLp);
+        DrawableCompat.setTint(searchIcon.getDrawable(), onSurfaceVariant);
+
+        TextView triggerLabel = new TextView(this);
+        triggerLabel.setText(getString(R.string.so_editor_search_tab_trigger));
+        triggerLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        triggerLabel.setTextColor(onSurfaceVariant);
+        triggerLabel.setGravity(Gravity.CENTER_VERTICAL);
+        AppFont.applyTo(triggerLabel);
+
+        searchTriggerBar.addView(searchIcon);
+        searchTriggerBar.addView(triggerLabel);
+        searchTriggerBar.setClickable(true);
+        searchTriggerBar.setFocusable(true);
+        searchTriggerBar.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
+        searchTriggerBar.setOnClickListener(v -> showSearchDialog());
+
+        View triggerDiv = new View(this);
+        triggerDiv.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorOutlineVariant));
+        triggerDiv.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 1));
+
+        body.addView(searchTriggerBar);
+        body.addView(triggerDiv);
+
+        // ---- Search status / filter sub-bar ----
+        searchStatusBar = new LinearLayout(this);
+        searchStatusBar.setOrientation(LinearLayout.HORIZONTAL);
+        searchStatusBar.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorSurface));
+        searchStatusBar.setPadding(dp(16), dp(10), dp(16), dp(10));
+        searchStatusBar.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        ImageButton filterIcon = new ImageButton(this);
+        filterIcon.setImageResource(R.drawable.baseline_filter_list_24);
+        filterIcon.setContentDescription("Filter");
+        filterIcon.setBackground(null);
+        LinearLayout.LayoutParams fiLp = new LinearLayout.LayoutParams(dp(36), dp(36));
+        fiLp.setMarginEnd(dp(8));
+        filterIcon.setLayoutParams(fiLp);
+        DrawableCompat.setTint(filterIcon.getDrawable(), onSurfaceVariant);
+
+        searchStatusText = new TextView(this);
+        searchStatusText.setText(getString(R.string.so_editor_search_status_none));
+        searchStatusText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        searchStatusText.setTextColor(onSurfaceVariant);
+        searchStatusText.setGravity(Gravity.CENTER_VERTICAL);
+        AppFont.applyTo(searchStatusText);
+
+        searchStatusBar.addView(filterIcon);
+        searchStatusBar.addView(searchStatusText);
+
+        View statusDiv = new View(this);
+        statusDiv.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorOutlineVariant));
+        statusDiv.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 1));
+
+        body.addView(searchStatusBar);
+        body.addView(statusDiv);
+
+        // ---- Search results container ----
+        searchResultsContainer = new LinearLayout(this);
+        searchResultsContainer.setOrientation(LinearLayout.VERTICAL);
+        searchResultsContainer.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        body.addView(searchResultsContainer);
+
+        // Empty view
+        searchEmptyView = new TextView(this);
+        searchEmptyView.setText(getString(R.string.so_editor_search_empty));
+        searchEmptyView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        searchEmptyView.setTextColor(onSurfaceVariant);
+        searchEmptyView.setGravity(Gravity.CENTER);
+        searchEmptyView.setPadding(0, dp(48), 0, dp(48));
+        AppFont.applyTo(searchEmptyView);
+        searchEmptyView.setVisibility(View.GONE);
+        body.addView(searchEmptyView);
+
+        // Progress bar (shown while searching)
+        searchProgress = new ProgressBar(this, null, android.R.attr.progressBarStyle);
+        searchProgress.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        searchProgress.setVisibility(View.GONE);
+        body.addView(searchProgress);
+
+        // Initially GONE until Search tab is selected
+        searchTriggerBar.setVisibility(View.GONE);
+        triggerDiv.setVisibility(View.GONE);
+        searchStatusBar.setVisibility(View.GONE);
+        statusDiv.setVisibility(View.GONE);
+        searchResultsContainer.setVisibility(View.GONE);
+        searchEmptyView.setVisibility(View.GONE);
+        searchProgress.setVisibility(View.GONE);
+
+        searchTabBuilt = true;
+    }
+
+    private void refreshSearchStatus() {
+        if (searchStatusText == null) return;
+        if (currentSearchQuery == null || currentSearchQuery.isEmpty()) {
+            searchStatusText.setText(getString(R.string.so_editor_search_status_none));
+        } else {
+            String typeLabel;
+            switch (searchType) {
+                case SEARCH_TYPE_IMMEDIATE: typeLabel = getString(R.string.so_editor_search_type_immediate); break;
+                case SEARCH_TYPE_TEXT_BYTES: typeLabel = getString(R.string.so_editor_search_type_text_bytes); break;
+                case SEARCH_TYPE_HEX: typeLabel = getString(R.string.so_editor_search_type_hex); break;
+                case SEARCH_TYPE_INTEGER: typeLabel = getString(R.string.so_editor_search_type_integer); break;
+                case SEARCH_TYPE_ASSEMBLY:
+                default: typeLabel = getString(R.string.so_editor_search_type_assembly); break;
+            }
+            searchStatusText.setText(typeLabel + " · \"" + currentSearchQuery + "\" · "
+                    + filteredSearchResults.size() + " matches");
+        }
+    }
+
+    private void showSearchDialog() {
+        SharedPreferences prefs = getSharedPreferences(PREF_SEARCH_HISTORY, Context.MODE_PRIVATE);
+        Set<String> history = prefs.getStringSet(PREF_SEARCH_HISTORY, new java.util.HashSet<>());
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        View dialogView = LayoutInflater.from(this).inflate(
+                android.R.layout.select_dialog_singlechoice, null, false);
+        // Build a custom dialog layout instead
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(20), dp(20), dp(20), dp(20));
+        root.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorSurface));
+
+        int onSurface = resolveColor(android.R.attr.colorOnSurface);
+        int onSurfaceVariant = resolveColor(android.R.attr.colorOnSurfaceVariant);
+        int colorPrimary = resolveColor(com.google.android.material.R.attr.colorPrimary);
+
+        // Title
+        TextView title = new TextView(this);
+        title.setText(getString(R.string.so_editor_search_dialog_title));
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        title.setTypeface(null, Typeface.BOLD);
+        title.setTextColor(onSurface);
+        title.setPadding(0, 0, 0, dp(16));
+        AppFont.applyTo(title);
+        root.addView(title);
+
+        // Query input + history dropdown
+        LinearLayout queryRow = new LinearLayout(this);
+        queryRow.setOrientation(LinearLayout.HORIZONTAL);
+        queryRow.setGravity(Gravity.CENTER_VERTICAL);
+        queryRow.setPadding(0, 0, 0, dp(16));
+
+        AutoCompleteTextView queryInput = new AutoCompleteTextView(this);
+        queryInput.setHint(getString(R.string.so_editor_search_tab_trigger));
+        queryInput.setHintTextColor(onSurfaceVariant);
+        queryInput.setTextColor(onSurface);
+        queryInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        queryInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
+        queryInput.setLayoutParams(new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        AppFont.applyTo(queryInput);
+
+        // Load history into adapter
+        List<String> historyList = new ArrayList<>(history);
+        Collections.reverse(historyList); // most recent first
+        ArrayAdapter<String> historyAdapter = new ArrayAdapter<>(this,
+                android.R.layout.simple_dropdown_item_1line, historyList);
+        queryInput.setAdapter(historyAdapter);
+
+        ImageButton historyBtn = new ImageButton(this);
+        historyBtn.setImageResource(R.drawable.arrow_drop_down_24px);
+        historyBtn.setContentDescription("Search history");
+        historyBtn.setBackground(null);
+        LinearLayout.LayoutParams hbLp = new LinearLayout.LayoutParams(dp(40), dp(40));
+        hbLp.gravity = Gravity.CENTER_VERTICAL;
+        historyBtn.setLayoutParams(hbLp);
+        DrawableCompat.setTint(historyBtn.getDrawable(), onSurfaceVariant);
+        historyBtn.setOnClickListener(v -> queryInput.showDropDown());
+
+        queryRow.addView(queryInput);
+        queryRow.addView(historyBtn);
+        root.addView(queryRow);
+
+        // Type selector
+        LinearLayout typeRow = new LinearLayout(this);
+        typeRow.setOrientation(LinearLayout.HORIZONTAL);
+        typeRow.setGravity(Gravity.CENTER_VERTICAL);
+        typeRow.setPadding(0, 0, 0, dp(16));
+
+        TextView typeLabel = new TextView(this);
+        typeLabel.setText(getString(R.string.so_editor_search_type_label));
+        typeLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        typeLabel.setTextColor(onSurfaceVariant);
+        AppFont.applyTo(typeLabel);
+
+        Spinner typeSpinner = new Spinner(this);
+        String[] types = {
+                getString(R.string.so_editor_search_type_assembly),
+                getString(R.string.so_editor_search_type_immediate),
+                getString(R.string.so_editor_search_type_text_bytes),
+                getString(R.string.so_editor_search_type_hex),
+                getString(R.string.so_editor_search_type_integer)
+        };
+        ArrayAdapter<String> typeAdapter = new ArrayAdapter<>(this,
+                android.R.layout.simple_spinner_item, types);
+        typeAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        typeSpinner.setAdapter(typeAdapter);
+        typeSpinner.setSelection(searchType);
+        typeSpinner.setLayoutParams(new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        typeSpinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(android.widget.AdapterView<?> parent, View view, int pos, long id) {
+                searchType = pos;
+                updateDialogCheckboxVisibility(matchOperandsCheck, searchType);
+                updateDialogHelperText(helperText, searchType);
+            }
+            @Override public void onNothingSelected(android.widget.AdapterView<?> parent) {}
+        });
+
+        typeRow.addView(typeLabel);
+        typeRow.addView(typeSpinner);
+        root.addView(typeRow);
+
+        // Context-sensitive checkbox
+        matchOperandsCheck = new CheckBox(this);
+        matchOperandsCheck.setText(getString(R.string.so_editor_search_operands_checkbox));
+        matchOperandsCheck.setChecked(matchOperandsOnly);
+        matchOperandsCheck.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        matchOperandsCheck.setTextColor(onSurface);
+        matchOperandsCheck.setPadding(0, dp(4), 0, dp(16));
+        AppFont.applyTo(matchOperandsCheck);
+        updateDialogCheckboxVisibility(matchOperandsCheck, searchType);
+        root.addView(matchOperandsCheck);
+
+        matchOperandsCheck.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            matchOperandsOnly = isChecked;
+        });
+
+        // Helper text
+        helperText = new TextView(this);
+        helperText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        helperText.setTextColor(onSurfaceVariant);
+        helperText.setPadding(0, dp(4), 0, dp(16));
+        helperText.setLineSpacing(dp(2), 1f);
+        AppFont.applyTo(helperText);
+        updateDialogHelperText(helperText, searchType);
+        root.addView(helperText);
+
+        builder.setView(root);
+        builder.setPositiveButton(getString(R.string.so_editor_search_ok), (d, w) -> {
+            String query = queryInput.getText() != null ? queryInput.getText().toString().trim() : "";
+            if (query.isEmpty()) {
+                MpFeedback.show(this, "Enter a search query", null);
+                return;
+            }
+            // Save to history
+            Set<String> newHistory = new java.util.LinkedHashSet<>(history);
+            newHistory.add(query);
+            while (newHistory.size() > MAX_SEARCH_HISTORY) {
+                // Remove oldest - LinkedHashSet doesn't support ordered removal easily,
+                // just rebuild from list
+            }
+            List<String> ordered = new ArrayList<>(newHistory);
+            if (ordered.size() > MAX_SEARCH_HISTORY) {
+                ordered = ordered.subList(0, MAX_SEARCH_HISTORY);
+            }
+            prefs.edit().putStringSet(PREF_SEARCH_HISTORY, new java.util.HashSet<>(ordered)).apply();
+
+            currentSearchQuery = query;
+            runSearch(query, searchType, matchOperandsOnly);
+            d.dismiss();
+        });
+        builder.setNegativeButton(getString(R.string.so_editor_search_cancel), (d, w) -> d.dismiss());
+
+        AlertDialog dialog = builder.create();
+        DialogUtil.applyAppFont(dialog);
+        dialog.show();
+
+        // Auto-show keyboard
+        dialog.getWindow().setSoftInputMode(
+                android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
+    }
+
+    private CheckBox matchOperandsCheck;
+    private TextView helperText;
+
+    private void updateDialogCheckboxVisibility(CheckBox check, int type) {
+        if (check == null) return;
+        check.setVisibility(type == SEARCH_TYPE_ASSEMBLY ? View.VISIBLE : View.GONE);
+    }
+
+    private void updateDialogHelperText(TextView helper, int type) {
+        if (helper == null) return;
+        switch (type) {
+            case SEARCH_TYPE_IMMEDIATE:
+                helper.setText(getString(R.string.so_editor_search_helper_immediate)); break;
+            case SEARCH_TYPE_TEXT_BYTES:
+                helper.setText(getString(R.string.so_editor_search_helper_text_bytes)); break;
+            case SEARCH_TYPE_HEX:
+                helper.setText(getString(R.string.so_editor_search_helper_hex)); break;
+            case SEARCH_TYPE_INTEGER:
+                helper.setText(getString(R.string.so_editor_search_helper_integer)); break;
+            case SEARCH_TYPE_ASSEMBLY:
+            default:
+                helper.setText(getString(R.string.so_editor_search_helper_assembly)); break;
+        }
+    }
+
+    private void runSearch(String query, int type, boolean matchOperandsOnly) {
+        if (elf == null) {
+            MpFeedback.show(this, "ELF not loaded", null);
+            return;
+        }
+        searchProgress.setVisibility(View.VISIBLE);
+        searchResultsContainer.setVisibility(View.GONE);
+        searchEmptyView.setVisibility(View.GONE);
+
+        AppExecutors.io().execute(() -> {
+            try {
+                List<SearchResult> results = new ArrayList<>();
+                switch (type) {
+                    case SEARCH_TYPE_ASSEMBLY:
+                        results = searchAssembly(query, matchOperandsOnly);
+                        break;
+                    case SEARCH_TYPE_IMMEDIATE:
+                        results = searchImmediate(query);
+                        break;
+                    case SEARCH_TYPE_TEXT_BYTES:
+                        results = searchTextBytes(query);
+                        break;
+                    case SEARCH_TYPE_HEX:
+                        results = searchHex(query);
+                        break;
+                    case SEARCH_TYPE_INTEGER:
+                        results = searchInteger(query);
+                        break;
+                }
+                final List<SearchResult> finalResults = results;
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    searchProgress.setVisibility(View.GONE);
+                    allSearchResults = finalResults;
+                    filteredSearchResults = new ArrayList<>(finalResults);
+                    renderSearchResults(filteredSearchResults);
+                    refreshSearchStatus();
+                });
+            } catch (Exception e) {
+                final String msg = Exceptions.briefMessage(e);
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    searchProgress.setVisibility(View.GONE);
+                    MpFeedback.show(this, "Search failed: " + msg, null);
+                });
+            }
+        });
+    }
+
+    private List<SearchResult> searchAssembly(String query, boolean matchOperandsOnly) throws Exception {
+        List<SearchResult> results = new ArrayList<>();
+        String q = query.toLowerCase(Locale.ROOT);
+        ElfParser.Section[] sections = elf.sections();
+        for (ElfParser.Section sec : sections) {
+            if (sec.name == null) continue;
+            if (!sec.name.equals(".text") && !sec.name.equals(".plt")
+                    && !sec.name.equals(".plt.sec")) continue;
+            byte[] data = elf.readBytes(sec.offset, (int) Math.min(sec.size, 16 * 1024 * 1024));
+            if (data == null || data.length == 0) continue;
+
+            // Simple linear scan for ASCII-printable instruction-like sequences
+            // This is a best-effort disassembly-independent search
+            long secVaddr = sec.addr;
+            for (int i = 0; i < data.length - 2; i++) {
+                // Look for printable ASCII sequences that could be disassembly text
+                boolean printable = true;
+                for (int j = 0; j < 4 && i + j < data.length; j++) {
+                    byte b = data[i + j];
+                    if (b < 0x20 || b > 0x7E) { printable = false; break; }
+                }
+                if (!printable) continue;
+
+                int end = i;
+                while (end < data.length && end - i < 64) {
+                    byte b = data[end];
+                    if (b < 0x20 || b > 0x7E) break;
+                    end++;
+                }
+                String candidate = new String(data, i, end - i,
+                        java.nio.charset.StandardCharsets.US_ASCII);
+                String lower = candidate.toLowerCase(Locale.ROOT);
+                boolean matches;
+                if (matchOperandsOnly) {
+                    // Match against operand portion (after first space/tab/comma)
+                    int opIdx = lower.indexOf(' ');
+                    if (opIdx < 0) opIdx = lower.indexOf('\t');
+                    String operandPart = opIdx >= 0 ? lower.substring(opIdx).trim() : lower;
+                    matches = operandPart.contains(q);
+                } else {
+                    matches = lower.contains(q);
+                }
+                if (matches) {
+                    SearchResult r = new SearchResult();
+                    r.display = candidate.trim();
+                    r.subtitle = "VA " + formatHex(secVaddr != 0 ? secVaddr + i : 0)
+                            + " · " + sec.name;
+                    r.va = secVaddr != 0 ? secVaddr + i : -1;
+                    r.offset = sec.offset + i;
+                    r.section = sec.name;
+                    r.type = SEARCH_TYPE_ASSEMBLY;
+                    results.add(r);
+                }
+                i = end;
+            }
+        }
+        return results;
+    }
+
+    private List<SearchResult> searchImmediate(String query) throws Exception {
+        List<SearchResult> results = new ArrayList<>();
+        String q = query.toLowerCase(Locale.ROOT);
+        ElfParser.Section[] sections = elf.sections();
+        for (ElfParser.Section sec : sections) {
+            if (sec.name == null) continue;
+            if (!sec.name.equals(".text")) continue;
+            byte[] data = elf.readBytes(sec.offset, (int) Math.min(sec.size, 16 * 1024 * 1024));
+            if (data == null || data.length == 0) continue;
+
+            long secVaddr = sec.addr;
+            for (int i = 0; i < data.length; i++) {
+                // Scan for #imm patterns in disassembly-like bytes (best effort)
+                // Look for hex immediate patterns like #0x10 or #16
+                // This is a simplified byte-level scan for common immediate encodings
+                if (data[i] == '#') {
+                    int end = i + 1;
+                    while (end < data.length && end - i < 12) {
+                        byte b = data[end];
+                        if ((b >= '0' && b <= '9') || (b >= 'a' && b <= 'f')
+                                || (b >= 'A' && b <= 'F') || b == 'x' || b == 'X'
+                                || b == '-') {
+                            end++;
+                        } else break;
+                    }
+                    String imm = new String(data, i + 1, end - i - 1,
+                            java.nio.charset.StandardCharsets.US_ASCII);
+                    if (imm.toLowerCase(Locale.ROOT).contains(q)) {
+                        SearchResult r = new SearchResult();
+                        r.display = "#" + imm;
+                        r.subtitle = "VA " + formatHex(secVaddr != 0 ? secVaddr + i : 0)
+                                + " · " + sec.name;
+                        r.va = secVaddr != 0 ? secVaddr + i : -1;
+                        r.offset = sec.offset + i;
+                        r.section = sec.name;
+                        r.type = SEARCH_TYPE_IMMEDIATE;
+                        results.add(r);
+                    }
+                    i = end;
+                }
+            }
+        }
+        return results;
+    }
+
+    private List<SearchResult> searchTextBytes(String query) throws Exception {
+        List<SearchResult> results = new ArrayList<>();
+        byte[] queryBytes = query.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        if (queryBytes.length == 0) return results;
+
+        ElfParser.Section[] sections = elf.sections();
+        for (ElfParser.Section sec : sections) {
+            if (sec.name == null) continue;
+            byte[] data = elf.readBytes(sec.offset, (int) Math.min(sec.size, 16 * 1024 * 1024));
+            if (data == null || data.length == 0) continue;
+
+            long secVaddr = sec.addr;
+            int idx = 0;
+            while ((idx = indexOfBytes(data, queryBytes, idx)) >= 0) {
+                int end = Math.min(idx + queryBytes.length + 32, data.length);
+                String preview = new String(data, idx, end - idx,
+                        java.nio.charset.StandardCharsets.UTF_8);
+                SearchResult r = new SearchResult();
+                r.display = preview.trim();
+                r.subtitle = "VA " + formatHex(secVaddr != 0 ? secVaddr + idx : 0)
+                        + " · " + sec.name;
+                r.va = secVaddr != 0 ? secVaddr + idx : -1;
+                r.offset = sec.offset + idx;
+                r.section = sec.name;
+                r.type = SEARCH_TYPE_TEXT_BYTES;
+                results.add(r);
+                idx += 1;
+            }
+        }
+        return results;
+    }
+
+    private List<SearchResult> searchHex(String query) throws Exception {
+        List<SearchResult> results = new ArrayList<>();
+        String hex = query.replaceAll("\\s+", "").toLowerCase(Locale.ROOT);
+        if (hex.isEmpty() || hex.length() % 2 != 0) {
+            throw new Exception(getString(R.string.so_editor_search_invalid_hex));
+        }
+        byte[] pattern = new byte[hex.length() / 2];
+        for (int i = 0; i < pattern.length; i++) {
+            pattern[i] = (byte) Integer.parseInt(hex.substring(i * 2, i * 2 + 2), 16);
+        }
+
+        ElfParser.Section[] sections = elf.sections();
+        for (ElfParser.Section sec : sections) {
+            if (sec.name == null) continue;
+            byte[] data = elf.readBytes(sec.offset, (int) Math.min(sec.size, 16 * 1024 * 1024));
+            if (data == null || data.length == 0) continue;
+
+            long secVaddr = sec.addr;
+            int idx = 0;
+            while ((idx = indexOfBytes(data, pattern, idx)) >= 0) {
+                StringBuilder sb = new StringBuilder();
+                int end = Math.min(idx + pattern.length, data.length);
+                for (int j = idx; j < end; j++) {
+                    sb.append(String.format(Locale.US, "%02X ", data[j] & 0xFF));
+                }
+                SearchResult r = new SearchResult();
+                r.display = sb.toString().trim();
+                r.subtitle = "VA " + formatHex(secVaddr != 0 ? secVaddr + idx : 0)
+                        + " · " + sec.name;
+                r.va = secVaddr != 0 ? secVaddr + idx : -1;
+                r.offset = sec.offset + idx;
+                r.section = sec.name;
+                r.type = SEARCH_TYPE_HEX;
+                results.add(r);
+                idx += 1;
+            }
+        }
+        return results;
+    }
+
+    private List<SearchResult> searchInteger(String query) throws Exception {
+        List<SearchResult> results = new ArrayList<>();
+        long value;
+        boolean isHex = query.startsWith("0x") || query.startsWith("0X");
+        String numStr = isHex ? query.substring(2) : query;
+        try {
+            value = isHex ? Long.parseLong(numStr, 16) : Long.parseLong(numStr);
+        } catch (NumberFormatException e) {
+            throw new Exception("Invalid integer: " + query);
+        }
+
+        int width = value > 0xFFFFFFFFL ? 8 : 4;
+        boolean littleEndian = true; // ELF default assumption
+
+        byte[] pattern = new byte[width];
+        for (int i = 0; i < width; i++) {
+            int shift = littleEndian ? (i * 8) : ((width - 1 - i) * 8);
+            pattern[i] = (byte) ((value >> shift) & 0xFF);
+        }
+
+        ElfParser.Section[] sections = elf.sections();
+        for (ElfParser.Section sec : sections) {
+            if (sec.name == null) continue;
+            byte[] data = elf.readBytes(sec.offset, (int) Math.min(sec.size, 16 * 1024 * 1024));
+            if (data == null || data.length == 0) continue;
+
+            long secVaddr = sec.addr;
+            int idx = 0;
+            while ((idx = indexOfBytes(data, pattern, idx)) >= 0) {
+                StringBuilder sb = new StringBuilder();
+                int end = Math.min(idx + width, data.length);
+                for (int j = idx; j < end; j++) {
+                    sb.append(String.format(Locale.US, "%02X ", data[j] & 0xFF));
+                }
+                SearchResult r = new SearchResult();
+                r.display = sb.toString().trim() + " (" + value + ")";
+                r.subtitle = "VA " + formatHex(secVaddr != 0 ? secVaddr + idx : 0)
+                        + " · " + sec.name;
+                r.va = secVaddr != 0 ? secVaddr + idx : -1;
+                r.offset = sec.offset + idx;
+                r.section = sec.name;
+                r.type = SEARCH_TYPE_INTEGER;
+                results.add(r);
+                idx += 1;
+            }
+        }
+        return results;
+    }
+
+    private static int indexOfBytes(byte[] haystack, byte[] needle, int fromIndex) {
+        if (needle.length == 0 || fromIndex < 0 || fromIndex > haystack.length - needle.length) return -1;
+        outer:
+        for (int i = fromIndex; i <= haystack.length - needle.length; i++) {
+            for (int j = 0; j < needle.length; j++) {
+                if (haystack[i + j] != needle[j]) continue outer;
+            }
+            return i;
+        }
+        return -1;
+    }
+
+    private void renderSearchResults(List<SearchResult> results) {
+        searchResultsContainer.removeAllViews();
+        int onSurface = resolveColor(android.R.attr.colorOnSurface);
+        int onSurfaceVariant = resolveColor(android.R.attr.colorOnSurfaceVariant);
+
+        if (results.isEmpty()) {
+            searchEmptyView.setVisibility(View.VISIBLE);
+            return;
+        }
+        searchEmptyView.setVisibility(View.GONE);
+
+        for (SearchResult r : results) {
+            searchResultsContainer.addView(makeSearchResultRow(r, onSurface, onSurfaceVariant));
+        }
+    }
+
+    private LinearLayout makeSearchResultRow(SearchResult r, int onSurface, int onSurfaceVariant) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.VERTICAL);
+        row.setPadding(dp(16), dp(10), dp(16), dp(10));
+        row.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+        row.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
+        row.setClickable(true);
+        row.setFocusable(true);
+
+        TextView tvDisplay = new TextView(this);
+        tvDisplay.setText(r.display);
+        tvDisplay.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        tvDisplay.setTypeface(Typeface.MONOSPACE);
+        tvDisplay.setTextColor(onSurface);
+        tvDisplay.setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        AppFont.applyTo(tvDisplay);
+
+        TextView tvSub = new TextView(this);
+        tvSub.setText(r.subtitle);
+        tvSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        tvSub.setTextColor(onSurfaceVariant);
+        tvSub.setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        AppFont.applyTo(tvSub);
+
+        row.addView(tvDisplay);
+        row.addView(tvSub);
+
+        row.setOnClickListener(v -> {
+            // Navigate to the result location
+            MpFeedback.show(this, "Jump to " + r.subtitle, null);
+        });
+
+        return row;
+    }
+
+    // ---- ELF loading & parsing ----
+
+    private void loadElf() {
+        if (loading) return;
+        loading = true;
+        AppExecutors.io().execute(() -> {
+            try {
+                File file = new File(soPath);
+                RandomAccessFile raf = new RandomAccessFile(file, "r");
+                elf = new ElfParser(raf);
+                parseElf();
+                raf.close();
+                AppExecutors.runOnUiIfAlive(this, this::onElfLoaded);
+            } catch (Exception e) {
+                final String msg = Exceptions.briefMessage(e);
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    loading = false;
+                    MpFeedback.show(this, getString(R.string.so_editor_error_parse) + ": " + msg, null);
+                });
+            }
+        });
+    }
+
+    private void parseElf() throws Exception {
+        if (elf == null) return;
+
+        // Detect Dart/Flutter AOT
+        isDart = detectDart(fileName);
+
+        // Collect functions from .dynsym and .symtab
+        List<FunctionEntry> funcs = new ArrayList<>();
+        collectFunctionsFromTable(".dynsym", funcs);
+        collectFunctionsFromTable(".symtab", funcs);
+
+        // If no symbols, synthesize from relocations/PLT
+        if (funcs.isEmpty()) {
+            synthesizeFunctionsFromRelocations(funcs);
+        }
+
+        allFunctions = funcs;
+    }
+
+    private boolean detectDart(String fileName) {
+        if (fileName == null) return false;
+        String lower = fileName.toLowerCase(Locale.ROOT);
+        if (lower.contains("libapp") || lower.contains("flutter")) return true;
+        // Also check for Dart-specific section names if ELF is loaded
+        if (elf != null) {
+            try {
+                for (ElfParser.Section s : elf.sections()) {
+                    if (s.name != null && (s.name.contains("dart") || s.name.contains("_Dart"))) {
+                        return true;
+                    }
+                }
+            } catch (Exception ignored) {}
+        }
+        return false;
+    }
+
+    private void collectFunctionsFromTable(String tableName, List<FunctionEntry> out) throws Exception {
+        List<ElfParser.Symbol> syms = elf.symbols(tableName);
+        if (syms == null) return;
+        for (ElfParser.Symbol s : syms) {
+            if (s.name == null || s.name.isEmpty()) continue;
+            int type = s.type & 0xF;
+            // FUNC (2) or IFUNC (10); skip NOTYPE/SECTION/FILE
+            if (type != 2 && type != 10) continue;
+            if (s.value == 0) continue; // undefined symbols have no VA
+
+            FunctionEntry fe = new FunctionEntry();
+            fe.name = s.name;
+            fe.va = s.value;
+            fe.size = s.size;
+            fe.hasSymbol = true;
+            fe.isPLT = isPLTStub(s.name, s.value);
+            fe.isDart = isDart;
+            fe.isAnonymous = fe.name.startsWith("sub_") || fe.name.startsWith("null");
+            fe.library = isDart ? resolveDartLibrary(s.value) : "";
+            out.add(fe);
+        }
+    }
+
+    private boolean isPLTStub(String name, long va) {
+        String n = name.toLowerCase(Locale.ROOT);
+        return n.contains("plt") || n.contains("@plt") || name.startsWith(".plt");
+    }
+
+    private String resolveDartLibrary(long va) {
+        // Approximate: map VA ranges to dart:core etc. based on typical Dart AOT layout
+        if (va >= 0x00AD0000 && va < 0x00AE0000) return "dart:core";
+        if (va >= 0x00AE0000 && va < 0x00AF0000) return "dart:async";
+        if (va >= 0x00AF0000 && va < 0x00B00000) return "dart:collection";
+        if (va >= 0x00B00000 && va < 0x00B10000) return "dart:convert";
+        if (va >= 0x00B10000 && va < 0x00B20000) return "dart:io";
+        return "dart:core";
+    }
+
+    private void synthesizeFunctionsFromRelocations(List<FunctionEntry> out) throws Exception {
+        if (elf == null) return;
+        // Generate synthetic function entries from .rela.plt / .rela.dyn relocation slots
+        for (ElfParser.Section sec : elf.sections()) {
+            if ((sec.name != null && (sec.name.equals(".rela.plt") || sec.name.equals(".rela.dyn")))
+                    && (sec.type == 4 || sec.type == 9)) {
+                List<RelocationSlot> slots = parseRelocationSlots(sec, -1);
+                for (RelocationSlot slot : slots) {
+                    FunctionEntry fe = new FunctionEntry();
+                    fe.name = "sub_" + Long.toHexString(slot.slotVa);
+                    fe.va = slot.slotVa;
+                    fe.size = 8;
+                    fe.isPLT = sec.name.equals(".rela.plt");
+                    fe.hasSymbol = false;
+                    fe.isDart = isDart;
+                    fe.isAnonymous = true;
+                    fe.library = "";
+                    out.add(fe);
+                }
+            }
+        }
+    }
+
+    private List<RelocationSlot> parseRelocationSlots(ElfParser.Section sec, int symIdx) throws Exception {
+        List<RelocationSlot> out = new ArrayList<>();
+        int entrySize = elf.is64 ? 24 : 12;
+        int count = (int) Math.min(sec.size / Math.max(1, entrySize), 20000);
+        RandomAccessFile raf = null;
+        try {
+            raf = new RandomAccessFile(new File(soPath), "r");
+            for (int i = 0; i < count; i++) {
+                long off = sec.offset + (long) i * entrySize;
+                if (off + entrySize > raf.length()) break;
+                raf.seek(off);
+                long rOffset = elf.is64 ? readU64(raf) : (readU32(raf) & 0xFFFFFFFFL);
+                long rInfo = elf.is64 ? readU64(raf) : (readU32(raf) & 0xFFFFFFFFL);
+                int entrySymIdx = elf.is64 ? (int) (rInfo >> 32) : (int) (rInfo >> 8);
+                if (symIdx >= 0 && entrySymIdx != symIdx) continue;
+                int relocType = elf.is64 ? (int) (rInfo & 0xFFFFFFFFL) : (int) (rInfo & 0xFFL);
+                long slotVa = elf.offsetToAddr(rOffset);
+                if (slotVa < 0) slotVa = rOffset;
+                RelocationSlot slot = new RelocationSlot();
+                slot.slotVa = slotVa;
+                slot.slotOff = rOffset;
+                slot.relocType = relocationTypeName(relocType);
+                slot.relocTypeCode = relocType;
+                slot.sourceSection = sec.name;
+                out.add(slot);
+            }
+        } finally {
+            if (raf != null) try { raf.close(); } catch (Exception ignored) {}
+        }
+        return out;
+    }
+
+    private void onElfLoaded() {
+        loading = false;
+        loaded = true;
+        buildMetadataBar();
+        rebuildFunctionList();
+    }
+
+    private void buildMetadataBar() {
+        if (elf == null) return;
+        String arch = ElfParser.machineName(elf.machine);
+        String elfClass = elf.is64 ? getString(R.string.so_editor_class_elf64)
+                : getString(R.string.so_editor_class_elf32);
+        String endian = getString(R.string.so_editor_endian_little);
+        String type = getString(R.string.so_editor_type_dyn);
+        metadataBar.setText(String.format(Locale.US, "%s · %s · %s · %s",
+                arch, elfClass, endian, type));
+    }
+
+    // ---- Sorting / Filtering ----
+
+    private void rebuildFunctionList() {
+        List<FunctionEntry> source = new ArrayList<>(allFunctions);
+        applyFilterTo(source);
+        applySort(source);
+        filteredFunctions = source;
+        renderFunctionList(filteredFunctions);
+        updateFilterLabel();
+    }
+
+    private void applyFilterTo(List<FunctionEntry> list) {
+        if (isDartMode) {
+            switch (dartFilterMode) {
+                case DFILTER_ALL:
+                    // keep all
+                    break;
+                case DFILTER_NAMED:
+                    list.removeIf(f -> f.isAnonymous);
+                    break;
+                case DFILTER_UNNAMED:
+                    list.removeIf(f -> !f.isAnonymous);
+                    break;
+                case DFILTER_ANONYMOUS:
+                    list.removeIf(f -> !f.isAnonymous);
+                    // anonymous closures: unnamed + closure-like
+                    break;
+            }
+        } else {
+            switch (filterMode) {
+                case FILTER_ALL:
+                    break;
+                case FILTER_WITHOUT_PLT:
+                    list.removeIf(f -> f.isPLT);
+                    break;
+                case FILTER_WITH_SYMBOLS:
+                    list.removeIf(f -> !f.hasSymbol || f.isPLT);
+                    break;
+                case FILTER_WITHOUT_SYMBOLS:
+                    list.removeIf(f -> f.hasSymbol || f.isPLT);
+                    break;
+                case FILTER_PLT_STUBS:
+                    list.removeIf(f -> !f.isPLT);
+                    break;
+            }
+        }
+    }
+
+    private void applySort(List<FunctionEntry> list) {
+        Comparator<FunctionEntry> c;
+        switch (sortMode) {
+            case SORT_NAME:
+                c = Comparator.comparing(f -> f.name.toLowerCase(Locale.ROOT));
+                break;
+            case SORT_SIZE:
+                c = Comparator.comparingLong(f -> f.size);
+                break;
+            case SORT_ADDRESS:
+            default:
+                c = Comparator.comparingLong(f -> f.va);
+                break;
+        }
+        if (sortReverse) {
+            c = c.reversed();
+        }
+        Collections.sort(list, c);
+    }
+
+    private void applySearchFilter(String query) {
+        if (query == null || query.isEmpty()) {
+            renderFunctionList(filteredFunctions);
+            return;
+        }
+        String q = query.toLowerCase(Locale.ROOT);
+        List<FunctionEntry> out = new ArrayList<>();
+        for (FunctionEntry f : filteredFunctions) {
+            if (f.name.toLowerCase(Locale.ROOT).contains(q)) out.add(f);
+            else {
+                // match VA hex
+                if (Long.toHexString(f.va).toLowerCase(Locale.ROOT).contains(q)) out.add(f);
+            }
+        }
+        renderFunctionList(out);
+    }
+
+    private void renderFunctionList(List<FunctionEntry> list) {
+        functionListContainer.removeAllViews();
+        int onSurface = resolveColor(android.R.attr.colorOnSurface);
+        int onSurfaceVariant = resolveColor(android.R.attr.colorOnSurfaceVariant);
+
+        if (list.isEmpty()) {
+            emptyView.setVisibility(View.VISIBLE);
+            return;
+        }
+        emptyView.setVisibility(View.GONE);
+
+        for (FunctionEntry fe : list) {
+            functionListContainer.addView(makeFunctionRow(fe, onSurface, onSurfaceVariant));
+        }
+    }
+
+    private LinearLayout makeFunctionRow(FunctionEntry fe, int onSurface, int onSurfaceVariant) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.VERTICAL);
+        row.setPadding(dp(16), dp(10), dp(16), dp(10));
+        row.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+        row.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
+        row.setClickable(true);
+        row.setFocusable(true);
+
+        // Leading icon
+        LinearLayout iconWrap = new LinearLayout(this);
+        iconWrap.setOrientation(LinearLayout.HORIZONTAL);
+        iconWrap.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView icon = new ImageView(this);
+        if (isDart) {
+            icon.setImageResource(R.drawable.ic_web_browser_code_24);
+        } else {
+            icon.setImageResource(R.drawable.ic_code_track_24);
+        }
+        DrawableCompat.setTint(icon.getDrawable(), onSurfaceVariant);
+        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(dp(24), dp(24));
+        iconWrap.addView(icon, iconLp);
+
+        TextView tvName = new TextView(this);
+        tvName.setText(fe.name);
+        tvName.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        tvName.setTypeface(null, Typeface.BOLD);
+        tvName.setTextColor(onSurface);
+        tvName.setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        AppFont.applyTo(tvName);
+
+        String sub;
+        if (isDart) {
+            sub = String.format(Locale.US, "VA %s · %d B · %s",
+                    formatHex(fe.va), fe.size, fe.library);
+        } else {
+            sub = String.format(Locale.US, "VA %s · %d B",
+                    formatHex(fe.va), fe.size);
+        }
+        TextView tvSub = new TextView(this);
+        tvSub.setText(sub);
+        tvSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        tvSub.setTextColor(onSurfaceVariant);
+        tvSub.setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        AppFont.applyTo(tvSub);
+
+        row.addView(iconWrap);
+        row.addView(tvName);
+        row.addView(tvSub);
+
+        row.setOnClickListener(v -> {
+            // Jump to disassembly at function VA
+            openDisassemblyAt(fe.va);
+        });
+
+        return row;
+    }
+
+    // ---- Sort / Filter popup menus ----
+
+    private void showSortMenu() {
+        int onSurfaceVariant = resolveColor(android.R.attr.colorOnSurfaceVariant);
+        int colorPrimary = resolveColor(com.google.android.material.R.attr.colorPrimary);
+
+        List<String> items = new ArrayList<>();
+        items.add(getString(R.string.so_editor_sort_address));
+        items.add(getString(R.string.so_editor_sort_name));
+        items.add(getString(R.string.so_editor_sort_size));
+
+        // Use a dialog-based radio list for sort
+        android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(this);
+        builder.setTitle(getString(R.string.so_editor_sort_title));
+        int checked = sortMode;
+        String[] arr = items.toArray(new String[0]);
+        builder.setSingleChoiceItems(arr, checked, (d, which) -> {
+            sortMode = which;
+            d.dismiss();
+            rebuildFunctionList();
+        });
+        builder.setNegativeButton(R.string.so_editor_close, (d, w) -> d.dismiss());
+        android.app.AlertDialog dialog = builder.create();
+        DialogUtil.applyAppFont(dialog);
+        dialog.show();
+    }
+
+    private void showFilterMenu() {
+        int colorPrimary = resolveColor(com.google.android.material.R.attr.colorPrimary);
+
+        if (isDartMode) {
+            showDartFilterMenu();
+            return;
+        }
+
+        List<String> items = new ArrayList<>();
+        items.add(getString(R.string.so_editor_filter_all));
+        items.add(getString(R.string.so_editor_filter_without_plt));
+        items.add(getString(R.string.so_editor_filter_with_symbols));
+        items.add(getString(R.string.so_editor_filter_without_symbols));
+        items.add(getString(R.string.so_editor_filter_plt_stubs));
+
+        android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(this);
+        builder.setTitle(getString(R.string.so_editor_filter_title));
+        int checked = filterMode;
+        String[] arr = items.toArray(new String[0]);
+        builder.setSingleChoiceItems(arr, checked, (d, which) -> {
+            filterMode = which;
+            d.dismiss();
+            rebuildFunctionList();
+        });
+        builder.setNegativeButton(R.string.so_editor_close, (d, w) -> d.dismiss());
+        android.app.AlertDialog dialog = builder.create();
+        DialogUtil.applyAppFont(dialog);
+        dialog.show();
+    }
+
+    private void showDartFilterMenu() {
+        List<String> items = new ArrayList<>();
+        items.add(getString(R.string.so_editor_dfilter_all));
+        items.add(getString(R.string.so_editor_dfilter_named));
+        items.add(getString(R.string.so_editor_dfilter_unnamed));
+        items.add(getString(R.string.so_editor_dfilter_anonymous));
+
+        android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(this);
+        builder.setTitle(getString(R.string.so_editor_filter_title));
+        int checked = dartFilterMode;
+        String[] arr = items.toArray(new String[0]);
+        builder.setSingleChoiceItems(arr, checked, (d, which) -> {
+            dartFilterMode = which;
+            d.dismiss();
+            rebuildFunctionList();
+        });
+        builder.setNegativeButton(R.string.so_editor_close, (d, w) -> d.dismiss());
+        android.app.AlertDialog dialog = builder.create();
+        DialogUtil.applyAppFont(dialog);
+        dialog.show();
+    }
+
+    private void updateFilterLabel() {
+        String label;
+        if (isDartMode) {
+            switch (dartFilterMode) {
+                case DFILTER_ALL: label = getString(R.string.so_editor_dfilter_all); break;
+                case DFILTER_NAMED: label = getString(R.string.so_editor_dfilter_named); break;
+                case DFILTER_UNNAMED: label = getString(R.string.so_editor_dfilter_unnamed); break;
+                case DFILTER_ANONYMOUS: label = getString(R.string.so_editor_dfilter_anonymous); break;
+                default: label = getString(R.string.so_editor_dfilter_all); break;
+            }
+        } else {
+            switch (filterMode) {
+                case FILTER_ALL: label = getString(R.string.so_editor_filter_all); break;
+                case FILTER_WITHOUT_PLT: label = getString(R.string.so_editor_filter_without_plt); break;
+                case FILTER_WITH_SYMBOLS: label = getString(R.string.so_editor_filter_with_symbols); break;
+                case FILTER_WITHOUT_SYMBOLS: label = getString(R.string.so_editor_filter_without_symbols); break;
+                case FILTER_PLT_STUBS: label = getString(R.string.so_editor_filter_plt_stubs); break;
+                default: label = getString(R.string.so_editor_filter_without_plt); break;
+            }
+        }
+        filterLabel.setText(label + "  v");
+    }
+
+    // ---- Navigation ----
+
+    private void openDisassemblyAt(long va) {
+        if (soPath == null) return;
+        // Find the function entry for this VA
+        String funcName = "";
+        long funcSize = 0;
+        for (FunctionEntry fe : allFunctions) {
+            if (fe.va == va) {
+                funcName = fe.name;
+                funcSize = fe.size;
+                break;
+            }
+        }
+        Intent intent = new Intent(this, FunctionDetailActivity.class)
+                .putExtra(FunctionDetailActivity.EXTRA_SO_PATH, soPath)
+                .putExtra(FunctionDetailActivity.EXTRA_ORIGINAL_PATH,
+                        (originalPath != null) ? originalPath : soPath)
+                .putExtra(FunctionDetailActivity.EXTRA_FUNCTION_VA, va)
+                .putExtra(FunctionDetailActivity.EXTRA_FUNCTION_NAME, funcName)
+                .putExtra(FunctionDetailActivity.EXTRA_FUNCTION_SIZE, funcSize);
+        putWritebackMetadata(intent);
+        try {
+            startActivity(intent);
+        } catch (Exception e) {
+            MpFeedback.show(this, Exceptions.briefMessage(e), null);
+        }
+    }
+
+    private void putWritebackMetadata(Intent intent) {
+        if (zipFilePath != null) {
+            intent.putExtra("zipFilePath", zipFilePath);
+            intent.putExtra("zf", zipFilePath);
+        }
+        if (zipEntryPath != null) {
+            intent.putExtra("zipEntryPath", zipEntryPath);
+        }
+        if (originalPath != null && !originalPath.equals(soPath)) {
+            intent.putExtra("rootOriginalPath", originalPath);
+        }
+    }
+
+    // ---- Formatting / utils ----
+
+    private String formatHex(long v) {
+        return String.format(Locale.US, "%08X", v & 0xFFFFFFFFL);
+    }
+
+    private int resolveColor(int attr) {
+        TypedValue tv = new TypedValue();
+        getTheme().resolveAttribute(attr, tv, true);
+        return tv.data;
+    }
+
+    private int dp(int d) {
+        return Math.round(TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, d, getResources().getDisplayMetrics()));
+    }
+
+    private long readU32(RandomAccessFile raf) throws Exception {
+        long v = 0;
+        for (int i = 0; i < 4; i++) v |= ((long) raf.read()) << (8 * i);
+        return v;
+    }
+
+    private long readU64(RandomAccessFile raf) throws Exception {
+        long v = 0;
+        for (int i = 0; i < 8; i++) v |= ((long) raf.read()) << (8 * i);
+        return v;
+    }
+
+    private String relocationTypeName(int type) {
+        if (elf != null && elf.is64) {
+            switch (type) {
+                case 0: return "R_AARCH64_NONE";
+                case 257: return "R_AARCH64_ABS64";
+                case 1027: return "R_AARCH64_RELATIVE";
+                case 1028: return "R_AARCH64_JUMP_SLOT";
+                case 1030: return "R_AARCH64_CALL26";
+                case 1031: return "R_AARCH64_LD_PREL_LO19";
+                default: return "R_AARCH64_" + type;
+            }
+        } else {
+            switch (type) {
+                case 0: return "R_ARM_NONE";
+                case 1: return "R_ARM_ABS32";
+                case 7: return "R_ARM_CALL";
+                case 8: return "R_ARM_JUMP24";
+                case 102: return "R_ARM_RELATIVE";
+                case 103: return "R_ARM_JUMP_SLOT";
+                default: return "R_ARM_" + type;
+            }
+        }
+    }
+
+    public static final class RelocationSlot {
+        public long slotVa;
+        public long slotOff;
+        public String relocType;
+        public int relocTypeCode;
+        public String sourceSection;
+    }
+
+    // ========================================================================
+    // Structure tab (additive feature — existing tabs unchanged)
+    // ========================================================================
+
+    private static final int STRUCT_CATEGORY_SECTIONS = 0;
+    private static final int STRUCT_CATEGORY_SEGMENTS = 1;
+    private static final int STRUCT_CATEGORY_LIBRARIES = 2;
+    private static final int STRUCT_CATEGORY_IMPORTS = 3;
+    private static final int STRUCT_CATEGORY_SYMBOLS = 4;
+    private static final int STRUCT_CATEGORY_RELOCATIONS = 5;
+    private static final int STRUCT_CATEGORY_INIT_ARRAY = 6;
+    private static final int STRUCT_CATEGORY_FINI_ARRAY = 7;
+
+    private static final String[] STRUCT_CATEGORY_NAMES = {
+            "Sections", "Program segments", "Needed libraries", "Imported symbols",
+            "Symbol table", "Relocations", "Initialization array", "Finalization array"
+    };
+
+    private List<StructureEntry> allStructureEntries = new ArrayList<>();
+    private List<StructureEntry> filteredStructureEntries = new ArrayList<>();
+
+    // Structure tab UI (built lazily)
+    private LinearLayout structureListContainer;
+    private TextView structureEmptyView;
+    private boolean structureBuilt = false;
+
+    public static final class StructureEntry {
+        public int category;
+        public int index;
+        public String name;
+        public String value;
+        public String section;
+        public long va;
+        public long offset;
+        public long size;
+        public boolean hasVa;
+        public boolean hasOffset;
+        public List<String> detailKeys = new ArrayList<>();
+        public List<String> detailValues = new ArrayList<>();
+    }
+
+    // ========================================================================
+    // String tab (additive feature — existing tabs unchanged)
+    // ========================================================================
+
+    private static final int SSTR_SORT_ADDRESS = 0;
+    private static final int SSTR_SORT_CONTENT = 1;
+    private static final int SSTR_SORT_SIZE = 2;
+
+    private static final int SSTR_FILTER_ALL = 0;
+    private static final int SSTR_FILTER_WITH_VA = 1;
+    private static final int SSTR_FILTER_OFF_ONLY = 2;
+
+    private List<StringEntry> allStrings = new ArrayList<>();
+    private List<StringEntry> filteredStrings = new ArrayList<>();
+    private int sstrSortMode = SSTR_SORT_ADDRESS;
+    private boolean sstrSortReverse = false;
+    private int sstrFilterMode = SSTR_FILTER_ALL;
+
+    // String tab UI (built lazily when the Strings tab is first opened)
+    private LinearLayout stringListContainer;
+    private TextView stringEmptyView;
+    private AppCompatEditText stringSearchInput;
+    private LinearLayout stringFilterToolbar;
+    private TextView stringSortLabel;
+    private TextView stringFilterLabel;
+    private boolean stringsBuilt = false;
+
+    // ========================================================================
+    // Search tab (additive feature)
+    // ========================================================================
+
+    private static final int SEARCH_TYPE_ASSEMBLY = 0;
+    private static final int SEARCH_TYPE_IMMEDIATE = 1;
+    private static final int SEARCH_TYPE_TEXT_BYTES = 2;
+    private static final int SEARCH_TYPE_HEX = 3;
+    private static final int SEARCH_TYPE_INTEGER = 4;
+
+    private static final String PREF_SEARCH_HISTORY = "so_editor_search_history";
+    private static final int MAX_SEARCH_HISTORY = 20;
+
+    private List<SearchResult> allSearchResults = new ArrayList<>();
+    private List<SearchResult> filteredSearchResults = new ArrayList<>();
+    private int searchType = SEARCH_TYPE_ASSEMBLY;
+    private boolean matchOperandsOnly = false;
+    private String currentSearchQuery = "";
+
+    // Search tab UI (built lazily when the Search tab is first opened)
+    private LinearLayout searchTriggerBar;
+    private LinearLayout searchStatusBar;
+    private TextView searchStatusText;
+    private LinearLayout searchResultsContainer;
+    private TextView searchEmptyView;
+    private ProgressBar searchProgress;
+    private boolean searchTabBuilt = false;
+
+    public static final class SearchResult {
+        public String display;
+        public String subtitle;
+        public long va;
+        public long offset;
+        public String section;
+        public int type;
+    }
+
+    public static final class StringEntry {
+        public String text;
+        public long va;
+        public long offset;
+        public int size;
+        public String section;
+        public boolean hasVa;
+    }
+}
