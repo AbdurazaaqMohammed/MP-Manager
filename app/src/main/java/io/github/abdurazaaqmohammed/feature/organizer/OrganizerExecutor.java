@@ -29,11 +29,36 @@ public final class OrganizerExecutor {
         public final String srcAbs;
         public final String destAbs;
         public final String displayName;
+        /** User may uncheck a file in the preview to exclude it from the run. */
+        public boolean enabled = true;
+        /**
+         * Non-null when the file matches the rule but its target already exists
+         * under the SKIP policy. It stays in the preview (so the user can see
+         * the file WAS matched) but is disabled by default and skipped on run.
+         */
+        public String skipReason;
 
         Plan(String srcAbs, String destAbs, String displayName) {
             this.srcAbs = srcAbs;
             this.destAbs = destAbs;
             this.displayName = displayName;
+        }
+    }
+
+    /** Destination resolution result: path, whether SKIP applies, and why. */
+    private static final class Dest {
+        final String path;
+        final boolean skip;
+        final String skipReason;
+
+        Dest(String path, boolean skip) {
+            this(path, skip, null);
+        }
+
+        Dest(String path, boolean skip, String skipReason) {
+            this.path = path;
+            this.skip = skip;
+            this.skipReason = skipReason;
         }
     }
 
@@ -91,20 +116,28 @@ public final class OrganizerExecutor {
     /** Apply the given plan list. */
     public void execute(List<Plan> plans) {
         AppExecutors.io().execute(() -> {
-            int done = 0;
+            int done = 0;      // writes actually performed
             int failed = 0;
-            int total = plans.size();
+            int skipped = 0;   // matched but intentionally not written (same path / collision)
+            int totalCount = 0;
+            for (Plan plan : plans) if (plan.enabled) totalCount++;
+            final int total = totalCount;
             for (Plan plan : plans) {
                 if (stopRequested) break;
+                if (!plan.enabled) continue;
                 try {
-                    apply(plan);
-                    done++;
+                    // A skipped file is NOT a success: only count it as done
+                    // when a write actually happened (issue #3).
+                    if (apply(plan)) done++;
+                    else skipped++;
                 } catch (Exception e) {
                     failed++;
                     log(context.getString(R.string.organizer_log_fail, plan.displayName,
                             e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()));
                 }
-                final int progress = done + failed;
+                // Progress counts every handled plan so the bar can reach total,
+                // while the final "done" count stays truthful.
+                final int progress = done + failed + skipped;
                 main.post(() -> callback.onProgress(progress, total));
             }
             final int d = done, f = failed;
@@ -118,7 +151,6 @@ public final class OrganizerExecutor {
 
     private List<Plan> collect() {
         List<Plan> plans = new ArrayList<>();
-        List<String> exts = rule.extensions();
         long now = System.currentTimeMillis();
         long cutoff = rule.modifiedWithinDays > 0
                 ? now - (long) rule.modifiedWithinDays * 24 * 60 * 60 * 1000
@@ -132,7 +164,8 @@ public final class OrganizerExecutor {
         for (String file : scan(rule.sourceDir, rule.recursive)) {
             if (stopRequested) break;
             String name = new File(file).getName();
-            if (!exts.isEmpty() && !matchesExt(name, exts)) continue;
+            if (!rule.matchesPattern(name)) continue;
+            if (!rule.matchesCategory(name)) continue;
             if (rule.minSizeBytes > 0
                     && PrivilegeManager.Files.getSize(context, file) < rule.minSizeBytes) continue;
             if (rule.modifiedWithinDays > 0) {
@@ -140,12 +173,21 @@ public final class OrganizerExecutor {
                 if (mtime < cutoff) continue;
             }
             indexCounters++;
-            String dest = resolveDest(file, name, indexCounters, claimedDest);
-            // SKIP policy: a colliding target must be left untouched, so the
-            // file is dropped from the plan entirely (never shown as a write).
-            if (dest == null) continue;
+            Dest resolved = resolveDest(file, name, indexCounters, claimedDest);
+            if (resolved == null) continue;
+            String dest = resolved.path;
             if (!dest.equals(file)) claimedDest.add(dest);
-            plans.add(new Plan(file, dest, name));
+            Plan plan = new Plan(file, dest, name);
+            if (resolved.skip) {
+                // Keep colliding files visible in the preview so the user can
+                // tell the rule DID match them, but disable by default. This
+                // avoids the false "no files matched" when targets already exist.
+                plan.enabled = false;
+                plan.skipReason = resolved.skipReason != null
+                        ? resolved.skipReason
+                        : context.getString(R.string.organizer_skip_exists);
+            }
+            plans.add(plan);
         }
         return plans;
     }
@@ -173,7 +215,16 @@ public final class OrganizerExecutor {
         // returns null otherwise — use plain File first so the feature works
         // for ordinary users, then fall back to the privileged listing.
         File[] entries = new File(dir).listFiles();
-        if (entries == null) entries = PrivilegeManager.Files.listWithStat(context, dir);
+        // A directory that needs elevation can return an EMPTY array (not null)
+        // to an unprivileged process — e.g. /Android/data. In that case the old
+        // code never tried the privileged backend and reported "no files matched"
+        // even though the folder is full (issue #3). Fall back on empty results
+        // too whenever the path may need elevation.
+        boolean emptyPlain = entries == null || entries.length == 0;
+        if (emptyPlain) {
+            File[] elevated = PrivilegeManager.Files.listWithStat(context, dir);
+            if (elevated != null && elevated.length > 0) entries = elevated;
+        }
         if (entries == null) return;
         for (File f : entries) {
             if (stopRequested) break;
@@ -190,23 +241,17 @@ public final class OrganizerExecutor {
         }
     }
 
-    private static boolean matchesExt(String name, List<String> exts) {
-        int dot = name.lastIndexOf('.');
-        if (dot < 0 || dot == name.length() - 1) return false;
-        String ext = name.substring(dot + 1).toLowerCase();
-        return exts.contains(ext);
-    }
-
     /**
      * Resolve the destination path for a matched file, applying the rename
      * template and the selected conflict policy uniformly for every action.
      *
-     * @return the final destination, or {@code null} when the SKIP policy says
-     *         the file must be left untouched because its target is occupied.
+     * @return the destination plus a SKIP flag. A SKIP collision is no longer
+     *         dropped here: the file stays in the preview (disabled) so the
+     *         user can see it was matched, and apply() re-checks before writing.
      */
-    private String resolveDest(String src, String name, int index, Set<String> claimedDest) {
+    private Dest resolveDest(String src, String name, int index, Set<String> claimedDest) {
         if (rule.action == OrganizerRule.Action.DELETE) {
-            return src; // no destination
+            return new Dest(src, false); // no destination
         }
 
         String dest;
@@ -215,43 +260,81 @@ public final class OrganizerExecutor {
             String renamed = applyTemplate(name, index);
             dest = parent.isEmpty() ? renamed : parent + File.separator + renamed;
         } else {
-            // MOVE / COPY
+            // MOVE / COPY — targetDir may contain date/name templates, e.g.
+            // "/sdcard/Pictures/{year}/{month}" to archive by modification date.
             String targetDir = rule.targetDir == null ? "" : rule.targetDir.trim();
+            if (!targetDir.isEmpty()) targetDir = applyDirTemplate(targetDir, src, name, index);
             dest = targetDir.isEmpty() ? src : targetDir + File.separator + name;
         }
 
         // A target equal to the source is a no-op (RENAME template producing
         // the original name, or an empty targetDir); it is not a collision and
         // apply() will reject it as a same-path write.
-        if (dest.equals(src)) return dest;
+        if (dest.equals(src)) return new Dest(dest, false);
 
-        boolean occupied = claimedDest.contains(dest)
-                || PrivilegeManager.Files.exists(context, dest);
-        if (!occupied) return dest;
+        boolean claimed = claimedDest.contains(dest);
+        boolean existed = PrivilegeManager.Files.exists(context, dest);
+        if (!claimed && !existed) return new Dest(dest, false);
 
         switch (rule.conflict) {
             case SKIP:
-                return null;
+                // Tell the user WHY this match is skipped: either two sources
+                // mapped to the same target in this batch, or the target file
+                // is already on disk. Both stay visible but disabled in preview.
+                String reason = claimed
+                        ? context.getString(R.string.organizer_skip_name_clash)
+                        : context.getString(R.string.organizer_skip_exists);
+                return new Dest(dest, true, reason);
             case AUTO_RENAME:
-                return uniquePath(dest, claimedDest);
+                return new Dest(uniquePath(dest, claimedDest), false);
             case OVERWRITE:
             default:
                 // prepareDest() deletes an existing target just before the write.
-                return dest;
+                return new Dest(dest, false);
         }
     }
 
     private String applyTemplate(String name, int index) {
-        String template = rule.renameTemplate == null || rule.renameTemplate.trim().isEmpty()
-                ? "{name}_{index}.{ext}" : rule.renameTemplate.trim();
+        // Single source of truth: the editor's live preview calls the same
+        // method, so what the user sees is exactly what gets executed.
+        return OrganizerRule.renameFor(name, rule.renameTemplate, index);
+    }
+
+    /**
+     * Expand date/name variables in a destination directory. Uses the source
+     * file's modification time for {year}/{month}/{date} so photos and downloads
+     * archive into their own date buckets. Any path separator produced by a
+     * variable (e.g. {year}/{month}) is preserved; other variables are
+     * sanitized to be path-safe.
+     */
+    private String applyDirTemplate(String template, String src, String name, int index) {
+        if (template.indexOf('{') < 0) return template;
+        long mtime = 0;
+        try {
+            mtime = PrivilegeManager.Files.getMtime(context, src);
+        } catch (Throwable ignored) {
+        }
+        if (mtime <= 0) mtime = System.currentTimeMillis();
+        Date dateValue = new Date(mtime);
+        String year = new SimpleDateFormat("yyyy", Locale.getDefault()).format(dateValue);
+        String month = new SimpleDateFormat("MM", Locale.getDefault()).format(dateValue);
+        String date = new SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(dateValue);
         int dot = name.lastIndexOf('.');
         String base = dot > 0 ? name.substring(0, dot) : name;
         String ext = dot > 0 && dot < name.length() - 1 ? name.substring(dot + 1) : "";
-        String date = new SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(new Date());
-        return template.replace("{name}", base)
-                .replace("{ext}", ext)
-                .replace("{index}", String.valueOf(index))
-                .replace("{date}", date);
+        return template.replace("{year}", year)
+                .replace("{month}", month)
+                .replace("{date}", date)
+                .replace("{name}", pathSafe(base))
+                .replace("{ext}", pathSafe(ext))
+                .replace("{index}", String.valueOf(index));
+    }
+
+    /** Strip path separators and other unsafe chars from a name variable. */
+    private static String pathSafe(String s) {
+        if (s == null) return "";
+        return s.replace('/', '_').replace('\\', '_')
+                .replace('\n', ' ').replace('\r', ' ').trim();
     }
 
     private String uniquePath(String dest, Set<String> claimedDest) {
@@ -276,18 +359,32 @@ public final class OrganizerExecutor {
     // Action execution
     // ------------------------------------------------------------------
 
-    private void apply(Plan plan) throws Exception {
-        boolean elevated = PrivilegeManager.Files.needsElevated(context, plan.srcAbs);
+    /** @return true if a write was actually performed, false if the plan was skipped. */
+    private boolean apply(Plan plan) throws Exception {
+        // Source and destination can need different backends: e.g. moving from
+        // /sdcard/Download (directly accessible) into /Android/data (elevated).
+        // Judge each path on its own, otherwise every write to the target uses
+        // the plain java.io path and silently fails when only the target needs
+        // elevation.
+        boolean srcElevated = PrivilegeManager.Files.needsElevated(context, plan.srcAbs);
+        boolean destElevated = plan.destAbs == null ? srcElevated
+                : PrivilegeManager.Files.needsElevated(context, plan.destAbs);
         if (rule.action == OrganizerRule.Action.DELETE) {
             log(context.getString(R.string.organizer_log_delete, plan.displayName));
-            PrivilegeManager.Files.delete(context, plan.srcAbs, elevated);
-            return;
+            PrivilegeManager.Files.delete(context, plan.srcAbs, srcElevated);
+            return true;
         }
         // Never let MOVE/COPY/RENAME resolve onto the source itself; OVERWRITE
         // would otherwise delete the source before moving it.
         if (plan.destAbs == null || plan.destAbs.equals(plan.srcAbs)) {
             log(context.getString(R.string.organizer_log_same, plan.displayName));
-            return;
+            return false;
+        }
+        // A SKIP-collision plan stays visible in preview but is disabled. Even
+        // if the user re-checks it, never write over an occupied target.
+        if (plan.skipReason != null) {
+            log(context.getString(R.string.organizer_log_skip, plan.displayName));
+            return false;
         }
         // The preview can be stale: a destination may appear between the scan
         // and the run. Re-check the conflict policy on the effective path so
@@ -297,27 +394,30 @@ public final class OrganizerExecutor {
             switch (rule.conflict) {
                 case SKIP -> {
                     log(context.getString(R.string.organizer_log_skip, plan.displayName));
-                    return;
+                    return false;
                 }
                 case AUTO_RENAME -> dest = uniquePath(dest, new HashSet<>());
                 case OVERWRITE -> { /* prepareDest deletes the destination below */ }
             }
         }
-        prepareDest(dest, elevated);
+        // A write touches both paths: elevate if either side needs it.
+        boolean transferElevated = srcElevated || destElevated;
+        prepareDest(dest, destElevated);
         switch (rule.action) {
             case MOVE -> {
                 log(context.getString(R.string.organizer_log_move, plan.displayName));
-                PrivilegeManager.Files.move(context, plan.srcAbs, dest, elevated);
+                PrivilegeManager.Files.move(context, plan.srcAbs, dest, transferElevated);
             }
             case COPY -> {
                 log(context.getString(R.string.organizer_log_copy, plan.displayName));
-                PrivilegeManager.Files.copyFile(context, plan.srcAbs, dest, elevated);
+                PrivilegeManager.Files.copyFile(context, plan.srcAbs, dest, transferElevated);
             }
             case RENAME -> {
                 log(context.getString(R.string.organizer_log_rename, plan.displayName));
-                PrivilegeManager.Files.rename(context, plan.srcAbs, dest, elevated);
+                PrivilegeManager.Files.rename(context, plan.srcAbs, dest, transferElevated);
             }
         }
+        return true;
     }
 
     private void prepareDest(String destAbs, boolean elevated) throws Exception {

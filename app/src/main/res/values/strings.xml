@@ -4296,7 +4296,6 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="organizer_need_name">Please enter a rule name</string>
     <string name="organizer_need_source">Please enter a source folder</string>
     <string name="organizer_need_target">Please enter a destination folder</string>
-    <string name="organizer_need_template">Please enter a rename template</string>
     <string name="organizer_delete_title">Delete rule</string>
     <string name="organizer_delete_msg">Delete rule “%1$s”?</string>
     <string name="organizer_help_title">How rules work</string>
@@ -4307,8 +4306,10 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="organizer_scanning">Scanning files…</string>
     <string name="organizer_preview_empty">No matching files</string>
     <string name="organizer_preview_empty_hint">No files matched this rule. Try widening the filter or choosing another source folder.</string>
+    <string name="organizer_scan_failed">Scan failed — could not read the source folder</string>
     <string name="organizer_preview_count">%1$d files matched — review before running</string>
-    <string name="organizer_preview_more">…and %1$d more</string>
+    <string name="organizer_preview_count_skipped">%1$d files matched · %2$d skipped — review before running</string>
+    <string name="organizer_preview_skip_reason">skipped: %1$s</string>
     <string name="organizer_run_count">Run on %1$d files</string>
     <string name="organizer_running">Running… %1$d / %2$d</string>
     <string name="organizer_stopped">Stopped · %1$d done, %2$d failed</string>
@@ -4325,13 +4326,65 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="org_edit_source_hint">Source folder (e.g. /sdcard/Download)</string>
     <string name="org_edit_filter">Conditions (optional)</string>
     <string name="org_edit_pattern_hint">File types, comma separated (e.g. *.apk,*.zip)</string>
-    <string name="org_edit_minsize_hint">Min size (bytes)</string>
+    <string name="org_edit_minsize_hint">Min size</string>
     <string name="org_edit_days_hint">Modified within (days)</string>
     <string name="org_edit_recursive">Include subfolders</string>
     <string name="org_edit_action">Action</string>
     <string name="org_edit_action_hint">MOVE / COPY need a destination; RENAME needs a template; DELETE needs no extra fields.</string>
     <string name="org_edit_target_hint">Destination folder</string>
-    <string name="org_edit_template_hint">Rename template</string>
-    <string name="org_edit_template_vars">Variables: {name}, {ext}, {index}, {date}. Example: Photo_{date}_{index}.{ext}</string>
+    <string name="org_edit_template_hint">Rename</string>
+    <string name="org_edit_template_vars">Variables: {name} original name · {ext} extension · {index} number · {date} date. Example: Photo_{date}_{index}.{ext}</string>
     <string name="org_edit_conflict">If a file with the same name exists</string>
+    <string name="org_edit_pattern_hint_detail">Extensions (*.apk) or name wildcards (*report*, IMG_?). Comma separated, empty = all.</string>
+    <string name="org_category_all">All types</string>
+    <string name="org_category_image">Images</string>
+    <string name="org_category_video">Videos</string>
+    <string name="org_category_audio">Audio</string>
+    <string name="org_category_document">Documents</string>
+    <string name="org_category_archive">Archives</string>
+    <string name="org_category_apk">APKs</string>
+    <string name="org_edit_minsize_hint_detail">0 = any size. Enter a number and pick a unit below.</string>
+    <string name="org_edit_size_unit">Unit</string>
+    <string name="org_edit_pick_hint">Tap the folder icon to browse</string>
+    <string name="org_edit_pick_folder">Select folder</string>
+    <string name="organizer_run_all">Run all rules</string>
+    <string name="organizer_batch_running">Running rules… %1$d / %2$d</string>
+    <string name="organizer_none_selected">No files selected. Re-check some files and run again.</string>
+    <string name="org_rename_presets">Quick patterns (optional)</string>
+    <string name="org_rename_preset_keep">Keep original name</string>
+    <string name="org_rename_preset_index">Name + number</string>
+    <string name="org_rename_preset_date">Date + name</string>
+    <string name="org_rename_preview_title">Preview (example files):</string>
+    <string name="org_rename_preview_line">%1$s  →  %2$s</string>
+    <!-- One-tap file type selection -->
+    <string name="org_quick_types">One-tap file type</string>
+    <string name="org_quick_type_clear">Clear</string>
+    <!-- Action labels shown in the editor and in summaries -->
+    <string name="organizer_action_move">Move</string>
+    <string name="organizer_action_copy">Copy</string>
+    <string name="organizer_action_rename">Rename</string>
+    <string name="organizer_action_delete">Delete</string>
+    <!-- Localized conflict policy names -->
+    <string name="organizer_conflict_skip">Skip</string>
+    <string name="organizer_conflict_overwrite">Overwrite</string>
+    <string name="organizer_conflict_auto_rename">Auto-rename</string>
+    <!-- Batch run confirmation -->
+    <string name="organizer_batch_confirm_title">Run all rules?</string>
+    <string name="organizer_batch_select_hint">Check the rules to run. Files will be changed directly and this cannot be undone.</string>
+    <string name="organizer_batch_none_selected">No rules selected. Check at least one rule and run again.</string>
+    <string name="organizer_batch_summary_line">%1$d. %2$s — %3$s\n   from %4$s\n   to %5$s</string>
+    <string name="organizer_batch_summary_rename">%1$d. %2$s — %3$s\n   in %4$s\n   template: %5$s</string>
+    <string name="organizer_batch_summary_delete">%1$d. %2$s — %3$s\n   from %4$s\n   (files will be deleted)</string>
+    <string name="organizer_batch_summary_conflict">   if name exists: %1$s</string>
+    <string name="organizer_confirm_run">Run now</string>
+    <!-- SKIP collision marker in preview -->
+    <string name="organizer_skip_exists">target already exists — skipped</string>
+    <string name="organizer_skip_name_clash">another file in this batch targets the same name — skipped</string>
+    <!-- Duplicate rule (long-press a rule) -->
+    <string name="organizer_duplicate">Duplicate</string>
+    <string name="organizer_duplicate_msg">Duplicate rule “%1$s”? A separate copy will be added to the list.</string>
+    <string name="organizer_copy_name">%1$s (copy)</string>
+    <string name="organizer_duplicate_done">Duplicated as %1$s</string>
+    <!-- Field labels for vertically stacked size / days fields -->
+    <string name="org_edit_days_hint_detail">0 = any time. Otherwise files from the last N days.</string>
 </resources>

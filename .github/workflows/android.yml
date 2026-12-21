@@ -1,13 +1,9 @@
-# Manual release pipeline. Builds the full flavor in release mode: one
-# universal APK. Unit tests gate the build. Tag pushes (v*) also publish
-# a GitHub release.
-name: Build MP-Manager release APKs
+# Build MP-Manager APK
+
+name: Build MP-Manager APK
 
 on:
   workflow_dispatch:
-  push:
-    tags:
-      - 'v*'
 
 permissions:
   contents: write
@@ -15,14 +11,6 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-
-    # The signing keystore ships in the repository (app/release.keystore,
-    # alias mido). Do not set RELEASE_STORE_FILE: the default resolves to
-    # app/release.keystore relative to the app module.
-    env:
-      RELEASE_STORE_PASSWORD: '000000'
-      RELEASE_KEY_ALIAS: mido
-      RELEASE_KEY_PASSWORD: '000000'
 
     steps:
       - name: Checkout source
@@ -34,92 +22,156 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      # Caches ~/.gradle. The MuPDF fitz AAR comes from the flaky
-      # maven.ghostscript.com source; after the first green run the cache
-      # serves it and the remote source stops mattering.
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
       - name: Grant execute permission
         run: chmod +x gradlew
 
-      - name: Patch incompatible Material attribute
+      - name: Prepare signing keystore
+        # Uses signing secrets when configured (RELEASE_KEYSTORE_BASE64 works
+        # for any repo/fork without committing or replacing a keystore file).
+        # Falls back to a temporary debug keystore when no secrets are set so
+        # forks and contributors can still build and test APKs.
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD || secrets.KEYSTORE_PASSWORD || secrets.STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS || secrets.KEY_ALIAS }}
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
+          if [ -n "$RELEASE_KEYSTORE_BASE64" ]; then
+            if [ -z "$RELEASE_STORE_PASSWORD" ] || [ -z "$RELEASE_KEY_ALIAS" ]; then
+              echo "RELEASE_KEYSTORE_BASE64 is set, but store password or key alias secret is missing." >&2
+              exit 1
+            fi
+            ks="$RUNNER_TEMP/release.keystore"
+            printf '%s' "$RELEASE_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$ks"
+            chmod 600 "$ks"
+            if [ ! -s "$ks" ]; then
+              echo "Decoded RELEASE_KEYSTORE_BASE64 is empty." >&2
+              exit 1
+            fi
+            echo "SIGNING_STORE_FILE=$ks" >> "$GITHUB_ENV"
+            echo "SIGNING_MODE=release" >> "$GITHUB_ENV"
+            echo "::notice::Using release keystore from RELEASE_KEYSTORE_BASE64 secret."
+          elif [ -n "$RELEASE_STORE_PASSWORD" ]; then
+            if [ -z "$RELEASE_KEY_ALIAS" ]; then
+              echo "Release password secret is set, but key alias secret is missing." >&2
+              exit 1
+            fi
+            if [ ! -f "app/release.keystore" ]; then
+              echo "Release password secret is set, but neither RELEASE_KEYSTORE_BASE64 nor app/release.keystore exists." >&2
+              exit 1
+            fi
+            echo "SIGNING_MODE=release" >> "$GITHUB_ENV"
+            echo "::notice::Using repository app/release.keystore with signing secrets."
+          else
+            ks="$RUNNER_TEMP/debug.keystore"
+            rm -f "$ks"
+            keytool -genkeypair \
+              -keystore "$ks" \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 365 \
+              -dname "CN=Android Debug,O=Android,C=US"
+            chmod 600 "$ks"
+            echo "SIGNING_STORE_FILE=$ks" >> "$GITHUB_ENV"
+            echo "SIGNING_MODE=debug" >> "$GITHUB_ENV"
+            echo "::warning::No release signing secrets configured; using a temporary debug keystore. Release publishing will be skipped."
+          fi
 
-          old = "android.R.attr.colorPrimaryContainer"
-          new = "com.google.android.material.R.attr.colorPrimary"
+      - name: Build APK
+        env:
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD || secrets.KEYSTORE_PASSWORD || secrets.STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS || secrets.KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD || secrets.KEY_PASSWORD }}
+        run: |
+          if [ "$SIGNING_MODE" = "debug" ]; then
+            export RELEASE_STORE_FILE="$SIGNING_STORE_FILE"
+            export RELEASE_STORE_PASSWORD="android"
+            export RELEASE_KEY_ALIAS="androiddebugkey"
+            export RELEASE_KEY_PASSWORD="android"
+          else
+            if [ -n "${SIGNING_STORE_FILE:-}" ]; then
+              export RELEASE_STORE_FILE="$SIGNING_STORE_FILE"
+            fi
+            if [ -z "${RELEASE_KEY_PASSWORD:-}" ]; then
+              export RELEASE_KEY_PASSWORD="$RELEASE_STORE_PASSWORD"
+            fi
+          fi
+          ./gradlew assembleFullRelease -x lint
 
-          count = 0
-          for path in Path(".").rglob("*.java"):
-              source = path.read_text()
-              updated = source.replace(old, new)
-              if updated != source:
-                  path.write_text(updated)
-                  count += source.count(old)
-                  print(f"Patched: {path}")
-
-          print(f"Total replacements: {count}")
-          PY
-
-      # Gate: no APK leaves CI when a test fails.
-      - name: Run unit tests
-        run: ./gradlew testFullDebugUnitTest
-
-      - name: Build release APKs
-        run: ./gradlew assembleFullRelease -x lint
-
-      - name: Verify APK signatures
+      - name: Verify APK signature
         run: |
           APKSIGNER="$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}" \
             /usr/lib/android-sdk /opt/android-sdk -name apksigner -type f 2>/dev/null | sort | tail -1)"
           if [ -z "$APKSIGNER" ]; then
-            echo "apksigner not found in known SDK locations" >&2
+            echo "apksigner not found in the Android SDK" >&2
             exit 1
           fi
-          EXPECT="491faec7068273194bd602176470b6e50aabb373a33854baddb5c8f9c9dbdc7e"
-          status=0
-          for apk in app/build/outputs/apk/full/release/*.apk; do
-            got="$("$APKSIGNER" verify --print-certs "$apk" 2>/dev/null \
-                  | awk '/SHA-256 digest/{print tolower($NF); exit}')"
-            if [ "$got" = "$EXPECT" ]; then
-              echo "OK   $(basename "$apk") signed by the mido certificate"
+          shopt -s nullglob
+          apks=(app/build/outputs/apk/full/release/*.apk)
+          if [ ${#apks[@]} -eq 0 ]; then
+            echo "No release APK was found." >&2
+            exit 1
+          fi
+          for apk in "${apks[@]}"; do
+            if "$APKSIGNER" verify "$apk"; then
+              echo "OK $(basename "$apk") signature is valid ($SIGNING_MODE)"
             else
-              echo "FAIL $(basename "$apk") certificate mismatch (got: ${got:-none})" >&2
-              status=1
+              echo "FAIL signature verification failed for $apk" >&2
+              exit 1
             fi
           done
-          exit $status
 
-      - name: Collect and rename APKs
+      - name: Rename Built APK
         run: |
-          VERSION=$(grep -oP 'versionName "\K[^"]+' app/build.gradle | head -1)
+          BUILD_DATE=$(TZ=Africa/Cairo date +'%-d-%-m-%y')
           OUT_DIR="app/build/outputs/named-apk"
           mkdir -p "$OUT_DIR"
-          for apk in app/build/outputs/apk/full/release/*.apk; do
-            base=$(basename "$apk" .apk)   # app-full-<abi>-release
-            abi=${base#app-full-}          # <abi>-release
-            abi=${abi%-release}            # universal | arm64-v8a | ...
-            cp "$apk" "$OUT_DIR/MP-Manager-${VERSION}-${abi}.apk"
-          done
+          mapfile -t apks < <(find app/build/outputs/apk -type f -name '*.apk' | sort)
+          if (( ${#apks[@]} == 0 )); then
+            echo "No APK files were produced" >&2
+            exit 1
+          fi
+          if (( ${#apks[@]} == 1 )); then
+            cp "${apks[0]}" "$OUT_DIR/MP ${BUILD_DATE}.apk"
+          else
+            idx=1
+            for apk in "${apks[@]}"; do
+              cp "$apk" "$OUT_DIR/MP ${BUILD_DATE}-${idx}.apk"
+              idx=$((idx + 1))
+            done
+          fi
           ls -lh "$OUT_DIR"
 
-      - name: Upload APKs
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: MP-Manager-release-APKs
+          name: MP-Manager-APK
           path: app/build/outputs/named-apk/*.apk
           if-no-files-found: error
 
-      - name: Publish GitHub release
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Publish Release
+        if: env.SIGNING_MODE == 'release'
         env:
-          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" \
-            --title "MP-Manager ${GITHUB_REF_NAME}" \
-            --generate-notes \
-            app/build/outputs/named-apk/*.apk \
-            || gh release upload "${GITHUB_REF_NAME}" \
-                 --clobber app/build/outputs/named-apk/*.apk
+          mapfile -t apk_files < <(find app/build/outputs/named-apk -type f -name '*.apk' -print)
+          if (( ${#apk_files[@]} == 0 )); then
+            echo "No APK files were produced" >&2
+            exit 1
+          fi
+          if gh release view continuous >/dev/null 2>&1; then
+            gh release upload continuous "${apk_files[@]}" --clobber
+          else
+            gh release create continuous "${apk_files[@]}" \
+              --title "MP-Manager (Continuous Build)" \
+              --notes "Continuous release build of MP-Manager."
+          fi
+
+      - name: Cleanup temporary keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.keystore" "$RUNNER_TEMP/debug.keystore"

@@ -6,6 +6,7 @@ import android.os.Handler;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.CheckBox;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -18,6 +19,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -34,12 +36,15 @@ public final class OrganizerRunDialog {
     private final AlertDialog dialog;
     private final TextView statusView;
     private final TextView logView;
+    private final LinearLayout previewList;
     private final ScrollView scrollView;
     private final MaterialButton actionButton;
     private final MaterialButton cancelButton;
     private final Handler main = AppExecutors.mainHandler();
     private final StringBuilder buffer = new StringBuilder();
     private final Activity activity;
+    /** Builder context: dialog widgets must not use the activity context. */
+    private final Context dialogContext;
 
     private List<OrganizerExecutor.Plan> pendingPlans;
     private OrganizerRule pendingRule;
@@ -53,10 +58,12 @@ public final class OrganizerRunDialog {
         // Build the dialog widgets with the builder context so the dialog
         // overlay theme is inherited instead of the activity theme.
         Context context = builder.getContext();
+        dialogContext = context;
         View v = LayoutInflater.from(context)
                 .inflate(R.layout.dialog_organizer_run, null, false);
         statusView = v.findViewById(R.id.orgStatusView);
         logView = v.findViewById(R.id.orgLogView);
+        previewList = v.findViewById(R.id.orgPreviewList);
         scrollView = v.findViewById(R.id.orgLogScroll);
 
         LinearLayout buttonRow = v.findViewById(R.id.orgButtonRow);
@@ -92,6 +99,9 @@ public final class OrganizerRunDialog {
         if (!activity.isFinishing() && !activity.isDestroyed() && !dialog.isShowing()) {
             statusView.setText(R.string.organizer_scanning);
             logView.setText("");
+            logView.setVisibility(View.VISIBLE);
+            previewList.setVisibility(View.GONE);
+            previewList.removeAllViews();
             // While scanning, only offer Cancel; confirm controls appear after preview.
             configButtons(true, android.R.string.cancel, v -> cancelAndDismiss(),
                     false, 0, null);
@@ -132,6 +142,26 @@ public final class OrganizerRunDialog {
         }
     }
 
+    /**
+     * Called during the preview phase when the scan itself failed (permissions,
+     * unreadable path, ...). The executor always resolves onPlan() first with an
+     * empty list, which would show a misleading "No matching files"; this method
+     * overrides that with the real error so the user can act on it.
+     */
+    public void onPreviewError(String message) {
+        postIfAlive(() -> {
+            pendingPlans = null; // nothing can be run after a scan failure
+            statusView.setText(R.string.organizer_scan_failed);
+            logView.setVisibility(View.VISIBLE);
+            previewList.setVisibility(View.GONE);
+            buffer.setLength(0);
+            buffer.append(message);
+            logView.setText(buffer.toString());
+            configButtons(false, 0, null,
+                    true, R.string.organizer_close, v -> dismiss());
+        });
+    }
+
     /** Called after preview finishes: list the planned files and show a confirm button. */
     public void onPreview(List<OrganizerExecutor.Plan> plans, OrganizerRule rule) {
         postIfAlive(() -> {
@@ -141,41 +171,89 @@ public final class OrganizerRunDialog {
             logView.setText("");
             if (plans.isEmpty()) {
                 statusView.setText(R.string.organizer_preview_empty);
+                logView.setVisibility(View.VISIBLE);
+                previewList.setVisibility(View.GONE);
                 logView.setText(R.string.organizer_preview_empty_hint);
-                // Nothing to run: show a single Close button on the right.
                 configButtons(false, 0, null,
                         true, R.string.organizer_close, v -> dismiss());
                 return;
             }
-            statusView.setText(activity.getString(R.string.organizer_preview_count, plans.size()));
-            StringBuilder sb = new StringBuilder();
-            int shown = Math.min(plans.size(), 40);
-            for (int i = 0; i < shown; i++) {
-                OrganizerExecutor.Plan p = plans.get(i);
-                sb.append("• ").append(p.displayName);
+            // Count skipped files so the mismatch between "matched" and
+            // "runnable" is explained up front instead of leaving the user to
+            // wonder why some greyed-out rows cannot be checked (issue: scan
+            // shows many, runnable count is smaller).
+            int skipped = 0;
+            for (OrganizerExecutor.Plan p : plans) if (p.skipReason != null) skipped++;
+            statusView.setText(skipped > 0
+                    ? activity.getString(R.string.organizer_preview_count_skipped,
+                            plans.size(), skipped)
+                    : activity.getString(R.string.organizer_preview_count, plans.size()));
+            // Build a checkable preview list; every plan starts enabled.
+            previewList.removeAllViews();
+            for (OrganizerExecutor.Plan p : plans) {
+                StringBuilder line = new StringBuilder("• ").append(p.displayName);
                 if (p.destAbs != null && !p.destAbs.equals(p.srcAbs)) {
-                    sb.append("\n    → ").append(p.destAbs);
+                    line.append("\n    → ").append(p.destAbs);
                 }
-                sb.append('\n');
+                if (p.skipReason != null) {
+                    // Matched, but target occupied under SKIP policy. Put the
+                    // reason on its own, clearly labelled line and keep the row
+                    // disabled so it is never counted as a pending write.
+                    line.append("\n    ").append(
+                            activity.getString(R.string.organizer_preview_skip_reason, p.skipReason));
+                } else {
+                    p.enabled = true;
+                }
+                CheckBox cb = new CheckBox(dialogContext);
+                cb.setText(line.toString());
+                AppFont.applyTo(cb);
+                cb.setChecked(p.enabled);
+                if (p.skipReason != null) {
+                    // Colliding files cannot be forced through SKIP; make the
+                    // disabled state visible instead of letting the user check
+                    // a box that would still be skipped at execution time.
+                    cb.setEnabled(false);
+                } else {
+                    cb.setOnCheckedChangeListener((btn, checked) -> {
+                        p.enabled = checked;
+                        updateRunButton();
+                    });
+                }
+                previewList.addView(cb);
             }
-            if (plans.size() > shown) {
-                sb.append(activity.getString(R.string.organizer_preview_more, plans.size() - shown));
-            }
-            logView.setText(sb.toString());
+            logView.setVisibility(View.GONE);
+            previewList.setVisibility(View.VISIBLE);
             scrollView.post(() -> scrollView.scrollTo(0, 0));
-            // Matched files: Cancel (left) + Run on N (right), side by side.
+            int enabledCount = 0;
+            for (OrganizerExecutor.Plan p : plans) if (p.enabled) enabledCount++;
             configButtons(true, android.R.string.cancel, v -> cancelAndDismiss(),
-                    true, activity.getString(R.string.organizer_run_count, plans.size()),
+                    true, activity.getString(R.string.organizer_run_count, enabledCount),
                     v -> runPlans());
         });
     }
 
+    /** Refresh the "Run on N" label to reflect the number of checked files. */
+    private void updateRunButton() {
+        if (pendingPlans == null) return;
+        int n = 0;
+        for (OrganizerExecutor.Plan p : pendingPlans) if (p.enabled) n++;
+        actionButton.setText(activity.getString(R.string.organizer_run_count, n));
+    }
+
     private void runPlans() {
         if (pendingPlans == null || pendingRule == null) return;
+        int enabled = 0;
+        for (OrganizerExecutor.Plan p : pendingPlans) if (p.enabled) enabled++;
+        if (enabled == 0) {
+            feedbackNothingSelected();
+            return;
+        }
         List<OrganizerExecutor.Plan> plans = pendingPlans;
         OrganizerRule rule = pendingRule;
         pendingPlans = null; // prevent the confirm button from starting a second run
-        statusView.setText(activity.getString(R.string.organizer_running, 0, plans.size()));
+        logView.setVisibility(View.VISIBLE);
+        previewList.setVisibility(View.GONE);
+        statusView.setText(activity.getString(R.string.organizer_running, 0, enabled));
         buffer.setLength(0);
         logView.setText("");
         // Running: a single Stop button (no Close, so a run is never orphaned).
@@ -220,6 +298,13 @@ public final class OrganizerRunDialog {
         executor.execute(plans);
     }
 
+    private void feedbackNothingSelected() {
+        statusView.setText(R.string.organizer_preview_empty);
+        logView.setVisibility(View.VISIBLE);
+        previewList.setVisibility(View.GONE);
+        logView.setText(R.string.organizer_none_selected);
+    }
+
     /** Forward a stop request to the active executor. */
     public void requestStop() {
         if (hostRef != null) hostRef.stop();
@@ -239,7 +324,10 @@ public final class OrganizerRunDialog {
         released = true;
         if (hostRef != null) hostRef.stop();
         if (previewExecutor != null) previewExecutor.stop();
-        main.removeCallbacksAndMessages(null);
+        // Do NOT clear AppExecutors.mainHandler(): it is a process-wide shared
+        // Handler and removeCallbacksAndMessages(null) would drop unrelated
+        // components' UI callbacks. `released` already guards every callback
+        // posted by this dialog (see postIfAlive / appendLine).
         if (dialog.isShowing()) {
             try { dialog.dismiss(); } catch (Exception ignored) {}
         }
