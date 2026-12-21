@@ -1278,9 +1278,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(this);
         PrivilegeManager.Shizuku.init(this);
         DirSizeCache.init(this);
-        // Publish saved organizer rules as desktop long-press shortcuts.
+        // Publish bookmark folders + Download as desktop long-press shortcuts.
         // Safe no-op on launchers/API levels that ignore dynamic shortcuts.
-        io.github.abdurazaaqmohammed.feature.organizer.OrganizerShortcuts.refresh(this);
+        io.github.abdurazaaqmohammed.feature.files.FolderShortcuts.refresh(this);
         // Logcat capture is opt-in at app start; opening the Logcat screen
         // always starts it regardless of this preference.
         if (PreferenceManager.getDefaultSharedPreferences(this)
@@ -5664,6 +5664,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         } catch (Exception ignored) {
         }
         openBookmarkShortcut();
+        // Keep long-press folder shortcuts in sync with bookmark edits. The
+        // digest guard makes this a cheap no-op unless the folder set changed.
+        io.github.abdurazaaqmohammed.feature.files.FolderShortcuts.refresh(this);
         Intent toolIntent = getIntent();
         String requestedTool = toolIntent == null ? null : toolIntent.getStringExtra(
                 ToolLauncher.EXTRA_MAIN_TOOL);

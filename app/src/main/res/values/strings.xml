@@ -4320,7 +4320,6 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="organizer_log_rename">Renaming %1$s</string>
     <string name="organizer_log_skip">Skipped %1$s (destination exists)</string>
     <string name="organizer_log_same">Skipped %1$s (source and destination are the same)</string>
-    <string name="organizer_shortcut_missing">This rule no longer exists and its shortcut has been removed.</string>
     <string name="org_edit_basics">Basics</string>
     <string name="org_edit_name_hint">Rule name</string>
     <string name="org_edit_source_hint">Source folder (e.g. /sdcard/Download)</string>

@@ -55,10 +55,7 @@ public final class OrganizerActivity extends BaseActivity {
         editLauncher = registerForActivityResult(
                 new ActivityResultContracts.StartActivityForResult(),
                 result -> {
-                    if (result.getResultCode() == RESULT_OK) {
-                        reload();
-                        OrganizerShortcuts.refresh(this);
-                    }
+                    if (result.getResultCode() == RESULT_OK) reload();
                 });
 
         MaterialButton newRule = scaffold.addAction(
@@ -82,38 +79,6 @@ public final class OrganizerActivity extends BaseActivity {
         if (savedInstanceState != null) {
             scaffold.restoreScrollState(savedInstanceState.getParcelable(KEY_SCROLL));
         }
-        // Launched from a desktop shortcut: auto-open that rule's preview once.
-        maybeRunShortcutRule();
-    }
-
-    /** If opened via an organizer shortcut, run the requested rule once. */
-    private void maybeRunShortcutRule() {
-        Intent intent = getIntent();
-        if (intent == null) return;
-        String ruleId = intent.getStringExtra(EXTRA_RULE_ID);
-        if (ruleId == null || ruleId.isEmpty()) return;
-        // Consume the extra so a config change / onResume does not re-run it.
-        intent.removeExtra(EXTRA_RULE_ID);
-        for (OrganizerRule rule : rules) {
-            if (ruleId.equals(rule.id)) {
-                runRule(rule);
-                return;
-            }
-        }
-        // Rule was deleted since the shortcut was published: tell the user and
-        // republish so the stale shortcut disappears from the launcher.
-        feedback(getString(R.string.organizer_shortcut_missing));
-        OrganizerShortcuts.refresh(this);
-    }
-
-    @Override
-    protected void onNewIntent(Intent intent) {
-        super.onNewIntent(intent);
-        // The shortcut trampoline starts us with CLEAR_TOP|SINGLE_TOP, so if this
-        // activity is already on top the intent arrives here instead of onCreate.
-        // Without setIntent(), getIntent() below would still return the old extras.
-        if (intent != null) setIntent(intent);
-        maybeRunShortcutRule();
     }
 
     @Override
@@ -203,7 +168,6 @@ public final class OrganizerActivity extends BaseActivity {
                 .setPositiveButton(R.string.organizer_delete, (d, w) -> {
                     store.delete(rule.id);
                     reload();
-                    OrganizerShortcuts.refresh(this);
                 })
                 .show();
     }
