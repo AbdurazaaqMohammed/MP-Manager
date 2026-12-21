@@ -1,8 +1,15 @@
 package io.github.abdurazaaqmohammed.feature.files;
 
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.drawable.Drawable;
 import android.os.Environment;
 
+import androidx.core.content.ContextCompat;
 import androidx.core.content.pm.ShortcutInfoCompat;
 import androidx.core.content.pm.ShortcutManagerCompat;
 import androidx.core.graphics.drawable.IconCompat;
@@ -111,6 +118,9 @@ public final class FolderShortcuts {
 
             List<ShortcutInfoCompat> infos = new ArrayList<>();
             int count = Math.min(MAX, paths.size());
+            // One shared bitmap icon for every folder entry (launchers render
+            // bitmap shortcut icons reliably, unlike themed vector resources).
+            IconCompat folderIcon = folderIcon(context);
             for (int i = 0; i < count; i++) {
                 String path = paths.get(i);
                 boolean isDownload = isDownloadPath(path);
@@ -119,8 +129,7 @@ public final class FolderShortcuts {
                 ShortcutInfoCompat info = new ShortcutInfoCompat.Builder(context, id)
                         .setShortLabel(label)
                         .setLongLabel(label)
-                        .setIcon(IconCompat.createWithResource(context,
-                                isDownload ? R.drawable.cloud_download_24px : R.drawable.folder_24px))
+                        .setIcon(folderIcon)
                         .setIntent(BookmarkShortcuts.intent(context, new File(path), true))
                         .build();
                 infos.add(info);
@@ -131,6 +140,29 @@ public final class FolderShortcuts {
         } catch (Throwable ignored) {
             // Shortcuts are optional; a launcher limitation must never break the app.
         }
+    }
+
+    /** Render the folder glyph into a bitmap shortcut icon with a solid badge. */
+    private static IconCompat folderIcon(Context context) {
+        final int size = 192;
+        Bitmap bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bitmap);
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        // Rounded badge background so the glyph stays visible on any wallpaper.
+        paint.setColor(0xFF37574F);
+        canvas.drawRoundRect(new RectF(0, 0, size, size), size * 0.22f, size * 0.22f, paint);
+        try {
+            Drawable glyph = ContextCompat.getDrawable(context, R.drawable.folder_24px);
+            if (glyph != null) {
+                glyph = glyph.mutate();
+                glyph.setTint(Color.WHITE);
+                int inset = Math.round(size * 0.22f);
+                glyph.setBounds(inset, inset, size - inset, size - inset);
+                glyph.draw(canvas);
+            }
+        } catch (Throwable ignored) {
+        }
+        return IconCompat.createWithBitmap(bitmap);
     }
 
     private static boolean isOurs(String id) {
@@ -175,7 +207,10 @@ public final class FolderShortcuts {
     }
 
     private static String digest(List<String> paths) {
-        StringBuilder b = new StringBuilder();
+        // Bump ICON_VERSION whenever the published icon/appearance changes so
+        // existing shortcuts are republished after an app update.
+        final int ICON_VERSION = 2;
+        StringBuilder b = new StringBuilder().append("v").append(ICON_VERSION).append('|');
         int count = Math.min(MAX, paths.size());
         for (int i = 0; i < count; i++) b.append(paths.get(i)).append('|');
         return b.toString();
