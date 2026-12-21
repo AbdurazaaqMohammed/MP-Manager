@@ -92,7 +92,8 @@ public final class OrganizerBatchDialog {
 
     /** Start previewing the rule at {@code index}; chain to the next on finish. */
     private void runNext(int index, int totalDone, int totalFailed) {
-        if (released || stopRequested || index >= rules.size()) {
+        if (released) return; // activity gone: callbacks must not touch views
+        if (stopRequested || index >= rules.size()) {
             finish(totalDone, totalFailed);
             return;
         }
@@ -116,13 +117,17 @@ public final class OrganizerBatchDialog {
 
         OrganizerExecutor preview = new OrganizerExecutor(activity, rule,
                 new OrganizerExecutor.Callback() {
-                    @Override public void onLog(String m) {}
+                    // The preview executor reports scan failures only through
+                    // onLog(); surface them instead of silently swallowing them.
+                    @Override public void onLog(String m) { appendLine("  " + m); }
                     @Override public void onProgress(int d, int t) {}
                     @Override public void onFinished(boolean stopped, int d, int f, boolean isPreview) {}
                     @Override public void onPlan(List<OrganizerExecutor.Plan> plans) {
+                        // Activity gone: never touch released views.
+                        if (released) return;
                         // Stop may have been pressed while the preview scanned;
                         // never start a new execute after that.
-                        if (released || stopRequested) {
+                        if (stopRequested) {
                             finish(totalDone, totalFailed);
                             return;
                         }
@@ -181,7 +186,8 @@ public final class OrganizerBatchDialog {
         released = true;
         stopRequested = true;
         if (activeExecutor != null) activeExecutor.stop();
-        main.removeCallbacksAndMessages(null);
+        // Do NOT clear AppExecutors.mainHandler(): it is process-wide shared.
+        // `released` already short-circuits this dialog's chained callbacks.
         if (dialog.isShowing()) {
             try { dialog.dismiss(); } catch (Exception ignored) {}
         }

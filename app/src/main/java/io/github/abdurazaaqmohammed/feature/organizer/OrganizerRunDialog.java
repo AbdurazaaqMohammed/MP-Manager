@@ -273,7 +273,10 @@ public final class OrganizerRunDialog {
         released = true;
         if (hostRef != null) hostRef.stop();
         if (previewExecutor != null) previewExecutor.stop();
-        main.removeCallbacksAndMessages(null);
+        // Do NOT clear AppExecutors.mainHandler(): it is a process-wide shared
+        // Handler and removeCallbacksAndMessages(null) would drop unrelated
+        // components' UI callbacks. `released` already guards every callback
+        // posted by this dialog (see postIfAlive / appendLine).
         if (dialog.isShowing()) {
             try { dialog.dismiss(); } catch (Exception ignored) {}
         }
