@@ -4523,7 +4523,7 @@ Layout Inspector
     <string name="org_edit_action_hint">移动 / 复制需填目标文件夹；重命名需填模板；删除无需额外字段。</string>
     <string name="org_edit_target_hint">目标文件夹</string>
     <string name="org_edit_template_hint">重命名</string>
-    <string name="org_edit_template_vars">模式语法：{P} 文件名 · {S} 扩展名 · {0} 序号 · {z0} 补零序号。示例：照片_{0}{S}</string>
+    <string name="org_edit_template_vars">变量：{name} 原名 · {ext} 扩展名 · {index} 序号 · {date} 日期。示例：照片_{date}_{index}.{ext}</string>
     <string name="org_edit_conflict">遇到同名文件时</string>
     <string name="org_edit_pattern_hint_detail">扩展名（*.apk）或文件名通配符（*报告*，IMG_?）。逗号分隔，留空=全部。</string>
     <string name="org_edit_category">文件类型</string>

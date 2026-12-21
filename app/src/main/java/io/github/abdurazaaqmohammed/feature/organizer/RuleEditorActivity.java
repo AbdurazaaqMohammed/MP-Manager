@@ -270,7 +270,7 @@ public final class RuleEditorActivity extends BaseActivity {
         previewParams.topMargin = UiButtons.dp(this, 6);
         block.addView(renamePreview, previewParams);
 
-        // Advanced preset chips (APP token syntax) — shown only in advanced mode.
+        // Advanced preset chips — shown only in advanced mode.
         presetRow = buildRenamePresetRow();
         block.addView(presetRow, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
@@ -342,12 +342,12 @@ public final class RuleEditorActivity extends BaseActivity {
         return titledChipRow(R.string.org_quick_types, row);
     }
 
-    /** Row of rename preset chips that insert a ready-made APP-syntax pattern. */
+    /** Row of rename preset chips that insert a ready-made template. */
     private View buildRenamePresetRow() {
         String[][] presets = {
-                {getString(R.string.org_rename_preset_keep), "{P}{S}"},
-                {getString(R.string.org_rename_preset_index), "{P}_{0}{S}"},
-                {getString(R.string.org_rename_preset_date), "{date}_{P}{S}"}
+                {getString(R.string.org_rename_preset_keep), "{name}.{ext}"},
+                {getString(R.string.org_rename_preset_index), "{name}_{index}.{ext}"},
+                {getString(R.string.org_rename_preset_date), "{date}_{name}.{ext}"}
         };
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);

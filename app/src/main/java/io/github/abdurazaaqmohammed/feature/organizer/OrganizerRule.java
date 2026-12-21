@@ -1,7 +1,5 @@
 package io.github.abdurazaaqmohammed.feature.organizer;
 
-import io.github.abdurazaaqmohammed.util.io.RenamePatternUtil;
-
 import java.util.ArrayList;
 import java.util.List;
 
@@ -206,9 +204,38 @@ public final class OrganizerRule {
      *   with existing rules and the preset chips.
      */
     public static String renameFor(String fileName, String template, int index) {
-        // Single source of truth shared with the file manager's rename dialog.
-        // Handles the APP tokens, the legacy {name}/{ext}/{index}/{date}
-        // syntax, and plain fixed names — identically in preview and execution.
-        return RenamePatternUtil.forOrganizer(template, fileName, index);
+        String name = fileName == null ? "" : fileName;
+        int dot = name.lastIndexOf('.');
+        String base = dot > 0 ? name.substring(0, dot) : name;
+        String ext = dot > 0 && dot < name.length() - 1 ? name.substring(dot + 1) : "";
+
+        String t = template == null ? "" : template.trim();
+        if (t.isEmpty()) t = "{name}_{index}.{ext}";
+
+        if (t.indexOf('{') >= 0) {
+            String date = new java.text.SimpleDateFormat("yyyyMMdd",
+                    java.util.Locale.getDefault()).format(new java.util.Date());
+            return t.replace("{name}", base)
+                    .replace("{ext}", ext)
+                    .replace("{index}", String.valueOf(index))
+                    .replace("{date}", date);
+        }
+
+        // Simple mode: strip an extension the user may have typed themselves.
+        String fixed = sanitizeName(t);
+        int userDot = fixed.lastIndexOf('.');
+        if (userDot > 0 && userDot < fixed.length() - 1
+                && fixed.substring(userDot + 1).matches("[A-Za-z0-9]{1,5}")) {
+            fixed = fixed.substring(0, userDot);
+        }
+        if (fixed.isEmpty()) fixed = base;
+        String suffix = ext.isEmpty() ? "" : "." + ext;
+        return fixed + "_" + Math.max(1, index) + suffix;
+    }
+
+    /** Remove characters that are illegal in a file name on common filesystems. */
+    private static String sanitizeName(String s) {
+        if (s == null) return "";
+        return s.replaceAll("[\\\\/:*?\"<>|\\r\\n\\t]", "_").trim();
     }
 }

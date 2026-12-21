@@ -68,8 +68,10 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
@@ -735,18 +737,63 @@ public class RenameUtil {
     }
 
     private static String applyRenameTemplate(String pattern, String name, int index, int startNumber, int total) {
-        // Delegated to the shared engine so the file manager and the organizer
-        // produce identical results from the same pattern. allowLegacy=false
-        // preserves the exact original behaviour of this dialog.
-        return RenamePatternUtil.apply(pattern, name, index, startNumber, total);
+        if (pattern == null || pattern.isEmpty()) return name;
+        String prefix = FilenameUtils.getBaseName(name);
+        String ext = FilenameUtils.getExtension(name);
+        String suffix = ext.isEmpty() ? "" : "." + ext;
+        StringBuilder sb = new StringBuilder();
+        int i = 0, len = pattern.length();
+        while (i < len) {
+            char c = pattern.charAt(i);
+            if (c == '{') {
+                int close = pattern.indexOf('}', i + 1);
+                if (close > i) {
+                    String token = pattern.substring(i + 1, close);
+                    if (token.equals("P")) {
+                        sb.append(prefix);
+                        i = close + 1;
+                        continue;
+                    }
+                    if (token.equals("S")) {
+                        sb.append(suffix);
+                        i = close + 1;
+                        continue;
+                    }
+                    if (token.startsWith("z") && token.length() > 1 && isDigits(token.substring(1))) {
+                        int start = Integer.parseInt(token.substring(1));
+                        int num = start + index;
+                        int width = Math.max(2, String.valueOf(start + total - 1).length());
+                        sb.append(String.format(Locale.US, "%0" + width + "d", num));
+                        i = close + 1;
+                        continue;
+                    }
+                    if (isDigits(token)) {
+                        int start = Integer.parseInt(token);
+                        sb.append(start + index);
+                        i = close + 1;
+                        continue;
+                    }
+                }
+            }
+            sb.append(c);
+            i++;
+        }
+        return sb.toString();
     }
 
     private static int extractStartNumber(String pattern) {
-        return RenamePatternUtil.extractStartNumber(pattern);
+        if (pattern == null) return 0;
+        Matcher m = Pattern.compile("\\{(z?)(\\d+)\\}").matcher(pattern);
+        return m.find() ? Integer.parseInt(m.group(2)) : 0;
     }
 
     private static boolean isDigits(String s) {
-        return RenamePatternUtil.isDigits(s);
+        if (s.isEmpty()) return false;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c < '0' || c > '9') return false;
+        }
+        return true;
     }
 
     private static void insertAtCursor(EditText editText, String s) {
