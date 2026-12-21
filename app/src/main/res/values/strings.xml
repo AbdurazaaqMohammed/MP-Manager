@@ -4356,9 +4356,6 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="organizer_import_done">Imported %1$d rules</string>
     <string name="organizer_none_selected">No files selected. Re-check some files and run again.</string>
     <!-- Rename input modes: simple name vs advanced pattern -->
-    <string name="org_rename_mode_simple">Simple name</string>
-    <string name="org_rename_mode_advanced">Advanced pattern</string>
-    <string name="org_rename_simple_hint">Just type a name, e.g. Photo. Files become Photo_1.jpg, Photo_2.jpg ... (original extension is kept).</string>
     <!-- Advanced preset patterns (APP token syntax) -->
     <string name="org_rename_presets">Quick patterns (optional)</string>
     <string name="org_rename_preset_keep">Keep original name</string>

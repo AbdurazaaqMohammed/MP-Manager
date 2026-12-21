@@ -4547,9 +4547,6 @@ Layout Inspector
     <string name="organizer_import_msg">粘贴之前从整理器导出的规则。id 已存在的规则会被更新，其余会被添加。</string>
     <string name="organizer_import_done">已导入 %1$d 条规则</string>
     <string name="organizer_none_selected">未选中任何文件。请重新勾选后再运行。</string>
-    <string name="org_rename_mode_simple">简单输入</string>
-    <string name="org_rename_mode_advanced">高级模板</string>
-    <string name="org_rename_simple_hint">直接输入名字，例如「照片」。文件会变成 照片_1.jpg、照片_2.jpg……（保留原扩展名）。</string>
     <string name="org_rename_presets">快捷模板（可选）</string>
     <string name="org_rename_preset_keep">保留原名</string>
     <string name="org_rename_preset_index">原名 + 序号</string>
