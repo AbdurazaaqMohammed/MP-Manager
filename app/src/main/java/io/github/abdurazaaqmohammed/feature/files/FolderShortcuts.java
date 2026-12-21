@@ -121,7 +121,7 @@ public final class FolderShortcuts {
             // Bitmap shortcut icons render reliably in launchers, unlike themed
             // vector resources. Bookmarks use a folder glyph; Download uses cloud.
             IconCompat folderIcon = badgeIcon(context, R.drawable.folder_24px);
-            IconCompat downloadIcon = badgeIcon(context, R.drawable.cloud_download_24px);
+            IconCompat downloadIcon = badgeIcon(context, R.drawable.download_24px);
             for (int i = 0; i < count; i++) {
                 String path = paths.get(i);
                 boolean isDownload = isDownloadPath(path);
@@ -210,7 +210,7 @@ public final class FolderShortcuts {
     private static String digest(List<String> paths) {
         // Bump ICON_VERSION whenever the published icon/appearance changes so
         // existing shortcuts are republished after an app update.
-        final int ICON_VERSION = 3;
+        final int ICON_VERSION = 4;
         StringBuilder b = new StringBuilder().append("v").append(ICON_VERSION).append('|');
         int count = Math.min(MAX, paths.size());
         for (int i = 0; i < count; i++) b.append(paths.get(i)).append('|');
