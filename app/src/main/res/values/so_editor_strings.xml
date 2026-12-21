@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="so_editor_title">SO editor</string>
+    <string name="so_editor_open">SO editor</string>
+    <string name="so_editor_search_native_hint">Search function names or VA</string>
+    <string name="so_editor_search_dart_hint">Search function names or VA</string>
+    <string name="so_editor_data">Data</string>
+    <string name="so_editor_save">Save</string>
+    <string name="so_editor_hex">HEX</string>
+    <string name="so_editor_disassembly">DISASSEMBLY</string>
+    <string name="so_editor_close">CLOSE</string>
+
+    <string name="so_editor_tab_structure">Structure</string>
+    <string name="so_editor_tab_functions">Functions</string>
+    <string name="so_editor_tab_strings">Strings</string>
+    <string name="so_editor_tab_search">Search</string>
+    <string name="so_editor_tab_placeholder">tab content</string>
+
+    <string name="so_editor_no_functions">No functions found</string>
+
+    <!-- Sort -->
+    <string name="so_editor_sort_title">Sort functions</string>
+    <string name="so_editor_sort_address">Sorted by address</string>
+    <string name="so_editor_sort_name">Sort by name</string>
+    <string name="so_editor_sort_size">Sort by size</string>
+    <string name="so_editor_sort_reverse">Reverse order</string>
+
+    <!-- Filter (native) -->
+    <string name="so_editor_filter_title">Filter functions</string>
+    <string name="so_editor_filter_all">All functions</string>
+    <string name="so_editor_filter_without_plt">Without PLT</string>
+    <string name="so_editor_filter_with_symbols">Functions with symbols</string>
+    <string name="so_editor_filter_without_symbols">Functions without symbols</string>
+    <string name="so_editor_filter_plt_stubs">PLT stubs</string>
+
+    <!-- Filter (Dart) -->
+    <string name="so_editor_dfilter_all">All Dart functions</string>
+    <string name="so_editor_dfilter_named">Named functions</string>
+    <string name="so_editor_dfilter_unnamed">Unnamed functions</string>
+    <string name="so_editor_dfilter_anonymous">Anonymous closures</string>
+
+    <!-- Category / metadata strings (kept for the Structure tab details dialogs) -->
+    <string name="so_editor_category_sections">Sections</string>
+    <string name="so_editor_category_segments">Program segments</string>
+    <string name="so_editor_category_libraries">Needed libraries</string>
+    <string name="so_editor_category_imports">Imported symbols</string>
+    <string name="so_editor_category_symbols">Symbol table</string>
+    <string name="so_editor_category_relocations">Relocations</string>
+    <string name="so_editor_category_init_array">Initialization array</string>
+    <string name="so_editor_category_fini_array">Finalization array</string>
+
+    <string name="so_editor_field_index">Index</string>
+    <string name="so_editor_field_type">Type</string>
+    <string name="so_editor_field_size">Size</string>
+    <string name="so_editor_field_description">Description</string>
+    <string name="so_editor_field_permissions">Permissions</string>
+    <string name="so_editor_field_alignment">Alignment</string>
+    <string name="so_editor_field_virtual_address">Virtual address</string>
+    <string name="so_editor_field_file_offset">File offset</string>
+    <string name="so_editor_field_file_size">File size</string>
+    <string name="so_editor_field_memory_size">Memory size</string>
+    <string name="so_editor_field_dependency_type">Dependency type</string>
+    <string name="so_editor_field_dependency_order">Dependency order</string>
+    <string name="so_editor_field_dynamic_string">Dynamic string</string>
+    <string name="so_editor_field_name_location">Name location</string>
+    <string name="so_editor_field_symbol_table">Symbol table</string>
+    <string name="so_editor_field_binding">Binding</string>
+    <string name="so_editor_field_visibility">Visibility</string>
+    <string name="so_editor_field_definition_status">Definition status</string>
+    <string name="so_editor_field_record_source">Record source</string>
+    <string name="so_editor_field_relocation_type">Relocation type</string>
+    <string name="so_editor_field_slot_va">Slot VA</string>
+    <string name="so_editor_field_slot_off">Slot OFF</string>
+    <string name="so_editor_field_addend">Addend</string>
+    <string name="so_editor_field_target_va">Target VA</string>
+    <string name="so_editor_field_dynamic_tag">Dynamic tag</string>
+    <string name="so_editor_field_slot_index">Slot index</string>
+    <string name="so_editor_field_pointer_width">Pointer width</string>
+    <string name="so_editor_field_target_function">Target function</string>
+
+    <string name="so_encoder_dt_needed_placeholder">DT_NEEDED</string>
+    <string name="so_editor_reloc_slots">Relocation slots (%1$d)</string>
+    <string name="so_editor_status_undefined">Undefined (provided by another library)</string>
+    <string name="so_editor_status_undefined_short">Undefined</string>
+    <string name="so_editor_section_none">NULL</string>
+    <string name="so_editor_section_desc_null">Reserved section header entry</string>
+
+    <string name="so_editor_arch_aarch64">AArch64</string>
+    <string name="so_editor_arch_arm">ARM</string>
+    <string name="so_editor_arch_x86_64">x86_64</string>
+    <string name="so_editor_arch_x86">x86</string>
+    <string name="so_editor_class_elf32">ELF32</string>
+    <string name="so_editor_class_elf64">ELF64</string>
+    <string name="so_editor_endian_little">Little endian</string>
+    <string name="so_editor_endian_big">Big endian</string>
+    <string name="so_editor_type_dyn">DYN</string>
+    <string name="so_editor_type_exec">EXEC</string>
+    <string name="so_editor_type_rel">REL</string>
+    <string name="so_editor_type_core">CORE</string>
+    <string name="so_editor_type_unknown">Unknown</string>
+
+    <string name="so_editor_error_parse">Failed to parse ELF file</string>
+    <string name="so_editor_error_not_elf">Not a valid ELF file</string>
+    <string name="so_editor_error_unsupported_endian">Only little-endian ELF is supported</string>
+
+    <plurals name="so_editor_item_count">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
+
+    <!-- String tab: search hint -->
+    <string name="so_editor_strings_search_hint">Search text, VA or OFF</string>
+
+    <!-- String tab: sort -->
+    <string name="so_editor_strings_sort_title">Sort strings</string>
+    <string name="so_editor_strings_sort_address">Sorted by address</string>
+    <string name="so_editor_strings_sort_content">Sort by content</string>
+    <string name="so_editor_strings_sort_size">Sort by size</string>
+    <string name="so_editor_strings_sort_reverse">Reverse order</string>
+
+    <!-- String tab: filter -->
+    <string name="so_editor_strings_filter_title">Filter strings</string>
+    <string name="so_editor_strings_filter_all">All strings</string>
+    <string name="so_editor_strings_filter_with_va">With VA</string>
+    <string name="so_editor_strings_filter_off_only">OFF only</string>
+
+    <!-- Xrefs bottom sheet -->
+    <string name="so_editor_xrefs_title">Find xrefs</string>
+    <string name="so_editor_xrefs_scan_incomplete">Scan incomplete. Some xrefs may be missing.</string>
+    <string name="so_editor_xrefs_found">Found %1$d xrefs</string>
+    <string name="so_editor_xrefs_tab_all">All</string>
+    <string name="so_editor_xrefs_tab_call">Call</string>
+    <string name="so_editor_xrefs_tab_jump">Jump</string>
+    <string name="so_editor_xrefs_tab_data">Data</string>
+    <string name="so_editor_xrefs_possible_ref">Possible reference</string>
+
+    <!-- Search tab -->
+    <string name="so_editor_search_tab_trigger">Search SO file...</string>
+    <string name="so_editor_search_status_none">No search yet</string>
+    <string name="so_editor_search_empty">Tap the search bar above to start a search</string>
+    <string name="so_editor_search_dialog_title">Search</string>
+    <string name="so_editor_search_type_label">Type</string>
+    <string name="so_editor_search_type_assembly">Assembly instruction</string>
+    <string name="so_editor_search_type_immediate">Immediate</string>
+    <string name="so_editor_search_type_text_bytes">Text bytes</string>
+    <string name="so_editor_search_type_hex">Hex</string>
+    <string name="so_editor_search_type_integer">Integer</string>
+    <string name="so_editor_search_operands_checkbox">Match operands only</string>
+    <string name="so_editor_search_helper_assembly">Search for instructions such as mov x0, x1. Select "Match operands only" to search for an operand such as x1 on its own.</string>
+    <string name="so_editor_search_helper_immediate">Search for immediate numeric values (e.g. 16, -4, 0x10).</string>
+    <string name="so_editor_search_helper_text_bytes">Search raw bytes for UTF-8 / ASCII text sequences.</string>
+    <string name="so_editor_search_helper_hex">Search raw bytes for a hex pattern (e.g. E0 03 1F 2A).</string>
+    <string name="so_editor_search_helper_integer">Search raw bytes for a binary-encoded integer (32/64-bit, little-endian).</string>
+    <string name="so_editor_search_cancel">CANCEL</string>
+    <string name="so_editor_search_ok">OK</string>
+    <string name="so_editor_search_invalid_hex">Invalid hex pattern</string>
+    <string name="so_enter_search_history">Search history</string>
+
+</resources>
