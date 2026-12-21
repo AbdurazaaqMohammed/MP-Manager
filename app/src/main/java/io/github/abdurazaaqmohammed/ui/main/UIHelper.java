@@ -314,7 +314,7 @@ new AboutLibrary("Apache Log4j 2", "Apache Software Foundation", "https://loggin
         textView.setSingleLine(true);
 
         textView.setEllipsize(TextUtils.TruncateAt.MARQUEE);
-        textView.setMarqueeRepeatLimit(-1);
+        textView.setMarqueeRepeatLimit(1);
         textView.setHorizontallyScrolling(true);
         textView.setSelected(true); // Start without focus
     }
