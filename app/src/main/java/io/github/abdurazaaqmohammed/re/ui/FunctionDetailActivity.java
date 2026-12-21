@@ -23,6 +23,7 @@ import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.ActionBar;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.AppCompatEditText;
 import androidx.appcompat.widget.TooltipCompat;
 import androidx.appcompat.widget.Toolbar;
@@ -153,9 +154,9 @@ public class FunctionDetailActivity extends BaseActivity {
     }
 
     private void buildUi() {
-        int surface = resolveColor(android.R.attr.colorSurface);
-        int onSurface = resolveColor(android.R.attr.colorOnSurface);
-        int onSurfaceVariant = resolveColor(android.R.attr.colorOnSurfaceVariant);
+        int surface = resolveColor(com.google.android.material.R.attr.colorSurface);
+        int onSurface = resolveColor(com.google.android.material.R.attr.colorOnSurface);
+        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -323,8 +324,8 @@ public class FunctionDetailActivity extends BaseActivity {
     }
 
     private void addTabButton(int tabId, int titleRes, boolean selected) {
-        int onSurface = resolveColor(android.R.attr.colorOnSurface);
-        int onSurfaceVariant = resolveColor(android.R.attr.colorOnSurfaceVariant);
+        int onSurface = resolveColor(com.google.android.material.R.attr.colorOnSurface);
+        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
         int colorPrimary = resolveColor(com.google.android.material.R.attr.colorPrimary);
 
         TextView btn = new TextView(this);
@@ -350,7 +351,7 @@ public class FunctionDetailActivity extends BaseActivity {
         // Underline indicator for the active tab
         View underline = new View(this);
         underline.setBackgroundColor(selected ? colorPrimary
-                : resolveColor(android.R.attr.colorSurface));
+                : resolveColor(com.google.android.material.R.attr.colorSurface));
         LinearLayout.LayoutParams ulLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(2));
         ulLp.gravity = Gravity.BOTTOM;
@@ -370,8 +371,8 @@ public class FunctionDetailActivity extends BaseActivity {
 
     private void refreshTabStrip() {
         int colorPrimary = resolveColor(com.google.android.material.R.attr.colorPrimary);
-        int onSurfaceVariant = resolveColor(android.R.attr.colorOnSurfaceVariant);
-        int surface = resolveColor(android.R.attr.colorSurface);
+        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
+        int surface = resolveColor(com.google.android.material.R.attr.colorSurface);
         for (int i = 0; i < tabStrip.getChildCount(); i++) {
             View v = tabStrip.getChildAt(i);
             Object tag = v.getTag();
@@ -421,7 +422,7 @@ public class FunctionDetailActivity extends BaseActivity {
 
     private void updateBottomBar() {
         int colorPrimary = resolveColor(com.google.android.material.R.attr.colorPrimary);
-        int onSurfaceVariant = resolveColor(android.R.attr.colorOnSurfaceVariant);
+        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
 
         boolean canBack = !backwardHistory.isEmpty();
         boolean canFwd = !forwardHistory.isEmpty();
@@ -547,7 +548,7 @@ public class FunctionDetailActivity extends BaseActivity {
         TextView loading = new TextView(this);
         loading.setText(getString(R.string.so_editor_tab_hex_loading));
         loading.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        loading.setTextColor(resolveColor(android.R.attr.colorOnSurfaceVariant));
+        loading.setTextColor(resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant));
         loading.setGravity(Gravity.CENTER);
         loading.setPadding(0, dp(48), 0, dp(48));
         AppFont.applyTo(loading);
@@ -573,7 +574,7 @@ public class FunctionDetailActivity extends BaseActivity {
                     TextView err = new TextView(this);
                     err.setText(getString(R.string.so_editor_error_parse) + ": " + msg);
                     err.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-                    err.setTextColor(resolveColor(android.R.attr.colorOnSurfaceVariant));
+                    err.setTextColor(resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant));
                     err.setGravity(Gravity.CENTER);
                     err.setPadding(0, dp(48), 0, dp(48));
                     AppFont.applyTo(err);
@@ -587,8 +588,8 @@ public class FunctionDetailActivity extends BaseActivity {
 
     private void renderCurrentTab() {
         contentContainer.removeAllViews();
-        int onSurface = resolveColor(android.R.attr.colorOnSurface);
-        int onSurfaceVariant = resolveColor(android.R.attr.colorOnSurfaceVariant);
+        int onSurface = resolveColor(com.google.android.material.R.attr.colorOnSurface);
+        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
 
         switch (currentTab) {
             case TAB_HEX:
@@ -900,8 +901,8 @@ public class FunctionDetailActivity extends BaseActivity {
         container.setOrientation(LinearLayout.VERTICAL);
         container.setPadding(dp(16), dp(16), dp(16), dp(16));
 
-        int onSurfaceVariant = resolveColor(android.R.attr.colorOnSurfaceVariant);
-        int onSurface = resolveColor(android.R.attr.colorOnSurface);
+        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
+        int onSurface = resolveColor(com.google.android.material.R.attr.colorOnSurface);
 
         // Header
         LinearLayout header = new LinearLayout(this);
@@ -954,9 +955,10 @@ public class FunctionDetailActivity extends BaseActivity {
             AppFont.applyTo(t);
             t.setTag(kind);
             t.setClickable(true);
+            final String tabName = tabs[ti];
             t.setOnClickListener(v -> {
                 // filter would re-render; for now just acknowledge
-                MpFeedback.show(FunctionDetailActivity.this, tabs[ti], null);
+                MpFeedback.show(FunctionDetailActivity.this, tabName, null);
             });
             filterTabs.addView(t);
         }
@@ -1027,9 +1029,11 @@ public class FunctionDetailActivity extends BaseActivity {
     private void showEditInstructionsDialog() {
         MaterialAlertDialogBuilder b = BaseDialog.builder(this);
         b.setTitle(getString(R.string.so_editor_dialog_edit_title));
+        long offset = elfAddrToOffset(functionVa);
+        String offsetText = offset < 0 ? "n/a" : formatHex(offset);
         b.setMessage(String.format(Locale.US,
                 getString(R.string.so_editor_dialog_edit_subtitle),
-                formatHex(functionVa), formatHex(elfAddrToOffset(functionVa))));
+                formatHex(functionVa), offsetText));
 
         AppCompatEditText input = new AppCompatEditText(this);
         input.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
@@ -1045,7 +1049,7 @@ public class FunctionDetailActivity extends BaseActivity {
         });
         b.setNegativeButton(getString(R.string.so_editor_dialog_edit_cancel), (d, w) -> d.dismiss());
 
-        android.app.AlertDialog dialog = b.create();
+        AlertDialog dialog = b.create();
         DialogUtil.applyAppFont(dialog);
         dialog.show();
     }
@@ -1071,12 +1075,16 @@ public class FunctionDetailActivity extends BaseActivity {
         return "sub_" + Long.toHexString(va);
     }
 
-    private long elfAddrToOffset(long vaddr) throws Exception {
-        ElfAnalysis ea = new ElfAnalysis(new File(soPath));
+    private long elfAddrToOffset(long vaddr) {
         try {
-            return ea.parser().addrToOffset(vaddr);
-        } finally {
-            ea.close();
+            ElfAnalysis ea = new ElfAnalysis(new File(soPath));
+            try {
+                return ea.parser().addrToOffset(vaddr);
+            } finally {
+                ea.close();
+            }
+        } catch (Exception e) {
+            return -1;
         }
     }
 

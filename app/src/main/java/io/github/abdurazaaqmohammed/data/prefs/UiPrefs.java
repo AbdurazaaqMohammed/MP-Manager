@@ -488,4 +488,24 @@ public final class UiPrefs {
         } catch (Exception ignored) {
         }
     }
+    /** Preference key for the SO editor Extra section in the Structure tab. */
+    public static final String SO_EDITOR_SHOW_EXTRA_KEY = "so_editor_show_extra";
+
+    public static boolean soEditorShowExtra(Context context) {
+        try {
+            return PreferenceManager.getDefaultSharedPreferences(context)
+                    .getBoolean(SO_EDITOR_SHOW_EXTRA_KEY, true);
+        } catch (Exception e) {
+            return true;
+        }
+    }
+
+    public static void setSoEditorShowExtra(Context context, boolean show) {
+        try {
+            PreferenceManager.getDefaultSharedPreferences(context).edit()
+                    .putBoolean(SO_EDITOR_SHOW_EXTRA_KEY, show).apply();
+        } catch (Exception ignored) {
+        }
+    }
+
 }

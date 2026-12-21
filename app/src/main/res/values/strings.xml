@@ -4334,4 +4334,7 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="org_edit_template_hint">Rename template</string>
     <string name="org_edit_template_vars">Variables: {name}, {ext}, {index}, {date}. Example: Photo_{date}_{index}.{ext}</string>
     <string name="org_edit_conflict">If a file with the same name exists</string>
+    <string name="so_editor_settings_title">SO editor</string>
+    <string name="so_editor_show_extra">Show Extra section</string>
+    <string name="so_editor_show_extra_summary">Show dynamic tags, notes, unwind, security, Flutter and patch tools below Structure.</string>
 </resources>

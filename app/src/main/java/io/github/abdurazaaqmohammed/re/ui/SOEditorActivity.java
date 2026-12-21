@@ -1,5 +1,7 @@
 package io.github.abdurazaaqmohammed.re.ui;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -19,6 +21,7 @@ import android.widget.AutoCompleteTextView;
 import android.widget.Button;
 import android.widget.CheckedTextView;
 import android.widget.CheckBox;
+import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -38,9 +41,13 @@ import androidx.core.graphics.drawable.DrawableCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.tabs.TabLayout;
+import com.google.android.material.textfield.TextInputLayout;
 
 import java.io.File;
+import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -52,13 +59,24 @@ import java.util.Map;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 import io.github.abdurazaaqmohammed.feature.apk.nativelib.ElfParser;
+import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.re.arm64.Arm64DisassemblerActivity;
+import io.github.abdurazaaqmohammed.re.elf.ElfAnalysis;
+import io.github.abdurazaaqmohammed.re.elf.ElfCacheStore;
+import io.github.abdurazaaqmohammed.re.elf.ElfPatch;
+import io.github.abdurazaaqmohammed.re.elf.ElfPatchQueue;
+import io.github.abdurazaaqmohammed.re.elf.ElfSavePipeline;
+import io.github.abdurazaaqmohammed.re.elf.ElfStructureData;
+import io.github.abdurazaaqmohammed.re.elf.ElfStructureReader;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.editor.HexEditorActivity;
 import io.github.abdurazaaqmohammed.util.Exceptions;
@@ -67,7 +85,7 @@ import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 /**
  * ELF shared-object (.so) structural editor. Displays the symbol/function table
  * of an ELF file with sort and filter controls, plus Structure/Strings/Search
- * tabs. Functions tab is active by default. Supports native ELF and Dart/Flutter
+ * tabs. Structure tab is active by default. Supports native ELF and Dart/Flutter
  * AOT (.so) files.
  */
 public class SOEditorActivity extends BaseActivity {
@@ -108,6 +126,8 @@ public class SOEditorActivity extends BaseActivity {
     private LinearLayout body;
     private ScrollView scrollView;
     private LinearLayout bottomBar;
+    private ImageButton saveBtn;
+    private LinearLayout searchBar;
     private TextView metadataBar;
     private AppCompatEditText searchInput;
     private LinearLayout filterToolbar;
@@ -142,6 +162,9 @@ public class SOEditorActivity extends BaseActivity {
     // UI
     private LinearLayout functionListContainer;
     private TextView emptyView;
+
+    private int currentTab = TAB_STRUCTURE;
+    private boolean tabSelectionInitialized;
 
     public static final class FunctionEntry {
         public String name;
@@ -185,10 +208,22 @@ public class SOEditorActivity extends BaseActivity {
         outState.putString("zip_entry", zipEntryPath);
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        boolean showExtra = UiPrefs.soEditorShowExtra(this);
+        if (showExtra != extraVisible) {
+            extraVisible = showExtra;
+            if (structureBuilt && currentTab == TAB_STRUCTURE && structureListContainer != null) {
+                renderStructureTab();
+            }
+        }
+    }
+
     private void buildUi() {
-        int surface = resolveColor(android.R.attr.colorSurface);
-        int onSurface = resolveColor(android.R.attr.colorOnSurface);
-        int onSurfaceVariant = resolveColor(android.R.attr.colorOnSurfaceVariant);
+        int surface = resolveColor(com.google.android.material.R.attr.colorSurface);
+        int onSurface = resolveColor(com.google.android.material.R.attr.colorOnSurface);
+        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -209,7 +244,7 @@ public class SOEditorActivity extends BaseActivity {
 
         ImageButton back = new ImageButton(this);
         back.setImageResource(R.drawable.chevron_left_24px);
-        back.setContentDescription("Navigate up");
+        back.setContentDescription(getString(R.string.so_editor_toolbar_back));
         back.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
         LinearLayout.LayoutParams backLp = new LinearLayout.LayoutParams(dp(48), dp(48));
         backLp.gravity = Gravity.CENTER_VERTICAL | Gravity.START;
@@ -222,7 +257,7 @@ public class SOEditorActivity extends BaseActivity {
         LinearLayout titleBlock = new LinearLayout(this);
         titleBlock.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         titleLp.gravity = Gravity.CENTER_VERTICAL | Gravity.START;
         titleBlock.setLayoutParams(titleLp);
 
@@ -246,10 +281,11 @@ public class SOEditorActivity extends BaseActivity {
         titleBlock.addView(title);
         titleBlock.addView(subtitle);
 
-        ImageButton saveBtn = new ImageButton(this);
+        saveBtn = new ImageButton(this);
         saveBtn.setImageResource(R.drawable.save_24px);
-        saveBtn.setContentDescription("Save");
+        saveBtn.setContentDescription(getString(R.string.so_editor_save));
         saveBtn.setEnabled(false);
+        saveBtn.setAlpha(0.6f);
         saveBtn.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
         LinearLayout.LayoutParams saveLp = new LinearLayout.LayoutParams(dp(48), dp(48));
         saveLp.gravity = Gravity.CENTER_VERTICAL | Gravity.END;
@@ -257,16 +293,18 @@ public class SOEditorActivity extends BaseActivity {
         saveLp.setMarginEnd(dp(8));
         saveBtn.setLayoutParams(saveLp);
         DrawableCompat.setTint(saveBtn.getDrawable(), onSurfaceVariant);
+        saveBtn.setOnClickListener(v -> confirmApplyPatches());
 
         ImageButton overflow = new ImageButton(this);
         overflow.setImageResource(R.drawable.baseline_more_vert_24);
-        overflow.setContentDescription("More options");
+        overflow.setContentDescription(getString(R.string.so_editor_toolbar_more));
         overflow.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
         LinearLayout.LayoutParams ovLp = new LinearLayout.LayoutParams(dp(48), dp(48));
         ovLp.gravity = Gravity.CENTER_VERTICAL | Gravity.END;
         ovLp.setMarginEnd(dp(4));
         overflow.setLayoutParams(ovLp);
         DrawableCompat.setTint(overflow.getDrawable(), onSurface);
+        overflow.setOnClickListener(this::showOverflowMenu);
 
         toolbarRow.addView(back);
         toolbarRow.addView(titleBlock);
@@ -275,14 +313,6 @@ public class SOEditorActivity extends BaseActivity {
         toolbar.addView(toolbarRow);
 
         root.addView(toolbar);
-
-        setSupportActionBar(toolbar);
-        ActionBar ab = getSupportActionBar();
-        if (ab != null) {
-            ab.setDisplayShowTitleEnabled(false);
-            ab.setDisplayHomeAsUpEnabled(true);
-            ab.setHomeAsUpIndicator(R.drawable.chevron_left_24px);
-        }
 
         // ---- Tab strip ----
         tabLayout = new TabLayout(this);
@@ -295,7 +325,6 @@ public class SOEditorActivity extends BaseActivity {
         tabLayout.addTab(tabLayout.newTab().setText(R.string.so_editor_tab_functions));
         tabLayout.addTab(tabLayout.newTab().setText(R.string.so_editor_tab_strings));
         tabLayout.addTab(tabLayout.newTab().setText(R.string.so_editor_tab_search));
-        tabLayout.setSelectedTabPosition(TAB_FUNCTIONS);
         root.addView(tabLayout);
 
         tabLayout.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
@@ -309,7 +338,7 @@ public class SOEditorActivity extends BaseActivity {
         refreshTabTextColors();
 
         // ---- Search bar ----
-        LinearLayout searchBar = new LinearLayout(this);
+        searchBar = new LinearLayout(this);
         searchBar.setOrientation(LinearLayout.HORIZONTAL);
         searchBar.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorSurfaceVariant));
         searchBar.setPadding(dp(12), dp(10), dp(12), dp(10));
@@ -318,7 +347,7 @@ public class SOEditorActivity extends BaseActivity {
 
         ImageButton searchIcon = new ImageButton(this);
         searchIcon.setImageResource(R.drawable.baseline_search_24);
-        searchIcon.setContentDescription("Search");
+        searchIcon.setContentDescription(getString(R.string.so_editor_search_icon));
         searchIcon.setBackground(null);
         LinearLayout.LayoutParams siLp = new LinearLayout.LayoutParams(dp(40), dp(40));
         siLp.gravity = Gravity.CENTER_VERTICAL;
@@ -328,7 +357,7 @@ public class SOEditorActivity extends BaseActivity {
 
         ImageButton searchModeButton = new ImageButton(this);
         searchModeButton.setImageResource(R.drawable.arrow_drop_down_24px);
-        searchModeButton.setContentDescription("Search filter mode");
+        searchModeButton.setContentDescription(getString(R.string.so_editor_search_mode));
         searchModeButton.setBackground(null);
         LinearLayout.LayoutParams smLp = new LinearLayout.LayoutParams(dp(40), dp(40));
         smLp.gravity = Gravity.CENTER_VERTICAL;
@@ -337,9 +366,7 @@ public class SOEditorActivity extends BaseActivity {
         DrawableCompat.setTint(searchModeButton.getDrawable(), onSurfaceVariant);
 
         searchInput = new AppCompatEditText(this);
-        searchInput.setHint(isDartMode
-                ? getString(R.string.so_editor_search_dart_hint)
-                : getString(R.string.so_editor_search_native_hint));
+        searchInput.setHint(getString(R.string.so_editor_search_structure_hint));
         searchInput.setHintTextColor(onSurfaceVariant);
         searchInput.setTextColor(onSurface);
         searchInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
@@ -371,12 +398,14 @@ public class SOEditorActivity extends BaseActivity {
         filterToolbar.setPadding(dp(12), dp(8), dp(12), dp(8));
         filterToolbar.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        filterToolbar.setVisibility(View.GONE);
 
         // top divider
         View topDiv = new View(this);
         topDiv.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorOutlineVariant));
         topDiv.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 1));
+        topDiv.setVisibility(View.GONE);
         root.addView(topDiv);
 
         // Left: sort dropdown
@@ -451,7 +480,24 @@ public class SOEditorActivity extends BaseActivity {
         bottomDiv.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorOutlineVariant));
         bottomDiv.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 1));
+        bottomDiv.setVisibility(View.GONE);
         root.addView(bottomDiv);
+
+        // ---- ELF metadata bar ----
+        metadataBar = new TextView(this);
+        metadataBar.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        metadataBar.setTextColor(onSurfaceVariant);
+        metadataBar.setPadding(dp(12), dp(4), dp(12), dp(6));
+        metadataBar.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        AppFont.applyTo(metadataBar);
+        root.addView(metadataBar);
+
+        View metaDivider = new View(this);
+        metaDivider.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorOutlineVariant));
+        metaDivider.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 1));
+        root.addView(metaDivider);
 
         updateFilterLabel();
 
@@ -472,6 +518,7 @@ public class SOEditorActivity extends BaseActivity {
         functionListContainer.setOrientation(LinearLayout.VERTICAL);
         functionListContainer.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        functionListContainer.setVisibility(View.GONE);
         body.addView(functionListContainer);
 
         // Empty view
@@ -493,16 +540,22 @@ public class SOEditorActivity extends BaseActivity {
         bottomBar.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        ImageButton dataIcon = UiButtons.createIcon(this, R.drawable.ic_disk_drive_24px,
-                getString(R.string.so_editor_data));
-        dataIcon.setIconSize(dp(20));
+        int primary = resolveColor(com.google.android.material.R.attr.colorPrimary);
+        ImageView dataIcon = new ImageView(this);
+        dataIcon.setImageResource(R.drawable.ic_disk_drive_24px);
+        DrawableCompat.setTint(dataIcon.getDrawable(), primary);
+        dataIcon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LinearLayout.LayoutParams dataIconLp = new LinearLayout.LayoutParams(dp(24), dp(24));
+        dataIconLp.gravity = Gravity.CENTER_VERTICAL;
+        dataIconLp.setMarginEnd(dp(8));
+        dataIcon.setLayoutParams(dataIconLp);
 
         TextView dataText = new TextView(this);
         dataText.setText(R.string.so_editor_data);
         dataText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         dataText.setTypeface(null, Typeface.BOLD);
-        dataText.setTextColor(resolveColor(com.google.android.material.R.attr.colorPrimary));
-        dataText.setPadding(dp(8), 0, dp(8), 0);
+        dataText.setTextColor(primary);
+        dataText.setPadding(0, 0, 0, 0);
         AppFont.applyTo(dataText);
 
         LinearLayout dataRow = new LinearLayout(this);
@@ -511,46 +564,74 @@ public class SOEditorActivity extends BaseActivity {
         dataRow.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         ((LinearLayout.LayoutParams) dataRow.getLayoutParams()).weight = 1f;
+        dataRow.setMinimumHeight(dp(48));
+        dataRow.setContentDescription(getString(R.string.so_editor_data_actions));
         dataRow.addView(dataIcon);
         dataRow.addView(dataText);
-        dataRow.setOnClickListener(v -> MpFeedback.show(this, "Data", null));
+        dataRow.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
+        dataRow.setOnClickListener(v -> showDataSheet());
 
         bottomBar.addView(dataRow);
+        View bottomBarDivider = new View(this);
+        bottomBarDivider.setBackgroundColor(
+                resolveColor(com.google.android.material.R.attr.colorOutlineVariant));
+        root.addView(bottomBarDivider, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 1));
         root.addView(bottomBar);
+
+        // TabLayout auto-selects the first tab when it is added, before the
+        // listener exists, so selecting it again is a no-op. Drive the initial
+        // tab state explicitly so Structure is always both selected and rendered.
+        TabLayout.Tab structureTab = tabLayout.getTabAt(TAB_STRUCTURE);
+        if (tabLayout.getSelectedTabPosition() != TAB_STRUCTURE && structureTab != null) {
+            structureTab.select();
+        }
+        if (!tabSelectionInitialized) {
+            onTabChanged(TAB_STRUCTURE);
+        }
+        refreshTabTextColors();
+        updateSaveButtonState();
     }
 
     private void refreshTabTextColors() {
-        int onSurface = resolveColor(android.R.attr.colorOnSurface);
-        int onSurfaceVariant = resolveColor(android.R.attr.colorOnSurfaceVariant);
-        int sel = tabLayout.getSelectedTabPosition();
-        for (int i = 0; i < tabLayout.getTabCount(); i++) {
-            TabLayout.Tab tab = tabLayout.getTabAt(i);
-            if (tab == null) continue;
-            View view = tab.getView();
-            if (view instanceof ViewGroup) {
-                ViewGroup g = (ViewGroup) view;
-                for (int j = 0; j < g.getChildCount(); j++) {
-                    View c = g.getChildAt(j);
-                    if (c instanceof TextView) {
-                        ((TextView) c).setTextColor(i == sel ? onSurface : onSurfaceVariant);
-                        AppFont.applyTo((TextView) c);
-                    }
-                }
-            }
-        }
+        int onSurface = resolveColor(com.google.android.material.R.attr.colorOnSurface);
+        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
+        tabLayout.setTabTextColors(onSurfaceVariant, onSurface);
     }
 
     private void onTabChanged(int position) {
-        // Only Functions tab renders the function list; others are placeholders.
+        tabSelectionInitialized = true;
+        currentTab = position;
+        boolean showStructure = position == TAB_STRUCTURE;
         boolean showFunctions = position == TAB_FUNCTIONS;
         boolean showStrings = position == TAB_STRINGS;
+        boolean showSearch = position == TAB_SEARCH;
+
+        if (searchBar != null) {
+            searchBar.setVisibility(showStructure || showFunctions ? View.VISIBLE : View.GONE);
+        }
+        if (searchInput != null) {
+            String hint;
+            if (showStructure) {
+                hint = getString(R.string.so_editor_search_structure_hint);
+            } else {
+                hint = isDartMode
+                        ? getString(R.string.so_editor_search_dart_hint)
+                        : getString(R.string.so_editor_search_native_hint);
+            }
+            searchInput.setHint(hint);
+        }
+        if (!showStructure) structureSearchQuery = "";
+        if (searchInput != null && searchInput.length() > 0) {
+            searchInput.setText("");
+        }
+
         functionListContainer.setVisibility(showFunctions ? View.VISIBLE : View.GONE);
         emptyView.setVisibility(View.GONE);
         filterToolbar.setVisibility(showFunctions ? View.VISIBLE : View.GONE);
         topDividerVisible(showFunctions);
         bottomDividerVisible(showFunctions);
 
-        // String tab UI (additive): show/hide independently of function list
         if (stringListContainer != null) {
             stringListContainer.setVisibility(showStrings ? View.VISIBLE : View.GONE);
         }
@@ -561,37 +642,27 @@ public class SOEditorActivity extends BaseActivity {
             stringFilterToolbar.setVisibility(showStrings ? View.VISIBLE : View.GONE);
         }
 
-        boolean showSearchTab = position == TAB_SEARCH;
-
-        // Search tab UI (additive): show/hide independently of function list
         if (searchTriggerBar != null) {
-            searchTriggerBar.setVisibility(showSearchTab ? View.VISIBLE : View.GONE);
+            searchTriggerBar.setVisibility(showSearch ? View.VISIBLE : View.GONE);
         }
         if (searchStatusBar != null) {
-            searchStatusBar.setVisibility(showSearchTab ? View.VISIBLE : View.GONE);
+            searchStatusBar.setVisibility(showSearch ? View.VISIBLE : View.GONE);
         }
         if (searchResultsContainer != null) {
-            searchResultsContainer.setVisibility(showSearchTab ? View.VISIBLE : View.GONE);
+            searchResultsContainer.setVisibility(showSearch ? View.VISIBLE : View.GONE);
         }
         if (searchEmptyView != null) {
             searchEmptyView.setVisibility(View.GONE);
         }
 
-        // Structure tab UI (additive): show/hide independently of function list
-        boolean showStructureTab = position == TAB_STRUCTURE;
         if (structureListContainer != null) {
-            structureListContainer.setVisibility(showStructureTab ? View.VISIBLE : View.GONE);
+            structureListContainer.setVisibility(showStructure ? View.VISIBLE : View.GONE);
         }
         if (structureEmptyView != null) {
             structureEmptyView.setVisibility(View.GONE);
         }
 
         if (showFunctions) {
-            if (searchInput != null) {
-                searchInput.setHint(isDartMode
-                        ? getString(R.string.so_editor_search_dart_hint)
-                        : getString(R.string.so_editor_search_native_hint));
-            }
             rebuildFunctionList();
         } else if (showStrings) {
             buildStringTabUi();
@@ -600,19 +671,15 @@ public class SOEditorActivity extends BaseActivity {
                 extractStrings();
             }
             rebuildStringList();
-        } else if (position == TAB_SEARCH) {
+        } else if (showSearch) {
             buildSearchTabUi();
             if (!searchTabBuilt) {
                 searchTabBuilt = true;
             }
             refreshSearchStatus();
-        } else if (position == TAB_STRUCTURE) {
+        } else if (showStructure) {
             buildStructureTabUi();
-            if (!structureBuilt) {
-                structureBuilt = true;
-                extractStructure();
-            }
-            rebuildStructureList();
+            renderStructureTab();
         } else {
             showPlaceholderTab(position);
         }
@@ -647,7 +714,7 @@ public class SOEditorActivity extends BaseActivity {
         else label = getString(R.string.so_editor_tab_search);
         ph.setText(label + " — " + getString(R.string.so_editor_tab_placeholder));
         ph.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        ph.setTextColor(resolveColor(android.R.attr.colorOnSurfaceVariant));
+        ph.setTextColor(resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant));
         ph.setGravity(Gravity.CENTER);
         ph.setPadding(0, dp(48), 0, dp(48));
         AppFont.applyTo(ph);
@@ -660,8 +727,8 @@ public class SOEditorActivity extends BaseActivity {
 
     private void buildStringTabUi() {
         if (stringsBuilt) return;
-        int onSurface = resolveColor(android.R.attr.colorOnSurface);
-        int onSurfaceVariant = resolveColor(android.R.attr.colorOnSurfaceVariant);
+        int onSurface = resolveColor(com.google.android.material.R.attr.colorOnSurface);
+        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
 
         // ---- Search bar ----
         LinearLayout searchBar = new LinearLayout(this);
@@ -961,8 +1028,8 @@ public class SOEditorActivity extends BaseActivity {
 
     private void renderStringList(List<StringEntry> list) {
         stringListContainer.removeAllViews();
-        int onSurface = resolveColor(android.R.attr.colorOnSurface);
-        int onSurfaceVariant = resolveColor(android.R.attr.colorOnSurfaceVariant);
+        int onSurface = resolveColor(com.google.android.material.R.attr.colorOnSurface);
+        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
 
         if (list.isEmpty()) {
             stringEmptyView.setVisibility(View.VISIBLE);
@@ -1040,14 +1107,14 @@ public class SOEditorActivity extends BaseActivity {
     // ---- String sort / filter popup menus ----
 
     private void showStringSortMenu() {
-        int onSurfaceVariant = resolveColor(android.R.attr.colorOnSurfaceVariant);
+        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
 
         List<String> items = new ArrayList<>();
         items.add(getString(R.string.so_editor_strings_sort_address));
         items.add(getString(R.string.so_editor_strings_sort_content));
         items.add(getString(R.string.so_editor_strings_sort_size));
 
-        android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
         builder.setTitle(getString(R.string.so_editor_strings_sort_title));
         int checked = sstrSortMode;
         String[] arr = items.toArray(new String[0]);
@@ -1057,9 +1124,7 @@ public class SOEditorActivity extends BaseActivity {
             rebuildStringList();
         });
         builder.setNegativeButton(R.string.so_editor_close, (d, w) -> d.dismiss());
-        android.app.AlertDialog dialog = builder.create();
-        DialogUtil.applyAppFont(dialog);
-        dialog.show();
+        showDialog(builder);
     }
 
     private void showStringFilterMenu() {
@@ -1068,7 +1133,7 @@ public class SOEditorActivity extends BaseActivity {
         items.add(getString(R.string.so_editor_strings_filter_with_va));
         items.add(getString(R.string.so_editor_strings_filter_off_only));
 
-        android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
         builder.setTitle(getString(R.string.so_editor_strings_filter_title));
         int checked = sstrFilterMode;
         String[] arr = items.toArray(new String[0]);
@@ -1078,9 +1143,7 @@ public class SOEditorActivity extends BaseActivity {
             rebuildStringList();
         });
         builder.setNegativeButton(R.string.so_editor_close, (d, w) -> d.dismiss());
-        android.app.AlertDialog dialog = builder.create();
-        DialogUtil.applyAppFont(dialog);
-        dialog.show();
+        showDialog(builder);
     }
 
     // ========================================================================
@@ -1095,8 +1158,8 @@ public class SOEditorActivity extends BaseActivity {
         container.setOrientation(LinearLayout.VERTICAL);
         container.setPadding(dp(16), dp(16), dp(16), dp(16));
 
-        int onSurface = resolveColor(android.R.attr.colorOnSurface);
-        int onSurfaceVariant = resolveColor(android.R.attr.colorOnSurfaceVariant);
+        int onSurface = resolveColor(com.google.android.material.R.attr.colorOnSurface);
+        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
         int colorPrimary = resolveColor(com.google.android.material.R.attr.colorPrimary);
 
         // Header
@@ -1186,7 +1249,7 @@ public class SOEditorActivity extends BaseActivity {
             underline.setLayoutParams(new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, dp(2)));
             underline.setBackgroundColor(ti == 0 ? colorPrimary
-                    : resolveColor(android.R.attr.colorSurface));
+                    : resolveColor(com.google.android.material.R.attr.colorSurface));
             underline.setTag(1000 + ti);
             tabBar.addView(underline);
         }
@@ -1204,8 +1267,8 @@ public class SOEditorActivity extends BaseActivity {
 
     private void refreshXrefTabs(LinearLayout tabBar, int selectedKind) {
         int colorPrimary = resolveColor(com.google.android.material.R.attr.colorPrimary);
-        int onSurfaceVariant = resolveColor(android.R.attr.colorOnSurfaceVariant);
-        int surface = resolveColor(android.R.attr.colorSurface);
+        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
+        int surface = resolveColor(com.google.android.material.R.attr.colorSurface);
         for (int i = 0; i < tabBar.getChildCount(); i++) {
             View v = tabBar.getChildAt(i);
             Object tag = v.getTag();
@@ -1332,19 +1395,18 @@ public class SOEditorActivity extends BaseActivity {
 
     private void buildStructureTabUi() {
         if (structureBuilt) return;
-        int onSurface = resolveColor(android.R.attr.colorOnSurface);
-        int onSurfaceVariant = resolveColor(android.R.attr.colorOnSurfaceVariant);
+        structureBuilt = true;
+        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
 
-        // ---- Structure list container ----
         structureListContainer = new LinearLayout(this);
         structureListContainer.setOrientation(LinearLayout.VERTICAL);
         structureListContainer.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        structureListContainer.setVisibility(View.VISIBLE);
         body.addView(structureListContainer);
 
-        // Empty view
         structureEmptyView = new TextView(this);
-        structureEmptyView.setText("No structure data available");
+        structureEmptyView.setText(R.string.so_editor_structure_empty);
         structureEmptyView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         structureEmptyView.setTextColor(onSurfaceVariant);
         structureEmptyView.setGravity(Gravity.CENTER);
@@ -1352,319 +1414,1406 @@ public class SOEditorActivity extends BaseActivity {
         AppFont.applyTo(structureEmptyView);
         structureEmptyView.setVisibility(View.GONE);
         body.addView(structureEmptyView);
-
-        // Initially GONE until Structure tab is selected
-        structureListContainer.setVisibility(View.GONE);
-        structureEmptyView.setVisibility(View.GONE);
     }
 
-    private void extractStructure() {
-        if (elf == null) return;
-        AppExecutors.io().execute(() -> {
-            try {
-                List<StructureEntry> entries = new ArrayList<>();
+    private void renderStructureTab() {
+        if (structureListContainer == null) return;
+        structureListContainer.removeAllViews();
+        int onSurface = resolveColor(com.google.android.material.R.attr.colorOnSurface);
+        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
 
-                // 1. Sections
-                ElfParser.Section[] sections = elf.sections();
-                int secIdx = 0;
-                for (ElfParser.Section sec : sections) {
-                    StructureEntry e = new StructureEntry();
-                    e.category = STRUCT_CATEGORY_SECTIONS;
-                    e.index = secIdx++;
-                    e.name = sec.name != null ? sec.name : "NULL";
-                    e.section = sec.name != null ? sec.name : "NULL";
-                    e.va = sec.addr;
-                    e.offset = sec.offset;
-                    e.size = sec.size;
-                    e.hasVa = sec.addr != 0;
-                    e.hasOffset = true;
-                    e.detailKeys.add("Index");
-                    e.detailValues.add(String.valueOf(e.index));
-                    e.detailKeys.add("Type");
-                    e.detailValues.add(String.valueOf(sec.type));
-                    e.detailKeys.add("Flags");
-                    e.detailValues.add(String.valueOf(sec.flags));
-                    e.detailKeys.add("Address");
-                    e.detailValues.add(formatHex(sec.addr));
-                    e.detailKeys.add("Offset");
-                    e.detailValues.add(formatHex(sec.offset));
-                    e.detailKeys.add("Size");
-                    e.detailValues.add(String.valueOf(sec.size));
-                    e.detailKeys.add("Link");
-                    e.detailValues.add(String.valueOf(sec.link));
-                    e.detailKeys.add("Info");
-                    e.detailValues.add(String.valueOf(sec.info));
-                    e.detailKeys.add("Alignment");
-                    e.detailValues.add(String.valueOf(sec.addralign));
-                    e.detailKeys.add("Entry Size");
-                    e.detailValues.add(String.valueOf(sec.entsize));
-                    entries.add(e);
-                }
+        if (structureHeader == null) {
+            if (structureEmptyView != null) structureEmptyView.setVisibility(View.GONE);
+            if (structureHeaderError != null) {
+                addInfoRow(structureListContainer,
+                        getString(R.string.so_editor_structure_load_error) + ": " + structureHeaderError,
+                        onSurfaceVariant);
+            } else {
+                addLoadingRow(structureListContainer, onSurfaceVariant,
+                        getString(R.string.so_editor_structure_loading));
+            }
+            return;
+        }
+        if (structureEmptyView != null) structureEmptyView.setVisibility(View.GONE);
 
-                // 2. Program segments
-                // (skipped - would need program header parsing)
+        String query = structureSearchQuery == null ? "" : structureSearchQuery.trim();
+        if (!query.isEmpty()) {
+            renderStructureSearch(query, onSurface, onSurfaceVariant);
+            return;
+        }
 
-                // 3. Needed libraries (DT_NEEDED)
-                try {
-                    List<String> needed = new java.util.ArrayList<>();
-                    // Try to read from ElfAnalysis if available
-                    entries.add(makeLibraryEntry("DT_NEEDED entries", needed, 0));
-                } catch (Exception ignored) {}
+        for (int cat = 0; cat < ElfStructureData.CAT_COUNT; cat++) {
+            addCategorySection(cat, onSurface, onSurfaceVariant);
+        }
+        if (extraVisible) {
+            addExtraSection(onSurface, onSurfaceVariant);
+        }
+    }
 
-                // 4. Imported symbols
-                try {
-                    List<ElfParser.Symbol> imports = elf.importedSymbols();
-                    int impIdx = 0;
-                    for (ElfParser.Symbol s : imports) {
-                        StructureEntry e = new StructureEntry();
-                        e.category = STRUCT_CATEGORY_IMPORTS;
-                        e.index = impIdx++;
-                        e.name = s.name != null ? s.name : "";
-                        e.section = "UND";
-                        e.va = s.value;
-                        e.offset = 0;
-                        e.size = s.size;
-                        e.hasVa = s.value != 0;
-                        e.hasOffset = false;
-                        e.detailKeys.add("Name");
-                        e.detailValues.add(s.name != null ? s.name : "");
-                        e.detailKeys.add("Binding");
-                        e.detailValues.add(String.valueOf(s.bind));
-                        e.detailKeys.add("Type");
-                        e.detailValues.add(String.valueOf(s.type));
-                        e.detailKeys.add("Section Index");
-                        e.detailValues.add(String.valueOf(s.shndx));
-                        e.detailKeys.add("Value");
-                        e.detailValues.add(formatHex(s.value));
-                        e.detailKeys.add("Size");
-                        e.detailValues.add(String.valueOf(s.size));
-                        entries.add(e);
+    private int categoryTitleRes(int category) {
+        switch (category) {
+            case ElfStructureData.CAT_SECTIONS: return R.string.so_editor_category_sections;
+            case ElfStructureData.CAT_SEGMENTS: return R.string.so_editor_category_segments;
+            case ElfStructureData.CAT_LIBRARIES: return R.string.so_editor_category_libraries;
+            case ElfStructureData.CAT_IMPORTS: return R.string.so_editor_category_imports;
+            case ElfStructureData.CAT_SYMBOLS: return R.string.so_editor_category_symbols;
+            case ElfStructureData.CAT_RELOCATIONS: return R.string.so_editor_category_relocations;
+            case ElfStructureData.CAT_INIT_ARRAY: return R.string.so_editor_category_init_array;
+            case ElfStructureData.CAT_FINI_ARRAY: return R.string.so_editor_category_fini_array;
+            default: return R.string.so_editor_structure_empty;
+        }
+    }
+
+    private int categoryIconRes(int category) {
+        switch (category) {
+            case ElfStructureData.CAT_SECTIONS: return R.drawable.ic_web_layers_24;
+            case ElfStructureData.CAT_SEGMENTS: return R.drawable.ic_so_segments;
+            case ElfStructureData.CAT_LIBRARIES: return R.drawable.ic_so_library;
+            case ElfStructureData.CAT_IMPORTS: return R.drawable.ic_so_import;
+            case ElfStructureData.CAT_SYMBOLS: return R.drawable.ic_tag_mt;
+            case ElfStructureData.CAT_RELOCATIONS: return R.drawable.ic_so_relocation;
+            case ElfStructureData.CAT_INIT_ARRAY: return R.drawable.ic_so_init;
+            case ElfStructureData.CAT_FINI_ARRAY: return R.drawable.ic_so_fini;
+            default: return R.drawable.ic_so_segments;
+        }
+    }
+
+    private int extraTitleRes(int extra) {
+        switch (extra) {
+            case ElfStructureData.EXTRA_DYNAMIC: return R.string.so_editor_extra_dynamic;
+            case ElfStructureData.EXTRA_NOTES: return R.string.so_editor_extra_notes;
+            case ElfStructureData.EXTRA_UNWIND: return R.string.so_editor_extra_unwind;
+            case ElfStructureData.EXTRA_SECURITY: return R.string.so_editor_extra_security;
+            case ElfStructureData.EXTRA_FLUTTER: return R.string.so_editor_extra_flutter;
+            case ElfStructureData.EXTRA_PATCH: return R.string.so_editor_extra_patch;
+            default: return R.string.so_editor_extra_section;
+        }
+    }
+
+    private int extraIconRes(int extra) {
+        switch (extra) {
+            case ElfStructureData.EXTRA_DYNAMIC: return R.drawable.ic_so_dynamic;
+            case ElfStructureData.EXTRA_NOTES: return R.drawable.ic_so_notes;
+            case ElfStructureData.EXTRA_UNWIND: return R.drawable.ic_so_unwind;
+            case ElfStructureData.EXTRA_SECURITY: return R.drawable.ic_shield_24;
+            case ElfStructureData.EXTRA_FLUTTER: return R.drawable.ic_so_flutter;
+            case ElfStructureData.EXTRA_PATCH: return R.drawable.baseline_compare_24;
+            default: return R.drawable.ic_so_notes;
+        }
+    }
+
+    private void addCategorySection(int cat, int onSurface, int onSurfaceVariant) {
+        boolean expanded = categoryExpanded[cat];
+        String title = getString(categoryTitleRes(cat));
+        int count = structureHeader != null ? structureHeader.countFor(cat) : 0;
+        LinearLayout header = makeSectionHeaderRow(categoryIconRes(cat), title,
+                String.valueOf(count), expanded, onSurface, onSurfaceVariant,
+                v -> toggleCategory(cat));
+        structureListContainer.addView(header);
+        if (!expanded) return;
+
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        List<ElfStructureData.Entry> entries = categoryEntries[cat];
+        if (categoryLoading[cat] || entries == null) {
+            addLoadingRow(container, onSurfaceVariant,
+                    getString(R.string.so_editor_loading_section, title));
+        } else if (entries.isEmpty()) {
+            addInfoRow(container, getString(R.string.so_editor_no_entries), onSurfaceVariant);
+        } else {
+            int total = entries.size();
+            int show = Math.min(total, Math.max(CATEGORY_PAGE_SIZE, categoryVisible[cat]));
+            for (int i = 0; i < show; i++) {
+                container.addView(makeEntryRow(entries.get(i), onSurface, onSurfaceVariant));
+            }
+            if (total > show) {
+                final int category = cat;
+                final int shownNow = show;
+                container.addView(makeShowMoreRow(total - show, onSurfaceVariant, v -> {
+                    categoryVisible[category] = shownNow + CATEGORY_PAGE_SIZE;
+                    renderStructureTab();
+                }));
+            }
+        }
+        structureListContainer.addView(container);
+    }
+
+    private void toggleCategory(int cat) {
+        if (!categoryExpanded[cat]) {
+            categoryExpanded[cat] = true;
+            categoryVisible[cat] = CATEGORY_PAGE_SIZE;
+            if (categoryEntries[cat] == null && !categoryLoading[cat]) {
+                categoryLoading[cat] = true;
+                final int token = structureLoadToken;
+                final int category = cat;
+                renderStructureTab();
+                AppExecutors.io().execute(() -> {
+                    List<ElfStructureData.Entry> loadedEntries = null;
+                    String error = null;
+                    try {
+                        loadedEntries = loadCategoryBlocking(category);
+                    } catch (Exception ex) {
+                        error = Exceptions.briefMessage(ex);
                     }
-                } catch (Exception ignored) {}
-
-                // 5. Symbol table
-                try {
-                    List<ElfParser.Symbol> syms = elf.symbols(".symtab");
-                    if (syms == null) syms = elf.symbols(".dynsym");
-                    int symIdx = 0;
-                    for (ElfParser.Symbol s : syms) {
-                        StructureEntry e = new StructureEntry();
-                        e.category = STRUCT_CATEGORY_SYMBOLS;
-                        e.index = symIdx++;
-                        e.name = s.name != null ? s.name : "";
-                        e.section = s.shndx > 0 ? "SEC" : "UND";
-                        e.va = s.value;
-                        e.offset = 0;
-                        e.size = s.size;
-                        e.hasVa = s.value != 0;
-                        e.hasOffset = false;
-                        e.detailKeys.add("Name");
-                        e.detailValues.add(s.name != null ? s.name : "");
-                        e.detailKeys.add("Binding");
-                        e.detailValues.add(String.valueOf(s.bind));
-                        e.detailKeys.add("Type");
-                        e.detailValues.add(String.valueOf(s.type));
-                        e.detailKeys.add("Section Index");
-                        e.detailValues.add(String.valueOf(s.shndx));
-                        e.detailKeys.add("Value");
-                        e.detailValues.add(formatHex(s.value));
-                        e.detailKeys.add("Size");
-                        e.detailValues.add(String.valueOf(s.size));
-                        entries.add(e);
-                    }
-                } catch (Exception ignored) {}
-
-                // 6. Relocations
-                try {
-                    int relocIdx = 0;
-                    for (ElfParser.Section sec : sections) {
-                        if (sec.name == null) continue;
-                        if (!sec.name.startsWith(".rel") && !sec.name.startsWith(".rela")) continue;
-                        // Read relocation entries
-                        byte[] data = elf.readBytes(sec.offset, (int) Math.min(sec.size, 1024 * 1024));
-                        if (data == null) continue;
-                        int entrySize = elf.is64 ? 24 : 12;
-                        int count = Math.min(data.length / entrySize, 100);
-                        for (int i = 0; i < count; i++) {
-                            StructureEntry e = new StructureEntry();
-                            e.category = STRUCT_CATEGORY_RELOCATIONS;
-                            e.index = relocIdx++;
-                            e.name = sec.name;
-                            e.section = sec.name;
-                            e.hasOffset = true;
-                            entries.add(e);
+                    final List<ElfStructureData.Entry> result = loadedEntries;
+                    final String err = error;
+                    AppExecutors.runOnUiIfAlive(this, () -> {
+                        if (token != structureLoadToken) return;
+                        categoryLoading[category] = false;
+                        if (result != null) categoryEntries[category] = result;
+                        if (currentTab == TAB_STRUCTURE) renderStructureTab();
+                        if (err != null) {
+                            MpFeedback.show(this,
+                                    getString(R.string.so_editor_error_parse) + ": " + err, bottomBar);
                         }
-                    }
-                } catch (Exception ignored) {}
-
-                // 7 & 8. Init/Fini arrays (DT_INIT_ARRAY / DT_FINI_ARRAY)
-                // These would need dynamic section parsing
-
-                final List<StructureEntry> result = entries;
-                AppExecutors.runOnUiIfAlive(this, () -> {
-                    allStructureEntries = result;
-                    filteredStructureEntries = new ArrayList<>(allStructureEntries);
-                    renderStructureList(filteredStructureEntries);
+                    });
                 });
+                return;
+            }
+        } else {
+            categoryExpanded[cat] = false;
+        }
+        renderStructureTab();
+    }
+
+    private List<ElfStructureData.Entry> loadCategoryBlocking(int cat) throws IOException {
+        File file = new File(soPath);
+        ElfCacheStore cache = elfCache != null ? elfCache : ElfCacheStore.get(getApplicationContext());
+        ElfStructureReader reader = structureReader != null ? structureReader : new ElfStructureReader(file);
+        List<ElfStructureData.Entry> entries = cache.getEntries(file, cat);
+        if (entries != null) return entries;
+        entries = reader.loadCategory(cat);
+        cache.putEntries(file, cat, entries);
+        return entries;
+    }
+
+    private void applyStructureSearch(String query) {
+        structureSearchQuery = query == null ? "" : query.trim();
+        if (structureSearchQuery.isEmpty()) {
+            structureSearchLoading = false;
+            if (currentTab == TAB_STRUCTURE) renderStructureTab();
+            return;
+        }
+        if (structureHeader == null) {
+            if (currentTab == TAB_STRUCTURE) renderStructureTab();
+            return;
+        }
+        boolean missing = false;
+        for (int i = 0; i < ElfStructureData.CAT_COUNT; i++) {
+            if (categoryEntries[i] == null && !categoryLoading[i]) {
+                missing = true;
+                break;
+            }
+        }
+        if (!missing) {
+            structureSearchLoading = false;
+            renderStructureTab();
+            return;
+        }
+        if (structureSearchLoading) {
+            renderStructureTab();
+            return;
+        }
+        structureSearchLoading = true;
+        final int token = structureLoadToken;
+        renderStructureTab();
+        AppExecutors.io().execute(() -> {
+            @SuppressWarnings("unchecked")
+            final List<ElfStructureData.Entry>[] loaded = new List[ElfStructureData.CAT_COUNT];
+            String error = null;
+            for (int i = 0; i < ElfStructureData.CAT_COUNT; i++) {
+                try {
+                    loaded[i] = loadCategoryBlocking(i);
+                } catch (Exception ex) {
+                    if (error == null) error = Exceptions.briefMessage(ex);
+                }
+            }
+            final String err = error;
+            AppExecutors.runOnUiIfAlive(this, () -> {
+                if (token != structureLoadToken) return;
+                for (int i = 0; i < ElfStructureData.CAT_COUNT; i++) {
+                    if (categoryEntries[i] == null && loaded[i] != null) categoryEntries[i] = loaded[i];
+                }
+                structureSearchLoading = false;
+                if (currentTab == TAB_STRUCTURE) renderStructureTab();
+                if (err != null) {
+                    MpFeedback.show(this,
+                            getString(R.string.so_editor_error_parse) + ": " + err, bottomBar);
+                }
+            });
+        });
+    }
+
+    private void renderStructureSearch(String query, int onSurface, int onSurfaceVariant) {
+        if (structureSearchLoading) {
+            addLoadingRow(structureListContainer, onSurfaceVariant,
+                    getString(R.string.so_editor_search_loading));
+            return;
+        }
+        String lowerQuery = query.toLowerCase(Locale.ROOT);
+        int totalMatches = 0;
+        List<ElfStructureData.Entry> matches = new ArrayList<>();
+        for (int cat = 0; cat < ElfStructureData.CAT_COUNT; cat++) {
+            List<ElfStructureData.Entry> entries = categoryEntries[cat];
+            if (entries == null) continue;
+            for (ElfStructureData.Entry e : entries) {
+                if (matchesStructureEntry(e, lowerQuery)) {
+                    totalMatches++;
+                    if (matches.size() < SEARCH_RESULT_LIMIT) matches.add(e);
+                }
+            }
+        }
+        if (totalMatches == 0) {
+            addInfoRow(structureListContainer, getString(R.string.so_editor_no_matches), onSurfaceVariant);
+            return;
+        }
+        int lastCategory = -1;
+        int primary = resolveColor(com.google.android.material.R.attr.colorPrimary);
+        for (ElfStructureData.Entry e : matches) {
+            if (e.category != lastCategory) {
+                lastCategory = e.category;
+                TextView header = new TextView(this);
+                header.setText(e.category >= 0 && e.category < ElfStructureData.CAT_COUNT
+                        ? getString(categoryTitleRes(e.category)) : "");
+                header.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+                header.setTypeface(null, Typeface.BOLD);
+                header.setTextColor(primary);
+                header.setPadding(dp(16), dp(14), dp(16), dp(4));
+                AppFont.applyTo(header);
+                structureListContainer.addView(header);
+            }
+            structureListContainer.addView(makeEntryRow(e, onSurface, onSurfaceVariant));
+        }
+        if (totalMatches > matches.size()) {
+            TextView footer = new TextView(this);
+            footer.setText(getString(R.string.so_editor_search_limited, matches.size(), totalMatches));
+            footer.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            footer.setTextColor(onSurfaceVariant);
+            footer.setPadding(dp(16), dp(12), dp(16), dp(12));
+            AppFont.applyTo(footer);
+            structureListContainer.addView(footer);
+        }
+    }
+
+    private static boolean matchesStructureEntry(ElfStructureData.Entry e, String lowerQuery) {
+        if (e == null) return false;
+        String hay = e.searchText();
+        if (hay.contains(lowerQuery)) return true;
+        return lowerQuery.startsWith("0x") && lowerQuery.length() > 2
+                && hay.contains(lowerQuery.substring(2));
+    }
+
+    private void addExtraSection(int onSurface, int onSurfaceVariant) {
+        View divider = new View(this);
+        divider.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorOutlineVariant));
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(1)));
+        dlp.topMargin = dp(12);
+        divider.setLayoutParams(dlp);
+        structureListContainer.addView(divider);
+
+        TextView label = new TextView(this);
+        label.setText(R.string.so_editor_extra_section);
+        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        label.setTypeface(null, Typeface.BOLD);
+        label.setLetterSpacing(0.08f);
+        label.setTextColor(resolveColor(com.google.android.material.R.attr.colorPrimary));
+        label.setPadding(dp(16), dp(14), dp(16), dp(4));
+        AppFont.applyTo(label);
+        structureListContainer.addView(label);
+
+        for (int i = 0; i < ElfStructureData.EXTRA_COUNT; i++) {
+            addExtraItem(i, onSurface, onSurfaceVariant);
+        }
+    }
+
+    private void addExtraItem(int extra, int onSurface, int onSurfaceVariant) {
+        boolean expanded = extraExpanded[extra];
+        String title = getString(extraTitleRes(extra));
+        String trailing = extraTrailingText(extra);
+        structureListContainer.addView(makeSectionHeaderRow(extraIconRes(extra), title,
+                trailing, expanded, onSurface, onSurfaceVariant, v -> toggleExtra(extra)));
+        if (!expanded) return;
+
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        if (extra == ElfStructureData.EXTRA_PATCH) {
+            renderPatchContent(container, onSurface, onSurfaceVariant);
+        } else if (extraLoading[extra] || !extraLoaded[extra]) {
+            addLoadingRow(container, onSurfaceVariant, getString(R.string.so_editor_extra_loading));
+        } else {
+            List<ElfStructureData.Entry> entries = extraEntries[extra];
+            if (entries == null || entries.isEmpty()) {
+                addInfoRow(container, getString(R.string.so_editor_no_entries), onSurfaceVariant);
+            } else {
+                int show = Math.min(entries.size(),
+                        Math.max(CATEGORY_PAGE_SIZE, extraVisibleRows[extra]));
+                for (int i = 0; i < show; i++) {
+                    container.addView(makeEntryRow(entries.get(i), onSurface, onSurfaceVariant));
+                }
+                if (entries.size() > show) {
+                    final int ex = extra;
+                    final int shownNow = show;
+                    container.addView(makeShowMoreRow(entries.size() - show, onSurfaceVariant, v -> {
+                        extraVisibleRows[ex] = shownNow + CATEGORY_PAGE_SIZE;
+                        renderStructureTab();
+                    }));
+                }
+            }
+        }
+        structureListContainer.addView(container);
+    }
+
+    private String extraTrailingText(int extra) {
+        if (extra == ElfStructureData.EXTRA_PATCH) {
+            return String.valueOf(patchQueue.size());
+        }
+        ExtraLoadResult result = extraResults[extra];
+        if (result != null && result.trailing != null) return result.trailing;
+        return "";
+    }
+
+    private void toggleExtra(int extra) {
+        if (extraExpanded[extra]) {
+            extraExpanded[extra] = false;
+            renderStructureTab();
+            return;
+        }
+        extraExpanded[extra] = true;
+        extraVisibleRows[extra] = CATEGORY_PAGE_SIZE;
+        if (extra == ElfStructureData.EXTRA_PATCH || extraLoaded[extra] || extraLoading[extra]) {
+            renderStructureTab();
+            return;
+        }
+        extraLoading[extra] = true;
+        final int ex = extra;
+        final int token = structureLoadToken;
+        renderStructureTab();
+        AppExecutors.io().execute(() -> {
+            ExtraLoadResult result = null;
+            String error = null;
+            try {
+                File file = new File(soPath);
+                ElfStructureReader reader = structureReader != null
+                        ? structureReader : new ElfStructureReader(file);
+                result = loadExtraEntries(ex, reader);
             } catch (Exception e) {
-                final String msg = Exceptions.briefMessage(e);
-                AppExecutors.runOnUiIfAlive(this, () -> {
-                    MpFeedback.show(this, getString(R.string.so_editor_error_parse) + ": " + msg, null);
-                });
+                error = Exceptions.briefMessage(e);
+            }
+            final ExtraLoadResult loaded = result;
+            final String err = error;
+            AppExecutors.runOnUiIfAlive(this, () -> {
+                if (token != structureLoadToken) return;
+                extraLoading[ex] = false;
+                extraLoaded[ex] = true;
+                extraResults[ex] = loaded;
+                extraEntries[ex] = loaded != null && loaded.entries != null
+                        ? loaded.entries : new ArrayList<>();
+                if (currentTab == TAB_STRUCTURE) renderStructureTab();
+                if (err != null) {
+                    MpFeedback.show(this,
+                            getString(R.string.so_editor_error_parse) + ": " + err, bottomBar);
+                }
+            });
+        });
+    }
+
+    private ExtraLoadResult loadExtraEntries(int extra, ElfStructureReader reader) throws IOException {
+        ExtraLoadResult result = new ExtraLoadResult();
+        switch (extra) {
+            case ElfStructureData.EXTRA_DYNAMIC: {
+                List<ElfStructureData.DynamicTag> tags = reader.dynamicTags();
+                result.dynamicTags = tags;
+                List<ElfStructureData.Entry> entries = new ArrayList<>();
+                for (int i = 0; i < tags.size(); i++) entries.add(tags.get(i).toEntry(i));
+                result.entries = entries;
+                result.trailing = String.valueOf(tags.size());
+                break;
+            }
+            case ElfStructureData.EXTRA_NOTES: {
+                List<ElfStructureData.NoteEntry> notes = reader.notes();
+                result.notes = notes;
+                List<ElfStructureData.Entry> entries = new ArrayList<>();
+                for (int i = 0; i < notes.size(); i++) entries.add(notes.get(i).toEntry(i));
+                result.entries = entries;
+                result.trailing = String.valueOf(notes.size());
+                break;
+            }
+            case ElfStructureData.EXTRA_UNWIND: {
+                ElfStructureData.UnwindInfo u = reader.unwind();
+                result.unwind = u;
+                result.entries = buildUnwindEntries(u);
+                result.trailing = String.valueOf(u.fdeCount);
+                break;
+            }
+            case ElfStructureData.EXTRA_SECURITY: {
+                ElfStructureData.SecurityAudit a = reader.securityAudit();
+                result.security = a;
+                result.entries = buildSecurityEntries(a);
+                result.trailing = getString(R.string.so_editor_score_percent, a.score);
+                break;
+            }
+            case ElfStructureData.EXTRA_FLUTTER: {
+                ElfStructureData.SnapshotInfo s = reader.flutterSnapshot();
+                result.snapshot = s;
+                result.entries = buildFlutterEntries(s);
+                result.trailing = getString(s.detected
+                        ? R.string.so_editor_detected : R.string.so_editor_not_detected);
+                break;
+            }
+            default:
+                result.entries = new ArrayList<>();
+                result.trailing = "";
+                break;
+        }
+        return result;
+    }
+
+    private List<ElfStructureData.Entry> buildUnwindEntries(ElfStructureData.UnwindInfo u) {
+        List<ElfStructureData.Entry> out = new ArrayList<>();
+        int cat = 100 + ElfStructureData.EXTRA_UNWIND;
+        if (!u.ehFramePresent && !u.ehFrameHdrPresent) {
+            ElfStructureData.Entry e = new ElfStructureData.Entry();
+            e.category = cat;
+            e.name = getString(R.string.so_editor_extra_unwind);
+            e.subtitle = getString(R.string.so_editor_extra_unwind_unavailable);
+            e.detail(getString(R.string.so_editor_field_status),
+                    getString(R.string.so_editor_extra_unwind_unavailable));
+            out.add(e);
+            return out;
+        }
+        if (u.ehFramePresent) {
+            ElfStructureData.Entry e = new ElfStructureData.Entry();
+            e.category = cat;
+            e.index = 0;
+            e.name = ".eh_frame";
+            e.section = ".eh_frame";
+            e.offset = u.ehFrameOffset;
+            e.size = u.ehFrameSize;
+            e.hasOffset = true;
+            e.subtitle = u.summary();
+            e.detail(getString(R.string.so_editor_field_present), getString(R.string.so_editor_yes));
+            e.detail(getString(R.string.so_editor_field_fde_count), String.valueOf(u.fdeCount));
+            e.detail(getString(R.string.so_editor_field_cie_count), String.valueOf(u.cieCount));
+            e.detail(getString(R.string.so_editor_field_file_offset),
+                    "0x" + Long.toHexString(u.ehFrameOffset));
+            e.detail(getString(R.string.so_editor_field_file_size), u.ehFrameSize + " B");
+            if (u.ehFrameHdrPresent) {
+                e.detail(getString(R.string.so_editor_field_header_version),
+                        String.valueOf(u.headerVersion));
+                e.detail(getString(R.string.so_editor_field_eh_ptr_encoding), u.ehFramePtrEnc);
+                e.detail(getString(R.string.so_editor_field_fde_count_encoding), u.fdeCountEnc);
+                e.detail(getString(R.string.so_editor_field_table_encoding), u.tableEnc);
+                if (u.tableFdeCount >= 0) {
+                    e.detail(getString(R.string.so_editor_field_table_fdes),
+                            String.valueOf(u.tableFdeCount));
+                }
+            }
+            out.add(e);
+        }
+        if (u.ehFrameHdrPresent) {
+            ElfStructureData.Entry e = new ElfStructureData.Entry();
+            e.category = cat;
+            e.index = out.size();
+            e.name = ".eh_frame_hdr";
+            e.section = ".eh_frame_hdr";
+            e.size = u.ehFrameHdrSize;
+            e.subtitle = getString(R.string.so_editor_hdr_subtitle, u.headerVersion,
+                    Math.max(0L, u.tableFdeCount));
+            e.detail(getString(R.string.so_editor_field_header_version),
+                    String.valueOf(u.headerVersion));
+            e.detail(getString(R.string.so_editor_field_eh_ptr_encoding), u.ehFramePtrEnc);
+            e.detail(getString(R.string.so_editor_field_fde_count_encoding), u.fdeCountEnc);
+            e.detail(getString(R.string.so_editor_field_table_encoding), u.tableEnc);
+            if (u.tableFdeCount >= 0) {
+                e.detail(getString(R.string.so_editor_field_table_fdes),
+                        String.valueOf(u.tableFdeCount));
+            }
+            e.detail(getString(R.string.so_editor_field_fde_count), String.valueOf(u.fdeCount));
+            e.detail(getString(R.string.so_editor_field_cie_count), String.valueOf(u.cieCount));
+            out.add(e);
+        }
+        return out;
+    }
+
+    private List<ElfStructureData.Entry> buildSecurityEntries(ElfStructureData.SecurityAudit a) {
+        List<ElfStructureData.Entry> out = new ArrayList<>();
+        int cat = 100 + ElfStructureData.EXTRA_SECURITY;
+        ElfStructureData.Entry summary = new ElfStructureData.Entry();
+        summary.category = cat;
+        summary.index = 0;
+        summary.name = getString(R.string.so_editor_extra_security_audit_title);
+        summary.subtitle = a.summary();
+        summary.detail(getString(R.string.so_editor_field_score), a.score + "%");
+        summary.detail(getString(R.string.so_editor_field_pass_count), String.valueOf(a.passCount));
+        summary.detail(getString(R.string.so_editor_field_warn_count), String.valueOf(a.warnCount));
+        summary.detail(getString(R.string.so_editor_field_fail_count), String.valueOf(a.failCount));
+        summary.detail(getString(R.string.so_editor_field_overall_entropy),
+                String.format(Locale.US, "%.4f", a.overallEntropy));
+        summary.detail(getString(R.string.so_editor_field_sections_measured),
+                String.valueOf(a.entropies.size()));
+        out.add(summary);
+        int idx = 1;
+        for (ElfStructureData.SecurityCheck c : a.checks) {
+            ElfStructureData.Entry e = new ElfStructureData.Entry();
+            e.category = cat;
+            e.index = idx++;
+            e.name = c.name;
+            e.subtitle = c.status + " · " + c.detail;
+            e.detail(getString(R.string.so_editor_field_status), c.status);
+            e.detail(getString(R.string.so_editor_field_detail), c.detail);
+            out.add(e);
+        }
+        for (ElfStructureData.EntropyRow r : a.entropies) {
+            ElfStructureData.Entry e = new ElfStructureData.Entry();
+            e.category = cat;
+            e.index = idx++;
+            e.name = r.name;
+            e.subtitle = getString(R.string.so_editor_entropy_subtitle, r.entropy, r.size,
+                    r.flags == null ? "" : r.flags);
+            e.detail(getString(R.string.so_editor_field_entropy),
+                    String.format(Locale.US, "%.4f", r.entropy));
+            e.detail(getString(R.string.so_editor_field_size), r.size + " B");
+            e.detail(getString(R.string.so_editor_field_flags), r.flags == null ? "" : r.flags);
+            out.add(e);
+        }
+        return out;
+    }
+
+    private List<ElfStructureData.Entry> buildFlutterEntries(ElfStructureData.SnapshotInfo s) {
+        List<ElfStructureData.Entry> out = new ArrayList<>();
+        int cat = 100 + ElfStructureData.EXTRA_FLUTTER;
+        ElfStructureData.Entry summary = new ElfStructureData.Entry();
+        summary.category = cat;
+        summary.index = 0;
+        summary.name = s.detected ? s.kind : getString(R.string.so_editor_not_detected);
+        summary.subtitle = s.sdkVersion.isEmpty()
+                ? getString(R.string.so_editor_extra_flutter) : s.sdkVersion;
+        summary.detail(getString(R.string.so_editor_field_detected),
+                getString(s.detected ? R.string.so_editor_yes : R.string.so_editor_no));
+        summary.detail(getString(R.string.so_editor_field_kind), s.kind);
+        summary.detail(getString(R.string.so_editor_field_sdk_version),
+                s.sdkVersion.isEmpty() ? "-" : s.sdkVersion);
+        summary.detail(getString(R.string.so_editor_field_evidence_count),
+                String.valueOf(s.evidence.size()));
+        out.add(summary);
+        int idx = 1;
+        for (String ev : s.evidence) {
+            ElfStructureData.Entry e = new ElfStructureData.Entry();
+            e.category = cat;
+            e.index = idx++;
+            e.name = getString(R.string.so_editor_field_evidence);
+            e.subtitle = ev;
+            e.detail(getString(R.string.so_editor_field_evidence), ev);
+            out.add(e);
+        }
+        if (s.evidence.isEmpty()) {
+            ElfStructureData.Entry e = new ElfStructureData.Entry();
+            e.category = cat;
+            e.index = idx;
+            e.name = getString(R.string.so_editor_extra_no_evidence);
+            e.subtitle = "";
+            out.add(e);
+        }
+        return out;
+    }
+
+    private void renderPatchContent(LinearLayout container, int onSurface, int onSurfaceVariant) {
+        MaterialButton add = UiButtons.create(this, R.string.so_editor_patch_add,
+                R.drawable.add_24px, UiButtons.Variant.TEXT);
+        LinearLayout.LayoutParams addLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        addLp.setMarginStart(dp(40));
+        addLp.setMarginEnd(dp(8));
+        add.setLayoutParams(addLp);
+        add.setOnClickListener(v -> showAddPatchDialog());
+        container.addView(add);
+        if (patchQueue.size() == 0) {
+            addInfoRow(container, getString(R.string.so_editor_patch_empty), onSurfaceVariant);
+            return;
+        }
+        for (ElfPatch p : patchQueue.all()) {
+            container.addView(makePatchRow(p, onSurface, onSurfaceVariant));
+        }
+        int enabled = patchQueue.enabled().size();
+        if (enabled > 0) {
+            MaterialButton apply = UiButtons.create(this,
+                    getString(R.string.so_editor_patch_apply_count, enabled), UiButtons.Variant.TONAL);
+            LinearLayout.LayoutParams applyLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            applyLp.setMarginStart(dp(40));
+            applyLp.setMarginEnd(dp(8));
+            applyLp.topMargin = dp(8);
+            applyLp.bottomMargin = dp(8);
+            apply.setLayoutParams(applyLp);
+            apply.setOnClickListener(v -> confirmApplyPatches());
+            container.addView(apply);
+        }
+    }
+
+    private LinearLayout makePatchRow(ElfPatch p, int onSurface, int onSurfaceVariant) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.VERTICAL);
+        row.setMinimumHeight(dp(48));
+        row.setPadding(dp(56), dp(8), dp(16), dp(8));
+        row.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
+        row.setClickable(true);
+        row.setFocusable(true);
+        row.setOnClickListener(v -> showPatchActions(p));
+
+        TextView name = new TextView(this);
+        name.setText(p.label);
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        name.setTypeface(null, Typeface.BOLD);
+        name.setTextColor(onSurface);
+        AppFont.applyTo(name);
+        row.addView(name);
+
+        TextView sub = new TextView(this);
+        sub.setText(getString(R.string.so_editor_patch_subtitle,
+                String.format(Locale.US, "0x%X", p.offset),
+                p.replacement.length,
+                getString(p.enabled
+                        ? R.string.so_editor_patch_state_enabled
+                        : R.string.so_editor_patch_state_disabled),
+                shortHex(p.original, 8), shortHex(p.replacement, 8)));
+        sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        sub.setTextColor(onSurfaceVariant);
+        AppFont.applyTo(sub);
+        row.addView(sub);
+        return row;
+    }
+
+    private static String shortHex(byte[] data, int maxBytes) {
+        if (data == null || data.length == 0) return "(none)";
+        int n = Math.min(data.length, maxBytes);
+        byte[] slice = new byte[n];
+        System.arraycopy(data, 0, slice, 0, n);
+        String hex = ElfPatchQueue.toHex(slice);
+        return data.length > maxBytes ? hex + " …" : hex;
+    }
+
+    private LinearLayout makeSectionHeaderRow(int iconRes, String title, String trailing,
+                                              boolean expanded, int onSurface, int onSurfaceVariant,
+                                              View.OnClickListener onClick) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(56));
+        row.setPadding(dp(16), dp(8), dp(12), dp(8));
+        row.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
+        row.setClickable(true);
+        row.setFocusable(true);
+        row.setOnClickListener(onClick);
+
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(iconRes);
+        DrawableCompat.setTint(icon.getDrawable(), onSurfaceVariant);
+        icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(dp(24), dp(24));
+        iconLp.setMarginEnd(dp(16));
+        row.addView(icon, iconLp);
+
+        TextView tvTitle = new TextView(this);
+        tvTitle.setText(title);
+        tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        tvTitle.setTextColor(onSurface);
+        AppFont.applyTo(tvTitle);
+        row.addView(tvTitle, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView tvTrailing = new TextView(this);
+        tvTrailing.setText(trailing == null ? "" : trailing);
+        tvTrailing.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        tvTrailing.setTextColor(onSurfaceVariant);
+        AppFont.applyTo(tvTrailing);
+        LinearLayout.LayoutParams trailingLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        trailingLp.setMarginEnd(dp(10));
+        row.addView(tvTrailing, trailingLp);
+
+        ImageView chevron = new ImageView(this);
+        chevron.setImageResource(expanded
+                ? R.drawable.arrow_drop_up_24px : R.drawable.arrow_drop_down_24px);
+        DrawableCompat.setTint(chevron.getDrawable(), onSurfaceVariant);
+        chevron.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        row.addView(chevron, new LinearLayout.LayoutParams(dp(24), dp(24)));
+        return row;
+    }
+
+    private LinearLayout makeEntryRow(ElfStructureData.Entry e, int onSurface, int onSurfaceVariant) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.VERTICAL);
+        row.setMinimumHeight(dp(48));
+        row.setPadding(dp(56), dp(8), dp(16), dp(8));
+        row.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
+        row.setClickable(true);
+        row.setFocusable(true);
+        row.setOnClickListener(v -> showEntryDetail(e));
+
+        TextView tvName = new TextView(this);
+        tvName.setText(e.name == null ? "" : e.name);
+        tvName.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        tvName.setTypeface(null, Typeface.BOLD);
+        tvName.setTextColor(onSurface);
+        AppFont.applyTo(tvName);
+        row.addView(tvName);
+
+        TextView tvSub = new TextView(this);
+        tvSub.setText(entrySubtitle(e));
+        tvSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        tvSub.setTextColor(onSurfaceVariant);
+        AppFont.applyTo(tvSub);
+        row.addView(tvSub);
+        return row;
+    }
+
+    private String entrySubtitle(ElfStructureData.Entry e) {
+        if (e.subtitle != null && !e.subtitle.isEmpty()) return e.subtitle;
+        StringBuilder sb = new StringBuilder();
+        if (e.section != null && !e.section.isEmpty()) sb.append(e.section);
+        if (e.hasVa) {
+            if (sb.length() > 0) sb.append(" · ");
+            sb.append("VA ").append(ElfStructureReader.formatHex(e.va));
+        }
+        if (e.hasOffset) {
+            if (sb.length() > 0) sb.append(" · ");
+            sb.append("OFF ").append(ElfStructureReader.formatHex(e.offset));
+        }
+        if (e.size > 0) {
+            if (sb.length() > 0) sb.append(" · ");
+            sb.append(e.size).append(" B");
+        }
+        return sb.toString();
+    }
+
+    private LinearLayout makeShowMoreRow(int remaining, int onSurfaceVariant,
+                                         View.OnClickListener onClick) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(48));
+        row.setPadding(dp(56), dp(8), dp(16), dp(8));
+        row.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
+        row.setClickable(true);
+        row.setFocusable(true);
+        row.setOnClickListener(onClick);
+        TextView tv = new TextView(this);
+        tv.setText(getString(R.string.so_editor_show_more, remaining));
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        tv.setTypeface(null, Typeface.BOLD);
+        tv.setTextColor(resolveColor(com.google.android.material.R.attr.colorPrimary));
+        AppFont.applyTo(tv);
+        row.addView(tv);
+        return row;
+    }
+
+    private ProgressBar makeSmallProgress() {
+        ProgressBar progress = new ProgressBar(this, null, android.R.attr.progressBarStyleSmall);
+        progress.setIndeterminate(true);
+        progress.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        return progress;
+    }
+
+    private void addStatusRow(LinearLayout parent, String text, boolean withProgress,
+                              int onSurfaceVariant) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(48));
+        row.setPadding(dp(56), dp(12), dp(16), dp(12));
+        if (withProgress) {
+            LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(dp(20), dp(20));
+            plp.setMarginEnd(dp(12));
+            row.addView(makeSmallProgress(), plp);
+        }
+        TextView tv = new TextView(this);
+        tv.setText(text);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        tv.setTextColor(onSurfaceVariant);
+        AppFont.applyTo(tv);
+        row.addView(tv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        parent.addView(row);
+    }
+
+    private void addLoadingRow(LinearLayout parent, int onSurfaceVariant, String text) {
+        addStatusRow(parent, text, true, onSurfaceVariant);
+    }
+
+    private void addInfoRow(LinearLayout parent, String text, int onSurfaceVariant) {
+        addStatusRow(parent, text, false, onSurfaceVariant);
+    }
+
+    private AlertDialog showDialog(MaterialAlertDialogBuilder builder) {
+        AlertDialog dialog = DialogUtil.showHorizontal(builder);
+        DialogUtil.applyAppFont(dialog);
+        android.widget.ListView list = dialog.getListView();
+        if (list != null) {
+            list.post(() -> {
+                for (int i = 0; i < list.getChildCount(); i++) {
+                    View child = list.getChildAt(i);
+                    if (child instanceof TextView) AppFont.applyTo((TextView) child);
+                }
+            });
+        }
+        return dialog;
+    }
+
+    private void showEntryDetail(ElfStructureData.Entry e) {
+        MaterialAlertDialogBuilder b = BaseDialog.builder(this);
+        b.setTitle(e.name == null || e.name.isEmpty() ? e.section : e.name);
+        Context ctx = b.getContext();
+        int onSurface = resolveColor(com.google.android.material.R.attr.colorOnSurface);
+        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
+
+        LinearLayout content = new LinearLayout(ctx);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(20), dp(12), dp(20), dp(8));
+
+        Map<String, String> details = e.details;
+        if (details == null || details.isEmpty()) {
+            details = new LinkedHashMap<>();
+            if (e.section != null && !e.section.isEmpty()) {
+                details.put(getString(R.string.so_editor_field_name_location), e.section);
+            }
+            if (e.hasVa) details.put(getString(R.string.so_editor_field_virtual_address),
+                    "0x" + Long.toHexString(e.va));
+            if (e.hasOffset) details.put(getString(R.string.so_editor_field_file_offset),
+                    "0x" + Long.toHexString(e.offset));
+            if (e.size > 0) details.put(getString(R.string.so_editor_field_size),
+                    e.size + " B");
+        }
+        for (Map.Entry<String, String> pair : details.entrySet()) {
+            LinearLayout kv = new LinearLayout(ctx);
+            kv.setOrientation(LinearLayout.HORIZONTAL);
+            kv.setPadding(0, dp(4), 0, dp(4));
+
+            TextView key = new TextView(ctx);
+            key.setText(pair.getKey());
+            key.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            key.setTextColor(onSurfaceVariant);
+            AppFont.applyTo(key);
+
+            TextView value = new TextView(ctx);
+            value.setText(pair.getValue() == null ? "" : pair.getValue());
+            value.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            value.setTextColor(onSurface);
+            value.setTextIsSelectable(true);
+            AppFont.applyTo(value);
+
+            LinearLayout.LayoutParams keyLp = new LinearLayout.LayoutParams(
+                    dp(124), ViewGroup.LayoutParams.WRAP_CONTENT);
+            keyLp.setMarginEnd(dp(12));
+            kv.addView(key, keyLp);
+            kv.addView(value, new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            content.addView(kv);
+        }
+
+        ScrollView scroll = new ScrollView(ctx);
+        scroll.addView(content);
+        b.setView(scroll);
+        b.setPositiveButton(R.string.so_editor_close, (d, w) -> d.dismiss());
+        showDialog(b);
+    }
+
+    private void updateSaveButtonState() {
+        if (saveBtn == null) return;
+        boolean enabled = !savingPatches && patchQueue.hasEnabledPatches();
+        saveBtn.setEnabled(enabled);
+        saveBtn.setAlpha(enabled ? 1f : 0.6f);
+        int tint = enabled
+                ? resolveColor(com.google.android.material.R.attr.colorPrimary)
+                : resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
+        DrawableCompat.setTint(saveBtn.getDrawable(), tint);
+    }
+
+    private void showOverflowMenu(View anchor) {
+        PopupMenus.show(anchor, menu -> {
+            menu.add(0, 1, 0, R.string.reload).setIcon(R.drawable.baseline_refresh_24);
+            menu.add(0, 2, 1, R.string.so_editor_data_copy_summary)
+                    .setIcon(R.drawable.baseline_content_copy_24);
+            menu.add(0, 3, 2, R.string.so_editor_data_export)
+                    .setIcon(R.drawable.ic_file);
+        }, item -> {
+            switch (item.getItemId()) {
+                case 1:
+                    reloadFromDisk();
+                    return true;
+                case 2:
+                    copyStructureSummary();
+                    return true;
+                case 3:
+                    exportPatchedCopy();
+                    return true;
+                default:
+                    return false;
             }
         });
     }
 
-    private StructureEntry makeLibraryEntry(String name, List<String> libs, int idx) {
-        StructureEntry e = new StructureEntry();
-        e.category = STRUCT_CATEGORY_LIBRARIES;
-        e.index = idx;
-        e.name = name;
-        e.section = "DYNAMIC";
-        e.hasVa = false;
-        e.hasOffset = false;
-        return e;
+    private void showDataSheet() {
+        MaterialAlertDialogBuilder b = BaseDialog.builder(this);
+        b.setTitle(R.string.so_editor_data);
+        CharSequence[] items = {
+                getString(R.string.so_editor_data_add_patch),
+                getString(R.string.so_editor_data_inspect),
+                getString(R.string.so_editor_data_copy_summary),
+                getString(R.string.so_editor_data_export),
+                getString(R.string.so_editor_data_save),
+                getString(R.string.reload)
+        };
+        b.setItems(items, (d, which) -> {
+            d.dismiss();
+            switch (which) {
+                case 0: showAddPatchDialog(); break;
+                case 1: showInspectOffsetDialog(); break;
+                case 2: copyStructureSummary(); break;
+                case 3: exportPatchedCopy(); break;
+                case 4: confirmApplyPatches(); break;
+                case 5: reloadFromDisk(); break;
+                default: break;
+            }
+        });
+        b.setNegativeButton(R.string.so_editor_close, (d, w) -> d.dismiss());
+        showDialog(b);
     }
 
-    private void rebuildStructureList() {
-        List<StructureEntry> source = new ArrayList<>(allStructureEntries);
-        filteredStructureEntries = source;
-        renderStructureList(filteredStructureEntries);
+    private void showAddPatchDialog() {
+        MaterialAlertDialogBuilder b = BaseDialog.builder(this);
+        b.setTitle(R.string.so_editor_patch_add_title);
+        Context ctx = b.getContext();
+        LinearLayout content = new LinearLayout(ctx);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(20), dp(12), dp(20), dp(4));
+
+        final TextInputLayout offsetField = MpFields.outlinedText(ctx,
+                getString(R.string.so_editor_patch_offset_label),
+                getString(R.string.so_editor_patch_offset_hint), false);
+        final TextInputLayout bytesField = MpFields.outlinedText(ctx,
+                getString(R.string.so_editor_patch_bytes_label),
+                getString(R.string.so_editor_patch_bytes_hint), false);
+        final TextInputLayout labelField = MpFields.outlinedText(ctx,
+                getString(R.string.so_editor_patch_label_label), null, false);
+
+        LinearLayout.LayoutParams fieldLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        fieldLp.bottomMargin = dp(8);
+        content.addView(offsetField, fieldLp);
+        content.addView(bytesField, fieldLp);
+        content.addView(labelField, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        ScrollView scroll = new ScrollView(ctx);
+        scroll.addView(content);
+        b.setView(scroll);
+        b.setNegativeButton(R.string.cancel, (d, w) -> d.dismiss());
+        b.setPositiveButton(R.string.add, null);
+        AlertDialog dialog = showDialog(b);
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            MpFields.setError(offsetField, null);
+            MpFields.setError(bytesField, null);
+            EditText offsetInput = offsetField.getEditText();
+            EditText bytesInput = bytesField.getEditText();
+            EditText labelInput = labelField.getEditText();
+            String offsetText = offsetInput != null && offsetInput.getText() != null
+                    ? offsetInput.getText().toString() : "";
+            String bytesText = bytesInput != null && bytesInput.getText() != null
+                    ? bytesInput.getText().toString() : "";
+            String labelText = labelInput != null && labelInput.getText() != null
+                    ? labelInput.getText().toString() : "";
+            long offset;
+            byte[] bytes;
+            try {
+                offset = ElfPatchQueue.parseOffset(offsetText);
+            } catch (IOException e) {
+                MpFields.setError(offsetField, Exceptions.briefMessage(e));
+                return;
+            }
+            try {
+                bytes = ElfPatchQueue.parseHex(bytesText);
+            } catch (IOException e) {
+                MpFields.setError(bytesField, Exceptions.briefMessage(e));
+                return;
+            }
+            if (soPath == null) return;
+            try {
+                ElfPatch patch = patchQueue.add(new File(soPath), offset, bytes, labelText);
+                dialog.dismiss();
+                updateSaveButtonState();
+                if (currentTab == TAB_STRUCTURE) renderStructureTab();
+                MpFeedback.show(this, getString(R.string.so_editor_patch_added, patch.label),
+                        bottomBar);
+            } catch (IOException e) {
+                String msg = Exceptions.briefMessage(e);
+                MpFields.setError(offsetField, msg);
+                MpFeedback.show(this, getString(R.string.so_editor_patch_add_failed, msg),
+                        bottomBar);
+            }
+        });
     }
 
-    private void renderStructureList(List<StructureEntry> list) {
-        structureListContainer.removeAllViews();
-        int onSurface = resolveColor(android.R.attr.colorOnSurface);
-        int onSurfaceVariant = resolveColor(android.R.attr.colorOnSurfaceVariant);
+    private void showInspectOffsetDialog() {
+        MaterialAlertDialogBuilder b = BaseDialog.builder(this);
+        b.setTitle(R.string.so_editor_data_inspect_title);
+        Context ctx = b.getContext();
+        LinearLayout content = new LinearLayout(ctx);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(20), dp(12), dp(20), dp(4));
+        final TextInputLayout offsetField = MpFields.outlinedText(ctx,
+                getString(R.string.so_editor_patch_offset_label),
+                getString(R.string.so_editor_patch_offset_hint), false);
+        content.addView(offsetField, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        ScrollView scroll = new ScrollView(ctx);
+        scroll.addView(content);
+        b.setView(scroll);
+        b.setNegativeButton(R.string.cancel, (d, w) -> d.dismiss());
+        b.setPositiveButton(R.string.so_editor_data_inspect_ok, null);
+        AlertDialog dialog = showDialog(b);
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            MpFields.setError(offsetField, null);
+            EditText input = offsetField.getEditText();
+            String text = input != null && input.getText() != null
+                    ? input.getText().toString() : "";
+            long offset;
+            try {
+                offset = ElfPatchQueue.parseOffset(text);
+            } catch (IOException e) {
+                MpFields.setError(offsetField, Exceptions.briefMessage(e));
+                return;
+            }
+            if (soPath == null) return;
+            final File source = new File(soPath);
+            AppExecutors.io().execute(() -> {
+                byte[] bytes = null;
+                String error = null;
+                try (RandomAccessFile raf = new RandomAccessFile(source, "r")) {
+                    if (offset < 0 || offset >= raf.length()) {
+                        error = getString(R.string.so_editor_data_inspect_invalid);
+                    } else {
+                        int len = (int) Math.min(128L, raf.length() - offset);
+                        bytes = new byte[len];
+                        raf.seek(offset);
+                        raf.readFully(bytes);
+                    }
+                } catch (Exception ex) {
+                    error = Exceptions.briefMessage(ex);
+                }
+                final byte[] data = bytes;
+                final String err = error;
+                final long startOffset = offset;
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    if (err != null) {
+                        MpFeedback.show(this,
+                                getString(R.string.so_editor_data_inspect_failed, err), bottomBar);
+                    } else {
+                        dialog.dismiss();
+                        showHexDumpDialog(startOffset, data);
+                    }
+                });
+            });
+        });
+    }
 
-        if (list.isEmpty()) {
-            structureEmptyView.setVisibility(View.VISIBLE);
+    private void showHexDumpDialog(long offset, byte[] data) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < data.length; i += 16) {
+            sb.append(String.format(Locale.US, "%08X  ", offset + i));
+            for (int j = 0; j < 16; j++) {
+                if (i + j < data.length) {
+                    sb.append(String.format(Locale.US, "%02X ", data[i + j] & 0xFF));
+                } else {
+                    sb.append("   ");
+                }
+            }
+            sb.append(' ');
+            for (int j = 0; j < 16 && i + j < data.length; j++) {
+                int c = data[i + j] & 0xFF;
+                sb.append(c >= 0x20 && c < 0x7F ? (char) c : '.');
+            }
+            sb.append('\n');
+        }
+        final String dump = sb.toString();
+        final String offsetHex = String.format(Locale.US, "0x%X", offset);
+        MaterialAlertDialogBuilder b = BaseDialog.builder(this);
+        b.setTitle(getString(R.string.so_editor_hex_dump_title, offsetHex));
+        Context ctx = b.getContext();
+        TextView view = new TextView(ctx);
+        view.setText(dump);
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        // Data text keeps the monospace family by design (UI standard section 9).
+        view.setTypeface(Typeface.MONOSPACE);
+        view.setTextColor(resolveColor(com.google.android.material.R.attr.colorOnSurface));
+        view.setTextIsSelectable(true);
+        view.setPadding(dp(16), dp(12), dp(16), dp(12));
+        ScrollView vertical = new ScrollView(ctx);
+        android.widget.HorizontalScrollView horizontal = new android.widget.HorizontalScrollView(ctx);
+        horizontal.addView(view);
+        vertical.addView(horizontal);
+        b.setView(vertical);
+        b.setNeutralButton(R.string.so_editor_hex_dump_copy, (d, w) ->
+                copyText(getString(R.string.so_editor_hex_dump_title, offsetHex), dump,
+                        R.string.so_editor_hex_dump_copied));
+        b.setPositiveButton(R.string.so_editor_close, (d, w) -> d.dismiss());
+        showDialog(b);
+    }
+
+    private void copyText(String label, String text, int feedbackRes) {
+        ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        if (clipboard != null) clipboard.setPrimaryClip(ClipData.newPlainText(label, text));
+        MpFeedback.show(this, getString(feedbackRes), bottomBar);
+    }
+
+    private void copyStructureSummary() {
+        if (structureHeader == null) {
+            MpFeedback.show(this, getString(R.string.so_editor_metadata_not_ready), bottomBar);
             return;
         }
-        structureEmptyView.setVisibility(View.GONE);
-
-        // Group by category
-        int[] categoryCounts = new int[8];
-        for (StructureEntry e : list) {
-            if (e.category >= 0 && e.category < 8) categoryCounts[e.category]++;
+        StringBuilder sb = new StringBuilder();
+        sb.append(getString(R.string.so_editor_title)).append(": ").append(fileName).append('\n');
+        sb.append(getString(R.string.so_editor_summary_path, soPath == null ? "" : soPath)).append('\n');
+        sb.append(getString(R.string.so_editor_summary_meta, structureHeader.metaStrip())).append('\n');
+        sb.append(getString(R.string.so_editor_summary_size, structureHeader.fileSize)).append('\n');
+        if (structureHeader.sha256 != null && !structureHeader.sha256.isEmpty()) {
+            sb.append(getString(R.string.so_editor_summary_sha, structureHeader.sha256)).append('\n');
         }
+        for (int cat = 0; cat < ElfStructureData.CAT_COUNT; cat++) {
+            sb.append(getString(R.string.so_editor_summary_line,
+                    getString(categoryTitleRes(cat)), structureHeader.countFor(cat))).append('\n');
+        }
+        ExtraLoadResult sec = extraResults[ElfStructureData.EXTRA_SECURITY];
+        if (sec != null && sec.security != null) {
+            sb.append(getString(R.string.so_editor_summary_security, sec.security.summary())).append('\n');
+        }
+        ExtraLoadResult flutter = extraResults[ElfStructureData.EXTRA_FLUTTER];
+        if (flutter != null && flutter.snapshot != null) {
+            sb.append(getString(R.string.so_editor_summary_flutter, flutter.snapshot.summary())).append('\n');
+        }
+        copyText(getString(R.string.so_editor_copy_summary_title), sb.toString(), R.string.copied);
+    }
 
-        for (int cat = 0; cat < 8; cat++) {
-            if (categoryCounts[cat] == 0) continue;
-
-            // Category header
-            LinearLayout header = new LinearLayout(this);
-            header.setOrientation(LinearLayout.HORIZONTAL);
-            header.setPadding(dp(16), dp(12), dp(16), dp(8));
-            header.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
-
-            TextView catName = new TextView(this);
-            catName.setText(STRUCT_CATEGORY_NAMES[cat] + " (" + categoryCounts[cat] + ")");
-            catName.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-            catName.setTypeface(null, Typeface.BOLD);
-            catName.setTextColor(onSurface);
-            catName.setLayoutParams(new LinearLayout.LayoutParams(0,
-                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            AppFont.applyTo(catName);
-            header.addView(catName);
-
-            structureListContainer.addView(header);
-
-            // Entries for this category
-            for (StructureEntry e : list) {
-                if (e.category != cat) continue;
-                structureListContainer.addView(makeStructureRow(e, onSurface, onSurfaceVariant));
+    private void exportPatchedCopy() {
+        if (savingPatches) return;
+        if (!patchQueue.hasEnabledPatches()) {
+            MpFeedback.show(this, getString(R.string.so_editor_patch_none), bottomBar);
+            return;
+        }
+        if (soPath == null) return;
+        final File source = new File(soPath);
+        final List<ElfPatch> patches = new ArrayList<>(patchQueue.enabled());
+        final Context appContext = getApplicationContext();
+        AppExecutors.io().execute(() -> {
+            try {
+                File base = appContext.getExternalFilesDir(null);
+                if (base == null) base = appContext.getCacheDir();
+                File outDir = new File(base, "so-editor-exports");
+                if (!outDir.isDirectory() && !outDir.mkdirs()) {
+                    throw new IOException("Export directory is not available");
+                }
+                File temp = ElfSavePipeline.buildPatchedCopy(source, patches, outDir);
+                File dest = new File(outDir, source.getName() + ".patched");
+                if (dest.exists() && !dest.delete()) {
+                    //noinspection ResultOfMethodCallIgnored
+                    temp.delete();
+                    throw new IOException("Cannot replace " + dest.getName());
+                }
+                if (!temp.renameTo(dest)) {
+                    //noinspection ResultOfMethodCallIgnored
+                    temp.delete();
+                    throw new IOException("Cannot create " + dest.getName());
+                }
+                final String path = dest.getAbsolutePath();
+                AppExecutors.runOnUiIfAlive(this, () ->
+                        MpFeedback.show(this, getString(R.string.so_editor_exported, path), bottomBar));
+            } catch (Exception e) {
+                final String msg = Exceptions.briefMessage(e);
+                AppExecutors.runOnUiIfAlive(this, () ->
+                        MpFeedback.show(this, getString(R.string.so_editor_export_failed, msg), bottomBar));
             }
-        }
+        });
     }
 
-    private LinearLayout makeStructureRow(StructureEntry e, int onSurface, int onSurfaceVariant) {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.VERTICAL);
-        row.setPadding(dp(16), dp(10), dp(16), dp(10));
-        row.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
-        row.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
-        row.setClickable(true);
-        row.setFocusable(true);
-
-        TextView tvName = new TextView(this);
-        tvName.setText(e.name);
-        tvName.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        tvName.setTypeface(null, Typeface.BOLD);
-        tvName.setTextColor(onSurface);
-        tvName.setLayoutParams(new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        AppFont.applyTo(tvName);
-
-        String sub;
-        if (e.hasVa) {
-            sub = String.format(Locale.US, "VA %08X", e.va & 0xFFFFFFFFL);
-            if (e.hasOffset) sub += " · OFF " + formatHex(e.offset);
-        } else if (e.hasOffset) {
-            sub = "OFF " + formatHex(e.offset);
-        } else {
-            sub = e.section;
+    private void confirmApplyPatches() {
+        if (savingPatches) return;
+        if (!patchQueue.hasEnabledPatches()) {
+            MpFeedback.show(this, getString(R.string.so_editor_patch_none), bottomBar);
+            return;
         }
-        if (e.size > 0) sub += " · " + e.size + " B";
-        TextView tvSub = new TextView(this);
-        tvSub.setText(sub);
-        tvSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        tvSub.setTextColor(onSurfaceVariant);
-        tvSub.setLayoutParams(new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        AppFont.applyTo(tvSub);
-
-        row.addView(tvName);
-        row.addView(tvSub);
-
-        final StructureEntry entry = e;
-        row.setOnClickListener(v -> showStructureDetail(entry));
-
-        return row;
-    }
-
-    private void showStructureDetail(StructureEntry e) {
         MaterialAlertDialogBuilder b = BaseDialog.builder(this);
-        b.setTitle(e.name);
-        LinearLayout content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(16), dp(16), dp(16), dp(16));
-
-        int onSurface = resolveColor(android.R.attr.colorOnSurface);
-        int onSurfaceVariant = resolveColor(android.R.attr.colorOnSurfaceVariant);
-
-        for (int i = 0; i < e.detailKeys.size(); i++) {
-            LinearLayout kv = new LinearLayout(this);
-            kv.setOrientation(LinearLayout.HORIZONTAL);
-            kv.setPadding(0, dp(4), 0, dp(4));
-
-            TextView key = new TextView(this);
-            key.setText(e.detailKeys.get(i));
-            key.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-            key.setTextColor(onSurfaceVariant);
-            key.setLayoutParams(new LinearLayout.LayoutParams(dp(120),
-                    ViewGroup.LayoutParams.WRAP_CONTENT));
-            AppFont.applyTo(key);
-
-            TextView value = new TextView(this);
-            value.setText(e.detailValues.get(i));
-            value.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-            value.setTextColor(onSurface);
-            value.setLayoutParams(new LinearLayout.LayoutParams(0,
-                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            AppFont.applyTo(value);
-
-            kv.addView(key);
-            kv.addView(value);
-            content.addView(kv);
-        }
-
-        b.setView(content);
-        b.setPositiveButton(R.string.so_editor_close, (d, w) -> d.dismiss());
-        android.app.AlertDialog dialog = b.create();
-        DialogUtil.applyAppFont(dialog);
-        dialog.show();
+        b.setTitle(R.string.so_editor_patch_confirm_title);
+        b.setMessage(getString(R.string.so_editor_patch_confirm_message,
+                patchQueue.enabled().size(), soPath == null ? "" : soPath));
+        b.setNegativeButton(R.string.cancel, (d, w) -> d.dismiss());
+        b.setPositiveButton(R.string.so_editor_patch_apply, (d, w) -> applyPatches());
+        showDialog(b);
     }
+
+    private void applyPatches() {
+        if (savingPatches || soPath == null) return;
+        savingPatches = true;
+        updateSaveButtonState();
+        final File target = new File(soPath);
+        final String rootOriginal = originalPath;
+        final List<ElfPatch> patches = new ArrayList<>(patchQueue.enabled());
+        final Context appContext = getApplicationContext();
+        MpFeedback.show(this, getString(R.string.saving), bottomBar);
+        AppExecutors.io().execute(() -> {
+            String backupPath = null;
+            String error = null;
+            try {
+                boolean rootDifferent = rootOriginal != null
+                        && !rootOriginal.equals(target.getAbsolutePath());
+                if (rootDifferent && UiPrefs.genBackup(appContext)
+                        && PrivilegeManager.Files.fileOpsOn(appContext)
+                        && PrivilegeManager.Files.exists(appContext, rootOriginal)
+                        && !PrivilegeManager.Files.exists(appContext, rootOriginal + ".bak")) {
+                    PrivilegeManager.Files.copyFile(appContext, rootOriginal,
+                            rootOriginal + ".bak", true);
+                    PrivilegeManager.Files.preserveTime(appContext, rootOriginal,
+                            rootOriginal + ".bak");
+                }
+                File backupDir = target.getParentFile();
+                if (backupDir == null) throw new IOException("Target directory is not available");
+                boolean localSaved = false;
+                try {
+                    ElfSavePipeline.Result result =
+                            ElfSavePipeline.saveWithBackup(target, patches, backupDir);
+                    localSaved = true;
+                    if (result.backup != null) backupPath = result.backup.getAbsolutePath();
+                } catch (IOException localError) {
+                    if (!rootDifferent) throw localError;
+                }
+                if (rootDifferent) {
+                    File writeBackSource = target;
+                    if (!localSaved) {
+                        File cacheDir = new File(appContext.getCacheDir(), "so-editor");
+                        if (!cacheDir.isDirectory() && !cacheDir.mkdirs()) {
+                            throw new IOException("Cache directory is not available");
+                        }
+                        writeBackSource = ElfSavePipeline.buildPatchedCopy(target, patches, cacheDir);
+                    }
+                    try {
+                        PrivilegeManager.Staging.writeBack(appContext, writeBackSource, rootOriginal);
+                    } finally {
+                        if (!localSaved && writeBackSource != null) {
+                            //noinspection ResultOfMethodCallIgnored
+                            writeBackSource.delete();
+                        }
+                    }
+                    if (backupPath == null) backupPath = rootOriginal + ".bak";
+                }
+            } catch (Exception e) {
+                error = Exceptions.briefMessage(e);
+            }
+            final String resultError = error;
+            final String resultBackup = backupPath;
+            AppExecutors.runOnUiIfAlive(this, () -> {
+                savingPatches = false;
+                if (resultError != null) {
+                    updateSaveButtonState();
+                    MpFeedback.show(this,
+                            getString(R.string.so_editor_save_failed, resultError), bottomBar);
+                } else {
+                    patchQueue.clear();
+                    extraExpanded[ElfStructureData.EXTRA_PATCH] = false;
+                    updateSaveButtonState();
+                    MpFeedback.show(this, getString(R.string.so_editor_saved_with_backup,
+                            resultBackup == null ? "-" : resultBackup), bottomBar);
+                    reloadFromDiskInternal(false);
+                }
+            });
+        });
+    }
+
+    private void reloadFromDisk() {
+        MpFeedback.show(this, getString(R.string.so_editor_reloaded), bottomBar);
+        reloadFromDiskInternal(true);
+    }
+
+    private void reloadFromDiskInternal(boolean clearPatches) {
+        structureLoadToken++;
+        if (clearPatches) {
+            patchQueue.clear();
+            updateSaveButtonState();
+        }
+        structureHeader = null;
+        structureHeaderError = null;
+        structureSearchQuery = "";
+        structureSearchLoading = false;
+        for (int i = 0; i < ElfStructureData.CAT_COUNT; i++) {
+            categoryExpanded[i] = false;
+            categoryLoading[i] = false;
+            categoryVisible[i] = 0;
+            categoryEntries[i] = null;
+        }
+        for (int i = 0; i < ElfStructureData.EXTRA_COUNT; i++) {
+            extraExpanded[i] = false;
+            extraLoading[i] = false;
+            extraLoaded[i] = false;
+            extraVisibleRows[i] = 0;
+            extraEntries[i] = null;
+            extraResults[i] = null;
+        }
+        loaded = false;
+        loading = false;
+        if (searchInput != null && searchInput.length() > 0) {
+            searchInput.setText("");
+        }
+        if (currentTab == TAB_STRUCTURE) renderStructureTab();
+        loadElf();
+    }
+
+    private void showPatchActions(ElfPatch patch) {
+        MaterialAlertDialogBuilder b = BaseDialog.builder(this);
+        b.setTitle(patch.label);
+        CharSequence[] items = {
+                getString(patch.enabled
+                        ? R.string.so_editor_patch_toggle_disable
+                        : R.string.so_editor_patch_toggle_enable),
+                getString(R.string.so_editor_patch_view_diff),
+                getString(R.string.so_editor_patch_remove)
+        };
+        b.setItems(items, (d, which) -> {
+            d.dismiss();
+            if (which == 0) {
+                patchQueue.setEnabled(patch.id, !patch.enabled);
+                updateSaveButtonState();
+                renderStructureTab();
+            } else if (which == 1) {
+                showPatchDiff(patch);
+            } else {
+                patchQueue.remove(patch.id);
+                updateSaveButtonState();
+                renderStructureTab();
+                MpFeedback.show(this, getString(R.string.so_editor_patch_removed), bottomBar);
+            }
+        });
+        b.setNegativeButton(R.string.so_editor_close, (d, w) -> d.dismiss());
+        showDialog(b);
+    }
+
+    private void showPatchDiff(ElfPatch patch) {
+        ElfStructureData.Entry e = new ElfStructureData.Entry();
+        e.category = 100 + ElfStructureData.EXTRA_PATCH;
+        e.name = getString(R.string.so_editor_patch_diff_name,
+                String.format(Locale.US, "0x%X", patch.offset));
+        e.subtitle = patch.label;
+        e.detail(getString(R.string.so_editor_field_label), patch.label);
+        e.detail(getString(R.string.so_editor_field_file_offset),
+                "0x" + Long.toHexString(patch.offset));
+        e.detail(getString(R.string.so_editor_field_size),
+                patch.replacement.length + " B");
+        e.detail(getString(R.string.so_editor_field_state), getString(patch.enabled
+                ? R.string.so_editor_patch_state_enabled
+                : R.string.so_editor_patch_state_disabled));
+        e.detail(getString(R.string.so_editor_field_original_bytes),
+                ElfPatchQueue.toHex(patch.original));
+        e.detail(getString(R.string.so_editor_field_replacement_bytes),
+                ElfPatchQueue.toHex(patch.replacement));
+        showEntryDetail(e);
+    }
+
 
     // ========================================================================
     // Search tab UI (additive feature)
@@ -1672,8 +2821,8 @@ public class SOEditorActivity extends BaseActivity {
 
     private void buildSearchTabUi() {
         if (searchTabBuilt) return;
-        int onSurface = resolveColor(android.R.attr.colorOnSurface);
-        int onSurfaceVariant = resolveColor(android.R.attr.colorOnSurfaceVariant);
+        int onSurface = resolveColor(com.google.android.material.R.attr.colorOnSurface);
+        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
 
         // ---- Search trigger bar ----
         searchTriggerBar = new LinearLayout(this);
@@ -1810,21 +2959,22 @@ public class SOEditorActivity extends BaseActivity {
         SharedPreferences prefs = getSharedPreferences(PREF_SEARCH_HISTORY, Context.MODE_PRIVATE);
         Set<String> history = prefs.getStringSet(PREF_SEARCH_HISTORY, new java.util.HashSet<>());
 
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        Context dialogContext = builder.getContext();
         View dialogView = LayoutInflater.from(this).inflate(
                 android.R.layout.select_dialog_singlechoice, null, false);
         // Build a custom dialog layout instead
-        LinearLayout root = new LinearLayout(this);
+        LinearLayout root = new LinearLayout(dialogContext);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(20), dp(20), dp(20), dp(20));
         root.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorSurface));
 
-        int onSurface = resolveColor(android.R.attr.colorOnSurface);
-        int onSurfaceVariant = resolveColor(android.R.attr.colorOnSurfaceVariant);
+        int onSurface = resolveColor(com.google.android.material.R.attr.colorOnSurface);
+        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
         int colorPrimary = resolveColor(com.google.android.material.R.attr.colorPrimary);
 
         // Title
-        TextView title = new TextView(this);
+        TextView title = new TextView(dialogContext);
         title.setText(getString(R.string.so_editor_search_dialog_title));
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
         title.setTypeface(null, Typeface.BOLD);
@@ -1834,12 +2984,12 @@ public class SOEditorActivity extends BaseActivity {
         root.addView(title);
 
         // Query input + history dropdown
-        LinearLayout queryRow = new LinearLayout(this);
+        LinearLayout queryRow = new LinearLayout(dialogContext);
         queryRow.setOrientation(LinearLayout.HORIZONTAL);
         queryRow.setGravity(Gravity.CENTER_VERTICAL);
         queryRow.setPadding(0, 0, 0, dp(16));
 
-        AutoCompleteTextView queryInput = new AutoCompleteTextView(this);
+        AutoCompleteTextView queryInput = new AutoCompleteTextView(dialogContext);
         queryInput.setHint(getString(R.string.so_editor_search_tab_trigger));
         queryInput.setHintTextColor(onSurfaceVariant);
         queryInput.setTextColor(onSurface);
@@ -1852,13 +3002,13 @@ public class SOEditorActivity extends BaseActivity {
         // Load history into adapter
         List<String> historyList = new ArrayList<>(history);
         Collections.reverse(historyList); // most recent first
-        ArrayAdapter<String> historyAdapter = new ArrayAdapter<>(this,
+        ArrayAdapter<String> historyAdapter = new ArrayAdapter<>(dialogContext,
                 android.R.layout.simple_dropdown_item_1line, historyList);
         queryInput.setAdapter(historyAdapter);
 
-        ImageButton historyBtn = new ImageButton(this);
+        ImageButton historyBtn = new ImageButton(dialogContext);
         historyBtn.setImageResource(R.drawable.arrow_drop_down_24px);
-        historyBtn.setContentDescription("Search history");
+        historyBtn.setContentDescription(getString(R.string.so_editor_search_history));
         historyBtn.setBackground(null);
         LinearLayout.LayoutParams hbLp = new LinearLayout.LayoutParams(dp(40), dp(40));
         hbLp.gravity = Gravity.CENTER_VERTICAL;
@@ -1871,18 +3021,18 @@ public class SOEditorActivity extends BaseActivity {
         root.addView(queryRow);
 
         // Type selector
-        LinearLayout typeRow = new LinearLayout(this);
+        LinearLayout typeRow = new LinearLayout(dialogContext);
         typeRow.setOrientation(LinearLayout.HORIZONTAL);
         typeRow.setGravity(Gravity.CENTER_VERTICAL);
         typeRow.setPadding(0, 0, 0, dp(16));
 
-        TextView typeLabel = new TextView(this);
+        TextView typeLabel = new TextView(dialogContext);
         typeLabel.setText(getString(R.string.so_editor_search_type_label));
         typeLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         typeLabel.setTextColor(onSurfaceVariant);
         AppFont.applyTo(typeLabel);
 
-        Spinner typeSpinner = new Spinner(this);
+        Spinner typeSpinner = new Spinner(dialogContext);
         String[] types = {
                 getString(R.string.so_editor_search_type_assembly),
                 getString(R.string.so_editor_search_type_immediate),
@@ -1890,7 +3040,7 @@ public class SOEditorActivity extends BaseActivity {
                 getString(R.string.so_editor_search_type_hex),
                 getString(R.string.so_editor_search_type_integer)
         };
-        ArrayAdapter<String> typeAdapter = new ArrayAdapter<>(this,
+        ArrayAdapter<String> typeAdapter = new ArrayAdapter<>(dialogContext,
                 android.R.layout.simple_spinner_item, types);
         typeAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         typeSpinner.setAdapter(typeAdapter);
@@ -1912,7 +3062,7 @@ public class SOEditorActivity extends BaseActivity {
         root.addView(typeRow);
 
         // Context-sensitive checkbox
-        matchOperandsCheck = new CheckBox(this);
+        matchOperandsCheck = new CheckBox(dialogContext);
         matchOperandsCheck.setText(getString(R.string.so_editor_search_operands_checkbox));
         matchOperandsCheck.setChecked(matchOperandsOnly);
         matchOperandsCheck.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
@@ -1927,7 +3077,7 @@ public class SOEditorActivity extends BaseActivity {
         });
 
         // Helper text
-        helperText = new TextView(this);
+        helperText = new TextView(dialogContext);
         helperText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         helperText.setTextColor(onSurfaceVariant);
         helperText.setPadding(0, dp(4), 0, dp(16));
@@ -1962,13 +3112,12 @@ public class SOEditorActivity extends BaseActivity {
         });
         builder.setNegativeButton(getString(R.string.so_editor_search_cancel), (d, w) -> d.dismiss());
 
-        AlertDialog dialog = builder.create();
-        DialogUtil.applyAppFont(dialog);
-        dialog.show();
-
+        AlertDialog dialog = showDialog(builder);
         // Auto-show keyboard
-        dialog.getWindow().setSoftInputMode(
-                android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setSoftInputMode(
+                    android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
+        }
     }
 
     private CheckBox matchOperandsCheck;
@@ -2282,8 +3431,8 @@ public class SOEditorActivity extends BaseActivity {
 
     private void renderSearchResults(List<SearchResult> results) {
         searchResultsContainer.removeAllViews();
-        int onSurface = resolveColor(android.R.attr.colorOnSurface);
-        int onSurfaceVariant = resolveColor(android.R.attr.colorOnSurfaceVariant);
+        int onSurface = resolveColor(com.google.android.material.R.attr.colorOnSurface);
+        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
 
         if (results.isEmpty()) {
             searchEmptyView.setVisibility(View.VISIBLE);
@@ -2338,18 +3487,35 @@ public class SOEditorActivity extends BaseActivity {
     private void loadElf() {
         if (loading) return;
         loading = true;
+        final File sourceFile = new File(soPath);
+        structureReader = new ElfStructureReader(sourceFile);
+        elfCache = ElfCacheStore.get(getApplicationContext());
+        final int token = ++structureLoadToken;
         AppExecutors.io().execute(() -> {
             try {
-                File file = new File(soPath);
-                RandomAccessFile raf = new RandomAccessFile(file, "r");
+                RandomAccessFile raf = new RandomAccessFile(sourceFile, "r");
                 elf = new ElfParser(raf);
                 parseElf();
                 raf.close();
-                AppExecutors.runOnUiIfAlive(this, this::onElfLoaded);
+                ElfStructureData.HeaderInfo header = elfCache.getHeader(sourceFile);
+                if (header == null) {
+                    header = structureReader.readHeader();
+                    elfCache.putHeader(sourceFile, header);
+                }
+                final ElfStructureData.HeaderInfo loadedHeader = header;
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    if (token != structureLoadToken) return;
+                    structureHeader = loadedHeader;
+                    structureHeaderError = null;
+                    onElfLoaded();
+                });
             } catch (Exception e) {
                 final String msg = Exceptions.briefMessage(e);
                 AppExecutors.runOnUiIfAlive(this, () -> {
+                    if (token != structureLoadToken) return;
                     loading = false;
+                    structureHeaderError = msg;
+                    if (currentTab == TAB_STRUCTURE) renderStructureTab();
                     MpFeedback.show(this, getString(R.string.so_editor_error_parse) + ": " + msg, null);
                 });
             }
@@ -2489,16 +3655,35 @@ public class SOEditorActivity extends BaseActivity {
         loading = false;
         loaded = true;
         buildMetadataBar();
-        rebuildFunctionList();
+        if (currentTab == TAB_STRUCTURE) {
+            renderStructureTab();
+        } else if (currentTab == TAB_FUNCTIONS) {
+            rebuildFunctionList();
+        }
+        updateSaveButtonState();
     }
 
     private void buildMetadataBar() {
-        if (elf == null) return;
+        if (structureHeader != null) {
+            metadataBar.setText(structureHeader.metaStrip());
+            return;
+        }
+        if (elf == null) {
+            metadataBar.setText("");
+            return;
+        }
         String arch = ElfParser.machineName(elf.machine);
         String elfClass = elf.is64 ? getString(R.string.so_editor_class_elf64)
                 : getString(R.string.so_editor_class_elf32);
         String endian = getString(R.string.so_editor_endian_little);
-        String type = getString(R.string.so_editor_type_dyn);
+        String type;
+        switch (elf.elfType) {
+            case 1: type = getString(R.string.so_editor_type_rel); break;
+            case 2: type = getString(R.string.so_editor_type_exec); break;
+            case 3: type = getString(R.string.so_editor_type_dyn); break;
+            case 4: type = getString(R.string.so_editor_type_core); break;
+            default: type = getString(R.string.so_editor_type_unknown); break;
+        }
         metadataBar.setText(String.format(Locale.US, "%s · %s · %s · %s",
                 arch, elfClass, endian, type));
     }
@@ -2572,6 +3757,11 @@ public class SOEditorActivity extends BaseActivity {
     }
 
     private void applySearchFilter(String query) {
+        if (currentTab == TAB_STRUCTURE) {
+            applyStructureSearch(query);
+            return;
+        }
+        if (currentTab != TAB_FUNCTIONS) return;
         if (query == null || query.isEmpty()) {
             renderFunctionList(filteredFunctions);
             return;
@@ -2590,8 +3780,8 @@ public class SOEditorActivity extends BaseActivity {
 
     private void renderFunctionList(List<FunctionEntry> list) {
         functionListContainer.removeAllViews();
-        int onSurface = resolveColor(android.R.attr.colorOnSurface);
-        int onSurfaceVariant = resolveColor(android.R.attr.colorOnSurfaceVariant);
+        int onSurface = resolveColor(com.google.android.material.R.attr.colorOnSurface);
+        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
 
         if (list.isEmpty()) {
             emptyView.setVisibility(View.VISIBLE);
@@ -2667,7 +3857,7 @@ public class SOEditorActivity extends BaseActivity {
     // ---- Sort / Filter popup menus ----
 
     private void showSortMenu() {
-        int onSurfaceVariant = resolveColor(android.R.attr.colorOnSurfaceVariant);
+        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
         int colorPrimary = resolveColor(com.google.android.material.R.attr.colorPrimary);
 
         List<String> items = new ArrayList<>();
@@ -2676,7 +3866,7 @@ public class SOEditorActivity extends BaseActivity {
         items.add(getString(R.string.so_editor_sort_size));
 
         // Use a dialog-based radio list for sort
-        android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
         builder.setTitle(getString(R.string.so_editor_sort_title));
         int checked = sortMode;
         String[] arr = items.toArray(new String[0]);
@@ -2686,9 +3876,7 @@ public class SOEditorActivity extends BaseActivity {
             rebuildFunctionList();
         });
         builder.setNegativeButton(R.string.so_editor_close, (d, w) -> d.dismiss());
-        android.app.AlertDialog dialog = builder.create();
-        DialogUtil.applyAppFont(dialog);
-        dialog.show();
+        showDialog(builder);
     }
 
     private void showFilterMenu() {
@@ -2706,7 +3894,7 @@ public class SOEditorActivity extends BaseActivity {
         items.add(getString(R.string.so_editor_filter_without_symbols));
         items.add(getString(R.string.so_editor_filter_plt_stubs));
 
-        android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
         builder.setTitle(getString(R.string.so_editor_filter_title));
         int checked = filterMode;
         String[] arr = items.toArray(new String[0]);
@@ -2716,9 +3904,7 @@ public class SOEditorActivity extends BaseActivity {
             rebuildFunctionList();
         });
         builder.setNegativeButton(R.string.so_editor_close, (d, w) -> d.dismiss());
-        android.app.AlertDialog dialog = builder.create();
-        DialogUtil.applyAppFont(dialog);
-        dialog.show();
+        showDialog(builder);
     }
 
     private void showDartFilterMenu() {
@@ -2728,7 +3914,7 @@ public class SOEditorActivity extends BaseActivity {
         items.add(getString(R.string.so_editor_dfilter_unnamed));
         items.add(getString(R.string.so_editor_dfilter_anonymous));
 
-        android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
         builder.setTitle(getString(R.string.so_editor_filter_title));
         int checked = dartFilterMode;
         String[] arr = items.toArray(new String[0]);
@@ -2738,9 +3924,7 @@ public class SOEditorActivity extends BaseActivity {
             rebuildFunctionList();
         });
         builder.setNegativeButton(R.string.so_editor_close, (d, w) -> d.dismiss());
-        android.app.AlertDialog dialog = builder.create();
-        DialogUtil.applyAppFont(dialog);
-        dialog.show();
+        showDialog(builder);
     }
 
     private void updateFilterLabel() {
@@ -2870,44 +4054,53 @@ public class SOEditorActivity extends BaseActivity {
     }
 
     // ========================================================================
-    // Structure tab (additive feature — existing tabs unchanged)
+    // Structure tab: lazy ELF structure data, Extra section, patch queue
     // ========================================================================
 
-    private static final int STRUCT_CATEGORY_SECTIONS = 0;
-    private static final int STRUCT_CATEGORY_SEGMENTS = 1;
-    private static final int STRUCT_CATEGORY_LIBRARIES = 2;
-    private static final int STRUCT_CATEGORY_IMPORTS = 3;
-    private static final int STRUCT_CATEGORY_SYMBOLS = 4;
-    private static final int STRUCT_CATEGORY_RELOCATIONS = 5;
-    private static final int STRUCT_CATEGORY_INIT_ARRAY = 6;
-    private static final int STRUCT_CATEGORY_FINI_ARRAY = 7;
-
-    private static final String[] STRUCT_CATEGORY_NAMES = {
-            "Sections", "Program segments", "Needed libraries", "Imported symbols",
-            "Symbol table", "Relocations", "Initialization array", "Finalization array"
-    };
-
-    private List<StructureEntry> allStructureEntries = new ArrayList<>();
-    private List<StructureEntry> filteredStructureEntries = new ArrayList<>();
+    private static final int CATEGORY_PAGE_SIZE = 100;
+    private static final int SEARCH_RESULT_LIMIT = 300;
 
     // Structure tab UI (built lazily)
     private LinearLayout structureListContainer;
     private TextView structureEmptyView;
     private boolean structureBuilt = false;
 
-    public static final class StructureEntry {
-        public int category;
-        public int index;
-        public String name;
-        public String value;
-        public String section;
-        public long va;
-        public long offset;
-        public long size;
-        public boolean hasVa;
-        public boolean hasOffset;
-        public List<String> detailKeys = new ArrayList<>();
-        public List<String> detailValues = new ArrayList<>();
+    private ElfStructureReader structureReader;
+    private ElfCacheStore elfCache;
+    private ElfStructureData.HeaderInfo structureHeader;
+    private String structureHeaderError;
+    private int structureLoadToken;
+    private String structureSearchQuery = "";
+    private boolean structureSearchLoading;
+    private boolean extraVisible = true;
+
+    private final boolean[] categoryExpanded = new boolean[ElfStructureData.CAT_COUNT];
+    private final boolean[] categoryLoading = new boolean[ElfStructureData.CAT_COUNT];
+    private final int[] categoryVisible = new int[ElfStructureData.CAT_COUNT];
+    @SuppressWarnings("unchecked")
+    private final List<ElfStructureData.Entry>[] categoryEntries =
+            new List[ElfStructureData.CAT_COUNT];
+
+    private final boolean[] extraExpanded = new boolean[ElfStructureData.EXTRA_COUNT];
+    private final boolean[] extraLoading = new boolean[ElfStructureData.EXTRA_COUNT];
+    private final boolean[] extraLoaded = new boolean[ElfStructureData.EXTRA_COUNT];
+    private final int[] extraVisibleRows = new int[ElfStructureData.EXTRA_COUNT];
+    @SuppressWarnings("unchecked")
+    private final List<ElfStructureData.Entry>[] extraEntries =
+            new List[ElfStructureData.EXTRA_COUNT];
+    private final ExtraLoadResult[] extraResults = new ExtraLoadResult[ElfStructureData.EXTRA_COUNT];
+
+    private final ElfPatchQueue patchQueue = new ElfPatchQueue();
+    private boolean savingPatches;
+
+    private static final class ExtraLoadResult {
+        List<ElfStructureData.Entry> entries;
+        String trailing;
+        List<ElfStructureData.DynamicTag> dynamicTags;
+        List<ElfStructureData.NoteEntry> notes;
+        ElfStructureData.UnwindInfo unwind;
+        ElfStructureData.SecurityAudit security;
+        ElfStructureData.SnapshotInfo snapshot;
     }
 
     // ========================================================================

@@ -525,6 +525,14 @@ public class SettingsController {
                     SettingsAutoBackupManager.setAutoBackupEnabled(activity, isChecked));
         }
 
+        CompoundButton soEditorExtraSwitch = settingsDialog.findViewById(R.id.soEditorShowExtraSwitch);
+        if (soEditorExtraSwitch != null) {
+            soEditorExtraSwitch.setOnCheckedChangeListener(null);
+            soEditorExtraSwitch.setChecked(UiPrefs.soEditorShowExtra(activity));
+            soEditorExtraSwitch.setOnCheckedChangeListener((buttonView, isChecked) ->
+                    UiPrefs.setSoEditorShowExtra(activity, isChecked));
+        }
+
         View btnCloudBackupNow = settingsDialog.findViewById(R.id.btn_cloud_backup_now);
         if (btnCloudBackupNow != null) {
             btnCloudBackupNow.setOnClickListener(v -> performCloudBackupNow(v));

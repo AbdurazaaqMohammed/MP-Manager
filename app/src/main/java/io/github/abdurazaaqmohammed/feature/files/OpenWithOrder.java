@@ -60,6 +60,7 @@ public final class OpenWithOrder {
     public static final String BUILTIN_SQLITE = "sqlite";
     public static final String BUILTIN_ARM64 = "arm64";
     public static final String BUILTIN_NATIVE_RE = "native_re";
+    public static final String BUILTIN_SO_EDITOR = "so_editor";
     public static final String BUILTIN_BOOT = "boot";
     public static final String BUILTIN_DRAWABLE = "drawable_preview";
     public static final String BUILTIN_SIG = "sig";
@@ -122,6 +123,7 @@ public final class OpenWithOrder {
             new Option(BUILTIN_SQLITE, R.string.sqlite_viewer, R.drawable.ic_disk_drive_24px),
             new Option(BUILTIN_ARM64, R.string.arm64_disassembler, R.drawable.code_24px),
             new Option(BUILTIN_NATIVE_RE, R.string.native_re_open, R.drawable.ic_inspect),
+            new Option(BUILTIN_SO_EDITOR, R.string.so_editor_open, R.drawable.code_24px),
             new Option(BUILTIN_BOOT, R.string.boot_image_inspector, R.drawable.ic_disk_drive_24px),
             new Option(BUILTIN_DRAWABLE, R.string.drawable_preview, R.drawable.image_24px),
             new Option(BUILTIN_SIG, R.string.import_signature, R.drawable.lock_24px),

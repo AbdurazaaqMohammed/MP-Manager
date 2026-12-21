@@ -584,6 +584,7 @@ public class FileOpener {
     private static final String BUILTIN_SQLITE = OpenWithOrder.BUILTIN_SQLITE;
     private static final String BUILTIN_ARM64 = OpenWithOrder.BUILTIN_ARM64;
     private static final String BUILTIN_NATIVE_RE = OpenWithOrder.BUILTIN_NATIVE_RE;
+    private static final String BUILTIN_SO_EDITOR = OpenWithOrder.BUILTIN_SO_EDITOR;
     private static final String BUILTIN_BOOT = OpenWithOrder.BUILTIN_BOOT;
     private static final String BUILTIN_CLASS = OpenWithOrder.BUILTIN_CLASS;
     private static final String BUILTIN_DEX_COMPARE = OpenWithOrder.BUILTIN_DEX_COMPARE;
@@ -841,6 +842,17 @@ public class FileOpener {
                 withReadableCopy(file, readable -> {
                     if (isValidElfFile(readable)) {
                         openNativeRe(readable, originalFile != null ? originalFile : file,
+                                zipFile, zipEntryPath);
+                    } else {
+                        feedback(R.string.cannot_open_item);
+                    }
+                });
+                return;
+            case BUILTIN_SO_EDITOR:
+                if (file == null) return;
+                withReadableCopy(file, readable -> {
+                    if (isValidElfFile(readable)) {
+                        openSoEditor(readable, originalFile != null ? originalFile : file,
                                 zipFile, zipEntryPath);
                     } else {
                         feedback(R.string.cannot_open_item);
