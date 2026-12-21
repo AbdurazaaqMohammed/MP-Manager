@@ -17,15 +17,22 @@ android {
     // The host accepts only first-party, same-signer packs in release builds.
     signingConfigs {
         release {
-            storeFile rootProject.file('app/release.keystore')
-            storePassword '000000'
-            keyAlias 'mido'
-            keyPassword '000000'
+            def keystorePath = System.getenv("RELEASE_STORE_FILE")
+                    ?: (project.findProperty("RELEASE_STORE_FILE") ?: null)
+            def keystoreFile = keystorePath ? rootProject.file(keystorePath) : rootProject.file('app/release.keystore')
+            if (keystoreFile.exists()) {
+                storeFile keystoreFile
+                storePassword System.getenv("RELEASE_STORE_PASSWORD") ?: (project.findProperty("RELEASE_STORE_PASSWORD") ?: System.getenv("KEYSTORE_PASSWORD") ?: "")
+                keyAlias System.getenv("RELEASE_KEY_ALIAS") ?: (project.findProperty("RELEASE_KEY_ALIAS") ?: System.getenv("KEY_ALIAS") ?: "")
+                keyPassword System.getenv("RELEASE_KEY_PASSWORD") ?: (project.findProperty("RELEASE_KEY_PASSWORD") ?: System.getenv("KEY_PASSWORD") ?: "")
+            }
         }
     }
     buildTypes {
         release {
-            signingConfig signingConfigs.release
+            if (signingConfigs.release.storeFile?.exists() && signingConfigs.release.storePassword) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled false
         }
     }
