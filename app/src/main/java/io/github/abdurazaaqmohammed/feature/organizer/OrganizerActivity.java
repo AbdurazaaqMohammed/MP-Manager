@@ -55,7 +55,10 @@ public final class OrganizerActivity extends BaseActivity {
         editLauncher = registerForActivityResult(
                 new ActivityResultContracts.StartActivityForResult(),
                 result -> {
-                    if (result.getResultCode() == RESULT_OK) reload();
+                    if (result.getResultCode() == RESULT_OK) {
+                        reload();
+                        OrganizerShortcuts.refresh(this);
+                    }
                 });
 
         MaterialButton newRule = scaffold.addAction(
@@ -94,9 +97,23 @@ public final class OrganizerActivity extends BaseActivity {
         for (OrganizerRule rule : rules) {
             if (ruleId.equals(rule.id)) {
                 runRule(rule);
-                break;
+                return;
             }
         }
+        // Rule was deleted since the shortcut was published: tell the user and
+        // republish so the stale shortcut disappears from the launcher.
+        feedback(getString(R.string.organizer_shortcut_missing));
+        OrganizerShortcuts.refresh(this);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        // The shortcut trampoline starts us with CLEAR_TOP|SINGLE_TOP, so if this
+        // activity is already on top the intent arrives here instead of onCreate.
+        // Without setIntent(), getIntent() below would still return the old extras.
+        if (intent != null) setIntent(intent);
+        maybeRunShortcutRule();
     }
 
     @Override
@@ -109,8 +126,6 @@ public final class OrganizerActivity extends BaseActivity {
     protected void onResume() {
         super.onResume();
         if (store != null) reload();
-        // Keep desktop shortcuts in sync with any edits made in RuleEditorActivity.
-        OrganizerShortcuts.refresh(this);
     }
 
     private void reload() {
