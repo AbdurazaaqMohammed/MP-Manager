@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.feature.organizer;
 
 import android.os.Bundle;
+import android.os.Environment;
 import android.view.View;
 import android.widget.LinearLayout;
 
@@ -12,6 +13,7 @@ import com.google.gson.Gson;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.FormPageScaffold;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
@@ -24,6 +26,7 @@ public final class RuleEditorActivity extends BaseActivity {
 
     private static final OrganizerRule.Action[] ACTIONS = OrganizerRule.Action.values();
     private static final OrganizerRule.Conflict[] CONFLICTS = OrganizerRule.Conflict.values();
+    private static final OrganizerRule.Category[] CATEGORIES = OrganizerRule.Category.values();
 
     private final Gson gson = new Gson();
     private OrganizerStore store;
@@ -33,6 +36,7 @@ public final class RuleEditorActivity extends BaseActivity {
     private TextInputLayout nameField;
     private TextInputLayout sourceField;
     private TextInputLayout patternField;
+    private TextInputLayout categoryField;
     private TextInputLayout minSizeField;
     private TextInputLayout daysField;
     private MaterialCheckBox recursiveCheck;
@@ -45,6 +49,7 @@ public final class RuleEditorActivity extends BaseActivity {
 
     private int actionIndex;
     private int conflictIndex;
+    private int categoryIndex;
     private boolean existingRule;
 
     @Override
@@ -104,19 +109,29 @@ public final class RuleEditorActivity extends BaseActivity {
         nameField = MpFields.outlinedText(this, getString(R.string.org_edit_name_hint), null, false);
         form.addField(getString(R.string.org_edit_name_hint), null, nameField);
         sourceField = MpFields.outlinedText(this, getString(R.string.org_edit_source_hint), null, false);
-        form.addField(getString(R.string.org_edit_source_hint), null, sourceField);
+        attachFolderPicker(sourceField);
+        form.addField(getString(R.string.org_edit_source_hint),
+                getString(R.string.org_edit_pick_hint), sourceField);
 
         form.addSection(getString(R.string.org_edit_filter));
         patternField = MpFields.outlinedText(this, getString(R.string.org_edit_pattern_hint), null, false);
-        form.addField(getString(R.string.org_edit_pattern_hint), null, patternField);
+        form.addField(getString(R.string.org_edit_pattern_hint),
+                getString(R.string.org_edit_pattern_hint_detail), patternField);
+
+        String[] categoryLabels = new String[CATEGORIES.length];
+        for (int i = 0; i < CATEGORIES.length; i++) {
+            categoryLabels[i] = categoryLabel(CATEGORIES[i]);
+        }
+        categoryField = MpFields.exposedSelect(this, getString(R.string.org_edit_category),
+                categoryLabels, Math.max(0, categoryIndex(editing.category)),
+                index -> categoryIndex = index);
+        form.addField(getString(R.string.org_edit_category),
+                getString(R.string.org_edit_category_hint), categoryField);
 
         LinearLayout sizeRow = new LinearLayout(this);
         sizeRow.setOrientation(LinearLayout.HORIZONTAL);
-        minSizeField = MpFields.outlinedText(this, getString(R.string.org_edit_minsize_hint), null, false);
-        if (minSizeField.getEditText() != null) {
-            minSizeField.getEditText().setInputType(
-                    android.text.InputType.TYPE_CLASS_NUMBER);
-        }
+        minSizeField = MpFields.outlinedText(this, getString(R.string.org_edit_minsize_hint),
+                getString(R.string.org_edit_minsize_hint_detail), false);
         daysField = MpFields.outlinedText(this, getString(R.string.org_edit_days_hint), null, false);
         if (daysField.getEditText() != null) {
             daysField.getEditText().setInputType(
@@ -154,7 +169,9 @@ public final class RuleEditorActivity extends BaseActivity {
                 getString(R.string.org_edit_action_hint), actionField);
 
         targetField = MpFields.outlinedText(this, getString(R.string.org_edit_target_hint), null, false);
-        targetRow = form.addField(getString(R.string.org_edit_target_hint), null, targetField);
+        attachFolderPicker(targetField);
+        targetRow = form.addField(getString(R.string.org_edit_target_hint),
+                getString(R.string.org_edit_pick_hint), targetField);
 
         templateField = MpFields.outlinedText(this, getString(R.string.org_edit_template_hint), null, false);
         templateRow = form.addField(getString(R.string.org_edit_template_hint),
@@ -170,6 +187,7 @@ public final class RuleEditorActivity extends BaseActivity {
     private void fillFrom(OrganizerRule r) {
         actionIndex = Math.max(0, actionIndex(r.action));
         conflictIndex = Math.max(0, conflictIndex(r.conflict));
+        categoryIndex = Math.max(0, categoryIndex(r.category));
         if (r.name != null && nameField.getEditText() != null) nameField.getEditText().setText(r.name);
         if (r.sourceDir != null && sourceField.getEditText() != null) {
             sourceField.getEditText().setText(r.sourceDir);
@@ -226,7 +244,9 @@ public final class RuleEditorActivity extends BaseActivity {
         r.name = textOf(nameField);
         r.sourceDir = textOf(sourceField);
         r.pattern = textOf(patternField);
-        r.minSizeBytes = parseLong(textOf(minSizeField));
+        r.category = CATEGORIES[categoryIndex < 0 || categoryIndex >= CATEGORIES.length
+                ? 0 : categoryIndex];
+        r.minSizeBytes = OrganizerRule.parseSize(textOf(minSizeField));
         r.modifiedWithinDays = parseInt(textOf(daysField));
         r.recursive = recursiveCheck.isChecked();
         r.action = actionForIndex(actionIndex);
@@ -236,12 +256,59 @@ public final class RuleEditorActivity extends BaseActivity {
         r.renameTemplate = r.action == OrganizerRule.Action.RENAME ? textOf(templateField) : null;
     }
 
-    private static long parseLong(String s) {
-        try { return Long.parseLong(s); } catch (Exception e) { return 0; }
+    private static int categoryIndex(OrganizerRule.Category c) {
+        if (c == null) return 0;
+        for (int i = 0; i < CATEGORIES.length; i++) if (CATEGORIES[i] == c) return i;
+        return 0;
+    }
+
+    private String categoryLabel(OrganizerRule.Category c) {
+        if (c == null) return getString(R.string.org_category_all);
+        return switch (c) {
+            case ALL -> getString(R.string.org_category_all);
+            case IMAGE -> getString(R.string.org_category_image);
+            case VIDEO -> getString(R.string.org_category_video);
+            case AUDIO -> getString(R.string.org_category_audio);
+            case DOCUMENT -> getString(R.string.org_category_document);
+            case ARCHIVE -> getString(R.string.org_category_archive);
+        };
     }
 
     private static int parseInt(String s) {
         try { return Integer.parseInt(s); } catch (Exception e) { return 0; }
+    }
+
+    /** Attach a folder-picker end icon that fills the field with the chosen path. */
+    private void attachFolderPicker(TextInputLayout field) {
+        field.setEndIconMode(TextInputLayout.END_ICON_CUSTOM);
+        field.setEndIconDrawable(R.drawable.folder_24px);
+        field.setEndIconContentDescription(getString(R.string.org_edit_pick_folder));
+        field.setEndIconOnClickListener(v -> {
+            try {
+                FilePickerDialog.Properties props = new FilePickerDialog.Properties();
+                props.selection_mode = FilePickerDialog.SINGLE_MODE;
+                props.selection_type = FilePickerDialog.DIR_SELECT;
+                props.root = Environment.getExternalStorageDirectory();
+                String current = field.getEditText() == null ? null
+                        : field.getEditText().getText().toString().trim();
+                if (current != null && !current.isEmpty()) {
+                    java.io.File start = new java.io.File(current);
+                    if (start.exists()) props.offset = start;
+                }
+                props.preferenceKey = "organizer_picker_last_dir";
+                FilePickerDialog picker = new FilePickerDialog(this, props);
+                picker.setTitle(getString(R.string.org_edit_pick_folder));
+                picker.setDialogSelectionListener(files -> {
+                    if (files != null && files.length > 0 && files[0] != null
+                            && field.getEditText() != null) {
+                        field.getEditText().setText(files[0]);
+                    }
+                });
+                picker.show();
+            } catch (Throwable ignored) {
+                // Picker is optional; manual typing still works.
+            }
+        });
     }
 
     private void save() {

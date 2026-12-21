@@ -4308,7 +4308,6 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="organizer_preview_empty">No matching files</string>
     <string name="organizer_preview_empty_hint">No files matched this rule. Try widening the filter or choosing another source folder.</string>
     <string name="organizer_preview_count">%1$d files matched — review before running</string>
-    <string name="organizer_preview_more">…and %1$d more</string>
     <string name="organizer_run_count">Run on %1$d files</string>
     <string name="organizer_running">Running… %1$d / %2$d</string>
     <string name="organizer_stopped">Stopped · %1$d done, %2$d failed</string>
@@ -4334,4 +4333,26 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="org_edit_template_hint">Rename template</string>
     <string name="org_edit_template_vars">Variables: {name}, {ext}, {index}, {date}. Example: Photo_{date}_{index}.{ext}</string>
     <string name="org_edit_conflict">If a file with the same name exists</string>
+    <string name="org_edit_pattern_hint_detail">Extensions (*.apk) or name wildcards (*report*, IMG_?). Comma separated, empty = all.</string>
+    <string name="org_edit_category">File category</string>
+    <string name="org_edit_category_hint">Broad type filter, combined with the pattern above.</string>
+    <string name="org_category_all">All types</string>
+    <string name="org_category_image">Images</string>
+    <string name="org_category_video">Videos</string>
+    <string name="org_category_audio">Audio</string>
+    <string name="org_category_document">Documents</string>
+    <string name="org_category_archive">Archives</string>
+    <string name="org_edit_minsize_hint_detail">Bytes, or use KB / MB / GB (e.g. 10MB).</string>
+    <string name="org_edit_pick_hint">Tap the folder icon to browse</string>
+    <string name="org_edit_pick_folder">Select folder</string>
+    <string name="organizer_run_all">Run all rules</string>
+    <string name="organizer_batch_running">Running rules… %1$d / %2$d</string>
+    <string name="organizer_export">Export rules</string>
+    <string name="organizer_import">Import rules</string>
+    <string name="organizer_export_done">Exported %1$d rules to clipboard</string>
+    <string name="organizer_export_fail">Could not access the clipboard</string>
+    <string name="organizer_import_hint">Paste rules JSON here</string>
+    <string name="organizer_import_msg">Paste rules previously exported from the organizer. Rules with an existing id are updated; others are added.</string>
+    <string name="organizer_import_done">Imported %1$d rules</string>
+    <string name="organizer_none_selected">No files selected. Re-check some files and run again.</string>
 </resources>

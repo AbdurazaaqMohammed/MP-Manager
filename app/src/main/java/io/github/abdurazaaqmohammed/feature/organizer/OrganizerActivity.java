@@ -1,5 +1,8 @@
 package io.github.abdurazaaqmohammed.feature.organizer;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -7,6 +10,7 @@ import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.TextView;
 
@@ -34,6 +38,9 @@ public final class OrganizerActivity extends BaseActivity {
     public static final String EXTRA_RULE_ID = "org_rule_id";
 
     private static final int MENU_HELP = 1;
+    private static final int MENU_EXPORT = 2;
+    private static final int MENU_IMPORT = 3;
+    private static final int MENU_RUN_ALL = 4;
     private static final String KEY_SCROLL = "org_list_scroll";
 
     private OrganizerStore store;
@@ -64,11 +71,27 @@ public final class OrganizerActivity extends BaseActivity {
         newRule.setContentDescription(getString(R.string.organizer_new));
 
         Menu menu = scaffold.toolbar().getMenu();
+        menu.add(Menu.NONE, MENU_RUN_ALL, Menu.NONE, R.string.organizer_run_all)
+                .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_NEVER);
+        menu.add(Menu.NONE, MENU_EXPORT, Menu.NONE, R.string.organizer_export)
+                .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_NEVER);
+        menu.add(Menu.NONE, MENU_IMPORT, Menu.NONE, R.string.organizer_import)
+                .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_NEVER);
         menu.add(Menu.NONE, MENU_HELP, Menu.NONE, R.string.organizer_help_title)
                 .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_NEVER);
         scaffold.toolbar().setOnMenuItemClickListener(item -> {
-            if (item.getItemId() == MENU_HELP) {
+            int id = item.getItemId();
+            if (id == MENU_HELP) {
                 showHelp();
+                return true;
+            } else if (id == MENU_EXPORT) {
+                exportRules();
+                return true;
+            } else if (id == MENU_IMPORT) {
+                importRules();
+                return true;
+            } else if (id == MENU_RUN_ALL) {
+                runAllRules();
                 return true;
             }
             return false;
@@ -157,6 +180,10 @@ public final class OrganizerActivity extends BaseActivity {
             activeDialog.release();
         }
         activeDialog = null;
+        if (activeBatchDialog != null && activeBatchDialog.isShowing()) {
+            activeBatchDialog.release();
+        }
+        activeBatchDialog = null;
         super.onDestroy();
     }
 
@@ -179,6 +206,48 @@ public final class OrganizerActivity extends BaseActivity {
                 .setPositiveButton(android.R.string.ok, null)
                 .show();
     }
+
+    private void exportRules() {
+        String json = store.exportJson();
+        try {
+            ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("organizer_rules", json));
+            feedback(getString(R.string.organizer_export_done, rules.size()));
+        } catch (Throwable t) {
+            feedback(getString(R.string.organizer_export_fail));
+        }
+    }
+
+    private void importRules() {
+        EditText input = new EditText(this);
+        input.setHint(R.string.organizer_import_hint);
+        input.setSingleLine(false);
+        input.setMinLines(4);
+        input.setMaxLines(8);
+        BaseDialog.builder(this)
+                .setTitle(R.string.organizer_import)
+                .setMessage(R.string.organizer_import_msg)
+                .setView(input)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.organizer_import, (d, w) -> {
+                    int n = store.importJson(input.getText().toString(), false);
+                    reload();
+                    feedback(getString(R.string.organizer_import_done, n));
+                })
+                .show();
+    }
+
+    private void runAllRules() {
+        if (rules.isEmpty()) {
+            feedback(getString(R.string.organizer_empty));
+            return;
+        }
+        OrganizerBatchDialog dialog = new OrganizerBatchDialog(this, new ArrayList<>(rules));
+        activeBatchDialog = dialog;
+        dialog.show();
+    }
+
+    private OrganizerBatchDialog activeBatchDialog;
 
     private final class RuleAdapter extends RecyclerView.Adapter<RuleAdapter.VH> {
         @NonNull

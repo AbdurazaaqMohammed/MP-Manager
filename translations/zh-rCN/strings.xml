@@ -4500,7 +4500,6 @@ Layout Inspector
     <string name="organizer_preview_empty">没有匹配的文件</string>
     <string name="organizer_preview_empty_hint">没有文件符合该规则。试试放宽筛选条件或换个源文件夹。</string>
     <string name="organizer_preview_count">匹配到 %1$d 个文件 — 运行前请确认</string>
-    <string name="organizer_preview_more">…还有 %1$d 个</string>
     <string name="organizer_run_count">对 %1$d 个文件执行</string>
     <string name="organizer_running">运行中… %1$d / %2$d</string>
     <string name="organizer_stopped">已停止 · 成功 %1$d，失败 %2$d</string>
@@ -4526,4 +4525,26 @@ Layout Inspector
     <string name="org_edit_template_hint">重命名模板</string>
     <string name="org_edit_template_vars">变量：{name}、{ext}、{index}、{date}。示例：照片_{date}_{index}.{ext}</string>
     <string name="org_edit_conflict">遇到同名文件时</string>
+    <string name="org_edit_pattern_hint_detail">扩展名（*.apk）或文件名通配符（*报告*，IMG_?）。逗号分隔，留空=全部。</string>
+    <string name="org_edit_category">文件类型</string>
+    <string name="org_edit_category_hint">粗略类型筛选，与上面的通配符条件叠加。</string>
+    <string name="org_category_all">所有类型</string>
+    <string name="org_category_image">图片</string>
+    <string name="org_category_video">视频</string>
+    <string name="org_category_audio">音频</string>
+    <string name="org_category_document">文档</string>
+    <string name="org_category_archive">压缩包</string>
+    <string name="org_edit_minsize_hint_detail">字节，或用 KB / MB / GB（如 10MB）。</string>
+    <string name="org_edit_pick_hint">点文件夹图标即可浏览选择</string>
+    <string name="org_edit_pick_folder">选择文件夹</string>
+    <string name="organizer_run_all">运行全部规则</string>
+    <string name="organizer_batch_running">正在运行规则… %1$d / %2$d</string>
+    <string name="organizer_export">导出规则</string>
+    <string name="organizer_import">导入规则</string>
+    <string name="organizer_export_done">已导出 %1$d 条规则到剪贴板</string>
+    <string name="organizer_export_fail">无法访问剪贴板</string>
+    <string name="organizer_import_hint">在此粘贴规则 JSON</string>
+    <string name="organizer_import_msg">粘贴之前从整理器导出的规则。id 已存在的规则会被更新，其余会被添加。</string>
+    <string name="organizer_import_done">已导入 %1$d 条规则</string>
+    <string name="organizer_none_selected">未选中任何文件。请重新勾选后再运行。</string>
 </resources>

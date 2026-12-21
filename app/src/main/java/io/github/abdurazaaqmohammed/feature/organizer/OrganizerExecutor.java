@@ -29,6 +29,8 @@ public final class OrganizerExecutor {
         public final String srcAbs;
         public final String destAbs;
         public final String displayName;
+        /** User may uncheck a file in the preview to exclude it from the run. */
+        public boolean enabled = true;
 
         Plan(String srcAbs, String destAbs, String displayName) {
             this.srcAbs = srcAbs;
@@ -93,9 +95,12 @@ public final class OrganizerExecutor {
         AppExecutors.io().execute(() -> {
             int done = 0;
             int failed = 0;
-            int total = plans.size();
+            int totalCount = 0;
+            for (Plan plan : plans) if (plan.enabled) totalCount++;
+            final int total = totalCount;
             for (Plan plan : plans) {
                 if (stopRequested) break;
+                if (!plan.enabled) continue;
                 try {
                     apply(plan);
                     done++;
@@ -118,7 +123,6 @@ public final class OrganizerExecutor {
 
     private List<Plan> collect() {
         List<Plan> plans = new ArrayList<>();
-        List<String> exts = rule.extensions();
         long now = System.currentTimeMillis();
         long cutoff = rule.modifiedWithinDays > 0
                 ? now - (long) rule.modifiedWithinDays * 24 * 60 * 60 * 1000
@@ -132,7 +136,8 @@ public final class OrganizerExecutor {
         for (String file : scan(rule.sourceDir, rule.recursive)) {
             if (stopRequested) break;
             String name = new File(file).getName();
-            if (!exts.isEmpty() && !matchesExt(name, exts)) continue;
+            if (!rule.matchesPattern(name)) continue;
+            if (!rule.matchesCategory(name)) continue;
             if (rule.minSizeBytes > 0
                     && PrivilegeManager.Files.getSize(context, file) < rule.minSizeBytes) continue;
             if (rule.modifiedWithinDays > 0) {
@@ -190,13 +195,6 @@ public final class OrganizerExecutor {
         }
     }
 
-    private static boolean matchesExt(String name, List<String> exts) {
-        int dot = name.lastIndexOf('.');
-        if (dot < 0 || dot == name.length() - 1) return false;
-        String ext = name.substring(dot + 1).toLowerCase();
-        return exts.contains(ext);
-    }
-
     /**
      * Resolve the destination path for a matched file, applying the rename
      * template and the selected conflict policy uniformly for every action.
@@ -215,8 +213,10 @@ public final class OrganizerExecutor {
             String renamed = applyTemplate(name, index);
             dest = parent.isEmpty() ? renamed : parent + File.separator + renamed;
         } else {
-            // MOVE / COPY
+            // MOVE / COPY — targetDir may contain date/name templates, e.g.
+            // "/sdcard/Pictures/{year}/{month}" to archive by modification date.
             String targetDir = rule.targetDir == null ? "" : rule.targetDir.trim();
+            if (!targetDir.isEmpty()) targetDir = applyDirTemplate(targetDir, src, name, index);
             dest = targetDir.isEmpty() ? src : targetDir + File.separator + name;
         }
 
@@ -252,6 +252,43 @@ public final class OrganizerExecutor {
                 .replace("{ext}", ext)
                 .replace("{index}", String.valueOf(index))
                 .replace("{date}", date);
+    }
+
+    /**
+     * Expand date/name variables in a destination directory. Uses the source
+     * file's modification time for {year}/{month}/{date} so photos and downloads
+     * archive into their own date buckets. Any path separator produced by a
+     * variable (e.g. {year}/{month}) is preserved; other variables are
+     * sanitized to be path-safe.
+     */
+    private String applyDirTemplate(String template, String src, String name, int index) {
+        if (template.indexOf('{') < 0) return template;
+        long mtime = 0;
+        try {
+            mtime = PrivilegeManager.Files.getMtime(context, src);
+        } catch (Throwable ignored) {
+        }
+        if (mtime <= 0) mtime = System.currentTimeMillis();
+        Date dateValue = new Date(mtime);
+        String year = new SimpleDateFormat("yyyy", Locale.getDefault()).format(dateValue);
+        String month = new SimpleDateFormat("MM", Locale.getDefault()).format(dateValue);
+        String date = new SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(dateValue);
+        int dot = name.lastIndexOf('.');
+        String base = dot > 0 ? name.substring(0, dot) : name;
+        String ext = dot > 0 && dot < name.length() - 1 ? name.substring(dot + 1) : "";
+        return template.replace("{year}", year)
+                .replace("{month}", month)
+                .replace("{date}", date)
+                .replace("{name}", pathSafe(base))
+                .replace("{ext}", pathSafe(ext))
+                .replace("{index}", String.valueOf(index));
+    }
+
+    /** Strip path separators and other unsafe chars from a name variable. */
+    private static String pathSafe(String s) {
+        if (s == null) return "";
+        return s.replace('/', '_').replace('\\', '_')
+                .replace('\n', ' ').replace('\r', ' ').trim();
     }
 
     private String uniquePath(String dest, Set<String> claimedDest) {
