@@ -3,7 +3,6 @@ package io.github.abdurazaaqmohammed.re.ui;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
-import android.content.Intent;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.text.Spannable;
@@ -16,56 +15,60 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageButton;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.widget.AppCompatEditText;
-import androidx.appcompat.widget.TooltipCompat;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.drawable.DrawableCompat;
 
 import com.google.android.material.bottomsheet.BottomSheetDialog;
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.tabs.TabLayout;
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 
 import java.io.File;
 import java.io.RandomAccessFile;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.Deque;
-import java.util.LinkedHashMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.apk.nativelib.ElfParser;
+import io.github.abdurazaaqmohammed.re.arm64.Arm64Function;
+import io.github.abdurazaaqmohammed.re.arm64.Arm64Instruction;
+import io.github.abdurazaaqmohammed.re.arm64.ArmFunctionDiscovery;
+import io.github.abdurazaaqmohammed.re.arm64.ArmFunctionDisassembler;
+import io.github.abdurazaaqmohammed.re.arm64.Elf32DisasmSupport;
+import io.github.abdurazaaqmohammed.re.arm64.decoder.Arm32DisasmDecoder;
+import io.github.abdurazaaqmohammed.re.arm64.decoder.ArmDisasmDecoder;
+import io.github.abdurazaaqmohammed.re.cfg.CfgGraph;
 import io.github.abdurazaaqmohammed.re.disasm.DisasmInsn;
-import io.github.abdurazaaqmohammed.re.disasm.NativeAnalyzer.BasicBlock;
-import io.github.abdurazaaqmohammed.re.disasm.NativeAnalyzer;
-import io.github.abdurazaaqmohammed.re.elf.ElfAnalysis;
-import io.github.abdurazaaqmohammed.re.arm64.Arm64DisassemblerActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
-import io.github.abdurazaaqmohammed.ui.editor.HexEditorActivity;
 import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
- * Function detail view (Screen B). Opens when a function is tapped from the
- * SO editor function list. Shows four sub-tabs (Hex / Disassembly / Decompile /
- * Control flow), a persistent bottom action bar with Backward / Forward
- * navigation history, an Edit action, Xrefs bottom sheet and an Index button.
+ * Function detail view. Opens when a function is tapped in the SO editor.
+ * Shows Hex, Disassembly, Decompile and Control flow tabs. The disassembly
+ * uses the same discovery model and decoder as the ARM64 Disassembler.
  */
 public class FunctionDetailActivity extends BaseActivity {
 
@@ -73,7 +76,13 @@ public class FunctionDetailActivity extends BaseActivity {
     public static final String EXTRA_ORIGINAL_PATH = "extra_original_path";
     public static final String EXTRA_FUNCTION_VA = "extra_function_va";
     public static final String EXTRA_FUNCTION_NAME = "extra_function_name";
+    public static final String EXTRA_FUNCTION_RAW_NAME = "extra_function_raw_name";
     public static final String EXTRA_FUNCTION_SIZE = "extra_function_size";
+    public static final String EXTRA_FUNCTION_OFFSET = "extra_function_offset";
+    public static final String EXTRA_FUNCTION_BIND = "extra_function_bind";
+    public static final String EXTRA_FUNCTION_ARM32 = "extra_function_arm32";
+    public static final String EXTRA_FUNCTION_THUMB = "extra_function_thumb";
+    public static final String EXTRA_FUNCTION_HAS_SYMBOL = "extra_function_has_symbol";
 
     private static final int TAB_HEX = 0;
     private static final int TAB_DISASSEMBLY = 1;
@@ -82,10 +91,17 @@ public class FunctionDetailActivity extends BaseActivity {
 
     private static final int CTX_EDIT = 0;
     private static final int CTX_GRAPH = 1;
-    private static final int CTX_LIST = 2;
+
+    private static final int INSTRUCTION_PAGE_SIZE = 200;
+    private static final int MAX_HEX_BYTES = 256;
+
+    private static final int XREF_CALL = 0;
+    private static final int XREF_JUMP = 1;
+    private static final int XREF_DATA = 2;
 
     private Toolbar toolbar;
     private LinearLayout tabStrip;
+    private TextView subtitleView;
     private ScrollView contentScroll;
     private LinearLayout contentContainer;
     private LinearLayout bottomBar;
@@ -94,20 +110,42 @@ public class FunctionDetailActivity extends BaseActivity {
     private String originalPath;
     private long functionVa;
     private String functionName;
+    private String functionRawName;
     private long functionSize;
+    private long functionOffset = -1;
+    private String functionBind;
+    private boolean functionArm32;
+    private boolean functionThumb;
+    private boolean functionHasSymbol;
 
-    // Navigation history
+    // Navigation history stores selected function start addresses.
     private final Deque<Long> backwardHistory = new ArrayDeque<>(16);
     private final Deque<Long> forwardHistory = new ArrayDeque<>(16);
 
-    // Analysis
-    private NativeAnalyzer.Result analysis;
+    // Shared discovery and decode state.
+    private final List<Arm64Function> allFunctions = new ArrayList<>();
+    private final Map<Long, Arm64Function> functionByVa = new HashMap<>();
+    private Arm64Function currentFunction;
+    private final List<Arm64Instruction> instructions = new ArrayList<>();
+    private final List<DisasmInsn> insnModel = new ArrayList<>();
+    private CfgGraph currentCfg = CfgGraph.empty();
+    private boolean isArm64 = true;
+    private boolean supportedElf = true;
     private boolean analyzing;
     private boolean analysisFailed;
+    private String analysisError;
+    private boolean instructionsLoading;
+    private String loadError;
+    private int loadedBytes;
+    private int loadToken;
+    private int visibleInstructionCount;
 
     // UI state
-    private int currentTab = TAB_HEX;
-    private boolean cfgGraphMode = false;
+    private int currentTab = TAB_DISASSEMBLY;
+    private final Map<Integer, TextView> tabLabels = new HashMap<>();
+    private final Map<Integer, View> tabUnderlines = new HashMap<>();
+    private final Map<Long, View> renderedInstructionRows = new HashMap<>();
+    private long pendingScrollVa = -1;
 
     // Views updated per tab
     private TextView backwardBtn;
@@ -115,6 +153,27 @@ public class FunctionDetailActivity extends BaseActivity {
     private TextView ctxBtn;
     private TextView xrefsBtn;
     private TextView indexBtn;
+
+    private static final class RowPalette {
+        int addr;
+        int branch;
+        int ret;
+        int load;
+        int normal;
+        int hex;
+    }
+
+    private static final class XrefItem {
+        final long from;
+        final long to;
+        final int kind;
+
+        XrefItem(long from, long to, int kind) {
+            this.from = from;
+            this.to = to;
+            this.kind = kind;
+        }
+    }
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -124,33 +183,53 @@ public class FunctionDetailActivity extends BaseActivity {
         originalPath = getIntent().getStringExtra(EXTRA_ORIGINAL_PATH);
         functionVa = getIntent().getLongExtra(EXTRA_FUNCTION_VA, 0);
         functionName = getIntent().getStringExtra(EXTRA_FUNCTION_NAME);
+        functionRawName = getIntent().getStringExtra(EXTRA_FUNCTION_RAW_NAME);
         functionSize = getIntent().getLongExtra(EXTRA_FUNCTION_SIZE, 0);
+        functionOffset = getIntent().getLongExtra(EXTRA_FUNCTION_OFFSET, -1);
+        functionBind = getIntent().getStringExtra(EXTRA_FUNCTION_BIND);
+        functionArm32 = getIntent().getBooleanExtra(EXTRA_FUNCTION_ARM32, false);
+        functionThumb = getIntent().getBooleanExtra(EXTRA_FUNCTION_THUMB, false);
+        functionHasSymbol = getIntent().getBooleanExtra(EXTRA_FUNCTION_HAS_SYMBOL, false);
         if (savedInstanceState != null) {
             soPath = savedInstanceState.getString("so_path", soPath);
             originalPath = savedInstanceState.getString("original_path", originalPath);
             functionVa = savedInstanceState.getLong("func_va", functionVa);
             functionName = savedInstanceState.getString("func_name", functionName);
+            functionRawName = savedInstanceState.getString("func_raw_name", functionRawName);
             functionSize = savedInstanceState.getLong("func_size", functionSize);
+            functionOffset = savedInstanceState.getLong("func_offset", functionOffset);
+            functionBind = savedInstanceState.getString("func_bind", functionBind);
+            functionArm32 = savedInstanceState.getBoolean("func_arm32", functionArm32);
+            functionThumb = savedInstanceState.getBoolean("func_thumb", functionThumb);
+            functionHasSymbol = savedInstanceState.getBoolean("func_has_symbol", functionHasSymbol);
             currentTab = savedInstanceState.getInt("cur_tab", currentTab);
-            cfgGraphMode = savedInstanceState.getBoolean("cfg_graph", cfgGraphMode);
         }
+        if (functionName == null) functionName = "";
+        if (functionRawName == null || functionRawName.isEmpty()) functionRawName = functionName;
 
         buildUi();
         if (soPath != null && !soPath.isEmpty()) {
             startAnalysis();
+        } else {
+            renderCurrentTab();
         }
     }
 
     @Override
-    protected void onSaveInstanceState(Bundle outState) {
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putString("so_path", soPath);
         outState.putString("original_path", originalPath);
         outState.putLong("func_va", functionVa);
         outState.putString("func_name", functionName);
+        outState.putString("func_raw_name", functionRawName);
         outState.putLong("func_size", functionSize);
+        outState.putLong("func_offset", functionOffset);
+        outState.putString("func_bind", functionBind);
+        outState.putBoolean("func_arm32", functionArm32);
+        outState.putBoolean("func_thumb", functionThumb);
+        outState.putBoolean("func_has_symbol", functionHasSymbol);
         outState.putInt("cur_tab", currentTab);
-        outState.putBoolean("cfg_graph", cfgGraphMode);
     }
 
     private void buildUi() {
@@ -167,7 +246,7 @@ public class FunctionDetailActivity extends BaseActivity {
         toolbar = new Toolbar(this);
         toolbar.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(56)));
-        toolbar.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorSurface));
+        toolbar.setBackgroundColor(surface);
 
         LinearLayout toolbarRow = new LinearLayout(this);
         toolbarRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -177,7 +256,7 @@ public class FunctionDetailActivity extends BaseActivity {
 
         ImageButton back = new ImageButton(this);
         back.setImageResource(R.drawable.chevron_left_24px);
-        back.setContentDescription("Navigate up");
+        back.setContentDescription(getString(R.string.so_editor_toolbar_back));
         back.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
         LinearLayout.LayoutParams backLp = new LinearLayout.LayoutParams(dp(48), dp(48));
         backLp.gravity = Gravity.CENTER_VERTICAL | Gravity.START;
@@ -190,7 +269,7 @@ public class FunctionDetailActivity extends BaseActivity {
         LinearLayout titleBlock = new LinearLayout(this);
         titleBlock.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         titleLp.gravity = Gravity.CENTER_VERTICAL | Gravity.START;
         titleBlock.setLayoutParams(titleLp);
 
@@ -199,70 +278,39 @@ public class FunctionDetailActivity extends BaseActivity {
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
         title.setTypeface(null, Typeface.BOLD);
         title.setTextColor(onSurface);
+        title.setSingleLine(true);
+        title.setEllipsize(TextUtils.TruncateAt.END);
         title.setLayoutParams(new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         AppFont.applyTo(title);
 
-        TextView subtitle = new TextView(this);
-        subtitle.setText(functionName == null || functionName.isEmpty()
-                ? (soPath != null ? new File(soPath).getName() : "")
-                : functionName + " · VA " + formatHex(functionVa));
-        subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        subtitle.setTextColor(onSurfaceVariant);
-        subtitle.setLayoutParams(new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        AppFont.applyTo(subtitle);
+        subtitleView = new TextView(this);
+        subtitleView.setTextColor(onSurfaceVariant);
+        subtitleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        subtitleView.setSingleLine(true);
+        subtitleView.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+        subtitleView.setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        AppFont.applyTo(subtitleView);
 
         titleBlock.addView(title);
-        titleBlock.addView(subtitle);
-
-        ImageButton saveBtn = new ImageButton(this);
-        saveBtn.setImageResource(R.drawable.save_24px);
-        saveBtn.setContentDescription("Save");
-        saveBtn.setEnabled(false);
-        saveBtn.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
-        LinearLayout.LayoutParams saveLp = new LinearLayout.LayoutParams(dp(48), dp(48));
-        saveLp.gravity = Gravity.CENTER_VERTICAL | Gravity.END;
-        saveLp.setMarginStart(dp(4));
-        saveLp.setMarginEnd(dp(8));
-        saveBtn.setLayoutParams(saveLp);
-        DrawableCompat.setTint(saveBtn.getDrawable(), onSurfaceVariant);
-
-        ImageButton overflow = new ImageButton(this);
-        overflow.setImageResource(R.drawable.baseline_more_vert_24);
-        overflow.setContentDescription("More options");
-        overflow.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
-        LinearLayout.LayoutParams ovLp = new LinearLayout.LayoutParams(dp(48), dp(48));
-        ovLp.gravity = Gravity.CENTER_VERTICAL | Gravity.END;
-        ovLp.setMarginEnd(dp(4));
-        overflow.setLayoutParams(ovLp);
-        DrawableCompat.setTint(overflow.getDrawable(), onSurface);
+        titleBlock.addView(subtitleView);
 
         toolbarRow.addView(back);
         toolbarRow.addView(titleBlock);
-        toolbarRow.addView(saveBtn);
-        toolbarRow.addView(overflow);
         toolbar.addView(toolbarRow);
 
         root.addView(toolbar);
 
-        setSupportActionBar(toolbar);
-        ActionBar ab = getSupportActionBar();
-        if (ab != null) {
-            ab.setDisplayShowTitleEnabled(false);
-            ab.setDisplayHomeAsUpEnabled(true);
-            ab.setHomeAsUpIndicator(R.drawable.chevron_left_24px);
-        }
-
         // ---- Tab strip (4 sub-tabs) ----
         tabStrip = new LinearLayout(this);
         tabStrip.setOrientation(LinearLayout.HORIZONTAL);
-        tabStrip.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorSurface));
+        tabStrip.setBackgroundColor(surface);
         tabStrip.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(48)));
 
-        addTabButton(TAB_HEX, R.string.so_editor_detail_hex, true);
-        addTabButton(TAB_DISASSEMBLY, R.string.so_editor_detail_disassembly, false);
+        addTabButton(TAB_HEX, R.string.so_editor_detail_hex, false);
+        addTabButton(TAB_DISASSEMBLY, R.string.so_editor_detail_disassembly, true);
         addTabButton(TAB_DECOMPILE, R.string.so_editor_detail_decompile, false);
         addTabButton(TAB_CONTROL_FLOW, R.string.so_editor_detail_control_flow, false);
 
@@ -283,8 +331,8 @@ public class FunctionDetailActivity extends BaseActivity {
         // ---- Bottom action bar ----
         bottomBar = new LinearLayout(this);
         bottomBar.setOrientation(LinearLayout.HORIZONTAL);
-        bottomBar.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorSurface));
-        bottomBar.setPadding(dp(12), dp(8), dp(12), dp(8));
+        bottomBar.setBackgroundColor(surface);
+        bottomBar.setPadding(dp(8), dp(4), dp(8), dp(4));
         bottomBar.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -314,56 +362,62 @@ public class FunctionDetailActivity extends BaseActivity {
         bottomBar.addView(ctxBtn);
         bottomBar.addView(sep3);
         bottomBar.addView(xrefsBtn);
-        bottomBar.addView(sep3);
+        View sep4 = dividerView(onSurfaceVariant);
+        bottomBar.addView(sep4);
         bottomBar.addView(indexBtn);
 
         updateBottomBar();
         root.addView(bottomBar);
 
+        refreshTabStrip();
+        updateToolbarSubtitle();
         renderCurrentTab();
     }
 
     private void addTabButton(int tabId, int titleRes, boolean selected) {
-        int onSurface = resolveColor(com.google.android.material.R.attr.colorOnSurface);
-        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
         int colorPrimary = resolveColor(com.google.android.material.R.attr.colorPrimary);
+        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
+
+        LinearLayout tab = new LinearLayout(this);
+        tab.setOrientation(LinearLayout.VERTICAL);
+        tab.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+        tab.setLayoutParams(lp);
+        tab.setClickable(true);
+        tab.setFocusable(true);
+        tab.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
+        tab.setContentDescription(getString(titleRes));
+        tab.setTag(tabId);
 
         TextView btn = new TextView(this);
-        btn.setText(getString(titleRes));
+        btn.setText(titleRes);
         btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         btn.setTypeface(null, selected ? Typeface.BOLD : Typeface.NORMAL);
         btn.setTextColor(selected ? colorPrimary : onSurfaceVariant);
         btn.setGravity(Gravity.CENTER);
         btn.setLayoutParams(new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
-        btn.setPadding(0, dp(12), 0, dp(8));
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         AppFont.applyTo(btn);
-        btn.setTag(tabId);
-        btn.setClickable(true);
-        btn.setFocusable(true);
-        btn.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
-        btn.setOnClickListener(v -> {
-            Integer id = (Integer) v.getTag();
-            if (id != null) switchTab(id);
-        });
-        tabStrip.addView(btn);
 
-        // Underline indicator for the active tab
         View underline = new View(this);
         underline.setBackgroundColor(selected ? colorPrimary
                 : resolveColor(com.google.android.material.R.attr.colorSurface));
-        LinearLayout.LayoutParams ulLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(2));
-        ulLp.gravity = Gravity.BOTTOM;
-        underline.setLayoutParams(ulLp);
-        underline.setTag(tabId + 1000);
-        tabStrip.addView(underline);
+        underline.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(2)));
+
+        tab.addView(btn);
+        tab.addView(underline);
+        tab.setOnClickListener(v -> switchTab(tabId));
+        tabStrip.addView(tab);
+        tabLabels.put(tabId, btn);
+        tabUnderlines.put(tabId, underline);
     }
 
     private void switchTab(int tabId) {
         if (tabId == currentTab) return;
         currentTab = tabId;
-        cfgGraphMode = false;
+        pendingScrollVa = -1;
         refreshTabStrip();
         updateBottomBar();
         renderCurrentTab();
@@ -374,18 +428,19 @@ public class FunctionDetailActivity extends BaseActivity {
         int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
         int surface = resolveColor(com.google.android.material.R.attr.colorSurface);
         for (int i = 0; i < tabStrip.getChildCount(); i++) {
-            View v = tabStrip.getChildAt(i);
-            Object tag = v.getTag();
-            if (tag instanceof Integer) {
-                int id = (Integer) tag;
-                if (id < 1000 && v instanceof TextView) {
-                    boolean active = id == currentTab;
-                    ((TextView) v).setTextColor(active ? colorPrimary : onSurfaceVariant);
-                    ((TextView) v).setTypeface(null,
-                            active ? Typeface.BOLD : Typeface.NORMAL);
-                } else if (id >= 1000) {
-                    v.setBackgroundColor((id - 1000 == currentTab) ? colorPrimary : surface);
-                }
+            View child = tabStrip.getChildAt(i);
+            Object tag = child.getTag();
+            if (!(tag instanceof Integer)) continue;
+            int id = (Integer) tag;
+            TextView label = tabLabels.get(id);
+            View underline = tabUnderlines.get(id);
+            boolean active = id == currentTab;
+            if (label != null) {
+                label.setTextColor(active ? colorPrimary : onSurfaceVariant);
+                label.setTypeface(null, active ? Typeface.BOLD : Typeface.NORMAL);
+            }
+            if (underline != null) {
+                underline.setBackgroundColor(active ? colorPrimary : surface);
             }
         }
     }
@@ -402,7 +457,9 @@ public class FunctionDetailActivity extends BaseActivity {
         btn.setGravity(Gravity.CENTER);
         btn.setEnabled(enabled);
         btn.setAlpha(enabled ? 1f : 0.45f);
-        btn.setPadding(dp(10), dp(6), dp(10), dp(6));
+        btn.setMinHeight(dp(48));
+        btn.setMinimumHeight(dp(48));
+        btn.setPadding(dp(8), 0, dp(8), 0);
         btn.setClickable(enabled);
         btn.setFocusable(enabled);
         btn.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
@@ -426,170 +483,516 @@ public class FunctionDetailActivity extends BaseActivity {
 
         boolean canBack = !backwardHistory.isEmpty();
         boolean canFwd = !forwardHistory.isEmpty();
+        boolean hasFunction = currentFunction != null;
 
         backwardBtn.setEnabled(canBack);
         backwardBtn.setAlpha(canBack ? 1f : 0.45f);
         forwardBtn.setEnabled(canFwd);
         forwardBtn.setAlpha(canFwd ? 1f : 0.45f);
 
-        // Context action label depends on tab
-        String ctxLabel;
-        int ctxCode;
         if (currentTab == TAB_CONTROL_FLOW) {
-            ctxLabel = cfgGraphMode
-                    ? getString(R.string.so_editor_action_list)
-                    : getString(R.string.so_editor_action_graph);
-            ctxCode = cfgGraphMode ? CTX_LIST : CTX_GRAPH;
+            ctxBtn.setText(R.string.so_editor_action_graph);
+            ctxBtn.setTag(CTX_GRAPH);
         } else {
-            ctxLabel = getString(R.string.so_editor_action_edit);
-            ctxCode = CTX_EDIT;
+            ctxBtn.setText(R.string.so_editor_action_edit);
+            ctxBtn.setTag(CTX_EDIT);
         }
-        ctxBtn.setText(ctxLabel);
-        ctxBtn.setTag(ctxCode);
-
-        xrefsBtn.setEnabled(true);
-        indexBtn.setEnabled(true);
+        ctxBtn.setEnabled(hasFunction);
+        ctxBtn.setAlpha(hasFunction ? 1f : 0.45f);
+        xrefsBtn.setEnabled(hasFunction);
+        xrefsBtn.setAlpha(hasFunction ? 1f : 0.45f);
+        indexBtn.setEnabled(hasFunction);
+        indexBtn.setAlpha(hasFunction ? 1f : 0.45f);
+        xrefsBtn.setTextColor(colorPrimary);
+        indexBtn.setTextColor(colorPrimary);
+        ctxBtn.setTextColor(colorPrimary);
+        backwardBtn.setTextColor(onSurfaceVariant);
+        forwardBtn.setTextColor(onSurfaceVariant);
     }
 
     private void onContextAction() {
         Integer code = (Integer) ctxBtn.getTag();
         if (code == null) return;
-        switch (code) {
-            case CTX_EDIT:
-                showEditInstructionsDialog();
-                break;
-            case CTX_GRAPH:
-                cfgGraphMode = true;
-                refreshTabStrip();
-                updateBottomBar();
-                renderCurrentTab();
-                break;
-            case CTX_LIST:
-                cfgGraphMode = false;
-                refreshTabStrip();
-                updateBottomBar();
-                renderCurrentTab();
-                break;
+        if (code == CTX_EDIT) {
+            showEditInstructionsDialog();
+        } else if (code == CTX_GRAPH) {
+            showCfgDialog();
         }
     }
 
+    private void showCfgDialog() {
+        if (currentFunction == null) return;
+        if (currentCfg == null || currentCfg.isEmpty()) {
+            MpFeedback.show(this, getString(R.string.so_editor_cfg_placeholder), null);
+            return;
+        }
+        CfgDialog.show(this, getString(R.string.so_editor_cfg_dialog_title, getDisplayName()),
+                currentCfg);
+    }
+
     private void showIndexMenu() {
-        MpFeedback.show(this, "Index", null);
+        if (currentFunction == null) return;
+        if (currentCfg == null || currentCfg.isEmpty()) {
+            MpFeedback.show(this, getString(R.string.so_editor_no_insns), null);
+            return;
+        }
+        final List<CfgGraph.Node> nodes = currentCfg.nodes;
+        String[] labels = new String[nodes.size()];
+        for (int i = 0; i < nodes.size(); i++) {
+            CfgGraph.Node node = nodes.get(i);
+            labels[i] = formatHex(node.start) + " · "
+                    + getString(R.string.so_editor_instruction_count, node.instructions.size());
+        }
+        MaterialAlertDialogBuilder b = BaseDialog.builder(this);
+        b.setTitle(R.string.so_editor_action_index);
+        b.setSingleChoiceItems(labels, -1, (d, which) -> {
+            d.dismiss();
+            scrollToInstruction(nodes.get(which).start);
+        });
+        b.setNegativeButton(R.string.so_editor_close, (d, w) -> d.dismiss());
+        AlertDialog dialog = DialogUtil.showHorizontal(b);
+        DialogUtil.applyAppFont(dialog);
+        android.widget.ListView list = dialog.getListView();
+        if (list != null) {
+            list.post(() -> {
+                for (int i = 0; i < list.getChildCount(); i++) {
+                    View child = list.getChildAt(i);
+                    if (child instanceof TextView) AppFont.applyTo((TextView) child);
+                }
+            });
+        }
     }
 
     // ---- Navigation history ----
 
-    private void navigateTo(long newVa) {
-        if (newVa == functionVa) return;
-        backwardHistory.push(functionVa);
-        if (backwardHistory.size() > 16) backwardHistory.removeLast();
+    private void navigateToFunction(Arm64Function target) {
+        if (target == null) return;
+        if (currentFunction != null && currentFunction.vaddr == target.vaddr) {
+            scrollToInstruction(target.vaddr);
+            return;
+        }
+        if (currentFunction != null) {
+            backwardHistory.push(currentFunction.vaddr);
+            if (backwardHistory.size() > 16) backwardHistory.removeLast();
+        }
         forwardHistory.clear();
-        functionVa = newVa;
-        functionName = resolveFunctionName(newVa);
-        updateToolbarSubtitle();
-        updateBottomBar();
+        applyFunction(target);
+        loadFunctionCode(target);
+    }
+
+    private void navigateToAddress(long rawVa) {
+        if (rawVa <= 0) return;
+        long targetVa = Elf32DisasmSupport.normalizeSymbolAddress(rawVa, isArm64);
+        if (currentFunction != null) {
+            long start = currentFunction.vaddr;
+            long end = start + Math.max(1L, currentFunction.size);
+            if (targetVa >= start && targetVa < end) {
+                if (findInstructionIndex(targetVa) >= 0) {
+                    scrollToInstruction(targetVa);
+                } else if (supportedElf && currentFunction.size > loadedBytes) {
+                    pendingScrollVa = targetVa;
+                    loadMoreCode();
+                } else {
+                    MpFeedback.show(this,
+                            getString(R.string.so_editor_function_not_found, formatHex(targetVa)), null);
+                }
+                return;
+            }
+        }
+        Arm64Function target = findFunction(targetVa);
+        if (target == null) {
+            MpFeedback.show(this,
+                    getString(R.string.so_editor_function_not_found, formatHex(targetVa)), null);
+            return;
+        }
+        navigateToFunction(target);
+    }
+
+    private void scrollToInstruction(long targetVa) {
+        if (currentFunction == null) return;
+        int idx = findInstructionIndex(targetVa);
+        if (idx < 0) {
+            MpFeedback.show(this,
+                    getString(R.string.so_editor_function_not_found, formatHex(targetVa)), null);
+            return;
+        }
+        pendingScrollVa = targetVa;
+        if (idx >= visibleInstructionCount) {
+            visibleInstructionCount = Math.min(instructions.size(), idx + 1);
+        }
+        if (currentTab != TAB_DISASSEMBLY) {
+            currentTab = TAB_DISASSEMBLY;
+            refreshTabStrip();
+            updateBottomBar();
+        }
         renderCurrentTab();
     }
 
     private void navigateBackward() {
         if (backwardHistory.isEmpty()) return;
-        forwardHistory.push(functionVa);
-        functionVa = backwardHistory.pop();
-        functionName = resolveFunctionName(functionVa);
-        updateToolbarSubtitle();
-        updateBottomBar();
-        renderCurrentTab();
+        forwardHistory.push(currentFunction != null ? currentFunction.vaddr : functionVa);
+        Arm64Function target = popValidFunction(backwardHistory);
+        if (target == null) {
+            updateBottomBar();
+            return;
+        }
+        applyFunction(target);
+        loadFunctionCode(target);
     }
 
     private void navigateForward() {
         if (forwardHistory.isEmpty()) return;
-        backwardHistory.push(functionVa);
-        functionVa = forwardHistory.pop();
-        functionName = resolveFunctionName(functionVa);
-        updateToolbarSubtitle();
-        updateBottomBar();
-        renderCurrentTab();
+        backwardHistory.push(currentFunction != null ? currentFunction.vaddr : functionVa);
+        Arm64Function target = popValidFunction(forwardHistory);
+        if (target == null) {
+            updateBottomBar();
+            return;
+        }
+        applyFunction(target);
+        loadFunctionCode(target);
+    }
+
+    private Arm64Function popValidFunction(Deque<Long> stack) {
+        while (!stack.isEmpty()) {
+            long va = stack.pop();
+            Arm64Function f = findFunction(va);
+            if (f != null) return f;
+        }
+        return null;
     }
 
     private void updateToolbarSubtitle() {
-        TextView subtitle = null;
-        ViewGroup toolbarRow = (ViewGroup) toolbar.getChildAt(0);
-        for (int i = 0; i < toolbarRow.getChildCount(); i++) {
-            View v = toolbarRow.getChildAt(i);
-            if (v instanceof LinearLayout) {
-                LinearLayout blk = (LinearLayout) v;
-                for (int j = 0; j < blk.getChildCount(); j++) {
-                    View cv = blk.getChildAt(j);
-                    if (cv instanceof TextView && cv != toolbarRow.getChildAt(1)) {
-                        // titleBlock's second child is subtitle
-                    }
-                }
-            }
-        }
-        // Simpler: rebuild subtitle text by finding the subtitle TextView in titleBlock
-        // titleBlock is toolbarRow child index 1
-        if (toolbarRow.getChildCount() > 1) {
-            LinearLayout titleBlock = (LinearLayout) toolbarRow.getChildAt(1);
-            if (titleBlock.getChildCount() > 1) {
-                TextView sub = (TextView) titleBlock.getChildAt(1);
-                sub.setText(functionName == null || functionName.isEmpty()
-                        ? (soPath != null ? new File(soPath).getName() : "")
-                        : functionName + " · VA " + formatHex(functionVa));
-            }
+        if (subtitleView == null) return;
+        String name = getDisplayName();
+        if (name == null || name.isEmpty()) {
+            subtitleView.setText(soPath != null ? new File(soPath).getName() : "");
+        } else {
+            subtitleView.setText(name + " · VA " + formatHex(functionVa));
         }
     }
 
-    // ---- Analysis ----
+    // ---- Shared discovery and decode ----
 
     private void startAnalysis() {
         if (analyzing) return;
         analyzing = true;
-        contentContainer.removeAllViews();
-        TextView loading = new TextView(this);
-        loading.setText(getString(R.string.so_editor_tab_hex_loading));
-        loading.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        loading.setTextColor(resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant));
-        loading.setGravity(Gravity.CENTER);
-        loading.setPadding(0, dp(48), 0, dp(48));
-        AppFont.applyTo(loading);
-        contentContainer.addView(loading);
+        analysisFailed = false;
+        analysisError = null;
+        currentFunction = null;
+        instructions.clear();
+        insnModel.clear();
+        currentCfg = CfgGraph.empty();
+        renderedInstructionRows.clear();
+        renderCurrentTab();
 
+        final String path = soPath;
+        final long requestedVa = functionVa;
         AppExecutors.io().execute(() -> {
-            try {
-                ElfAnalysis analysis = new ElfAnalysis(new File(soPath));
-                NativeAnalyzer.Result result = NativeAnalyzer.analyze(analysis, null, null);
-                analysis.close();
-                AppExecutors.runOnUiIfAlive(this, () -> {
-                    analyzing = false;
-                    this.analysis = result;
-                    analysisFailed = false;
-                    renderCurrentTab();
-                });
+            final List<Arm64Function> found = new ArrayList<>();
+            final Map<Long, Arm64Function> foundByVa = new HashMap<>();
+            Arm64Function selected = null;
+            List<Arm64Instruction> decoded = new ArrayList<>();
+            List<DisasmInsn> model = new ArrayList<>();
+            CfgGraph cfg = CfgGraph.empty();
+            int consumedBytes = 0;
+            boolean arm64 = true;
+            boolean supported = true;
+            String error = null;
+            try (RandomAccessFile raf = new RandomAccessFile(new File(path), "r")) {
+                ElfParser elf = new ElfParser(raf);
+                arm64 = ArmFunctionDiscovery.isArm64Elf(elf);
+                supported = Elf32DisasmSupport.isSupportedElf(elf.is64, elf.machine);
+                List<Arm64Function> discovered = ArmFunctionDiscovery.discover(raf, elf);
+                if (discovered != null) found.addAll(discovered);
+                for (Arm64Function f : found) foundByVa.put(f.vaddr, f);
+
+                long normalized = Elf32DisasmSupport.normalizeSymbolAddress(requestedVa, arm64);
+                selected = foundByVa.get(normalized);
+                if (selected == null) selected = buildFallbackFunction(normalized, arm64);
+                if (selected == null && !found.isEmpty()) {
+                    selected = ArmFunctionDiscovery.findForAddress(found, normalized);
+                }
+                if (selected != null) {
+                    if (!foundByVa.containsKey(selected.vaddr)) {
+                        found.add(selected);
+                        Collections.sort(found, Comparator.comparingLong(f -> f.vaddr));
+                        foundByVa.put(selected.vaddr, selected);
+                    }
+                    if (supported) {
+                        int[] consumed = new int[1];
+                        decoded = ArmFunctionDisassembler.decodeFunction(raf, selected,
+                                arm64, Collections.emptyMap(),
+                                new ArmDisasmDecoder(), new Arm32DisasmDecoder(),
+                                ArmFunctionDisassembler.DEFAULT_MAX_BYTES, consumed);
+                        consumedBytes = consumed[0];
+                        model = toModel(decoded);
+                        cfg = CfgGraph.fromInstructions(selected.vaddr, model);
+                    }
+                }
             } catch (Exception e) {
-                analysisFailed = true;
-                analyzing = false;
-                final String msg = Exceptions.briefMessage(e);
-                AppExecutors.runOnUiIfAlive(this, () -> {
-                    contentContainer.removeAllViews();
-                    TextView err = new TextView(this);
-                    err.setText(getString(R.string.so_editor_error_parse) + ": " + msg);
-                    err.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-                    err.setTextColor(resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant));
-                    err.setGravity(Gravity.CENTER);
-                    err.setPadding(0, dp(48), 0, dp(48));
-                    AppFont.applyTo(err);
-                    contentContainer.addView(err);
-                });
+                error = Exceptions.briefMessage(e);
             }
+
+            final List<Arm64Function> finalFound = found;
+            final Map<Long, Arm64Function> finalByVa = foundByVa;
+            final Arm64Function finalSelected = selected;
+            final List<Arm64Instruction> finalDecoded = decoded;
+            final List<DisasmInsn> finalModel = model;
+            final CfgGraph finalCfg = cfg;
+            final int finalConsumed = consumedBytes;
+            final boolean finalArm64 = arm64;
+            final boolean finalSupported = supported;
+            final String finalError = error;
+
+            AppExecutors.runOnUiIfAlive(this, () -> {
+                if (isFinishing() || isDestroyed()) return;
+                analyzing = false;
+                allFunctions.clear();
+                allFunctions.addAll(finalFound);
+                functionByVa.clear();
+                functionByVa.putAll(finalByVa);
+                isArm64 = finalArm64;
+                supportedElf = finalSupported;
+                if (finalError != null) {
+                    analysisFailed = true;
+                    analysisError = finalError;
+                    currentFunction = null;
+                    updateToolbarSubtitle();
+                    updateBottomBar();
+                    renderCurrentTab();
+                    return;
+                }
+                if (finalSelected != null) {
+                    applyFunction(finalSelected);
+                    instructions.clear();
+                    instructions.addAll(finalDecoded);
+                    insnModel.clear();
+                    insnModel.addAll(finalModel);
+                    currentCfg = finalCfg;
+                    loadedBytes = finalConsumed;
+                    visibleInstructionCount = Math.min(INSTRUCTION_PAGE_SIZE, instructions.size());
+                    updateToolbarSubtitle();
+                }
+                updateBottomBar();
+                renderCurrentTab();
+            });
         });
+    }
+
+    private Arm64Function buildFallbackFunction(long normalizedVa, boolean arm64) {
+        if (functionOffset < 0 && functionSize <= 0) return null;
+        Arm64Function f = new Arm64Function();
+        f.vaddr = normalizedVa;
+        f.fileOffset = functionOffset;
+        f.size = functionSize;
+        String raw = functionRawName != null && !functionRawName.isEmpty()
+                ? functionRawName : functionName;
+        f.name = raw != null && !raw.isEmpty() ? raw : "sub_" + Long.toHexString(normalizedVa);
+        f.demangledName = functionName != null && !functionName.isEmpty() ? functionName : f.name;
+        f.bindName = functionBind != null && !functionBind.isEmpty() ? functionBind : "LOCAL";
+        f.isExported = "GLOBAL".equals(f.bindName);
+        f.isArm32 = !arm64 || functionArm32;
+        f.isThumb = functionThumb;
+        f.hasSymbol = functionHasSymbol;
+        return f;
+    }
+
+    private void loadFunctionCode(Arm64Function target) {
+        final int token = ++loadToken;
+        instructionsLoading = true;
+        loadError = null;
+        instructions.clear();
+        insnModel.clear();
+        currentCfg = CfgGraph.empty();
+        loadedBytes = 0;
+        visibleInstructionCount = 0;
+        renderedInstructionRows.clear();
+        renderCurrentTab();
+
+        final String path = soPath;
+        final boolean arm64 = isArm64;
+        final boolean supported = supportedElf;
+        AppExecutors.io().execute(() -> {
+            List<Arm64Instruction> decoded = new ArrayList<>();
+            List<DisasmInsn> model = new ArrayList<>();
+            CfgGraph cfg = CfgGraph.empty();
+            int consumedBytes = 0;
+            String error = null;
+            if (supported && path != null) {
+                try (RandomAccessFile raf = new RandomAccessFile(new File(path), "r")) {
+                    int[] consumed = new int[1];
+                    decoded = ArmFunctionDisassembler.decodeFunction(raf, target,
+                            arm64, Collections.emptyMap(),
+                            new ArmDisasmDecoder(), new Arm32DisasmDecoder(),
+                            ArmFunctionDisassembler.DEFAULT_MAX_BYTES, consumed);
+                    consumedBytes = consumed[0];
+                    model = toModel(decoded);
+                    cfg = CfgGraph.fromInstructions(target.vaddr, model);
+                } catch (Exception e) {
+                    error = Exceptions.briefMessage(e);
+                }
+            }
+            final List<Arm64Instruction> finalDecoded = decoded;
+            final List<DisasmInsn> finalModel = model;
+            final CfgGraph finalCfg = cfg;
+            final int finalConsumed = consumedBytes;
+            final String finalError = error;
+
+            AppExecutors.runOnUiIfAlive(this, () -> {
+                if (token != loadToken) return;
+                if (isFinishing() || isDestroyed()) return;
+                if (currentFunction == null || currentFunction.vaddr != target.vaddr) return;
+                instructionsLoading = false;
+                loadError = finalError;
+                instructions.clear();
+                instructions.addAll(finalDecoded);
+                insnModel.clear();
+                insnModel.addAll(finalModel);
+                currentCfg = finalCfg;
+                loadedBytes = finalConsumed;
+                visibleInstructionCount = Math.min(INSTRUCTION_PAGE_SIZE, instructions.size());
+                updateBottomBar();
+                renderCurrentTab();
+            });
+        });
+    }
+
+    private void loadMoreCode() {
+        if (currentFunction == null || instructionsLoading || !supportedElf) return;
+        final Arm64Function target = currentFunction;
+        long remaining = target.size - loadedBytes;
+        if (remaining <= 0 || target.fileOffset < 0) return;
+        final long startOffset = target.fileOffset + loadedBytes;
+        final long startVaddr = target.vaddr + loadedBytes;
+        final boolean thumbMode = !isArm64 && target.isThumb;
+        int align = thumbMode ? 2 : 4;
+        int numBytes = (int) Math.min(remaining, ArmFunctionDisassembler.DEFAULT_MAX_BYTES);
+        numBytes = (numBytes / align) * align;
+        if (numBytes <= 0) return;
+        final int finalNumBytes = numBytes;
+        final boolean isLastChunk = (loadedBytes + numBytes >= target.size);
+        instructionsLoading = true;
+        renderCurrentTab();
+        final int token = ++loadToken;
+        AppExecutors.io().execute(() -> {
+            List<Arm64Instruction> extra = new ArrayList<>();
+            List<DisasmInsn> model = new ArrayList<>();
+            CfgGraph cfg = CfgGraph.empty();
+            int consumedBytes = 0;
+            String error = null;
+            try (RandomAccessFile raf = new RandomAccessFile(new File(soPath), "r")) {
+                int[] consumed = new int[1];
+                extra = ArmFunctionDisassembler.decodeChunk(raf, startOffset, startVaddr,
+                        finalNumBytes, isArm64, thumbMode, isLastChunk,
+                        Collections.emptyMap(), new ArmDisasmDecoder(), new Arm32DisasmDecoder(),
+                        consumed);
+                consumedBytes = consumed[0];
+                List<Arm64Instruction> merged = new ArrayList<>(instructions);
+                merged.addAll(extra);
+                model = toModel(merged);
+                cfg = CfgGraph.fromInstructions(target.vaddr, model);
+            } catch (Exception e) {
+                error = Exceptions.briefMessage(e);
+            }
+            final List<Arm64Instruction> finalExtra = extra;
+            final List<DisasmInsn> finalModel = model;
+            final CfgGraph finalCfg = cfg;
+            final int finalConsumed = consumedBytes;
+            final String finalError = error;
+            AppExecutors.runOnUiIfAlive(this, () -> {
+                if (token != loadToken) return;
+                if (isFinishing() || isDestroyed()) return;
+                if (currentFunction == null || currentFunction.vaddr != target.vaddr) return;
+                instructionsLoading = false;
+                loadError = finalError;
+                instructions.addAll(finalExtra);
+                loadedBytes += finalConsumed;
+                insnModel.clear();
+                insnModel.addAll(finalModel);
+                currentCfg = finalCfg;
+                if (visibleInstructionCount == 0) {
+                    visibleInstructionCount = Math.min(INSTRUCTION_PAGE_SIZE, instructions.size());
+                }
+                updateBottomBar();
+                renderCurrentTab();
+            });
+        });
+    }
+
+    private void applyFunction(Arm64Function f) {
+        currentFunction = f;
+        functionVa = f.vaddr;
+        functionName = f.getDisplayName();
+        functionRawName = f.name;
+        functionSize = f.size;
+        functionOffset = f.fileOffset;
+        functionBind = f.bindName;
+        functionArm32 = f.isArm32;
+        functionThumb = f.isThumb;
+        functionHasSymbol = f.hasSymbol;
+        visibleInstructionCount = 0;
+        pendingScrollVa = -1;
+        updateToolbarSubtitle();
+    }
+
+    private static List<DisasmInsn> toModel(List<Arm64Instruction> list) {
+        List<DisasmInsn> out = new ArrayList<>(list.size());
+        for (Arm64Instruction inst : list) {
+            int size = inst.rawBytes != null && inst.rawBytes.length > 0
+                    ? inst.rawBytes.length : (inst.isThumb ? 2 : 4);
+            String text = inst.fullAsm != null && !inst.fullAsm.isEmpty()
+                    ? inst.fullAsm : (inst.mnemonic != null ? inst.mnemonic : ".inst");
+            out.add(new DisasmInsn(inst.address, size, text));
+        }
+        return out;
+    }
+
+    private Arm64Function findFunction(long va) {
+        long normalized = Elf32DisasmSupport.normalizeSymbolAddress(va, isArm64);
+        Arm64Function exact = functionByVa.get(normalized);
+        if (exact != null) return exact;
+        exact = ArmFunctionDiscovery.findExact(allFunctions, normalized);
+        if (exact != null) return exact;
+        return ArmFunctionDiscovery.findContaining(allFunctions, normalized);
+    }
+
+    private int findInstructionIndex(long va) {
+        long normalized = Elf32DisasmSupport.normalizeSymbolAddress(va, isArm64);
+        for (int i = 0; i < instructions.size(); i++) {
+            if (instructions.get(i).address == normalized) return i;
+        }
+        return -1;
+    }
+
+    private String getDisplayName() {
+        if (currentFunction != null) {
+            String name = currentFunction.getDisplayName();
+            if (name != null && !name.isEmpty()) return name;
+        }
+        return functionName != null ? functionName : "";
     }
 
     // ---- Tab rendering ----
 
     private void renderCurrentTab() {
         contentContainer.removeAllViews();
+        renderedInstructionRows.clear();
         int onSurface = resolveColor(com.google.android.material.R.attr.colorOnSurface);
         int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
+
+        if (analyzing) {
+            renderPlaceholderTab(getString(R.string.so_editor_tab_hex_loading), onSurfaceVariant);
+            return;
+        }
+        if (analysisFailed && currentFunction == null) {
+            renderPlaceholderTab(getString(R.string.so_editor_error_parse) + ": "
+                    + (analysisError == null ? "" : analysisError), onSurfaceVariant);
+            return;
+        }
+        if (currentFunction == null) {
+            renderPlaceholderTab(getString(R.string.so_editor_no_functions), onSurfaceVariant);
+            return;
+        }
 
         switch (currentTab) {
             case TAB_HEX:
@@ -603,12 +1006,7 @@ public class FunctionDetailActivity extends BaseActivity {
                         onSurfaceVariant);
                 break;
             case TAB_CONTROL_FLOW:
-                if (cfgGraphMode) {
-                    renderPlaceholderTab(getString(R.string.so_editor_cfg_placeholder),
-                            onSurfaceVariant);
-                } else {
-                    renderControlFlowList(onSurface, onSurfaceVariant);
-                }
+                renderControlFlowList(onSurface, onSurfaceVariant);
                 break;
         }
     }
@@ -625,9 +1023,8 @@ public class FunctionDetailActivity extends BaseActivity {
     }
 
     private void renderHexTab(int onSurface, int onSurfaceVariant) {
-        // Render a simple hex dump of the function's byte range
         TextView hint = new TextView(this);
-        hint.setText(functionName + " · VA " + formatHex(functionVa)
+        hint.setText(getDisplayName() + " · VA " + formatHex(functionVa)
                 + " · " + functionSize + " B");
         hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         hint.setTextColor(onSurfaceVariant);
@@ -635,15 +1032,14 @@ public class FunctionDetailActivity extends BaseActivity {
         AppFont.applyTo(hint);
         contentContainer.addView(hint);
 
-        if (functionSize <= 0) {
+        if (currentFunction == null || functionSize <= 0 || functionOffset < 0) {
             renderPlaceholderTab(getString(R.string.so_editor_no_insns), onSurfaceVariant);
             return;
         }
 
         try (RandomAccessFile raf = new RandomAccessFile(new File(soPath), "r")) {
-            long offset = elfAddrToOffset(functionVa);
-            if (offset < 0) offset = functionVa;
-            int bytes = (int) Math.min(functionSize, 256);
+            long offset = currentFunction.fileOffset;
+            int bytes = (int) Math.min(functionSize, MAX_HEX_BYTES);
             raf.seek(offset);
             byte[] buf = new byte[bytes];
             int read = raf.read(buf);
@@ -668,60 +1064,67 @@ public class FunctionDetailActivity extends BaseActivity {
         }
     }
 
+    private RowPalette currentPalette() {
+        RowPalette p = new RowPalette();
+        p.addr = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
+        p.branch = resolveColor(com.google.android.material.R.attr.colorPrimary);
+        p.ret = resolveColor(com.google.android.material.R.attr.colorError);
+        p.load = resolveColor(com.google.android.material.R.attr.colorSecondary);
+        p.normal = resolveColor(com.google.android.material.R.attr.colorOnSurface);
+        p.hex = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
+        return p;
+    }
+
     private void renderDisassemblyTab(int onSurface, int onSurfaceVariant) {
-        if (analysis == null || analysis.functions == null) {
-            renderPlaceholderTab(getString(R.string.so_editor_no_insns), onSurfaceVariant);
-            return;
-        }
+        int primary = resolveColor(com.google.android.material.R.attr.colorPrimary);
 
-        // Find the function containing functionVa
-        NativeAnalyzer.Function target = null;
-        for (NativeAnalyzer.Function f : analysis.functions) {
-            if (functionVa >= f.address && functionVa < f.address + Math.max(f.size, 1)) {
-                target = f;
-                break;
-            }
-        }
-        if (target == null) {
-            // closest function
-            NativeAnalyzer.Function closest = null;
-            long best = Long.MAX_VALUE;
-            for (NativeAnalyzer.Function f : analysis.functions) {
-                long d = Math.abs(functionVa - f.address);
-                if (d < best) { best = d; closest = f; }
-            }
-            target = closest;
-        }
-
-        if (target == null || target.blocks.isEmpty()) {
-            renderPlaceholderTab(getString(R.string.so_editor_no_insns), onSurfaceVariant);
-            return;
-        }
-
-        // Header divider bar
+        // Header
         LinearLayout header = new LinearLayout(this);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setPadding(dp(8), dp(8), dp(8), dp(8));
-        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setOrientation(LinearLayout.VERTICAL);
+        header.setPadding(dp(4), dp(4), dp(4), dp(8));
 
         TextView hName = new TextView(this);
-        hName.setText(target.displayName != null && !target.displayName.isEmpty()
-                ? target.displayName : target.rawName);
-        hName.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        hName.setText(getDisplayName());
+        hName.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         hName.setTypeface(null, Typeface.BOLD);
         hName.setTextColor(onSurface);
-        hName.setLayoutParams(new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         AppFont.applyTo(hName);
-
-        TextView hSize = new TextView(this);
-        hSize.setText(target.size + " B");
-        hSize.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        hSize.setTextColor(onSurfaceVariant);
-        AppFont.applyTo(hSize);
-
         header.addView(hName);
-        header.addView(hSize);
+
+        if (currentFunction.name != null && !currentFunction.name.isEmpty()
+                && !currentFunction.name.equals(getDisplayName())) {
+            TextView hRaw = new TextView(this);
+            hRaw.setText(currentFunction.name);
+            hRaw.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            hRaw.setTypeface(Typeface.MONOSPACE);
+            hRaw.setTextColor(onSurfaceVariant);
+            hRaw.setPadding(0, dp(2), 0, 0);
+            AppFont.applyTo(hRaw);
+            header.addView(hRaw);
+        }
+
+        String mode = isArm64 ? "AArch64" : (currentFunction.isThumb ? "Thumb" : "A32");
+        String bind = currentFunction.bindName != null && !currentFunction.bindName.isEmpty()
+                ? currentFunction.bindName : "LOCAL";
+        TextView hMeta = new TextView(this);
+        hMeta.setText(String.format(Locale.US, "VA %s · Off %s · %d B · %s · %s",
+                formatHex(currentFunction.vaddr), formatHex(Math.max(0, currentFunction.fileOffset)),
+                currentFunction.size, bind, mode));
+        hMeta.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        hMeta.setTextColor(onSurfaceVariant);
+        hMeta.setPadding(0, dp(2), 0, 0);
+        AppFont.applyTo(hMeta);
+        header.addView(hMeta);
+
+        if (!instructions.isEmpty()) {
+            TextView hCount = new TextView(this);
+            hCount.setText(getString(R.string.so_editor_instruction_count, instructions.size()));
+            hCount.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            hCount.setTextColor(primary);
+            hCount.setPadding(0, dp(2), 0, 0);
+            AppFont.applyTo(hCount);
+            header.addView(hCount);
+        }
         contentContainer.addView(header);
 
         View div = new View(this);
@@ -731,87 +1134,220 @@ public class FunctionDetailActivity extends BaseActivity {
         ((LinearLayout.LayoutParams) div.getLayoutParams()).setMargins(0, dp(4), 0, dp(8));
         contentContainer.addView(div);
 
-        // Instruction rows
-        int insnCount = 0;
-        for (BasicBlock block : target.blocks) {
-            for (DisasmInsn insn : block.instructions) {
-                if (insnCount++ > 400) break;
-                contentContainer.addView(makeInsnRow(insn, onSurface, onSurfaceVariant));
-            }
-            if (insnCount > 400) break;
+        if (!supportedElf) {
+            renderPlaceholderTab(getString(R.string.so_editor_arch_unsupported), onSurfaceVariant);
+            return;
+        }
+        if (instructionsLoading) {
+            renderPlaceholderTab(getString(R.string.so_editor_tab_hex_loading), onSurfaceVariant);
+            return;
+        }
+        if (loadError != null && instructions.isEmpty()) {
+            renderPlaceholderTab(loadError, onSurfaceVariant);
+            return;
+        }
+        if (instructions.isEmpty()) {
+            renderPlaceholderTab(getString(R.string.so_editor_no_insns), onSurfaceVariant);
+            return;
         }
 
-        if (insnCount == 0) {
-            renderPlaceholderTab(getString(R.string.so_editor_no_insns), onSurfaceVariant);
+        // Expand the visible page when an internal jump asks for a later row.
+        long scrollTarget = -1;
+        if (pendingScrollVa >= 0) {
+            int idx = findInstructionIndex(pendingScrollVa);
+            if (idx >= 0) {
+                if (idx >= visibleInstructionCount) {
+                    visibleInstructionCount = Math.min(instructions.size(), idx + 1);
+                }
+                scrollTarget = pendingScrollVa;
+            }
+            pendingScrollVa = -1;
+        }
+        if (visibleInstructionCount <= 0) {
+            visibleInstructionCount = Math.min(INSTRUCTION_PAGE_SIZE, instructions.size());
+        }
+        visibleInstructionCount = Math.min(visibleInstructionCount, instructions.size());
+
+        RowPalette palette = currentPalette();
+        LinearLayout insnList = new LinearLayout(this);
+        insnList.setOrientation(LinearLayout.VERTICAL);
+        contentContainer.addView(insnList);
+        appendInstructionRows(insnList, 0, visibleInstructionCount, palette);
+
+        LinearLayout footer = new LinearLayout(this);
+        footer.setOrientation(LinearLayout.VERTICAL);
+        footer.setPadding(0, dp(8), 0, dp(8));
+        contentContainer.addView(footer);
+        addDisassemblyFooter(footer, insnList, palette);
+
+        if (scrollTarget >= 0) {
+            final View targetRow = renderedInstructionRows.get(scrollTarget);
+            if (targetRow != null) {
+                contentScroll.post(() -> {
+                    int[] rowLoc = new int[2];
+                    int[] scrollLoc = new int[2];
+                    targetRow.getLocationOnScreen(rowLoc);
+                    contentScroll.getLocationOnScreen(scrollLoc);
+                    int delta = rowLoc[1] - scrollLoc[1];
+                    contentScroll.smoothScrollTo(0, Math.max(0,
+                            contentScroll.getScrollY() + delta - dp(16)));
+                });
+            }
         }
     }
 
-    private LinearLayout makeInsnRow(DisasmInsn insn, int onSurface, int onSurfaceVariant) {
+    private void appendInstructionRows(LinearLayout insnList, int from, int to, RowPalette palette) {
+        for (int i = from; i < to && i < instructions.size(); i++) {
+            Arm64Instruction inst = instructions.get(i);
+            LinearLayout row = makeInsnRow(inst, palette);
+            insnList.addView(row);
+            renderedInstructionRows.put(inst.address, row);
+        }
+    }
+
+    private void addDisassemblyFooter(LinearLayout footer, LinearLayout insnList, RowPalette palette) {
+        footer.removeAllViews();
+        int remainingInstr = instructions.size() - visibleInstructionCount;
+        if (remainingInstr > 0) {
+            MaterialButton more = UiButtons.create(this,
+                    getString(R.string.so_editor_show_more, remainingInstr),
+                    UiButtons.Variant.OUTLINED);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.setMargins(0, dp(4), 0, dp(4));
+            more.setLayoutParams(lp);
+            more.setOnClickListener(v -> {
+                int next = Math.min(instructions.size(),
+                        visibleInstructionCount + INSTRUCTION_PAGE_SIZE);
+                appendInstructionRows(insnList, visibleInstructionCount, next, palette);
+                visibleInstructionCount = next;
+                addDisassemblyFooter(footer, insnList, palette);
+            });
+            footer.addView(more);
+        }
+        if (supportedElf && currentFunction != null
+                && currentFunction.fileOffset >= 0 && currentFunction.size > loadedBytes) {
+            MaterialButton loadMore = UiButtons.create(this,
+                    R.string.so_editor_load_more_code, UiButtons.Variant.OUTLINED);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.setMargins(0, dp(4), 0, dp(4));
+            loadMore.setLayoutParams(lp);
+            loadMore.setOnClickListener(v -> loadMoreCode());
+            footer.addView(loadMore);
+        }
+    }
+
+    private LinearLayout makeInsnRow(Arm64Instruction inst, RowPalette palette) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setPadding(dp(4), dp(3), dp(4), dp(3));
+        row.setPadding(dp(4), dp(4), dp(4), dp(4));
         row.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
 
         TextView addr = new TextView(this);
-        addr.setText(formatHex(insn.address));
+        addr.setText(formatHex(inst.address));
         addr.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         addr.setTypeface(Typeface.MONOSPACE);
-        addr.setTextColor(onSurfaceVariant);
-        addr.setWidth(dp(70));
+        addr.setTextColor(palette.addr);
+        addr.setWidth(dp(76));
         AppFont.applyTo(addr);
 
-        TextView text = new TextView(this);
-        text.setText(highlightInsn(insn.text));
-        text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        text.setTypeface(Typeface.MONOSPACE);
-        AppFont.applyTo(text);
+        LinearLayout textColumn = new LinearLayout(this);
+        textColumn.setOrientation(LinearLayout.VERTICAL);
+        textColumn.setLayoutParams(new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        String line = inst.fullAsm != null && !inst.fullAsm.isEmpty()
+                ? inst.fullAsm : (inst.mnemonic != null ? inst.mnemonic : ".inst");
+        long branchTarget = ArmFunctionDisassembler.branchTarget(inst);
+        String annotation = "";
+        if (branchTarget > 0) {
+            long lookup = Elf32DisasmSupport.normalizeSymbolAddress(branchTarget, isArm64);
+            Arm64Function target = functionByVa.get(lookup);
+            if (target != null && (currentFunction == null || target.vaddr != currentFunction.vaddr)) {
+                annotation = "  <" + target.getDisplayName() + ">";
+            }
+        }
+
+        TextView asm = new TextView(this);
+        asm.setText(highlightMnemonic(line + annotation, inst.mnemonic,
+                mnemonicColor(inst, palette)));
+        asm.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        asm.setTypeface(Typeface.MONOSPACE);
+        asm.setTextColor(palette.normal);
+        AppFont.applyTo(asm);
+        textColumn.addView(asm);
+
+        TextView hex = new TextView(this);
+        hex.setText(inst.getHexBytes());
+        hex.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
+        hex.setTypeface(Typeface.MONOSPACE);
+        hex.setTextColor(palette.hex);
+        AppFont.applyTo(hex);
+        textColumn.addView(hex);
 
         row.addView(addr);
-        row.addView(text);
+        row.addView(textColumn);
+
+        row.setContentDescription(formatHex(inst.address) + ", " + line);
+        if (branchTarget > 0) {
+            row.setMinimumHeight(dp(48));
+            row.setClickable(true);
+            row.setFocusable(true);
+            row.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
+            row.setOnClickListener(v -> navigateToAddress(branchTarget));
+        }
+        row.setOnLongClickListener(v -> {
+            copyToClipboard(formatHex(inst.address) + ": " + line
+                    + " [" + inst.getHexBytes() + "]",
+                    getString(R.string.so_editor_instruction_label));
+            return true;
+        });
         return row;
     }
 
-    private SpannableStringBuilder highlightInsn(String text) {
-        SpannableStringBuilder sb = new SpannableStringBuilder(text);
-        int colorMnemonic = resolveColor(com.google.android.material.R.attr.colorPrimary); // blue
-        int colorReg = 0xFF00B0FF; // cyan
-        int colorImm = 0xFFBB86FC; // purple
-
-        // Tokenize by whitespace, color first token (mnemonic)
-        String[] parts = text.split("\\s+", 2);
-        if (parts.length > 0) {
-            String mnem = parts[0];
-            int idx = text.indexOf(mnem);
-            if (idx >= 0) {
-                sb.setSpan(new ForegroundColorSpan(colorMnemonic), idx, idx + mnem.length(),
-                        Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-                sb.setSpan(new StyleSpan(Typeface.BOLD), idx, idx + mnem.length(),
-                        Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-            }
+    private int mnemonicColor(Arm64Instruction inst, RowPalette palette) {
+        String m = inst.mnemonic;
+        if (Elf32DisasmSupport.isReturnMnemonic(m, inst.fullAsm)) return palette.ret;
+        if (Elf32DisasmSupport.isBranchMnemonic(m)) return palette.branch;
+        if (m != null && (m.startsWith("LDR") || m.startsWith("STR")
+                || m.startsWith("LDP") || m.startsWith("STP")
+                || m.startsWith("PUSH") || m.startsWith("POP")
+                || m.startsWith("LDM") || m.startsWith("STM"))) {
+            return palette.load;
         }
+        return palette.normal;
+    }
+
+    private SpannableStringBuilder highlightMnemonic(String text, String mnemonic, int color) {
+        SpannableStringBuilder sb = new SpannableStringBuilder(text);
+        if (text == null || text.isEmpty()) return sb;
+        int end = text.indexOf(' ');
+        if (end <= 0) end = text.length();
+        sb.setSpan(new ForegroundColorSpan(color), 0, end, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.setSpan(new StyleSpan(Typeface.BOLD), 0, end, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
         return sb;
     }
 
     private void renderControlFlowList(int onSurface, int onSurfaceVariant) {
-        if (analysis == null || analysis.functions == null) {
-            renderPlaceholderTab(getString(R.string.so_editor_no_insns), onSurfaceVariant);
+        if (instructionsLoading) {
+            renderPlaceholderTab(getString(R.string.so_editor_tab_hex_loading), onSurfaceVariant);
             return;
         }
-        NativeAnalyzer.Function target = findFunction(functionVa);
-        if (target == null || target.blocks.isEmpty()) {
+        if (currentCfg == null || currentCfg.isEmpty()) {
             renderPlaceholderTab(getString(R.string.so_editor_no_insns), onSurfaceVariant);
             return;
         }
 
-        // Sub-header
         LinearLayout sub = new LinearLayout(this);
         sub.setOrientation(LinearLayout.HORIZONTAL);
-        sub.setPadding(dp(8), dp(6), dp(8), dp(6));
+        sub.setPadding(dp(4), dp(6), dp(4), dp(6));
         sub.setGravity(Gravity.CENTER_VERTICAL);
 
         TextView vaRange = new TextView(this);
-        vaRange.setText("VA [" + formatHex(target.address) + ", "
-                + formatHex(target.address + target.size) + "]");
+        vaRange.setText(getString(R.string.so_editor_va_range,
+                formatHex(currentFunction.vaddr),
+                formatHex(currentFunction.vaddr + currentFunction.size)));
         vaRange.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         vaRange.setTypeface(null, Typeface.BOLD);
         vaRange.setTextColor(onSurface);
@@ -820,7 +1356,7 @@ public class FunctionDetailActivity extends BaseActivity {
         AppFont.applyTo(vaRange);
 
         TextView count = new TextView(this);
-        count.setText(target.blocks.size() + " basic blocks");
+        count.setText(getString(R.string.so_editor_basic_blocks_count, currentCfg.nodes.size()));
         count.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         count.setTextColor(onSurfaceVariant);
         AppFont.applyTo(count);
@@ -836,13 +1372,15 @@ public class FunctionDetailActivity extends BaseActivity {
         ((LinearLayout.LayoutParams) div.getLayoutParams()).setMargins(0, dp(4), 0, dp(8));
         contentContainer.addView(div);
 
-        int bi = 0;
-        for (BasicBlock block : target.blocks) {
-            contentContainer.addView(makeBlockCard(block, bi++, onSurface, onSurfaceVariant));
+        for (int i = 0; i < currentCfg.nodes.size(); i++) {
+            CfgGraph.Node node = currentCfg.nodes.get(i);
+            CfgGraph.Node next = i + 1 < currentCfg.nodes.size()
+                    ? currentCfg.nodes.get(i + 1) : null;
+            contentContainer.addView(makeBlockCard(node, next, onSurface, onSurfaceVariant));
         }
     }
 
-    private LinearLayout makeBlockCard(BasicBlock block, int index,
+    private LinearLayout makeBlockCard(CfgGraph.Node block, CfgGraph.Node nextBlock,
                                        int onSurface, int onSurfaceVariant) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
@@ -860,79 +1398,192 @@ public class FunctionDetailActivity extends BaseActivity {
         AppFont.applyTo(header);
         card.addView(header);
 
+        RowPalette palette = currentPalette();
         for (DisasmInsn insn : block.instructions) {
-            card.addView(makeInsnRow(insn, onSurface, onSurfaceVariant));
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setPadding(dp(2), dp(2), dp(2), dp(2));
+            row.setGravity(Gravity.CENTER_VERTICAL);
+
+            TextView addr = new TextView(this);
+            addr.setText(formatHex(insn.address));
+            addr.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            addr.setTypeface(Typeface.MONOSPACE);
+            addr.setTextColor(palette.addr);
+            addr.setWidth(dp(76));
+            AppFont.applyTo(addr);
+
+            String mnemonic = instMnemonic(insn.text);
+            TextView text = new TextView(this);
+            text.setText(highlightMnemonic(insn.text, mnemonic,
+                    mnemonicColorForText(mnemonic, insn.text, palette)));
+            text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            text.setTypeface(Typeface.MONOSPACE);
+            text.setTextColor(palette.normal);
+            text.setLayoutParams(new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            AppFont.applyTo(text);
+
+            row.addView(addr);
+            row.addView(text);
+            card.addView(row);
         }
 
-        // Footer navigation links
         LinearLayout footer = new LinearLayout(this);
         footer.setOrientation(LinearLayout.HORIZONTAL);
         footer.setPadding(0, dp(6), 0, 0);
 
         TextView next = new TextView(this);
-        next.setText("Next block ↗");
+        next.setText(R.string.so_editor_next_block);
         next.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         next.setTextColor(resolveColor(com.google.android.material.R.attr.colorPrimary));
+        next.setMinHeight(dp(48));
+        next.setGravity(Gravity.CENTER_VERTICAL);
         next.setPadding(dp(4), 0, dp(4), 0);
         AppFont.applyTo(next);
         next.setClickable(true);
+        next.setFocusable(true);
         next.setOnClickListener(v -> {
-            long targetVa = block.end;
-            if (targetVa != functionVa) navigateTo(targetVa);
+            long targetVa = nextBlock != null ? nextBlock.start : block.end;
+            if (findInstructionIndex(targetVa) >= 0) {
+                scrollToInstruction(targetVa);
+            } else if (nextBlock == null) {
+                showCfgDialog();
+            }
         });
         footer.addView(next);
 
         card.addView(footer);
 
         card.setOnClickListener(v -> {
-            long targetVa = block.start;
-            if (targetVa != functionVa) navigateTo(targetVa);
+            if (findInstructionIndex(block.start) >= 0) {
+                scrollToInstruction(block.start);
+            }
         });
         return card;
     }
 
+    private String instMnemonic(String text) {
+        if (text == null || text.isEmpty()) return "";
+        int end = text.indexOf(' ');
+        return end > 0 ? text.substring(0, end) : text;
+    }
+
+    private int mnemonicColorForText(String mnemonic, String fullText, RowPalette palette) {
+        if (Elf32DisasmSupport.isReturnMnemonic(mnemonic, fullText)) return palette.ret;
+        if (Elf32DisasmSupport.isBranchMnemonic(mnemonic)) return palette.branch;
+        if (mnemonic.startsWith("LDR") || mnemonic.startsWith("STR")
+                || mnemonic.startsWith("LDP") || mnemonic.startsWith("STP")
+                || mnemonic.startsWith("PUSH") || mnemonic.startsWith("POP")
+                || mnemonic.startsWith("LDM") || mnemonic.startsWith("STM")) {
+            return palette.load;
+        }
+        return palette.normal;
+    }
+
     // ---- Xrefs bottom sheet ----
 
+    private List<XrefItem> collectXrefs() {
+        List<XrefItem> out = new ArrayList<>();
+        for (Arm64Instruction inst : instructions) {
+            long target = ArmFunctionDisassembler.branchTarget(inst);
+            if (target <= 0) continue;
+            long normalized = Elf32DisasmSupport.normalizeSymbolAddress(target, isArm64);
+            boolean call = inst.mnemonic != null
+                    && (inst.mnemonic.equalsIgnoreCase("BL")
+                    || inst.mnemonic.equalsIgnoreCase("BLX"));
+            out.add(new XrefItem(inst.address, normalized, call ? XREF_CALL : XREF_JUMP));
+        }
+        return out;
+    }
+
     private void showXrefsSheet() {
+        if (currentFunction == null) return;
+        List<XrefItem> allXrefs = collectXrefs();
+
         BottomSheetDialog sheet = new BottomSheetDialog(this);
-        View view = View.inflate(this, R.layout.dialog_file_menu, null);
-        // Reuse a generic list layout inline instead
         LinearLayout container = new LinearLayout(this);
         container.setOrientation(LinearLayout.VERTICAL);
         container.setPadding(dp(16), dp(16), dp(16), dp(16));
 
         int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
         int onSurface = resolveColor(com.google.android.material.R.attr.colorOnSurface);
-
-        // Header
-        LinearLayout header = new LinearLayout(this);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(Gravity.CENTER_VERTICAL);
+        int primary = resolveColor(com.google.android.material.R.attr.colorPrimary);
 
         TextView sheetTitle = new TextView(this);
-        sheetTitle.setText(functionName == null || functionName.isEmpty()
-                ? "Xrefs" : functionName);
+        sheetTitle.setText(getDisplayName());
         sheetTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
         sheetTitle.setTypeface(null, Typeface.BOLD);
         sheetTitle.setTextColor(onSurface);
-        sheetTitle.setLayoutParams(new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         AppFont.applyTo(sheetTitle);
+        container.addView(sheetTitle);
 
         TextView sheetSub = new TextView(this);
-        sheetSub.setText("Find xrefs · VA " + formatHex(functionVa));
+        sheetSub.setText(getString(R.string.so_editor_xrefs_title) + " · VA "
+                + formatHex(functionVa));
         sheetSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         sheetSub.setTextColor(onSurfaceVariant);
         AppFont.applyTo(sheetSub);
-
-        header.addView(sheetTitle);
-        container.addView(header);
         container.addView(sheetSub);
 
-        // Filter tabs
         LinearLayout filterTabs = new LinearLayout(this);
         filterTabs.setOrientation(LinearLayout.HORIZONTAL);
         filterTabs.setPadding(0, dp(10), 0, dp(10));
+
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        TextView count = new TextView(this);
+        count.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        count.setTextColor(onSurfaceVariant);
+        count.setPadding(0, dp(8), 0, 0);
+        AppFont.applyTo(count);
+
+        int[] selectedKind = {-1};
+        Runnable refresh = () -> {
+            list.removeAllViews();
+            List<XrefItem> filtered = new ArrayList<>();
+            for (XrefItem x : allXrefs) {
+                if (selectedKind[0] < 0 || x.kind == selectedKind[0]) filtered.add(x);
+            }
+            if (filtered.isEmpty()) {
+                TextView empty = new TextView(this);
+                empty.setText(getString(R.string.so_editor_no_xrefs));
+                empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+                empty.setTextColor(onSurfaceVariant);
+                empty.setGravity(Gravity.CENTER);
+                empty.setPadding(0, dp(24), 0, dp(24));
+                AppFont.applyTo(empty);
+                list.addView(empty);
+            } else {
+                for (XrefItem x : filtered) {
+                    TextView row = new TextView(this);
+                    StringBuilder label = new StringBuilder();
+                    label.append("VA ").append(formatHex(x.from))
+                            .append(" → VA ").append(formatHex(x.to))
+                            .append(" · ").append(xrefKindLabel(x.kind));
+                    Arm64Function target = functionByVa.get(x.to);
+                    if (target != null) {
+                        label.append(" · ").append(target.getDisplayName());
+                    }
+                    row.setText(label.toString());
+                    row.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+                    row.setTextColor(onSurface);
+                    row.setMinHeight(dp(48));
+                    row.setGravity(Gravity.CENTER_VERTICAL);
+                    row.setPadding(dp(4), dp(4), dp(4), dp(4));
+                    AppFont.applyTo(row);
+                    row.setClickable(true);
+                    row.setFocusable(true);
+                    row.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
+                    row.setOnClickListener(v -> {
+                        sheet.dismiss();
+                        navigateToAddress(x.to);
+                    });
+                    list.addView(row);
+                }
+            }
+            count.setText(getString(R.string.so_editor_xrefs_found, filtered.size()));
+        };
 
         String[] tabs = {
                 getString(R.string.so_editor_xrefs_tab_all),
@@ -940,87 +1591,55 @@ public class FunctionDetailActivity extends BaseActivity {
                 getString(R.string.so_editor_xrefs_tab_jump),
                 getString(R.string.so_editor_xrefs_tab_data)
         };
-        int[] kinds = { -1, NativeAnalyzer.Xref.CALL, NativeAnalyzer.Xref.BRANCH,
-                NativeAnalyzer.Xref.DATA };
+        int[] kinds = {-1, XREF_CALL, XREF_JUMP, XREF_DATA};
         for (int ti = 0; ti < tabs.length; ti++) {
+            final int tabIndex = ti;
             final int kind = kinds[ti];
             TextView t = new TextView(this);
             t.setText(tabs[ti]);
             t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
             t.setTypeface(null, ti == 0 ? Typeface.BOLD : Typeface.NORMAL);
-            t.setTextColor(ti == 0
-                    ? resolveColor(com.google.android.material.R.attr.colorPrimary)
-                    : onSurfaceVariant);
-            t.setPadding(dp(10), dp(6), dp(10), dp(6));
+            t.setTextColor(ti == 0 ? primary : onSurfaceVariant);
+            t.setMinHeight(dp(48));
+            t.setGravity(Gravity.CENTER_VERTICAL);
+            t.setPadding(dp(10), 0, dp(10), 0);
             AppFont.applyTo(t);
-            t.setTag(kind);
             t.setClickable(true);
-            final String tabName = tabs[ti];
+            t.setFocusable(true);
             t.setOnClickListener(v -> {
-                // filter would re-render; for now just acknowledge
-                MpFeedback.show(FunctionDetailActivity.this, tabName, null);
+                selectedKind[0] = kind;
+                for (int j = 0; j < filterTabs.getChildCount(); j++) {
+                    TextView tabView = (TextView) filterTabs.getChildAt(j);
+                    boolean active = j == tabIndex;
+                    tabView.setTypeface(null, active ? Typeface.BOLD : Typeface.NORMAL);
+                    tabView.setTextColor(active ? primary : onSurfaceVariant);
+                }
+                refresh.run();
             });
             filterTabs.addView(t);
         }
         container.addView(filterTabs);
-
-        // Content: xref list
-        List<NativeAnalyzer.Xref> xrefs = new ArrayList<>();
-        if (analysis != null && analysis.xrefs != null) {
-            for (NativeAnalyzer.Xref x : analysis.xrefs) {
-                if (x.to == functionVa || x.from == functionVa) xrefs.add(x);
-            }
-        }
-
-        LinearLayout list = new LinearLayout(this);
-        list.setOrientation(LinearLayout.VERTICAL);
-        if (xrefs.isEmpty()) {
-            TextView empty = new TextView(this);
-            empty.setText(getString(R.string.so_editor_xrefs_scan_incomplete));
-            empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-            empty.setTextColor(onSurfaceVariant);
-            empty.setGravity(Gravity.CENTER);
-            empty.setPadding(0, dp(24), 0, dp(24));
-            AppFont.applyTo(empty);
-            list.addView(empty);
-        } else {
-            for (NativeAnalyzer.Xref x : xrefs) {
-                TextView row = new TextView(this);
-                row.setText("VA " + formatHex(x.from) + " → VA " + formatHex(x.to)
-                        + " · " + xrefKindLabel(x.kind));
-                row.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-                row.setTextColor(onSurface);
-                row.setPadding(dp(4), dp(6), dp(4), dp(6));
-                AppFont.applyTo(row);
-                row.setClickable(true);
-                row.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
-                final long target = x.from == functionVa ? x.to : x.from;
-                row.setOnClickListener(v -> navigateTo(target));
-                list.addView(row);
-            }
-        }
         container.addView(list);
-
-        // Footer count
-        TextView count = new TextView(this);
-        count.setText(String.format(Locale.US, getString(R.string.so_editor_xrefs_found),
-                xrefs.size()));
-        count.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        count.setTextColor(onSurfaceVariant);
-        count.setPadding(0, dp(8), 0, 0);
-        AppFont.applyTo(count);
         container.addView(count);
+        refresh.run();
 
         sheet.setContentView(container);
         sheet.show();
     }
 
     private String xrefKindLabel(int kind) {
-        switch (kind) {
-            case NativeAnalyzer.Xref.CALL: return "call";
-            case NativeAnalyzer.Xref.BRANCH: return "jump";
-            case NativeAnalyzer.Xref.DATA: return "data";
-            default: return "ref";
+        if (kind == XREF_CALL) return getString(R.string.so_editor_xrefs_tab_call)
+                .toLowerCase(Locale.ROOT);
+        if (kind == XREF_JUMP) return getString(R.string.so_editor_xrefs_tab_jump)
+                .toLowerCase(Locale.ROOT);
+        return getString(R.string.so_editor_xrefs_tab_data).toLowerCase(Locale.ROOT);
+    }
+
+    private void copyToClipboard(String text, String label) {
+        ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        if (cm != null) {
+            cm.setPrimaryClip(ClipData.newPlainText(label, text));
+            MpFeedback.show(this, getString(R.string.so_editor_copied, label), null);
         }
     }
 
@@ -1029,71 +1648,45 @@ public class FunctionDetailActivity extends BaseActivity {
     private void showEditInstructionsDialog() {
         MaterialAlertDialogBuilder b = BaseDialog.builder(this);
         b.setTitle(getString(R.string.so_editor_dialog_edit_title));
-        long offset = elfAddrToOffset(functionVa);
+        long offset = currentFunction != null ? currentFunction.fileOffset : functionOffset;
         String offsetText = offset < 0 ? "n/a" : formatHex(offset);
         b.setMessage(String.format(Locale.US,
                 getString(R.string.so_editor_dialog_edit_subtitle),
                 formatHex(functionVa), offsetText));
 
-        AppCompatEditText input = new AppCompatEditText(this);
-        input.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        input.setTypeface(Typeface.MONOSPACE);
-        input.setText("stp xFP, xLR, [xSP, -0x10]!");
-        input.setPadding(dp(12), dp(12), dp(12), dp(12));
-        AppFont.applyTo(input);
-        b.setView(input);
+        Context dialogContext = b.getContext();
+        TextInputLayout field = MpFields.outlinedText(dialogContext,
+                getString(R.string.so_editor_dialog_edit_field), null, false);
+        TextInputEditText input = (TextInputEditText) field.getEditText();
+        if (input != null) {
+            input.setTypeface(Typeface.MONOSPACE);
+            input.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            input.setText("stp xFP, xLR, [xSP, -0x10]!");
+        }
+        b.setView(field);
 
         b.setPositiveButton(getString(R.string.so_editor_dialog_edit_ok), (d, w) -> {
-            String inst = input.getText().toString();
-            MpFeedback.show(this, "Edited: " + inst, null);
+            String inst = input == null || input.getText() == null
+                    ? "" : input.getText().toString();
+            MpFeedback.show(this, getString(R.string.so_editor_edited_message, inst), null);
         });
-        b.setNegativeButton(getString(R.string.so_editor_dialog_edit_cancel), (d, w) -> d.dismiss());
+        b.setNegativeButton(getString(R.string.so_editor_dialog_edit_cancel),
+                (d, w) -> d.dismiss());
 
         AlertDialog dialog = b.create();
+        DialogUtil.keepButtonsHorizontal(dialog);
         DialogUtil.applyAppFont(dialog);
         dialog.show();
     }
 
     // ---- Helpers ----
 
-    private NativeAnalyzer.Function findFunction(long va) {
-        if (analysis == null || analysis.functions == null) return null;
-        for (NativeAnalyzer.Function f : analysis.functions) {
-            if (va >= f.address && va < f.address + Math.max(f.size, 1)) return f;
-        }
-        return null;
-    }
-
-    private String resolveFunctionName(long va) {
-        if (analysis != null && analysis.byAddress != null) {
-            NativeAnalyzer.Function f = analysis.byAddress.get(va);
-            if (f != null) {
-                return (f.displayName != null && !f.displayName.isEmpty())
-                        ? f.displayName : f.rawName;
-            }
-        }
-        return "sub_" + Long.toHexString(va);
-    }
-
-    private long elfAddrToOffset(long vaddr) {
-        try {
-            ElfAnalysis ea = new ElfAnalysis(new File(soPath));
-            try {
-                return ea.parser().addrToOffset(vaddr);
-            } finally {
-                ea.close();
-            }
-        } catch (Exception e) {
-            return -1;
-        }
-    }
-
     private String formatHex(long v) {
-        return String.format(Locale.US, "%08X", v & 0xFFFFFFFFL);
+        return String.format(Locale.US, "%08X", v);
     }
 
     private int resolveColor(int attr) {
-        android.util.TypedValue tv = new android.util.TypedValue();
+        TypedValue tv = new TypedValue();
         getTheme().resolveAttribute(attr, tv, true);
         return tv.data;
     }

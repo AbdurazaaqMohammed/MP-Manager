@@ -10,6 +10,7 @@ import android.os.Bundle;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
+import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.LayoutInflater;
@@ -22,6 +23,7 @@ import android.widget.Button;
 import android.widget.CheckedTextView;
 import android.widget.CheckBox;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -31,6 +33,7 @@ import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.TextView;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AlertDialog;
@@ -63,6 +66,8 @@ import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 import io.github.abdurazaaqmohammed.feature.apk.nativelib.ElfParser;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.re.arm64.Arm64DisassemblerActivity;
+import io.github.abdurazaaqmohammed.re.arm64.Arm64Function;
+import io.github.abdurazaaqmohammed.re.arm64.ArmFunctionDiscovery;
 import io.github.abdurazaaqmohammed.re.elf.ElfAnalysis;
 import io.github.abdurazaaqmohammed.re.elf.ElfCacheStore;
 import io.github.abdurazaaqmohammed.re.elf.ElfPatch;
@@ -160,7 +165,9 @@ public class SOEditorActivity extends BaseActivity {
     private int dartFilterMode = DFILTER_ALL;       // dart default
 
     // UI
-    private LinearLayout functionListContainer;
+    private RecyclerView functionRecycler;
+    private FunctionAdapter functionAdapter;
+    private FrameLayout functionPane;
     private TextView emptyView;
 
     private int currentTab = TAB_STRUCTURE;
@@ -168,13 +175,18 @@ public class SOEditorActivity extends BaseActivity {
 
     public static final class FunctionEntry {
         public String name;
+        public String rawName;
+        public String bindName;
         public long va;
         public long size;
+        public long fileOffset;
         public String library;
         public boolean isPLT;
         public boolean hasSymbol;
         public boolean isDart;
         public boolean isAnonymous;
+        public boolean isArm32;
+        public boolean isThumb;
     }
 
     @Override
@@ -438,8 +450,10 @@ public class SOEditorActivity extends BaseActivity {
         sortRow.addView(sortLabel);
 
         // spacer
+        // A wrap_content empty View grows to the available height in a
+        // weighted horizontal row. Keep a tight height to avoid hiding content.
         View spacer = new View(this);
-        spacer.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        spacer.setLayoutParams(new LinearLayout.LayoutParams(0, dp(1), 1f));
 
         // Right: filter dropdown
         LinearLayout filterRow = new LinearLayout(this);
@@ -513,13 +527,19 @@ public class SOEditorActivity extends BaseActivity {
         scrollView.addView(body);
         root.addView(scrollView);
 
-        // Function list container (shown on Functions tab)
-        functionListContainer = new LinearLayout(this);
-        functionListContainer.setOrientation(LinearLayout.VERTICAL);
-        functionListContainer.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        functionListContainer.setVisibility(View.GONE);
-        body.addView(functionListContainer);
+        // Functions tab uses a RecyclerView so large function lists stay responsive.
+        functionPane = new FrameLayout(this);
+        functionPane.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        functionPane.setVisibility(View.GONE);
+
+        functionRecycler = new RecyclerView(this);
+        functionRecycler.setLayoutParams(new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        functionRecycler.setLayoutManager(new LinearLayoutManager(this));
+        functionAdapter = new FunctionAdapter();
+        functionRecycler.setAdapter(functionAdapter);
+        functionPane.addView(functionRecycler);
 
         // Empty view
         emptyView = new TextView(this);
@@ -527,10 +547,14 @@ public class SOEditorActivity extends BaseActivity {
         emptyView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         emptyView.setTextColor(onSurfaceVariant);
         emptyView.setGravity(Gravity.CENTER);
-        emptyView.setPadding(0, dp(48), 0, dp(48));
+        emptyView.setPadding(dp(24), dp(48), dp(24), dp(48));
         AppFont.applyTo(emptyView);
         emptyView.setVisibility(View.GONE);
-        body.addView(emptyView);
+        FrameLayout.LayoutParams emptyLp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        emptyLp.gravity = Gravity.CENTER;
+        functionPane.addView(emptyView, emptyLp);
+        root.addView(functionPane);
 
         // ---- Bottom action bar ----
         bottomBar = new LinearLayout(this);
@@ -626,7 +650,12 @@ public class SOEditorActivity extends BaseActivity {
             searchInput.setText("");
         }
 
-        functionListContainer.setVisibility(showFunctions ? View.VISIBLE : View.GONE);
+        if (scrollView != null) {
+            scrollView.setVisibility(showFunctions ? View.GONE : View.VISIBLE);
+        }
+        if (functionPane != null) {
+            functionPane.setVisibility(showFunctions ? View.VISIBLE : View.GONE);
+        }
         emptyView.setVisibility(View.GONE);
         filterToolbar.setVisibility(showFunctions ? View.VISIBLE : View.GONE);
         topDividerVisible(showFunctions);
@@ -706,19 +735,8 @@ public class SOEditorActivity extends BaseActivity {
     }
 
     private void showPlaceholderTab(int position) {
-        functionListContainer.removeAllViews();
-        TextView ph = new TextView(this);
-        String label;
-        if (position == TAB_STRUCTURE) label = getString(R.string.so_editor_tab_structure);
-        else if (position == TAB_STRINGS) label = getString(R.string.so_editor_tab_strings);
-        else label = getString(R.string.so_editor_tab_search);
-        ph.setText(label + " — " + getString(R.string.so_editor_tab_placeholder));
-        ph.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        ph.setTextColor(resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant));
-        ph.setGravity(Gravity.CENTER);
-        ph.setPadding(0, dp(48), 0, dp(48));
-        AppFont.applyTo(ph);
-        functionListContainer.addView(ph);
+        if (emptyView == null) return;
+        emptyView.setVisibility(View.GONE);
     }
 
     // ========================================================================
@@ -827,8 +845,10 @@ public class SOEditorActivity extends BaseActivity {
         sortRow.addView(sortIcon);
         sortRow.addView(stringSortLabel);
 
+        // A wrap_content empty View grows to the available height in a
+        // weighted horizontal row. Keep a tight height to avoid hiding content.
         View spacer = new View(this);
-        spacer.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        spacer.setLayoutParams(new LinearLayout.LayoutParams(0, dp(1), 1f));
 
         // Right: filter dropdown
         LinearLayout filterRow = new LinearLayout(this);
@@ -3495,7 +3515,7 @@ public class SOEditorActivity extends BaseActivity {
             try {
                 RandomAccessFile raf = new RandomAccessFile(sourceFile, "r");
                 elf = new ElfParser(raf);
-                parseElf();
+                parseElf(raf);
                 raf.close();
                 ElfStructureData.HeaderInfo header = elfCache.getHeader(sourceFile);
                 if (header == null) {
@@ -3522,22 +3542,41 @@ public class SOEditorActivity extends BaseActivity {
         });
     }
 
-    private void parseElf() throws Exception {
+    private void parseElf(RandomAccessFile raf) throws Exception {
         if (elf == null) return;
 
         // Detect Dart/Flutter AOT
         isDart = detectDart(fileName);
+        isDartMode = isDart;
 
-        // Collect functions from .dynsym and .symtab
+        // Use the ARM64 Disassembler discovery path so SO editor rows and
+        // function detail code use the same functions, names and addresses.
+        ElfParser.Section pltSec = elf.section(".plt");
+        long pltStart = pltSec != null ? pltSec.addr : -1L;
+        long pltEnd = pltSec != null ? pltSec.addr + pltSec.size : -1L;
+
         List<FunctionEntry> funcs = new ArrayList<>();
-        collectFunctionsFromTable(".dynsym", funcs);
-        collectFunctionsFromTable(".symtab", funcs);
-
-        // If no symbols, synthesize from relocations/PLT
-        if (funcs.isEmpty()) {
-            synthesizeFunctionsFromRelocations(funcs);
+        List<Arm64Function> discovered = ArmFunctionDiscovery.discover(raf, elf);
+        for (Arm64Function af : discovered) {
+            FunctionEntry fe = new FunctionEntry();
+            fe.rawName = af.name != null ? af.name : "";
+            fe.name = af.getDisplayName();
+            if (fe.name == null || fe.name.isEmpty()) fe.name = fe.rawName;
+            fe.bindName = af.bindName != null ? af.bindName : "";
+            fe.va = af.vaddr;
+            fe.size = af.size;
+            fe.fileOffset = af.fileOffset;
+            fe.hasSymbol = af.hasSymbol;
+            fe.isArm32 = af.isArm32;
+            fe.isThumb = af.isThumb;
+            fe.isPLT = isPLTStub(fe.rawName, fe.va)
+                    || (pltStart >= 0 && fe.va >= pltStart && fe.va < pltEnd);
+            fe.isDart = isDart;
+            fe.isAnonymous = !fe.hasSymbol
+                    || fe.rawName.startsWith("sub_") || fe.rawName.startsWith("null");
+            fe.library = isDart ? resolveDartLibrary(fe.va) : "";
+            funcs.add(fe);
         }
-
         allFunctions = funcs;
     }
 
@@ -3558,29 +3597,6 @@ public class SOEditorActivity extends BaseActivity {
         return false;
     }
 
-    private void collectFunctionsFromTable(String tableName, List<FunctionEntry> out) throws Exception {
-        List<ElfParser.Symbol> syms = elf.symbols(tableName);
-        if (syms == null) return;
-        for (ElfParser.Symbol s : syms) {
-            if (s.name == null || s.name.isEmpty()) continue;
-            int type = s.type & 0xF;
-            // FUNC (2) or IFUNC (10); skip NOTYPE/SECTION/FILE
-            if (type != 2 && type != 10) continue;
-            if (s.value == 0) continue; // undefined symbols have no VA
-
-            FunctionEntry fe = new FunctionEntry();
-            fe.name = s.name;
-            fe.va = s.value;
-            fe.size = s.size;
-            fe.hasSymbol = true;
-            fe.isPLT = isPLTStub(s.name, s.value);
-            fe.isDart = isDart;
-            fe.isAnonymous = fe.name.startsWith("sub_") || fe.name.startsWith("null");
-            fe.library = isDart ? resolveDartLibrary(s.value) : "";
-            out.add(fe);
-        }
-    }
-
     private boolean isPLTStub(String name, long va) {
         String n = name.toLowerCase(Locale.ROOT);
         return n.contains("plt") || n.contains("@plt") || name.startsWith(".plt");
@@ -3596,61 +3612,6 @@ public class SOEditorActivity extends BaseActivity {
         return "dart:core";
     }
 
-    private void synthesizeFunctionsFromRelocations(List<FunctionEntry> out) throws Exception {
-        if (elf == null) return;
-        // Generate synthetic function entries from .rela.plt / .rela.dyn relocation slots
-        for (ElfParser.Section sec : elf.sections()) {
-            if ((sec.name != null && (sec.name.equals(".rela.plt") || sec.name.equals(".rela.dyn")))
-                    && (sec.type == 4 || sec.type == 9)) {
-                List<RelocationSlot> slots = parseRelocationSlots(sec, -1);
-                for (RelocationSlot slot : slots) {
-                    FunctionEntry fe = new FunctionEntry();
-                    fe.name = "sub_" + Long.toHexString(slot.slotVa);
-                    fe.va = slot.slotVa;
-                    fe.size = 8;
-                    fe.isPLT = sec.name.equals(".rela.plt");
-                    fe.hasSymbol = false;
-                    fe.isDart = isDart;
-                    fe.isAnonymous = true;
-                    fe.library = "";
-                    out.add(fe);
-                }
-            }
-        }
-    }
-
-    private List<RelocationSlot> parseRelocationSlots(ElfParser.Section sec, int symIdx) throws Exception {
-        List<RelocationSlot> out = new ArrayList<>();
-        int entrySize = elf.is64 ? 24 : 12;
-        int count = (int) Math.min(sec.size / Math.max(1, entrySize), 20000);
-        RandomAccessFile raf = null;
-        try {
-            raf = new RandomAccessFile(new File(soPath), "r");
-            for (int i = 0; i < count; i++) {
-                long off = sec.offset + (long) i * entrySize;
-                if (off + entrySize > raf.length()) break;
-                raf.seek(off);
-                long rOffset = elf.is64 ? readU64(raf) : (readU32(raf) & 0xFFFFFFFFL);
-                long rInfo = elf.is64 ? readU64(raf) : (readU32(raf) & 0xFFFFFFFFL);
-                int entrySymIdx = elf.is64 ? (int) (rInfo >> 32) : (int) (rInfo >> 8);
-                if (symIdx >= 0 && entrySymIdx != symIdx) continue;
-                int relocType = elf.is64 ? (int) (rInfo & 0xFFFFFFFFL) : (int) (rInfo & 0xFFL);
-                long slotVa = elf.offsetToAddr(rOffset);
-                if (slotVa < 0) slotVa = rOffset;
-                RelocationSlot slot = new RelocationSlot();
-                slot.slotVa = slotVa;
-                slot.slotOff = rOffset;
-                slot.relocType = relocationTypeName(relocType);
-                slot.relocTypeCode = relocType;
-                slot.sourceSection = sec.name;
-                out.add(slot);
-            }
-        } finally {
-            if (raf != null) try { raf.close(); } catch (Exception ignored) {}
-        }
-        return out;
-    }
-
     private void onElfLoaded() {
         loading = false;
         loaded = true;
@@ -3658,6 +3619,11 @@ public class SOEditorActivity extends BaseActivity {
         if (currentTab == TAB_STRUCTURE) {
             renderStructureTab();
         } else if (currentTab == TAB_FUNCTIONS) {
+            if (searchInput != null) {
+                searchInput.setHint(isDartMode
+                        ? getString(R.string.so_editor_search_dart_hint)
+                        : getString(R.string.so_editor_search_native_hint));
+            }
             rebuildFunctionList();
         }
         updateSaveButtonState();
@@ -3695,7 +3661,13 @@ public class SOEditorActivity extends BaseActivity {
         applyFilterTo(source);
         applySort(source);
         filteredFunctions = source;
-        renderFunctionList(filteredFunctions);
+        String query = (currentTab == TAB_FUNCTIONS && searchInput != null)
+                ? searchInput.getText().toString() : "";
+        if (query == null || query.trim().isEmpty()) {
+            submitFunctionList(filteredFunctions);
+        } else {
+            submitFunctionList(findMatchingFunctions(filteredFunctions, query));
+        }
         updateFilterLabel();
     }
 
@@ -3762,96 +3734,157 @@ public class SOEditorActivity extends BaseActivity {
             return;
         }
         if (currentTab != TAB_FUNCTIONS) return;
-        if (query == null || query.isEmpty()) {
-            renderFunctionList(filteredFunctions);
+        if (query == null || query.trim().isEmpty()) {
+            submitFunctionList(filteredFunctions);
             return;
         }
-        String q = query.toLowerCase(Locale.ROOT);
+        submitFunctionList(findMatchingFunctions(filteredFunctions, query));
+    }
+
+    private List<FunctionEntry> findMatchingFunctions(List<FunctionEntry> source, String query) {
+        String q = query.trim().toLowerCase(Locale.ROOT);
+        String hexQ = q.startsWith("0x") ? q.substring(2) : q;
         List<FunctionEntry> out = new ArrayList<>();
-        for (FunctionEntry f : filteredFunctions) {
-            if (f.name.toLowerCase(Locale.ROOT).contains(q)) out.add(f);
-            else {
-                // match VA hex
-                if (Long.toHexString(f.va).toLowerCase(Locale.ROOT).contains(q)) out.add(f);
+        for (FunctionEntry f : source) {
+            if (f.name != null && f.name.toLowerCase(Locale.ROOT).contains(q)) {
+                out.add(f);
+            } else if (f.rawName != null && f.rawName.toLowerCase(Locale.ROOT).contains(q)) {
+                out.add(f);
+            } else if (!hexQ.isEmpty()
+                    && Long.toHexString(f.va).toLowerCase(Locale.ROOT).contains(hexQ)) {
+                out.add(f);
             }
         }
-        renderFunctionList(out);
+        return out;
     }
 
-    private void renderFunctionList(List<FunctionEntry> list) {
-        functionListContainer.removeAllViews();
-        int onSurface = resolveColor(com.google.android.material.R.attr.colorOnSurface);
-        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
-
-        if (list.isEmpty()) {
+    private void submitFunctionList(List<FunctionEntry> list) {
+        if (functionAdapter == null || emptyView == null) return;
+        functionAdapter.submit(list);
+        boolean isEmpty = list == null || list.isEmpty();
+        if (isEmpty) {
+            if (allFunctions.isEmpty() && loading) {
+                emptyView.setText(R.string.so_editor_functions_loading);
+            } else if (allFunctions.isEmpty()) {
+                emptyView.setText(R.string.so_editor_no_functions);
+            } else {
+                emptyView.setText(R.string.so_editor_no_matches);
+            }
             emptyView.setVisibility(View.VISIBLE);
-            return;
-        }
-        emptyView.setVisibility(View.GONE);
-
-        for (FunctionEntry fe : list) {
-            functionListContainer.addView(makeFunctionRow(fe, onSurface, onSurfaceVariant));
+        } else {
+            emptyView.setVisibility(View.GONE);
+            if (functionRecycler != null) functionRecycler.scrollToPosition(0);
         }
     }
 
-    private LinearLayout makeFunctionRow(FunctionEntry fe, int onSurface, int onSurfaceVariant) {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.VERTICAL);
-        row.setPadding(dp(16), dp(10), dp(16), dp(10));
-        row.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
-        row.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
-        row.setClickable(true);
-        row.setFocusable(true);
+    private final class FunctionAdapter extends RecyclerView.Adapter<FunctionAdapter.ViewHolder> {
+        private List<FunctionEntry> items = new ArrayList<>();
 
-        // Leading icon
-        LinearLayout iconWrap = new LinearLayout(this);
-        iconWrap.setOrientation(LinearLayout.HORIZONTAL);
-        iconWrap.setGravity(Gravity.CENTER_VERTICAL);
-        ImageView icon = new ImageView(this);
-        if (isDart) {
-            icon.setImageResource(R.drawable.ic_web_browser_code_24);
-        } else {
+        void submit(List<FunctionEntry> list) {
+            items = list == null ? new ArrayList<>() : new ArrayList<>(list);
+            notifyDataSetChanged();
+        }
+
+        @NonNull
+        @Override
+        public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            int onSurface = resolveColor(com.google.android.material.R.attr.colorOnSurface);
+            int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
+
+            LinearLayout row = new LinearLayout(SOEditorActivity.this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setMinimumHeight(dp(56));
+            row.setPadding(dp(16), dp(8), dp(16), dp(8));
+            row.setLayoutParams(new RecyclerView.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            row.setBackground(ContextCompat.getDrawable(SOEditorActivity.this, R.drawable.bg_ripple));
+            row.setClickable(true);
+            row.setFocusable(true);
+
+            ImageView icon = new ImageView(SOEditorActivity.this);
             icon.setImageResource(R.drawable.ic_code_track_24);
+            icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            DrawableCompat.setTint(icon.getDrawable(), onSurfaceVariant);
+            LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(dp(24), dp(24));
+            iconLp.setMarginEnd(dp(12));
+            row.addView(icon, iconLp);
+
+            LinearLayout textColumn = new LinearLayout(SOEditorActivity.this);
+            textColumn.setOrientation(LinearLayout.VERTICAL);
+            textColumn.setLayoutParams(new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+            TextView nameView = new TextView(SOEditorActivity.this);
+            nameView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+            nameView.setTypeface(null, Typeface.BOLD);
+            nameView.setTextColor(onSurface);
+            nameView.setSingleLine(true);
+            nameView.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+            AppFont.applyTo(nameView);
+
+            TextView subView = new TextView(SOEditorActivity.this);
+            subView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            subView.setTextColor(onSurfaceVariant);
+            subView.setMaxLines(2);
+            subView.setEllipsize(TextUtils.TruncateAt.END);
+            subView.setPadding(0, dp(2), 0, 0);
+            AppFont.applyTo(subView);
+
+            textColumn.addView(nameView);
+            textColumn.addView(subView);
+            row.addView(textColumn);
+
+            return new ViewHolder(row, icon, nameView, subView);
         }
-        DrawableCompat.setTint(icon.getDrawable(), onSurfaceVariant);
-        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(dp(24), dp(24));
-        iconWrap.addView(icon, iconLp);
 
-        TextView tvName = new TextView(this);
-        tvName.setText(fe.name);
-        tvName.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        tvName.setTypeface(null, Typeface.BOLD);
-        tvName.setTextColor(onSurface);
-        tvName.setLayoutParams(new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        AppFont.applyTo(tvName);
-
-        String sub;
-        if (isDart) {
-            sub = String.format(Locale.US, "VA %s · %d B · %s",
-                    formatHex(fe.va), fe.size, fe.library);
-        } else {
-            sub = String.format(Locale.US, "VA %s · %d B",
+        @Override
+        public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
+            if (position < 0 || position >= items.size()) return;
+            FunctionEntry fe = items.get(position);
+            holder.nameView.setText(fe.name);
+            String base = String.format(Locale.US, "VA %s · %d B",
                     formatHex(fe.va), fe.size);
+            if (fe.hasSymbol && fe.bindName != null && !fe.bindName.isEmpty()) {
+                base += " · " + fe.bindName;
+            }
+            if (fe.isArm32) {
+                base += fe.isThumb ? " · Thumb" : " · A32";
+            }
+            if (fe.library != null && !fe.library.isEmpty()) {
+                base += " · " + fe.library;
+            }
+            String subtitle = base;
+            if (fe.rawName != null && !fe.rawName.isEmpty() && !fe.rawName.equals(fe.name)) {
+                subtitle = fe.rawName + "\n" + base;
+            }
+            holder.subView.setText(subtitle);
+            holder.icon.setImageResource(isDart
+                    ? R.drawable.ic_web_browser_code_24
+                    : R.drawable.ic_code_track_24);
+            DrawableCompat.setTint(holder.icon.getDrawable(),
+                    resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant));
+            holder.itemView.setContentDescription(fe.name + ", " + base);
+            holder.itemView.setOnClickListener(v -> openDisassemblyAt(fe));
         }
-        TextView tvSub = new TextView(this);
-        tvSub.setText(sub);
-        tvSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        tvSub.setTextColor(onSurfaceVariant);
-        tvSub.setLayoutParams(new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        AppFont.applyTo(tvSub);
 
-        row.addView(iconWrap);
-        row.addView(tvName);
-        row.addView(tvSub);
+        @Override
+        public int getItemCount() {
+            return items.size();
+        }
 
-        row.setOnClickListener(v -> {
-            // Jump to disassembly at function VA
-            openDisassemblyAt(fe.va);
-        });
+        final class ViewHolder extends RecyclerView.ViewHolder {
+            final ImageView icon;
+            final TextView nameView;
+            final TextView subView;
 
-        return row;
+            ViewHolder(View itemView, ImageView icon, TextView nameView, TextView subView) {
+                super(itemView);
+                this.icon = icon;
+                this.nameView = nameView;
+                this.subView = subView;
+            }
+        }
     }
 
     // ---- Sort / Filter popup menus ----
@@ -3952,25 +3985,21 @@ public class SOEditorActivity extends BaseActivity {
 
     // ---- Navigation ----
 
-    private void openDisassemblyAt(long va) {
-        if (soPath == null) return;
-        // Find the function entry for this VA
-        String funcName = "";
-        long funcSize = 0;
-        for (FunctionEntry fe : allFunctions) {
-            if (fe.va == va) {
-                funcName = fe.name;
-                funcSize = fe.size;
-                break;
-            }
-        }
+    private void openDisassemblyAt(FunctionEntry fe) {
+        if (soPath == null || fe == null) return;
         Intent intent = new Intent(this, FunctionDetailActivity.class)
                 .putExtra(FunctionDetailActivity.EXTRA_SO_PATH, soPath)
                 .putExtra(FunctionDetailActivity.EXTRA_ORIGINAL_PATH,
                         (originalPath != null) ? originalPath : soPath)
-                .putExtra(FunctionDetailActivity.EXTRA_FUNCTION_VA, va)
-                .putExtra(FunctionDetailActivity.EXTRA_FUNCTION_NAME, funcName)
-                .putExtra(FunctionDetailActivity.EXTRA_FUNCTION_SIZE, funcSize);
+                .putExtra(FunctionDetailActivity.EXTRA_FUNCTION_VA, fe.va)
+                .putExtra(FunctionDetailActivity.EXTRA_FUNCTION_NAME, fe.name)
+                .putExtra(FunctionDetailActivity.EXTRA_FUNCTION_RAW_NAME, fe.rawName)
+                .putExtra(FunctionDetailActivity.EXTRA_FUNCTION_SIZE, fe.size)
+                .putExtra(FunctionDetailActivity.EXTRA_FUNCTION_OFFSET, fe.fileOffset)
+                .putExtra(FunctionDetailActivity.EXTRA_FUNCTION_BIND, fe.bindName)
+                .putExtra(FunctionDetailActivity.EXTRA_FUNCTION_ARM32, fe.isArm32)
+                .putExtra(FunctionDetailActivity.EXTRA_FUNCTION_THUMB, fe.isThumb)
+                .putExtra(FunctionDetailActivity.EXTRA_FUNCTION_HAS_SYMBOL, fe.hasSymbol);
         putWritebackMetadata(intent);
         try {
             startActivity(intent);
@@ -4007,50 +4036,6 @@ public class SOEditorActivity extends BaseActivity {
     private int dp(int d) {
         return Math.round(TypedValue.applyDimension(
                 TypedValue.COMPLEX_UNIT_DIP, d, getResources().getDisplayMetrics()));
-    }
-
-    private long readU32(RandomAccessFile raf) throws Exception {
-        long v = 0;
-        for (int i = 0; i < 4; i++) v |= ((long) raf.read()) << (8 * i);
-        return v;
-    }
-
-    private long readU64(RandomAccessFile raf) throws Exception {
-        long v = 0;
-        for (int i = 0; i < 8; i++) v |= ((long) raf.read()) << (8 * i);
-        return v;
-    }
-
-    private String relocationTypeName(int type) {
-        if (elf != null && elf.is64) {
-            switch (type) {
-                case 0: return "R_AARCH64_NONE";
-                case 257: return "R_AARCH64_ABS64";
-                case 1027: return "R_AARCH64_RELATIVE";
-                case 1028: return "R_AARCH64_JUMP_SLOT";
-                case 1030: return "R_AARCH64_CALL26";
-                case 1031: return "R_AARCH64_LD_PREL_LO19";
-                default: return "R_AARCH64_" + type;
-            }
-        } else {
-            switch (type) {
-                case 0: return "R_ARM_NONE";
-                case 1: return "R_ARM_ABS32";
-                case 7: return "R_ARM_CALL";
-                case 8: return "R_ARM_JUMP24";
-                case 102: return "R_ARM_RELATIVE";
-                case 103: return "R_ARM_JUMP_SLOT";
-                default: return "R_ARM_" + type;
-            }
-        }
-    }
-
-    public static final class RelocationSlot {
-        public long slotVa;
-        public long slotOff;
-        public String relocType;
-        public int relocTypeCode;
-        public String sourceSection;
     }
 
     // ========================================================================

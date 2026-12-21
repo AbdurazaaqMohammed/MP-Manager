@@ -17,6 +17,15 @@
     <string name="so_editor_tab_placeholder">tab content</string>
 
     <string name="so_editor_no_functions">No functions found</string>
+    <string name="so_editor_functions_loading">Loading functions…</string>
+    <string name="so_editor_instruction_count">%1$d instructions</string>
+    <string name="so_editor_basic_blocks_count">%1$d basic blocks</string>
+    <string name="so_editor_va_range">VA [%1$s, %2$s]</string>
+    <string name="so_editor_load_more_code">Load more code</string>
+    <string name="so_editor_function_not_found">No function found at %1$s</string>
+    <string name="so_editor_arch_unsupported">Disassembly is not supported for this architecture</string>
+    <string name="so_editor_no_xrefs">No xrefs found in this function</string>
+    <string name="so_editor_next_block">Next block ↗</string>
 
     <!-- Sort -->
     <string name="so_editor_sort_title">Sort functions</string>
@@ -174,8 +183,13 @@
     <string name="so_editor_cfg_placeholder">Control flow graph is not available yet</string>
     <string name="so_editor_dialog_edit_title">Edit</string>
     <string name="so_editor_dialog_edit_subtitle">Apply changes to this .so file</string>
+    <string name="so_editor_dialog_edit_field">Instruction</string>
     <string name="so_editor_dialog_edit_ok">OK</string>
     <string name="so_editor_dialog_edit_cancel">CANCEL</string>
+    <string name="so_editor_instruction_label">Instruction</string>
+    <string name="so_editor_copied">%1$s copied</string>
+    <string name="so_editor_edited_message">Edited: %1$s</string>
+    <string name="so_editor_cfg_dialog_title">%1$s · CFG</string>
 
     <!-- Structure tab -->
     <string name="so_editor_search_structure_hint">Search names, VA or OFF</string>

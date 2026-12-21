@@ -12,6 +12,7 @@ public class Arm64Function {
     public boolean isExported;
     public boolean isArm32;
     public boolean isThumb;
+    public boolean hasSymbol;
 
     public int getInstructionCount() {
         int divisor = isThumb ? 2 : 4;
