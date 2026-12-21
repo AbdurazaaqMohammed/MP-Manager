@@ -6,9 +6,11 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.ActivityInfo;
 import android.graphics.Color;
 import android.os.ParcelFileDescriptor;
 import android.widget.TextView;
@@ -134,6 +136,31 @@ public class SharedEntryFeedbackInstrumentedTest {
         Thread.sleep(400);
         assertFalse("Locate guard shows no dialog", hasDialogWindow());
         assertTrue("Activity still alive", !host.isDestroyed());
+    }
+
+    @Test public void viewHandlerUsesOwnTask() throws Exception {
+        ActivityInfo info = context.getPackageManager().getActivityInfo(
+                new ComponentName(context, SharedEntryActivity.class), 0);
+        assertEquals("Shared entry must use its own task",
+                ActivityInfo.LAUNCH_SINGLE_TASK, info.launchMode);
+        assertEquals("Shared entry task must stay in Recents",
+                0, info.flags & ActivityInfo.FLAG_EXCLUDE_FROM_RECENTS);
+        assertEquals("Shared entry must not finish on leave",
+                0, info.flags & ActivityInfo.FLAG_NO_HISTORY);
+    }
+
+    @Test public void newShareReplacesContentInExistingInstance() throws Exception {
+        String next = "second shared text";
+        instrumentation.runOnMainSync(() -> host.onNewIntent(
+                new Intent(context, SharedEntryActivity.class)
+                        .setAction(Intent.ACTION_SEND)
+                        .setType("text/plain")
+                        .putExtra(Intent.EXTRA_TEXT, next)));
+        instrumentation.waitForIdleSync();
+        pollUntil(() -> next.equals(fieldValue("sharedText")), "New share text parsed");
+        pollUntil(() -> next.contentEquals(
+                        ((TextView) host.findViewById(R.id.sharedEntryName)).getText()),
+                "New share text shown");
     }
 
     @Test public void toolbarNavigationIsLabeledClose() throws Exception {

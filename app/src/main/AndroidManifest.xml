@@ -732,11 +732,14 @@
                  android:windowSoftInputMode="adjustResize|stateHidden"
                  android:theme="@style/Theme.Material3.DayNight.NoActionBar">
              </activity>
+              <!-- singleTask puts this entry in the MP Manager task.
+                   A third-party app can start this activity in the caller task.
+                   singleTask moves the start into the MP Manager task.
+                   Do not exclude the task from Recents. -->
               <activity
                   android:name="io.github.abdurazaaqmohammed.ui.viewer.SharedEntryActivity"
                   android:exported="true"
-                  android:excludeFromRecents="true"
-                  android:noHistory="true"
+                  android:launchMode="singleTask"
                   android:label="@string/shared_entry_title"
                   android:configChanges="orientation|screenSize|keyboardHidden"
                   android:theme="@style/Theme.Material3.DayNight.NoActionBar">
