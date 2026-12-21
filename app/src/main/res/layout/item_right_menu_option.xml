@@ -7,10 +7,11 @@
     android:layout_marginEnd="8dp"
     android:layout_marginTop="3dp"
     android:layout_marginBottom="3dp"
-    app:cardBackgroundColor="?attr/colorSurfaceContainer"
+    app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
     app:cardCornerRadius="@dimen/mp_radius_md_sm"
-    app:cardElevation="0dp"
-    app:strokeWidth="0dp">
+    app:cardElevation="@dimen/mp_elevation_flat"
+    app:strokeColor="?attr/colorOutlineVariant"
+    app:strokeWidth="@dimen/mp_stroke_thin">
 
     <LinearLayout
         android:layout_width="match_parent"

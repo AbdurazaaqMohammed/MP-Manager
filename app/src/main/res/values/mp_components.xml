@@ -40,7 +40,7 @@
     <!-- Toolbar -->
     <style name="Widget.MPManager.Toolbar" parent="Widget.Material3.Toolbar">
         <item name="android:minHeight">@dimen/mp_top_bar_height</item>
-        <item name="android:background">?attr/colorSurface</item>
+        <item name="android:background">?attr/colorSurfaceContainer</item>
         <item name="titleTextAppearance">@style/TextAppearance.MPManager.TitleLarge</item>
         <item name="subtitleTextAppearance">@style/TextAppearance.MPManager.BodySmall</item>
         <item name="titleTextColor">?attr/colorOnSurface</item>
@@ -49,13 +49,13 @@
     </style>
 
     <style name="Widget.MPManager.Toolbar.SurfaceContainer" parent="Widget.MPManager.Toolbar">
-        <item name="android:background">?attr/colorSurfaceContainerLow</item>
+        <item name="android:background">?attr/colorSurfaceContainer</item>
     </style>
 
     <!-- Cards (tonal Material 3 surfaces; no Material 2 shadows by default) -->
     <style name="Widget.MPManager.Card" parent="Widget.Material3.CardView.Outlined">
         <item name="cardCornerRadius">@dimen/mp_radius_md</item>
-        <item name="cardBackgroundColor">?attr/colorSurfaceContainerLow</item>
+        <item name="cardBackgroundColor">?attr/colorSurfaceContainer</item>
         <item name="strokeColor">?attr/colorOutlineVariant</item>
         <item name="strokeWidth">@dimen/mp_stroke_thin</item>
         <item name="cardElevation">@dimen/mp_elevation_flat</item>
@@ -66,7 +66,7 @@
 
     <style name="Widget.MPManager.Card.Filled" parent="Widget.Material3.CardView.Filled">
         <item name="cardCornerRadius">@dimen/mp_radius_md</item>
-        <item name="cardBackgroundColor">?attr/colorSurfaceContainer</item>
+        <item name="cardBackgroundColor">?attr/colorSurfaceContainerHigh</item>
         <item name="strokeWidth">0dp</item>
         <item name="cardElevation">@dimen/mp_elevation_flat</item>
     </style>
@@ -75,7 +75,9 @@
 
     <style name="Widget.MPManager.Card.Elevated" parent="Widget.Material3.CardView.Elevated">
         <item name="cardCornerRadius">@dimen/mp_radius_md</item>
-        <item name="cardBackgroundColor">?attr/colorSurfaceContainerLow</item>
+        <item name="cardBackgroundColor">?attr/colorSurfaceContainerHigh</item>
+        <item name="strokeColor">?attr/colorOutlineVariant</item>
+        <item name="strokeWidth">@dimen/mp_stroke_thin</item>
         <item name="cardElevation">@dimen/mp_elevation_raised</item>
     </style>
 
@@ -235,7 +237,7 @@
     <!-- Bottom sheet -->
     <style name="Widget.MPManager.BottomSheet.Modal" parent="Widget.Material3.BottomSheet.Modal">
         <item name="shapeAppearanceOverlay">@style/ShapeAppearance.MPManager.BottomSheet</item>
-        <item name="backgroundTint">?attr/colorSurfaceContainerLow</item>
+        <item name="backgroundTint">?attr/colorSurfaceContainerHigh</item>
     </style>
 
     <style name="ThemeOverlay.MPManager.BottomSheetDialog" parent="ThemeOverlay.Material3.BottomSheetDialog">
@@ -269,7 +271,7 @@
         <item name="boxCornerRadiusTopEnd">@dimen/mp_radius_lg</item>
         <item name="boxCornerRadiusBottomStart">@dimen/mp_radius_lg</item>
         <item name="boxCornerRadiusBottomEnd">@dimen/mp_radius_lg</item>
-        <item name="boxBackgroundColor">?attr/colorSurfaceContainerLow</item>
+        <item name="boxBackgroundColor">?attr/colorSurfaceContainerHigh</item>
         <item name="startIconDrawable">@drawable/baseline_search_24</item>
         <item name="startIconTint">?attr/colorOnSurfaceVariant</item>
         <item name="endIconMode">clear_text</item>
@@ -285,7 +287,7 @@
 
     <style name="Widget.MPManager.BottomBar" parent="">
         <item name="android:minHeight">@dimen/mp_bottom_bar_height</item>
-        <item name="android:background">?attr/colorSurfaceContainer</item>
+        <item name="android:background">@drawable/bg_bottom_bar_surface</item>
         <item name="android:paddingStart">@dimen/mp_space_md</item>
         <item name="android:paddingEnd">@dimen/mp_space_md</item>
         <item name="android:paddingTop">@dimen/mp_space_sm</item>

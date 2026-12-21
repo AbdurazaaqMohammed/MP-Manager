@@ -22,7 +22,7 @@
                 android:orientation="horizontal"
                 android:paddingStart="@dimen/mp_space_sm"
                 android:paddingEnd="@dimen/mp_space_sm"
-                android:background="?attr/colorSurfaceContainerLow"
+                android:background="@drawable/bg_top_bar_surface"
                 android:elevation="@dimen/mp_elevation_flat"
                 android:gravity="center_vertical">
 
@@ -229,7 +229,6 @@
                     android:id="@+id/panesDivider"
                     android:layout_width="1dp"
                     android:layout_height="match_parent"
-                    android:alpha="0.45"
                     android:background="?attr/colorOutlineVariant" />
 
                 <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
@@ -368,7 +367,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_alignParentBottom="true"
-                android:background="?attr/colorSurfaceContainerLow"
+                android:background="@drawable/bg_bottom_bar_surface"
                 android:elevation="@dimen/mp_elevation_flat"
                 android:orientation="vertical">
 
@@ -480,7 +479,7 @@
             android:id="@+id/bookmarks_drawer"
             android:layout_width="match_parent"
             android:layout_height="300dp"
-            android:background="?attr/colorSurfaceContainerLow"
+            android:background="@drawable/bg_bottom_bar_surface"
             android:orientation="vertical"
             app:layout_behavior="io.github.abdurazaaqmohammed.ui.common.views.DampedBottomSheetBehavior"
             app:behavior_hideable="true"

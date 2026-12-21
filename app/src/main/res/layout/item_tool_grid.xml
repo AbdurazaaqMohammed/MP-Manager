@@ -15,11 +15,19 @@
         android:orientation="vertical"
         android:padding="@dimen/mp_card_padding">
 
-        <ImageView
-            android:id="@+id/tool_icon"
-            android:layout_width="@dimen/mp_icon_lg"
-            android:layout_height="@dimen/mp_icon_lg"
-            android:importantForAccessibility="no" />
+        <FrameLayout
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="@drawable/bg_tool_icon_container"
+            android:padding="10dp">
+
+            <ImageView
+                android:id="@+id/tool_icon"
+                android:layout_width="@dimen/mp_icon_md"
+                android:layout_height="@dimen/mp_icon_md"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no" />
+        </FrameLayout>
 
         <TextView
             android:id="@+id/tool_title"
