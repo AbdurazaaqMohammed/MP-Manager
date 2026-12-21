@@ -639,9 +639,7 @@ public class SOEditorActivity extends BaseActivity {
             if (showStructure) {
                 hint = getString(R.string.so_editor_search_structure_hint);
             } else {
-                hint = isDartMode
-                        ? getString(R.string.so_editor_search_dart_hint)
-                        : getString(R.string.so_editor_search_native_hint);
+                hint = getString(R.string.so_editor_search_hint);
             }
             searchInput.setHint(hint);
         }
@@ -831,7 +829,7 @@ public class SOEditorActivity extends BaseActivity {
         DrawableCompat.setTint(sortIcon.getDrawable(), onSurfaceVariant);
 
         stringSortLabel = new TextView(this);
-        stringSortLabel.setText(getString(R.string.so_editor_strings_sort_address));
+        stringSortLabel.setText(getString(R.string.so_editor_sort_address));
         stringSortLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         stringSortLabel.setTypeface(null, Typeface.BOLD);
         stringSortLabel.setTextColor(onSurface);
@@ -1116,10 +1114,10 @@ public class SOEditorActivity extends BaseActivity {
 
         String sortLabel;
         switch (sstrSortMode) {
-            case SSTR_SORT_ADDRESS: sortLabel = getString(R.string.so_editor_strings_sort_address); break;
+            case SSTR_SORT_ADDRESS: sortLabel = getString(R.string.so_editor_sort_address); break;
             case SSTR_SORT_CONTENT: sortLabel = getString(R.string.so_editor_strings_sort_content); break;
             case SSTR_SORT_SIZE: sortLabel = getString(R.string.so_editor_strings_sort_size); break;
-            default: sortLabel = getString(R.string.so_editor_strings_sort_address); break;
+            default: sortLabel = getString(R.string.so_editor_sort_address); break;
         }
         stringSortLabel.setText(sortLabel);
     }
@@ -1130,7 +1128,7 @@ public class SOEditorActivity extends BaseActivity {
         int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
 
         List<String> items = new ArrayList<>();
-        items.add(getString(R.string.so_editor_strings_sort_address));
+        items.add(getString(R.string.so_editor_sort_address));
         items.add(getString(R.string.so_editor_strings_sort_content));
         items.add(getString(R.string.so_editor_strings_sort_size));
 
@@ -1154,7 +1152,7 @@ public class SOEditorActivity extends BaseActivity {
         items.add(getString(R.string.so_editor_strings_filter_off_only));
 
         MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
-        builder.setTitle(getString(R.string.so_editor_strings_filter_title));
+        builder.setTitle(R.string.filter_strings);
         int checked = sstrFilterMode;
         String[] arr = items.toArray(new String[0]);
         builder.setSingleChoiceItems(arr, checked, (d, which) -> {
@@ -2376,7 +2374,7 @@ public class SOEditorActivity extends BaseActivity {
         MaterialAlertDialogBuilder b = BaseDialog.builder(this);
         b.setTitle(R.string.so_editor_data);
         CharSequence[] items = {
-                getString(R.string.so_editor_data_add_patch),
+                getString(R.string.so_editor_patch_add),
                 getString(R.string.so_editor_data_inspect),
                 getString(R.string.so_editor_data_copy_summary),
                 getString(R.string.so_editor_data_export),
@@ -3620,9 +3618,7 @@ public class SOEditorActivity extends BaseActivity {
             renderStructureTab();
         } else if (currentTab == TAB_FUNCTIONS) {
             if (searchInput != null) {
-                searchInput.setHint(isDartMode
-                        ? getString(R.string.so_editor_search_dart_hint)
-                        : getString(R.string.so_editor_search_native_hint));
+                searchInput.setHint(R.string.so_editor_search_hint);
             }
             rebuildFunctionList();
         }

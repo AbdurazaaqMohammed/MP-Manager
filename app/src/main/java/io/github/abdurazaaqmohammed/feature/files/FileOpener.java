@@ -42,7 +42,6 @@ import io.github.abdurazaaqmohammed.ui.editor.DrawablePreviewDialog;
 import io.github.abdurazaaqmohammed.ui.editor.HexEditorActivity;
 import io.github.abdurazaaqmohammed.ui.editor.HtmlViewerActivity;
 import io.github.abdurazaaqmohammed.ui.editor.PagedTextEditorActivity;
-import io.github.abdurazaaqmohammed.re.ui.SOEditorActivity;
 import io.github.abdurazaaqmohammed.ui.editor.StickerPreviewDialog;
 import io.github.abdurazaaqmohammed.ui.editor.TextEditorActivity;
 import io.github.abdurazaaqmohammed.ui.main.ApkToolsHandler;
@@ -1846,12 +1845,9 @@ public class FileOpener {
     }
 
     private void openSoEditor(File file, File originalFile, File archive, String entry) {
-        Intent intent = new Intent(context, SOEditorActivity.class)
-                .putExtra(SOEditorActivity.EXTRA_SO_PATH, file.getAbsolutePath())
-                .putExtra(SOEditorActivity.EXTRA_ORIGINAL_PATH,
-                        (originalFile != null ? originalFile : file).getAbsolutePath());
-        if (archive != null) intent.putExtra(SOEditorActivity.EXTRA_ZIP_PATH, archive.getAbsolutePath());
-        if (entry != null) intent.putExtra(SOEditorActivity.EXTRA_ZIP_ENTRY, entry);
+        Intent intent = ReGatewayHolder.gateway()
+                .soEditorIntent(context, file, originalFile, archive, entry);
+        if (intent == null) return;
         context.startActivity(intent);
         notifyFileOpened(file);
     }

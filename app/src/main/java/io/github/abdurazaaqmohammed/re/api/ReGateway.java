@@ -41,6 +41,11 @@ public interface ReGateway {
     Intent arm64DisassemblerIntent(Context context, File file, @Nullable File originalFile,
                                    @Nullable File archive, @Nullable String entry);
 
+    /** Intent opening the SO editor, or {@code null} when unavailable. */
+    @Nullable
+    Intent soEditorIntent(Context context, File file, @Nullable File originalFile,
+                          @Nullable File archive, @Nullable String entry);
+
     /**
      * Intent opening the dex translation screen for an extracted
      * {@code resources.arsc}, or {@code null} when unavailable.

@@ -2,19 +2,15 @@
 <resources>
     <string name="so_editor_title">SO editor</string>
     <string name="so_editor_open">SO editor</string>
-    <string name="so_editor_search_native_hint">Search function names or VA</string>
-    <string name="so_editor_search_dart_hint">Search function names or VA</string>
+    <string name="so_editor_search_hint">Search function names or VA</string>
     <string name="so_editor_data">Data</string>
     <string name="so_editor_save">Save</string>
-    <string name="so_editor_hex">HEX</string>
-    <string name="so_editor_disassembly">DISASSEMBLY</string>
     <string name="so_editor_close">CLOSE</string>
 
     <string name="so_editor_tab_structure">Structure</string>
     <string name="so_editor_tab_functions">Functions</string>
     <string name="so_editor_tab_strings">Strings</string>
     <string name="so_editor_tab_search">Search</string>
-    <string name="so_editor_tab_placeholder">tab content</string>
 
     <string name="so_editor_no_functions">No functions found</string>
     <string name="so_editor_functions_loading">Loading functions…</string>
@@ -32,7 +28,6 @@
     <string name="so_editor_sort_address">Sorted by address</string>
     <string name="so_editor_sort_name">Sort by name</string>
     <string name="so_editor_sort_size">Sort by size</string>
-    <string name="so_editor_sort_reverse">Reverse order</string>
 
     <!-- Filter (native) -->
     <string name="so_editor_filter_title">Filter functions</string>
@@ -58,50 +53,16 @@
     <string name="so_editor_category_init_array">Initialization array</string>
     <string name="so_editor_category_fini_array">Finalization array</string>
 
-    <string name="so_editor_field_index">Index</string>
-    <string name="so_editor_field_type">Type</string>
     <string name="so_editor_field_size">Size</string>
-    <string name="so_editor_field_description">Description</string>
-    <string name="so_editor_field_permissions">Permissions</string>
-    <string name="so_editor_field_alignment">Alignment</string>
     <string name="so_editor_field_virtual_address">Virtual address</string>
     <string name="so_editor_field_file_offset">File offset</string>
     <string name="so_editor_field_file_size">File size</string>
-    <string name="so_editor_field_memory_size">Memory size</string>
-    <string name="so_editor_field_dependency_type">Dependency type</string>
-    <string name="so_editor_field_dependency_order">Dependency order</string>
-    <string name="so_editor_field_dynamic_string">Dynamic string</string>
     <string name="so_editor_field_name_location">Name location</string>
-    <string name="so_editor_field_symbol_table">Symbol table</string>
-    <string name="so_editor_field_binding">Binding</string>
-    <string name="so_editor_field_visibility">Visibility</string>
-    <string name="so_editor_field_definition_status">Definition status</string>
-    <string name="so_editor_field_record_source">Record source</string>
-    <string name="so_editor_field_relocation_type">Relocation type</string>
-    <string name="so_editor_field_slot_va">Slot VA</string>
-    <string name="so_editor_field_slot_off">Slot OFF</string>
-    <string name="so_editor_field_addend">Addend</string>
-    <string name="so_editor_field_target_va">Target VA</string>
-    <string name="so_editor_field_dynamic_tag">Dynamic tag</string>
-    <string name="so_editor_field_slot_index">Slot index</string>
-    <string name="so_editor_field_pointer_width">Pointer width</string>
-    <string name="so_editor_field_target_function">Target function</string>
 
-    <string name="so_encoder_dt_needed_placeholder">DT_NEEDED</string>
-    <string name="so_editor_reloc_slots">Relocation slots (%1$d)</string>
-    <string name="so_editor_status_undefined">Undefined (provided by another library)</string>
-    <string name="so_editor_status_undefined_short">Undefined</string>
-    <string name="so_editor_section_none">NULL</string>
-    <string name="so_editor_section_desc_null">Reserved section header entry</string>
 
-    <string name="so_editor_arch_aarch64">AArch64</string>
-    <string name="so_editor_arch_arm">ARM</string>
-    <string name="so_editor_arch_x86_64">x86_64</string>
-    <string name="so_editor_arch_x86">x86</string>
     <string name="so_editor_class_elf32">ELF32</string>
     <string name="so_editor_class_elf64">ELF64</string>
     <string name="so_editor_endian_little">Little endian</string>
-    <string name="so_editor_endian_big">Big endian</string>
     <string name="so_editor_type_dyn">DYN</string>
     <string name="so_editor_type_exec">EXEC</string>
     <string name="so_editor_type_rel">REL</string>
@@ -109,26 +70,17 @@
     <string name="so_editor_type_unknown">Unknown</string>
 
     <string name="so_editor_error_parse">Failed to parse ELF file</string>
-    <string name="so_editor_error_not_elf">Not a valid ELF file</string>
-    <string name="so_editor_error_unsupported_endian">Only little-endian ELF is supported</string>
 
-    <plurals name="so_editor_item_count">
-        <item quantity="one">%1$d item</item>
-        <item quantity="other">%1$d items</item>
-    </plurals>
 
     <!-- String tab: search hint -->
     <string name="so_editor_strings_search_hint">Search text, VA or OFF</string>
 
     <!-- String tab: sort -->
     <string name="so_editor_strings_sort_title">Sort strings</string>
-    <string name="so_editor_strings_sort_address">Sorted by address</string>
     <string name="so_editor_strings_sort_content">Sort by content</string>
     <string name="so_editor_strings_sort_size">Sort by size</string>
-    <string name="so_editor_strings_sort_reverse">Reverse order</string>
 
     <!-- String tab: filter -->
-    <string name="so_editor_strings_filter_title">Filter strings</string>
     <string name="so_editor_strings_filter_all">All strings</string>
     <string name="so_editor_strings_filter_with_va">With VA</string>
     <string name="so_editor_strings_filter_off_only">OFF only</string>
@@ -163,7 +115,6 @@
     <string name="so_editor_search_cancel">CANCEL</string>
     <string name="so_editor_search_ok">OK</string>
     <string name="so_editor_search_invalid_hex">Invalid hex pattern</string>
-    <string name="so_enter_search_history">Search history</string>
 
     <string name="so_editor_no_strings">No strings found</string>
     <string name="so_editor_no_insns">No instructions</string>
@@ -176,7 +127,6 @@
     <string name="so_editor_action_edit">Edit</string>
     <string name="so_editor_action_xrefs">Xrefs</string>
     <string name="so_editor_action_index">Index</string>
-    <string name="so_editor_action_list">List</string>
     <string name="so_editor_action_graph">Graph</string>
     <string name="so_editor_tab_hex_loading">Loading...</string>
     <string name="so_editor_decompile_placeholder">Decompilation is not available yet</string>
@@ -212,11 +162,7 @@
     <string name="so_editor_toolbar_more">More options</string>
     <string name="so_editor_search_icon">Search</string>
     <string name="so_editor_search_mode">Search filter mode</string>
-    <string name="so_editor_sort_options">Sort options</string>
-    <string name="so_editor_filter_options">Filter options</string>
     <string name="so_editor_data_actions">Data actions</string>
-    <string name="so_editor_search_so_file">Search SO file</string>
-    <string name="so_editor_filter_icon">Filter</string>
     <string name="so_editor_search_history">Search history</string>
 
     <!-- Extra section -->
@@ -258,10 +204,8 @@
     <string name="so_editor_no">No</string>
     <string name="so_editor_entropy_subtitle">entropy %1$.3f · %2$d B · %3$s</string>
     <string name="so_editor_hdr_subtitle">Header v%1$d · table %2$d FDE</string>
-    <string name="so_editor_field_unwind_summary">Unwind summary</string>
 
     <!-- Data action sheet -->
-    <string name="so_editor_data_add_patch">Add byte patch…</string>
     <string name="so_editor_data_inspect">Inspect hex at offset…</string>
     <string name="so_editor_data_copy_summary">Copy structure summary</string>
     <string name="so_editor_data_export">Export patched copy</string>
@@ -304,7 +248,6 @@
     <string name="so_editor_patch_apply_count">Apply %1$d patches and save</string>
     <string name="so_editor_patch_confirm_title">Apply patches</string>
     <string name="so_editor_patch_confirm_message">Apply %1$d enabled patches to %2$s? The app creates a backup first.</string>
-    <string name="so_editor_patch_actions_title">Patch actions</string>
     <string name="so_editor_patch_toggle_enable">Enable patch</string>
     <string name="so_editor_patch_toggle_disable">Disable patch</string>
     <string name="so_editor_patch_view_diff">View diff</string>
@@ -316,7 +259,6 @@
     <string name="so_editor_patch_diff_name">Patch @ %1$s</string>
     <string name="so_editor_field_original_bytes">Original bytes</string>
     <string name="so_editor_field_replacement_bytes">Replacement bytes</string>
-    <string name="so_editor_field_ascii">ASCII</string>
     <string name="so_editor_field_state">State</string>
     <string name="so_editor_field_label">Label</string>
 </resources>
