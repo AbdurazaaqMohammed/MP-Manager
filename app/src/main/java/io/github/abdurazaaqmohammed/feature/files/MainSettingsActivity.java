@@ -172,6 +172,8 @@ public class MainSettingsActivity extends BaseActivity {
             nav = new BottomNavigationView(this);
             nav.setId(R.id.settingsBottomNav);
             nav.setLabelVisibilityMode(NavigationBarView.LABEL_VISIBILITY_LABELED);
+            nav.setBackgroundResource(R.drawable.bg_bottom_bar_surface);
+            nav.setElevation(0f);
             nav.inflateMenu(R.menu.settings_bottom_nav);
             body.addView(nav, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -337,14 +339,16 @@ public class MainSettingsActivity extends BaseActivity {
     private TextView makeSectionHeader(int pageIndex) {
         TextView header = new TextView(this);
         header.setText(tabTitle(pageIndex));
-        header.setTextSize(13f);
+        header.setTextAppearance(R.style.TextAppearance_MPManager_TitleMedium);
+        header.setTextSize(18f);
         header.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         int color = MaterialColors.getColor(this,
-                com.google.android.material.R.attr.colorPrimary, header.getCurrentTextColor());
+                com.google.android.material.R.attr.colorOnSurface, header.getCurrentTextColor());
         header.setTextColor(color);
+        AppFont.applyTo(header);
         float density = getResources().getDisplayMetrics().density;
-        header.setPadding(Math.round(16 * density), Math.round(12 * density),
-                Math.round(16 * density), Math.round(6 * density));
+        header.setPadding(Math.round(16 * density), Math.round(20 * density),
+                Math.round(16 * density), Math.round(4 * density));
         header.setTag("section_header");
         return header;
     }

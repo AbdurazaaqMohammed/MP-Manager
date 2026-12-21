@@ -13,7 +13,7 @@
     android:layout_height="wrap_content">
 
     <com.google.android.material.textfield.TextInputLayout
-        style="@style/Widget.MPManager.Dropdown"
+        style="@style/Widget.MPManager.Dropdown.Segmented"
         android:id="@+id/mp_action_select_layout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -26,7 +26,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:inputType="none"
-            android:textSize="14sp" />
+            android:textAppearance="@style/TextAppearance.MPManager.BodyLarge"
+            android:textColor="?attr/colorOnSurface" />
     </com.google.android.material.textfield.TextInputLayout>
 
     <!-- Trailing overlay: divider plus a borderless text button. The row

@@ -77,7 +77,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.AutoCompleteTextView;
-import android.widget.CheckBox;
 import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.Filter;
@@ -97,6 +96,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.textfield.TextInputEditText;
 
@@ -494,7 +494,7 @@ public class SettingsController {
 
         setupInstallInfoSetting(settingsDialog);
 
-        CheckBox autosign = settingsDialog.findViewById(R.id.autosign);
+        CompoundButton autosign = settingsDialog.findViewById(R.id.autosign);
         autosign.setChecked(settings.getBoolean("autosign", true));
         autosign.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("autosign", isChecked).apply());
         // Signature options are embedded in the Signing card instead of the old
@@ -824,16 +824,32 @@ public class SettingsController {
         if (!(rootView instanceof ViewGroup container)) return;
         View existingCard = root.findViewById(R.id.sectionPluginsCard);
         if (existingCard != null) container.removeView(existingCard);
-        float density = activity.getResources().getDisplayMetrics().density;
-        int pad = (int) (16 * density);
+        int pad = io.github.abdurazaaqmohammed.ui.common.util.UiButtons.dimen(
+                activity, R.dimen.mp_card_padding);
+        int spaceSm = io.github.abdurazaaqmohammed.ui.common.util.UiButtons.dimen(
+                activity, R.dimen.mp_space_sm);
+        int spaceXs = io.github.abdurazaaqmohammed.ui.common.util.UiButtons.dimen(
+                activity, R.dimen.mp_space_xs);
+        int radiusLg = io.github.abdurazaaqmohammed.ui.common.util.UiButtons.dimen(
+                activity, R.dimen.mp_radius_lg);
+        int surfaceColor = MaterialColors.getColor(
+                activity, com.google.android.material.R.attr.colorSurfaceContainer, 0);
+        int onSurfaceColor = MaterialColors.getColor(
+                activity, com.google.android.material.R.attr.colorOnSurface, 0);
+        int onSurfaceVariantColor = MaterialColors.getColor(
+                activity, com.google.android.material.R.attr.colorOnSurfaceVariant, 0);
+        int primaryColor = MaterialColors.getColor(
+                activity, androidx.appcompat.R.attr.colorPrimary, onSurfaceColor);
 
-        MaterialCardView card =
-                new MaterialCardView(activity);
+        MaterialCardView card = new MaterialCardView(activity);
         LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        cardParams.bottomMargin = (int) (5 * density);
+        cardParams.topMargin = spaceSm;
+        cardParams.bottomMargin = spaceSm;
         card.setLayoutParams(cardParams);
-        card.setRadius(8 * density);
+        card.setRadius(radiusLg);
+        card.setCardBackgroundColor(surfaceColor);
+        card.setStrokeWidth(0);
         card.setCardElevation(0);
 
         LinearLayout box = new LinearLayout(activity);
@@ -843,8 +859,9 @@ public class SettingsController {
 
         TextView header = new TextView(activity);
         header.setText(activity.getString(R.string.plugins_section));
-        header.setTextSize(16);
-        header.setTypeface(null, Typeface.BOLD);
+        header.setTextAppearance(R.style.TextAppearance_MPManager_SectionHeader);
+        header.setTextColor(primaryColor);
+        AppFont.applyTo(header);
         box.addView(header);
 
         if (toggles != null) {
@@ -855,7 +872,7 @@ public class SettingsController {
                 row.setGravity(Gravity.CENTER_VERTICAL);
                 LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                rowParams.topMargin = (int) (8 * density);
+                rowParams.topMargin = spaceSm;
                 row.setLayoutParams(rowParams);
 
                 LinearLayout texts = new LinearLayout(activity);
@@ -865,13 +882,16 @@ public class SettingsController {
                 texts.setLayoutParams(textsParams);
                 TextView title = new TextView(activity);
                 title.setText(toggle.title() == null ? toggle.id() : toggle.title());
-                title.setTextSize(14);
+                title.setTextAppearance(R.style.TextAppearance_MPManager_BodyLarge);
+                title.setTextColor(onSurfaceColor);
+                AppFont.applyTo(title);
                 texts.addView(title);
                 if (toggle.summary() != null && !toggle.summary().isEmpty()) {
                     TextView summary = new TextView(activity);
                     summary.setText(toggle.summary());
-                    summary.setTextSize(12);
-                    summary.setAlpha(0.7f);
+                    summary.setTextAppearance(R.style.TextAppearance_MPManager_BodySmall);
+                    summary.setTextColor(onSurfaceVariantColor);
+                    AppFont.applyTo(summary);
                     texts.addView(summary);
                 }
                 row.addView(texts);
@@ -892,11 +912,12 @@ public class SettingsController {
                 if (action.summary() != null && !action.summary().isEmpty()) {
                     TextView summary = new TextView(activity);
                     summary.setText(action.title() + "\n" + action.summary());
-                    summary.setTextSize(12);
-                    summary.setAlpha(0.7f);
+                    summary.setTextAppearance(R.style.TextAppearance_MPManager_BodySmall);
+                    summary.setTextColor(onSurfaceVariantColor);
+                    AppFont.applyTo(summary);
                     LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(
                             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                    sp.topMargin = (int) (8 * density);
+                    sp.topMargin = spaceSm;
                     summary.setLayoutParams(sp);
                     box.addView(summary);
                 }
@@ -908,7 +929,7 @@ public class SettingsController {
                         io.github.abdurazaaqmohammed.ui.common.util.UiButtons.Variant.TONAL);
                 LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                bp.topMargin = (int) (4 * density);
+                bp.topMargin = spaceXs;
                 btn.setLayoutParams(bp);
                 btn.setOnClickListener(v -> {
                     try {
@@ -933,11 +954,13 @@ public class SettingsController {
                     row.setGravity(Gravity.CENTER_VERTICAL);
                     LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
                             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                    rowParams.topMargin = (int) (8 * density);
+                    rowParams.topMargin = spaceSm;
                     row.setLayoutParams(rowParams);
                     TextView title = new TextView(activity);
                     title.setText(tl);
-                    title.setTextSize(14);
+                    title.setTextAppearance(R.style.TextAppearance_MPManager_BodyLarge);
+                    title.setTextColor(onSurfaceColor);
+                    AppFont.applyTo(title);
                     LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
                             0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
                     title.setLayoutParams(titleParams);
@@ -952,10 +975,10 @@ public class SettingsController {
                 MaterialButton setup = io.github.abdurazaaqmohammed.ui.common.util.UiButtons.create(
                         activity,
                         isAction ? tl : activity.getString(R.string.setup),
-                        io.github.abdurazaaqmohammed.ui.common.util.UiButtons.Variant.OUTLINED);
+                        io.github.abdurazaaqmohammed.ui.common.util.UiButtons.Variant.TONAL);
                 LinearLayout.LayoutParams setupParams = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                setupParams.topMargin = (int) (4 * density);
+                setupParams.topMargin = spaceXs;
                 setup.setLayoutParams(setupParams);
                 setup.setOnClickListener(v -> openExternalSetting(e, key, isAction, settings));
                 box.addView(setup);

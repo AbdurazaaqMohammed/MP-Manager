@@ -245,6 +245,14 @@ public final class SettingsSearchController {
                 }
                 lastItemViews = views;
                 lastMatched = matched;
+            } else if (child instanceof MaterialCardView nestedCard) {
+                int sub = filterCard(nestedCard, localContext.toString(), query);
+                matches += sub;
+                if (sub == 0) for (View v : pendingLabels) hideView(v);
+                pendingLabels.clear();
+                lastItemViews = new ArrayList<>();
+                lastItemViews.add(nestedCard);
+                lastMatched = sub > 0;
             } else if (child instanceof ViewGroup group) {
                 int interactives = countInteractives(group);
                 if (interactives == 0) {
