@@ -19,6 +19,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -42,6 +43,8 @@ public final class OrganizerRunDialog {
     private final Handler main = AppExecutors.mainHandler();
     private final StringBuilder buffer = new StringBuilder();
     private final Activity activity;
+    /** Builder context: dialog widgets must not use the activity context. */
+    private final Context dialogContext;
 
     private List<OrganizerExecutor.Plan> pendingPlans;
     private OrganizerRule pendingRule;
@@ -55,6 +58,7 @@ public final class OrganizerRunDialog {
         // Build the dialog widgets with the builder context so the dialog
         // overlay theme is inherited instead of the activity theme.
         Context context = builder.getContext();
+        dialogContext = context;
         View v = LayoutInflater.from(context)
                 .inflate(R.layout.dialog_organizer_run, null, false);
         statusView = v.findViewById(R.id.orgStatusView);
@@ -200,8 +204,9 @@ public final class OrganizerRunDialog {
                 } else {
                     p.enabled = true;
                 }
-                CheckBox cb = new CheckBox(activity);
+                CheckBox cb = new CheckBox(dialogContext);
                 cb.setText(line.toString());
+                AppFont.applyTo(cb);
                 cb.setChecked(p.enabled);
                 if (p.skipReason != null) {
                     // Colliding files cannot be forced through SKIP; make the

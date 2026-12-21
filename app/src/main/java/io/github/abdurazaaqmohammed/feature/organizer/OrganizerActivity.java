@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.organizer;
 
+import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -20,12 +21,14 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.checkbox.MaterialCheckBox;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.ListPageScaffold;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 
 import java.util.ArrayList;
@@ -221,9 +224,13 @@ public final class OrganizerActivity extends BaseActivity {
         // Checkable confirmation (issue #2/#5): show each rule's exact action
         // and let the user uncheck the ones to skip. All checked by default,
         // preserving the previous "run all" behaviour when nothing is changed.
-        LinearLayout list = new LinearLayout(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        // Build dialog widgets with the builder context so the dialog overlay
+        // theme is inherited (UI_STANDARD §4).
+        Context dialogContext = builder.getContext();
+        LinearLayout list = new LinearLayout(dialogContext);
         list.setOrientation(LinearLayout.VERTICAL);
-        int pad = UiButtons.dp(this, 12);
+        int pad = UiButtons.dp(dialogContext, 12);
         list.setPadding(pad, pad, pad, pad);
         final MaterialCheckBox[] checks = new MaterialCheckBox[rules.size()];
         for (int i = 0; i < rules.size(); i++) {
@@ -235,10 +242,10 @@ public final class OrganizerActivity extends BaseActivity {
                 line.append(getString(R.string.organizer_batch_summary_delete,
                         i + 1, r.name, action, from));
             } else if (r.action == OrganizerRule.Action.RENAME) {
-                // RENAME has no destination folder: show where files stay and
-                // the exact template, instead of the misleading "from X to X".
-                String folder = new java.io.File(from).getParent() == null
-                        ? from : new java.io.File(from).getParent();
+                // RENAME has no destination folder: files stay in the source
+                // folder. Show that folder and the exact template instead of
+                // the misleading "from X to X".
+                String folder = from;
                 String template = r.renameTemplate == null || r.renameTemplate.trim().isEmpty()
                         ? "{name}_{index}.{ext}" : r.renameTemplate;
                 line.append(getString(R.string.organizer_batch_summary_rename,
@@ -254,17 +261,18 @@ public final class OrganizerActivity extends BaseActivity {
                 line.append('\n').append(getString(R.string.organizer_batch_summary_conflict,
                         conflictDisplayName(r.conflict)));
             }
-            MaterialCheckBox cb = new MaterialCheckBox(this);
+            MaterialCheckBox cb = new MaterialCheckBox(dialogContext);
             cb.setChecked(true);
             cb.setText(line.toString());
+            AppFont.applyTo(cb);
             checks[i] = cb;
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT);
-            if (i > 0) lp.topMargin = UiButtons.dp(this, 8);
+            if (i > 0) lp.topMargin = UiButtons.dp(dialogContext, 8);
             list.addView(cb, lp);
         }
-        ScrollView scroll = new ScrollView(this);
+        ScrollView scroll = new ScrollView(dialogContext);
         scroll.addView(list, new ScrollView.LayoutParams(
                 ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
         // Cap the list height so the confirm button can never be pushed off
@@ -274,8 +282,7 @@ public final class OrganizerActivity extends BaseActivity {
         scroll.setLayoutParams(new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, maxListHeight));
 
-        BaseDialog.builder(this)
-                .setTitle(R.string.organizer_batch_confirm_title)
+        builder.setTitle(R.string.organizer_batch_confirm_title)
                 .setMessage(R.string.organizer_batch_select_hint)
                 .setView(scroll)
                 .setNegativeButton(android.R.string.cancel, null)

@@ -4350,8 +4350,6 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="organizer_run_all">Run all rules</string>
     <string name="organizer_batch_running">Running rules… %1$d / %2$d</string>
     <string name="organizer_none_selected">No files selected. Re-check some files and run again.</string>
-    <!-- Rename input modes: simple name vs advanced pattern -->
-    <!-- Advanced preset patterns (APP token syntax) -->
     <string name="org_rename_presets">Quick patterns (optional)</string>
     <string name="org_rename_preset_keep">Keep original name</string>
     <string name="org_rename_preset_index">Name + number</string>
@@ -4361,7 +4359,7 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <!-- One-tap file type selection -->
     <string name="org_quick_types">One-tap file type</string>
     <string name="org_quick_type_clear">Clear</string>
-    <!-- Chinese action labels shown in editor and summaries -->
+    <!-- Action labels shown in the editor and in summaries -->
     <string name="organizer_action_move">Move</string>
     <string name="organizer_action_copy">Copy</string>
     <string name="organizer_action_rename">Rename</string>

@@ -13,11 +13,13 @@ import androidx.annotation.Nullable;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.checkbox.MaterialCheckBox;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.textfield.TextInputLayout;
 import com.google.gson.Gson;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.FormPageScaffold;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
@@ -212,7 +214,9 @@ public final class RuleEditorActivity extends BaseActivity {
         TextView label = new TextView(this);
         label.setText(R.string.org_edit_template_hint);
         label.setTextSize(15f);
-        label.setTextColor(0xFF757575);
+        label.setTextColor(MaterialColors.getColor(label,
+                com.google.android.material.R.attr.colorOnSurfaceVariant));
+        AppFont.applyTo(label);
         block.addView(label, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
@@ -232,17 +236,22 @@ public final class RuleEditorActivity extends BaseActivity {
         renameHelp = new TextView(this);
         renameHelp.setText(R.string.org_edit_template_vars);
         renameHelp.setTextSize(12f);
-        renameHelp.setTextColor(0xFF9E9E9E);
+        renameHelp.setTextColor(MaterialColors.getColor(renameHelp,
+                com.google.android.material.R.attr.colorOnSurfaceVariant));
         renameHelp.setPadding(0, UiButtons.dp(this, 4), 0, 0);
+        AppFont.applyTo(renameHelp);
         block.addView(renameHelp, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         renamePreview = new TextView(this);
         renamePreview.setTextSize(13f);
-        renamePreview.setTextColor(0xFF616161);
+        renamePreview.setTextColor(MaterialColors.getColor(renamePreview,
+                com.google.android.material.R.attr.colorOnSurfaceVariant));
         renamePreview.setPadding(UiButtons.dp(this, 10), UiButtons.dp(this, 10),
                 UiButtons.dp(this, 10), UiButtons.dp(this, 10));
-        renamePreview.setBackgroundColor(0x0A000000);
+        renamePreview.setBackgroundColor(MaterialColors.getColor(renamePreview,
+                com.google.android.material.R.attr.colorSurfaceVariant));
+        AppFont.applyTo(renamePreview);
         LinearLayout.LayoutParams previewParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         previewParams.topMargin = UiButtons.dp(this, 6);
@@ -263,6 +272,7 @@ public final class RuleEditorActivity extends BaseActivity {
         caption.setText(titleRes);
         caption.setTextSize(12f);
         caption.setPadding(0, UiButtons.dp(this, 2), 0, 0);
+        AppFont.applyTo(caption);
         wrapper.addView(caption, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         HorizontalScrollView scroller = new HorizontalScrollView(this);
