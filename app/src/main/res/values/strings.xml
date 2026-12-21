@@ -4307,6 +4307,8 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="organizer_preview_empty">No matching files</string>
     <string name="organizer_preview_empty_hint">No files matched this rule. Try widening the filter or choosing another source folder.</string>
     <string name="organizer_preview_count">%1$d files matched — review before running</string>
+    <string name="organizer_preview_count_skipped">%1$d files matched · %2$d skipped — review before running</string>
+    <string name="organizer_preview_skip_reason">skipped: %1$s</string>
     <string name="organizer_run_count">Run on %1$d files</string>
     <string name="organizer_running">Running… %1$d / %2$d</string>
     <string name="organizer_stopped">Stopped · %1$d done, %2$d failed</string>
@@ -4323,7 +4325,7 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="org_edit_source_hint">Source folder (e.g. /sdcard/Download)</string>
     <string name="org_edit_filter">Conditions (optional)</string>
     <string name="org_edit_pattern_hint">File types, comma separated (e.g. *.apk,*.zip)</string>
-    <string name="org_edit_minsize_hint">Min size (bytes)</string>
+    <string name="org_edit_minsize_hint">Min size</string>
     <string name="org_edit_days_hint">Modified within (days)</string>
     <string name="org_edit_recursive">Include subfolders</string>
     <string name="org_edit_action">Action</string>
@@ -4333,15 +4335,15 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="org_edit_template_vars">Variables: {name} original name · {ext} extension · {index} number · {date} date. Example: Photo_{date}_{index}.{ext}</string>
     <string name="org_edit_conflict">If a file with the same name exists</string>
     <string name="org_edit_pattern_hint_detail">Extensions (*.apk) or name wildcards (*report*, IMG_?). Comma separated, empty = all.</string>
-    <string name="org_edit_category">File category</string>
-    <string name="org_edit_category_hint">Broad type filter, combined with the pattern above.</string>
     <string name="org_category_all">All types</string>
     <string name="org_category_image">Images</string>
     <string name="org_category_video">Videos</string>
     <string name="org_category_audio">Audio</string>
     <string name="org_category_document">Documents</string>
     <string name="org_category_archive">Archives</string>
-    <string name="org_edit_minsize_hint_detail">Bytes, or use KB / MB / GB (e.g. 10MB).</string>
+    <string name="org_category_apk">APKs</string>
+    <string name="org_edit_minsize_hint_detail">0 = any size. Enter a number and pick a unit below.</string>
+    <string name="org_edit_size_unit">Unit</string>
     <string name="org_edit_pick_hint">Tap the folder icon to browse</string>
     <string name="org_edit_pick_folder">Select folder</string>
     <string name="organizer_run_all">Run all rules</string>
@@ -4378,11 +4380,12 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="organizer_confirm_run">Run now</string>
     <!-- SKIP collision marker in preview -->
     <string name="organizer_skip_exists">target already exists — skipped</string>
+    <string name="organizer_skip_name_clash">another file in this batch targets the same name — skipped</string>
     <!-- Duplicate rule (long-press a rule) -->
     <string name="organizer_duplicate">Duplicate</string>
     <string name="organizer_duplicate_msg">Duplicate rule “%1$s”? A separate copy will be added to the list.</string>
     <string name="organizer_copy_name">%1$s (copy)</string>
     <string name="organizer_duplicate_done">Duplicated as %1$s</string>
     <!-- Field labels for vertically stacked size / days fields -->
-    <string name="org_edit_days_hint_detail">Only files modified in the last N days. Empty = any time.</string>
+    <string name="org_edit_days_hint_detail">0 = any time. Otherwise files from the last N days.</string>
 </resources>

@@ -23,6 +23,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Runs several rules in sequence: preview each, then execute, aggregating the
@@ -115,40 +116,56 @@ public final class OrganizerBatchDialog {
                 R.string.organizer_batch_running, index + 1, rules.size()));
         appendLine("[" + (index + 1) + "/" + rules.size() + "] " + rule.name);
 
+        // preview() calls onPlan -> onFinished -> onLog (the failure detail) in
+        // ONE main-loop turn, and the failure count f is only known in onFinished.
+        // So stash the plans in onPlan and make the decision in onFinished. Defer
+        // that decision one extra turn so onLog's "Failed ..." line is printed
+        // BEFORE the next rule's header, keeping the log readable.
+        final AtomicReference<List<OrganizerExecutor.Plan>> previewPlans = new AtomicReference<>();
         OrganizerExecutor preview = new OrganizerExecutor(activity, rule,
                 new OrganizerExecutor.Callback() {
                     // The preview executor reports scan failures only through
                     // onLog(); surface them instead of silently swallowing them.
                     @Override public void onLog(String m) { appendLine("  " + m); }
                     @Override public void onProgress(int d, int t) {}
-                    @Override public void onFinished(boolean stopped, int d, int f, boolean isPreview) {}
                     @Override public void onPlan(List<OrganizerExecutor.Plan> plans) {
-                        // Activity gone: never touch released views.
+                        previewPlans.set(plans);
+                    }
+                    @Override public void onFinished(boolean stopped, int d, int f, boolean isPreview) {
                         if (released) return;
-                        // Stop may have been pressed while the preview scanned;
-                        // never start a new execute after that.
-                        if (stopRequested) {
-                            finish(totalDone, totalFailed);
-                            return;
-                        }
-                        if (plans.isEmpty()) {
-                            appendLine("  " + activity.getString(R.string.organizer_preview_empty));
-                            runNext(index + 1, totalDone, totalFailed);
-                            return;
-                        }
-                        OrganizerExecutor exec = new OrganizerExecutor(activity, rule,
-                                new OrganizerExecutor.Callback() {
-                                    @Override public void onLog(String m) { appendLine("  " + m); }
-                                    @Override public void onProgress(int d, int t) {}
-                                    @Override public void onPlan(List<OrganizerExecutor.Plan> p) {}
-                                    @Override public void onFinished(boolean stopped, int d, int f,
-                                                                     boolean isPreview) {
-                                        if (stopped) stopRequested = true;
-                                        runNext(index + 1, totalDone + d, totalFailed + f);
-                                    }
-                                });
-                        activeExecutor = exec;
-                        exec.execute(plans);
+                        main.post(() -> {
+                            if (released) return;
+                            if (stopped || stopRequested) {
+                                finish(totalDone, totalFailed);
+                                return;
+                            }
+                            List<OrganizerExecutor.Plan> plans = previewPlans.get();
+                            if (f > 0) {
+                                // Scan failed: onLog already printed WHY. Count it
+                                // as a failed rule, and do NOT also print the
+                                // contradictory "no matching files" line.
+                                runNext(index + 1, totalDone, totalFailed + f);
+                                return;
+                            }
+                            if (plans == null || plans.isEmpty()) {
+                                appendLine("  " + activity.getString(R.string.organizer_preview_empty));
+                                runNext(index + 1, totalDone, totalFailed);
+                                return;
+                            }
+                            OrganizerExecutor exec = new OrganizerExecutor(activity, rule,
+                                    new OrganizerExecutor.Callback() {
+                                        @Override public void onLog(String m) { appendLine("  " + m); }
+                                        @Override public void onProgress(int dd, int tt) {}
+                                        @Override public void onPlan(List<OrganizerExecutor.Plan> p) {}
+                                        @Override public void onFinished(boolean stopped, int dd, int ff,
+                                                                         boolean isPreview) {
+                                            if (stopped) stopRequested = true;
+                                            runNext(index + 1, totalDone + dd, totalFailed + ff);
+                                        }
+                                    });
+                            activeExecutor = exec;
+                            exec.execute(plans);
+                        });
                     }
                 });
         activeExecutor = preview;

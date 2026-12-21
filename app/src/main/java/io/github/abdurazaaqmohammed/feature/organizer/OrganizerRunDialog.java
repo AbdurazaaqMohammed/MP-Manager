@@ -154,7 +154,16 @@ public final class OrganizerRunDialog {
                         true, R.string.organizer_close, v -> dismiss());
                 return;
             }
-            statusView.setText(activity.getString(R.string.organizer_preview_count, plans.size()));
+            // Count skipped files so the mismatch between "matched" and
+            // "runnable" is explained up front instead of leaving the user to
+            // wonder why some greyed-out rows cannot be checked (issue: scan
+            // shows many, runnable count is smaller).
+            int skipped = 0;
+            for (OrganizerExecutor.Plan p : plans) if (p.skipReason != null) skipped++;
+            statusView.setText(skipped > 0
+                    ? activity.getString(R.string.organizer_preview_count_skipped,
+                            plans.size(), skipped)
+                    : activity.getString(R.string.organizer_preview_count, plans.size()));
             // Build a checkable preview list; every plan starts enabled.
             previewList.removeAllViews();
             for (OrganizerExecutor.Plan p : plans) {
@@ -163,9 +172,11 @@ public final class OrganizerRunDialog {
                     line.append("\n    → ").append(p.destAbs);
                 }
                 if (p.skipReason != null) {
-                    // Matched, but target exists under SKIP policy. Show why,
-                    // keep it disabled so it is not counted as a pending write.
-                    line.append("\n    (").append(p.skipReason).append(')');
+                    // Matched, but target occupied under SKIP policy. Put the
+                    // reason on its own, clearly labelled line and keep the row
+                    // disabled so it is never counted as a pending write.
+                    line.append("\n    ").append(
+                            activity.getString(R.string.organizer_preview_skip_reason, p.skipReason));
                 } else {
                     p.enabled = true;
                 }

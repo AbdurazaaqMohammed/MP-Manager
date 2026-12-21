@@ -14,7 +14,7 @@ public final class OrganizerRule {
     public enum Conflict { SKIP, OVERWRITE, AUTO_RENAME }
 
     /** Broad, user-friendly file category filter. NULL/ALL = no category filter. */
-    public enum Category { ALL, IMAGE, VIDEO, AUDIO, DOCUMENT, ARCHIVE }
+    public enum Category { ALL, IMAGE, VIDEO, AUDIO, DOCUMENT, ARCHIVE, APK }
 
     /** Stable id, generated when the rule is created. */
     public String id;
@@ -148,6 +148,8 @@ public final class OrganizerRule {
                 return set("pdf", "doc", "docx", "txt", "xls", "xlsx", "ppt", "pptx", "odt", "ods", "odp", "rtf", "csv", "epub", "md");
             case ARCHIVE:
                 return set("zip", "7z", "rar", "tar", "gz", "bz2", "xz", "zst", "tgz", "tbz2", "txz", "tzst");
+            case APK:
+                return set("apk", "xapk", "apks");
             default:
                 return java.util.Collections.emptySet();
         }

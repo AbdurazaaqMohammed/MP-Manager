@@ -45,14 +45,20 @@ public final class OrganizerExecutor {
         }
     }
 
-    /** Destination resolution result: path plus whether SKIP policy applies. */
+    /** Destination resolution result: path, whether SKIP applies, and why. */
     private static final class Dest {
         final String path;
         final boolean skip;
+        final String skipReason;
 
         Dest(String path, boolean skip) {
+            this(path, skip, null);
+        }
+
+        Dest(String path, boolean skip, String skipReason) {
             this.path = path;
             this.skip = skip;
+            this.skipReason = skipReason;
         }
     }
 
@@ -177,7 +183,9 @@ public final class OrganizerExecutor {
                 // tell the rule DID match them, but disable by default. This
                 // avoids the false "no files matched" when targets already exist.
                 plan.enabled = false;
-                plan.skipReason = context.getString(R.string.organizer_skip_exists);
+                plan.skipReason = resolved.skipReason != null
+                        ? resolved.skipReason
+                        : context.getString(R.string.organizer_skip_exists);
             }
             plans.add(plan);
         }
@@ -264,13 +272,19 @@ public final class OrganizerExecutor {
         // apply() will reject it as a same-path write.
         if (dest.equals(src)) return new Dest(dest, false);
 
-        boolean occupied = claimedDest.contains(dest)
-                || PrivilegeManager.Files.exists(context, dest);
-        if (!occupied) return new Dest(dest, false);
+        boolean claimed = claimedDest.contains(dest);
+        boolean existed = PrivilegeManager.Files.exists(context, dest);
+        if (!claimed && !existed) return new Dest(dest, false);
 
         switch (rule.conflict) {
             case SKIP:
-                return new Dest(dest, true);
+                // Tell the user WHY this match is skipped: either two sources
+                // mapped to the same target in this batch, or the target file
+                // is already on disk. Both stay visible but disabled in preview.
+                String reason = claimed
+                        ? context.getString(R.string.organizer_skip_name_clash)
+                        : context.getString(R.string.organizer_skip_exists);
+                return new Dest(dest, true, reason);
             case AUTO_RENAME:
                 return new Dest(uniquePath(dest, claimedDest), false);
             case OVERWRITE:

@@ -4499,6 +4499,8 @@ Layout Inspector
     <string name="organizer_preview_empty">没有匹配的文件</string>
     <string name="organizer_preview_empty_hint">没有文件符合该规则。试试放宽筛选条件或换个源文件夹。</string>
     <string name="organizer_preview_count">匹配到 %1$d 个文件 — 运行前请确认</string>
+    <string name="organizer_preview_count_skipped">匹配到 %1$d 个文件 · 跳过 %2$d 个 — 运行前请确认</string>
+    <string name="organizer_preview_skip_reason">已跳过：%1$s</string>
     <string name="organizer_run_count">对 %1$d 个文件执行</string>
     <string name="organizer_running">运行中… %1$d / %2$d</string>
     <string name="organizer_stopped">已停止 · 成功 %1$d，失败 %2$d</string>
@@ -4515,7 +4517,7 @@ Layout Inspector
     <string name="org_edit_source_hint">源文件夹（如 /sdcard/Download）</string>
     <string name="org_edit_filter">筛选条件（可选）</string>
     <string name="org_edit_pattern_hint">文件类型，逗号分隔（如 *.apk,*.zip）</string>
-    <string name="org_edit_minsize_hint">最小大小（字节）</string>
+    <string name="org_edit_minsize_hint">最小大小</string>
     <string name="org_edit_days_hint">最近修改（天）</string>
     <string name="org_edit_recursive">包含子文件夹</string>
     <string name="org_edit_action">动作</string>
@@ -4525,15 +4527,15 @@ Layout Inspector
     <string name="org_edit_template_vars">变量：{name} 原名 · {ext} 扩展名 · {index} 序号 · {date} 日期。示例：照片_{date}_{index}.{ext}</string>
     <string name="org_edit_conflict">遇到同名文件时</string>
     <string name="org_edit_pattern_hint_detail">扩展名（*.apk）或文件名通配符（*报告*，IMG_?）。逗号分隔，留空=全部。</string>
-    <string name="org_edit_category">文件类型</string>
-    <string name="org_edit_category_hint">粗略类型筛选，与上面的通配符条件叠加。</string>
     <string name="org_category_all">所有类型</string>
     <string name="org_category_image">图片</string>
     <string name="org_category_video">视频</string>
     <string name="org_category_audio">音频</string>
     <string name="org_category_document">文档</string>
     <string name="org_category_archive">压缩包</string>
-    <string name="org_edit_minsize_hint_detail">字节，或用 KB / MB / GB（如 10MB）。</string>
+    <string name="org_category_apk">安装包</string>
+    <string name="org_edit_minsize_hint_detail">0 = 不限大小。输入数字并在下方选择单位。</string>
+    <string name="org_edit_size_unit">单位</string>
     <string name="org_edit_pick_hint">点文件夹图标即可浏览选择</string>
     <string name="org_edit_pick_folder">选择文件夹</string>
     <string name="organizer_run_all">运行全部规则</string>
@@ -4563,9 +4565,10 @@ Layout Inspector
     <string name="organizer_batch_summary_conflict">   同名时：%1$s</string>
     <string name="organizer_confirm_run">立即运行</string>
     <string name="organizer_skip_exists">目标已存在 — 已跳过</string>
+    <string name="organizer_skip_name_clash">本批次中有其他文件使用同名目标 — 已跳过</string>
     <string name="organizer_duplicate">复制规则</string>
     <string name="organizer_duplicate_msg">复制规则“%1$s”？将添加一个独立的副本。</string>
     <string name="organizer_copy_name">%1$s（副本）</string>
     <string name="organizer_duplicate_done">已复制为 %1$s</string>
-    <string name="org_edit_days_hint_detail">仅处理最近 N 天内修改的文件。留空 = 不限时间。</string>
+    <string name="org_edit_days_hint_detail">0 = 不限时间，否则只处理最近 N 天内的文件。</string>
 </resources>
