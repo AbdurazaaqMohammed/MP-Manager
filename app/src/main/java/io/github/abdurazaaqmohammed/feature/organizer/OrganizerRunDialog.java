@@ -138,6 +138,26 @@ public final class OrganizerRunDialog {
         }
     }
 
+    /**
+     * Called during the preview phase when the scan itself failed (permissions,
+     * unreadable path, ...). The executor always resolves onPlan() first with an
+     * empty list, which would show a misleading "No matching files"; this method
+     * overrides that with the real error so the user can act on it.
+     */
+    public void onPreviewError(String message) {
+        postIfAlive(() -> {
+            pendingPlans = null; // nothing can be run after a scan failure
+            statusView.setText(R.string.organizer_scan_failed);
+            logView.setVisibility(View.VISIBLE);
+            previewList.setVisibility(View.GONE);
+            buffer.setLength(0);
+            buffer.append(message);
+            logView.setText(buffer.toString());
+            configButtons(false, 0, null,
+                    true, R.string.organizer_close, v -> dismiss());
+        });
+    }
+
     /** Called after preview finishes: list the planned files and show a confirm button. */
     public void onPreview(List<OrganizerExecutor.Plan> plans, OrganizerRule rule) {
         postIfAlive(() -> {

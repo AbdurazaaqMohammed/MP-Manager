@@ -87,6 +87,25 @@ public class OrganizerRuleTest {
         assertFalse(r.matchesCategory("b.mp3")); // pattern matches but category does not
     }
 
+    @Test
+    public void chipPatternAgreesWithCategoryFilter() {
+        // The visible pattern written by a one-tap chip must select exactly the
+        // same files the category condition does — no second, divergent table.
+        OrganizerRule p = rule();
+        OrganizerRule c = rule();
+        for (OrganizerRule.Category cat : OrganizerRule.Category.values()) {
+            p.pattern = OrganizerRule.patternForCategory(cat);
+            c.category = cat;
+            String[] names = {"a.jpg", "a.webp", "a.mp4", "a.mp3", "a.pdf", "a.zip", "a.apk", "a.xapk", "a.txt", "noext"};
+            for (String n : names) {
+                // ALL category -> patternForCategory is empty -> matches all,
+                // exactly like matchesCategory for ALL.
+                assertEquals("category=" + cat + " file=" + n,
+                        c.matchesCategory(n), p.matchesPattern(n));
+            }
+        }
+    }
+
     // ---- renameFor ----
     @Test
     public void renameExpandsAllTokens() {

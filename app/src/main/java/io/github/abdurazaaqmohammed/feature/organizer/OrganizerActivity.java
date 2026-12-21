@@ -134,7 +134,12 @@ public final class OrganizerActivity extends BaseActivity {
         dialog.show();
         OrganizerExecutor executor = new OrganizerExecutor(this, rule, new OrganizerExecutor.Callback() {
             @Override
-            public void onLog(String message) { /* preview has no streaming logs */ }
+            public void onLog(String message) {
+                // preview() only logs here on a scan failure (permissions,
+                // unreadable path). Surface it instead of silently showing a
+                // misleading "No matching files" — the batch path already does.
+                dialog.onPreviewError(message);
+            }
 
             @Override
             public void onProgress(int done, int total) {}
@@ -262,6 +267,12 @@ public final class OrganizerActivity extends BaseActivity {
         ScrollView scroll = new ScrollView(this);
         scroll.addView(list, new ScrollView.LayoutParams(
                 ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
+        // Cap the list height so the confirm button can never be pushed off
+        // screen when many rules are checked — otherwise the dialog looked
+        // like it had no "Run now" button at all.
+        int maxListHeight = (int) (getResources().getDisplayMetrics().heightPixels * 0.45f);
+        scroll.setLayoutParams(new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, maxListHeight));
 
         BaseDialog.builder(this)
                 .setTitle(R.string.organizer_batch_confirm_title)

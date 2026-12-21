@@ -155,6 +155,25 @@ public final class OrganizerRule {
         }
     }
 
+    /**
+     * Ready-made wildcard pattern ("*.jpg,*.png,...") for a broad category,
+     * built from the SAME extension table {@link #matchesCategory} uses. The
+     * editor's one-tap chips call this so the visible pattern and the actual
+     * category filter can never disagree. ALL -> empty pattern (no filter).
+     */
+    public static String patternForCategory(Category c) {
+        if (c == null || c == Category.ALL) return "";
+        java.util.Set<String> exts = extensionsOf(c);
+        java.util.List<String> sorted = new java.util.ArrayList<>(exts);
+        java.util.Collections.sort(sorted);
+        StringBuilder sb = new StringBuilder();
+        for (String e : sorted) {
+            if (sb.length() > 0) sb.append(',');
+            sb.append("*.").append(e);
+        }
+        return sb.toString();
+    }
+
     private static java.util.Set<String> set(String... items) {
         return new java.util.HashSet<>(java.util.Arrays.asList(items));
     }

@@ -4306,6 +4306,7 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="organizer_scanning">Scanning files…</string>
     <string name="organizer_preview_empty">No matching files</string>
     <string name="organizer_preview_empty_hint">No files matched this rule. Try widening the filter or choosing another source folder.</string>
+    <string name="organizer_scan_failed">Scan failed — could not read the source folder</string>
     <string name="organizer_preview_count">%1$d files matched — review before running</string>
     <string name="organizer_preview_count_skipped">%1$d files matched · %2$d skipped — review before running</string>
     <string name="organizer_preview_skip_reason">skipped: %1$s</string>

@@ -4498,6 +4498,7 @@ Layout Inspector
     <string name="organizer_scanning">正在扫描文件…</string>
     <string name="organizer_preview_empty">没有匹配的文件</string>
     <string name="organizer_preview_empty_hint">没有文件符合该规则。试试放宽筛选条件或换个源文件夹。</string>
+    <string name="organizer_scan_failed">扫描失败 — 无法读取源文件夹</string>
     <string name="organizer_preview_count">匹配到 %1$d 个文件 — 运行前请确认</string>
     <string name="organizer_preview_count_skipped">匹配到 %1$d 个文件 · 跳过 %2$d 个 — 运行前请确认</string>
     <string name="organizer_preview_skip_reason">已跳过：%1$s</string>

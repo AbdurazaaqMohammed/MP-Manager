@@ -21,6 +21,7 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.FormPageScaffold;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 
 /** Form editor for a single {@link OrganizerRule}: no code, just fields. */
@@ -48,7 +49,6 @@ public final class RuleEditorActivity extends BaseActivity {
     private TextInputLayout minSizeField;
     /** Selected min-size unit: index into SIZE_UNITS / SIZE_FACTORS. */
     private int sizeUnitIndex = 0;
-    private final java.util.List<MaterialButton> sizeUnitChips = new java.util.ArrayList<>();
     private TextInputLayout daysField;
     private MaterialCheckBox recursiveCheck;
     private TextInputLayout actionField;
@@ -143,18 +143,22 @@ public final class RuleEditorActivity extends BaseActivity {
         // (no separate dropdown). buildQuickTypeRow marks the current chip.
         form.content().addView(buildQuickTypeRow());
 
-        // Size: a plain number plus a B/KB/MB/GB unit selector. The user no
-        // longer types letters into a numeric field (which the soft keyboard
-        // could not produce); pick a unit chip instead. Both fields default to
-        // 0 = no limit.
+        // Size: a plain number with the unit shown inline on the right side of
+        // the field as a drop-down (B / KB / MB / GB). No separate chip row: the
+        // unit lives inside the input, saving a full line. No letters typed into
+        // a numeric field — the soft keyboard only needs digits + decimal.
         minSizeField = MpFields.outlinedText(this, null, null, false);
         if (minSizeField.getEditText() != null) {
             minSizeField.getEditText().setInputType(
                     android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
         }
+        minSizeField.setSuffixText(SIZE_UNITS[sizeUnitIndex]);
+        minSizeField.setEndIconMode(TextInputLayout.END_ICON_CUSTOM);
+        minSizeField.setEndIconDrawable(R.drawable.baseline_arrow_drop_down_24);
+        minSizeField.setEndIconContentDescription(getString(R.string.org_edit_size_unit));
+        minSizeField.setEndIconOnClickListener(v -> showSizeUnitMenu(v));
         form.addField(getString(R.string.org_edit_minsize_hint),
                 getString(R.string.org_edit_minsize_hint_detail), minSizeField);
-        form.content().addView(buildSizeUnitRow());
 
         daysField = MpFields.outlinedText(this, null, null, false);
         if (daysField.getEditText() != null) {
@@ -292,7 +296,7 @@ public final class RuleEditorActivity extends BaseActivity {
             chip.setMinimumHeight(UiButtons.dp(this, 36));
             chip.setMinHeight(UiButtons.dp(this, 36));
             chip.setCheckable(true);
-            chip.setOnClickListener(v -> selectCategory(c));
+            chip.setOnClickListener(v -> selectCategory(c, true));
             typeChipViews.put(c, chip);
             LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -303,49 +307,51 @@ public final class RuleEditorActivity extends BaseActivity {
                 getString(R.string.org_quick_type_clear), UiButtons.Variant.TEXT);
         clear.setMinimumHeight(UiButtons.dp(this, 36));
         clear.setCheckable(true);
-        clear.setOnClickListener(v -> selectCategory(OrganizerRule.Category.ALL));
+        clear.setOnClickListener(v -> selectCategory(OrganizerRule.Category.ALL, true));
         typeChipViews.put(OrganizerRule.Category.ALL, clear);
         row.addView(clear, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         return titledChipRow(R.string.org_quick_types, row);
     }
 
-    /** Set the category and check exactly the matching chip. */
+    /** Highlight a chip only (used when restoring a saved rule; keep its pattern). */
     private void selectCategory(OrganizerRule.Category c) {
+        selectCategory(c, false);
+    }
+
+    /**
+     * Select a broad type from a one-tap chip. When {@code fillPattern} is true,
+     * also write the matching wildcard list into the pattern field so the user
+     * can see exactly which extensions are covered — built from the same table
+     * the executor filters on ({@link OrganizerRule#patternForCategory}), so the
+     * visible text and the actual category condition never disagree.
+     */
+    private void selectCategory(OrganizerRule.Category c, boolean fillPattern) {
         categoryIndex = categoryIndex(c);
         for (java.util.Map.Entry<OrganizerRule.Category, MaterialButton> e : typeChipViews.entrySet()) {
             e.getValue().setChecked(e.getKey() == c);
         }
-    }
-
-    /** Row of mutually-exclusive B / KB / MB / GB chips for the min-size value. */
-    private View buildSizeUnitRow() {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setPadding(0, UiButtons.dp(this, 2), 0, UiButtons.dp(this, 4));
-        sizeUnitChips.clear();
-        for (int i = 0; i < SIZE_UNITS.length; i++) {
-            final int index = i;
-            MaterialButton chip = UiButtons.create(this, SIZE_UNITS[i], UiButtons.Variant.OUTLINED);
-            chip.setCheckable(true);
-            chip.setMinimumHeight(UiButtons.dp(this, 36));
-            chip.setMinHeight(UiButtons.dp(this, 36));
-            chip.setOnClickListener(v -> selectSizeUnit(index));
-            sizeUnitChips.add(chip);
-            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            cp.setMarginEnd(UiButtons.dp(this, 6));
-            row.addView(chip, cp);
+        if (fillPattern && patternField.getEditText() != null) {
+            patternField.getEditText().setText(OrganizerRule.patternForCategory(c));
         }
-        return titledChipRow(R.string.org_edit_size_unit, row);
     }
 
-    /** Select one min-size unit and check exactly the matching chip. */
+    /** Drop-down anchored to the field's end icon for picking B / KB / MB / GB. */
+    private void showSizeUnitMenu(View anchor) {
+        PopupMenus.show(anchor, menu -> {
+            for (int i = 0; i < SIZE_UNITS.length; i++) {
+                menu.add(android.view.Menu.NONE, i, i, SIZE_UNITS[i]);
+            }
+        }, item -> {
+            selectSizeUnit(item.getItemId());
+            return true;
+        });
+    }
+
+    /** Select one min-size unit and show it as the field's inline suffix. */
     private void selectSizeUnit(int index) {
         sizeUnitIndex = index >= 0 && index < SIZE_UNITS.length ? index : 0;
-        for (int i = 0; i < sizeUnitChips.size(); i++) {
-            sizeUnitChips.get(i).setChecked(i == sizeUnitIndex);
-        }
+        if (minSizeField != null) minSizeField.setSuffixText(SIZE_UNITS[sizeUnitIndex]);
     }
 
     /** Row of rename preset chips that insert a ready-made template. */
@@ -413,9 +419,16 @@ public final class RuleEditorActivity extends BaseActivity {
         if (r.sourceDir != null && sourceField.getEditText() != null) {
             sourceField.getEditText().setText(r.sourceDir);
         }
-        if (r.pattern != null && patternField.getEditText() != null) {
-            patternField.getEditText().setText(r.pattern);
+        // Pattern is the single source of truth for type filtering. Older
+        // rules may carry only a category (no pattern): migrate them into an
+        // explicit wildcard list so the field shows exactly what will run.
+        OrganizerRule.Category storedCat = r.category == null
+                ? OrganizerRule.Category.ALL : r.category;
+        String pattern = r.pattern == null ? "" : r.pattern;
+        if (pattern.trim().isEmpty() && storedCat != OrganizerRule.Category.ALL) {
+            pattern = OrganizerRule.patternForCategory(storedCat);
         }
+        if (patternField.getEditText() != null) patternField.getEditText().setText(pattern);
         recursiveCheck.setChecked(r.recursive);
         if (r.targetDir != null && targetField.getEditText() != null) {
             targetField.getEditText().setText(r.targetDir);
@@ -423,8 +436,21 @@ public final class RuleEditorActivity extends BaseActivity {
         if (r.renameTemplate != null && templateField.getEditText() != null) {
             templateField.getEditText().setText(r.renameTemplate);
         }
-        // Reflect the rule's category on the single chip selector.
-        selectCategory(r.category == null ? OrganizerRule.Category.ALL : r.category);
+        // Highlight the chip whose extension list matches this pattern (if any).
+        // This keeps the visible selection in sync even for rules whose type
+        // is expressed purely as a custom pattern.
+        selectCategory(categoryForPattern(pattern));
+    }
+
+    /** Find the broad category whose generated pattern equals {@code pattern}. */
+    private static OrganizerRule.Category categoryForPattern(String pattern) {
+        if (pattern == null || pattern.trim().isEmpty()) return OrganizerRule.Category.ALL;
+        for (OrganizerRule.Category c : CATEGORIES) {
+            if (c != OrganizerRule.Category.ALL && OrganizerRule.patternForCategory(c).equals(pattern)) {
+                return c;
+            }
+        }
+        return OrganizerRule.Category.ALL; // custom pattern: no chip highlighted
     }
 
     private void updateConditionalRows() {
@@ -465,8 +491,13 @@ public final class RuleEditorActivity extends BaseActivity {
         r.name = textOf(nameField);
         r.sourceDir = textOf(sourceField);
         r.pattern = textOf(patternField);
-        r.category = CATEGORIES[categoryIndex < 0 || categoryIndex >= CATEGORIES.length
-                ? 0 : categoryIndex];
+        // A non-empty pattern already fully describes the type filter; keeping
+        // a category too would AND two conditions and silently drop extensions
+        // the user typed. So only fall back to the category chip when the
+        // pattern is empty (i.e. the user picked "clear / all types").
+        OrganizerRule.Category chipCategory = CATEGORIES[categoryIndex < 0
+                || categoryIndex >= CATEGORIES.length ? 0 : categoryIndex];
+        r.category = r.pattern.isEmpty() ? chipCategory : OrganizerRule.Category.ALL;
         // The field holds a plain number; the unit chip supplies the factor.
         double value = parseDouble(textOf(minSizeField));
         int unit = sizeUnitIndex >= 0 && sizeUnitIndex < SIZE_FACTORS.length ? sizeUnitIndex : 0;
