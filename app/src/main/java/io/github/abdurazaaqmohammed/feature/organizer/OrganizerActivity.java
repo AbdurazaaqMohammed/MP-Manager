@@ -1,8 +1,5 @@
 package io.github.abdurazaaqmohammed.feature.organizer;
 
-import android.content.ClipData;
-import android.content.ClipboardManager;
-import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -10,8 +7,9 @@ import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.EditText;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -21,6 +19,7 @@ import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.checkbox.MaterialCheckBox;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
@@ -38,8 +37,6 @@ public final class OrganizerActivity extends BaseActivity {
     public static final String EXTRA_RULE_ID = "org_rule_id";
 
     private static final int MENU_HELP = 1;
-    private static final int MENU_EXPORT = 2;
-    private static final int MENU_IMPORT = 3;
     private static final int MENU_RUN_ALL = 4;
     private static final String KEY_SCROLL = "org_list_scroll";
 
@@ -73,22 +70,12 @@ public final class OrganizerActivity extends BaseActivity {
         Menu menu = scaffold.toolbar().getMenu();
         menu.add(Menu.NONE, MENU_RUN_ALL, Menu.NONE, R.string.organizer_run_all)
                 .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_NEVER);
-        menu.add(Menu.NONE, MENU_EXPORT, Menu.NONE, R.string.organizer_export)
-                .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_NEVER);
-        menu.add(Menu.NONE, MENU_IMPORT, Menu.NONE, R.string.organizer_import)
-                .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_NEVER);
         menu.add(Menu.NONE, MENU_HELP, Menu.NONE, R.string.organizer_help_title)
                 .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_NEVER);
         scaffold.toolbar().setOnMenuItemClickListener(item -> {
             int id = item.getItemId();
             if (id == MENU_HELP) {
                 showHelp();
-                return true;
-            } else if (id == MENU_EXPORT) {
-                exportRules();
-                return true;
-            } else if (id == MENU_IMPORT) {
-                importRules();
                 return true;
             } else if (id == MENU_RUN_ALL) {
                 runAllRules();
@@ -140,11 +127,8 @@ public final class OrganizerActivity extends BaseActivity {
             feedback(getString(R.string.organizer_need_target));
             return;
         }
-        if (rule.action == OrganizerRule.Action.RENAME
-                && (rule.renameTemplate == null || rule.renameTemplate.trim().isEmpty())) {
-            feedback(getString(R.string.organizer_need_template));
-            return;
-        }
+        // RENAME needs no template check: an empty template falls back to the
+        // safe default {name}_{index}.{ext} in OrganizerRule.renameFor().
         OrganizerRunDialog dialog = new OrganizerRunDialog(this, rule.name);
         activeDialog = dialog;
         dialog.show();
@@ -199,6 +183,23 @@ public final class OrganizerActivity extends BaseActivity {
                 .show();
     }
 
+    /** Long-press a rule: duplicate it into a new, independent rule. */
+    private void confirmDuplicate(OrganizerRule rule) {
+        BaseDialog.builder(this)
+                .setTitle(R.string.organizer_duplicate)
+                .setMessage(getString(R.string.organizer_duplicate_msg, rule.name))
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.organizer_duplicate, (d, w) -> {
+                    OrganizerRule copy = rule.copy();
+                    copy.id = OrganizerStore.newId();
+                    copy.name = getString(R.string.organizer_copy_name, rule.name);
+                    store.upsert(copy);
+                    reload();
+                    feedback(getString(R.string.organizer_duplicate_done, copy.name));
+                })
+                .show();
+    }
+
     private void showHelp() {
         BaseDialog.builder(this)
                 .setTitle(R.string.organizer_help_title)
@@ -207,66 +208,77 @@ public final class OrganizerActivity extends BaseActivity {
                 .show();
     }
 
-    private void exportRules() {
-        String json = store.exportJson();
-        try {
-            ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-            if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("organizer_rules", json));
-            feedback(getString(R.string.organizer_export_done, rules.size()));
-        } catch (Throwable t) {
-            feedback(getString(R.string.organizer_export_fail));
-        }
-    }
-
-    private void importRules() {
-        EditText input = new EditText(this);
-        input.setHint(R.string.organizer_import_hint);
-        input.setSingleLine(false);
-        input.setMinLines(4);
-        input.setMaxLines(8);
-        BaseDialog.builder(this)
-                .setTitle(R.string.organizer_import)
-                .setMessage(R.string.organizer_import_msg)
-                .setView(input)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.organizer_import, (d, w) -> {
-                    int n = store.importJson(input.getText().toString(), false);
-                    reload();
-                    feedback(getString(R.string.organizer_import_done, n));
-                })
-                .show();
-    }
-
     private void runAllRules() {
         if (rules.isEmpty()) {
             feedback(getString(R.string.organizer_empty));
             return;
         }
-        // Confirmation with an exact summary of what each rule will do (issue #2/#5)
-        // so the chosen action can be verified before anything is executed.
-        StringBuilder summary = new StringBuilder();
+        // Checkable confirmation (issue #2/#5): show each rule's exact action
+        // and let the user uncheck the ones to skip. All checked by default,
+        // preserving the previous "run all" behaviour when nothing is changed.
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        int pad = UiButtons.dp(this, 12);
+        list.setPadding(pad, pad, pad, pad);
+        final MaterialCheckBox[] checks = new MaterialCheckBox[rules.size()];
         for (int i = 0; i < rules.size(); i++) {
             OrganizerRule r = rules.get(i);
             String action = actionDisplayName(r.action);
             String from = r.sourceDir == null ? "-" : r.sourceDir;
-            if (i > 0) summary.append('\n');
+            StringBuilder line = new StringBuilder();
             if (r.action == OrganizerRule.Action.DELETE) {
-                summary.append(getString(R.string.organizer_batch_summary_delete,
+                line.append(getString(R.string.organizer_batch_summary_delete,
                         i + 1, r.name, action, from));
+            } else if (r.action == OrganizerRule.Action.RENAME) {
+                // RENAME has no destination folder: show where files stay and
+                // the exact template, instead of the misleading "from X to X".
+                String folder = new java.io.File(from).getParent() == null
+                        ? from : new java.io.File(from).getParent();
+                String template = r.renameTemplate == null || r.renameTemplate.trim().isEmpty()
+                        ? "{name}_{index}.{ext}" : r.renameTemplate;
+                line.append(getString(R.string.organizer_batch_summary_rename,
+                        i + 1, r.name, action, folder, template));
             } else {
                 String to = r.targetDir == null || r.targetDir.trim().isEmpty()
                         ? from : r.targetDir;
-                summary.append(getString(R.string.organizer_batch_summary_line,
+                line.append(getString(R.string.organizer_batch_summary_line,
                         i + 1, r.name, action, from, to));
             }
+            // DELETE has no conflict policy; everything else does.
+            if (r.action != OrganizerRule.Action.DELETE) {
+                line.append('\n').append(getString(R.string.organizer_batch_summary_conflict,
+                        conflictDisplayName(r.conflict)));
+            }
+            MaterialCheckBox cb = new MaterialCheckBox(this);
+            cb.setChecked(true);
+            cb.setText(line.toString());
+            checks[i] = cb;
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT);
+            if (i > 0) lp.topMargin = UiButtons.dp(this, 8);
+            list.addView(cb, lp);
         }
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(list, new ScrollView.LayoutParams(
+                ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
+
         BaseDialog.builder(this)
                 .setTitle(R.string.organizer_batch_confirm_title)
-                .setMessage(getString(R.string.organizer_batch_confirm_msg, summary.toString()))
+                .setMessage(R.string.organizer_batch_select_hint)
+                .setView(scroll)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.organizer_confirm_run, (d, w) -> {
+                    List<OrganizerRule> selected = new ArrayList<>();
+                    for (int i = 0; i < rules.size(); i++) {
+                        if (checks[i].isChecked()) selected.add(rules.get(i));
+                    }
+                    if (selected.isEmpty()) {
+                        feedback(getString(R.string.organizer_batch_none_selected));
+                        return;
+                    }
                     OrganizerBatchDialog dialog =
-                            new OrganizerBatchDialog(this, new ArrayList<>(rules));
+                            new OrganizerBatchDialog(this, selected);
                     activeBatchDialog = dialog;
                     dialog.show();
                 })
@@ -280,6 +292,15 @@ public final class OrganizerActivity extends BaseActivity {
             case COPY -> getString(R.string.organizer_action_copy);
             case RENAME -> getString(R.string.organizer_action_rename);
             case DELETE -> getString(R.string.organizer_action_delete);
+        };
+    }
+
+    private String conflictDisplayName(OrganizerRule.Conflict c) {
+        if (c == null) return getString(R.string.organizer_conflict_skip);
+        return switch (c) {
+            case SKIP -> getString(R.string.organizer_conflict_skip);
+            case OVERWRITE -> getString(R.string.organizer_conflict_overwrite);
+            case AUTO_RENAME -> getString(R.string.organizer_conflict_auto_rename);
         };
     }
 
@@ -304,6 +325,10 @@ public final class OrganizerActivity extends BaseActivity {
             h.run.setOnClickListener(v -> runRule(rule));
             h.edit.setOnClickListener(v -> openEditor(rule));
             h.delete.setOnClickListener(v -> confirmDelete(rule));
+            h.itemView.setOnLongClickListener(v -> {
+                confirmDuplicate(rule);
+                return true;
+            });
         }
 
         @Override

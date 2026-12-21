@@ -339,10 +339,8 @@ public final class RuleEditorActivity extends BaseActivity {
         if (!rename) { renamePreview.setVisibility(View.GONE); return; }
         renamePreview.setVisibility(View.VISIBLE);
         String template = textOf(templateField);
-        if (template.isEmpty()) {
-            renamePreview.setText(getString(R.string.org_rename_preview_hint));
-            return;
-        }
+        // An empty template is valid: renameFor() falls back to the default.
+        // Show that exact fallback so preview and execution never disagree.
         String[] samples = {"IMG_20240101_001.jpg", "IMG_20240101_002.jpg", "report.pdf"};
         StringBuilder sb = new StringBuilder(getString(R.string.org_rename_preview_title)).append('\n');
         for (int i = 0; i < samples.length; i++) {
@@ -458,8 +456,12 @@ public final class RuleEditorActivity extends BaseActivity {
     }
 
     private String conflictDisplayName(OrganizerRule.Conflict c) {
-        if (c == null) return "SKIP";
-        return c.name();
+        if (c == null) return getString(R.string.organizer_conflict_skip);
+        return switch (c) {
+            case SKIP -> getString(R.string.organizer_conflict_skip);
+            case OVERWRITE -> getString(R.string.organizer_conflict_overwrite);
+            case AUTO_RENAME -> getString(R.string.organizer_conflict_auto_rename);
+        };
     }
 
     private static int parseInt(String s) {
@@ -509,11 +511,9 @@ public final class RuleEditorActivity extends BaseActivity {
                         !draft.sourceDir.isEmpty(), getString(R.string.organizer_need_source)),
                 FormPageScaffold.FieldCheck.of(targetField,
                         !draft.needsTargetDir() || !draft.targetDir.isEmpty(),
-                        getString(R.string.organizer_need_target)),
-                FormPageScaffold.FieldCheck.of(templateField,
-                        draft.action != OrganizerRule.Action.RENAME
-                                || (draft.renameTemplate != null && !draft.renameTemplate.isEmpty()),
-                        getString(R.string.organizer_need_template)));
+                        getString(R.string.organizer_need_target)));
+        // No template check: an empty RENAME template uses the safe default
+        // {name}_{index}.{ext}, and the live preview shows exactly that result.
         if (!valid) return;
         editing = draft;
         store.upsert(editing);

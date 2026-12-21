@@ -4488,7 +4488,6 @@ Layout Inspector
     <string name="organizer_need_name">请输入规则名称</string>
     <string name="organizer_need_source">请输入源文件夹</string>
     <string name="organizer_need_target">请输入目标文件夹</string>
-    <string name="organizer_need_template">请输入重命名模板</string>
     <string name="organizer_delete_title">删除规则</string>
     <string name="organizer_delete_msg">删除规则“%1$s”？</string>
     <string name="organizer_help_title">规则说明</string>
@@ -4539,13 +4538,6 @@ Layout Inspector
     <string name="org_edit_pick_folder">选择文件夹</string>
     <string name="organizer_run_all">运行全部规则</string>
     <string name="organizer_batch_running">正在运行规则… %1$d / %2$d</string>
-    <string name="organizer_export">导出规则</string>
-    <string name="organizer_import">导入规则</string>
-    <string name="organizer_export_done">已导出 %1$d 条规则到剪贴板</string>
-    <string name="organizer_export_fail">无法访问剪贴板</string>
-    <string name="organizer_import_hint">在此粘贴规则 JSON</string>
-    <string name="organizer_import_msg">粘贴之前从整理器导出的规则。id 已存在的规则会被更新，其余会被添加。</string>
-    <string name="organizer_import_done">已导入 %1$d 条规则</string>
     <string name="organizer_none_selected">未选中任何文件。请重新勾选后再运行。</string>
     <string name="org_rename_presets">快捷模板（可选）</string>
     <string name="org_rename_preset_keep">保留原名</string>
@@ -4553,18 +4545,27 @@ Layout Inspector
     <string name="org_rename_preset_date">日期 + 原名</string>
     <string name="org_rename_preview_title">预览（示例文件）：</string>
     <string name="org_rename_preview_line">%1$s  →  %2$s</string>
-    <string name="org_rename_preview_hint">在上方输入名字或模板，这里会实时显示效果。</string>
     <string name="org_quick_types">一键选文件类型</string>
     <string name="org_quick_type_clear">清除</string>
     <string name="organizer_action_move">移动</string>
     <string name="organizer_action_copy">复制</string>
     <string name="organizer_action_rename">重命名</string>
     <string name="organizer_action_delete">删除</string>
+    <string name="organizer_conflict_skip">跳过</string>
+    <string name="organizer_conflict_overwrite">覆盖</string>
+    <string name="organizer_conflict_auto_rename">自动改名</string>
     <string name="organizer_batch_confirm_title">运行全部规则？</string>
-    <string name="organizer_batch_confirm_msg">以下规则将按顺序执行。文件会被直接改动，且无法撤销：\n\n%1$s</string>
+    <string name="organizer_batch_select_hint">勾选要运行的规则。文件会被直接改动，且无法撤销。</string>
+    <string name="organizer_batch_none_selected">未选中任何规则。请至少勾选一条后再运行。</string>
     <string name="organizer_batch_summary_line">%1$d. %2$s — %3$s\n   从 %4$s\n   到 %5$s</string>
+    <string name="organizer_batch_summary_rename">%1$d. %2$s — %3$s\n   位于 %4$s\n   模板：%5$s</string>
     <string name="organizer_batch_summary_delete">%1$d. %2$s — %3$s\n   从 %4$s\n   （文件将被删除）</string>
+    <string name="organizer_batch_summary_conflict">   同名时：%1$s</string>
     <string name="organizer_confirm_run">立即运行</string>
     <string name="organizer_skip_exists">目标已存在 — 已跳过</string>
+    <string name="organizer_duplicate">复制规则</string>
+    <string name="organizer_duplicate_msg">复制规则“%1$s”？将添加一个独立的副本。</string>
+    <string name="organizer_copy_name">%1$s（副本）</string>
+    <string name="organizer_duplicate_done">已复制为 %1$s</string>
     <string name="org_edit_days_hint_detail">仅处理最近 N 天内修改的文件。留空 = 不限时间。</string>
 </resources>

@@ -66,53 +66,6 @@ public final class OrganizerStore {
         save(rules);
     }
 
-    /** Serialize all rules to a portable JSON string (for export/share). */
-    public String exportJson() {
-        return gson.toJson(load());
-    }
-
-    /**
-     * Import rules from JSON. Rules whose id already exists are replaced;
-     * new ids are appended. Malformed/incomplete entries are skipped.
-     *
-     * @return number of rules imported (added + updated).
-     */
-    public int importJson(String json, boolean replaceAll) {
-        if (json == null || json.trim().isEmpty()) return 0;
-        List<OrganizerRule> incoming;
-        try {
-            incoming = gson.fromJson(json, LIST_TYPE);
-        } catch (Exception e) {
-            return 0;
-        }
-        if (incoming == null || incoming.isEmpty()) return 0;
-        List<OrganizerRule> current = replaceAll ? new ArrayList<>() : load();
-        int changed = 0;
-        for (OrganizerRule r : incoming) {
-            if (r == null || r.name == null || r.name.trim().isEmpty()
-                    || r.sourceDir == null || r.sourceDir.trim().isEmpty()) continue;
-            if (r.id == null || r.id.trim().isEmpty()) r.id = newId();
-            if (r.action == null) r.action = OrganizerRule.Action.MOVE;
-            if (r.conflict == null) r.conflict = OrganizerRule.Conflict.SKIP;
-            if (r.category == null) r.category = OrganizerRule.Category.ALL;
-            boolean found = false;
-            for (int i = 0; i < current.size(); i++) {
-                if (r.id.equals(current.get(i).id)) {
-                    current.set(i, r);
-                    found = true;
-                    changed++;
-                    break;
-                }
-            }
-            if (!found) {
-                current.add(r);
-                changed++;
-            }
-        }
-        save(current);
-        return changed;
-    }
-
     public static String newId() {
         return UUID.randomUUID().toString();
     }

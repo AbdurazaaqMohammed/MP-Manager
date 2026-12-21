@@ -110,8 +110,9 @@ public final class OrganizerExecutor {
     /** Apply the given plan list. */
     public void execute(List<Plan> plans) {
         AppExecutors.io().execute(() -> {
-            int done = 0;
+            int done = 0;      // writes actually performed
             int failed = 0;
+            int skipped = 0;   // matched but intentionally not written (same path / collision)
             int totalCount = 0;
             for (Plan plan : plans) if (plan.enabled) totalCount++;
             final int total = totalCount;
@@ -119,14 +120,18 @@ public final class OrganizerExecutor {
                 if (stopRequested) break;
                 if (!plan.enabled) continue;
                 try {
-                    apply(plan);
-                    done++;
+                    // A skipped file is NOT a success: only count it as done
+                    // when a write actually happened (issue #3).
+                    if (apply(plan)) done++;
+                    else skipped++;
                 } catch (Exception e) {
                     failed++;
                     log(context.getString(R.string.organizer_log_fail, plan.displayName,
                             e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()));
                 }
-                final int progress = done + failed;
+                // Progress counts every handled plan so the bar can reach total,
+                // while the final "done" count stays truthful.
+                final int progress = done + failed + skipped;
                 main.post(() -> callback.onProgress(progress, total));
             }
             final int d = done, f = failed;
@@ -340,24 +345,32 @@ public final class OrganizerExecutor {
     // Action execution
     // ------------------------------------------------------------------
 
-    private void apply(Plan plan) throws Exception {
-        boolean elevated = PrivilegeManager.Files.needsElevated(context, plan.srcAbs);
+    /** @return true if a write was actually performed, false if the plan was skipped. */
+    private boolean apply(Plan plan) throws Exception {
+        // Source and destination can need different backends: e.g. moving from
+        // /sdcard/Download (directly accessible) into /Android/data (elevated).
+        // Judge each path on its own, otherwise every write to the target uses
+        // the plain java.io path and silently fails when only the target needs
+        // elevation.
+        boolean srcElevated = PrivilegeManager.Files.needsElevated(context, plan.srcAbs);
+        boolean destElevated = plan.destAbs == null ? srcElevated
+                : PrivilegeManager.Files.needsElevated(context, plan.destAbs);
         if (rule.action == OrganizerRule.Action.DELETE) {
             log(context.getString(R.string.organizer_log_delete, plan.displayName));
-            PrivilegeManager.Files.delete(context, plan.srcAbs, elevated);
-            return;
+            PrivilegeManager.Files.delete(context, plan.srcAbs, srcElevated);
+            return true;
         }
         // Never let MOVE/COPY/RENAME resolve onto the source itself; OVERWRITE
         // would otherwise delete the source before moving it.
         if (plan.destAbs == null || plan.destAbs.equals(plan.srcAbs)) {
             log(context.getString(R.string.organizer_log_same, plan.displayName));
-            return;
+            return false;
         }
         // A SKIP-collision plan stays visible in preview but is disabled. Even
         // if the user re-checks it, never write over an occupied target.
         if (plan.skipReason != null) {
             log(context.getString(R.string.organizer_log_skip, plan.displayName));
-            return;
+            return false;
         }
         // The preview can be stale: a destination may appear between the scan
         // and the run. Re-check the conflict policy on the effective path so
@@ -367,27 +380,30 @@ public final class OrganizerExecutor {
             switch (rule.conflict) {
                 case SKIP -> {
                     log(context.getString(R.string.organizer_log_skip, plan.displayName));
-                    return;
+                    return false;
                 }
                 case AUTO_RENAME -> dest = uniquePath(dest, new HashSet<>());
                 case OVERWRITE -> { /* prepareDest deletes the destination below */ }
             }
         }
-        prepareDest(dest, elevated);
+        // A write touches both paths: elevate if either side needs it.
+        boolean transferElevated = srcElevated || destElevated;
+        prepareDest(dest, destElevated);
         switch (rule.action) {
             case MOVE -> {
                 log(context.getString(R.string.organizer_log_move, plan.displayName));
-                PrivilegeManager.Files.move(context, plan.srcAbs, dest, elevated);
+                PrivilegeManager.Files.move(context, plan.srcAbs, dest, transferElevated);
             }
             case COPY -> {
                 log(context.getString(R.string.organizer_log_copy, plan.displayName));
-                PrivilegeManager.Files.copyFile(context, plan.srcAbs, dest, elevated);
+                PrivilegeManager.Files.copyFile(context, plan.srcAbs, dest, transferElevated);
             }
             case RENAME -> {
                 log(context.getString(R.string.organizer_log_rename, plan.displayName));
-                PrivilegeManager.Files.rename(context, plan.srcAbs, dest, elevated);
+                PrivilegeManager.Files.rename(context, plan.srcAbs, dest, transferElevated);
             }
         }
+        return true;
     }
 
     private void prepareDest(String destAbs, boolean elevated) throws Exception {

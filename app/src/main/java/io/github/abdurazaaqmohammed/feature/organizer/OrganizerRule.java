@@ -163,14 +163,23 @@ public final class OrganizerRule {
         String s = text.trim().toLowerCase().replace(" ", "");
         if (s.isEmpty()) return 0;
         long factor = 1;
+        // Accept both single-letter (1K) and the UI-documented two-letter
+        // form (1KB / 10MB / 1.5GB). Strip an optional trailing 'b'.
+        int unitLen = 0;
         char last = s.charAt(s.length() - 1);
         if (!Character.isDigit(last) && last != '.') {
-            if (last == 'k') factor = 1024L;
-            else if (last == 'm') factor = 1024L * 1024L;
-            else if (last == 'g') factor = 1024L * 1024L * 1024L;
-            else if (last == 't') factor = 1024L * 1024L * 1024L * 1024L;
+            char unit = last;
+            unitLen = 1;
+            if (last == 'b' && s.length() >= 2) {
+                unit = s.charAt(s.length() - 2);
+                unitLen = 2;
+            }
+            if (unit == 'k') factor = 1024L;
+            else if (unit == 'm') factor = 1024L * 1024L;
+            else if (unit == 'g') factor = 1024L * 1024L * 1024L;
+            else if (unit == 't') factor = 1024L * 1024L * 1024L * 1024L;
             else return 0;
-            s = s.substring(0, s.length() - 1);
+            s = s.substring(0, s.length() - unitLen);
         }
         try {
             double value = Double.parseDouble(s);
@@ -179,16 +188,6 @@ public final class OrganizerRule {
         } catch (Exception e) {
             return 0;
         }
-    }
-
-    public static String actionLabel(Action action) {
-        if (action == null) return "";
-        return switch (action) {
-            case MOVE -> "MOVE";
-            case COPY -> "COPY";
-            case RENAME -> "RENAME";
-            case DELETE -> "DELETE";
-        };
     }
 
     /**
