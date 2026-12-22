@@ -86,11 +86,6 @@ public final class OrganizerRule {
         return action == Action.MOVE || action == Action.COPY;
     }
 
-    /** True when the action writes into a destination folder. */
-    public boolean showsTargetDir() {
-        return action == Action.MOVE || action == Action.COPY;
-    }
-
     /** DELETE writes nothing, so skip / overwrite / auto-rename never applies. */
     public boolean usesConflict() {
         return action != Action.DELETE;

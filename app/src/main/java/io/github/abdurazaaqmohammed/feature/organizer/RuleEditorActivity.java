@@ -5,6 +5,7 @@ import android.os.Environment;
 import android.os.Handler;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.text.format.Formatter;
 import android.view.View;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
@@ -38,10 +39,6 @@ public final class RuleEditorActivity extends BaseActivity {
     private static final OrganizerRule.Action[] ACTIONS = OrganizerRule.Action.values();
     private static final OrganizerRule.Conflict[] CONFLICTS = OrganizerRule.Conflict.values();
     private static final OrganizerRule.Category[] CATEGORIES = OrganizerRule.Category.values();
-
-    /** Min-size unit labels and their byte factors, kept in one parallel pair. */
-    private static final String[] SIZE_UNITS = {"B", "KB", "MB", "GB"};
-    private static final long[] SIZE_FACTORS = {1L, 1024L, 1024L * 1024L, 1024L * 1024L * 1024L};
 
     /**
      * Preset choices for the two numeric filters. Both are shown side by side
@@ -517,7 +514,7 @@ public final class RuleEditorActivity extends BaseActivity {
         for (int i = 0; i < sizeOptionValues.length; i++) {
             sizeLabels[i] = sizeOptionValues[i] <= 0
                     ? getString(R.string.org_preset_any_size)
-                    : formatBytes(sizeOptionValues[i]);
+                    : Formatter.formatFileSize(this, sizeOptionValues[i]);
         }
         sizeIndex = indexOfValue(sizeOptionValues, Math.max(0, editing.minSizeBytes));
         minSizeField = MpFields.exposedSelect(this, null, sizeLabels, sizeIndex, index -> {
@@ -596,11 +593,6 @@ public final class RuleEditorActivity extends BaseActivity {
     private static long valueAt(long[] values, int index) {
         if (values == null || index < 0 || index >= values.length) return 0;
         return Math.max(0, values[index]);
-    }
-
-    private String formatBytes(long bytes) {
-        int unit = pickSizeUnit(bytes);
-        return sizeValueText(bytes, unit) + " " + SIZE_UNITS[unit];
     }
 
     /** Highlight a chip only (used when restoring a saved rule; keep its pattern). */
@@ -783,7 +775,7 @@ public final class RuleEditorActivity extends BaseActivity {
         r.action = actionForIndex(actionIndex);
         r.conflict = CONFLICTS[conflictIndex < 0 || conflictIndex >= CONFLICTS.length
                 ? 0 : conflictIndex];
-        r.targetDir = r.showsTargetDir() ? textOf(targetField) : null;
+        r.targetDir = r.needsTargetDir() ? textOf(targetField) : null;
         r.renameTemplate = r.usesNameTemplate() ? textOf(templateField) : null;
         r.trashOnDelete = r.action == OrganizerRule.Action.DELETE
                 && trashCheck != null && trashCheck.isChecked();
@@ -828,26 +820,6 @@ public final class RuleEditorActivity extends BaseActivity {
     }
 
 
-
-    /** Pick the largest unit whose value is still >= 1 (e.g. 1536 -> 1.5 KB). */
-    private static int pickSizeUnit(long bytes) {
-        if (bytes <= 0) return 0; // B, value 0
-        for (int i = SIZE_FACTORS.length - 1; i >= 0; i--) {
-            if (bytes >= SIZE_FACTORS[i]) return i;
-        }
-        return 0;
-    }
-
-    /** Format the value for the chosen unit, trimming trailing zeros. */
-    private static String sizeValueText(long bytes, int unit) {
-        if (unit < 0 || unit >= SIZE_FACTORS.length) unit = 0;
-        double v = bytes / (double) SIZE_FACTORS[unit];
-        if (v == Math.rint(v) && v < 1_000_000_000L) return String.valueOf((long) v);
-        String s = String.format(java.util.Locale.US, "%.4f", v);
-        while (s.endsWith("0")) s = s.substring(0, s.length() - 1);
-        if (s.endsWith(".")) s = s.substring(0, s.length() - 1);
-        return s;
-    }
 
     /** Attach a folder-picker end icon that fills the field with the chosen path. */
     private void attachFolderPicker(TextInputLayout field) {

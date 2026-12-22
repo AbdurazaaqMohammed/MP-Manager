@@ -196,14 +196,13 @@ public class OrganizerRuleTest {
     public void targetAndTemplateRequirementsPerAction() {
         OrganizerRule r = rule();
         r.action = OrganizerRule.Action.MOVE;
-        assertTrue(r.showsTargetDir());
         assertTrue(r.needsTargetDir());
         assertFalse(r.usesNameTemplate());
         r.action = OrganizerRule.Action.RENAME;
-        assertFalse(r.showsTargetDir());
+        assertFalse(r.needsTargetDir());
         assertTrue(r.usesNameTemplate());
         r.action = OrganizerRule.Action.DELETE;
-        assertFalse(r.showsTargetDir());
+        assertFalse(r.needsTargetDir());
         assertFalse(r.usesConflict());
     }
 

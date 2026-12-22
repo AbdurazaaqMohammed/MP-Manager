@@ -4399,6 +4399,7 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <!-- SKIP collision marker in preview -->
     <string name="organizer_skip_exists">target already exists — skipped</string>
     <string name="organizer_skip_name_clash">another file in this batch targets the same name — skipped</string>
+    <string name="organizer_skip_conflict_limit">too many files share this name</string>
     <!-- Duplicate rule (long-press a rule) -->
     <string name="organizer_duplicate">Duplicate</string>
     <string name="organizer_duplicate_msg">Duplicate rule “%1$s”? A separate copy will be added to the list.</string>

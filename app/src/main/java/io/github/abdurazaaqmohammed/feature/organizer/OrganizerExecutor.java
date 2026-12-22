@@ -298,7 +298,12 @@ public final class OrganizerExecutor {
                         : context.getString(R.string.organizer_skip_exists);
                 return new Dest(dest, true, reason);
             case AUTO_RENAME:
-                return new Dest(uniquePath(dest, claimedDest), false);
+                String unique = uniquePath(dest, claimedDest);
+                if (unique == null) {
+                    return new Dest(dest, true,
+                            context.getString(R.string.organizer_skip_conflict_limit));
+                }
+                return new Dest(unique, false);
             case OVERWRITE:
             default:
                 // prepareDest() deletes an existing target just before the write.
@@ -389,6 +394,11 @@ public final class OrganizerExecutor {
                 // Recycle instead of erase: the file keeps its name inside a
                 // ".trash" folder next to it, so a wrong run stays undoable.
                 String trash = trashPathFor(plan.srcAbs);
+                if (trash == null) {
+                    log(context.getString(R.string.organizer_log_conflict_limit,
+                            plan.displayName));
+                    return false;
+                }
                 boolean trashElevated = PrivilegeManager.Files.needsElevated(context, trash);
                 ensureParent(trash, trashElevated);
                 log(context.getString(R.string.organizer_log_trash, plan.displayName));

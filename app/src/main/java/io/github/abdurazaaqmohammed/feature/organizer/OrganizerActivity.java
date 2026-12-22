@@ -6,9 +6,11 @@ import android.os.Bundle;
 import android.content.res.Configuration;
 import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
+import android.text.format.Formatter;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuItem;
+import android.view.MenuInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -16,10 +18,7 @@ import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.PopupMenu;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -42,6 +41,7 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.ListPageScaffold;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 
 import java.util.ArrayList;
@@ -250,12 +250,14 @@ public final class OrganizerActivity extends BaseActivity {
         final List<OrganizerRule> snapshot = new ArrayList<>(rules);
         final int count = snapshot.size();
 
-        View content = getLayoutInflater()
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        Context dialogContext = builder.getContext();
+        View content = LayoutInflater.from(dialogContext)
                 .inflate(R.layout.dialog_organizer_batch_confirm, null, false);
         final TextView summary = content.findViewById(R.id.org_batch_summary);
         final RecyclerView listView = content.findViewById(R.id.org_batch_list);
         FrameLayout toggleSlot = content.findViewById(R.id.org_batch_toggle_slot);
-        listView.setLayoutManager(new LinearLayoutManager(this));
+        listView.setLayoutManager(new LinearLayoutManager(dialogContext));
 
         final boolean[] checked = new boolean[count];
         for (int i = 0; i < count; i++) checked[i] = true;
@@ -263,10 +265,9 @@ public final class OrganizerActivity extends BaseActivity {
         listView.setAdapter(rowAdapter);
 
         final MaterialButton toggle =
-                UiButtons.create(this, R.string.organizer_batch_clear_all, UiButtons.Variant.TEXT);
+                UiButtons.create(dialogContext, R.string.organizer_batch_clear_all, UiButtons.Variant.TEXT);
         toggleSlot.addView(toggle);
 
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
         builder.setTitle(R.string.organizer_batch_confirm_title)
                 .setView(content)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -427,7 +428,7 @@ public final class OrganizerActivity extends BaseActivity {
             line.append(getString(R.string.organizer_batch_summary_line,
                     index, r.name, action, from, to));
         }
-        if (r.action != OrganizerRule.Action.DELETE) {
+        if (r.usesConflict()) {
             line.append('\n').append(getString(R.string.organizer_batch_summary_conflict,
                     conflictDisplayName(r.conflict)));
         }
@@ -563,7 +564,8 @@ public final class OrganizerActivity extends BaseActivity {
             added++;
         }
         if (rule.minSizeBytes > 0 && added < MAX_CHIPS) {
-            addChip(container, getString(R.string.organizer_chip_size, formatBytes(rule.minSizeBytes)));
+            addChip(container, getString(R.string.organizer_chip_size,
+                    Formatter.formatFileSize(this, rule.minSizeBytes)));
             added++;
         }
         if (rule.modifiedWithinDays > 0 && added < MAX_CHIPS) {
@@ -626,20 +628,6 @@ public final class OrganizerActivity extends BaseActivity {
         return (color & 0x00FFFFFF) | (Math.round(alpha * 255f) << 24);
     }
 
-    private String formatBytes(long bytes) {
-        java.util.Locale locale = java.util.Locale.getDefault();
-        if (bytes >= 1024L * 1024L * 1024L) {
-            return String.format(locale, "%.1f GB", bytes / (1024.0 * 1024.0 * 1024.0));
-        }
-        if (bytes >= 1024L * 1024L) {
-            return String.format(locale, "%.1f MB", bytes / (1024.0 * 1024.0));
-        }
-        if (bytes >= 1024L) {
-            return String.format(locale, "%.0f KB", bytes / 1024.0);
-        }
-        return bytes + " B";
-    }
-
     private String categoryDisplayName(OrganizerRule.Category c) {
         return switch (c) {
             case IMAGE -> getString(R.string.org_category_image);
@@ -654,9 +642,8 @@ public final class OrganizerActivity extends BaseActivity {
 
     /** Edit / duplicate / delete live behind one overflow anchor per card. */
     private void showCardMenu(View anchor, OrganizerRule rule) {
-        PopupMenu menu = new PopupMenu(this, anchor);
-        menu.inflate(R.menu.menu_organizer_card);
-        menu.setOnMenuItemClickListener(item -> {
+        PopupMenus.show(anchor, menu -> new MenuInflater(anchor.getContext())
+                .inflate(R.menu.menu_organizer_card, menu), item -> {
             int id = item.getItemId();
             if (id == R.id.org_card_edit) {
                 openEditor(rule);
@@ -672,6 +659,5 @@ public final class OrganizerActivity extends BaseActivity {
             }
             return false;
         });
-        menu.show();
     }
 }

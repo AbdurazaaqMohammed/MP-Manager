@@ -287,6 +287,7 @@ public final class OrganizerRunDialog {
                     statusView.setText(activity.getString(R.string.organizer_running, done, total));
                     // Definite bar: total is known up front from the plan list.
                     progress.setIndeterminate(false);
+                    progress.setMax(Math.max(1, total));
                     progress.setProgressCompat(done, true);
                 });
             }
@@ -365,22 +366,10 @@ public final class OrganizerRunDialog {
         }
     }
 
-    /**
-     * Cap the log buffer on a line boundary. Cutting at a raw character offset
-     * could land inside a surrogate pair and leave half an emoji at the top.
-     */
-    private void trimBuffer() {
-        final int cap = 20000;
-        if (buffer.length() <= cap) return;
-        int cut = buffer.length() - cap;
-        int nl = buffer.indexOf("\n", cut);
-        buffer.delete(0, nl >= 0 ? nl + 1 : cut);
-    }
-
     private void appendLine(String line) {
         postIfAlive(() -> {
             buffer.append(line).append('\n');
-            trimBuffer();
+            OrganizerLog.trim(buffer);
             logView.setText(buffer.toString());
             scrollView.fullScroll(View.FOCUS_DOWN);
         });

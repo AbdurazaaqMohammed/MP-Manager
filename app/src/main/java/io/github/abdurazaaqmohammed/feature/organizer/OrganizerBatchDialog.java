@@ -200,18 +200,9 @@ public final class OrganizerBatchDialog {
     private void appendLine(String line) {
         if (released) return;
         buffer.append(line).append('\n');
-        trimBuffer();
+        OrganizerLog.trim(buffer);
         logView.setText(buffer.toString());
         scrollView.fullScroll(View.FOCUS_DOWN);
-    }
-
-    /** Cap on a line boundary so a cut cannot split a surrogate pair. */
-    private void trimBuffer() {
-        final int cap = 20000;
-        if (buffer.length() <= cap) return;
-        int cut = buffer.length() - cap;
-        int nl = buffer.indexOf("\n", cut);
-        buffer.delete(0, nl >= 0 ? nl + 1 : cut);
     }
 
     public boolean isShowing() {
