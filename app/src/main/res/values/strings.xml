@@ -4387,4 +4387,7 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="organizer_duplicate_done">Duplicated as %1$s</string>
     <!-- Field labels for vertically stacked size / days fields -->
     <string name="org_edit_days_hint_detail">0 = any time. Otherwise files from the last N days.</string>
+    <string name="live_photo_play">Play Live Photo</string>
+    <string name="live_photo_stop">Stop Live Photo</string>
+    <string name="live_photo_failed">Could not play Live Photo</string>
 </resources>
