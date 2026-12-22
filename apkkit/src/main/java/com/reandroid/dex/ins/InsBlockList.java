@@ -209,6 +209,48 @@ public class InsBlockList extends BlockList<Ins> {
         }
     }
     private void linkExtraLines() {
+        linkExtraLinesDirect();
+    }
+    private void linkExtraLinesDirect() {
+        InstructionList instructionList = getParentInstance(InstructionList.class);
+        if (instructionList == null) {
+            linkExtraLinesLegacy();
+            return;
+        }
+        CodeItem codeItem = instructionList.getCodeItem();
+        TryBlock tryBlock = codeItem.getTryBlock();
+        DebugInfo debugInfo = codeItem.getDebugInfo();
+        if (tryBlock == null && debugInfo == null) {
+            return;
+        }
+        Ins[] map = getAddressMap();
+        int length = map.length;
+        if (tryBlock != null) {
+            Iterator<InstructionLabel> iterator = tryBlock.getLabels();
+            while (iterator.hasNext()) {
+                linkExtraLine(iterator.next(), map, length);
+            }
+        }
+        if (debugInfo != null) {
+            DebugSequence sequence = debugInfo.getDebugSequence();
+            if (sequence != null) {
+                sequence.beginRemovedCache();
+                try {
+                    int count = sequence.size();
+                    for (int i = 0; i < count; i++) {
+                        DebugElementBlock element = sequence.get(i);
+                        if (element instanceof DebugAdvance) {
+                            continue;
+                        }
+                        linkExtraLine(element, map, length);
+                    }
+                } finally {
+                    sequence.endRemovedCache();
+                }
+            }
+        }
+    }
+    private void linkExtraLinesLegacy() {
         Iterator<? extends InstructionLabel> iterator = externalLabels.iterator();
         if (!iterator.hasNext()) {
             return;
@@ -225,32 +267,35 @@ public class InsBlockList extends BlockList<Ins> {
                         cachedSequence.beginRemovedCache();
                     }
                 }
-                if (label.isRemoved() ||
-                        label.getTargetInstruction() != null) {
-                    continue;
-                }
-                int address = label.getTargetAddress();
-                if (label instanceof DebugElementBlock) {
-                    if (address < 0 || address >= length || map[address] == null) {
-                        continue;
-                    }
-                }
-                Ins target;
-                if (address == length) {
-                    target = getOrCreateNullInstruction();
-                } else {
-                    target = map[address];
-                }
-                if (target == null) {
-                    throw new NullPointerException("Invalid address " + address + ": " + label);
-                }
-                label.setTargetInstruction(target);
+                linkExtraLine(label, map, length);
             }
         } finally {
             if (cachedSequence != null) {
                 cachedSequence.endRemovedCache();
             }
         }
+    }
+    private void linkExtraLine(InstructionLabel label, Ins[] map, int length) {
+        if (label.isRemoved() ||
+                label.getTargetInstruction() != null) {
+            return;
+        }
+        int address = label.getTargetAddress();
+        if (label instanceof DebugElementBlock) {
+            if (address < 0 || address >= length || map[address] == null) {
+                return;
+            }
+        }
+        Ins target;
+        if (address == length) {
+            target = getOrCreateNullInstruction();
+        } else {
+            target = map[address];
+        }
+        if (target == null) {
+            throw new NullPointerException("Invalid address " + address + ": " + label);
+        }
+        label.setTargetInstruction(target);
     }
 
     public void unlinkLocked(Object obj) {
