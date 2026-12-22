@@ -6,6 +6,7 @@ import io.github.abdurazaaqmohammed.re.arm64.util.CppDemangler;
 
 import java.io.IOException;
 import java.io.RandomAccessFile;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -34,51 +35,55 @@ public final class ArmFunctionDiscovery {
         boolean isArm64 = isArm64Elf(elf);
         ElfParser.Section textSec = elf.section(".text");
 
-        List<ElfParser.Symbol> rawSymbols = new ArrayList<>();
-        try {
-            List<ElfParser.Symbol> dynsym = elf.symbols(".dynsym");
-            if (dynsym != null) rawSymbols.addAll(dynsym);
-        } catch (Exception ignored) {
-        }
-        try {
-            List<ElfParser.Symbol> symtab = elf.symbols(".symtab");
-            if (symtab != null) rawSymbols.addAll(symtab);
-        } catch (Exception ignored) {
-        }
-
         Map<Long, Arm64Function> funcMap = new TreeMap<>();
-        for (ElfParser.Symbol s : rawSymbols) {
-            if (s == null || s.name == null || s.name.isEmpty() || s.value == 0) continue;
-            boolean symThumb = !isArm64 && Elf32DisasmSupport.isThumbAddress(s.value);
-            long symAddr = Elf32DisasmSupport.normalizeSymbolAddress(s.value, isArm64);
-            boolean isFunc = (s.type == 2 || s.type == 10);
-            boolean inText = (textSec != null && symAddr >= textSec.addr
-                    && symAddr < textSec.addr + textSec.size);
-            if (isFunc || inText) {
-                long offset = elf.addrToOffset(symAddr);
-                if (offset >= 0) {
-                    Arm64Function f = funcMap.get(symAddr);
-                    if (f == null) {
-                        f = new Arm64Function();
-                        f.vaddr = symAddr;
-                        f.fileOffset = offset;
-                        f.name = s.name;
-                        f.demangledName = CppDemangler.demangle(s.name);
-                        f.size = s.size;
-                        f.bindName = s.bindName();
-                        f.isExported = s.name.startsWith("Java_") || s.name.contains("JNI_")
-                                || "GLOBAL".equals(f.bindName);
-                        f.isArm32 = !isArm64;
-                        f.isThumb = symThumb;
-                        f.hasSymbol = true;
-                        funcMap.put(symAddr, f);
-                    } else {
-                        f.isThumb |= symThumb;
-                        f.hasSymbol = true;
-                        if (s.size > f.size) f.size = s.size;
-                        if (s.name.startsWith("Java_") || !f.name.startsWith("Java_")) {
+        boolean usedEhFrame = isArm64 && discoverArm64EhFrame(elf, funcMap);
+
+        if (!usedEhFrame) {
+            List<ElfParser.Symbol> rawSymbols = new ArrayList<>();
+            try {
+                List<ElfParser.Symbol> dynsym = elf.symbols(".dynsym");
+                if (dynsym != null) rawSymbols.addAll(dynsym);
+            } catch (Exception ignored) {
+            }
+            try {
+                List<ElfParser.Symbol> symtab = elf.symbols(".symtab");
+                if (symtab != null) rawSymbols.addAll(symtab);
+            } catch (Exception ignored) {
+            }
+
+            for (ElfParser.Symbol s : rawSymbols) {
+                if (s == null || s.name == null || s.name.isEmpty() || s.value == 0) continue;
+                boolean symThumb = !isArm64 && Elf32DisasmSupport.isThumbAddress(s.value);
+                long symAddr = Elf32DisasmSupport.normalizeSymbolAddress(s.value, isArm64);
+                boolean isFunc = (s.type == 2 || s.type == 10);
+                boolean inText = (textSec != null && symAddr >= textSec.addr
+                        && symAddr < textSec.addr + textSec.size);
+                if (isFunc || inText) {
+                    long offset = elf.addrToOffset(symAddr);
+                    if (offset >= 0) {
+                        Arm64Function f = funcMap.get(symAddr);
+                        if (f == null) {
+                            f = new Arm64Function();
+                            f.vaddr = symAddr;
+                            f.fileOffset = offset;
                             f.name = s.name;
                             f.demangledName = CppDemangler.demangle(s.name);
+                            f.size = s.size;
+                            f.bindName = s.bindName();
+                            f.isExported = s.name.startsWith("Java_") || s.name.contains("JNI_")
+                                    || "GLOBAL".equals(f.bindName);
+                            f.isArm32 = !isArm64;
+                            f.isThumb = symThumb;
+                            f.hasSymbol = true;
+                            funcMap.put(symAddr, f);
+                        } else {
+                            f.isThumb |= symThumb;
+                            f.hasSymbol = true;
+                            if (s.size > f.size) f.size = s.size;
+                            if (s.name.startsWith("Java_") || !f.name.startsWith("Java_")) {
+                                f.name = s.name;
+                                f.demangledName = CppDemangler.demangle(s.name);
+                            }
                         }
                     }
                 }
@@ -98,7 +103,8 @@ public final class ArmFunctionDiscovery {
             execSegments.add(new long[]{textSec.offset, textSec.addr, textSec.size});
         }
 
-        if (Elf32DisasmSupport.isSupportedElf(elf.is64, elf.machine) && !execSegments.isEmpty()) {
+        if (!usedEhFrame && Elf32DisasmSupport.isSupportedElf(elf.is64, elf.machine)
+                && !execSegments.isEmpty()) {
             if (!isArm64) {
                 discoverArm32Functions(raf, elf, execSegments, funcMap);
             } else {
@@ -156,6 +162,380 @@ public final class ArmFunctionDiscovery {
             list.add(f);
         }
         return list;
+    }
+
+    /**
+     * Discovers native ARM64 functions from .eh_frame_hdr FDE starts and PLT
+     * stubs. The symbol table only provides names for functions with a
+     * matching FDE start. The method returns false when a usable .eh_frame_hdr
+     * table is absent, so the caller falls back to heuristic discovery.
+     */
+    private static boolean discoverArm64EhFrame(ElfParser elf,
+                                                Map<Long, Arm64Function> funcMap) {
+        ElfParser.Section hdr;
+        try {
+            hdr = elf.section(".eh_frame_hdr");
+        } catch (IOException e) {
+            return false;
+        }
+        if (hdr == null || hdr.size < 8 || hdr.size > 16L * 1024 * 1024) return false;
+
+        long[] starts;
+        Map<Long, Long> ranges = new TreeMap<>();
+        try {
+            byte[] hb = elf.readBytes(hdr.offset, (int) hdr.size);
+            if (hb.length < 8 || (hb[0] & 0xFF) != 1) return false;
+            int ehPtrEnc = hb[1] & 0xFF;
+            int countEnc = hb[2] & 0xFF;
+            int tableEnc = hb[3] & 0xFF;
+            Cursor c = new Cursor(hb, 4);
+            decodeEncoded(c, ehPtrEnc, hdr.addr, hdr.addr + c.pos);
+            long fdeCount = decodeEncoded(c, countEnc, hdr.addr, hdr.addr + c.pos);
+            if (fdeCount <= 0 || fdeCount > 2_000_000L) return false;
+            starts = new long[(int) fdeCount];
+            for (int i = 0; i < starts.length; i++) {
+                long loc = decodeEncoded(c, tableEnc, hdr.addr, hdr.addr + c.pos);
+                decodeEncoded(c, tableEnc, hdr.addr, hdr.addr + c.pos);
+                starts[i] = loc;
+            }
+        } catch (RuntimeException | IOException e) {
+            return false;
+        }
+
+        try {
+            parseEhFrameRanges(elf, hdr.addr, ranges);
+        } catch (RuntimeException | IOException ignored) {
+        }
+
+        Map<Long, ElfParser.Symbol> symByAddr = new TreeMap<>();
+        try {
+            List<ElfParser.Symbol> dynsym = elf.symbols(".dynsym");
+            if (dynsym != null) {
+                for (ElfParser.Symbol s : dynsym) {
+                    if (s == null || s.value == 0 || s.name == null || s.name.isEmpty()) continue;
+                    if ((s.type != 2 && s.type != 10) || s.shndx == 0) continue;
+                    ElfParser.Symbol prev = symByAddr.get(s.value);
+                    if (prev == null || s.name.startsWith("Java_") || !prev.name.startsWith("Java_")) {
+                        symByAddr.put(s.value, s);
+                    }
+                }
+            }
+        } catch (IOException ignored) {
+        }
+
+        boolean added = false;
+        for (long start : starts) {
+            if (start == 0 || funcMap.containsKey(start)) continue;
+            long offset;
+            try {
+                offset = elf.addrToOffset(start);
+            } catch (IOException e) {
+                offset = -1;
+            }
+            if (offset < 0) continue;
+            Arm64Function f = new Arm64Function();
+            f.vaddr = start;
+            f.fileOffset = offset;
+            Long range = ranges.get(start);
+            f.size = range != null ? range : 0L;
+            ElfParser.Symbol sym = symByAddr.get(start);
+            if (sym != null) {
+                f.name = sym.name;
+                f.demangledName = CppDemangler.demangle(sym.name);
+                f.bindName = sym.bindName();
+                f.isExported = sym.name.startsWith("Java_") || sym.name.contains("JNI_")
+                        || "GLOBAL".equals(f.bindName);
+                f.hasSymbol = true;
+                if (f.size <= 0) f.size = sym.size;
+            } else {
+                f.name = "sub_" + Long.toHexString(start);
+                f.demangledName = f.name;
+                f.bindName = "LOCAL";
+                f.isExported = false;
+                f.hasSymbol = false;
+            }
+            f.isArm32 = false;
+            f.isThumb = false;
+            f.isPltStub = false;
+            funcMap.put(start, f);
+            added = true;
+        }
+
+        try {
+            addPltStubs(elf, funcMap);
+        } catch (IOException ignored) {
+        }
+        return added;
+    }
+
+    private static void parseEhFrameRanges(ElfParser elf, long datarelBase,
+                                           Map<Long, Long> ranges) throws IOException {
+        ElfParser.Section eh = elf.section(".eh_frame");
+        if (eh == null || eh.size <= 0 || eh.size > 64L * 1024 * 1024) return;
+        byte[] data = elf.readBytes(eh.offset, (int) eh.size);
+        Map<Integer, CieInfo> cies = new TreeMap<>();
+        Cursor c = new Cursor(data, 0);
+        while (c.pos + 4 <= data.length) {
+            int recStart = c.pos;
+            long len = c.u32();
+            if (len == 0) break;
+            if (len == 0xFFFFFFFFL) len = c.u64();
+            if (len < 4) break;
+            long recEndLong = (long) c.pos + len;
+            if (recEndLong > data.length) break;
+            int recEnd = (int) recEndLong;
+            int idPos = c.pos;
+            long cieId = c.u32();
+            if (cieId == 0) {
+                int version = c.u8();
+                String aug = c.cstring();
+                c.uleb();
+                c.sleb();
+                if (version == 1) c.u8();
+                else c.uleb();
+                int fdeEnc = 0x00;
+                boolean hasZ = aug.startsWith("z");
+                if (hasZ) {
+                    long augLen = c.uleb();
+                    long augEndLong = (long) c.pos + augLen;
+                    if (augEndLong > recEnd) break;
+                    int augEnd = (int) augEndLong;
+                    for (int i = 1; i < aug.length() && c.pos < augEnd; i++) {
+                        char ch = aug.charAt(i);
+                        if (ch == 'L') {
+                            c.u8();
+                        } else if (ch == 'R') {
+                            fdeEnc = c.u8();
+                        } else if (ch == 'P') {
+                            int enc = c.u8();
+                            decodeEncoded(c, enc, datarelBase, eh.addr + c.pos);
+                        } else if (ch != 'S') {
+                            break;
+                        }
+                    }
+                    c.pos = augEnd;
+                }
+                CieInfo info = new CieInfo();
+                info.fdeEncoding = fdeEnc;
+                info.hasZ = hasZ;
+                cies.put(recStart, info);
+            } else {
+                int cieStart = idPos - (int) cieId;
+                CieInfo info = cies.get(cieStart);
+                if (info != null) {
+                    long start = decodeEncoded(c, info.fdeEncoding, datarelBase,
+                            eh.addr + c.pos);
+                    long range = decodeEncoded(c, info.fdeEncoding & 0x0f, 0, 0);
+                    if (info.hasZ) {
+                        long augLen = c.uleb();
+                        long augEnd = (long) c.pos + augLen;
+                        if (augEnd <= recEnd) c.pos = (int) augEnd;
+                    }
+                    if (start != 0 && range > 0) ranges.put(start, range);
+                }
+            }
+            c.pos = recEnd;
+        }
+    }
+
+    private static void addPltStubs(ElfParser elf, Map<Long, Arm64Function> funcMap)
+            throws IOException {
+        ElfParser.Section rela = elf.section(".rela.plt");
+        ElfParser.Section plt = elf.section(".plt");
+        if (rela == null || plt == null || plt.size <= 0x20 || rela.size < 24) return;
+        long stubCount = Math.min(rela.size / 24, (plt.size - 0x20) / 16);
+        if (stubCount <= 0) return;
+        byte[] rb = elf.readBytes(rela.offset,
+                (int) Math.min(stubCount * 24, 16L * 1024 * 1024));
+        int available = rb.length / 24;
+        int limit = (int) Math.min(stubCount, available);
+        List<ElfParser.Symbol> dynsym = elf.symbols(".dynsym");
+        for (int i = 0; i < limit; i++) {
+            long rInfo = readLe64(rb, i * 24 + 8);
+            long symIndex = rInfo >>> 32;
+            String symName = "";
+            if (symIndex > 0 && symIndex < dynsym.size()) {
+                ElfParser.Symbol sym = dynsym.get((int) symIndex);
+                if (sym != null && sym.name != null) symName = sym.name;
+            }
+            long va = plt.addr + 0x20 + (long) i * 16;
+            long off = elf.addrToOffset(va);
+            if (off < 0 || funcMap.containsKey(va)) continue;
+            Arm64Function f = new Arm64Function();
+            f.vaddr = va;
+            f.fileOffset = off;
+            f.size = 16;
+            String stubName = (symName.isEmpty()
+                    ? "sub_" + Long.toHexString(va) : symName) + "@plt";
+            f.name = stubName;
+            f.demangledName = stubName;
+            f.bindName = "PLT";
+            f.isExported = false;
+            f.isArm32 = false;
+            f.isThumb = false;
+            f.hasSymbol = false;
+            f.isPltStub = true;
+            funcMap.put(va, f);
+        }
+    }
+
+    private static long decodeEncoded(Cursor c, int enc, long datarelBase,
+                                      long pcrelFieldVaddr) {
+        int fmt = enc & 0x0F;
+        int app = enc & 0x70;
+        long value;
+        switch (fmt) {
+            case 0x00:
+                value = c.u64();
+                break;
+            case 0x01:
+                value = c.uleb();
+                break;
+            case 0x02:
+                value = c.u16();
+                break;
+            case 0x03:
+                value = c.u32();
+                break;
+            case 0x04:
+                value = c.u64();
+                break;
+            case 0x09:
+                value = c.sleb();
+                break;
+            case 0x0A:
+                value = c.s16();
+                break;
+            case 0x0B:
+                value = c.s32();
+                break;
+            case 0x0C:
+                value = c.s64();
+                break;
+            default:
+                throw new IllegalArgumentException("Unsupported EH pointer encoding: " + enc);
+        }
+        if (app == 0x10) value += pcrelFieldVaddr;
+        else if (app == 0x30) value += datarelBase;
+        return value;
+    }
+
+    private static final class CieInfo {
+        int fdeEncoding;
+        boolean hasZ;
+    }
+
+    private static final class Cursor {
+        final byte[] data;
+        int pos;
+
+        Cursor(byte[] data, int pos) {
+            this.data = data;
+            this.pos = pos;
+        }
+
+        private void require(int n) {
+            if (pos < 0 || n < 0 || pos + n > data.length) {
+                throw new IndexOutOfBoundsException("EH data overflow");
+            }
+        }
+
+        int u8() {
+            require(1);
+            return data[pos++] & 0xFF;
+        }
+
+        int s8() {
+            require(1);
+            return data[pos++];
+        }
+
+        int u16() {
+            require(2);
+            int v = (data[pos] & 0xFF) | ((data[pos + 1] & 0xFF) << 8);
+            pos += 2;
+            return v;
+        }
+
+        int s16() {
+            require(2);
+            int v = (data[pos] & 0xFF) | (data[pos + 1] << 8);
+            pos += 2;
+            return (short) v;
+        }
+
+        long u32() {
+            require(4);
+            long v = (data[pos] & 0xFFL)
+                    | ((data[pos + 1] & 0xFFL) << 8)
+                    | ((data[pos + 2] & 0xFFL) << 16)
+                    | ((data[pos + 3] & 0xFFL) << 24);
+            pos += 4;
+            return v;
+        }
+
+        int s32() {
+            return (int) u32();
+        }
+
+        long u64() {
+            require(8);
+            long v = 0;
+            for (int i = 0; i < 8; i++) {
+                v |= (data[pos + i] & 0xFFL) << (8 * i);
+            }
+            pos += 8;
+            return v;
+        }
+
+        long s64() {
+            return u64();
+        }
+
+        long uleb() {
+            long result = 0;
+            int shift = 0;
+            while (true) {
+                int b = u8();
+                result |= (long) (b & 0x7F) << shift;
+                if ((b & 0x80) == 0) return result;
+                shift += 7;
+                if (shift > 63) throw new IllegalArgumentException("ULEB128 overflow");
+            }
+        }
+
+        long sleb() {
+            long result = 0;
+            int shift = 0;
+            int b;
+            do {
+                b = u8();
+                result |= (long) (b & 0x7F) << shift;
+                shift += 7;
+                if (shift > 63) throw new IllegalArgumentException("SLEB128 overflow");
+            } while ((b & 0x80) != 0);
+            if (shift < 64 && (b & 0x40) != 0) {
+                result |= (-1L) << shift;
+            }
+            return result;
+        }
+
+        String cstring() {
+            int start = pos;
+            while (pos < data.length && data[pos] != 0) pos++;
+            if (pos >= data.length) throw new IndexOutOfBoundsException("EH string overflow");
+            String s = new String(data, start, pos - start, StandardCharsets.US_ASCII);
+            pos++;
+            return s;
+        }
+    }
+
+    private static long readLe64(byte[] data, int pos) {
+        long v = 0;
+        for (int i = 0; i < 8; i++) {
+            v |= (data[pos + i] & 0xFFL) << (8 * i);
+        }
+        return v;
     }
 
     private static void discoverArm64Functions(RandomAccessFile raf, ElfParser elf,

@@ -28,6 +28,8 @@
     <string name="so_editor_sort_address">Sorted by address</string>
     <string name="so_editor_sort_name">Sort by name</string>
     <string name="so_editor_sort_size">Sort by size</string>
+    <string name="so_editor_sort_reverse">Reverse order</string>
+    <string name="so_editor_sort_readable_names">Readable C++ names</string>
 
     <!-- Filter (native) -->
     <string name="so_editor_filter_title">Filter functions</string>
@@ -38,7 +40,7 @@
     <string name="so_editor_filter_plt_stubs">PLT stubs</string>
 
     <!-- Filter (Dart) -->
-    <string name="so_editor_dfilter_all">All Dart functions</string>
+    <string name="so_editor_dfilter_all">Dart functions</string>
     <string name="so_editor_dfilter_named">Named functions</string>
     <string name="so_editor_dfilter_unnamed">Unnamed functions</string>
     <string name="so_editor_dfilter_anonymous">Anonymous closures</string>

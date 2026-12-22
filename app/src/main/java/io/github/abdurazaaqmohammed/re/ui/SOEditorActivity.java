@@ -5,7 +5,10 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.InputType;
@@ -29,6 +32,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.PopupWindow;
 import android.widget.ProgressBar;
+import android.widget.RadioButton;
 import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.TextView;
@@ -37,6 +41,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.view.ContextThemeWrapper;
 import androidx.appcompat.widget.AppCompatEditText;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.ContextCompat;
@@ -68,6 +73,8 @@ import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.re.arm64.Arm64DisassemblerActivity;
 import io.github.abdurazaaqmohammed.re.arm64.Arm64Function;
 import io.github.abdurazaaqmohammed.re.arm64.ArmFunctionDiscovery;
+import io.github.abdurazaaqmohammed.re.dart.DartAotParser;
+import io.github.abdurazaaqmohammed.re.dart.DartFunctionInfo;
 import io.github.abdurazaaqmohammed.re.elf.ElfAnalysis;
 import io.github.abdurazaaqmohammed.re.elf.ElfCacheStore;
 import io.github.abdurazaaqmohammed.re.elf.ElfPatch;
@@ -157,7 +164,7 @@ public class SOEditorActivity extends BaseActivity {
 
     // Sort state
     private int sortMode = SORT_ADDRESS;
-    private boolean sortReverse = false;
+    private boolean sortReverse = true;
 
     // Filter state
     private boolean isDartMode = false;
@@ -176,15 +183,18 @@ public class SOEditorActivity extends BaseActivity {
     public static final class FunctionEntry {
         public String name;
         public String rawName;
+        public String demangledName;
         public String bindName;
         public long va;
         public long size;
         public long fileOffset;
         public String library;
         public boolean isPLT;
+        public boolean isPltStub;
         public boolean hasSymbol;
         public boolean isDart;
         public boolean isAnonymous;
+        public boolean isAnonymousClosure;
         public boolean isArm32;
         public boolean isThumb;
     }
@@ -427,8 +437,11 @@ public class SOEditorActivity extends BaseActivity {
 
         ImageButton sortIcon = new ImageButton(this);
         sortIcon.setImageResource(R.drawable.ic_format_code_mt);
-        sortIcon.setContentDescription("Sort options");
-        sortIcon.setBackground(null);
+        sortIcon.setContentDescription(getString(R.string.so_editor_sort_title));
+        sortIcon.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
+        sortIcon.setClickable(true);
+        sortIcon.setFocusable(true);
+        sortIcon.setOnClickListener(v -> showSortMenu());
         LinearLayout.LayoutParams si2 = new LinearLayout.LayoutParams(dp(36), dp(36));
         si2.setMarginEnd(dp(6));
         sortIcon.setLayoutParams(si2);
@@ -473,8 +486,11 @@ public class SOEditorActivity extends BaseActivity {
 
         ImageButton filterIcon = new ImageButton(this);
         filterIcon.setImageResource(R.drawable.arrow_drop_down_24px);
-        filterIcon.setContentDescription("Filter options");
-        filterIcon.setBackground(null);
+        filterIcon.setContentDescription(getString(R.string.so_editor_filter_title));
+        filterIcon.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
+        filterIcon.setClickable(true);
+        filterIcon.setFocusable(true);
+        filterIcon.setOnClickListener(v -> showFilterMenu());
         LinearLayout.LayoutParams fi2 = new LinearLayout.LayoutParams(dp(36), dp(36));
         fi2.setMarginStart(dp(6));
         filterIcon.setLayoutParams(fi2);
@@ -821,8 +837,11 @@ public class SOEditorActivity extends BaseActivity {
 
         ImageButton sortIcon = new ImageButton(this);
         sortIcon.setImageResource(R.drawable.ic_format_code_mt);
-        sortIcon.setContentDescription("Sort options");
-        sortIcon.setBackground(null);
+        sortIcon.setContentDescription(getString(R.string.so_editor_sort_title));
+        sortIcon.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
+        sortIcon.setClickable(true);
+        sortIcon.setFocusable(true);
+        sortIcon.setOnClickListener(v -> showStringSortMenu());
         LinearLayout.LayoutParams si2 = new LinearLayout.LayoutParams(dp(36), dp(36));
         si2.setMarginEnd(dp(6));
         sortIcon.setLayoutParams(si2);
@@ -866,8 +885,11 @@ public class SOEditorActivity extends BaseActivity {
 
         ImageButton filterIcon = new ImageButton(this);
         filterIcon.setImageResource(R.drawable.arrow_drop_down_24px);
-        filterIcon.setContentDescription("Filter options");
-        filterIcon.setBackground(null);
+        filterIcon.setContentDescription(getString(R.string.so_editor_filter_title));
+        filterIcon.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
+        filterIcon.setClickable(true);
+        filterIcon.setFocusable(true);
+        filterIcon.setOnClickListener(v -> showStringFilterMenu());
         LinearLayout.LayoutParams fi2 = new LinearLayout.LayoutParams(dp(36), dp(36));
         fi2.setMarginStart(dp(6));
         filterIcon.setLayoutParams(fi2);
@@ -3543,22 +3565,53 @@ public class SOEditorActivity extends BaseActivity {
     private void parseElf(RandomAccessFile raf) throws Exception {
         if (elf == null) return;
 
-        // Detect Dart/Flutter AOT
-        isDart = detectDart(fileName);
+        // Detect Dart/Flutter AOT from real snapshot symbols.
+        isDart = detectDart();
         isDartMode = isDart;
+
+        List<FunctionEntry> funcs = new ArrayList<>();
+        if (isDart) {
+            DartAotParser.ParseResult dartRes = DartAotParser.parse(raf, elf);
+            if (dartRes.supported && !dartRes.functions.isEmpty()) {
+                for (DartFunctionInfo df : dartRes.functions) {
+                    FunctionEntry fe = new FunctionEntry();
+                    fe.name = df.displayName != null ? df.displayName : "";
+                    fe.rawName = df.rawName != null ? df.rawName : "";
+                    fe.demangledName = "";
+                    fe.bindName = df.scope != null ? df.scope : "";
+                    fe.va = df.va;
+                    fe.size = df.size;
+                    long off = elf.addrToOffset(df.va);
+                    fe.fileOffset = off >= 0 ? off : df.va;
+                    fe.hasSymbol = !df.isAnonymous;
+                    fe.isDart = true;
+                    fe.isAnonymous = df.isAnonymous;
+                    fe.isAnonymousClosure = df.isAnonymousClosure;
+                    fe.library = df.libraryUri != null ? df.libraryUri : "";
+                    funcs.add(fe);
+                }
+                allFunctions = funcs;
+                return;
+            }
+            // Fall back to native ARM64 discovery when the snapshot hash is unsupported.
+            isDartMode = false;
+            final String dartErr = dartRes.errorMessage;
+            if (dartErr != null && !dartErr.isEmpty()) {
+                runOnUiThread(() -> MpFeedback.show(this, dartErr, null));
+            }
+        }
 
         // Use the ARM64 Disassembler discovery path so SO editor rows and
         // function detail code use the same functions, names and addresses.
-        ElfParser.Section pltSec = elf.section(".plt");
-        long pltStart = pltSec != null ? pltSec.addr : -1L;
-        long pltEnd = pltSec != null ? pltSec.addr + pltSec.size : -1L;
-
-        List<FunctionEntry> funcs = new ArrayList<>();
+        boolean readableNames = UiPrefs.soEditorReadableNames(this);
         List<Arm64Function> discovered = ArmFunctionDiscovery.discover(raf, elf);
         for (Arm64Function af : discovered) {
             FunctionEntry fe = new FunctionEntry();
             fe.rawName = af.name != null ? af.name : "";
-            fe.name = af.getDisplayName();
+            fe.demangledName = af.demangledName != null ? af.demangledName : "";
+            boolean hasDemangled = !fe.demangledName.isEmpty()
+                    && !fe.demangledName.equals(fe.rawName);
+            fe.name = (readableNames && hasDemangled) ? fe.demangledName : fe.rawName;
             if (fe.name == null || fe.name.isEmpty()) fe.name = fe.rawName;
             fe.bindName = af.bindName != null ? af.bindName : "";
             fe.va = af.vaddr;
@@ -3567,47 +3620,32 @@ public class SOEditorActivity extends BaseActivity {
             fe.hasSymbol = af.hasSymbol;
             fe.isArm32 = af.isArm32;
             fe.isThumb = af.isThumb;
-            fe.isPLT = isPLTStub(fe.rawName, fe.va)
-                    || (pltStart >= 0 && fe.va >= pltStart && fe.va < pltEnd);
+            fe.isPltStub = af.isPltStub;
+            fe.isPLT = af.isPltStub;
             fe.isDart = isDart;
-            fe.isAnonymous = !fe.hasSymbol
-                    || fe.rawName.startsWith("sub_") || fe.rawName.startsWith("null");
-            fe.library = isDart ? resolveDartLibrary(fe.va) : "";
+            fe.isAnonymous = !fe.hasSymbol;
+            fe.library = "";
             funcs.add(fe);
         }
         allFunctions = funcs;
     }
 
-    private boolean detectDart(String fileName) {
-        if (fileName == null) return false;
-        String lower = fileName.toLowerCase(Locale.ROOT);
-        if (lower.contains("libapp") || lower.contains("flutter")) return true;
-        // Also check for Dart-specific section names if ELF is loaded
-        if (elf != null) {
-            try {
-                for (ElfParser.Section s : elf.sections()) {
-                    if (s.name != null && (s.name.contains("dart") || s.name.contains("_Dart"))) {
-                        return true;
-                    }
-                }
-            } catch (Exception ignored) {}
+    private boolean detectDart() throws IOException {
+        if (elf == null) return false;
+        boolean hasData = false;
+        boolean hasInstructions = false;
+        for (ElfParser.Symbol s : elf.symbols(".dynsym")) {
+            if ("_kDartIsolateSnapshotData".equals(s.name)) hasData = true;
+            if ("_kDartIsolateSnapshotInstructions".equals(s.name)) hasInstructions = true;
         }
-        return false;
-    }
-
-    private boolean isPLTStub(String name, long va) {
-        String n = name.toLowerCase(Locale.ROOT);
-        return n.contains("plt") || n.contains("@plt") || name.startsWith(".plt");
-    }
-
-    private String resolveDartLibrary(long va) {
-        // Approximate: map VA ranges to dart:core etc. based on typical Dart AOT layout
-        if (va >= 0x00AD0000 && va < 0x00AE0000) return "dart:core";
-        if (va >= 0x00AE0000 && va < 0x00AF0000) return "dart:async";
-        if (va >= 0x00AF0000 && va < 0x00B00000) return "dart:collection";
-        if (va >= 0x00B00000 && va < 0x00B10000) return "dart:convert";
-        if (va >= 0x00B10000 && va < 0x00B20000) return "dart:io";
-        return "dart:core";
+        if (hasData && hasInstructions) return true;
+        boolean hasVmData = false;
+        boolean hasVmInstructions = false;
+        for (ElfParser.Symbol s : elf.symbols(".dynsym")) {
+            if ("_kDartVmSnapshotData".equals(s.name)) hasVmData = true;
+            if ("_kDartVmSnapshotInstructions".equals(s.name)) hasVmInstructions = true;
+        }
+        return hasData && hasInstructions || hasVmData && hasVmInstructions;
     }
 
     private void onElfLoaded() {
@@ -3664,6 +3702,7 @@ public class SOEditorActivity extends BaseActivity {
         } else {
             submitFunctionList(findMatchingFunctions(filteredFunctions, query));
         }
+        updateSortLabel();
         updateFilterLabel();
     }
 
@@ -3671,7 +3710,6 @@ public class SOEditorActivity extends BaseActivity {
         if (isDartMode) {
             switch (dartFilterMode) {
                 case DFILTER_ALL:
-                    // keep all
                     break;
                 case DFILTER_NAMED:
                     list.removeIf(f -> f.isAnonymous);
@@ -3680,8 +3718,9 @@ public class SOEditorActivity extends BaseActivity {
                     list.removeIf(f -> !f.isAnonymous);
                     break;
                 case DFILTER_ANONYMOUS:
-                    list.removeIf(f -> !f.isAnonymous);
-                    // anonymous closures: unnamed + closure-like
+                    list.removeIf(f -> !f.isAnonymousClosure);
+                    break;
+                default:
                     break;
             }
         } else {
@@ -3689,16 +3728,18 @@ public class SOEditorActivity extends BaseActivity {
                 case FILTER_ALL:
                     break;
                 case FILTER_WITHOUT_PLT:
-                    list.removeIf(f -> f.isPLT);
+                    list.removeIf(f -> f.isPltStub);
                     break;
                 case FILTER_WITH_SYMBOLS:
-                    list.removeIf(f -> !f.hasSymbol || f.isPLT);
+                    list.removeIf(f -> !f.hasSymbol || f.isPltStub);
                     break;
                 case FILTER_WITHOUT_SYMBOLS:
-                    list.removeIf(f -> f.hasSymbol || f.isPLT);
+                    list.removeIf(f -> f.hasSymbol || f.isPltStub);
                     break;
                 case FILTER_PLT_STUBS:
-                    list.removeIf(f -> !f.isPLT);
+                    list.removeIf(f -> !f.isPltStub);
+                    break;
+                default:
                     break;
             }
         }
@@ -3799,7 +3840,7 @@ public class SOEditorActivity extends BaseActivity {
             row.setFocusable(true);
 
             ImageView icon = new ImageView(SOEditorActivity.this);
-            icon.setImageResource(R.drawable.ic_code_track_24);
+            icon.setImageResource(R.drawable.code_24px);
             icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             DrawableCompat.setTint(icon.getDrawable(), onSurfaceVariant);
             LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(dp(24), dp(24));
@@ -3839,25 +3880,21 @@ public class SOEditorActivity extends BaseActivity {
             if (position < 0 || position >= items.size()) return;
             FunctionEntry fe = items.get(position);
             holder.nameView.setText(fe.name);
-            String base = String.format(Locale.US, "VA %s · %d B",
-                    formatHex(fe.va), fe.size);
-            if (fe.hasSymbol && fe.bindName != null && !fe.bindName.isEmpty()) {
-                base += " · " + fe.bindName;
+            String base;
+            if (isDart) {
+                base = String.format(Locale.US, "VA %s · %d B",
+                        formatHex(fe.va), fe.size);
+                if (fe.library != null && !fe.library.isEmpty()) {
+                    base += " · " + fe.library;
+                }
+            } else {
+                base = String.format(Locale.US, "VA %s · %d B",
+                        formatHex(fe.va), fe.size);
             }
-            if (fe.isArm32) {
-                base += fe.isThumb ? " · Thumb" : " · A32";
-            }
-            if (fe.library != null && !fe.library.isEmpty()) {
-                base += " · " + fe.library;
-            }
-            String subtitle = base;
-            if (fe.rawName != null && !fe.rawName.isEmpty() && !fe.rawName.equals(fe.name)) {
-                subtitle = fe.rawName + "\n" + base;
-            }
-            holder.subView.setText(subtitle);
+            holder.subView.setText(base);
             holder.icon.setImageResource(isDart
-                    ? R.drawable.ic_web_browser_code_24
-                    : R.drawable.ic_code_track_24);
+                    ? R.drawable.ic_so_flutter
+                    : R.drawable.code_24px);
             DrawableCompat.setTint(holder.icon.getDrawable(),
                     resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant));
             holder.itemView.setContentDescription(fe.name + ", " + base);
@@ -3883,100 +3920,315 @@ public class SOEditorActivity extends BaseActivity {
         }
     }
 
-    // ---- Sort / Filter popup menus ----
+    // ---- Sort / Filter popup panels ----
+
+    private static final class PanelRow {
+        final String label;
+        final int count;
+        final boolean dividerAfter;
+        final Runnable action;
+        boolean selected;
+
+        PanelRow(String label, int count, boolean dividerAfter, boolean selected, Runnable action) {
+            this.label = label;
+            this.count = count;
+            this.dividerAfter = dividerAfter;
+            this.selected = selected;
+            this.action = action;
+        }
+    }
 
     private void showSortMenu() {
-        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
-        int colorPrimary = resolveColor(com.google.android.material.R.attr.colorPrimary);
+        Context overlay = new ContextThemeWrapper(this, R.style.AppTheme_PopupOverlay);
+        int onSurface = com.google.android.material.color.MaterialColors.getColor(overlay,
+                com.google.android.material.R.attr.colorOnSurface, Color.BLACK);
+        int onSurfaceVariant = com.google.android.material.color.MaterialColors.getColor(overlay,
+                com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY);
+        int colorPrimary = com.google.android.material.color.MaterialColors.getColor(overlay,
+                com.google.android.material.R.attr.colorPrimary, Color.BLUE);
+        int outline = com.google.android.material.color.MaterialColors.getColor(overlay,
+                com.google.android.material.R.attr.colorOutlineVariant, 0x22000000);
 
-        List<String> items = new ArrayList<>();
-        items.add(getString(R.string.so_editor_sort_address));
-        items.add(getString(R.string.so_editor_sort_name));
-        items.add(getString(R.string.so_editor_sort_size));
+        LinearLayout panel = new LinearLayout(overlay);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setBackgroundColor(com.google.android.material.color.MaterialColors.getColor(overlay,
+                com.google.android.material.R.attr.colorSurface, Color.WHITE));
+        final PopupWindow[] popupRef = new PopupWindow[1];
 
-        // Use a dialog-based radio list for sort
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
-        builder.setTitle(getString(R.string.so_editor_sort_title));
-        int checked = sortMode;
-        String[] arr = items.toArray(new String[0]);
-        builder.setSingleChoiceItems(arr, checked, (d, which) -> {
-            sortMode = which;
-            d.dismiss();
-            rebuildFunctionList();
-        });
-        builder.setNegativeButton(R.string.so_editor_close, (d, w) -> d.dismiss());
-        showDialog(builder);
+        List<PanelRow> rows = new ArrayList<>();
+        rows.add(new PanelRow(getString(R.string.so_editor_sort_address), -1,
+                false, sortMode == SORT_ADDRESS, () -> sortMode = SORT_ADDRESS));
+        rows.add(new PanelRow(getString(R.string.so_editor_sort_name), -1,
+                false, sortMode == SORT_NAME, () -> sortMode = SORT_NAME));
+        rows.add(new PanelRow(getString(R.string.so_editor_sort_size), -1,
+                true, sortMode == SORT_SIZE, () -> sortMode = SORT_SIZE));
+        for (PanelRow row : rows) {
+            panel.addView(makeRadioPanelRow(overlay, row, onSurface, onSurfaceVariant,
+                    colorPrimary, outline, popupRef, true));
+        }
+        appendCheckPanelRow(panel, overlay,
+                getString(R.string.so_editor_sort_reverse), sortReverse,
+                onSurface, onSurfaceVariant, colorPrimary, outline, popupRef, () -> {
+                    sortReverse = !sortReverse;
+                    rebuildFunctionList();
+                });
+        if (hasDemangledFunctionNames()) {
+            appendCheckPanelRow(panel, overlay,
+                    getString(R.string.so_editor_sort_readable_names),
+                    UiPrefs.soEditorReadableNames(this),
+                    onSurface, onSurfaceVariant, colorPrimary, outline, popupRef, () -> {
+                        boolean next = !UiPrefs.soEditorReadableNames(this);
+                        UiPrefs.setSoEditorReadableNames(this, next);
+                        applyFunctionNames();
+                        rebuildFunctionList();
+                    });
+        }
+        showAnchoredPanel(popupRef, panel, overlay, sortLabel, Gravity.START, dp(196));
     }
 
     private void showFilterMenu() {
-        int colorPrimary = resolveColor(com.google.android.material.R.attr.colorPrimary);
+        Context overlay = new ContextThemeWrapper(this, R.style.AppTheme_PopupOverlay);
+        int onSurface = com.google.android.material.color.MaterialColors.getColor(overlay,
+                com.google.android.material.R.attr.colorOnSurface, Color.BLACK);
+        int onSurfaceVariant = com.google.android.material.color.MaterialColors.getColor(overlay,
+                com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY);
+        int colorPrimary = com.google.android.material.color.MaterialColors.getColor(overlay,
+                com.google.android.material.R.attr.colorPrimary, Color.BLUE);
+        int outline = com.google.android.material.color.MaterialColors.getColor(overlay,
+                com.google.android.material.R.attr.colorOutlineVariant, 0x22000000);
 
-        if (isDartMode) {
-            showDartFilterMenu();
-            return;
+        LinearLayout panel = new LinearLayout(overlay);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setBackgroundColor(com.google.android.material.color.MaterialColors.getColor(overlay,
+                com.google.android.material.R.attr.colorSurface, Color.WHITE));
+        final PopupWindow[] popupRef = new PopupWindow[1];
+
+        int all = allFunctions.size();
+        int withoutPlt = 0, withSymbols = 0, withoutSymbols = 0, pltStubs = 0;
+        int named = 0, unnamed = 0, closures = 0;
+        for (FunctionEntry f : allFunctions) {
+            if (f.isPltStub) pltStubs++;
+            else {
+                withoutPlt++;
+                if (f.hasSymbol) withSymbols++;
+                else withoutSymbols++;
+            }
+            if (f.isAnonymous) unnamed++;
+            else named++;
+            if (f.isAnonymousClosure) closures++;
         }
-
-        List<String> items = new ArrayList<>();
-        items.add(getString(R.string.so_editor_filter_all));
-        items.add(getString(R.string.so_editor_filter_without_plt));
-        items.add(getString(R.string.so_editor_filter_with_symbols));
-        items.add(getString(R.string.so_editor_filter_without_symbols));
-        items.add(getString(R.string.so_editor_filter_plt_stubs));
-
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
-        builder.setTitle(getString(R.string.so_editor_filter_title));
-        int checked = filterMode;
-        String[] arr = items.toArray(new String[0]);
-        builder.setSingleChoiceItems(arr, checked, (d, which) -> {
-            filterMode = which;
-            d.dismiss();
-            rebuildFunctionList();
-        });
-        builder.setNegativeButton(R.string.so_editor_close, (d, w) -> d.dismiss());
-        showDialog(builder);
+        if (isDartMode) {
+            panel.addView(makeRadioPanelRow(overlay, new PanelRow(
+                    getString(R.string.so_editor_dfilter_all), all, false,
+                    dartFilterMode == DFILTER_ALL, () -> dartFilterMode = DFILTER_ALL),
+                    onSurface, onSurfaceVariant, colorPrimary, outline, popupRef, true));
+            panel.addView(makeRadioPanelRow(overlay, new PanelRow(
+                    getString(R.string.so_editor_dfilter_named), named, false,
+                    dartFilterMode == DFILTER_NAMED, () -> dartFilterMode = DFILTER_NAMED),
+                    onSurface, onSurfaceVariant, colorPrimary, outline, popupRef, true));
+            panel.addView(makeRadioPanelRow(overlay, new PanelRow(
+                    getString(R.string.so_editor_dfilter_unnamed), unnamed, false,
+                    dartFilterMode == DFILTER_UNNAMED, () -> dartFilterMode = DFILTER_UNNAMED),
+                    onSurface, onSurfaceVariant, colorPrimary, outline, popupRef, true));
+            panel.addView(makeRadioPanelRow(overlay, new PanelRow(
+                    getString(R.string.so_editor_dfilter_anonymous), closures, false,
+                    dartFilterMode == DFILTER_ANONYMOUS, () -> dartFilterMode = DFILTER_ANONYMOUS),
+                    onSurface, onSurfaceVariant, colorPrimary, outline, popupRef, true));
+        } else {
+            panel.addView(makeRadioPanelRow(overlay, new PanelRow(
+                    getString(R.string.so_editor_filter_all), all, false,
+                    filterMode == FILTER_ALL, () -> filterMode = FILTER_ALL),
+                    onSurface, onSurfaceVariant, colorPrimary, outline, popupRef, true));
+            panel.addView(makeRadioPanelRow(overlay, new PanelRow(
+                    getString(R.string.so_editor_filter_without_plt), withoutPlt, true,
+                    filterMode == FILTER_WITHOUT_PLT, () -> filterMode = FILTER_WITHOUT_PLT),
+                    onSurface, onSurfaceVariant, colorPrimary, outline, popupRef, true));
+            panel.addView(makeRadioPanelRow(overlay, new PanelRow(
+                    getString(R.string.so_editor_filter_with_symbols), withSymbols, false,
+                    filterMode == FILTER_WITH_SYMBOLS, () -> filterMode = FILTER_WITH_SYMBOLS),
+                    onSurface, onSurfaceVariant, colorPrimary, outline, popupRef, true));
+            panel.addView(makeRadioPanelRow(overlay, new PanelRow(
+                    getString(R.string.so_editor_filter_without_symbols), withoutSymbols, false,
+                    filterMode == FILTER_WITHOUT_SYMBOLS, () -> filterMode = FILTER_WITHOUT_SYMBOLS),
+                    onSurface, onSurfaceVariant, colorPrimary, outline, popupRef, true));
+            panel.addView(makeRadioPanelRow(overlay, new PanelRow(
+                    getString(R.string.so_editor_filter_plt_stubs), pltStubs, false,
+                    filterMode == FILTER_PLT_STUBS, () -> filterMode = FILTER_PLT_STUBS),
+                    onSurface, onSurfaceVariant, colorPrimary, outline, popupRef, true));
+        }
+        showAnchoredPanel(popupRef, panel, overlay, filterLabel, Gravity.END, dp(280));
     }
 
-    private void showDartFilterMenu() {
-        List<String> items = new ArrayList<>();
-        items.add(getString(R.string.so_editor_dfilter_all));
-        items.add(getString(R.string.so_editor_dfilter_named));
-        items.add(getString(R.string.so_editor_dfilter_unnamed));
-        items.add(getString(R.string.so_editor_dfilter_anonymous));
+    private View makeRadioPanelRow(Context overlay, PanelRow row, int onSurface,
+                                   int onSurfaceVariant, int colorPrimary, int outline,
+                                   PopupWindow[] popupRef, boolean closeOnPick) {
+        LinearLayout item = new LinearLayout(overlay);
+        item.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout line = new LinearLayout(overlay);
+        line.setOrientation(LinearLayout.HORIZONTAL);
+        line.setGravity(Gravity.CENTER_VERTICAL);
+        line.setMinimumHeight(dp(48));
+        line.setPadding(dp(16), dp(8), dp(12), dp(8));
 
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
-        builder.setTitle(getString(R.string.so_editor_filter_title));
-        int checked = dartFilterMode;
-        String[] arr = items.toArray(new String[0]);
-        builder.setSingleChoiceItems(arr, checked, (d, which) -> {
-            dartFilterMode = which;
-            d.dismiss();
+        TextView label = new TextView(overlay);
+        label.setText(row.label);
+        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        label.setTextColor(onSurface);
+        label.setLayoutParams(new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        AppFont.applyTo(label);
+        line.addView(label);
+
+        if (row.count >= 0) {
+            TextView count = new TextView(overlay);
+            count.setText(String.valueOf(row.count));
+            count.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            count.setTextColor(onSurfaceVariant);
+            count.setPadding(0, 0, dp(12), 0);
+            AppFont.applyTo(count);
+            line.addView(count);
+        }
+
+        RadioButton radio = new RadioButton(overlay);
+        radio.setClickable(false);
+        radio.setFocusable(false);
+        radio.setChecked(row.selected);
+        radio.setButtonTintList(new ColorStateList(
+                new int[][]{ {android.R.attr.state_checked}, {} },
+                new int[]{colorPrimary, onSurfaceVariant}));
+        line.addView(radio);
+
+        line.setBackground(ContextCompat.getDrawable(overlay, R.drawable.bg_ripple));
+        line.setClickable(true);
+        line.setFocusable(true);
+        line.setOnClickListener(v -> {
+            row.action.run();
             rebuildFunctionList();
+            if (closeOnPick && popupRef[0] != null) popupRef[0].dismiss();
         });
-        builder.setNegativeButton(R.string.so_editor_close, (d, w) -> d.dismiss());
-        showDialog(builder);
+        item.addView(line);
+        if (row.dividerAfter) {
+            View div = new View(overlay);
+            div.setBackgroundColor(outline);
+            item.addView(div, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, 1));
+        }
+        return item;
+    }
+
+    private void appendCheckPanelRow(LinearLayout panel, Context overlay, String labelText,
+                                     boolean checked, int onSurface, int onSurfaceVariant,
+                                     int colorPrimary, int outline, PopupWindow[] popupRef,
+                                     Runnable onToggle) {
+        LinearLayout line = new LinearLayout(overlay);
+        line.setOrientation(LinearLayout.HORIZONTAL);
+        line.setGravity(Gravity.CENTER_VERTICAL);
+        line.setMinimumHeight(dp(48));
+        line.setPadding(dp(16), dp(8), dp(12), dp(8));
+        line.setBackground(ContextCompat.getDrawable(overlay, R.drawable.bg_ripple));
+        line.setClickable(true);
+        line.setFocusable(true);
+
+        TextView label = new TextView(overlay);
+        label.setText(labelText);
+        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        label.setTextColor(onSurface);
+        label.setLayoutParams(new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        AppFont.applyTo(label);
+        line.addView(label);
+
+        CheckBox check = new CheckBox(overlay);
+        check.setClickable(false);
+        check.setFocusable(false);
+        check.setChecked(checked);
+        check.setButtonTintList(new ColorStateList(
+                new int[][]{ {android.R.attr.state_checked}, {} },
+                new int[]{colorPrimary, onSurfaceVariant}));
+        line.addView(check);
+        line.setOnClickListener(v -> {
+            onToggle.run();
+            check.setChecked(!check.isChecked());
+        });
+        panel.addView(line);
+    }
+
+    private void showAnchoredPanel(PopupWindow[] popupRef, View content, Context overlay,
+                                   View anchor, int gravity, int maxWidthPx) {
+        if (anchor == null) return;
+        PopupWindow popup = new PopupWindow(content,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, true);
+        popup.setBackgroundDrawable(new ColorDrawable(com.google.android.material.color.MaterialColors
+                .getColor(overlay, com.google.android.material.R.attr.colorSurface, Color.WHITE)));
+        popup.setOutsideTouchable(true);
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
+            popup.setElevation(dp(8));
+        }
+        popupRef[0] = popup;
+        int maxWidth = Math.min(maxWidthPx,
+                getResources().getDisplayMetrics().widthPixels - dp(16));
+        content.measure(View.MeasureSpec.makeMeasureSpec(maxWidth, View.MeasureSpec.AT_MOST),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        int w = Math.min(content.getMeasuredWidth(), maxWidth);
+        if (w <= 0) w = maxWidth;
+        popup.setWidth(w);
+        try {
+            popup.showAsDropDown(anchor, 0, dp(4), gravity);
+        } catch (Exception e) {
+            popup.showAsDropDown(anchor);
+        }
+    }
+
+    private void applyFunctionNames() {
+        boolean readable = UiPrefs.soEditorReadableNames(this);
+        for (FunctionEntry f : allFunctions) {
+            boolean hasDemangled = f.demangledName != null && !f.demangledName.isEmpty()
+                    && !f.demangledName.equals(f.rawName);
+            f.name = (readable && hasDemangled) ? f.demangledName : f.rawName;
+        }
+    }
+
+    private boolean hasDemangledFunctionNames() {
+        for (FunctionEntry f : allFunctions) {
+            if (f.demangledName != null && !f.demangledName.isEmpty()
+                    && !f.demangledName.equals(f.rawName)) return true;
+        }
+        return false;
+    }
+
+    private void updateSortLabel() {
+        String label;
+        switch (sortMode) {
+            case SORT_NAME: label = getString(R.string.so_editor_sort_name); break;
+            case SORT_SIZE: label = getString(R.string.so_editor_sort_size); break;
+            case SORT_ADDRESS:
+            default: label = getString(R.string.so_editor_sort_address); break;
+        }
+        if (sortLabel != null) sortLabel.setText(label);
     }
 
     private void updateFilterLabel() {
         String label;
         if (isDartMode) {
             switch (dartFilterMode) {
-                case DFILTER_ALL: label = getString(R.string.so_editor_dfilter_all); break;
                 case DFILTER_NAMED: label = getString(R.string.so_editor_dfilter_named); break;
                 case DFILTER_UNNAMED: label = getString(R.string.so_editor_dfilter_unnamed); break;
                 case DFILTER_ANONYMOUS: label = getString(R.string.so_editor_dfilter_anonymous); break;
+                case DFILTER_ALL:
                 default: label = getString(R.string.so_editor_dfilter_all); break;
             }
         } else {
             switch (filterMode) {
                 case FILTER_ALL: label = getString(R.string.so_editor_filter_all); break;
-                case FILTER_WITHOUT_PLT: label = getString(R.string.so_editor_filter_without_plt); break;
                 case FILTER_WITH_SYMBOLS: label = getString(R.string.so_editor_filter_with_symbols); break;
                 case FILTER_WITHOUT_SYMBOLS: label = getString(R.string.so_editor_filter_without_symbols); break;
                 case FILTER_PLT_STUBS: label = getString(R.string.so_editor_filter_plt_stubs); break;
+                case FILTER_WITHOUT_PLT:
                 default: label = getString(R.string.so_editor_filter_without_plt); break;
             }
         }
-        filterLabel.setText(label + "  v");
+        if (filterLabel != null) filterLabel.setText(label);
     }
 
     // ---- Navigation ----
@@ -3990,12 +4242,15 @@ public class SOEditorActivity extends BaseActivity {
                 .putExtra(FunctionDetailActivity.EXTRA_FUNCTION_VA, fe.va)
                 .putExtra(FunctionDetailActivity.EXTRA_FUNCTION_NAME, fe.name)
                 .putExtra(FunctionDetailActivity.EXTRA_FUNCTION_RAW_NAME, fe.rawName)
+                .putExtra(FunctionDetailActivity.EXTRA_FUNCTION_DEMANGLED, fe.demangledName)
+                .putExtra(FunctionDetailActivity.EXTRA_FUNCTION_LIBRARY, fe.library)
                 .putExtra(FunctionDetailActivity.EXTRA_FUNCTION_SIZE, fe.size)
                 .putExtra(FunctionDetailActivity.EXTRA_FUNCTION_OFFSET, fe.fileOffset)
                 .putExtra(FunctionDetailActivity.EXTRA_FUNCTION_BIND, fe.bindName)
                 .putExtra(FunctionDetailActivity.EXTRA_FUNCTION_ARM32, fe.isArm32)
                 .putExtra(FunctionDetailActivity.EXTRA_FUNCTION_THUMB, fe.isThumb)
-                .putExtra(FunctionDetailActivity.EXTRA_FUNCTION_HAS_SYMBOL, fe.hasSymbol);
+                .putExtra(FunctionDetailActivity.EXTRA_FUNCTION_HAS_SYMBOL, fe.hasSymbol)
+                .putExtra(FunctionDetailActivity.EXTRA_FUNCTION_IS_DART, fe.isDart);
         putWritebackMetadata(intent);
         try {
             startActivity(intent);

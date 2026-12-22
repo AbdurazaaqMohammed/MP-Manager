@@ -282,12 +282,73 @@ public class SOEditorFunctionsTest {
                 check("flutter_jni_containing_same",
                         containing != null && containing.vaddr == 0x4C7B4CL);
             }
-            long heuristics = list.stream().filter(f -> !f.hasSymbol).count();
-            long named = list.size() - heuristics;
-            check("flutter_named_present", named >= 46);
-            check("flutter_heuristics_present", heuristics > 40000);
+            long heuristics = list.stream().filter(f -> !f.hasSymbol && !f.isPltStub).count();
+            long plt = list.stream().filter(f -> f.isPltStub).count();
+            long named = list.stream().filter(f -> f.hasSymbol).count();
+            checkEq("flutter_named_count", 46L, named);
+            checkEq("flutter_plt_count", 369L, plt);
+            checkEq("flutter_fde_count", 44287L, (long) list.size() - plt);
+            checkEq("flutter_unnamed_fde_count", 44241L, heuristics);
+            checkEq("flutter_total_count", 44656, list.size());
             System.out.println("flutter discovery: total=" + list.size()
-                    + " named=" + named + " heuristic=" + heuristics + " ms=" + ms);
+                    + " named=" + named + " plt=" + plt + " fde=" + heuristics + " ms=" + ms);
+        }
+    }
+
+    public static void testHookLibraryIfPresent() throws Exception {
+        File hook = new File("/storage/emulated/0/libhook.so");
+        if (!hook.isFile()) {
+            System.out.println("SKIP: libhook.so not present");
+            return;
+        }
+        try (RandomAccessFile raf = new RandomAccessFile(hook, "r");
+             ElfParser elf = new ElfParser(raf)) {
+            List<Arm64Function> list = ArmFunctionDiscovery.discover(raf, elf);
+            long plt = list.stream().filter(f -> f.isPltStub).count();
+            long symbols = list.stream().filter(f -> !f.isPltStub && f.hasSymbol).count();
+            long noSymbols = list.stream().filter(f -> !f.isPltStub && !f.hasSymbol).count();
+            checkEq("hook_total", 602, list.size());
+            checkEq("hook_without_plt", 536L, (long) list.size() - plt);
+            checkEq("hook_with_symbols", 4L, symbols);
+            checkEq("hook_without_symbols", 532L, noSymbols);
+            checkEq("hook_plt_stubs", 66L, plt);
+
+            Arm64Function sub = ArmFunctionDiscovery.findExact(list, 0x38decL);
+            check("hook_sub_38dec_exists", sub != null);
+            if (sub != null) {
+                checkEq("hook_sub_38dec_name", "sub_38dec", sub.name);
+                checkEq("hook_sub_38dec_size", 48L, sub.size);
+                checkEq("hook_sub_38dec_offset", 0x38decL, sub.fileOffset);
+                check("hook_sub_38dec_has_symbol", !sub.hasSymbol);
+            }
+            Arm64Function jni = ArmFunctionDiscovery.findExact(list, 0x14b3cL);
+            check("hook_jni_exists", jni != null);
+            if (jni != null) {
+                checkEq("hook_jni_name", "JNI_OnLoad", jni.name);
+                checkEq("hook_jni_size", 660L, jni.size);
+                check("hook_jni_has_symbol", jni.hasSymbol);
+            }
+            Arm64Function javaHook = ArmFunctionDiscovery.findExact(list, 0x14b10L);
+            check("hook_java_doHook_exists", javaHook != null);
+            if (javaHook != null) {
+                checkEq("hook_java_doHook_name",
+                        "Java_org_lsposed_lsplant_Hooker_doHook", javaHook.name);
+                checkEq("hook_java_doHook_size", 16L, javaHook.size);
+            }
+            Arm64Function firstPlt = ArmFunctionDiscovery.findExact(list, 0x39090L);
+            check("hook_plt_first_exists", firstPlt != null);
+            if (firstPlt != null) {
+                checkEq("hook_plt_first_name", "__cxa_finalize@plt", firstPlt.name);
+                checkEq("hook_plt_first_size", 16L, firstPlt.size);
+                check("hook_plt_first_flag", firstPlt.isPltStub);
+                check("hook_plt_first_no_symbol", !firstPlt.hasSymbol);
+            }
+            Arm64Function lastPlt = ArmFunctionDiscovery.findExact(list, 0x394a0L);
+            check("hook_plt_last_exists", lastPlt != null);
+            if (lastPlt != null) {
+                checkEq("hook_plt_last_name", "pthread_rwlock_rdlock@plt", lastPlt.name);
+                checkEq("hook_plt_last_size", 16L, lastPlt.size);
+            }
         }
     }
 
@@ -300,6 +361,7 @@ public class SOEditorFunctionsTest {
 
     public static void main(String[] args) throws Exception {
         testSyntheticDiscoveryAndDecode();
+        testHookLibraryIfPresent();
         testFlutterLibraryIfPresent();
 
         System.out.println("\n=== Function Test Results: " + passed + " passed, " + failed + " failed ===");

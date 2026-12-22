@@ -508,4 +508,24 @@ public final class UiPrefs {
         }
     }
 
+    /** Preference key for raw versus demangled C++ function names in the SO editor. */
+    public static final String SO_EDITOR_READABLE_NAMES_KEY = "so_editor_readable_names";
+
+    public static boolean soEditorReadableNames(Context context) {
+        try {
+            return PreferenceManager.getDefaultSharedPreferences(context)
+                    .getBoolean(SO_EDITOR_READABLE_NAMES_KEY, false);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public static void setSoEditorReadableNames(Context context, boolean readable) {
+        try {
+            PreferenceManager.getDefaultSharedPreferences(context).edit()
+                    .putBoolean(SO_EDITOR_READABLE_NAMES_KEY, readable).apply();
+        } catch (Exception ignored) {
+        }
+    }
+
 }

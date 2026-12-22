@@ -49,6 +49,7 @@ import io.github.abdurazaaqmohammed.feature.apk.nativelib.ElfParser;
 import io.github.abdurazaaqmohammed.re.arm64.Arm64Function;
 import io.github.abdurazaaqmohammed.re.arm64.Arm64Instruction;
 import io.github.abdurazaaqmohammed.re.arm64.ArmFunctionDiscovery;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.re.arm64.ArmFunctionDisassembler;
 import io.github.abdurazaaqmohammed.re.arm64.Elf32DisasmSupport;
 import io.github.abdurazaaqmohammed.re.arm64.decoder.Arm32DisasmDecoder;
@@ -59,9 +60,15 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import android.widget.ProgressBar;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import io.github.abdurazaaqmohammed.re.pseudocode.DecompilerEngine;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -77,12 +84,15 @@ public class FunctionDetailActivity extends BaseActivity {
     public static final String EXTRA_FUNCTION_VA = "extra_function_va";
     public static final String EXTRA_FUNCTION_NAME = "extra_function_name";
     public static final String EXTRA_FUNCTION_RAW_NAME = "extra_function_raw_name";
+    public static final String EXTRA_FUNCTION_DEMANGLED = "function_demangled";
+    public static final String EXTRA_FUNCTION_LIBRARY = "function_library";
     public static final String EXTRA_FUNCTION_SIZE = "extra_function_size";
     public static final String EXTRA_FUNCTION_OFFSET = "extra_function_offset";
     public static final String EXTRA_FUNCTION_BIND = "extra_function_bind";
     public static final String EXTRA_FUNCTION_ARM32 = "extra_function_arm32";
     public static final String EXTRA_FUNCTION_THUMB = "extra_function_thumb";
     public static final String EXTRA_FUNCTION_HAS_SYMBOL = "extra_function_has_symbol";
+    public static final String EXTRA_FUNCTION_IS_DART = "extra_function_is_dart";
 
     private static final int TAB_HEX = 0;
     private static final int TAB_DISASSEMBLY = 1;
@@ -114,9 +124,12 @@ public class FunctionDetailActivity extends BaseActivity {
     private long functionSize;
     private long functionOffset = -1;
     private String functionBind;
+    private String functionLibrary;
     private boolean functionArm32;
     private boolean functionThumb;
     private boolean functionHasSymbol;
+    private boolean functionIsDart;
+    private final Map<Long, DecompilerEngine.Result> decompileCache = new HashMap<>();
 
     // Navigation history stores selected function start addresses.
     private final Deque<Long> backwardHistory = new ArrayDeque<>(16);
@@ -187,9 +200,12 @@ public class FunctionDetailActivity extends BaseActivity {
         functionSize = getIntent().getLongExtra(EXTRA_FUNCTION_SIZE, 0);
         functionOffset = getIntent().getLongExtra(EXTRA_FUNCTION_OFFSET, -1);
         functionBind = getIntent().getStringExtra(EXTRA_FUNCTION_BIND);
+        functionLibrary = getIntent().getStringExtra(EXTRA_FUNCTION_LIBRARY);
         functionArm32 = getIntent().getBooleanExtra(EXTRA_FUNCTION_ARM32, false);
         functionThumb = getIntent().getBooleanExtra(EXTRA_FUNCTION_THUMB, false);
         functionHasSymbol = getIntent().getBooleanExtra(EXTRA_FUNCTION_HAS_SYMBOL, false);
+        functionIsDart = getIntent().getBooleanExtra(EXTRA_FUNCTION_IS_DART, false)
+                || "iso".equals(functionBind) || "vm".equals(functionBind);
         if (savedInstanceState != null) {
             soPath = savedInstanceState.getString("so_path", soPath);
             originalPath = savedInstanceState.getString("original_path", originalPath);
@@ -1002,12 +1018,135 @@ public class FunctionDetailActivity extends BaseActivity {
                 renderDisassemblyTab(onSurface, onSurfaceVariant);
                 break;
             case TAB_DECOMPILE:
-                renderPlaceholderTab(getString(R.string.so_editor_decompile_placeholder),
-                        onSurfaceVariant);
+                renderDecompileTab(onSurface, onSurfaceVariant);
                 break;
             case TAB_CONTROL_FLOW:
                 renderControlFlowList(onSurface, onSurfaceVariant);
                 break;
+        }
+    }
+
+    private void renderDecompileTab(int onSurface, int onSurfaceVariant) {
+        final long targetVa = functionVa;
+        DecompilerEngine.Result cached = decompileCache.get(targetVa);
+        if (cached != null) {
+            displayDecompiledResult(cached, onSurface, onSurfaceVariant);
+            return;
+        }
+        // Show loading indicator while decompiling asynchronously.
+        LinearLayout loadingBox = new LinearLayout(this);
+        loadingBox.setOrientation(LinearLayout.VERTICAL);
+        loadingBox.setGravity(Gravity.CENTER);
+        loadingBox.setPadding(dp(24), dp(64), dp(24), dp(64));
+        ProgressBar pb = new ProgressBar(this);
+        loadingBox.addView(pb);
+        TextView label = new TextView(this);
+        label.setText("Decompiling...");
+        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        label.setTextColor(onSurfaceVariant);
+        label.setPadding(0, dp(12), 0, 0);
+        AppFont.applyTo(label);
+        loadingBox.addView(label);
+        contentContainer.addView(loadingBox);
+
+        final List<DisasmInsn> snapshot = new ArrayList<>(insnModel);
+        final Map<Long, String> symMap = new HashMap<>();
+        for (Arm64Function f : allFunctions) {
+            if (f != null && f.name != null && !f.name.isEmpty()) {
+                symMap.put(f.vaddr, f.name);
+            }
+        }
+        final String name = getDisplayName();
+        final String raw = functionRawName != null ? functionRawName : "";
+        final String lib = functionLibrary != null ? functionLibrary : "";
+        final long size = functionSize;
+        final String arch = isArm64 ? "AArch64" : (functionThumb ? "Thumb" : "ARM32");
+        final boolean isDartFn = functionIsDart;
+
+        AppExecutors.io().execute(() -> {
+            DecompilerEngine.Result res = DecompilerEngine.decompile(
+                    new DecompilerEngine.Request(name, raw, lib, targetVa, size,
+                            arch, isDartFn, snapshot, symMap, Collections.emptyMap()));
+            AppExecutors.runOnUiIfAlive(this, () -> {
+                decompileCache.put(targetVa, res);
+                if (currentTab == TAB_DECOMPILE && functionVa == targetVa) {
+                    contentContainer.removeAllViews();
+                    displayDecompiledResult(res, onSurface, onSurfaceVariant);
+                }
+            });
+        });
+    }
+
+    private void displayDecompiledResult(DecompilerEngine.Result res, int onSurface, int onSurfaceVariant) {
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPadding(0, 0, 0, dp(8));
+
+        TextView meta = new TextView(this);
+        meta.setText(res.language + " · " + res.instructionCount + " insns · "
+                + res.blockCount + " blocks · " + res.elapsedMs + " ms");
+        meta.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        meta.setTextColor(onSurfaceVariant);
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        meta.setLayoutParams(mlp);
+        AppFont.applyTo(meta);
+        header.addView(meta);
+
+        com.google.android.material.button.MaterialButton copyBtn =
+                UiButtons.create(this, R.string.copy, UiButtons.Variant.TEXT);
+        copyBtn.setOnClickListener(v -> {
+            android.content.ClipboardManager cm =
+                    (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (cm != null) {
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("Decompiled code", res.code));
+                MpFeedback.show(this, "Copied", null);
+            }
+        });
+        header.addView(copyBtn);
+        contentContainer.addView(header);
+
+        TextView codeView = new TextView(this);
+        codeView.setText(highlightCode(res.code));
+        codeView.setTextIsSelectable(true);
+        codeView.setTypeface(android.graphics.Typeface.MONOSPACE);
+        codeView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        codeView.setTextColor(onSurface);
+        codeView.setLineSpacing(dp(2), 1.1f);
+        codeView.setPadding(dp(8), dp(8), dp(8), dp(24));
+        contentContainer.addView(codeView);
+    }
+
+    private static CharSequence highlightCode(String code) {
+        SpannableStringBuilder ssb = new SpannableStringBuilder(code);
+        int colorComment = 0xFF7C8B99;
+        int colorKeyword = 0xFF66B2FF;
+        int colorAbi = 0xFF4DD0E1;
+        int colorNumber = 0xFFFFB74D;
+        int colorString = 0xFF81C784;
+        int colorLabel = 0xFFCE93D8;
+
+        // Strings.
+        applySpan(ssb, Pattern.compile("\"[^\"\\n]*\""), colorString);
+        // Numbers and hex literals.
+        applySpan(ssb, Pattern.compile("\\b0x[0-9a-fA-F]+\\b|\\b\\d+\\b"), colorNumber);
+        // Basic block labels.
+        applySpan(ssb, Pattern.compile("(?m)^L_[0-9A-Fa-f]+:"), colorLabel);
+        // Keywords.
+        applySpan(ssb, Pattern.compile("\\b(dynamic|void|int64_t|int32_t|uint64_t|uint16_t|uint8_t|if|else|while|return|goto|null)\\b"), colorKeyword);
+        // Dart ABI symbols.
+        applySpan(ssb, Pattern.compile("\\b(PP|THR|DISPATCH_TABLE|HEAP_BASE|SP|decompress)\\b"), colorAbi);
+        // Comments last so they override inner tokens.
+        applySpan(ssb, Pattern.compile("(?m)//.*$"), colorComment);
+        return ssb;
+    }
+
+    private static void applySpan(SpannableStringBuilder ssb, Pattern p, int color) {
+        Matcher m = p.matcher(ssb);
+        while (m.find()) {
+            ssb.setSpan(new ForegroundColorSpan(color), m.start(), m.end(),
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
     }
 

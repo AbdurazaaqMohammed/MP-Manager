@@ -130,6 +130,11 @@ public class McpToolRegistry {
             case "mp_apk_native_control_flow": return nativeTools.controlFlow(args);
             case "mp_apk_native_patch_string": return nativeTools.patchString(args);
             case "mp_apk_native_patch_bytes": return nativeTools.patchBytes(args);
+            case "mp_apk_native_list_functions": return nativeTools.listFunctions(args);
+            case "mp_apk_native_search_dart": return nativeTools.searchDart(args);
+            case "mp_apk_native_decompile": return nativeTools.decompile(args);
+            case "mp_apk_native_read_dart_object": return nativeTools.readDartObject(args);
+            case "mp_apk_native_read_dart_string": return nativeTools.readDartString(args);
             default:
                 return null;
         }
@@ -578,6 +583,53 @@ public class McpToolRegistry {
                 schemaProps(new String[]{"address", "hex"},
                         "address", "string", "Hex address (0x…)",
                         "hex", "string", "New bytes as even-length hex",
+                        "session", "string", "APK session id",
+                        "lib", "string", "Library name or entry path",
+                        "path", "string", "Or a direct path to a .so file"));
+        put("mp_apk_native_list_functions",
+                "List functions in a native ELF or Dart AOT (libapp.so) library using the SO editor"
+                        + " discovery engine (.eh_frame_hdr + PLT + .dynsym or DartAotParser), with filter counts.",
+                schemaProps(new String[0],
+                        "session", "string", "APK session id",
+                        "lib", "string", "Library name or entry path",
+                        "path", "string", "Or a direct path to a .so file",
+                        "filter", "string", "Native: all|without_plt|with_symbols|without_symbols|plt_stubs; Dart: all|named|unnamed|anonymous_closures",
+                        "query", "string", "Optional name, library URI, or hex VA filter",
+                        "offset", "integer", "Start index (default 0)",
+                        "max_results", "integer", "Maximum items returned (default 200, max 2000)"));
+        put("mp_apk_native_search_dart",
+                "Search and list Dart AOT snapshot functions in libapp.so with category counts"
+                        + " (all, named, unnamed, anonymous_closures) and library URIs.",
+                schemaProps(new String[0],
+                        "session", "string", "APK session id",
+                        "lib", "string", "Library name or entry path",
+                        "path", "string", "Or a direct path to a .so file",
+                        "category", "string", "all|named|unnamed|anonymous_closures (default all)",
+                        "query", "string", "Optional substring filter on name, library URI, or hex VA",
+                        "offset", "integer", "Start index (default 0)",
+                        "max_results", "integer", "Maximum items returned (default 200, max 2000)"));
+        put("mp_apk_native_decompile",
+                "Decompile a native ELF or Dart AOT (libapp.so) function to readable pseudo-C or"
+                        + " Dart-like pseudocode using the built-in pure-Java DecompilerEngine.",
+                schemaProps(new String[0],
+                        "session", "string", "APK session id",
+                        "lib", "string", "Library name or entry path",
+                        "path", "string", "Or a direct path to a .so file",
+                        "symbol", "string", "Function name",
+                        "address", "string", "Or hex virtual address (0x...)",
+                        "size", "integer", "Optional byte size override"));
+        put("mp_apk_native_read_dart_object",
+                "Inspect a Dart AOT ObjectPool entry by pool_offset (e.g. 0x7738): returns kind,"
+                        + " object_id, class_id, class_name, class hierarchy, fields, or string value.",
+                schemaProps(new String[]{"pool_offset"},
+                        "pool_offset", "string", "Hex pool offset from x27 (e.g. 0x7738)",
+                        "session", "string", "APK session id",
+                        "lib", "string", "Library name or entry path",
+                        "path", "string", "Or a direct path to a .so file"));
+        put("mp_apk_native_read_dart_string",
+                "Read a Dart AOT string literal from the ObjectPool by pool_offset (e.g. 0x7738).",
+                schemaProps(new String[]{"pool_offset"},
+                        "pool_offset", "string", "Hex pool offset from x27 (e.g. 0x7738)",
                         "session", "string", "APK session id",
                         "lib", "string", "Library name or entry path",
                         "path", "string", "Or a direct path to a .so file"));
