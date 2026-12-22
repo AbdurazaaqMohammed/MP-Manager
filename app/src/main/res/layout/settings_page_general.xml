@@ -320,15 +320,42 @@
                             android:layout_weight="1"
                             android:textAppearance="@style/TextAppearance.MPManager.BodyLarge"
                             android:textColor="?attr/colorOnSurface" />
+
+                        <TextView
+                            android:id="@+id/fileSizeDefaultBadge"
+                            style="@style/Widget.MPManager.StatusPill"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/mp_space_sm"
+                            android:background="@drawable/bg_settings_preview_box"
+                            android:gravity="center"
+                            android:minHeight="32dp"
+                            android:paddingStart="@dimen/mp_space_sm"
+                            android:paddingEnd="@dimen/mp_space_sm"
+                            android:text="@string/def"
+                            android:textColor="?attr/colorPrimary" />
                     </LinearLayout>
 
-                    <SeekBar
-                        android:id="@+id/fileSizeSeek"
-                        style="@style/Widget.MPManager.SettingsSeekBar"
+                    <FrameLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/mp_space_xs"
-                        android:max="80" />
+                        android:layout_marginTop="@dimen/mp_space_xs">
+
+                        <SeekBar
+                            android:id="@+id/fileSizeSeek"
+                            style="@style/Widget.MPManager.SettingsSeekBar"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:max="80" />
+
+                        <View
+                            android:id="@+id/fileSizeDefaultTick"
+                            android:layout_width="2dp"
+                            android:layout_height="14dp"
+                            android:layout_gravity="center_vertical|start"
+                            android:background="?attr/colorOutline"
+                            android:importantForAccessibility="no" />
+                    </FrameLayout>
 
                     <LinearLayout
                         android:id="@+id/fileSizePreview"
@@ -424,15 +451,42 @@
                             android:layout_weight="1"
                             android:textAppearance="@style/TextAppearance.MPManager.BodyLarge"
                             android:textColor="?attr/colorOnSurface" />
+
+                        <TextView
+                            android:id="@+id/fileLinesDefaultBadge"
+                            style="@style/Widget.MPManager.StatusPill"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/mp_space_sm"
+                            android:background="@drawable/bg_settings_preview_box"
+                            android:gravity="center"
+                            android:minHeight="32dp"
+                            android:paddingStart="@dimen/mp_space_sm"
+                            android:paddingEnd="@dimen/mp_space_sm"
+                            android:text="@string/def"
+                            android:textColor="?attr/colorPrimary" />
                     </LinearLayout>
 
-                    <SeekBar
-                        android:id="@+id/fileLinesSeek"
-                        style="@style/Widget.MPManager.SettingsSeekBar"
+                    <FrameLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/mp_space_xs"
-                        android:max="7" />
+                        android:layout_marginTop="@dimen/mp_space_xs">
+
+                        <SeekBar
+                            android:id="@+id/fileLinesSeek"
+                            style="@style/Widget.MPManager.SettingsSeekBar"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:max="7" />
+
+                        <View
+                            android:id="@+id/fileLinesDefaultTick"
+                            android:layout_width="2dp"
+                            android:layout_height="14dp"
+                            android:layout_gravity="center_vertical|start"
+                            android:background="?attr/colorOutline"
+                            android:importantForAccessibility="no" />
+                    </FrameLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 

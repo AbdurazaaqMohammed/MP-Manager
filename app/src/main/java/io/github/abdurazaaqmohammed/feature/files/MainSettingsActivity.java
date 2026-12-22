@@ -160,7 +160,10 @@ public class MainSettingsActivity extends BaseActivity {
         } else {
             pager = new ViewPager2(this);
             pager.setId(R.id.settingsPager);
-            contentFrame.addView(pager, new FrameLayout.LayoutParams(
+            VerticalFirstPagerHost pagerHost = new VerticalFirstPagerHost(this, pager, touchSlop);
+            pagerHost.addView(pager, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            contentFrame.addView(pagerHost, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         }
 
@@ -431,6 +434,50 @@ public class MainSettingsActivity extends BaseActivity {
             searchController.addSection(new SettingsSearchController.Section(
                     pageIndex, tabTitle(pageIndex).toString(), contentGroup, hideRoot));
             searchController.watchHierarchy(contentGroup);
+        }
+    }
+
+    /** Disable pager drags once a gesture trends vertical. */
+    private static final class VerticalFirstPagerHost extends FrameLayout {
+        private final ViewPager2 pager;
+        private final int touchSlop;
+        private float downX;
+        private float downY;
+        private boolean decided;
+
+        VerticalFirstPagerHost(android.content.Context context, ViewPager2 pager, int touchSlop) {
+            super(context);
+            this.pager = pager;
+            this.touchSlop = touchSlop;
+        }
+
+        @Override
+        public boolean onInterceptTouchEvent(MotionEvent ev) {
+            switch (ev.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN -> {
+                    downX = ev.getX();
+                    downY = ev.getY();
+                    decided = false;
+                    pager.setUserInputEnabled(true);
+                }
+                case MotionEvent.ACTION_MOVE -> {
+                    if (!decided) {
+                        float dx = Math.abs(ev.getX() - downX);
+                        float dy = Math.abs(ev.getY() - downY);
+                        if (Math.hypot(dx, dy) > touchSlop) {
+                            decided = true;
+                            if (dy > dx * 0.55f) {
+                                pager.setUserInputEnabled(false);
+                            }
+                        }
+                    }
+                }
+                case MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    decided = false;
+                    pager.setUserInputEnabled(true);
+                }
+            }
+            return super.onInterceptTouchEvent(ev);
         }
     }
 

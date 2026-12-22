@@ -252,6 +252,16 @@ public class SortFilterController {
 
         String[] sortOptions = {activity.rss.getString(R.string.name), activity.rss.getString(R.string.size),
                 activity.rss.getString(R.string.sort_date), activity.rss.getString(R.string.type)};
+        int[] sortIcons = {
+                R.drawable.ic_font_aa_24px,
+                R.drawable.ic_size_select,
+                R.drawable.ic_calendar_today_24,
+                R.drawable.ic_grid
+        };
+        int iconSize = UiButtons.dp(context, 20);
+        int iconPad = UiButtons.dp(context, 12);
+        int iconTint = MaterialColors.getColor(
+                context, com.google.android.material.R.attr.colorOnSurfaceVariant, 0);
         RadioGroup radioGroup = new RadioGroup(context);
         for (int i = 0; i < sortOptions.length; i++) {
             MaterialRadioButton rb = new MaterialRadioButton(context);
@@ -260,6 +270,15 @@ public class SortFilterController {
             rb.setId(i);
             rb.setMinimumHeight(UiButtons.dp(context, 48));
             rb.setUseMaterialThemeColors(true);
+            rb.setCompoundDrawablePadding(iconPad);
+            android.graphics.drawable.Drawable icon =
+                    androidx.core.content.ContextCompat.getDrawable(context, sortIcons[i]);
+            if (icon != null) {
+                icon = icon.mutate();
+                icon.setBounds(0, 0, iconSize, iconSize);
+                icon.setTint(iconTint);
+                rb.setCompoundDrawablesRelative(icon, null, null, null);
+            }
             AppFont.applyTo(rb);
             radioGroup.addView(rb, new RadioGroup.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -316,13 +335,19 @@ public class SortFilterController {
 
     private static void styleSortDirection(SortDirectionToggle toggle) {
         // The shared toggle resets typefaces and dims inactive text on each click.
-        // Keep its bold selection cue with readable theme roles in this dialog.
+        // Keep its bold selection cue and tinted direction arrow readable.
+        int primary = MaterialColors.getColor(toggle,
+                androidx.appcompat.R.attr.colorPrimary, 0);
+        int variant = MaterialColors.getColor(toggle,
+                com.google.android.material.R.attr.colorOnSurfaceVariant, 0);
         for (int i = 0; i < toggle.getChildCount(); i++) {
             if (toggle.getChildAt(i) instanceof TextView label && !(label instanceof MaterialSwitch)) {
                 boolean selected = i == 0 ? toggle.isDescending() : !toggle.isDescending();
                 label.setTextColor(MaterialColors.getColor(label, selected
                         ? com.google.android.material.R.attr.colorOnSurface
                         : com.google.android.material.R.attr.colorOnSurfaceVariant));
+                androidx.core.widget.TextViewCompat.setCompoundDrawableTintList(
+                        label, android.content.res.ColorStateList.valueOf(selected ? primary : variant));
                 label.setAlpha(1f);
                 AppFont.applyTo(label);
             }

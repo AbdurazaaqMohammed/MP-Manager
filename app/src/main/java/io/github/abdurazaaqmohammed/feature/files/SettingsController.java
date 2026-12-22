@@ -1284,6 +1284,57 @@ public class SettingsController {
                 sampleName, false).drawable(activity));
         previewHolder.addView(previewRow);
 
+        // Add a six-type icon strip so the 3D Icons toggle shows clear contrast.
+        View stripDivider = new View(activity);
+        int outlineColor = MaterialColors.getColor(
+                activity, com.google.android.material.R.attr.colorOutlineVariant, 0);
+        int primaryColor = MaterialColors.getColor(
+                activity, androidx.appcompat.R.attr.colorPrimary, 0);
+        int onSurfaceColor = MaterialColors.getColor(
+                activity, com.google.android.material.R.attr.colorOnSurface, 0);
+        int spaceXs = io.github.abdurazaaqmohammed.ui.common.util.UiButtons.dimen(
+                activity, R.dimen.mp_space_xs);
+        int spaceSm = io.github.abdurazaaqmohammed.ui.common.util.UiButtons.dimen(
+                activity, R.dimen.mp_space_sm);
+        LinearLayout.LayoutParams divParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                io.github.abdurazaaqmohammed.ui.common.util.UiButtons.dimen(
+                        activity, R.dimen.mp_stroke_thin));
+        divParams.topMargin = spaceSm;
+        divParams.bottomMargin = spaceSm;
+        stripDivider.setBackgroundColor(outlineColor);
+        previewHolder.addView(stripDivider, divParams);
+
+        io.github.abdurazaaqmohammed.ui.main.FileIconSpec[] previewSpecs = {
+                io.github.abdurazaaqmohammed.ui.main.FileIconSpec.FOLDER,
+                io.github.abdurazaaqmohammed.ui.main.FileIconSpec.forPath("doc.pdf", false),
+                io.github.abdurazaaqmohammed.ui.main.FileIconSpec.forPath("app.apk", false),
+                io.github.abdurazaaqmohammed.ui.main.FileIconSpec.forPath("archive.zip", false),
+                io.github.abdurazaaqmohammed.ui.main.FileIconSpec.forPath("photo.png", false),
+                io.github.abdurazaaqmohammed.ui.main.FileIconSpec.forPath("song.mp3", false)
+        };
+        LinearLayout iconStrip = new LinearLayout(activity);
+        iconStrip.setOrientation(LinearLayout.HORIZONTAL);
+        iconStrip.setGravity(Gravity.CENTER_VERTICAL);
+        iconStrip.setPadding(0, spaceXs, 0, spaceXs);
+        ImageView[] sampleIcons = new ImageView[previewSpecs.length];
+        for (int i = 0; i < previewSpecs.length; i++) {
+            android.widget.FrameLayout cell = new android.widget.FrameLayout(activity);
+            ImageView iv = new ImageView(activity);
+            iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            iv.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            iv.setImageDrawable(previewSpecs[i].drawable(activity));
+            android.widget.FrameLayout.LayoutParams ivLp = new android.widget.FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                    Gravity.CENTER);
+            cell.addView(iv, ivLp);
+            iconStrip.addView(cell, new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            sampleIcons[i] = iv;
+        }
+        previewHolder.addView(iconStrip, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
         MaterialSwitch use3dSwitch = root.findViewById(R.id.use3dIconsSwitch);
         if (use3dSwitch == null) {
             use3dSwitch = new MaterialSwitch(activity);
@@ -1296,13 +1347,47 @@ public class SettingsController {
             io.github.abdurazaaqmohammed.ui.main.FileIconArt.clearCache();
             pvIcon.setImageDrawable(io.github.abdurazaaqmohammed.ui.main.FileIconSpec.forPath(
                     sampleName, false).drawable(activity));
+            for (int i = 0; i < previewSpecs.length; i++) {
+                sampleIcons[i].setImageDrawable(previewSpecs[i].drawable(activity));
+            }
             refreshFileLists();
         });
+
+        final int defaultSizeProgress = 40;
+        final int defaultLinesProgress = 1;
+        TextView sizeBadge = root.findViewById(R.id.fileSizeDefaultBadge);
+        TextView linesBadge = root.findViewById(R.id.fileLinesDefaultBadge);
+        View sizeTick = root.findViewById(R.id.fileSizeDefaultTick);
+        View linesTick = root.findViewById(R.id.fileLinesDefaultTick);
+
+        Runnable positionTicks = () -> {
+            if (sizeTick != null) {
+                sizeSeek.post(() -> {
+                    int trackW = sizeSeek.getWidth() - sizeSeek.getPaddingStart() - sizeSeek.getPaddingEnd();
+                    if (trackW > 0) {
+                        float frac = defaultSizeProgress / (float) Math.max(1, sizeSeek.getMax());
+                        float x = sizeSeek.getPaddingStart() + trackW * frac - sizeTick.getWidth() / 2f;
+                        sizeTick.setTranslationX(x);
+                    }
+                });
+            }
+            if (linesTick != null) {
+                linesSeek.post(() -> {
+                    int trackW = linesSeek.getWidth() - linesSeek.getPaddingStart() - linesSeek.getPaddingEnd();
+                    if (trackW > 0) {
+                        float frac = defaultLinesProgress / (float) Math.max(1, linesSeek.getMax());
+                        float x = linesSeek.getPaddingStart() + trackW * frac - linesTick.getWidth() / 2f;
+                        linesTick.setTranslationX(x);
+                    }
+                });
+            }
+        };
 
         int scale = UiPrefs.getScale(activity);
         sizeSeek.setProgress(scale - 60);
         int lines = UiPrefs.getMaxLines(activity);
         linesSeek.setProgress(lines - 1);
+        positionTicks.run();
 
         Runnable updatePreview = () -> {
             int sc = 60 + sizeSeek.getProgress();
@@ -1330,11 +1415,73 @@ public class SettingsController {
                 lp.height = px;
                 pvIcon.setLayoutParams(lp);
             }
+            int samplePx = Math.max(
+                    io.github.abdurazaaqmohammed.ui.common.util.UiButtons.dp(activity, 20),
+                    Math.min(px, io.github.abdurazaaqmohammed.ui.common.util.UiButtons.dp(activity, 40)));
+            for (ImageView iv : sampleIcons) {
+                ViewGroup.LayoutParams ivLp = iv.getLayoutParams();
+                if (ivLp != null && (ivLp.width != samplePx || ivLp.height != samplePx)) {
+                    ivLp.width = samplePx;
+                    ivLp.height = samplePx;
+                    iv.setLayoutParams(ivLp);
+                }
+            }
+            if (sizeBadge != null) {
+                boolean isDefault = sizeSeek.getProgress() == defaultSizeProgress;
+                sizeBadge.setText(isDefault ? R.string.def : R.string.reset);
+                sizeBadge.setTextColor(isDefault ? primaryColor : onSurfaceColor);
+                sizeBadge.setClickable(!isDefault);
+                sizeBadge.setAlpha(isDefault ? 0.9f : 1.0f);
+            }
+            if (linesBadge != null) {
+                boolean isDefault = linesSeek.getProgress() == defaultLinesProgress;
+                linesBadge.setText(isDefault ? R.string.def : R.string.reset);
+                linesBadge.setTextColor(isDefault ? primaryColor : onSurfaceColor);
+                linesBadge.setClickable(!isDefault);
+                linesBadge.setAlpha(isDefault ? 0.9f : 1.0f);
+            }
         };
+
+        final int[] lastSizeProgress = {sizeSeek.getProgress()};
+        final int[] lastSizeBucket = {sizeSeek.getProgress() / 5};
+        final int[] lastLinesProgress = {linesSeek.getProgress()};
+
+        if (sizeBadge != null) {
+            sizeBadge.setOnClickListener(v -> {
+                if (sizeSeek.getProgress() == defaultSizeProgress) return;
+                sizeSeek.setProgress(defaultSizeProgress);
+                lastSizeProgress[0] = defaultSizeProgress;
+                lastSizeBucket[0] = defaultSizeProgress / 5;
+                settings.edit().putInt("file_list_scale", 60 + defaultSizeProgress).apply();
+                updatePreview.run();
+                refreshFileLists();
+                Haptics.perform(v, Haptics.Event.COMPLETION);
+            });
+        }
+        if (linesBadge != null) {
+            linesBadge.setOnClickListener(v -> {
+                if (linesSeek.getProgress() == defaultLinesProgress) return;
+                linesSeek.setProgress(defaultLinesProgress);
+                lastLinesProgress[0] = defaultLinesProgress;
+                settings.edit().putInt("filename_max_lines", 1 + defaultLinesProgress).apply();
+                updatePreview.run();
+                refreshFileLists();
+                Haptics.perform(v, Haptics.Event.COMPLETION);
+            });
+        }
 
         sizeSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(SeekBar s, int p, boolean fromUser) {
+                if (fromUser) {
+                    if (p == defaultSizeProgress && lastSizeProgress[0] != defaultSizeProgress) {
+                        Haptics.perform(s, Haptics.Event.COMPLETION);
+                    } else if (p / 5 != lastSizeBucket[0]) {
+                        Haptics.perform(s, Haptics.Event.SELECTION);
+                    }
+                    lastSizeProgress[0] = p;
+                    lastSizeBucket[0] = p / 5;
+                }
                 updatePreview.run();
             }
 
@@ -1351,6 +1498,11 @@ public class SettingsController {
         linesSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(SeekBar s, int p, boolean fromUser) {
+                if (fromUser && p != lastLinesProgress[0]) {
+                    Haptics.perform(s, p == defaultLinesProgress
+                            ? Haptics.Event.COMPLETION : Haptics.Event.SELECTION);
+                    lastLinesProgress[0] = p;
+                }
                 updatePreview.run();
             }
 
