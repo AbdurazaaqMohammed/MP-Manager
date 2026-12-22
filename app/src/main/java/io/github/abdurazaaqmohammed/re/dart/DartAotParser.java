@@ -54,12 +54,17 @@ public final class DartAotParser {
         try {
             ElfParser.Symbol isoDataSym = null, isoInstrSym = null;
             ElfParser.Symbol vmDataSym = null, vmInstrSym = null;
+            ElfParser.Symbol unifiedDataSym = null, unifiedTextSym = null;
             for (ElfParser.Symbol s : elf.symbols(".dynsym")) {
                 if ("_kDartIsolateSnapshotData".equals(s.name)) isoDataSym = s;
                 else if ("_kDartIsolateSnapshotInstructions".equals(s.name)) isoInstrSym = s;
                 else if ("_kDartVmSnapshotData".equals(s.name)) vmDataSym = s;
                 else if ("_kDartVmSnapshotInstructions".equals(s.name)) vmInstrSym = s;
+                else if ("_kDartSnapshotData".equals(s.name)) unifiedDataSym = s;
+                else if ("_kDartSnapshotText".equals(s.name)) unifiedTextSym = s;
             }
+            if (isoDataSym == null && unifiedDataSym != null) isoDataSym = unifiedDataSym;
+            if (isoInstrSym == null && unifiedTextSym != null) isoInstrSym = unifiedTextSym;
             if (isoDataSym == null || isoInstrSym == null) {
                 return new ParseResult(false, false, "", "", "No Dart isolate snapshot symbols", null);
             }

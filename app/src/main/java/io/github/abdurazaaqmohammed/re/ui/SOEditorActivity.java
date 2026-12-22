@@ -10,6 +10,8 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
@@ -57,6 +59,9 @@ import com.google.android.material.textfield.TextInputLayout;
 import java.io.File;
 import java.io.IOException;
 import java.io.RandomAccessFile;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -65,6 +70,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
@@ -665,19 +671,19 @@ public class SOEditorActivity extends BaseActivity {
         }
 
         if (scrollView != null) {
-            scrollView.setVisibility(showFunctions ? View.GONE : View.VISIBLE);
+            scrollView.setVisibility((showFunctions || showStrings) ? View.GONE : View.VISIBLE);
         }
         if (functionPane != null) {
             functionPane.setVisibility(showFunctions ? View.VISIBLE : View.GONE);
+        }
+        if (stringPane != null) {
+            stringPane.setVisibility(showStrings ? View.VISIBLE : View.GONE);
         }
         emptyView.setVisibility(View.GONE);
         filterToolbar.setVisibility(showFunctions ? View.VISIBLE : View.GONE);
         topDividerVisible(showFunctions);
         bottomDividerVisible(showFunctions);
 
-        if (stringListContainer != null) {
-            stringListContainer.setVisibility(showStrings ? View.VISIBLE : View.GONE);
-        }
         if (stringEmptyView != null) {
             stringEmptyView.setVisibility(View.GONE);
         }
@@ -709,11 +715,15 @@ public class SOEditorActivity extends BaseActivity {
             rebuildFunctionList();
         } else if (showStrings) {
             buildStringTabUi();
-            if (!stringsBuilt) {
+            if (stringPane != null) {
+                stringPane.setVisibility(View.VISIBLE);
+            }
+            if (!stringsBuilt && elf != null) {
                 stringsBuilt = true;
                 extractStrings();
+            } else if (stringsBuilt && !stringsScanning) {
+                rebuildStringList();
             }
-            rebuildStringList();
         } else if (showSearch) {
             buildSearchTabUi();
             if (!searchTabBuilt) {
@@ -758,9 +768,16 @@ public class SOEditorActivity extends BaseActivity {
     // ========================================================================
 
     private void buildStringTabUi() {
-        if (stringsBuilt) return;
+        if (stringUiBuilt) return;
+        stringUiBuilt = true;
         int onSurface = resolveColor(com.google.android.material.R.attr.colorOnSurface);
         int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
+
+        // Pinned pane for the Strings tab (fixed header + virtualized RecyclerView).
+        stringPane = new LinearLayout(this);
+        stringPane.setOrientation(LinearLayout.VERTICAL);
+        stringPane.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         // ---- Search bar ----
         LinearLayout searchBar = new LinearLayout(this);
@@ -795,6 +812,7 @@ public class SOEditorActivity extends BaseActivity {
         stringSearchInput.setHintTextColor(onSurfaceVariant);
         stringSearchInput.setTextColor(onSurface);
         stringSearchInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        stringSearchInput.setSingleLine(true);
         stringSearchInput.setBackground(null);
         LinearLayout.LayoutParams inputLp = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
@@ -806,7 +824,7 @@ public class SOEditorActivity extends BaseActivity {
         stringSearchInput.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
-                applyStringSearchFilter(s == null ? "" : s.toString());
+                scheduleStringSearch(s == null ? "" : s.toString());
             }
             @Override public void afterTextChanged(Editable s) {}
         });
@@ -814,7 +832,13 @@ public class SOEditorActivity extends BaseActivity {
         searchBar.addView(searchIcon);
         searchBar.addView(searchModeButton);
         searchBar.addView(stringSearchInput);
-        body.addView(searchBar);
+        stringPane.addView(searchBar);
+
+        View topDiv = new View(this);
+        topDiv.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorOutlineVariant));
+        topDiv.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 1));
+        stringPane.addView(topDiv);
 
         // ---- Filter & Sort Toolbar Row ----
         stringFilterToolbar = new LinearLayout(this);
@@ -823,12 +847,6 @@ public class SOEditorActivity extends BaseActivity {
         stringFilterToolbar.setPadding(dp(12), dp(8), dp(12), dp(8));
         stringFilterToolbar.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        View topDiv = new View(this);
-        topDiv.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorOutlineVariant));
-        topDiv.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 1));
-        body.addView(topDiv);
 
         // Left: sort dropdown
         LinearLayout sortRow = new LinearLayout(this);
@@ -862,8 +880,6 @@ public class SOEditorActivity extends BaseActivity {
         sortRow.addView(sortIcon);
         sortRow.addView(stringSortLabel);
 
-        // A wrap_content empty View grows to the available height in a
-        // weighted horizontal row. Keep a tight height to avoid hiding content.
         View spacer = new View(this);
         spacer.setLayoutParams(new LinearLayout.LayoutParams(0, dp(1), 1f));
 
@@ -901,143 +917,279 @@ public class SOEditorActivity extends BaseActivity {
         stringFilterToolbar.addView(sortRow);
         stringFilterToolbar.addView(spacer);
         stringFilterToolbar.addView(filterRow);
-
-        body.addView(stringFilterToolbar);
+        stringPane.addView(stringFilterToolbar);
 
         View bottomDiv = new View(this);
         bottomDiv.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorOutlineVariant));
         bottomDiv.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 1));
-        body.addView(bottomDiv);
+        stringPane.addView(bottomDiv);
 
         updateStringFilterLabel();
 
-        // ---- String list container ----
-        stringListContainer = new LinearLayout(this);
-        stringListContainer.setOrientation(LinearLayout.VERTICAL);
-        stringListContainer.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        body.addView(stringListContainer);
+        // ---- Virtualized RecyclerView + empty/loading overlay ----
+        FrameLayout listHost = new FrameLayout(this);
+        listHost.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        // Empty view
+        stringRecycler = new RecyclerView(this);
+        stringRecycler.setLayoutParams(new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        stringRecycler.setLayoutManager(new LinearLayoutManager(this));
+        stringRecycler.setHasFixedSize(true);
+        stringRecycler.setItemViewCacheSize(24);
+        stringRecycler.setItemAnimator(null);
+        stringAdapter = new StringAdapter(onSurface, onSurfaceVariant);
+        stringRecycler.setAdapter(stringAdapter);
+        listHost.addView(stringRecycler);
+
         stringEmptyView = new TextView(this);
-        stringEmptyView.setText(getString(R.string.so_editor_no_strings));
+        stringEmptyView.setText("Scanning strings...");
         stringEmptyView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         stringEmptyView.setTextColor(onSurfaceVariant);
         stringEmptyView.setGravity(Gravity.CENTER);
         stringEmptyView.setPadding(0, dp(48), 0, dp(48));
         AppFont.applyTo(stringEmptyView);
         stringEmptyView.setVisibility(View.GONE);
-        body.addView(stringEmptyView);
+        FrameLayout.LayoutParams emptyLp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        emptyLp.gravity = Gravity.CENTER;
+        listHost.addView(stringEmptyView, emptyLp);
 
-        // Initially GONE until Strings tab is selected
-        searchBar.setVisibility(View.GONE);
-        stringFilterToolbar.setVisibility(View.GONE);
-        topDiv.setVisibility(View.GONE);
-        bottomDiv.setVisibility(View.GONE);
-        stringListContainer.setVisibility(View.GONE);
-        stringEmptyView.setVisibility(View.GONE);
+        stringPane.addView(listHost);
+        stringPane.setVisibility(View.GONE);
+
+        // Insert right after functionPane inside the root vertical LinearLayout.
+        ViewGroup root = (ViewGroup) functionPane.getParent();
+        if (root != null) {
+            int idx = root.indexOfChild(functionPane);
+            root.addView(stringPane, idx >= 0 ? idx + 1 : root.getChildCount());
+        }
     }
 
     private void extractStrings() {
-        if (elf == null) return;
+        if (soPath == null) return;
+        final String path = soPath;
+        stringsScanning = true;
+
+        // Phase 1: show cached Dart pool strings immediately with zero snapshot re-parse.
+        final List<String> dartCached = cachedDartStrings;
+        if (dartCached != null && !dartCached.isEmpty()) {
+            List<StringEntry> initial = new ArrayList<>(dartCached.size());
+            for (int i = 0; i < dartCached.size(); i++) {
+                initial.add(StringEntry.ofDartPool(dartCached.get(i), i));
+            }
+            allStrings = initial;
+            filteredStrings = new ArrayList<>(initial);
+            applyStringFilterTo(filteredStrings);
+            applyStringSort(filteredStrings);
+            renderStringList(filteredStrings);
+        } else if (stringEmptyView != null) {
+            stringEmptyView.setText("Scanning strings...");
+            stringEmptyView.setVisibility(View.VISIBLE);
+        }
+
+        // Phase 2: stream string-bearing ELF sections with a reusable 64 KB buffer.
         AppExecutors.io().execute(() -> {
-            try {
-                List<StringEntry> strings = new ArrayList<>();
-                ElfParser.Section[] sections = elf.sections();
+            List<StringEntry> strings = new ArrayList<>(Math.min(STRING_CAP, 4096));
+            if (dartCached != null && !dartCached.isEmpty()) {
+                for (int i = 0; i < dartCached.size(); i++) {
+                    strings.add(StringEntry.ofDartPool(dartCached.get(i), i));
+                }
+            }
+
+            try (RandomAccessFile localRaf = new RandomAccessFile(new File(path), "r");
+                 ElfParser localElf = new ElfParser(localRaf)) {
+                // Fallback only if Dart strings were not cached during parseElf.
+                if (isDart && (dartCached == null || dartCached.isEmpty())) {
+                    try {
+                        DartAotParser.ParseResult dr = DartAotParser.parse(localRaf, localElf);
+                        if (dr.supported && dr.objectPool != null) {
+                            List<String> poolStrings = dr.objectPool.uniqueStrings(DART_STRING_CAP);
+                            cachedDartStrings = poolStrings;
+                            for (int i = 0; i < poolStrings.size(); i++) {
+                                strings.add(StringEntry.ofDartPool(poolStrings.get(i), i));
+                            }
+                        }
+                    } catch (Exception ignored) {
+                    }
+                }
+
+                FileChannel channel = localRaf.getChannel();
+                byte[] buf = new byte[STRING_SCAN_BUFFER_BYTES];
+                ByteBuffer bb = ByteBuffer.wrap(buf);
+                byte[] carry = new byte[STRING_CARRY_LIMIT];
+                int carryLen = 0;
+
+                ElfParser.Section[] sections = localElf.sections();
                 for (ElfParser.Section sec : sections) {
-                    if (sec.name == null) continue;
+                    if (strings.size() >= STRING_CAP) break;
+                    if (sec.name == null || sec.size <= 0) continue;
                     String name = sec.name;
-                    // Only scan string-bearing sections
                     if (!name.equals(".dynstr") && !name.equals(".rodata")
                             && !name.equals(".comment") && !name.equals(".data")
                             && !name.equals(".data.rel.ro") && !name.equals(".shstrtab")) {
                         continue;
                     }
-                    byte[] data = elf.readBytes(sec.offset, (int) Math.min(sec.size, 16 * 1024 * 1024));
-                    if (data == null || data.length == 0) continue;
 
+                    long secStart = sec.offset;
                     long secVaddr = sec.addr;
-                    int i = 0;
-                    while (i < data.length) {
-                        // Find start of a printable string
-                        while (i < data.length && !isPrintable(data[i])) i++;
-                        if (i >= data.length) break;
-                        int start = i;
-                        while (i < data.length && isPrintable(data[i])) i++;
-                        int len = i - start;
-                        if (len < 4) continue; // skip very short strings
+                    long secEnd = secStart + Math.min(sec.size, STRING_SECTION_MAX_BYTES);
+                    long pos = secStart;
+                    carryLen = 0;
+                    long carryFileOff = secStart;
 
-                        byte[] strBytes = new byte[len];
-                        System.arraycopy(data, start, strBytes, 0, len);
-                        String text = new String(strBytes, java.nio.charset.StandardCharsets.UTF_8);
+                    while (pos < secEnd && strings.size() < STRING_CAP) {
+                        int toRead = (int) Math.min(buf.length, secEnd - pos);
+                        bb.clear();
+                        bb.limit(toRead);
+                        int read = channel.read(bb, pos);
+                        if (read <= 0) break;
 
-                        long off = sec.offset + start;
-                        long va = -1;
-                        boolean hasVa = false;
-                        if (secVaddr != 0) {
-                            va = secVaddr + start;
-                            hasVa = true;
+                        int i = 0;
+                        // Finish any printable run carried over from the previous chunk.
+                        if (carryLen > 0) {
+                            while (i < read && PRINTABLE_ASCII[buf[i] & 0xFF]) i++;
+                            int combinedLen = carryLen + i;
+                            if (i < read) {
+                                if (combinedLen >= STRING_MIN_LEN) {
+                                    int copyHead = Math.min(i, STRING_MAX_PREVIEW_LEN - carryLen);
+                                    if (copyHead > 0) {
+                                        byte[] merged = new byte[carryLen + copyHead];
+                                        System.arraycopy(carry, 0, merged, 0, carryLen);
+                                        System.arraycopy(buf, 0, merged, carryLen, copyHead);
+                                        String text = new String(merged, 0, merged.length, StandardCharsets.US_ASCII);
+                                        long va = secVaddr != 0 ? (secVaddr + (carryFileOff - secStart)) : -1;
+                                        strings.add(StringEntry.ofSection(text, carryFileOff, va, secVaddr != 0, combinedLen, name));
+                                    }
+                                }
+                                carryLen = 0;
+                            } else {
+                                // Entire chunk was printable; cap carryLen safely.
+                                if (carryLen < carry.length) {
+                                    int room = Math.min(read, carry.length - carryLen);
+                                    System.arraycopy(buf, 0, carry, carryLen, room);
+                                    carryLen += room;
+                                }
+                                pos += read;
+                                continue;
+                            }
                         }
 
-                        StringEntry se = new StringEntry();
-                        se.text = text;
-                        se.offset = off;
-                        if (hasVa) { se.va = va; se.hasVa = true; }
-                        se.size = len;
-                        se.section = name;
-                        strings.add(se);
+                        while (i < read && strings.size() < STRING_CAP) {
+                            while (i < read && !PRINTABLE_ASCII[buf[i] & 0xFF]) i++;
+                            if (i >= read) break;
+                            int start = i;
+                            while (i < read && PRINTABLE_ASCII[buf[i] & 0xFF]) i++;
+                            if (i == read) {
+                                // Run touches chunk boundary; save tail for next read.
+                                int tailLen = read - start;
+                                carryFileOff = pos + start;
+                                carryLen = Math.min(tailLen, carry.length);
+                                System.arraycopy(buf, start, carry, 0, carryLen);
+                                break;
+                            }
+                            int len = i - start;
+                            if (len < STRING_MIN_LEN) continue;
+                            int textLen = Math.min(len, STRING_MAX_PREVIEW_LEN);
+                            String text = new String(buf, start, textLen, StandardCharsets.US_ASCII);
+                            long off = pos + start;
+                            boolean hasVa = secVaddr != 0;
+                            long va = hasVa ? (secVaddr + (off - secStart)) : -1;
+                            strings.add(StringEntry.ofSection(text, off, va, hasVa, len, name));
+                        }
+                        pos += read;
+                    }
+                    // Flush trailing string at end of section.
+                    if (carryLen >= STRING_MIN_LEN && strings.size() < STRING_CAP) {
+                        String text = new String(carry, 0, Math.min(carryLen, STRING_MAX_PREVIEW_LEN), StandardCharsets.US_ASCII);
+                        boolean hasVa = secVaddr != 0;
+                        long va = hasVa ? (secVaddr + (carryFileOff - secStart)) : -1;
+                        strings.add(StringEntry.ofSection(text, carryFileOff, va, hasVa, carryLen, name));
                     }
                 }
 
-                final List<StringEntry> result = strings;
+                // Pre-filter and sort off the UI thread so the main thread only binds visible rows.
+                final List<StringEntry> sorted = new ArrayList<>(strings);
+                applyStringFilterTo(sorted);
+                applyStringSort(sorted);
+                final List<StringEntry> allResult = strings;
+
                 AppExecutors.runOnUiIfAlive(this, () -> {
-                    allStrings = result;
-                    filteredStrings = new ArrayList<>(allStrings);
-                    applyStringFilterTo(filteredStrings);
-                    applyStringSort(filteredStrings);
-                    rebuildStringList();
+                    stringsScanning = false;
+                    allStrings = allResult;
+                    filteredStrings = sorted;
+                    String q = stringSearchInput != null && stringSearchInput.getText() != null
+                            ? stringSearchInput.getText().toString() : "";
+                    if (!q.isEmpty()) {
+                        scheduleStringSearch(q);
+                    } else {
+                        renderStringList(filteredStrings);
+                    }
+                    updateStringFilterLabel();
                 });
             } catch (Exception e) {
                 final String msg = Exceptions.briefMessage(e);
                 AppExecutors.runOnUiIfAlive(this, () -> {
+                    stringsScanning = false;
+                    if (allStrings.isEmpty() && stringEmptyView != null) {
+                        stringEmptyView.setText(getString(R.string.so_editor_no_strings));
+                        stringEmptyView.setVisibility(View.VISIBLE);
+                    }
                     MpFeedback.show(this, getString(R.string.so_editor_error_parse) + ": " + msg, null);
                 });
             }
         });
     }
 
-    private static boolean isPrintable(byte b) {
-        return b >= 0x20 && b <= 0x7E;
-    }
-
     private void rebuildStringList() {
-        List<StringEntry> source = new ArrayList<>(allStrings);
-        applyStringFilterTo(source);
-        applyStringSort(source);
-        filteredStrings = source;
-        renderStringList(filteredStrings);
-        updateStringFilterLabel();
+        final int gen = stringQueryGen.incrementAndGet();
+        final List<StringEntry> snapshot = new ArrayList<>(allStrings);
+        final int mode = sstrFilterMode;
+        final int sort = sstrSortMode;
+        final boolean reverse = sstrSortReverse;
+        final String query = stringSearchInput != null && stringSearchInput.getText() != null
+                ? stringSearchInput.getText().toString() : "";
+        AppExecutors.io().execute(() -> {
+            applyStringFilterToMode(snapshot, mode);
+            applyStringSortMode(snapshot, sort, reverse);
+            List<StringEntry> display = query.isEmpty() ? snapshot : filterStringsByQuery(snapshot, query);
+            AppExecutors.runOnUiIfAlive(this, () -> {
+                if (gen != stringQueryGen.get()) return;
+                filteredStrings = snapshot;
+                renderStringList(display);
+                updateStringFilterLabel();
+            });
+        });
     }
 
     private void applyStringFilterTo(List<StringEntry> list) {
-        switch (sstrFilterMode) {
-            case SSTR_FILTER_ALL:
-                break;
+        applyStringFilterToMode(list, sstrFilterMode);
+    }
+
+    private static void applyStringFilterToMode(List<StringEntry> list, int mode) {
+        switch (mode) {
             case SSTR_FILTER_WITH_VA:
                 list.removeIf(s -> !s.hasVa);
                 break;
             case SSTR_FILTER_OFF_ONLY:
                 list.removeIf(s -> s.hasVa);
                 break;
+            case SSTR_FILTER_ALL:
+            default:
+                break;
         }
     }
 
     private void applyStringSort(List<StringEntry> list) {
+        applyStringSortMode(list, sstrSortMode, sstrSortReverse);
+    }
+
+    private static void applyStringSortMode(List<StringEntry> list, int sortMode, boolean reverse) {
         Comparator<StringEntry> c;
-        switch (sstrSortMode) {
+        switch (sortMode) {
             case SSTR_SORT_CONTENT:
-                c = Comparator.comparing(s -> s.text.toLowerCase(Locale.ROOT));
+                c = (a, b) -> String.CASE_INSENSITIVE_ORDER.compare(a.text, b.text);
                 break;
             case SSTR_SORT_SIZE:
                 c = Comparator.comparingInt(s -> s.size);
@@ -1047,81 +1199,143 @@ public class SOEditorActivity extends BaseActivity {
                 c = Comparator.comparingLong(s -> s.hasVa ? s.va : s.offset);
                 break;
         }
-        if (sstrSortReverse) c = c.reversed();
+        if (reverse) c = c.reversed();
         Collections.sort(list, c);
     }
 
+    private void scheduleStringSearch(String query) {
+        if (pendingStringSearch != null) {
+            stringUiHandler.removeCallbacks(pendingStringSearch);
+        }
+        pendingStringSearch = () -> applyStringSearchFilter(query);
+        stringUiHandler.postDelayed(pendingStringSearch, query.isEmpty() ? 0 : 120);
+    }
+
     private void applyStringSearchFilter(String query) {
+        final int gen = stringQueryGen.incrementAndGet();
         if (query == null || query.isEmpty()) {
             renderStringList(filteredStrings);
             return;
         }
+        final List<StringEntry> base = new ArrayList<>(filteredStrings);
+        AppExecutors.io().execute(() -> {
+            List<StringEntry> out = filterStringsByQuery(base, query);
+            AppExecutors.runOnUiIfAlive(this, () -> {
+                if (gen != stringQueryGen.get()) return;
+                renderStringList(out);
+            });
+        });
+    }
+
+    private static List<StringEntry> filterStringsByQuery(List<StringEntry> base, String query) {
         String q = query.toLowerCase(Locale.ROOT);
         List<StringEntry> out = new ArrayList<>();
-        for (StringEntry s : filteredStrings) {
-            if (s.text.toLowerCase(Locale.ROOT).contains(q)) { out.add(s); continue; }
-            if (s.hasVa && Long.toHexString(s.va).toLowerCase(Locale.ROOT).contains(q)) { out.add(s); continue; }
-            if (Long.toHexString(s.offset).toLowerCase(Locale.ROOT).contains(q)) { out.add(s); continue; }
+        for (int i = 0, n = base.size(); i < n; i++) {
+            StringEntry s = base.get(i);
+            if (s.textLower.contains(q) || s.addrHexLower.contains(q)) {
+                out.add(s);
+            }
         }
-        renderStringList(out);
+        return out;
     }
 
     private void renderStringList(List<StringEntry> list) {
-        stringListContainer.removeAllViews();
-        int onSurface = resolveColor(com.google.android.material.R.attr.colorOnSurface);
-        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
-
-        if (list.isEmpty()) {
-            stringEmptyView.setVisibility(View.VISIBLE);
-            return;
+        if (stringAdapter != null) {
+            stringAdapter.submit(list);
         }
-        stringEmptyView.setVisibility(View.GONE);
-
-        for (StringEntry se : list) {
-            stringListContainer.addView(makeStringRow(se, onSurface, onSurfaceVariant));
+        if (stringEmptyView != null) {
+            if (list.isEmpty()) {
+                stringEmptyView.setVisibility(View.VISIBLE);
+                stringEmptyView.setText(stringsScanning && allStrings.isEmpty()
+                        ? "Scanning strings..." : getString(R.string.so_editor_no_strings));
+            } else {
+                stringEmptyView.setVisibility(View.GONE);
+            }
         }
     }
 
-    private LinearLayout makeStringRow(StringEntry se, int onSurface, int onSurfaceVariant) {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.VERTICAL);
-        row.setPadding(dp(16), dp(10), dp(16), dp(10));
-        row.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
-        row.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
-        row.setClickable(true);
-        row.setFocusable(true);
+    private final class StringAdapter extends RecyclerView.Adapter<StringAdapter.VH> {
+        private List<StringEntry> items = Collections.emptyList();
+        private final int onSurface;
+        private final int onSurfaceVariant;
+        private final int padH;
+        private final int padV;
 
-        TextView tvText = new TextView(this);
-        tvText.setText(se.text);
-        tvText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        tvText.setTypeface(Typeface.MONOSPACE);
-        tvText.setTextColor(onSurface);
-        tvText.setLayoutParams(new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        AppFont.applyTo(tvText);
-
-        String sub;
-        if (se.hasVa) {
-            sub = String.format(Locale.US, "VA %08X · %s",
-                    se.va & 0xFFFFFFFFL, se.section);
-        } else {
-            sub = String.format(Locale.US, "OFF %08X · %s",
-                    se.offset & 0xFFFFFFFFL, se.section);
+        StringAdapter(int onSurface, int onSurfaceVariant) {
+            this.onSurface = onSurface;
+            this.onSurfaceVariant = onSurfaceVariant;
+            this.padH = dp(16);
+            this.padV = dp(10);
         }
-        TextView tvSub = new TextView(this);
-        tvSub.setText(sub);
-        tvSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        tvSub.setTextColor(onSurfaceVariant);
-        tvSub.setLayoutParams(new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        AppFont.applyTo(tvSub);
 
-        row.addView(tvText);
-        row.addView(tvSub);
+        void submit(List<StringEntry> list) {
+            this.items = list != null ? list : Collections.emptyList();
+            notifyDataSetChanged();
+        }
 
-        row.setOnClickListener(v -> showXrefsSheet(se));
+        @NonNull
+        @Override
+        public VH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            LinearLayout row = new LinearLayout(parent.getContext());
+            row.setOrientation(LinearLayout.VERTICAL);
+            row.setPadding(padH, padV, padH, padV);
+            row.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+            row.setBackground(ContextCompat.getDrawable(parent.getContext(), R.drawable.bg_ripple));
+            row.setClickable(true);
+            row.setFocusable(true);
+            row.setLayoutParams(new RecyclerView.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        return row;
+            TextView tvText = new TextView(parent.getContext());
+            tvText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+            tvText.setTypeface(Typeface.MONOSPACE);
+            tvText.setTextColor(onSurface);
+            tvText.setSingleLine(true);
+            tvText.setEllipsize(TextUtils.TruncateAt.END);
+            tvText.setLayoutParams(new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            AppFont.applyTo(tvText);
+
+            TextView tvSub = new TextView(parent.getContext());
+            tvSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            tvSub.setTextColor(onSurfaceVariant);
+            tvSub.setSingleLine(true);
+            tvSub.setLayoutParams(new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            AppFont.applyTo(tvSub);
+
+            row.addView(tvText);
+            row.addView(tvSub);
+            return new VH(row, tvText, tvSub);
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull VH holder, int position) {
+            StringEntry se = items.get(position);
+            holder.tvText.setText(se.text);
+            holder.tvSub.setText(se.subtitle);
+            holder.bound = se;
+        }
+
+        @Override
+        public int getItemCount() {
+            return items.size();
+        }
+
+        final class VH extends RecyclerView.ViewHolder {
+            final TextView tvText;
+            final TextView tvSub;
+            StringEntry bound;
+
+            VH(LinearLayout row, TextView tvText, TextView tvSub) {
+                super(row);
+                this.tvText = tvText;
+                this.tvSub = tvSub;
+                row.setOnClickListener(v -> {
+                    if (bound != null) showXrefsSheet(bound);
+                });
+            }
+        }
     }
 
     private void updateStringFilterLabel() {
@@ -3591,6 +3805,14 @@ public class SOEditorActivity extends BaseActivity {
                     funcs.add(fe);
                 }
                 allFunctions = funcs;
+                // Cache unique Dart pool strings now so the Strings tab skips re-parsing the snapshot.
+                try {
+                    if (dartRes.objectPool != null) {
+                        cachedDartStrings = dartRes.objectPool.uniqueStrings(DART_STRING_CAP);
+                    }
+                } catch (Exception ignored) {
+                    cachedDartStrings = null;
+                }
                 return;
             }
             // Fall back to native ARM64 discovery when the snapshot hash is unsupported.
@@ -3879,7 +4101,10 @@ public class SOEditorActivity extends BaseActivity {
         public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
             if (position < 0 || position >= items.size()) return;
             FunctionEntry fe = items.get(position);
-            holder.nameView.setText(fe.name);
+            String alias = getFunctionMeta("alias", fe.va);
+            String displayName = (alias != null && !alias.isEmpty()) ? alias : fe.name;
+            boolean bookmarked = "1".equals(getFunctionMeta("bm", fe.va));
+            holder.nameView.setText(bookmarked ? ("★ " + displayName) : displayName);
             String base;
             if (isDart) {
                 base = String.format(Locale.US, "VA %s · %d B",
@@ -3899,6 +4124,10 @@ public class SOEditorActivity extends BaseActivity {
                     resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant));
             holder.itemView.setContentDescription(fe.name + ", " + base);
             holder.itemView.setOnClickListener(v -> openDisassemblyAt(fe));
+            holder.itemView.setOnLongClickListener(v -> {
+                showFunctionContextMenu(fe);
+                return true;
+            });
         }
 
         @Override
@@ -4233,14 +4462,110 @@ public class SOEditorActivity extends BaseActivity {
 
     // ---- Navigation ----
 
+    private void showFunctionContextMenu(FunctionEntry fe) {
+        if (fe == null) return;
+        boolean bookmarked = "1".equals(getFunctionMeta("bm", fe.va));
+        String[] labels = new String[] {
+                "Disassembly",
+                "Decompile",
+                "Control flow",
+                "Find xrefs",
+                "──────────",
+                bookmarked ? "Remove bookmark" : "Add bookmark",
+                "Add note",
+                "Function alias",
+                "Copy VA",
+                "Copy OFF"
+        };
+        MaterialAlertDialogBuilder b = BaseDialog.builder(this);
+        String alias = getFunctionMeta("alias", fe.va);
+        b.setTitle((alias != null && !alias.isEmpty()) ? alias : fe.name);
+        b.setItems(labels, (d, which) -> {
+            d.dismiss();
+            switch (which) {
+                case 0: openFunctionDetail(fe, FunctionDetailActivity.TAB_DISASSEMBLY, false); break;
+                case 1: openFunctionDetail(fe, FunctionDetailActivity.TAB_DECOMPILE, false); break;
+                case 2: openFunctionDetail(fe, FunctionDetailActivity.TAB_CONTROL_FLOW, false); break;
+                case 3: openFunctionDetail(fe, FunctionDetailActivity.TAB_DISASSEMBLY, true); break;
+                case 5:
+                    setFunctionMeta("bm", fe.va, bookmarked ? "" : "1");
+                    if (functionAdapter != null) functionAdapter.notifyDataSetChanged();
+                    MpFeedback.show(this, bookmarked ? "Bookmark removed" : "Bookmark added", null);
+                    break;
+                case 6: showFunctionMetaInputDialog(fe, "note", "Add note", "Note for " + formatHex(fe.va)); break;
+                case 7: showFunctionMetaInputDialog(fe, "alias", "Function alias", "Custom name"); break;
+                case 8:
+                    copyTextToClipboard("0x" + Long.toHexString(fe.va).toUpperCase(Locale.US), "VA");
+                    break;
+                case 9:
+                    copyTextToClipboard("0x" + Long.toHexString(fe.fileOffset).toUpperCase(Locale.US), "OFF");
+                    break;
+                default:
+                    break;
+            }
+        });
+        b.setNegativeButton(R.string.so_editor_close, (d, w) -> d.dismiss());
+        showDialog(b);
+    }
+
+    private void showFunctionMetaInputDialog(FunctionEntry fe, String kind, String title, String hint) {
+        String existing = getFunctionMeta(kind, fe.va);
+        com.google.android.material.textfield.TextInputLayout field = new com.google.android.material.textfield.TextInputLayout(this);
+        field.setHint(hint);
+        com.google.android.material.textfield.TextInputEditText et = new com.google.android.material.textfield.TextInputEditText(this);
+        et.setText(existing);
+        field.addView(et);
+        MaterialAlertDialogBuilder b = BaseDialog.builder(this);
+        b.setTitle(title);
+        b.setView(field);
+        b.setPositiveButton(android.R.string.ok, (d, w) -> {
+            String val = field.getEditText() != null ? field.getEditText().getText().toString().trim() : "";
+            setFunctionMeta(kind, fe.va, val);
+            if (functionAdapter != null) functionAdapter.notifyDataSetChanged();
+            MpFeedback.show(this, val.isEmpty() ? "Cleared" : "Saved", null);
+        });
+        b.setNegativeButton(android.R.string.cancel, (d, w) -> d.dismiss());
+        showDialog(b);
+    }
+
+    private String getFunctionMeta(String kind, long va) {
+        if (soPath == null) return "";
+        return getSharedPreferences("so_editor_fn_meta", MODE_PRIVATE)
+                .getString(kind + ":" + soPath + ":" + va, "");
+    }
+
+    private void setFunctionMeta(String kind, long va, String value) {
+        if (soPath == null) return;
+        android.content.SharedPreferences.Editor ed =
+                getSharedPreferences("so_editor_fn_meta", MODE_PRIVATE).edit();
+        String key = kind + ":" + soPath + ":" + va;
+        if (value == null || value.isEmpty()) ed.remove(key);
+        else ed.putString(key, value);
+        ed.apply();
+    }
+
+    private void copyTextToClipboard(String text, String label) {
+        ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        if (cm != null) {
+            cm.setPrimaryClip(ClipData.newPlainText(label, text));
+            MpFeedback.show(this, label + " copied: " + text, null);
+        }
+    }
+
     private void openDisassemblyAt(FunctionEntry fe) {
+        openFunctionDetail(fe, FunctionDetailActivity.TAB_DISASSEMBLY, false);
+    }
+
+    private void openFunctionDetail(FunctionEntry fe, int initialTab, boolean openXrefs) {
         if (soPath == null || fe == null) return;
+        String alias = getFunctionMeta("alias", fe.va);
+        String nameToPass = (alias != null && !alias.isEmpty()) ? alias : fe.name;
         Intent intent = new Intent(this, FunctionDetailActivity.class)
                 .putExtra(FunctionDetailActivity.EXTRA_SO_PATH, soPath)
                 .putExtra(FunctionDetailActivity.EXTRA_ORIGINAL_PATH,
                         (originalPath != null) ? originalPath : soPath)
                 .putExtra(FunctionDetailActivity.EXTRA_FUNCTION_VA, fe.va)
-                .putExtra(FunctionDetailActivity.EXTRA_FUNCTION_NAME, fe.name)
+                .putExtra(FunctionDetailActivity.EXTRA_FUNCTION_NAME, nameToPass)
                 .putExtra(FunctionDetailActivity.EXTRA_FUNCTION_RAW_NAME, fe.rawName)
                 .putExtra(FunctionDetailActivity.EXTRA_FUNCTION_DEMANGLED, fe.demangledName)
                 .putExtra(FunctionDetailActivity.EXTRA_FUNCTION_LIBRARY, fe.library)
@@ -4250,7 +4575,9 @@ public class SOEditorActivity extends BaseActivity {
                 .putExtra(FunctionDetailActivity.EXTRA_FUNCTION_ARM32, fe.isArm32)
                 .putExtra(FunctionDetailActivity.EXTRA_FUNCTION_THUMB, fe.isThumb)
                 .putExtra(FunctionDetailActivity.EXTRA_FUNCTION_HAS_SYMBOL, fe.hasSymbol)
-                .putExtra(FunctionDetailActivity.EXTRA_FUNCTION_IS_DART, fe.isDart);
+                .putExtra(FunctionDetailActivity.EXTRA_FUNCTION_IS_DART, fe.isDart)
+                .putExtra(FunctionDetailActivity.EXTRA_INITIAL_TAB, initialTab)
+                .putExtra(FunctionDetailActivity.EXTRA_OPEN_XREFS, openXrefs);
         putWritebackMetadata(intent);
         try {
             startActivity(intent);
@@ -4351,20 +4678,40 @@ public class SOEditorActivity extends BaseActivity {
     private static final int SSTR_FILTER_WITH_VA = 1;
     private static final int SSTR_FILTER_OFF_ONLY = 2;
 
+    private static final int STRING_CAP = 15000;
+    private static final int DART_STRING_CAP = 8000;
+    private static final int STRING_MIN_LEN = 4;
+    private static final int STRING_SCAN_BUFFER_BYTES = 64 * 1024;
+    private static final int STRING_SECTION_MAX_BYTES = 16 * 1024 * 1024;
+    private static final int STRING_CARRY_LIMIT = 256;
+    private static final int STRING_MAX_PREVIEW_LEN = 256;
+    private static final boolean[] PRINTABLE_ASCII = new boolean[256];
+    static {
+        for (int i = 0x20; i <= 0x7E; i++) PRINTABLE_ASCII[i] = true;
+    }
+
     private List<StringEntry> allStrings = new ArrayList<>();
     private List<StringEntry> filteredStrings = new ArrayList<>();
+    private volatile List<String> cachedDartStrings = null;
+    private final Handler stringUiHandler = new Handler(Looper.getMainLooper());
+    private final AtomicInteger stringQueryGen = new AtomicInteger(0);
+    private Runnable pendingStringSearch;
     private int sstrSortMode = SSTR_SORT_ADDRESS;
     private boolean sstrSortReverse = false;
     private int sstrFilterMode = SSTR_FILTER_ALL;
 
     // String tab UI (built lazily when the Strings tab is first opened)
-    private LinearLayout stringListContainer;
+    private LinearLayout stringPane;
+    private RecyclerView stringRecycler;
+    private StringAdapter stringAdapter;
     private TextView stringEmptyView;
     private AppCompatEditText stringSearchInput;
     private LinearLayout stringFilterToolbar;
     private TextView stringSortLabel;
     private TextView stringFilterLabel;
+    private boolean stringUiBuilt = false;
     private boolean stringsBuilt = false;
+    private volatile boolean stringsScanning = false;
 
     // ========================================================================
     // Search tab (additive feature)
@@ -4405,10 +4752,44 @@ public class SOEditorActivity extends BaseActivity {
 
     public static final class StringEntry {
         public String text;
+        public String textLower;
+        public String subtitle;
+        public String addrHexLower;
         public long va;
         public long offset;
         public int size;
         public String section;
         public boolean hasVa;
+
+        static StringEntry ofDartPool(String text, int index) {
+            StringEntry se = new StringEntry();
+            se.text = text;
+            se.textLower = text.toLowerCase(Locale.ROOT);
+            se.offset = index;
+            se.va = index;
+            se.hasVa = false;
+            se.size = text.length();
+            se.section = "dart_pool";
+            se.addrHexLower = Integer.toHexString(index);
+            se.subtitle = "OFF " + String.format(Locale.US, "%08X", index) + " · dart_pool";
+            return se;
+        }
+
+        static StringEntry ofSection(String text, long off, long va, boolean hasVa, int len, String section) {
+            StringEntry se = new StringEntry();
+            se.text = text;
+            se.textLower = text.toLowerCase(Locale.ROOT);
+            se.offset = off;
+            se.va = hasVa ? va : -1;
+            se.hasVa = hasVa;
+            se.size = len;
+            se.section = section;
+            long displayAddr = hasVa ? va : off;
+            se.addrHexLower = Long.toHexString(displayAddr);
+            se.subtitle = (hasVa ? "VA " : "OFF ")
+                    + String.format(Locale.US, "%08X", displayAddr & 0xFFFFFFFFL)
+                    + " · " + section;
+            return se;
+        }
     }
 }

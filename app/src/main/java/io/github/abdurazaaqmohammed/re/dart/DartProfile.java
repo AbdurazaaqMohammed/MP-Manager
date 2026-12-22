@@ -114,9 +114,16 @@ public final class DartProfile {
     private DartProfile(String dartVersion, CidTable cids, int objectStoreFields,
                         int instrLayout, boolean classAllocFixed, boolean closureAllocLen,
                         boolean codeIndexRefs) {
+        this(dartVersion, cids, objectStoreFields, instrLayout, classAllocFixed,
+                closureAllocLen, codeIndexRefs, TAG_STYLE_OBJECT_HEADER);
+    }
+
+    private DartProfile(String dartVersion, CidTable cids, int objectStoreFields,
+                        int instrLayout, boolean classAllocFixed, boolean closureAllocLen,
+                        boolean codeIndexRefs, int tagStyle) {
         this.dartVersion = dartVersion;
         this.headerFields = 5;
-        this.tagStyle = TAG_STYLE_OBJECT_HEADER;
+        this.tagStyle = tagStyle;
         this.classIdTagPos = 12;
         this.classIdTagSize = 20;
         this.canonicalBitPos = 1;
@@ -168,6 +175,12 @@ public final class DartProfile {
     public static DartProfile forVersion(String version) {
         if (version == null) return null;
         switch (version) {
+            case "3.1.0":
+                return new DartProfile(version, buildCidsV325(), 233, INSTR_IMAGE_SECTION_40, false, false, false, TAG_STYLE_CID_SHIFT1);
+            case "3.2.5":
+                return new DartProfile(version, buildCidsV325(), 232, INSTR_IMAGE_SECTION_40, false, false, false, TAG_STYLE_CID_SHIFT1);
+            case "3.3.0":
+                return new DartProfile(version, buildCidsV325(), 233, INSTR_IMAGE_SECTION_40, false, false, false, TAG_STYLE_CID_SHIFT1);
             case "3.4.3":
                 return new DartProfile(version, buildCidsV343(), 232, INSTR_IMAGE_SECTION_40, false, false, false);
             case "3.5.0":
@@ -189,6 +202,13 @@ public final class DartProfile {
             default:
                 return null;
         }
+    }
+
+    private static CidTable buildCidsV325() {
+        CidTable c = buildCidsV343();
+        c.objectPool = 21; c.pcDescriptors = 22; c.codeSourceMap = 23;
+        c.compressedStackMaps = 24;
+        return c;
     }
 
     private static CidTable buildCidsV343() {

@@ -176,6 +176,20 @@ public final class DartObjectPool {
                 "", "", "", "ref#" + refId, null, null);
     }
 
+    public List<String> uniqueStrings(int maxCount) {
+        Set<String> seen = new HashSet<>();
+        List<String> out = new ArrayList<>();
+        for (int i = 0; i < iso.globalPool.size() && out.size() < maxCount; i++) {
+            DartClusterParser.PoolEntry pe = iso.globalPool.get(i);
+            if (pe.kind != DartClusterParser.PoolEntry.KIND_TAGGED) continue;
+            String s = getString(pe.refId);
+            if (s != null && s.length() >= 4 && seen.add(s)) {
+                out.add(s);
+            }
+        }
+        return out;
+    }
+
     public Map<Long, String> buildDecompilerAnnotations() {
         Map<Long, String> out = new HashMap<>(iso.globalPool.size());
         for (int i = 0; i < iso.globalPool.size(); i++) {

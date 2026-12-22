@@ -13,6 +13,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import io.github.abdurazaaqmohammed.re.disasm.DisasmInsn;
+import io.github.abdurazaaqmohammed.re.elf.JniEnvTable;
 
 /**
  * Pure-Java static lifter producing structured pseudo-C (native ELF) or
@@ -159,6 +160,28 @@ public final class DecompilerEngine {
                 }
             }
         }
+
+        // Peephole fold: temp-register swap (`x16 = x0; x0 = x1; x1 = x16;` -> `swap(x0, x1);`).
+        List<String> folded = new ArrayList<>(lines.size());
+        for (int i = 0; i < lines.size(); i++) {
+            if (i + 2 < lines.size()) {
+                String a = lines.get(i).trim();
+                String b = lines.get(i + 1).trim();
+                String c = lines.get(i + 2).trim();
+                if (a.startsWith("x16 = ") && a.endsWith(";")
+                        && c.endsWith(" = x16;")) {
+                    String v1 = a.substring(6, a.length() - 1).trim();
+                    String v2 = c.substring(0, c.length() - 7).trim();
+                    if (b.equals(v1 + " = " + v2 + ";")) {
+                        folded.add("    swap(" + v1 + ", " + v2 + ");");
+                        i += 2;
+                        continue;
+                    }
+                }
+            }
+            folded.add(lines.get(i));
+        }
+        lines = folded;
 
         // Peephole fold: `x0 = expr;` immediately followed by `return x0;` -> `return expr;`
         for (int i = 0; i < lines.size(); i++) {
@@ -317,7 +340,7 @@ public final class DecompilerEngine {
                 long target = parseBranchTarget(ops);
                 if (target > 0) {
                     if (target < insn.address) {
-                        return "goto L_" + hex(target) + "; // loop";
+                        return "continue; // -> L_" + hex(target) + " (loop)";
                     }
                     String sym = req.symbolNames.get(target);
                     if (sym != null && !sym.isEmpty() && target != insn.address) {
@@ -597,6 +620,13 @@ public final class DecompilerEngine {
                 }
             }
 
+            if (!req.isDart && (mem.contains("x0") || mem.contains("X0"))) {
+                Long off = parseImm(mem);
+                String jni = (off != null) ? JniEnvTable.lookup64(off) : null;
+                if (jni != null) {
+                    return dst + " = JNIEnv->" + jni + ";";
+                }
+            }
             return dst + " = *(" + loadType(m, dstRaw) + " *)" + formatMem(mem) + ";";
         }
 

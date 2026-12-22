@@ -66,6 +66,9 @@ import android.text.style.ForegroundColorSpan;
 import android.widget.ProgressBar;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import io.github.abdurazaaqmohammed.re.dart.DartAotParser;
+import io.github.abdurazaaqmohammed.re.elf.JniEnvTable;
+import io.github.abdurazaaqmohammed.re.dart.DartFunctionInfo;
 import io.github.abdurazaaqmohammed.re.pseudocode.DecompilerEngine;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
@@ -93,11 +96,13 @@ public class FunctionDetailActivity extends BaseActivity {
     public static final String EXTRA_FUNCTION_THUMB = "extra_function_thumb";
     public static final String EXTRA_FUNCTION_HAS_SYMBOL = "extra_function_has_symbol";
     public static final String EXTRA_FUNCTION_IS_DART = "extra_function_is_dart";
+    public static final String EXTRA_INITIAL_TAB = "extra_initial_tab";
+    public static final String EXTRA_OPEN_XREFS = "extra_open_xrefs";
 
-    private static final int TAB_HEX = 0;
-    private static final int TAB_DISASSEMBLY = 1;
-    private static final int TAB_DECOMPILE = 2;
-    private static final int TAB_CONTROL_FLOW = 3;
+    public static final int TAB_HEX = 0;
+    public static final int TAB_DISASSEMBLY = 1;
+    public static final int TAB_DECOMPILE = 2;
+    public static final int TAB_CONTROL_FLOW = 3;
 
     private static final int CTX_EDIT = 0;
     private static final int CTX_GRAPH = 1;
@@ -129,7 +134,13 @@ public class FunctionDetailActivity extends BaseActivity {
     private boolean functionThumb;
     private boolean functionHasSymbol;
     private boolean functionIsDart;
+    private boolean pendingOpenXrefs;
+    private long selectedInstructionVa = -1L;
     private final Map<Long, DecompilerEngine.Result> decompileCache = new HashMap<>();
+    private static final Map<String, Map<Long, String>> DART_POOL_NOTES_CACHE = new HashMap<>();
+    private static final Map<String, Map<Long, String>> DART_FUNC_NAMES_CACHE = new HashMap<>();
+    private volatile Map<Long, String> dartPoolNotes = Collections.emptyMap();
+    private volatile Map<Long, String> dartFuncNames = Collections.emptyMap();
 
     // Navigation history stores selected function start addresses.
     private final Deque<Long> backwardHistory = new ArrayDeque<>(16);
@@ -206,6 +217,9 @@ public class FunctionDetailActivity extends BaseActivity {
         functionHasSymbol = getIntent().getBooleanExtra(EXTRA_FUNCTION_HAS_SYMBOL, false);
         functionIsDart = getIntent().getBooleanExtra(EXTRA_FUNCTION_IS_DART, false)
                 || "iso".equals(functionBind) || "vm".equals(functionBind);
+        int initTab = getIntent().getIntExtra(EXTRA_INITIAL_TAB, TAB_DISASSEMBLY);
+        if (initTab >= TAB_HEX && initTab <= TAB_CONTROL_FLOW) currentTab = initTab;
+        pendingOpenXrefs = getIntent().getBooleanExtra(EXTRA_OPEN_XREFS, false);
         if (savedInstanceState != null) {
             soPath = savedInstanceState.getString("so_path", soPath);
             originalPath = savedInstanceState.getString("original_path", originalPath);
@@ -522,8 +536,8 @@ public class FunctionDetailActivity extends BaseActivity {
         xrefsBtn.setTextColor(colorPrimary);
         indexBtn.setTextColor(colorPrimary);
         ctxBtn.setTextColor(colorPrimary);
-        backwardBtn.setTextColor(onSurfaceVariant);
-        forwardBtn.setTextColor(onSurfaceVariant);
+        backwardBtn.setTextColor(canBack ? colorPrimary : onSurfaceVariant);
+        forwardBtn.setTextColor(canFwd ? colorPrimary : onSurfaceVariant);
     }
 
     private void onContextAction() {
@@ -604,7 +618,15 @@ public class FunctionDetailActivity extends BaseActivity {
             long end = start + Math.max(1L, currentFunction.size);
             if (targetVa >= start && targetVa < end) {
                 if (findInstructionIndex(targetVa) >= 0) {
+                    long prevVa = selectedInstructionVa > 0 ? selectedInstructionVa : currentFunction.vaddr;
+                    if (prevVa != targetVa) {
+                        backwardHistory.push(prevVa);
+                        if (backwardHistory.size() > 32) backwardHistory.removeLast();
+                        forwardHistory.clear();
+                    }
+                    selectedInstructionVa = targetVa;
                     scrollToInstruction(targetVa);
+                    updateBottomBar();
                 } else if (supportedElf && currentFunction.size > loadedBytes) {
                     pendingScrollVa = targetVa;
                     loadMoreCode();
@@ -672,7 +694,15 @@ public class FunctionDetailActivity extends BaseActivity {
         while (!stack.isEmpty()) {
             long va = stack.pop();
             Arm64Function f = findFunction(va);
-            if (f != null) return f;
+            if (f != null) {
+                selectedInstructionVa = va;
+                return f;
+            }
+            if (currentFunction != null && va >= currentFunction.vaddr
+                    && va < currentFunction.vaddr + Math.max(1L, currentFunction.size)) {
+                selectedInstructionVa = va;
+                return currentFunction;
+            }
         }
         return null;
     }
@@ -749,6 +779,30 @@ public class FunctionDetailActivity extends BaseActivity {
                 error = Exceptions.briefMessage(e);
             }
 
+            if (functionIsDart && soPath != null) {
+                Map<Long, String> cachedPool = DART_POOL_NOTES_CACHE.get(soPath);
+                Map<Long, String> cachedNames = DART_FUNC_NAMES_CACHE.get(soPath);
+                if (cachedPool == null || cachedNames == null) {
+                    try (RandomAccessFile dRaf = new RandomAccessFile(new File(soPath), "r");
+                         ElfParser dElf = new ElfParser(dRaf)) {
+                        DartAotParser.ParseResult dr = DartAotParser.parse(dRaf, dElf);
+                        if (dr.supported && dr.objectPool != null) {
+                            cachedPool = dr.objectPool.buildDecompilerAnnotations();
+                            cachedNames = new HashMap<>();
+                            for (DartFunctionInfo df : dr.functions) {
+                                if (df.displayName != null && !df.displayName.isEmpty()) {
+                                    cachedNames.put(df.va, df.displayName);
+                                }
+                            }
+                            DART_POOL_NOTES_CACHE.put(soPath, cachedPool);
+                            DART_FUNC_NAMES_CACHE.put(soPath, cachedNames);
+                        }
+                    } catch (Exception ignored) {
+                    }
+                }
+                if (cachedPool != null) dartPoolNotes = cachedPool;
+                if (cachedNames != null) dartFuncNames = cachedNames;
+            }
             final List<Arm64Function> finalFound = found;
             final Map<Long, Arm64Function> finalByVa = foundByVa;
             final Arm64Function finalSelected = selected;
@@ -1056,6 +1110,9 @@ public class FunctionDetailActivity extends BaseActivity {
                 symMap.put(f.vaddr, f.name);
             }
         }
+        if (functionIsDart && dartFuncNames != null && !dartFuncNames.isEmpty()) {
+            symMap.putAll(dartFuncNames);
+        }
         final String name = getDisplayName();
         final String raw = functionRawName != null ? functionRawName : "";
         final String lib = functionLibrary != null ? functionLibrary : "";
@@ -1064,9 +1121,10 @@ public class FunctionDetailActivity extends BaseActivity {
         final boolean isDartFn = functionIsDart;
 
         AppExecutors.io().execute(() -> {
+            Map<Long, String> poolNotes = (isDartFn && dartPoolNotes != null) ? dartPoolNotes : Collections.emptyMap();
             DecompilerEngine.Result res = DecompilerEngine.decompile(
                     new DecompilerEngine.Request(name, raw, lib, targetVa, size,
-                            arch, isDartFn, snapshot, symMap, Collections.emptyMap()));
+                            arch, isDartFn, snapshot, symMap, Collections.emptyMap(), poolNotes));
             AppExecutors.runOnUiIfAlive(this, () -> {
                 decompileCache.put(targetVa, res);
                 if (currentTab == TAB_DECOMPILE && functionVa == targetVa) {
@@ -1214,6 +1272,35 @@ public class FunctionDetailActivity extends BaseActivity {
         return p;
     }
 
+    private void addFunctionHeaderDivider(LinearLayout parent, int onSurface, int onSurfaceVariant) {
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setBackgroundColor(0xFF1B2430);
+        bar.setPadding(dp(10), dp(6), dp(10), dp(6));
+
+        TextView left = new TextView(this);
+        String title = getDisplayName();
+        if (functionLibrary != null && !functionLibrary.isEmpty()) {
+            title += " · " + functionLibrary;
+        }
+        left.setText(title);
+        left.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        left.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        left.setTextColor(0xFF4DD0E1);
+        left.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        bar.addView(left);
+
+        TextView right = new TextView(this);
+        right.setText(functionSize + " B");
+        right.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        right.setTypeface(Typeface.MONOSPACE);
+        right.setTextColor(0xFF9FB0C0);
+        bar.addView(right);
+
+        parent.addView(bar);
+    }
+
     private void renderDisassemblyTab(int onSurface, int onSurfaceVariant) {
         int primary = resolveColor(com.google.android.material.R.attr.colorPrimary);
 
@@ -1310,6 +1397,7 @@ public class FunctionDetailActivity extends BaseActivity {
         RowPalette palette = currentPalette();
         LinearLayout insnList = new LinearLayout(this);
         insnList.setOrientation(LinearLayout.VERTICAL);
+        addFunctionHeaderDivider(insnList, onSurface, onSurfaceVariant);
         contentContainer.addView(insnList);
         appendInstructionRows(insnList, 0, visibleInstructionCount, palette);
 
@@ -1405,12 +1493,56 @@ public class FunctionDetailActivity extends BaseActivity {
             Arm64Function target = functionByVa.get(lookup);
             if (target != null && (currentFunction == null || target.vaddr != currentFunction.vaddr)) {
                 annotation = "  <" + target.getDisplayName() + ">";
+            } else if (functionIsDart && dartFuncNames != null) {
+                String dName = dartFuncNames.get(lookup);
+                if (dName != null && !dName.isEmpty()) {
+                    annotation = "  <" + dName + ">";
+                }
             }
         }
 
+        if (annotation.isEmpty() && functionIsDart && dartPoolNotes != null && !dartPoolNotes.isEmpty()
+                && (line.contains("X27") || line.contains("x27"))) {
+            int hash = line.indexOf('#');
+            if (hash >= 0) {
+                int endIdx = hash + 1;
+                while (endIdx < line.length() && (Character.isDigit(line.charAt(endIdx))
+                        || line.charAt(endIdx) == 'x' || line.charAt(endIdx) == 'X'
+                        || (line.charAt(endIdx) >= 'a' && line.charAt(endIdx) <= 'f')
+                        || (line.charAt(endIdx) >= 'A' && line.charAt(endIdx) <= 'F'))) {
+                    endIdx++;
+                }
+                String tok = line.substring(hash + 1, endIdx);
+                try {
+                    long poolOff = (tok.startsWith("0x") || tok.startsWith("0X"))
+                            ? Long.parseUnsignedLong(tok.substring(2), 16)
+                            : Long.parseLong(tok);
+                    String note = dartPoolNotes.get(poolOff);
+                    if (note != null && !note.isEmpty()) {
+                        annotation = "  ; PP -> " + note;
+                    }
+                } catch (NumberFormatException ignored) {
+                }
+            }
+        }
+        if (annotation.isEmpty() && !functionIsDart && isArm64
+                && (line.contains("[X0") || line.contains("[x0")) && line.contains("#")) {
+            int hash = line.indexOf('#');
+            int endIdx = hash + 1;
+            while (endIdx < line.length() && (Character.isDigit(line.charAt(endIdx))
+                    || line.charAt(endIdx) == 'x' || line.charAt(endIdx) == 'X'
+                    || (line.charAt(endIdx) >= 'a' && line.charAt(endIdx) <= 'f')
+                    || (line.charAt(endIdx) >= 'A' && line.charAt(endIdx) <= 'F'))) endIdx++;
+            String tok = line.substring(hash + 1, endIdx);
+            try {
+                long off = (tok.startsWith("0x") || tok.startsWith("0X"))
+                        ? Long.parseUnsignedLong(tok.substring(2), 16) : Long.parseLong(tok);
+                String jni = JniEnvTable.lookup64(off);
+                if (jni != null) annotation = "  ; JNIEnv->" + jni;
+            } catch (NumberFormatException ignored) {}
+        }
         TextView asm = new TextView(this);
-        asm.setText(highlightMnemonic(line + annotation, inst.mnemonic,
-                mnemonicColor(inst, palette)));
+        asm.setText(highlightAsmSyntax(line + annotation));
         asm.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         asm.setTypeface(Typeface.MONOSPACE);
         asm.setTextColor(palette.normal);
@@ -1427,6 +1559,19 @@ public class FunctionDetailActivity extends BaseActivity {
 
         row.addView(addr);
         row.addView(textColumn);
+        if (branchTarget > 0) {
+            TextView chevron = new TextView(this);
+            chevron.setText(">");
+            chevron.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            chevron.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+            chevron.setTextColor(0xFF4DD0E1);
+            chevron.setPadding(dp(8), 0, dp(4), 0);
+            chevron.setGravity(Gravity.CENTER_VERTICAL);
+            row.addView(chevron);
+        }
+        if (selectedInstructionVa > 0 && inst.address == selectedInstructionVa) {
+            row.setBackgroundColor(0xFF1E3A5F);
+        }
 
         row.setContentDescription(formatHex(inst.address) + ", " + line);
         if (branchTarget > 0) {
@@ -1465,6 +1610,32 @@ public class FunctionDetailActivity extends BaseActivity {
         if (end <= 0) end = text.length();
         sb.setSpan(new ForegroundColorSpan(color), 0, end, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
         sb.setSpan(new StyleSpan(Typeface.BOLD), 0, end, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return sb;
+    }
+
+    private SpannableStringBuilder highlightAsmSyntax(String text) {
+        SpannableStringBuilder sb = new SpannableStringBuilder(text);
+        if (text == null || text.isEmpty()) return sb;
+        int colorOpcode = 0xFF4DD0E1;    // cyan / light blue
+        int colorReg = 0xFFE6EDF3;       // light grey / white
+        int colorHex = 0xFFCE93D8;       // purple / lavender
+        int colorAnnot = 0xFF81C784;     // green
+        int colorComment = 0xFF7C8B99;   // muted grey
+
+        // Opcode (first token)
+        int endOp = text.indexOf(' ');
+        if (endOp <= 0) endOp = text.length();
+        sb.setSpan(new ForegroundColorSpan(colorOpcode), 0, endOp, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.setSpan(new StyleSpan(Typeface.BOLD), 0, endOp, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+
+        // Registers
+        applySpan(sb, Pattern.compile("\\b([xwXW]\\d{1,2}|wzr|xzr|sp|SP|xPP|xFP|xLR|xSP|xTHR|r\\d{1,2}|lr|pc|fp)\\b"), colorReg);
+        // Hex offsets, immediates, and branch target labels
+        applySpan(sb, Pattern.compile("-?#?0x[0-9a-fA-F]+|#?-?\\d+\\b|\\b(sub|loc)_[0-9a-fA-F]+\\b"), colorHex);
+        // Inline annotations / resolved target names / strings
+        applySpan(sb, Pattern.compile("<[^>]+>|\"[^\"\\n]*\""), colorAnnot);
+        // Secondary comments
+        applySpan(sb, Pattern.compile("(//|;).*$"), colorComment);
         return sb;
     }
 
