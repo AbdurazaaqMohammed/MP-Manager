@@ -98,7 +98,6 @@ public class ApkModuleXmlDecoder extends ApkModuleDecoder implements Predicate<E
         }
         final boolean keepRes = keepResPath();
         final String[] newPaths = new String[total];
-        final Entry[] decodedEntriesArr = new Entry[total];
         final boolean[] decodedFlags = new boolean[total];
         // Android's emulated storage (/sdcard) is case-insensitive even though
         // the Java runtime reports a case-sensitive file system. Two resources
@@ -155,7 +154,6 @@ public class ApkModuleXmlDecoder extends ApkModuleDecoder implements Predicate<E
                 src.write(outFile);
             }
             newPaths[idx] = updatedPath;
-            decodedEntriesArr[idx] = keepRes ? null : entry;
             decodedFlags[idx] = true;
         });
 
@@ -167,8 +165,13 @@ public class ApkModuleXmlDecoder extends ApkModuleDecoder implements Predicate<E
             if (newPaths[i] != null) {
                 item.setFilePath(newPaths[i]);
             }
-            if (decodedEntriesArr[i] != null) {
-                addDecodedEntry(decodedEntriesArr[i]);
+            if (!keepRes) {
+                // Every entry of this file shares the same decoded file. Mark
+                // them all, or the remaining ones are serialized to values XML
+                // with a file path that no longer exists after the rename.
+                for (Entry entry : item) {
+                    addDecodedEntry(entry);
+                }
             }
             addDecodedPath(item.getInputSource().getAlias());
         }
@@ -252,7 +255,9 @@ public class ApkModuleXmlDecoder extends ApkModuleDecoder implements Predicate<E
         logVerbose(inputSource.getAlias());
         inputSource.write(file);
         if(!keepResPath()){
-            addDecodedEntry(entry);
+            for (Entry item : resFile) {
+                addDecodedEntry(item);
+            }
         }
         addDecodedPath(inputSource.getAlias());
     }
@@ -268,7 +273,9 @@ public class ApkModuleXmlDecoder extends ApkModuleDecoder implements Predicate<E
         serializeXml(packageBlock, resFile.getInputSource(), file);
 
         if(!keepResPath()){
-            addDecodedEntry(entry);
+            for (Entry item : resFile) {
+                addDecodedEntry(item);
+            }
         }
         addDecodedPath(inputSource.getAlias());
     }
