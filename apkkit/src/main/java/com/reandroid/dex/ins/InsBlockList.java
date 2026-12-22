@@ -301,7 +301,9 @@ public class InsBlockList extends BlockList<Ins> {
         }
         removeNullInstruction();
         for (InstructionLabel label : this.externalLabels) {
-            label.setTargetInstruction(null);
+            if (label.getTargetInstruction() != null) {
+                label.setTargetInstruction(null);
+            }
         }
         mLinked = false;
         clearAddressMap();
