@@ -15,7 +15,9 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.progressindicator.LinearProgressIndicator;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
@@ -35,6 +37,7 @@ public final class OrganizerRunDialog {
 
     private final AlertDialog dialog;
     private final TextView statusView;
+    private final LinearProgressIndicator progress;
     private final TextView logView;
     private final LinearLayout previewList;
     private final ScrollView scrollView;
@@ -62,6 +65,7 @@ public final class OrganizerRunDialog {
         View v = LayoutInflater.from(context)
                 .inflate(R.layout.dialog_organizer_run, null, false);
         statusView = v.findViewById(R.id.orgStatusView);
+        progress = v.findViewById(R.id.orgProgress);
         logView = v.findViewById(R.id.orgLogView);
         previewList = v.findViewById(R.id.orgPreviewList);
         scrollView = v.findViewById(R.id.orgLogScroll);
@@ -98,6 +102,8 @@ public final class OrganizerRunDialog {
     public void show() {
         if (!activity.isFinishing() && !activity.isDestroyed() && !dialog.isShowing()) {
             statusView.setText(R.string.organizer_scanning);
+            progress.setVisibility(View.GONE);
+            setStatusTone(false);
             logView.setText("");
             logView.setVisibility(View.VISIBLE);
             previewList.setVisibility(View.GONE);
@@ -151,6 +157,7 @@ public final class OrganizerRunDialog {
     public void onPreviewError(String message) {
         postIfAlive(() -> {
             pendingPlans = null; // nothing can be run after a scan failure
+            progress.setVisibility(View.GONE);
             statusView.setText(R.string.organizer_scan_failed);
             logView.setVisibility(View.VISIBLE);
             previewList.setVisibility(View.GONE);
@@ -167,6 +174,7 @@ public final class OrganizerRunDialog {
         postIfAlive(() -> {
             this.pendingPlans = plans;
             this.pendingRule = rule;
+            progress.setVisibility(View.GONE);
             buffer.setLength(0);
             logView.setText("");
             if (plans.isEmpty()) {
@@ -254,6 +262,10 @@ public final class OrganizerRunDialog {
         logView.setVisibility(View.VISIBLE);
         previewList.setVisibility(View.GONE);
         statusView.setText(activity.getString(R.string.organizer_running, 0, enabled));
+        setStatusTone(false);
+        progress.setIndeterminate(false);
+        progress.setProgressCompat(0, false);
+        progress.setVisibility(View.VISIBLE);
         buffer.setLength(0);
         logView.setText("");
         // Running: a single Stop button (no Close, so a run is never orphaned).
@@ -271,23 +283,36 @@ public final class OrganizerRunDialog {
 
             @Override
             public void onProgress(int done, int total) {
-                postIfAlive(() -> statusView.setText(
-                        activity.getString(R.string.organizer_running, done, total)));
+                postIfAlive(() -> {
+                    statusView.setText(activity.getString(R.string.organizer_running, done, total));
+                    // Definite bar: total is known up front from the plan list.
+                    progress.setIndeterminate(false);
+                    progress.setProgressCompat(done, true);
+                });
             }
 
             @Override
             public void onPlan(List<OrganizerExecutor.Plan> unused) {}
 
             @Override
-            public void onFinished(boolean stopped, int done, int failed, boolean preview) {
+            public void onFinished(boolean stopped, int done, int failed, int skipped,
+                                   boolean preview) {
                 postIfAlive(() -> {
                     String status;
                     if (stopped) {
-                        status = activity.getString(R.string.organizer_stopped, done, failed);
+                        status = skipped > 0
+                                ? activity.getString(R.string.organizer_stopped_skipped,
+                                        done, skipped, failed)
+                                : activity.getString(R.string.organizer_stopped, done, failed);
                     } else {
-                        status = activity.getString(R.string.organizer_finished, done, failed);
+                        status = skipped > 0
+                                ? activity.getString(R.string.organizer_finished_skipped,
+                                        done, skipped, failed)
+                                : activity.getString(R.string.organizer_finished, done, failed);
                     }
                     statusView.setText(status);
+                    progress.setVisibility(View.GONE);
+                    setStatusTone(failed > 0);
                     configButtons(false, 0, null,
                             true, R.string.organizer_close, v -> dismiss());
                 });
@@ -296,6 +321,13 @@ public final class OrganizerRunDialog {
         // Keep a handle so the Stop button can cancel this executor.
         hostRef = executor;
         executor.execute(plans);
+    }
+
+    /** Failures tint the status line; a clean run keeps the primary tone. */
+    private void setStatusTone(boolean hasFailures) {
+        statusView.setTextColor(MaterialColors.getColor(statusView, hasFailures
+                ? com.google.android.material.R.attr.colorError
+                : com.google.android.material.R.attr.colorPrimary));
     }
 
     private void feedbackNothingSelected() {
@@ -333,13 +365,22 @@ public final class OrganizerRunDialog {
         }
     }
 
+    /**
+     * Cap the log buffer on a line boundary. Cutting at a raw character offset
+     * could land inside a surrogate pair and leave half an emoji at the top.
+     */
+    private void trimBuffer() {
+        final int cap = 20000;
+        if (buffer.length() <= cap) return;
+        int cut = buffer.length() - cap;
+        int nl = buffer.indexOf("\n", cut);
+        buffer.delete(0, nl >= 0 ? nl + 1 : cut);
+    }
+
     private void appendLine(String line) {
         postIfAlive(() -> {
             buffer.append(line).append('\n');
-            // Cap the log buffer so a very large run cannot grow unbounded.
-            if (buffer.length() > 20000) {
-                buffer.delete(0, buffer.length() - 20000);
-            }
+            trimBuffer();
             logView.setText(buffer.toString());
             scrollView.fullScroll(View.FOCUS_DOWN);
         });

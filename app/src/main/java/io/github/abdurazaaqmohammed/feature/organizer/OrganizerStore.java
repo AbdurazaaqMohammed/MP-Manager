@@ -15,7 +15,7 @@ import java.util.UUID;
 public final class OrganizerStore {
     private static final String PREF = "file_organizer_rules";
     private static final String KEY_RULES = "rules_v1";
-    private static final String KEY_SEEDED = "seeded_v1";
+    private static final String KEY_BACKUP = "rules_v1_backup";
 
     private final SharedPreferences prefs;
     private final Gson gson = new Gson();
@@ -31,15 +31,40 @@ public final class OrganizerStore {
         if (json == null) {
             List<OrganizerRule> presets = buildPresets();
             save(presets);
-            prefs.edit().putBoolean(KEY_SEEDED, true).apply();
             return presets;
         }
         try {
             List<OrganizerRule> list = gson.fromJson(json, LIST_TYPE);
-            return list == null ? new ArrayList<>() : list;
+            if (list == null) return new ArrayList<>();
+            // A rule saved by an older build may point at an action that no
+            // longer exists; Gson turns the unknown constant into null. Fall
+            // back to MOVE so the card and the executor keep working. A null
+            // element (damaged payload) is dropped: every consumer - adapter,
+            // upsert, batch dialog - dereferences rules without a null check.
+            List<OrganizerRule> clean = new ArrayList<>();
+            for (OrganizerRule rule : list) {
+                if (rule == null) continue;
+                if (rule.action == null) rule.action = OrganizerRule.Action.MOVE;
+                clean.add(rule);
+            }
+            return clean;
         } catch (Exception e) {
+            // Returning an empty list alone would let the next save() overwrite
+            // the readable-but-unparseable rules with nothing. Keep the raw text.
+            backupUnreadable(json);
             return new ArrayList<>();
         }
+    }
+
+    /** Keeps the first unreadable payload; later reads must not clobber the only copy. */
+    private void backupUnreadable(String raw) {
+        if (prefs.contains(KEY_BACKUP)) return;
+        prefs.edit().putString(KEY_BACKUP, raw).commit();
+    }
+
+    /** True when load() had to quarantine a payload it could not parse. */
+    public boolean hasBackup() {
+        return prefs.contains(KEY_BACKUP);
     }
 
     public void save(List<OrganizerRule> rules) {

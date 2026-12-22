@@ -4288,6 +4288,7 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="organizer_title">File Organizer</string>
     <string name="organizer_tool_subtitle">Sort files by rules, no scripting</string>
     <string name="organizer_empty">No rules yet. Tap + to create one.</string>
+    <string name="organizer_rules_backup_notice">Rule data could not be read. The original copy has been kept as a backup.</string>
     <string name="organizer_new">New rule</string>
     <string name="organizer_run">Run</string>
     <string name="organizer_edit">Edit</string>
@@ -4296,6 +4297,10 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="organizer_close">Close</string>
     <string name="organizer_stop">Stop</string>
     <string name="organizer_stopping">Stopping after the current file…</string>
+    <string name="org_hit_idle">Matches show up once a source folder is set</string>
+    <string name="org_hit_scanning">Checking matches…</string>
+    <string name="org_hit_count">Matches %1$d files</string>
+    <string name="org_hit_error">Cannot scan: %1$s</string>
     <string name="organizer_need_name">Please enter a rule name</string>
     <string name="organizer_need_source">Please enter a source folder</string>
     <string name="organizer_need_target">Please enter a destination folder</string>
@@ -4303,7 +4308,14 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="organizer_delete_msg">Delete rule “%1$s”?</string>
     <string name="organizer_help_title">How rules work</string>
     <string name="organizer_help_msg">A rule picks files from a source folder using simple conditions (type, minimum size, modified within N days, optional subfolders), then performs one action: move, copy, rename or delete.\n\nRunning a rule always shows a preview of the affected files first. Nothing is changed until you confirm. Large runs can be stopped at any time.</string>
-    <string name="organizer_rule_summary">%1$s · from %2$s</string>
+    <string name="organizer_rule_path">%1$s → %2$s</string>
+    <string name="organizer_rule_path_rename">%1$s · %2$s</string>
+    <string name="organizer_rule_no_source">No source folder</string>
+    <string name="organizer_rule_no_target">No destination folder</string>
+    <string name="organizer_chip_size">≥ %1$s</string>
+    <string name="organizer_chip_days">Last %1$d days</string>
+    <string name="organizer_chip_recursive">Subfolders</string>
+    <string name="organizer_more_actions">More actions</string>
     <string name="organizer_edit_new">New rule</string>
     <string name="organizer_edit_existing">Edit rule</string>
     <string name="organizer_scanning">Scanning files…</string>
@@ -4317,18 +4329,21 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="organizer_running">Running… %1$d / %2$d</string>
     <string name="organizer_stopped">Stopped · %1$d done, %2$d failed</string>
     <string name="organizer_finished">Finished · %1$d done, %2$d failed</string>
+    <string name="organizer_finished_skipped">Finished · %1$d done, %2$d skipped, %3$d failed</string>
+    <string name="organizer_stopped_skipped">Stopped · %1$d done, %2$d skipped, %3$d failed</string>
     <string name="organizer_log_fail">Failed %1$s: %2$s</string>
     <string name="organizer_log_delete">Deleting %1$s</string>
     <string name="organizer_log_move">Moving %1$s</string>
     <string name="organizer_log_copy">Copying %1$s</string>
     <string name="organizer_log_rename">Renaming %1$s</string>
     <string name="organizer_log_skip">Skipped %1$s (destination exists)</string>
+    <string name="organizer_log_conflict_limit">Skipped %1$s (too many files share this name)</string>
     <string name="organizer_log_same">Skipped %1$s (source and destination are the same)</string>
     <string name="org_edit_basics">Basics</string>
     <string name="org_edit_name_hint">Rule name</string>
     <string name="org_edit_source_hint">Source folder (e.g. /sdcard/Download)</string>
     <string name="org_edit_filter">Conditions (optional)</string>
-    <string name="org_edit_pattern_hint">File types, comma separated (e.g. *.apk,*.zip)</string>
+    <string name="org_edit_pattern_hint">File types, separated by commas or spaces (e.g. *.apk *.zip)</string>
     <string name="org_edit_minsize_hint">Min size</string>
     <string name="org_edit_days_hint">Modified within (days)</string>
     <string name="org_edit_recursive">Include subfolders</string>
@@ -4338,7 +4353,7 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="org_edit_template_hint">Rename</string>
     <string name="org_edit_template_vars">Variables: {name} original name · {ext} extension · {index} number · {date} date. Example: Photo_{date}_{index}.{ext}</string>
     <string name="org_edit_conflict">If a file with the same name exists</string>
-    <string name="org_edit_pattern_hint_detail">Extensions (*.apk) or name wildcards (*report*, IMG_?). Comma separated, empty = all.</string>
+    <string name="org_edit_pattern_hint_detail">Extensions (*.apk) or name wildcards (*report*, IMG_?). Separate with commas or spaces; empty = all.</string>
     <string name="org_category_all">All types</string>
     <string name="org_category_image">Images</string>
     <string name="org_category_video">Videos</string>
@@ -4346,8 +4361,6 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="org_category_document">Documents</string>
     <string name="org_category_archive">Archives</string>
     <string name="org_category_apk">APKs</string>
-    <string name="org_edit_minsize_hint_detail">0 = any size. Enter a number and pick a unit below.</string>
-    <string name="org_edit_size_unit">Unit</string>
     <string name="org_edit_pick_hint">Tap the folder icon to browse</string>
     <string name="org_edit_pick_folder">Select folder</string>
     <string name="organizer_run_all">Run all rules</string>
@@ -4373,13 +4386,16 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="organizer_conflict_auto_rename">Auto-rename</string>
     <!-- Batch run confirmation -->
     <string name="organizer_batch_confirm_title">Run all rules?</string>
-    <string name="organizer_batch_select_hint">Check the rules to run. Files will be changed directly and this cannot be undone.</string>
     <string name="organizer_batch_none_selected">No rules selected. Check at least one rule and run again.</string>
     <string name="organizer_batch_summary_line">%1$d. %2$s — %3$s\n   from %4$s\n   to %5$s</string>
     <string name="organizer_batch_summary_rename">%1$d. %2$s — %3$s\n   in %4$s\n   template: %5$s</string>
     <string name="organizer_batch_summary_delete">%1$d. %2$s — %3$s\n   from %4$s\n   (files will be deleted)</string>
     <string name="organizer_batch_summary_conflict">   if name exists: %1$s</string>
     <string name="organizer_confirm_run">Run now</string>
+    <string name="organizer_batch_summary">%1$d of %2$d selected</string>
+    <string name="organizer_batch_run_count">Run %1$d</string>
+    <string name="organizer_batch_select_all">Select all</string>
+    <string name="organizer_batch_clear_all">Clear all</string>
     <!-- SKIP collision marker in preview -->
     <string name="organizer_skip_exists">target already exists — skipped</string>
     <string name="organizer_skip_name_clash">another file in this batch targets the same name — skipped</string>
@@ -4388,8 +4404,20 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="organizer_duplicate_msg">Duplicate rule “%1$s”? A separate copy will be added to the list.</string>
     <string name="organizer_copy_name">%1$s (copy)</string>
     <string name="organizer_duplicate_done">Duplicated as %1$s</string>
-    <!-- Field labels for vertically stacked size / days fields -->
-    <string name="org_edit_days_hint_detail">0 = any time. Otherwise files from the last N days.</string>
+    <!-- Organizer: keyword filters, preset selects and the recycle action.
+         Kept together so the two translation files stay in step. -->
+    <string name="org_edit_keyword_hint">Keyword</string>
+    <string name="org_edit_keyword_hint_detail">Include: every word must appear in the name. Exclude: any hit skips the file. Separate words with spaces or commas.</string>
+    <string name="org_preset_any_size">Any size</string>
+    <string name="org_preset_any_days">Any time</string>
+    <string name="org_preset_days">Last %1$d days</string>
+    <string name="org_edit_trash">Move to the recycle bin</string>
+    <string name="org_edit_trash_detail">Files move into a .trash folder next to the original, so a mistaken run can be undone.</string>
+    <string name="organizer_chip_keyword">“%1$s”</string>
+  <string name="organizer_chip_exclude_keyword">-%1$s</string>
+  <string name="org_edit_keyword_exclude_hint">Exclude words</string>
+    <string name="organizer_batch_summary_trash">%1$d. %2$s — %3$s\n   from %4$s\n   (files move to the recycle bin)</string>
+    <string name="organizer_log_trash">Moving %1$s to the recycle bin</string>
     <string name="live_photo_play">Play Live Photo</string>
     <string name="live_photo_stop">Stop Live Photo</string>
     <string name="live_photo_failed">Could not play Live Photo</string>

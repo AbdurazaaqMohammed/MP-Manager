@@ -64,6 +64,26 @@ public class OrganizerRuleTest {
 
     // ---- matchesCategory ----
     @Test
+    public void patternAcceptsSpacesToo() {
+        OrganizerRule r = rule();
+        // A space-separated list used to become one literal token and match
+        // nothing, so the rule looked broken instead of mis-typed.
+        r.pattern = "*.jpg *.png";
+        assertTrue(r.matchesPattern("photo.jpg"));
+        assertTrue(r.matchesPattern("shot.PNG"));
+        assertFalse(r.matchesPattern("clip.mp4"));
+        assertEquals(2, r.patterns().size());
+
+        r.pattern = "*.jpg, *.png ,GIF";
+        assertEquals(3, r.patterns().size());
+        assertTrue(r.matchesPattern("anim.gif"));
+
+        r.pattern = "   ";
+        assertTrue(r.patterns().isEmpty());
+        assertTrue(r.matchesPattern("anything.bin"));
+    }
+
+    @Test
     public void categoryMatchesByExtension() {
         OrganizerRule r = rule();
         assertTrue(r.matchesCategory("photo.JPG"));  // ALL by default
@@ -138,5 +158,63 @@ public class OrganizerRuleTest {
         b.pattern = "*.zip";
         assertEquals("*.apk", a.pattern);
         assertEquals("*.zip", b.pattern);
+    }
+
+    // ---- keyword ----
+    @Test
+    public void keywordEmptyMatchesEverything() {
+        OrganizerRule r = rule();
+        assertTrue(r.matchesKeyword("anything.apk"));
+        assertTrue(r.matchesKeyword(null));
+    }
+
+    @Test
+    public void keywordRequiresEveryToken() {
+        OrganizerRule r = rule();
+        r.keyword = "invoice 2024";
+        assertTrue(r.matchesKeyword("Invoice_2024.pdf"));   // case-insensitive
+        assertFalse(r.matchesKeyword("invoice_2025.pdf"));  // AND, not OR
+        r.keyword = "a, b";
+        assertTrue(r.matchesKeyword("b-a.txt"));            // commas split too
+        assertFalse(r.matchesKeyword("a.txt"));
+    }
+
+    // ---- new action fields ----
+    @Test
+    public void copyKeepsKeywordAndTrashFlag() {
+        OrganizerRule r = rule();
+        r.keyword = "tax";
+        r.trashOnDelete = true;
+        r.excludeKeyword = "thumb";
+        OrganizerRule c = r.copy();
+        assertEquals("tax", c.keyword);
+        assertEquals("thumb", c.excludeKeyword);
+        assertTrue(c.trashOnDelete);
+    }
+
+    @Test
+    public void targetAndTemplateRequirementsPerAction() {
+        OrganizerRule r = rule();
+        r.action = OrganizerRule.Action.MOVE;
+        assertTrue(r.showsTargetDir());
+        assertTrue(r.needsTargetDir());
+        assertFalse(r.usesNameTemplate());
+        r.action = OrganizerRule.Action.RENAME;
+        assertFalse(r.showsTargetDir());
+        assertTrue(r.usesNameTemplate());
+        r.action = OrganizerRule.Action.DELETE;
+        assertFalse(r.showsTargetDir());
+        assertFalse(r.usesConflict());
+    }
+
+    @Test
+    public void excludeKeywordSkipsOnAnyHit() {
+        OrganizerRule r = rule();
+        assertFalse(r.matchesExcludeKeyword("anything.pdf"));  // empty excludes nothing
+        r.excludeKeyword = "thumb, temp";
+        assertTrue(r.matchesExcludeKeyword("IMG_thumb.jpg"));
+        assertTrue(r.matchesExcludeKeyword("TEMP_file.txt"));  // case-insensitive OR
+        assertFalse(r.matchesExcludeKeyword("IMG_2024.jpg"));
+        assertFalse(r.matchesExcludeKeyword(null));
     }
 }
