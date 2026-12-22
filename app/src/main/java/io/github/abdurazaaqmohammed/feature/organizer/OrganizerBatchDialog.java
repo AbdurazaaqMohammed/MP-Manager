@@ -14,7 +14,9 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.progressindicator.LinearProgressIndicator;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
@@ -35,6 +37,7 @@ public final class OrganizerBatchDialog {
 
     private final AlertDialog dialog;
     private final TextView statusView;
+    private final LinearProgressIndicator progress;
     private final TextView logView;
     private final ScrollView scrollView;
     private final MaterialButton cancelButton;
@@ -55,6 +58,7 @@ public final class OrganizerBatchDialog {
         Context context = builder.getContext();
         View v = LayoutInflater.from(context).inflate(R.layout.dialog_organizer_run, null, false);
         statusView = v.findViewById(R.id.orgStatusView);
+        progress = v.findViewById(R.id.orgProgress);
         logView = v.findViewById(R.id.orgLogView);
         scrollView = v.findViewById(R.id.orgLogScroll);
 
@@ -88,32 +92,39 @@ public final class OrganizerBatchDialog {
         statusView.setText(activity.getString(R.string.organizer_batch_running, 0, rules.size()));
         logView.setText("");
         dialog.show();
-        runNext(0, 0, 0);
+        progress.setIndeterminate(false);
+        progress.setProgressCompat(0, false);
+        progress.setVisibility(View.VISIBLE);
+        runNext(0, 0, 0, 0);
     }
 
     /** Start previewing the rule at {@code index}; chain to the next on finish. */
-    private void runNext(int index, int totalDone, int totalFailed) {
+    private void runNext(int index, int totalDone, int totalFailed, int totalSkipped) {
         if (released) return; // activity gone: callbacks must not touch views
         if (stopRequested || index >= rules.size()) {
-            finish(totalDone, totalFailed);
+            finish(totalDone, totalFailed, totalSkipped);
             return;
         }
         OrganizerRule rule = rules.get(index);
         if (rule.sourceDir == null || rule.sourceDir.trim().isEmpty()) {
             appendLine("[" + (index + 1) + "] " + rule.name + ": "
                     + activity.getString(R.string.organizer_need_source));
-            runNext(index + 1, totalDone, totalFailed + 1);
+            runNext(index + 1, totalDone, totalFailed + 1, totalSkipped);
             return;
         }
         if (rule.needsTargetDir()
                 && (rule.targetDir == null || rule.targetDir.trim().isEmpty())) {
             appendLine("[" + (index + 1) + "] " + rule.name + ": "
                     + activity.getString(R.string.organizer_need_target));
-            runNext(index + 1, totalDone, totalFailed + 1);
+            runNext(index + 1, totalDone, totalFailed + 1, totalSkipped);
             return;
         }
         statusView.setText(activity.getString(
                 R.string.organizer_batch_running, index + 1, rules.size()));
+        // Batch progress is per rule: each rule may scan hundreds of files, so
+        // a per-file bar would sit still for most of the run.
+        progress.setIndeterminate(false);
+        progress.setProgressCompat(Math.round((index + 1) * 100f / rules.size()), true);
         appendLine("[" + (index + 1) + "/" + rules.size() + "] " + rule.name);
 
         // preview() calls onPlan -> onFinished -> onLog (the failure detail) in
@@ -131,12 +142,13 @@ public final class OrganizerBatchDialog {
                     @Override public void onPlan(List<OrganizerExecutor.Plan> plans) {
                         previewPlans.set(plans);
                     }
-                    @Override public void onFinished(boolean stopped, int d, int f, boolean isPreview) {
+                    @Override public void onFinished(boolean stopped, int d, int f, int sk,
+                                                     boolean isPreview) {
                         if (released) return;
                         main.post(() -> {
                             if (released) return;
                             if (stopped || stopRequested) {
-                                finish(totalDone, totalFailed);
+                                finish(totalDone, totalFailed, totalSkipped);
                                 return;
                             }
                             List<OrganizerExecutor.Plan> plans = previewPlans.get();
@@ -144,12 +156,12 @@ public final class OrganizerBatchDialog {
                                 // Scan failed: onLog already printed WHY. Count it
                                 // as a failed rule, and do NOT also print the
                                 // contradictory "no matching files" line.
-                                runNext(index + 1, totalDone, totalFailed + f);
+                                runNext(index + 1, totalDone, totalFailed + f, totalSkipped);
                                 return;
                             }
                             if (plans == null || plans.isEmpty()) {
                                 appendLine("  " + activity.getString(R.string.organizer_preview_empty));
-                                runNext(index + 1, totalDone, totalFailed);
+                                runNext(index + 1, totalDone, totalFailed, totalSkipped);
                                 return;
                             }
                             OrganizerExecutor exec = new OrganizerExecutor(activity, rule,
@@ -158,9 +170,10 @@ public final class OrganizerBatchDialog {
                                         @Override public void onProgress(int dd, int tt) {}
                                         @Override public void onPlan(List<OrganizerExecutor.Plan> p) {}
                                         @Override public void onFinished(boolean stopped, int dd, int ff,
-                                                                         boolean isPreview) {
+                                                                         int ss, boolean isPreview) {
                                             if (stopped) stopRequested = true;
-                                            runNext(index + 1, totalDone + dd, totalFailed + ff);
+                                            runNext(index + 1, totalDone + dd, totalFailed + ff,
+                                                    totalSkipped + ss);
                                         }
                                     });
                             activeExecutor = exec;
@@ -172,8 +185,14 @@ public final class OrganizerBatchDialog {
         preview.preview();
     }
 
-    private void finish(int done, int failed) {
-        statusView.setText(activity.getString(R.string.organizer_finished, done, failed));
+    private void finish(int done, int failed, int skipped) {
+        statusView.setText(skipped > 0
+                ? activity.getString(R.string.organizer_finished_skipped, done, skipped, failed)
+                : activity.getString(R.string.organizer_finished, done, failed));
+        progress.setVisibility(View.GONE);
+        statusView.setTextColor(MaterialColors.getColor(statusView, failed > 0
+                ? com.google.android.material.R.attr.colorError
+                : com.google.android.material.R.attr.colorPrimary));
         cancelButton.setVisibility(View.GONE);
         actionButton.setVisibility(View.VISIBLE);
     }
@@ -181,9 +200,18 @@ public final class OrganizerBatchDialog {
     private void appendLine(String line) {
         if (released) return;
         buffer.append(line).append('\n');
-        if (buffer.length() > 20000) buffer.delete(0, buffer.length() - 20000);
+        trimBuffer();
         logView.setText(buffer.toString());
         scrollView.fullScroll(View.FOCUS_DOWN);
+    }
+
+    /** Cap on a line boundary so a cut cannot split a surrogate pair. */
+    private void trimBuffer() {
+        final int cap = 20000;
+        if (buffer.length() <= cap) return;
+        int cut = buffer.length() - cap;
+        int nl = buffer.indexOf("\n", cut);
+        buffer.delete(0, nl >= 0 ? nl + 1 : cut);
     }
 
     public boolean isShowing() {

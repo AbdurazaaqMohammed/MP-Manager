@@ -66,7 +66,8 @@ public final class OrganizerExecutor {
         void onLog(String message);
         void onProgress(int done, int total);
         void onPlan(List<Plan> plans);
-        void onFinished(boolean stopped, int done, int failed, boolean preview);
+        void onFinished(boolean stopped, int done, int failed, int skipped,
+                        boolean preview);
     }
 
     /** Hard cap for recursive scans: a deep tree must not exhaust the stack. */
@@ -104,7 +105,7 @@ public final class OrganizerExecutor {
             final String error = failure;
             main.post(() -> {
                 callback.onPlan(result);
-                callback.onFinished(stopRequested, result.size(), error == null ? 0 : 1, true);
+                callback.onFinished(stopRequested, result.size(), error == null ? 0 : 1, 0, true);
                 if (error != null) {
                     callback.onLog(context.getString(R.string.organizer_log_fail,
                             String.valueOf(rule.sourceDir), error));
@@ -140,8 +141,12 @@ public final class OrganizerExecutor {
                 final int progress = done + failed + skipped;
                 main.post(() -> callback.onProgress(progress, total));
             }
-            final int d = done, f = failed;
-            main.post(() -> callback.onFinished(stopRequested, d, f, false));
+            // skipped travels separately: a plan that matched but was not
+            // written (same path, collision under SKIP) is neither a success
+            // nor an error, and silently dropping it made the summary add up
+            // wrong - the user ticked 10 files and was told "6 done, 0 failed".
+            final int d = done, f = failed, s = skipped;
+            main.post(() -> callback.onFinished(stopRequested, d, f, s, false));
         });
     }
 
@@ -166,6 +171,10 @@ public final class OrganizerExecutor {
             String name = new File(file).getName();
             if (!rule.matchesPattern(name)) continue;
             if (!rule.matchesCategory(name)) continue;
+            if (!rule.matchesKeyword(name)) continue;
+            // Exclusion runs right after inclusion so a keyword like "img" plus
+            // an excluded "thumb" keeps the full picture but drops thumbnails.
+            if (rule.matchesExcludeKeyword(name)) continue;
             if (rule.minSizeBytes > 0
                     && PrivilegeManager.Files.getSize(context, file) < rule.minSizeBytes) continue;
             if (rule.modifiedWithinDays > 0) {
@@ -234,6 +243,9 @@ public final class OrganizerExecutor {
             // privilege API falls back to java.io.File when unprivileged.
             boolean isDir = f.isDirectory() || PrivilegeManager.Files.isDirectory(context, path);
             if (isDir) {
+                // Never descend into our own recycle bin: re-running a
+                // delete rule must not consume the files it just parked.
+                if (".trash".equals(f.getName())) continue;
                 if (recursive) scanInto(path, true, out, visited, depth + 1);
             } else {
                 out.add(path);
@@ -352,7 +364,10 @@ public final class OrganizerExecutor {
                 return candidate;
             }
         }
-        return dest;
+        // Every suffix taken. Returning the occupied path would let MOVE/COPY
+        // clobber a file the user never agreed to overwrite, so signal "no
+        // name available" and let the caller skip this plan.
+        return null;
     }
 
     // ------------------------------------------------------------------
@@ -370,6 +385,16 @@ public final class OrganizerExecutor {
         boolean destElevated = plan.destAbs == null ? srcElevated
                 : PrivilegeManager.Files.needsElevated(context, plan.destAbs);
         if (rule.action == OrganizerRule.Action.DELETE) {
+            if (rule.trashOnDelete) {
+                // Recycle instead of erase: the file keeps its name inside a
+                // ".trash" folder next to it, so a wrong run stays undoable.
+                String trash = trashPathFor(plan.srcAbs);
+                boolean trashElevated = PrivilegeManager.Files.needsElevated(context, trash);
+                ensureParent(trash, trashElevated);
+                log(context.getString(R.string.organizer_log_trash, plan.displayName));
+                PrivilegeManager.Files.move(context, plan.srcAbs, trash, srcElevated || trashElevated);
+                return true;
+            }
             log(context.getString(R.string.organizer_log_delete, plan.displayName));
             PrivilegeManager.Files.delete(context, plan.srcAbs, srcElevated);
             return true;
@@ -396,7 +421,15 @@ public final class OrganizerExecutor {
                     log(context.getString(R.string.organizer_log_skip, plan.displayName));
                     return false;
                 }
-                case AUTO_RENAME -> dest = uniquePath(dest, new HashSet<>());
+                case AUTO_RENAME -> {
+                    String unique = uniquePath(dest, new HashSet<>());
+                    if (unique == null) {
+                        log(context.getString(R.string.organizer_log_conflict_limit,
+                                plan.displayName));
+                        return false;
+                    }
+                    dest = unique;
+                }
                 case OVERWRITE -> { /* prepareDest deletes the destination below */ }
             }
         }
@@ -421,14 +454,32 @@ public final class OrganizerExecutor {
     }
 
     private void prepareDest(String destAbs, boolean elevated) throws Exception {
-        File parent = new File(destAbs).getParentFile();
-        if (parent != null && !PrivilegeManager.Files.exists(context, parent.getAbsolutePath())) {
-            PrivilegeManager.Files.mkdir(context, parent.getAbsolutePath(), elevated);
-        }
+        ensureParent(destAbs, elevated);
         if (PrivilegeManager.Files.exists(context, destAbs)
                 && rule.conflict == OrganizerRule.Conflict.OVERWRITE) {
             PrivilegeManager.Files.delete(context, destAbs, elevated);
         }
+    }
+
+    private void ensureParent(String destAbs, boolean elevated) throws Exception {
+        File parent = new File(destAbs).getParentFile();
+        if (parent != null && !PrivilegeManager.Files.exists(context, parent.getAbsolutePath())) {
+            PrivilegeManager.Files.mkdir(context, parent.getAbsolutePath(), elevated);
+        }
+    }
+
+    /**
+     * Path inside a ".trash" folder beside the source. Reuses the same
+     * unique-path logic as AUTO_RENAME, so two files that share a name end up
+     * as "report.pdf" and "report_1.pdf" instead of one overwriting the other.
+     */
+    private String trashPathFor(String srcAbs) {
+        File parent = new File(srcAbs).getParentFile();
+        String parentPath = parent == null ? "" : parent.getAbsolutePath();
+        String trashDir = parentPath.isEmpty()
+                ? ".trash" : parentPath + File.separator + ".trash";
+        String name = new File(srcAbs).getName();
+        return uniquePath(trashDir + File.separator + name, new HashSet<>());
     }
 
     private void log(String message) {

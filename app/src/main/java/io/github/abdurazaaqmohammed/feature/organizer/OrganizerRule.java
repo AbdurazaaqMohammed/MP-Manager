@@ -23,6 +23,11 @@ public final class OrganizerRule {
 
     /** Wildcard filter such as "*.apk,*.zip" or a plain extension "apk". Empty = all files. */
     public String pattern;
+    /**
+     * Plain-text filter on the file name: comma or space separated words, all
+     * of which must appear (case-insensitive). Empty = no keyword filter.
+     */
+    public String keyword;
     /** Broad category filter, combined (AND) with pattern. ALL = no category filter. */
     public Category category = Category.ALL;
     /** Only files at least this big, in bytes. 0 = no minimum. */
@@ -38,6 +43,17 @@ public final class OrganizerRule {
     /** Filename template for RENAME, supports {name}, {ext}, {index}, {date}. */
     public String renameTemplate;
     public Conflict conflict = Conflict.SKIP;
+    /**
+     * Name words that disqualify a file. Any single hit skips it, the mirror of
+     * keyword (where every word has to hit). Kept separate from the pattern
+     * field because a glob cannot express "anything except these".
+     */
+    public String excludeKeyword;
+    /**
+     * DELETE only: move matches into a ".trash" folder next to them instead of
+     * erasing them, so an accidental run can still be undone.
+     */
+    public boolean trashOnDelete;
 
     public OrganizerRule() {}
 
@@ -51,6 +67,8 @@ public final class OrganizerRule {
     public OrganizerRule copy() {
         OrganizerRule r = new OrganizerRule(id, name, sourceDir);
         r.pattern = pattern;
+        r.keyword = keyword;
+        r.excludeKeyword = excludeKeyword;
         r.category = category;
         r.minSizeBytes = minSizeBytes;
         r.modifiedWithinDays = modifiedWithinDays;
@@ -59,6 +77,7 @@ public final class OrganizerRule {
         r.targetDir = targetDir;
         r.renameTemplate = renameTemplate;
         r.conflict = conflict;
+        r.trashOnDelete = trashOnDelete;
         return r;
     }
 
@@ -67,19 +86,85 @@ public final class OrganizerRule {
         return action == Action.MOVE || action == Action.COPY;
     }
 
+    /** True when the action writes into a destination folder. */
+    public boolean showsTargetDir() {
+        return action == Action.MOVE || action == Action.COPY;
+    }
+
+    /** DELETE writes nothing, so skip / overwrite / auto-rename never applies. */
+    public boolean usesConflict() {
+        return action != Action.DELETE;
+    }
+
+    /** Only RENAME names files through the template. */
+    public boolean usesNameTemplate() {
+        return action == Action.RENAME;
+    }
+
     /**
      * Pattern tokens, normalized to lowercase. Each token is either a plain
      * extension ("apk", "*.apk", ".apk") or a wildcard name glob ("IMG*",
      * "report?.txt"). Empty list = no pattern filter.
+     *
+     * Separators are comma OR whitespace, identical to keywords(): typing
+     * "*.jpg *.png" used to survive as one literal token that matched nothing,
+     * and the empty result looked like a broken rule instead of a typo.
      */
     public List<String> patterns() {
+        return splitWords(pattern);
+    }
+
+    /**
+     * Keyword tokens, lowercase. Words may be separated by commas or spaces so
+     * "vacation 2024" and "vacation,2024" mean the same thing.
+     */
+    public List<String> keywords() {
+        return splitWords(keyword);
+    }
+
+    /** Same parsing as keywords(), for the words that disqualify a file. */
+    public List<String> excludeKeywords() {
+        return splitWords(excludeKeyword);
+    }
+
+    private static List<String> splitWords(String raw) {
         List<String> out = new ArrayList<>();
-        if (pattern == null) return out;
-        for (String token : pattern.split(",")) {
+        if (raw == null) return out;
+        for (String token : raw.split("[,\\s]+")) {
             String t = token.trim().toLowerCase();
             if (!t.isEmpty()) out.add(t);
         }
         return out;
+    }
+
+    /**
+     * True when EVERY keyword occurs in the file name. AND rather than OR,
+     * because the field reads "the name contains these words" - adding a word
+     * is expected to narrow the result, not widen it.
+     */
+    public boolean matchesKeyword(String fileName) {
+        List<String> tokens = keywords();
+        if (tokens.isEmpty()) return true;
+        if (fileName == null) return false;
+        String lower = fileName.toLowerCase();
+        for (String token : tokens) {
+            if (!lower.contains(token)) return false;
+        }
+        return true;
+    }
+
+    /**
+     * True when the file name contains ANY excluded word. Exclusion is OR by
+     * design: one blocked word is enough to keep the file out.
+     */
+    public boolean matchesExcludeKeyword(String fileName) {
+        List<String> tokens = excludeKeywords();
+        if (tokens.isEmpty() || fileName == null) return false;
+        String lower = fileName.toLowerCase();
+        for (String token : tokens) {
+            if (lower.contains(token)) return true;
+        }
+        return false;
     }
 
     /** True if a file name matches any pattern token (glob with * and ?). */
