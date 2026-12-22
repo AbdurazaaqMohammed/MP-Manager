@@ -112,7 +112,7 @@ public abstract class Block {
     public final <T> T getParentInstance(Class<T> parentClass){
         Block parent = getParent();
         while (parent != null){
-            if(parentClass.isInstance(parent)){
+            if(parent.getClass() == parentClass || parentClass.isInstance(parent)){
                 return (T) parent;
             }
             parent = parent.getParent();
