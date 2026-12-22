@@ -1,6 +1,9 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
+import androidx.appcompat.app.AlertDialog;
+
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.data.prefs.FolderPins;
 import io.github.abdurazaaqmohammed.data.prefs.ListPrefs;
 import io.github.abdurazaaqmohammed.domain.files.FileTypes;
@@ -2028,8 +2031,12 @@ final View.OnClickListener originalClickListener;
         }
         boolean twoSiblings = files.size() == 2 && allRegular && sameParent(files.get(0), files.get(1));
         File folder = context.paneFolder(pane1);
-        boolean exportable = folder != null && folder.isDirectory()
-                && FileTypes.isPlainLocal(folder) && values.length > 1;
+        boolean archiveExportable = (isInZip && currentZipPath != null && new File(currentZipPath).isFile())
+                || (one != null && one.isFile() && FileTypes.isPlainLocal(one)
+                    && (ArchiveUtil.isSupportedArchive(one.getName()) || ArchiveBrowseUtil.isBrowsable(one)));
+        boolean exportable = archiveExportable
+                || (folder != null && folder.isDirectory()
+                    && FileTypes.isPlainLocal(folder) && values.length > 1);
         boolean extractable = one != null && !one.isDirectory()
                 && (ArchiveUtil.isSupportedArchive(one.getName())
                     || ArchiveBrowseUtil.isBrowsable(one)
@@ -2115,25 +2122,50 @@ final View.OnClickListener originalClickListener;
                 }
                 break;
             case FileToolsDialog.EXPORT_LIST: {
-                File folder = context.paneFolder(pane1);
-                List<File> entries = new ArrayList<>();
+                final File archiveTarget;
+                if (isInZip && currentZipPath != null && new File(currentZipPath).isFile()) {
+                    archiveTarget = new File(currentZipPath);
+                } else if (files.size() == 1 && files.get(0).isFile()
+                        && FileTypes.isPlainLocal(files.get(0))
+                        && (ArchiveUtil.isSupportedArchive(files.get(0).getName())
+                            || ArchiveBrowseUtil.isBrowsable(files.get(0)))) {
+                    archiveTarget = files.get(0);
+                } else {
+                    archiveTarget = null;
+                }
+                final File folder = context.paneFolder(pane1);
+                final List<File> entries = new ArrayList<>();
                 for (int i = 1; i < values.length; i++) {
                     if (values[i] instanceof File entry) entries.add(entry);
                 }
-                AppExecutors.io().execute(() -> {
-                    try {
-                        File written = FileToolsActions.exportFileList(folder, entries);
-                        AppExecutors.runOnUiIfAlive(context, () -> {
-                            reloadAfterToolChange();
-                            feedback(
-                                    context.getString(R.string.export_list_done, written.getName()));
-                        });
-                    } catch (Exception e) {
-                        AppExecutors.runOnUiIfAlive(context, () -> feedback(
-                                context.getString(R.string.export_list_failed,
-                                        Exceptions.briefMessage(e))));
-                    }
-                });
+                String[] formats = new String[]{
+                        context.getString(R.string.export_list_format_table),
+                        context.getString(R.string.export_list_format_tree)
+                };
+                AlertDialog formatDialog = DialogUtil.showHorizontal(BaseDialog.builder(context)
+                        .setTitle(R.string.export_list_format_title)
+                        .setItems(formats, (d, which) -> {
+                            FileToolsActions.ExportFormat fmt = which == 1
+                                    ? FileToolsActions.ExportFormat.TREE
+                                    : FileToolsActions.ExportFormat.TABLE;
+                            AppExecutors.io().execute(() -> {
+                                try {
+                                    File written = archiveTarget != null
+                                            ? FileToolsActions.exportArchiveFileList(archiveTarget, archiveTarget.getParentFile(), fmt)
+                                            : FileToolsActions.exportFileList(folder, entries, fmt);
+                                    AppExecutors.runOnUiIfAlive(context, () -> {
+                                        reloadAfterToolChange();
+                                        feedback(context.getString(R.string.export_list_done, written.getName()));
+                                    });
+                                } catch (Exception e) {
+                                    AppExecutors.runOnUiIfAlive(context, () -> feedback(
+                                            context.getString(R.string.export_list_failed,
+                                                    Exceptions.briefMessage(e))));
+                                }
+                            });
+                        })
+                        .setNegativeButton(android.R.string.cancel, null));
+                context.dialogUtil.styleAlertDialog(formatDialog);
                 break;
             }
             case FileToolsDialog.CHECKSUMS:

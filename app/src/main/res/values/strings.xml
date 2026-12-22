@@ -4180,6 +4180,9 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="swap_names_failed">Could not swap names: %1$s</string>
     <string name="export_list_done">File list saved to %1$s</string>
     <string name="export_list_failed">Could not export the file list: %1$s</string>
+    <string name="export_list_format_title">Export file list format</string>
+    <string name="export_list_format_table">Table (TSV)</string>
+    <string name="export_list_format_tree">Tree view</string>
     <string name="quick_transfer_title">Quick transfer</string>
     <string name="quick_transfer_items">%1$d items selected</string>
     <string name="quick_transfer_waiting">Waiting for nearby devices</string>
