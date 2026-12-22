@@ -38,6 +38,7 @@ public class PathSanitizer {
     private boolean mCaseInsensitive;
     private int mUniqueName;
     private TableBlock mTableBlock;
+    private Map<InputSource, String> mAliasSnapshot;
     public PathSanitizer(Collection<? extends InputSource> sourceList, boolean sanitizeResourceFiles){
         this.sourceList = sourceList;
         this.mSanitizedPaths = new HashSet<>();
@@ -49,6 +50,10 @@ public class PathSanitizer {
     }
     public void sanitize(){
         mSanitizedPaths.clear();
+        mAliasSnapshot = new IdentityHashMap<>();
+        for(InputSource inputSource:sourceList){
+            mAliasSnapshot.put(inputSource, inputSource.getAlias());
+        }
         logMessage("Sanitizing paths ...");
         sanitizeCaseInsensitiveOs();
         sanitizeResFiles();
@@ -56,6 +61,7 @@ public class PathSanitizer {
             sanitize(inputSource, 1, false);
         }
         syncResourceFilePaths();
+        mAliasSnapshot = null;
     }
     /**
      * A renamed input source keeps its resource table entries pointing at the
@@ -69,9 +75,16 @@ public class PathSanitizer {
             return;
         }
         Map<String, String> renamed = new HashMap<>();
+        Map<InputSource, String> aliasSnapshot = this.mAliasSnapshot;
         for(InputSource inputSource:sourceList){
-            String name = inputSource.getName();
             String alias = inputSource.getAlias();
+            if(aliasSnapshot != null){
+                String before = aliasSnapshot.get(inputSource);
+                if(before != null && !before.equals(alias)){
+                    renamed.put(before, alias);
+                }
+            }
+            String name = inputSource.getName();
             if(name != null && !name.equals(alias)){
                 renamed.put(name, alias);
             }

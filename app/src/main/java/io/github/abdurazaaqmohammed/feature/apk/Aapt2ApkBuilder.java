@@ -3,7 +3,10 @@ package io.github.abdurazaaqmohammed.feature.apk;
 import android.content.Context;
 
 import com.reandroid.apk.APKLogger;
+import com.reandroid.apk.ApkModule;
 import com.reandroid.apkeditor.compile.BuildOptions;
+import com.reandroid.archive.FileInputSource;
+import com.reandroid.arsc.value.Entry;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -88,8 +91,16 @@ public final class Aapt2ApkBuilder {
             if (control != null) control.checkpoint();
             if (logger != null) logger.logMessage("Compiling resources with AAPT2 ...");
             File resZip = new File(work, "res.zip");
-            runAapt2(binary, offset, work, logger, "compile",
-                    "aapt2", "compile", "--dir", resDir.getAbsolutePath(), "-o", resZip.getAbsolutePath());
+            // aapt2 cannot compile a nine-patch that a decompile produced: the
+            // file carries the compiled npTc chunk, not the 1px source border.
+            // Compile it as a plain png and swap it back after linking.
+            List<NinePatchFile> ninePatches = hideNinePatches(resDir);
+            try {
+                runAapt2(binary, offset, work, logger, "compile",
+                        "aapt2", "compile", "--dir", resDir.getAbsolutePath(), "-o", resZip.getAbsolutePath());
+            } finally {
+                restoreNinePatches(ninePatches);
+            }
             if (!resZip.isFile() || resZip.length() == 0) {
                 throw new IOException("AAPT2 produced no compiled resources");
             }
@@ -151,6 +162,9 @@ public final class Aapt2ApkBuilder {
             if (!baseApk.isFile() || baseApk.length() == 0) {
                 throw new IOException("AAPT2 link produced no APK");
             }
+            if (!ninePatches.isEmpty()) {
+                baseApk = patchNinePatches(baseApk, resDir, ninePatches, work);
+            }
 
             if (control != null) control.checkpoint();
             Map<String, File> additions = new LinkedHashMap<>();
@@ -165,6 +179,102 @@ public final class Aapt2ApkBuilder {
             for (File t : tempFiles) t.delete();
             deleteTree(work);
             if (!complete && output.exists() && output.length() == 0) output.delete();
+        }
+    }
+
+    private static final String NINE_PATCH_SUFFIX = ".9.png";
+    private static final String PNG_SUFFIX = ".png";
+
+    static final class NinePatchFile {
+        final File source;
+        final File placeholder;
+
+        NinePatchFile(File source, File placeholder) {
+            this.source = source;
+            this.placeholder = placeholder;
+        }
+    }
+
+    /**
+     * Renames every {@code *.9.png} under {@code resDir} to {@code *.png} so
+     * aapt2 compiles it as a plain image, and returns the pairs to restore.
+     */
+    static List<NinePatchFile> hideNinePatches(File resDir) throws IOException {
+        List<NinePatchFile> results = new ArrayList<>();
+        collectNinePatches(resDir, results);
+        int hidden = 0;
+        for (NinePatchFile file : results) {
+            if (!file.source.renameTo(file.placeholder)) {
+                restoreNinePatches(results.subList(0, hidden));
+                throw new IOException("Cannot prepare nine-patch for AAPT2: " + file.source);
+            }
+            hidden++;
+        }
+        return results;
+    }
+
+    private static void collectNinePatches(File dir, List<NinePatchFile> results) {
+        File[] files = dir.listFiles();
+        if (files == null) return;
+        for (File file : files) {
+            if (file.isDirectory()) {
+                collectNinePatches(file, results);
+            } else if (file.getName().endsWith(NINE_PATCH_SUFFIX)) {
+                String placeholder = file.getName()
+                        .substring(0, file.getName().length() - NINE_PATCH_SUFFIX.length())
+                        + PNG_SUFFIX;
+                results.add(new NinePatchFile(file, new File(dir, placeholder)));
+            }
+        }
+    }
+
+    static void restoreNinePatches(List<NinePatchFile> files) {
+        for (NinePatchFile file : files) {
+            if (file.placeholder.isFile() && !file.source.exists()) {
+                //noinspection ResultOfMethodCallIgnored
+                file.placeholder.renameTo(file.source);
+            }
+        }
+    }
+
+    /**
+     * Replaces the compiled placeholder images with the original nine-patches
+     * and re-points their table entries at the {@code .9.png} paths.
+     */
+    static File patchNinePatches(File baseApk, File resDir, List<NinePatchFile> files,
+                                 File work) throws IOException {
+        File patched = new File(work, "base-ninepatch.apk");
+        try (ApkModule module = ApkModule.loadApkFile(baseApk)) {
+            patchNinePatches(module, resDir, files);
+            module.writeApk(patched, null);
+        }
+        return patched;
+    }
+
+    static void patchNinePatches(ApkModule module, File resDir, List<NinePatchFile> files) {
+        module.setLoadDefaultFramework(false);
+        for (NinePatchFile file : files) {
+            String relative = archivePathOf(resDir, file.placeholder);
+            if (relative == null) continue;
+            String oldPath = "res/" + relative;
+            String newPath = oldPath.substring(0, oldPath.length() - PNG_SUFFIX.length())
+                    + NINE_PATCH_SUFFIX;
+            List<Entry> entries = module.listReferencedEntries(oldPath);
+            if (entries.isEmpty()) continue;
+            for (Entry entry : entries) {
+                entry.getResValue().setValueAsString(newPath);
+            }
+            module.getZipEntryMap().remove(oldPath);
+            module.getZipEntryMap().add(new FileInputSource(file.source, newPath));
+        }
+    }
+
+    private static String archivePathOf(File root, File file) {
+        try {
+            return root.getCanonicalFile().toURI()
+                    .relativize(file.getCanonicalFile().toURI()).getPath();
+        } catch (IOException e) {
+            return null;
         }
     }
 
