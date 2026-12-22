@@ -251,7 +251,8 @@ public abstract class ApkModuleEncoder extends ApkModuleCoder{
         }
         if (!missing.isEmpty()) {
             throw new IOException("Resource table references files that are not in the APK: "
-                    + missing);
+                    + missing
+                    + ". Decompile the APK again with this version of MP Manager, then build it again.");
         }
         return repaired;
     }
