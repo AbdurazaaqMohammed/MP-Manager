@@ -380,7 +380,22 @@ public class ArrayCollection<T> implements ArraySupplier<T>, List<T>, Set<T>, Sw
     }
     @Override
     public Iterator<T> iterator() {
-        return ArraySupplierIterator.of(this);
+        return new DirectArrayIterator();
+    }
+    private class DirectArrayIterator implements Iterator<T>, SizedIterator {
+        private int mIndex;
+        @Override
+        public boolean hasNext() {
+            return mIndex < size;
+        }
+        @Override
+        public T next() {
+            return (T) mElements[mIndex++];
+        }
+        @Override
+        public int getRemainingSize() {
+            return size - mIndex;
+        }
     }
     public Iterator<T> iterator(int start) {
         return iterator(start, size() - start);
