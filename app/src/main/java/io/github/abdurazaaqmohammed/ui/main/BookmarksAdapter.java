@@ -13,6 +13,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.color.MaterialColors;
 
 import java.io.File;
@@ -132,9 +133,18 @@ public class BookmarksAdapter extends RecyclerView.Adapter<BookmarksAdapter.View
 
         boolean batch = callbacks != null && callbacks.isBatchMode();
         boolean organize = callbacks != null && callbacks.isOrganizeMode();
-        holder.itemView.setBackgroundColor(batch && callbacks.isBatchSelected(position)
-                ? MaterialColors.getColor(holder.itemView, com.google.android.material.R.attr.colorPrimaryContainer, Color.LTGRAY)
-                : Color.TRANSPARENT);
+        int bgColor = MaterialColors.getColor(holder.itemView,
+                batch && callbacks.isBatchSelected(position)
+                        ? com.google.android.material.R.attr.colorPrimaryContainer
+                        : com.google.android.material.R.attr.colorSurfaceContainerHigh,
+                Color.TRANSPARENT);
+        if (holder.itemView instanceof MaterialCardView card) {
+            card.setCardBackgroundColor(bgColor);
+        } else {
+            holder.itemView.setBackgroundColor(batch && callbacks.isBatchSelected(position)
+                    ? bgColor
+                    : Color.TRANSPARENT);
+        }
 
         if (organize) {
             holder.editButton.setVisibility(View.VISIBLE);

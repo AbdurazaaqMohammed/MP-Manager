@@ -9,11 +9,11 @@
 
     <View
         android:id="@+id/fileMenuHandle"
-        android:layout_width="@dimen/mp_icon_lg"
-        android:layout_height="@dimen/mp_space_xs"
+        android:layout_width="36dp"
+        android:layout_height="4dp"
         android:layout_gravity="center_horizontal"
         android:layout_marginBottom="@dimen/mp_space_md_sm"
-        android:background="?attr/colorOutlineVariant" />
+        android:background="@drawable/bg_drag_handle" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -53,7 +53,7 @@
         android:layout_marginStart="@dimen/mp_space_md"
         android:layout_marginEnd="@dimen/mp_space_md"
         android:layout_marginBottom="6dp"
-        android:background="?attr/colorSurfaceContainerHigh"
+        android:background="@drawable/bg_tonal_banner"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="@dimen/mp_space_md_sm"

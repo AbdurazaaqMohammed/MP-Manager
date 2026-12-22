@@ -485,6 +485,14 @@
             app:behavior_hideable="true"
             app:behavior_peekHeight="0dp">
 
+            <View
+                android:layout_width="36dp"
+                android:layout_height="4dp"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="4dp"
+                android:background="@drawable/bg_drag_handle" />
+
             <io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar
                 android:id="@+id/bookmarksBatchBar"
                 android:layout_width="match_parent"
@@ -582,6 +590,11 @@
                 </LinearLayout>
             </FrameLayout>
 
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="?attr/colorOutlineVariant" />
+
             <io.github.abdurazaaqmohammed.ui.common.views.DirectionLockSwipeLayout
                 android:id="@+id/bookmarksPagerHost"
                 android:layout_width="match_parent"
@@ -596,10 +609,13 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/bookmarksCloseButton"
-                style="@style/Widget.MPManager.Button.Outlined"
+                style="@style/Widget.MPManager.Button.Tonal"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_margin="@dimen/mp_space_sm"
+                android:layout_marginStart="16dp"
+                android:layout_marginTop="6dp"
+                android:layout_marginEnd="16dp"
+                android:layout_marginBottom="8dp"
                 android:text="@string/close" />
         </LinearLayout>
 
