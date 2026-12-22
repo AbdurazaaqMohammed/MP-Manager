@@ -36,6 +36,7 @@ public class DebugSequence extends FixedDexContainer implements Iterable<DebugEl
 
     private final IntegerReference lineStart;
     private BlockList<DebugElementBlock> elementList;
+    private Boolean mRemovedCache;
 
     public DebugSequence(IntegerReference lineStart) {
         super(2);
@@ -238,11 +239,23 @@ public class DebugSequence extends FixedDexContainer implements Iterable<DebugEl
         getElementList().clearChildes();
     }
     public boolean isRemoved() {
+        Boolean cached = mRemovedCache;
+        if (cached != null) {
+            return cached;
+        }
         DebugInfo debugInfo = getParentInstance(DebugInfo.class);
         if (debugInfo != null) {
             return debugInfo.isRemoved();
         }
         return true;
+    }
+    public void beginRemovedCache() {
+        if (mRemovedCache == null) {
+            mRemovedCache = isRemoved();
+        }
+    }
+    public void endRemovedCache() {
+        mRemovedCache = null;
     }
 
 

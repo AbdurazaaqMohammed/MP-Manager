@@ -22,6 +22,7 @@ import com.reandroid.arsc.item.IntegerReference;
 import com.reandroid.dex.data.InstructionList;
 import com.reandroid.dex.data.MethodDef;
 import com.reandroid.dex.debug.DebugElementBlock;
+import com.reandroid.dex.debug.DebugSequence;
 import com.reandroid.dex.program.InstructionLabel;
 import com.reandroid.dex.program.InstructionLabelSet;
 import com.reandroid.utils.NumbersUtil;
@@ -211,28 +212,41 @@ public class InsBlockList extends BlockList<Ins> {
         }
         Ins[] map = getAddressMap();
         int length = map.length;
-        while (iterator.hasNext()) {
-            InstructionLabel label = iterator.next();
-            if (label.isRemoved() ||
-                    label.getTargetInstruction() != null) {
-                continue;
-            }
-            int address = label.getTargetAddress();
-            if (label instanceof DebugElementBlock) {
-                if (address < 0 || address >= length || map[address] == null) {
+        DebugSequence cachedSequence = null;
+        try {
+            while (iterator.hasNext()) {
+                InstructionLabel label = iterator.next();
+                if (cachedSequence == null && label instanceof DebugElementBlock) {
+                    cachedSequence = ((DebugElementBlock) label).getParent(DebugSequence.class);
+                    if (cachedSequence != null) {
+                        cachedSequence.beginRemovedCache();
+                    }
+                }
+                if (label.isRemoved() ||
+                        label.getTargetInstruction() != null) {
                     continue;
                 }
+                int address = label.getTargetAddress();
+                if (label instanceof DebugElementBlock) {
+                    if (address < 0 || address >= length || map[address] == null) {
+                        continue;
+                    }
+                }
+                Ins target;
+                if (address == length) {
+                    target = getOrCreateNullInstruction();
+                } else {
+                    target = map[address];
+                }
+                if (target == null) {
+                    throw new NullPointerException("Invalid address " + address + ": " + label);
+                }
+                label.setTargetInstruction(target);
             }
-            Ins target;
-            if (address == length) {
-                target = getOrCreateNullInstruction();
-            } else {
-                target = map[address];
+        } finally {
+            if (cachedSequence != null) {
+                cachedSequence.endRemovedCache();
             }
-            if (target == null) {
-                throw new NullPointerException("Invalid address " + address + ": " + label);
-            }
-            label.setTargetInstruction(target);
         }
     }
 
