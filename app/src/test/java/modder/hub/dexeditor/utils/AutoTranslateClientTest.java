@@ -21,7 +21,7 @@ public class AutoTranslateClientTest {
 
     @Test
     public void providersIncludeYandexBaiduAndCustomPlugin() {
-        assertEquals(9, AutoTranslateClient.PROVIDER_COUNT);
+        assertEquals(10, AutoTranslateClient.PROVIDER_COUNT);
         assertEquals("Yandex Cloud Translate",
                 AutoTranslateClient.PROVIDER_NAMES[AutoTranslateClient.PROVIDER_YANDEX]);
         assertEquals("Baidu Translate",
@@ -32,6 +32,28 @@ public class AutoTranslateClientTest {
                 .contains("translate.api.cloud.yandex.net"));
         assertTrue(AutoTranslateClient.defaultEndpoint(AutoTranslateClient.PROVIDER_BAIDU)
                 .contains("fanyi-api.baidu.com"));
+    }
+
+    @Test
+    public void googleWebIsTheDefaultProviderAndNeedsNoKey() {
+        assertEquals(AutoTranslateClient.PROVIDER_GOOGLE_WEB,
+                AutoTranslateClient.DEFAULT_PROVIDER);
+        assertEquals("Google Translate (web)",
+                AutoTranslateClient.PROVIDER_NAMES[AutoTranslateClient.PROVIDER_GOOGLE_WEB]);
+        assertEquals("https://translate.google.com/_/TranslateWebserverUi/data/batchexecute",
+                AutoTranslateClient.defaultEndpoint(AutoTranslateClient.PROVIDER_GOOGLE_WEB));
+        assertEquals(1, AutoTranslateClient.batchSize(AutoTranslateClient.PROVIDER_GOOGLE_WEB));
+    }
+
+    @Test
+    public void googleWebLanguageNormalization() {
+        assertEquals("zh-CN", AutoTranslateClient.toGoogleWebLang("zh"));
+        assertEquals("zh-CN", AutoTranslateClient.toGoogleWebLang("zh-Hans"));
+        assertEquals("zh-TW", AutoTranslateClient.toGoogleWebLang("zh-Hant"));
+        assertEquals("zh-TW", AutoTranslateClient.toGoogleWebLang("zh_HK"));
+        assertEquals("en", AutoTranslateClient.toGoogleWebLang("en-US"));
+        assertEquals("pt", AutoTranslateClient.toGoogleWebLang("pt-BR"));
+        assertEquals("en", AutoTranslateClient.toGoogleWebLang(""));
     }
 
     @Test

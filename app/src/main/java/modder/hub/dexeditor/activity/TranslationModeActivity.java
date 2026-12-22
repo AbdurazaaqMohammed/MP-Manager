@@ -1102,7 +1102,8 @@ public class TranslationModeActivity extends BaseActivity {
             try {
                 SharedPreferences prefs =
                         getSharedPreferences("translation_prefs", 0);
-                int provider = prefs.getInt(PREF_AT_PROVIDER, 0);
+                int provider = prefs.getInt(PREF_AT_PROVIDER,
+                        AutoTranslateClient.DEFAULT_PROVIDER);
                 if (provider == AutoTranslateClient.PROVIDER_DICTIONARY) {
                     String dictChoice = prefs.getString(
                             PREF_AT_DICTIONARY, SavedDictionaryHelper.ALL_DICTIONARIES);
@@ -1190,8 +1191,10 @@ public class TranslationModeActivity extends BaseActivity {
     private void showServiceOptionsDialog(Runnable onConfigured) {
         SharedPreferences prefs = getSharedPreferences("translation_prefs", 0);
         String[] displayNames = providerDisplayNames();
-        int provider = prefs.getInt(PREF_AT_PROVIDER, 0);
-        if (provider < 0 || provider >= displayNames.length) provider = 0;
+        int provider = prefs.getInt(PREF_AT_PROVIDER, AutoTranslateClient.DEFAULT_PROVIDER);
+        if (provider < 0 || provider >= displayNames.length) {
+            provider = AutoTranslateClient.DEFAULT_PROVIDER;
+        }
 
         MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
         Context dialogContext = builder.getContext();
@@ -1282,7 +1285,8 @@ public class TranslationModeActivity extends BaseActivity {
             boolean isDict = p == AutoTranslateClient.PROVIDER_DICTIONARY;
             dictionaryLayout.setVisibility(isDict ? View.VISIBLE : View.GONE);
             endpointLayout.setVisibility(isDict ? View.GONE : View.VISIBLE);
-            keyLayout.setVisibility(isDict ? View.GONE : View.VISIBLE);
+            boolean needsKey = !isDict && p != AutoTranslateClient.PROVIDER_GOOGLE_WEB;
+            keyLayout.setVisibility(needsKey ? View.VISIBLE : View.GONE);
             warning.setVisibility(isDict ? View.GONE : View.VISIBLE);
             targetInfo.setVisibility(isDict ? View.GONE : View.VISIBLE);
             boolean showModel = !isDict && (p == AutoTranslateClient.PROVIDER_OPENAI
@@ -1354,7 +1358,7 @@ public class TranslationModeActivity extends BaseActivity {
                 .setView(scroll)
                 .setPositiveButton(R.string.save, (d, w) -> {
                     int p = resolveProviderIndex(displayNames, providerEdit.getText().toString());
-                    if (p < 0) p = 0;
+                    if (p < 0) p = AutoTranslateClient.DEFAULT_PROVIDER;
                     int chosenDictIdx = dictLabels.indexOf(dictionaryView.getText().toString());
                     String chosenDict = chosenDictIdx >= 0
                             ? dictValues.get(chosenDictIdx)
@@ -1426,7 +1430,7 @@ public class TranslationModeActivity extends BaseActivity {
                 ? getString(R.string.translation_scope_selection)
                 : getString(R.string.translation_scope_all);
         SharedPreferences prefs = getSharedPreferences("translation_prefs", 0);
-        int provider = prefs.getInt(PREF_AT_PROVIDER, 0);
+        int provider = prefs.getInt(PREF_AT_PROVIDER, AutoTranslateClient.DEFAULT_PROVIDER);
         String confirmMsg;
         if (provider == AutoTranslateClient.PROVIDER_DICTIONARY) {
             String dictChoice = prefs.getString(
@@ -1452,7 +1456,8 @@ public class TranslationModeActivity extends BaseActivity {
 
     private void startAutoTranslate(List<String> targets) {
         SharedPreferences prefs = getSharedPreferences("translation_prefs", 0);
-        final int provider = prefs.getInt(PREF_AT_PROVIDER, 0);
+        final int provider = prefs.getInt(PREF_AT_PROVIDER,
+                AutoTranslateClient.DEFAULT_PROVIDER);
         final String endpoint = endpointFor(provider);
         final String apiKey = prefs.getString(PREF_AT_KEY, "");
         final String model = prefs.getString(PREF_AT_MODEL, "");
