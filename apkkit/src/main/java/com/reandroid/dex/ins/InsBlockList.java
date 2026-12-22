@@ -19,8 +19,11 @@ import com.reandroid.arsc.container.BlockList;
 import com.reandroid.arsc.io.BlockReader;
 import com.reandroid.arsc.item.AlignItem;
 import com.reandroid.arsc.item.IntegerReference;
+import com.reandroid.dex.data.CodeItem;
+import com.reandroid.dex.data.DebugInfo;
 import com.reandroid.dex.data.InstructionList;
 import com.reandroid.dex.data.MethodDef;
+import com.reandroid.dex.debug.DebugAdvance;
 import com.reandroid.dex.debug.DebugElementBlock;
 import com.reandroid.dex.debug.DebugSequence;
 import com.reandroid.dex.program.InstructionLabel;
@@ -300,13 +303,45 @@ public class InsBlockList extends BlockList<Ins> {
             get(i).detachTargetInstructions();
         }
         removeNullInstruction();
-        for (InstructionLabel label : this.externalLabels) {
-            if (label.getTargetInstruction() != null) {
-                label.setTargetInstruction(null);
-            }
-        }
+        unlinkExternalLabelsDirect();
         mLinked = false;
         clearAddressMap();
+    }
+    private void unlinkExternalLabelsDirect() {
+        InstructionList instructionList = getParentInstance(InstructionList.class);
+        if (instructionList == null) {
+            for (InstructionLabel label : this.externalLabels) {
+                clearTarget(label);
+            }
+            return;
+        }
+        CodeItem codeItem = instructionList.getCodeItem();
+        TryBlock tryBlock = codeItem.getTryBlock();
+        if (tryBlock != null) {
+            Iterator<InstructionLabel> iterator = tryBlock.getLabels();
+            while (iterator.hasNext()) {
+                clearTarget(iterator.next());
+            }
+        }
+        DebugInfo debugInfo = codeItem.getDebugInfo();
+        if (debugInfo != null) {
+            DebugSequence sequence = debugInfo.getDebugSequence();
+            if (sequence != null) {
+                int count = sequence.size();
+                for (int i = 0; i < count; i++) {
+                    DebugElementBlock element = sequence.get(i);
+                    if (element instanceof DebugAdvance) {
+                        continue;
+                    }
+                    clearTarget(element);
+                }
+            }
+        }
+    }
+    private static void clearTarget(InstructionLabel label) {
+        if (label.getTargetInstruction() != null) {
+            label.setTargetInstruction(null);
+        }
     }
     private void update() {
         mSecondUpdateRequired = false;
