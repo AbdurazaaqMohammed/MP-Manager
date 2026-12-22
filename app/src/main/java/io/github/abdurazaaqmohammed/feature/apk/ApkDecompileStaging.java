@@ -10,6 +10,7 @@ import java.util.UUID;
 
 import io.github.abdurazaaqmohammed.privilege.api.FileOpsSession.CopyOp;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
+import io.github.abdurazaaqmohammed.privilege.api.ShellProgress;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
 
@@ -65,7 +66,7 @@ final class ApkDecompileStaging {
      * backend copies with {@code mpio}, or a plain copy runs as fallback.</p>
      */
     static void publish(Context context, File staged, File destination,
-                        TransferControl control) throws IOException {
+                        TransferControl control, ShellProgress.Listener progress) throws IOException {
         String destPath = destination.getAbsolutePath();
         boolean elevated = PrivilegeManager.Files.needsElevated(context, destPath);
         if (PrivilegeManager.Files.exists(context, destPath)) {
@@ -73,6 +74,6 @@ final class ApkDecompileStaging {
         }
         List<CopyOp> ops = Collections.singletonList(
                 new CopyOp(staged.getAbsolutePath(), destPath, true, false));
-        PrivilegeManager.Files.moveAll(context, ops, null, control);
+        PrivilegeManager.Files.moveAll(context, ops, progress, control);
     }
 }

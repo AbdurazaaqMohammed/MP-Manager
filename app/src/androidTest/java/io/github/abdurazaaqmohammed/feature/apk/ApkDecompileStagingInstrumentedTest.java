@@ -55,7 +55,7 @@ public class ApkDecompileStagingInstrumentedTest {
         }
         writeFile(new File(staged, "resources/res/values/strings.xml"), "<resources/>");
 
-        ApkDecompileStaging.publish(context, staged, destination, null);
+        ApkDecompileStaging.publish(context, staged, destination, null, null);
 
         for (String relative : relativePaths) {
             File published = new File(destination, relative);

@@ -1594,7 +1594,10 @@ public class ApkInfoDialogs {
                         }
                         if (stageOutput) {
                             pm.control().checkpoint();
-                            ApkDecompileStaging.publish(context, stagedOutput, reandroidOutputFile, pm.control());
+                            FileUtils.Measure moveMeasure = FileUtils.measure(stagedOutput, 200000);
+                            ApkDecompileStaging.publish(context, stagedOutput, reandroidOutputFile,
+                                    pm.control(),
+                                    (files, bytes) -> pm.setItemsAtLeast(files, moveMeasure.files));
                         }
                         pm.setProgress(100, 100);
                         String done = "";
