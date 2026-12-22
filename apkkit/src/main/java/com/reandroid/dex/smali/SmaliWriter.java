@@ -257,7 +257,15 @@ public class SmaliWriter implements Appendable, Closeable {
         newLine(2);
     }
     public void newLine() throws IOException {
-        newLine(1);
+        if (lineNumber == 1 && columnNumber == 0) {
+            return;
+        }
+        flushComment();
+        writer.append('\n');
+        columnNumber = 0;
+        lineNumber ++;
+        state_new_line = true;
+        indentRequested = true;
     }
     public void newLine(int amount) throws IOException {
         if (lineNumber == 1 && columnNumber == 0 || amount == 0) {
