@@ -34,6 +34,7 @@ import org.xmlpull.v1.XmlSerializer;
 import java.io.File;
 import java.io.IOException;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import org.apache.commons.collections4.Predicate;
 
 public class ApkModuleXmlDecoder extends ApkModuleDecoder implements Predicate<Entry> {
@@ -99,6 +100,12 @@ public class ApkModuleXmlDecoder extends ApkModuleDecoder implements Predicate<E
         final String[] newPaths = new String[total];
         final Entry[] decodedEntriesArr = new Entry[total];
         final boolean[] decodedFlags = new boolean[total];
+        // Android's emulated storage (/sdcard) is case-insensitive even though
+        // the Java runtime reports a case-sensitive file system. Two resources
+        // like EN.xml and En.xml then resolve to one file, and the parallel
+        // decoders below corrupt it when they write at the same time.
+        final boolean caseInsensitive = isCaseInsensitiveDirectory(mainDirectory);
+        final Set<String> usedPaths = ConcurrentHashMap.newKeySet();
 
         DexTaskContext.runZipWorkerRange(total, 5, 45, getApkLogger(), idx -> {
             if (isCancelled()) {
@@ -126,6 +133,11 @@ public class ApkModuleXmlDecoder extends ApkModuleDecoder implements Predicate<E
                 updatedPath = resFile.buildPath(PackageBlock.RES_DIRECTORY_NAME);
                 outPath = updatedPath;
                 baseDir = toPackageDirectory(mainDirectory, pkg);
+            }
+            String uniquePath = makeUniquePath(outPath, usedPaths, caseInsensitive);
+            if (!uniquePath.equals(outPath)) {
+                updatedPath = uniquePath;
+                outPath = uniquePath;
             }
             File outFile = new File(baseDir, outPath.replace('/', File.separatorChar));
             logVerbose(src.getAlias());
@@ -159,6 +171,54 @@ public class ApkModuleXmlDecoder extends ApkModuleDecoder implements Predicate<E
                 addDecodedEntry(decodedEntriesArr[i]);
             }
             addDecodedPath(item.getInputSource().getAlias());
+        }
+    }
+    static String makeUniquePath(String path, Set<String> usedPaths, boolean caseInsensitive) {
+        String key = caseInsensitive ? path.toLowerCase(Locale.ROOT) : path;
+        if (usedPaths.add(key)) {
+            return path;
+        }
+        int slash = path.lastIndexOf('/');
+        int dot;
+        if (path.endsWith(ResFile.EXT_9_PNG)) {
+            dot = path.length() - ResFile.EXT_9_PNG.length();
+        } else {
+            dot = path.lastIndexOf('.');
+        }
+        if (dot <= slash) {
+            dot = path.length();
+        }
+        String base = path.substring(0, dot);
+        String extension = path.substring(dot);
+        int index = 1;
+        while (true) {
+            String candidate = base + '_' + index + extension;
+            key = caseInsensitive ? candidate.toLowerCase(Locale.ROOT) : candidate;
+            if (usedPaths.add(key)) {
+                return candidate;
+            }
+            index++;
+        }
+    }
+    private static boolean isCaseInsensitiveDirectory(File directory) {
+        if (directory == null) {
+            return false;
+        }
+        if (!directory.exists() && !directory.mkdirs()) {
+            return false;
+        }
+        File probe = new File(directory, ".mp_case_probe_AbC");
+        File lower = new File(directory, ".mp_case_probe_abc");
+        try {
+            if (!probe.createNewFile() && !probe.isFile()) {
+                return false;
+            }
+            return lower.exists();
+        } catch (IOException ignored) {
+            return false;
+        } finally {
+            //noinspection ResultOfMethodCallIgnored
+            probe.delete();
         }
     }
     private void decodeResFile(File mainDirectory, ResFile resFile)
