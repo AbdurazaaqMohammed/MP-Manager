@@ -1,6 +1,10 @@
 package io.github.abdurazaaqmohammed.feature.files;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.InsetDrawable;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
@@ -16,8 +20,12 @@ import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import androidx.core.content.ContextCompat;
+import androidx.core.graphics.ColorUtils;
+import androidx.core.widget.TextViewCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -36,6 +44,7 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.data.prefs.ListPrefs;
@@ -246,9 +255,29 @@ public class SortFilterController {
         Context context = builder.getContext();
         LinearLayout layout = new LinearLayout(context);
         layout.setOrientation(LinearLayout.VERTICAL);
-        int gutter = UiButtons.dp(context, 24);
+        int gutter = UiButtons.dp(context, 20);
         int spacing = UiButtons.dp(context, 8);
         layout.setPadding(gutter, spacing, gutter, spacing);
+
+        int primaryColor = MaterialColors.getColor(
+                context, androidx.appcompat.R.attr.colorPrimary, 0);
+        int onSurfaceColor = MaterialColors.getColor(
+                context, com.google.android.material.R.attr.colorOnSurface, 0);
+        int variantColor = MaterialColors.getColor(
+                context, com.google.android.material.R.attr.colorOnSurfaceVariant, 0);
+        int cardBg = MaterialColors.getColor(
+                context, com.google.android.material.R.attr.colorSurfaceContainer, Color.TRANSPARENT);
+        int strokeColor = MaterialColors.getColor(
+                context, com.google.android.material.R.attr.colorOutlineVariant, variantColor);
+        int strokeWidth = UiButtons.dp(context, 1);
+
+        TextView sortByLabel = new TextView(context);
+        sortByLabel.setText(activity.getString(R.string.sort_by));
+        TextViewCompat.setTextAppearance(sortByLabel, R.style.TextAppearance_MPManager_SectionHeader);
+        sortByLabel.setTextColor(primaryColor);
+        sortByLabel.setPaddingRelative(UiButtons.dp(context, 4), 0, 0, UiButtons.dp(context, 6));
+        AppFont.applyTo(sortByLabel);
+        layout.addView(sortByLabel);
 
         String[] sortOptions = {activity.rss.getString(R.string.name), activity.rss.getString(R.string.size),
                 activity.rss.getString(R.string.sort_date), activity.rss.getString(R.string.type)};
@@ -260,40 +289,60 @@ public class SortFilterController {
         };
         int iconSize = UiButtons.dp(context, 20);
         int iconPad = UiButtons.dp(context, 12);
-        int iconTint = MaterialColors.getColor(
-                context, com.google.android.material.R.attr.colorOnSurfaceVariant, 0);
+        int rowMinH = UiButtons.dp(context, 52);
+        int rowPadStart = UiButtons.dp(context, 12);
+        int rowPadEnd = UiButtons.dp(context, 16);
+
         RadioGroup radioGroup = new RadioGroup(context);
+        GradientDrawable dividerShape = new GradientDrawable();
+        dividerShape.setShape(GradientDrawable.RECTANGLE);
+        dividerShape.setColor(ColorUtils.setAlphaComponent(strokeColor, 90));
+        dividerShape.setSize(ViewGroup.LayoutParams.MATCH_PARENT, strokeWidth);
+        radioGroup.setShowDividers(LinearLayout.SHOW_DIVIDER_MIDDLE);
+        radioGroup.setDividerDrawable(new InsetDrawable(
+                dividerShape, UiButtons.dp(context, 48), 0, rowPadEnd, 0));
+
         for (int i = 0; i < sortOptions.length; i++) {
             MaterialRadioButton rb = new MaterialRadioButton(context);
             rb.setText(sortOptions[i]);
             // These IDs are the persisted sort indices, including zero for name.
             rb.setId(i);
-            rb.setMinimumHeight(UiButtons.dp(context, 48));
+            rb.setMinimumHeight(rowMinH);
+            rb.setPaddingRelative(rowPadStart, 0, rowPadEnd, 0);
+            TextViewCompat.setTextAppearance(
+                    rb, com.google.android.material.R.style.TextAppearance_Material3_BodyLarge);
+            rb.setTextColor(onSurfaceColor);
             rb.setUseMaterialThemeColors(true);
             rb.setCompoundDrawablePadding(iconPad);
             android.graphics.drawable.Drawable icon =
-                    androidx.core.content.ContextCompat.getDrawable(context, sortIcons[i]);
+                    ContextCompat.getDrawable(context, sortIcons[i]);
             if (icon != null) {
                 icon = icon.mutate();
                 icon.setBounds(0, 0, iconSize, iconSize);
-                icon.setTint(iconTint);
-                rb.setCompoundDrawablesRelative(icon, null, null, null);
+                rb.setCompoundDrawablesRelative(null, null, icon, null);
             }
             AppFont.applyTo(rb);
             radioGroup.addView(rb, new RadioGroup.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
         radioGroup.check(sortBy);
-        layout.addView(radioGroup);
+        updateRadioIcons(radioGroup, sortBy, primaryColor, variantColor);
+        radioGroup.setOnCheckedChangeListener((group, checkedId) -> {
+            updateRadioIcons(group, checkedId, primaryColor, variantColor);
+            Haptics.perform(group, Haptics.Event.SELECTION);
+        });
 
-        MaterialCheckBox cbOnlyThisFolder = MpFields.checkBox(context,
-                activity.rss.getString(R.string.only_for_this_folder),
-                prefs.hasFolderSort(currentPath), null);
-        layout.addView(cbOnlyThisFolder);
+        MaterialCardView criteriaCard = createSortCard(context, cardBg, strokeColor, strokeWidth, 16);
+        criteriaCard.addView(radioGroup, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        layout.addView(criteriaCard, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         SortDirectionToggle directionToggle = new SortDirectionToggle(context);
         directionToggle.setDescending(reverse);
-        directionToggle.setPadding(0, spacing, 0, 0);
+        directionToggle.setPaddingRelative(
+                UiButtons.dp(context, 12), UiButtons.dp(context, 4),
+                UiButtons.dp(context, 12), UiButtons.dp(context, 4));
         for (int i = 0; i < directionToggle.getChildCount(); i++) {
             View child = directionToggle.getChildAt(i);
             if (child instanceof MaterialSwitch switchView) {
@@ -311,9 +360,32 @@ public class SortFilterController {
             }
         }
         styleSortDirection(directionToggle);
-        layout.addView(directionToggle);
+
+        MaterialCardView orderCard = createSortCard(context, cardBg, strokeColor, strokeWidth, 24);
+        orderCard.addView(directionToggle, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams orderParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        orderParams.topMargin = UiButtons.dp(context, 12);
+        layout.addView(orderCard, orderParams);
+
+        MaterialCheckBox cbOnlyThisFolder = MpFields.checkBox(context,
+                activity.rss.getString(R.string.only_for_this_folder),
+                prefs.hasFolderSort(currentPath), null);
+        cbOnlyThisFolder.setMinimumHeight(rowMinH);
+        cbOnlyThisFolder.setPaddingRelative(rowPadStart, 0, rowPadEnd, 0);
+        AppFont.applyTo(cbOnlyThisFolder);
+
+        MaterialCardView scopeCard = createSortCard(context, cardBg, strokeColor, strokeWidth, 16);
+        scopeCard.addView(cbOnlyThisFolder, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams scopeParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        scopeParams.topMargin = UiButtons.dp(context, 10);
+        layout.addView(scopeCard, scopeParams);
 
         ScrollView scroll = new ScrollView(context);
+        scroll.setBackgroundColor(Color.TRANSPARENT);
         scroll.addView(layout);
         DialogUtil.showHorizontal(builder
                 .setTitle(activity.getString(R.string.sort))
@@ -331,6 +403,27 @@ public class SortFilterController {
                     activity.reloadCurrentFolder();
                 })
                 .setNegativeButton(android.R.string.cancel, null));
+    }
+
+    private static MaterialCardView createSortCard(Context context, int bgColor,
+                                                   int strokeColor, int strokeWidth, int radiusDp) {
+        MaterialCardView card = new MaterialCardView(context);
+        card.setCardBackgroundColor(bgColor);
+        card.setCardElevation(0f);
+        card.setStrokeWidth(strokeWidth);
+        card.setStrokeColor(strokeColor);
+        card.setRadius(UiButtons.dp(context, radiusDp));
+        return card;
+    }
+
+    private static void updateRadioIcons(RadioGroup group, int checkedId,
+                                         int primaryColor, int variantColor) {
+        for (int i = 0; i < group.getChildCount(); i++) {
+            if (group.getChildAt(i) instanceof MaterialRadioButton rb) {
+                int tint = rb.getId() == checkedId ? primaryColor : variantColor;
+                TextViewCompat.setCompoundDrawableTintList(rb, ColorStateList.valueOf(tint));
+            }
+        }
     }
 
     private static void styleSortDirection(SortDirectionToggle toggle) {

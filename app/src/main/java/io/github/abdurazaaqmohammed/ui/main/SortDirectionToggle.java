@@ -15,6 +15,7 @@ import com.google.android.material.color.MaterialColors;
 import com.google.android.material.materialswitch.MaterialSwitch;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 
 public class SortDirectionToggle extends LinearLayout {
@@ -32,10 +33,13 @@ public class SortDirectionToggle extends LinearLayout {
         float density = context.getResources().getDisplayMetrics().density;
         int iconSize = Math.round(18f * density);
         int iconPad = Math.round(6f * density);
+        int minTouch = Math.round(48f * density);
 
         ascendingLabel = new TextView(context);
         ascendingLabel.setText(R.string.ascending);
         ascendingLabel.setTextSize(14);
+        ascendingLabel.setGravity(Gravity.CENTER);
+        ascendingLabel.setMinimumHeight(minTouch);
         ascendingLabel.setCompoundDrawablePadding(iconPad);
         Drawable upIcon = ContextCompat.getDrawable(context, R.drawable.ic_arrow_upward_24);
         if (upIcon != null) {
@@ -47,6 +51,8 @@ public class SortDirectionToggle extends LinearLayout {
         descendingLabel = new TextView(context);
         descendingLabel.setText(R.string.descending);
         descendingLabel.setTextSize(14);
+        descendingLabel.setGravity(Gravity.CENTER);
+        descendingLabel.setMinimumHeight(minTouch);
         descendingLabel.setCompoundDrawablePadding(iconPad);
         Drawable downIcon = ContextCompat.getDrawable(context, R.drawable.ic_arrow_downward_24);
         if (downIcon != null) {
@@ -82,24 +88,36 @@ public class SortDirectionToggle extends LinearLayout {
     }
 
     private void updateLabelState(boolean descending) {
-        int activeTint = MaterialColors.getColor(this,
+        int activeIconTint = MaterialColors.getColor(this,
                 androidx.appcompat.R.attr.colorPrimary, descendingLabel.getCurrentTextColor());
-        int inactiveTint = MaterialColors.getColor(this,
+        int activeTextColor = MaterialColors.getColor(this,
+                com.google.android.material.R.attr.colorOnSurface, descendingLabel.getCurrentTextColor());
+        int inactiveColor = MaterialColors.getColor(this,
                 com.google.android.material.R.attr.colorOnSurfaceVariant, descendingLabel.getCurrentTextColor());
         if (descending) {
-            ascendingLabel.setTypeface(null, Typeface.NORMAL);
-            ascendingLabel.setAlpha(0.55f);
-            TextViewCompat.setCompoundDrawableTintList(ascendingLabel, ColorStateList.valueOf(inactiveTint));
-            descendingLabel.setTypeface(null, Typeface.BOLD);
+            descendingLabel.setTypeface(descendingLabel.getTypeface(), Typeface.BOLD);
+            descendingLabel.setTextColor(activeTextColor);
             descendingLabel.setAlpha(1f);
-            TextViewCompat.setCompoundDrawableTintList(descendingLabel, ColorStateList.valueOf(activeTint));
-        } else {
-            ascendingLabel.setTypeface(null, Typeface.BOLD);
+            TextViewCompat.setCompoundDrawableTintList(descendingLabel, ColorStateList.valueOf(activeIconTint));
+            AppFont.applyTo(descendingLabel);
+
+            ascendingLabel.setTypeface(ascendingLabel.getTypeface(), Typeface.NORMAL);
+            ascendingLabel.setTextColor(inactiveColor);
             ascendingLabel.setAlpha(1f);
-            TextViewCompat.setCompoundDrawableTintList(ascendingLabel, ColorStateList.valueOf(activeTint));
-            descendingLabel.setTypeface(null, Typeface.NORMAL);
-            descendingLabel.setAlpha(0.55f);
-            TextViewCompat.setCompoundDrawableTintList(descendingLabel, ColorStateList.valueOf(inactiveTint));
+            TextViewCompat.setCompoundDrawableTintList(ascendingLabel, ColorStateList.valueOf(inactiveColor));
+            AppFont.applyTo(ascendingLabel);
+        } else {
+            ascendingLabel.setTypeface(ascendingLabel.getTypeface(), Typeface.BOLD);
+            ascendingLabel.setTextColor(activeTextColor);
+            ascendingLabel.setAlpha(1f);
+            TextViewCompat.setCompoundDrawableTintList(ascendingLabel, ColorStateList.valueOf(activeIconTint));
+            AppFont.applyTo(ascendingLabel);
+
+            descendingLabel.setTypeface(descendingLabel.getTypeface(), Typeface.NORMAL);
+            descendingLabel.setTextColor(inactiveColor);
+            descendingLabel.setAlpha(1f);
+            TextViewCompat.setCompoundDrawableTintList(descendingLabel, ColorStateList.valueOf(inactiveColor));
+            AppFont.applyTo(descendingLabel);
         }
     }
 

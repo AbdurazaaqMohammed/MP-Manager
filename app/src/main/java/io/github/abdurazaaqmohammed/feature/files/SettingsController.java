@@ -1443,7 +1443,6 @@ public class SettingsController {
         };
 
         final int[] lastSizeProgress = {sizeSeek.getProgress()};
-        final int[] lastSizeBucket = {sizeSeek.getProgress() / 5};
         final int[] lastLinesProgress = {linesSeek.getProgress()};
 
         if (sizeBadge != null) {
@@ -1451,11 +1450,10 @@ public class SettingsController {
                 if (sizeSeek.getProgress() == defaultSizeProgress) return;
                 sizeSeek.setProgress(defaultSizeProgress);
                 lastSizeProgress[0] = defaultSizeProgress;
-                lastSizeBucket[0] = defaultSizeProgress / 5;
                 settings.edit().putInt("file_list_scale", 60 + defaultSizeProgress).apply();
                 updatePreview.run();
                 refreshFileLists();
-                Haptics.perform(v, Haptics.Event.COMPLETION);
+                Haptics.perform(v, Haptics.Event.SELECTION);
             });
         }
         if (linesBadge != null) {
@@ -1466,7 +1464,7 @@ public class SettingsController {
                 settings.edit().putInt("filename_max_lines", 1 + defaultLinesProgress).apply();
                 updatePreview.run();
                 refreshFileLists();
-                Haptics.perform(v, Haptics.Event.COMPLETION);
+                Haptics.perform(v, Haptics.Event.SELECTION);
             });
         }
 
@@ -1474,13 +1472,14 @@ public class SettingsController {
             @Override
             public void onProgressChanged(SeekBar s, int p, boolean fromUser) {
                 if (fromUser) {
-                    if (p == defaultSizeProgress && lastSizeProgress[0] != defaultSizeProgress) {
-                        Haptics.perform(s, Haptics.Event.COMPLETION);
-                    } else if (p / 5 != lastSizeBucket[0]) {
+                    int prev = lastSizeProgress[0];
+                    boolean hitDefault = (p == defaultSizeProgress && prev != defaultSizeProgress)
+                            || (prev < defaultSizeProgress && p > defaultSizeProgress)
+                            || (prev > defaultSizeProgress && p < defaultSizeProgress);
+                    if (hitDefault) {
                         Haptics.perform(s, Haptics.Event.SELECTION);
                     }
                     lastSizeProgress[0] = p;
-                    lastSizeBucket[0] = p / 5;
                 }
                 updatePreview.run();
             }
@@ -1498,9 +1497,14 @@ public class SettingsController {
         linesSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(SeekBar s, int p, boolean fromUser) {
-                if (fromUser && p != lastLinesProgress[0]) {
-                    Haptics.perform(s, p == defaultLinesProgress
-                            ? Haptics.Event.COMPLETION : Haptics.Event.SELECTION);
+                if (fromUser) {
+                    int prev = lastLinesProgress[0];
+                    boolean hitDefault = (p == defaultLinesProgress && prev != defaultLinesProgress)
+                            || (prev < defaultLinesProgress && p > defaultLinesProgress)
+                            || (prev > defaultLinesProgress && p < defaultLinesProgress);
+                    if (hitDefault) {
+                        Haptics.perform(s, Haptics.Event.SELECTION);
+                    }
                     lastLinesProgress[0] = p;
                 }
                 updatePreview.run();
