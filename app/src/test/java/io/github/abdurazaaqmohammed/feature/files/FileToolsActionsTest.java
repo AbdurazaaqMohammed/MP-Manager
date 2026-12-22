@@ -117,6 +117,25 @@ public class FileToolsActionsTest {
         assertTrue(treeBody.contains("└── root.txt"));
     }
 
+    @Test
+    public void exportArchiveTreeKeepsEntriesThatDifferOnlyByCase() throws Exception {
+        File archive = new File(temp.getRoot(), "case.zip");
+        try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(archive))) {
+            zos.putNextEntry(new ZipEntry("case/A.txt"));
+            zos.write("upper".getBytes(StandardCharsets.UTF_8));
+            zos.closeEntry();
+            zos.putNextEntry(new ZipEntry("case/a.txt"));
+            zos.write("lower".getBytes(StandardCharsets.UTF_8));
+            zos.closeEntry();
+        }
+
+        File tree = FileToolsActions.exportArchiveFileList(
+                archive, temp.getRoot(), FileToolsActions.ExportFormat.TREE);
+        String treeBody = Files.readString(tree.toPath(), StandardCharsets.UTF_8);
+        assertTrue(treeBody.contains("├── A.txt"));
+        assertTrue(treeBody.contains("└── a.txt"));
+    }
+
     private File write(String name, String body) throws Exception {
         File file = new File(temp.getRoot(), name);
         Files.write(file.toPath(), body.getBytes(StandardCharsets.UTF_8));

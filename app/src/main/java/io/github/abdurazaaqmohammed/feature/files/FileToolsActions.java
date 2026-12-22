@@ -10,9 +10,11 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
@@ -179,13 +181,18 @@ public final class FileToolsActions {
     }
 
     private static void writeFileTree(BufferedWriter out, List<File> entries, String indent) throws IOException {
+        writeFileTree(out, entries, indent, new HashSet<>());
+    }
+
+    private static void writeFileTree(BufferedWriter out, List<File> entries, String indent,
+                                      Set<String> visitedDirs) throws IOException {
         for (int i = 0; i < entries.size(); i++) {
             File entry = entries.get(i);
             boolean last = i == entries.size() - 1;
             String connector = last ? "└── " : "├── ";
             boolean isDir = entry.isDirectory();
             out.write(indent + connector + clean(entry.getName()) + (isDir ? "/" : "") + "\r\n");
-            if (isDir) {
+            if (isDir && visitedDirs.add(canonicalPath(entry))) {
                 File[] children = entry.listFiles();
                 if (children != null && children.length > 0) {
                     List<File> sortedChildren = new ArrayList<>();
@@ -194,17 +201,27 @@ public final class FileToolsActions {
                     }
                     sortedChildren.sort(Comparator
                             .comparing((File f) -> !f.isDirectory())
-                            .thenComparing(File::getName, String.CASE_INSENSITIVE_ORDER));
-                    writeFileTree(out, sortedChildren, indent + (last ? "    " : "│   "));
+                            .thenComparing(File::getName, String.CASE_INSENSITIVE_ORDER)
+                            .thenComparing(File::getName));
+                    writeFileTree(out, sortedChildren, indent + (last ? "    " : "│   "), visitedDirs);
                 }
             }
+        }
+    }
+
+    /** Resolves symlinks so a cyclic link cannot make the tree walk run forever. */
+    private static String canonicalPath(File file) {
+        try {
+            return file.getCanonicalPath();
+        } catch (IOException ignored) {
+            return file.getAbsolutePath();
         }
     }
 
     private static final class TreeNode {
         final String name;
         boolean isDirectory;
-        final Map<String, TreeNode> children = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        final Map<String, TreeNode> children = new TreeMap<>();
 
         TreeNode(String name, boolean isDirectory) {
             this.name = name;
@@ -242,7 +259,8 @@ public final class FileToolsActions {
         List<TreeNode> ordered = new ArrayList<>(node.children.values());
         ordered.sort(Comparator
                 .comparing((TreeNode n) -> !n.isDirectory)
-                .thenComparing(n -> n.name, String.CASE_INSENSITIVE_ORDER));
+                .thenComparing(n -> n.name, String.CASE_INSENSITIVE_ORDER)
+                .thenComparing(n -> n.name));
         for (int i = 0; i < ordered.size(); i++) {
             TreeNode child = ordered.get(i);
             boolean last = i == ordered.size() - 1;
