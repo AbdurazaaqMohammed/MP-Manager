@@ -856,6 +856,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             hl.setDivider(null);
             hl.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             hl.setNestedScrollingEnabled(true);
+            int padV = Math.round(6f * getResources().getDisplayMetrics().density);
+            hl.setClipToPadding(false);
+            hl.setPaddingRelative(0, padV, 0, padV);
             hl.setAdapter(historyAdapter = new HistoryAdapter(this, navigation.historyFor(lastPaneSelected == 1)));
             hl.setOnItemClickListener((parent, view, position, id) -> {
                 try {

@@ -180,6 +180,9 @@ public class BookmarksController {
         rv.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         rv.setLayoutManager(new LinearLayoutManager(activity));
         rv.setNestedScrollingEnabled(true);
+        int padV = Math.round(6f * activity.getResources().getDisplayMetrics().density);
+        rv.setClipToPadding(false);
+        rv.setPaddingRelative(0, padV, 0, padV);
         return rv;
     }
 

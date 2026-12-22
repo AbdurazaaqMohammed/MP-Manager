@@ -479,7 +479,9 @@
             android:id="@+id/bookmarks_drawer"
             android:layout_width="match_parent"
             android:layout_height="300dp"
-            android:background="@drawable/bg_bottom_bar_surface"
+            android:background="@drawable/bg_bottom_sheet_surface"
+            android:clickable="true"
+            android:focusable="true"
             android:orientation="vertical"
             app:layout_behavior="io.github.abdurazaaqmohammed.ui.common.views.DampedBottomSheetBehavior"
             app:behavior_hideable="true"
@@ -549,6 +551,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="104dp"
+                    android:background="@android:color/transparent"
                     app:tabGravity="start"
                     app:tabMode="scrollable">
 
@@ -606,6 +609,11 @@
                     android:layout_width="match_parent"
                     android:layout_height="match_parent" />
             </io.github.abdurazaaqmohammed.ui.common.views.DirectionLockSwipeLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="?attr/colorOutlineVariant" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/bookmarksCloseButton"

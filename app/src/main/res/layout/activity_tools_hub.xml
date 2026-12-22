@@ -10,12 +10,14 @@
         android:id="@+id/tools_toolbar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:background="@drawable/bg_top_bar_surface"
         app:title="@string/sidebar_tools" />
 
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:paddingStart="20dp"
+        android:paddingTop="@dimen/mp_space_sm"
         android:paddingEnd="20dp"
         android:paddingBottom="8dp"
         android:text="@string/tools_hub_hint"

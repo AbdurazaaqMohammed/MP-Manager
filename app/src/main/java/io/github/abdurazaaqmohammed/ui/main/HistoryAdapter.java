@@ -16,6 +16,7 @@ import androidx.annotation.NonNull;
 
 import android.text.TextUtils;
 
+import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.color.MaterialColors;
 
 import java.io.File;
@@ -64,13 +65,19 @@ public class HistoryAdapter extends ArrayAdapter<NavigationHistoryEntry> {
     @Override
     public View getView(int position, View convertView, @NonNull ViewGroup parent) {
         if (convertView == null) {
-            convertView = LayoutInflater.from(context).inflate(R.layout.list_file, parent, false);
+            convertView = LayoutInflater.from(context).inflate(R.layout.item_history, parent, false);
         }
         boolean selected = batchMode && selectedPositions.contains(position);
-        convertView.setBackgroundColor(selected
-                ? MaterialColors.getColor(convertView,
-                        com.google.android.material.R.attr.colorPrimaryContainer, Color.LTGRAY)
-                : Color.TRANSPARENT);
+        int cardBg = MaterialColors.getColor(convertView,
+                selected
+                        ? com.google.android.material.R.attr.colorPrimaryContainer
+                        : com.google.android.material.R.attr.colorSurfaceContainerHigh,
+                Color.TRANSPARENT);
+        if (convertView instanceof MaterialCardView card) {
+            card.setCardBackgroundColor(cardBg);
+        } else {
+            convertView.setBackgroundColor(selected ? cardBg : Color.TRANSPARENT);
+        }
         NavigationHistoryEntry entry = getItem(position);
         if (entry == null) return convertView;
         TextView fileNameView = convertView.findViewById(R.id.fileName);
