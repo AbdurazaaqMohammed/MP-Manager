@@ -32,6 +32,7 @@ import com.reandroid.utils.collection.IterableIterator;
 import com.reandroid.utils.collection.SingleIterator;
 
 import java.io.IOException;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
 
 public class InsBlockList extends BlockList<Ins> {
@@ -42,6 +43,9 @@ public class InsBlockList extends BlockList<Ins> {
     private final Iterable<? extends InstructionLabel> externalLabels;
 
     private NullInstruction mNullInstruction;
+
+    private Ins[] mAddressMap;
+    private IdentityHashMap<Ins, Integer> mInstructionAddresses;
 
     private boolean mLinked;
     private boolean mLocked;
@@ -71,34 +75,46 @@ public class InsBlockList extends BlockList<Ins> {
         return null;
     }
     public Ins getAtAddress(int address) {
-        int size = size();
-        int codeUnits = 0;
-        for (int i = 0; i < size; i++) {
-            Ins ins = get(i);
-            if (codeUnits == address) {
-                return ins;
-            }
-            codeUnits += ins.getCodeUnits();
-        }
-        if (address == codeUnits) {
+        Ins[] map = getAddressMap();
+        if (address == map.length) {
             return getOrCreateNullInstruction();
         }
-        return null;
+        if (address < 0 || address > map.length) {
+            return null;
+        }
+        return map[address];
     }
     public int addressOf(Ins instruction) {
-        int count = size();
-        int address = 0;
-        for(int i = 0; i < count; i++) {
-            Ins ins = get(i);
-            if (ins == instruction) {
-                return address;
-            }
-            address += ins.getCodeUnits();
-        }
-        if (instruction == getNullInstruction()) {
+        Ins[] map = getAddressMap();
+        Integer address = mInstructionAddresses.get(instruction);
+        if (address != null) {
             return address;
         }
+        if (instruction == getNullInstruction()) {
+            return map.length;
+        }
         return -1;
+    }
+    private Ins[] getAddressMap() {
+        Ins[] map = this.mAddressMap;
+        if (map != null) {
+            return map;
+        }
+        map = buildAddressMap();
+        IdentityHashMap<Ins, Integer> addresses = new IdentityHashMap<>();
+        for (int i = 0; i < map.length; i++) {
+            Ins ins = map[i];
+            if (ins != null) {
+                addresses.put(ins, i);
+            }
+        }
+        this.mInstructionAddresses = addresses;
+        this.mAddressMap = map;
+        return map;
+    }
+    private void clearAddressMap() {
+        this.mAddressMap = null;
+        this.mInstructionAddresses = null;
     }
     private Ins[] buildAddressMap() {
         int size = size();
@@ -161,6 +177,7 @@ public class InsBlockList extends BlockList<Ins> {
             }
             unlink();
         }
+        clearAddressMap();
         mLockedBy = obj;
         mLocked = true;
         linkTargetIns();
@@ -173,6 +190,7 @@ public class InsBlockList extends BlockList<Ins> {
         if (mLinked || isLocked()) {
             return;
         }
+        clearAddressMap();
         mLocked = true;
         linkTargetIns();
         linkExtraLines();
@@ -191,7 +209,7 @@ public class InsBlockList extends BlockList<Ins> {
         if (!iterator.hasNext()) {
             return;
         }
-        Ins[] map = buildAddressMap();
+        Ins[] map = getAddressMap();
         int length = map.length;
         while (iterator.hasNext()) {
             InstructionLabel label = iterator.next();
@@ -272,6 +290,7 @@ public class InsBlockList extends BlockList<Ins> {
             label.setTargetInstruction(null);
         }
         mLinked = false;
+        clearAddressMap();
     }
     private void update() {
         mSecondUpdateRequired = false;
