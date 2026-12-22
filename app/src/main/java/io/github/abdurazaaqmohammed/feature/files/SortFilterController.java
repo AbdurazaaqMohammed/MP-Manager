@@ -255,7 +255,7 @@ public class SortFilterController {
         Context context = builder.getContext();
         LinearLayout layout = new LinearLayout(context);
         layout.setOrientation(LinearLayout.VERTICAL);
-        int gutter = UiButtons.dp(context, 20);
+        int gutter = UiButtons.dp(context, 16);
         int spacing = UiButtons.dp(context, 8);
         layout.setPadding(gutter, spacing, gutter, spacing);
 
@@ -283,7 +283,7 @@ public class SortFilterController {
                 activity.rss.getString(R.string.sort_date), activity.rss.getString(R.string.type)};
         int[] sortIcons = {
                 R.drawable.ic_font_aa_24px,
-                R.drawable.ic_size_select,
+                R.drawable.ic_database_24px,
                 R.drawable.ic_calendar_today_24,
                 R.drawable.ic_grid
         };
@@ -340,16 +340,17 @@ public class SortFilterController {
 
         SortDirectionToggle directionToggle = new SortDirectionToggle(context);
         directionToggle.setDescending(reverse);
+        int toggleMargin = UiButtons.dp(context, 4);
         directionToggle.setPaddingRelative(
-                UiButtons.dp(context, 12), UiButtons.dp(context, 4),
-                UiButtons.dp(context, 12), UiButtons.dp(context, 4));
+                UiButtons.dp(context, 8), UiButtons.dp(context, 2),
+                UiButtons.dp(context, 8), UiButtons.dp(context, 2));
         for (int i = 0; i < directionToggle.getChildCount(); i++) {
             View child = directionToggle.getChildAt(i);
             if (child instanceof MaterialSwitch switchView) {
                 switchView.setMinimumHeight(UiButtons.dp(context, 48));
                 LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) switchView.getLayoutParams();
-                params.setMarginStart(spacing);
-                params.setMarginEnd(spacing);
+                params.setMarginStart(toggleMargin);
+                params.setMarginEnd(toggleMargin);
                 switchView.setLayoutParams(params);
                 // Keep the toggle's listener and reverse mapping; refresh only presentation.
                 switchView.setOnClickListener(v -> styleSortDirection(directionToggle));

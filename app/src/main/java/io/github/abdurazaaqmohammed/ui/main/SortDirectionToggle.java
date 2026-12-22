@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -31,13 +32,17 @@ public class SortDirectionToggle extends LinearLayout {
         setPadding(16, 8, 16, 8);
 
         float density = context.getResources().getDisplayMetrics().density;
-        int iconSize = Math.round(18f * density);
-        int iconPad = Math.round(6f * density);
+        int iconSize = Math.round(16f * density);
+        int iconPad = Math.round(4f * density);
         int minTouch = Math.round(48f * density);
+        int switchMargin = Math.round(4f * density);
 
         ascendingLabel = new TextView(context);
         ascendingLabel.setText(R.string.ascending);
-        ascendingLabel.setTextSize(14);
+        ascendingLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+        ascendingLabel.setMaxLines(1);
+        TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
+                ascendingLabel, 10, 13, 1, TypedValue.COMPLEX_UNIT_SP);
         ascendingLabel.setGravity(Gravity.CENTER);
         ascendingLabel.setMinimumHeight(minTouch);
         ascendingLabel.setCompoundDrawablePadding(iconPad);
@@ -45,12 +50,15 @@ public class SortDirectionToggle extends LinearLayout {
         if (upIcon != null) {
             upIcon = upIcon.mutate();
             upIcon.setBounds(0, 0, iconSize, iconSize);
-            ascendingLabel.setCompoundDrawablesRelative(upIcon, null, null, null);
+            ascendingLabel.setCompoundDrawablesRelative(null, null, upIcon, null);
         }
 
         descendingLabel = new TextView(context);
         descendingLabel.setText(R.string.descending);
-        descendingLabel.setTextSize(14);
+        descendingLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+        descendingLabel.setMaxLines(1);
+        TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
+                descendingLabel, 10, 13, 1, TypedValue.COMPLEX_UNIT_SP);
         descendingLabel.setGravity(Gravity.CENTER);
         descendingLabel.setMinimumHeight(minTouch);
         descendingLabel.setCompoundDrawablePadding(iconPad);
@@ -63,7 +71,8 @@ public class SortDirectionToggle extends LinearLayout {
 
         switchView = new MaterialSwitch(context);
         LinearLayout.LayoutParams switchParams = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
-        switchParams.setMargins(24, 0, 24, 0);
+        switchParams.setMarginStart(switchMargin);
+        switchParams.setMarginEnd(switchMargin);
 
         addView(descendingLabel);
         addView(switchView, switchParams);
