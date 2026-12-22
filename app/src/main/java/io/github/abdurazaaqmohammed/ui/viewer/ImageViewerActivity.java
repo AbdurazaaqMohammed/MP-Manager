@@ -98,6 +98,7 @@ public class ImageViewerActivity extends BaseActivity {
     private View btnLivePhoto;
     private VideoView liveVideoView;
     private boolean livePhotoPlaying;
+    private boolean livePhotoPreparing;
     private File extractedLiveVideo;
     private static final LivePhotoDetector.Info NOT_LIVE_PHOTO = new LivePhotoDetector.Info(-1L, null, null);
     private final Map<String, LivePhotoDetector.Info> livePhotoCache = new ConcurrentHashMap<>();
@@ -750,6 +751,7 @@ public class ImageViewerActivity extends BaseActivity {
             stopLivePhoto();
             return;
         }
+        if (livePhotoPreparing) return;
         if (currentIndex < 0 || currentIndex >= imagePaths.size() || liveVideoView == null) return;
         final String path = imagePaths.get(currentIndex);
         LivePhotoDetector.Info info = livePhotoCache.get(path);
@@ -759,6 +761,7 @@ public class ImageViewerActivity extends BaseActivity {
             return;
         }
         final File srcFile = new File(path);
+        livePhotoPreparing = true;
         AppExecutors.io().execute(() -> {
             try {
                 File cacheDir = new File(getCacheDir(), "live_photo_cache");
@@ -766,6 +769,7 @@ public class ImageViewerActivity extends BaseActivity {
                 File out = new File(cacheDir, Math.abs(path.hashCode()) + ext);
                 LivePhotoDetector.extractEmbeddedVideo(srcFile, info, out);
                 AppExecutors.runOnUiIfAlive(ImageViewerActivity.this, () -> {
+                    livePhotoPreparing = false;
                     if (currentIndex >= 0 && currentIndex < imagePaths.size()
                             && imagePaths.get(currentIndex).equals(path)) {
                         if (extractedLiveVideo != null && !extractedLiveVideo.equals(out)) {
@@ -777,8 +781,10 @@ public class ImageViewerActivity extends BaseActivity {
                     }
                 });
             } catch (Exception e) {
-                AppExecutors.runOnUiIfAlive(ImageViewerActivity.this,
-                        () -> showError(getString(R.string.live_photo_failed)));
+                AppExecutors.runOnUiIfAlive(ImageViewerActivity.this, () -> {
+                    livePhotoPreparing = false;
+                    showError(getString(R.string.live_photo_failed));
+                });
             }
         });
     }
@@ -796,9 +802,10 @@ public class ImageViewerActivity extends BaseActivity {
     }
 
     private void stopLivePhoto() {
+        livePhotoPreparing = false;
         if (liveVideoView != null) {
             try {
-                if (liveVideoView.isPlaying()) liveVideoView.stopPlayback();
+                liveVideoView.stopPlayback();
             } catch (Exception ignored) {
             }
             liveVideoView.setVisibility(View.GONE);

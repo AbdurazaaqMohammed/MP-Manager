@@ -145,14 +145,12 @@ public final class LivePhotoDetector {
         if (parent != null && !parent.isDirectory() && !parent.mkdirs() && !parent.isDirectory()) {
             throw new IOException("Cannot create Live Photo cache directory");
         }
+        if (info.videoOffset >= imageFile.length()) {
+            throw new IOException("Embedded video offset is past the end of the image");
+        }
         try (FileInputStream in = new FileInputStream(imageFile);
              FileOutputStream out = new FileOutputStream(outFile)) {
-            long skipped = 0;
-            while (skipped < info.videoOffset) {
-                long n = in.skip(info.videoOffset - skipped);
-                if (n <= 0) throw new IOException("Unexpected EOF seeking to embedded video");
-                skipped += n;
-            }
+            in.getChannel().position(info.videoOffset);
             byte[] buf = new byte[65536];
             int read;
             while ((read = in.read(buf)) != -1) {
