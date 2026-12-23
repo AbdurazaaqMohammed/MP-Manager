@@ -11,9 +11,7 @@ import com.luoye.dpt.util.ProgressListener;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.re.api.ReGateway.SigningSession;
@@ -21,16 +19,12 @@ import io.github.abdurazaaqmohammed.re.api.ReGateway.SigningSession;
 /**
  * Runs the ported dpt-shell APK protection processor on device.
  *
- * <p>The shell dex and per-ABI shell libraries ship in assets/dpt-shell and
- * are extracted to app storage once. The processor works in the cache
- * directory and writes the protected APK next to the source APK.</p>
+ * <p>The shell dex and per-ABI shell libraries come from a downloaded
+ * runtime pack and are extracted to app storage once. The processor works in
+ * the cache directory and writes the protected APK next to the source APK.</p>
  */
 public final class DptShellProtector {
 
-    private static final String ASSET_ROOT = "dpt-shell";
-    private static final String SHELL_SO_NAME = "libd6ffc260aec818c8.so";
-    private static final String[] SHELL_ABIS = {"arm", "arm64", "x86", "x86_64"};
-    private static final String RUNTIME_DIR = "dpt-shell-runtime";
     private static final String WORK_DIR = "dpt-work";
     private static final String OUTPUT_SUFFIX = "_dpt.apk";
 
@@ -119,43 +113,15 @@ public final class DptShellProtector {
     }
 
     private static void prepareRuntime(Context context) throws IOException {
-        File base = new File(context.getFilesDir(), RUNTIME_DIR);
-        File shellFiles = new File(base, "shell-files");
-        copyAssetIfNeeded(context, ASSET_ROOT + "/dex/classes.dex",
-                new File(shellFiles, "dex/classes.dex"));
-        for (String abi : SHELL_ABIS) {
-            copyAssetIfNeeded(context,
-                    ASSET_ROOT + "/libs/" + abi + "/" + SHELL_SO_NAME,
-                    new File(shellFiles, "libs/" + abi + "/" + SHELL_SO_NAME));
+        if (!DptShellPack.isInstalled(context)) {
+            throw new IOException(context.getString(R.string.dpt_pack_missing));
         }
+        File base = DptShellPack.runtimeBase(context);
         File work = new File(context.getCacheDir(), WORK_DIR);
         if (!work.exists() && !work.mkdirs()) {
             throw new IOException("Cannot create work directory");
         }
         FileUtils.setBaseDir(base.getAbsolutePath());
         Const.ROOT_OF_OUT_DIR = work.getAbsolutePath();
-    }
-
-    private static void copyAssetIfNeeded(Context context, String assetPath, File target)
-            throws IOException {
-        long assetSize;
-        try (InputStream probe = context.getAssets().open(assetPath)) {
-            assetSize = probe.available();
-        }
-        if (target.isFile() && target.length() == assetSize) {
-            return;
-        }
-        File parent = target.getParentFile();
-        if (parent != null && !parent.exists() && !parent.mkdirs()) {
-            throw new IOException("Cannot create asset directory");
-        }
-        try (InputStream in = context.getAssets().open(assetPath);
-             FileOutputStream out = new FileOutputStream(target)) {
-            byte[] buffer = new byte[16384];
-            int read;
-            while ((read = in.read(buffer)) != -1) {
-                out.write(buffer, 0, read);
-            }
-        }
     }
 }

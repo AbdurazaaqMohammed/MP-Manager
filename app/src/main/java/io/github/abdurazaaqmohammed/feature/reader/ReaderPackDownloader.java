@@ -62,6 +62,18 @@ public final class ReaderPackDownloader {
     public static File downloadAar(Context context, String url, long expectedSize,
                                    String expectedSha256, String cacheName,
                                    Progress progress) throws IOException, InterruptedException {
+        return downloadAar(context, url, expectedSize, expectedSha256, cacheName, progress, false);
+    }
+
+    /**
+     * @param allowCrossHostRedirect permit HTTPS redirects to another host,
+     *        for release URLs that redirect to a content host. The pinned
+     *        SHA-256 still authenticates the bytes.
+     */
+    public static File downloadAar(Context context, String url, long expectedSize,
+                                   String expectedSha256, String cacheName,
+                                   Progress progress, boolean allowCrossHostRedirect)
+            throws IOException, InterruptedException {
         File dir = new File(context.getCacheDir(), "reader-packs");
         if (!dir.isDirectory() && !dir.mkdirs() && !dir.isDirectory()) {
             throw new IOException("Cannot create pack cache");
@@ -79,7 +91,8 @@ public final class ReaderPackDownloader {
         for (int attempt = 0; attempt < 2; attempt++) {
             if (Thread.currentThread().isInterrupted()) throw new InterruptedException();
             try {
-                downloadOnce(start, part, expectedSize, expectedSha256, progress);
+                downloadOnce(start, part, expectedSize, expectedSha256, progress,
+                        allowCrossHostRedirect);
                 if (part.renameTo(target)) return target;
                 throw new IOException("Cannot publish pack");
             } catch (IOException e) {
@@ -92,7 +105,8 @@ public final class ReaderPackDownloader {
     }
 
     private static void downloadOnce(URL start, File part, long expectedSize,
-                                     String expectedSha256, Progress progress) throws IOException {
+                                     String expectedSha256, Progress progress,
+                                     boolean allowCrossHostRedirect) throws IOException {
         URL url = start;
         HttpURLConnection connection = null;
         for (int redirect = 0; redirect <= 5; redirect++) {
@@ -108,7 +122,8 @@ public final class ReaderPackDownloader {
                 if (location == null) throw new IOException("Pack redirect without location");
                 URL next = new URL(url, location);
                 if (!"https".equalsIgnoreCase(next.getProtocol())
-                        || !next.getHost().equalsIgnoreCase(start.getHost())) {
+                        || (!allowCrossHostRedirect
+                        && !next.getHost().equalsIgnoreCase(start.getHost()))) {
                     throw new IOException("Pack redirect off host");
                 }
                 url = next;

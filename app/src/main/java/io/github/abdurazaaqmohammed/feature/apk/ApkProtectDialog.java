@@ -167,7 +167,8 @@ public final class ApkProtectDialog {
                     if (tabs.getSelectedTabPosition() == 1) {
                         if (!validateDptOutput(context, settings, file)) return;
                         dialog.dismiss();
-                        startDptProtect(context, file, settings);
+                        DptShellPack.ensureInstalled(context,
+                                () -> startDptProtect(context, file, settings));
                     } else {
                         dialog.dismiss();
                         startEditorProtect(context, file, settings);

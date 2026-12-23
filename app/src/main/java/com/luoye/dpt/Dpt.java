@@ -4,7 +4,7 @@ package com.luoye.dpt;
  * Entry points that the ported dpt-shell processor needs.
  *
  * <p>Ported from luoyesiqiu/dpt-shell v2.23.0 (MIT). The build key below must
- * match the prebuilt shell library shipped in assets/dpt-shell. The native
+ * match the shell library in the downloaded dpt-shell runtime pack. The native
  * shell derives the config AES key from the package name and this build key.</p>
  */
 public final class Dpt {
