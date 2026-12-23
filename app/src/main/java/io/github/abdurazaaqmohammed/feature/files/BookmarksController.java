@@ -46,6 +46,7 @@ import io.github.abdurazaaqmohammed.data.prefs.BookmarkStore;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.util.io.PathCaseResolver;
 import io.github.abdurazaaqmohammed.util.io.SafFile;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
 
@@ -143,7 +144,9 @@ public class BookmarksController {
         public void onBookmarkClicked(int position) {
             if (position < 0 || position >= items.size()) return;
             if (handleBookmarkListClick(this, position)) return;
-            File bookmarked = items.get(position);
+            // The saved path text can be stale after a folder rename that only
+            // changed letter case; resolve it against the disk first.
+            File bookmarked = PathCaseResolver.resolve(items.get(position));
             activity.loadFolderInPane(bookmarked.isFile() ? bookmarked.getParentFile() : bookmarked, activity.lastPaneSelected == 1);
             activity.closeBookmarksDrawer();
         }
@@ -963,7 +966,7 @@ public class BookmarksController {
                     File finalFile = (enteredPath.isEmpty()
                             || enteredPath.equals(initialDisplayPath)
                             || enteredPath.equals(file.getPath()))
-                            ? file : SafFs.wrap(new File(enteredPath));
+                            ? file : SafFs.wrap(PathCaseResolver.resolve(enteredPath));
                     if (!finalFile.getPath().equals(file.getPath())) {
                         bookmarkLabels.remove(file.getPath());
                     }

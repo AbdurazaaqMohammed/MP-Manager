@@ -5783,7 +5783,8 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             try {
                 SafFs.init(this);
                 target = SafFs.isSafPath(path)
-                        ? SafFs.statWrap(path) : new File(path);
+                        ? SafFs.statWrap(path)
+                        : io.github.abdurazaaqmohammed.util.io.PathCaseResolver.resolve(path);
                 if (!SafFs.isSaf(target)
                         && !PrivilegeManager.Files.exists(this, target.getAbsolutePath())) {
                     handler.post(() -> MpFeedback.show(this, getString(R.string.cannot_open_item), findViewById(R.id.bottomBar)));

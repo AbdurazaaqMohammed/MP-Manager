@@ -985,7 +985,9 @@ public class SidebarController {
             } else if (entry.type() == SidebarAdapter.EntryType.STORAGE) {
                 activity.loadFolderInPaneAsync(new File(entry.storage().path), activity.lastPaneSelected == 1, true);
             } else if (entry.type() == SidebarAdapter.EntryType.BOOKMARK) {
-                File file = entry.file();
+                // A folder rename that only changed letter case leaves the
+                // saved path stale; resolve it against the disk first.
+                File file = io.github.abdurazaaqmohammed.util.io.PathCaseResolver.resolve(entry.file());
                 activity.loadFolderInPaneAsync(file.isFile() ? file.getParentFile() : file, activity.lastPaneSelected == 1, true);
             } else if (entry.type() == SidebarAdapter.EntryType.PIN) {
                 openPinnedEntry(entry.id());
@@ -1051,7 +1053,7 @@ public class SidebarController {
         String bookmarkPath = io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.stripLeftPrefix(
                 payload, io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.LEFT_BOOKMARK_PREFIX);
         if (bookmarkPath != null) {
-            File target = new File(bookmarkPath);
+            File target = io.github.abdurazaaqmohammed.util.io.PathCaseResolver.resolve(bookmarkPath);
             activity.loadFolderInPaneAsync(target.isFile() ? target.getParentFile() : target,
                     activity.lastPaneSelected == 1, true);
             return true;
