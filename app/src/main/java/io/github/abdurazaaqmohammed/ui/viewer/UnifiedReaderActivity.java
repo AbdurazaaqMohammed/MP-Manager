@@ -85,6 +85,7 @@ import io.github.abdurazaaqmohammed.feature.reader.ImagePageEngine;
 import io.github.abdurazaaqmohammed.feature.reader.OfficeDiagnosticLog;
 import io.github.abdurazaaqmohammed.feature.reader.PdfPageEngine;
 import io.github.abdurazaaqmohammed.feature.reader.MupdfPack;
+import io.github.abdurazaaqmohammed.feature.reader.ReadAloudRequests;
 import io.github.abdurazaaqmohammed.feature.reader.ReaderEngine;
 import io.github.abdurazaaqmohammed.feature.reader.ReaderFormat;
 import io.github.abdurazaaqmohammed.feature.reader.ReaderPackDownloader;
@@ -165,10 +166,8 @@ public class UnifiedReaderActivity extends BaseActivity {
     private String activePdfSearchQuery;
     private TextToSpeech tts;
     private boolean ttsReady;
-    /** Action to run when TTS finishes initializing; the last request wins. */
-    private Runnable pendingTtsStart;
-    /** Action to run when PDF page text finishes loading. */
-    private Runnable pendingPdfTtsStart;
+    /** Read-aloud taps that wait for the engine or for PDF page text. */
+    private final ReadAloudRequests readAloudRequests = new ReadAloudRequests();
     private boolean pdfTextsLoading;
 
     private Toolbar toolbar;
@@ -2456,9 +2455,7 @@ public class UnifiedReaderActivity extends BaseActivity {
 
     /** Runs a read-aloud request that waited for PDF page text. */
     private void runPendingPdfTts() {
-        Runnable pending = pendingPdfTtsStart;
-        pendingPdfTtsStart = null;
-        if (pending != null && !destroyed) pending.run();
+        if (!destroyed) readAloudRequests.textReady();
     }
 
     private String[] extractPdfTextsWithOutline(PdfPageEngine pdf) throws Exception {
@@ -2611,7 +2608,7 @@ public class UnifiedReaderActivity extends BaseActivity {
             // Remember the tap and start reading when the text arrives instead
             // of reporting "no text" for a book that is still being prepared.
             if (session instanceof PdfPageEngine pdf && !pdf.hasPageTexts()) {
-                pendingPdfTtsStart = this::toggleTts;
+                readAloudRequests.requestWhenTextReady(this::toggleTts);
                 maybeLoadPdfTextsAsync(pdf);
                 feedback(getString(R.string.reader_pdf_text_loading));
                 return;
@@ -2627,13 +2624,10 @@ public class UnifiedReaderActivity extends BaseActivity {
             onReady.run();
             return;
         }
-        if (tts != null) {
-            // Initialization is still running: keep the latest request and run
-            // it from the init callback. Dropping it made the first tap on a
-            // cold engine do nothing.
-            pendingTtsStart = onReady;
-            return;
-        }
+        // Keep the latest request. The init callback runs it, and a tap while
+        // the engine is still starting no longer gets dropped.
+        readAloudRequests.requestStart(onReady);
+        if (tts != null) return;
         long initGen = ++ttsGeneration;
         tts = new TextToSpeech(getApplicationContext(), status -> handler.post(() -> {
             if (destroyed || tts == null) return;
@@ -2691,11 +2685,10 @@ public class UnifiedReaderActivity extends BaseActivity {
                         onError(utteranceId);
                     }
                 });
-                Runnable pending = pendingTtsStart;
-                pendingTtsStart = null;
-                if (ttsGeneration == initGen) (pending != null ? pending : onReady).run();
+                if (ttsGeneration == initGen) readAloudRequests.engineReady();
+                else readAloudRequests.cancelAll();
             } else {
-                pendingTtsStart = null;
+                readAloudRequests.cancelAll();
                 try {
                     tts.shutdown();
                 } catch (Exception ignored) {
@@ -2857,6 +2850,7 @@ public class UnifiedReaderActivity extends BaseActivity {
         destroyed = true;
         ++openGeneration;
         ++loadGeneration;
+        readAloudRequests.cancelAll();
         stopTtsIfPlaying();
         if (tts != null) {
             tts.stop();
