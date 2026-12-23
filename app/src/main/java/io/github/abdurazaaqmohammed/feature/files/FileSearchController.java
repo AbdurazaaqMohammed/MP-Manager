@@ -265,7 +265,8 @@ public class FileSearchController {
 
     /** Selected rows of the current pane, or an empty list when nothing is selected. */
     private List<File> selectedSearchItems() {
-        RecyclerView.Adapter<?> rawAdapter = activity.getCurrentPane().getAdapter();
+        RecyclerView pane = activity.getCurrentPane();
+        RecyclerView.Adapter<?> rawAdapter = pane == null ? null : pane.getAdapter();
         if (!(rawAdapter instanceof MainFilesArrayAdapter adapter)
                 || adapter.isInZip || !adapter.isMultiSelectMode()) {
             return Collections.emptyList();
