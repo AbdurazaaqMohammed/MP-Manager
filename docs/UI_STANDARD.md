@@ -197,6 +197,27 @@ Keep an intentional literal and record the reason.
 Add a test or a comment that names the reason.
 Do not change icon and type-pack contracts in a theme slice.
 
+### Modern File Icon Mode
+
+Use `UiPrefs.fileIconStyle` to choose `Classic`, `Modern`, or `3D` file icons.
+Keep `use_3d_icons` synchronized so legacy preferences continue to work.
+Let an active theme pack bitmap override every built-in icon mode.
+
+Render `Modern` icons through `FileIconModernArt` at full tile bounds with zero outer inset.
+Use a corner radius of `18.75%` so `Modern` tiles match the `Classic` `6dp` square at `32dp`.
+Draw folders with neutral achromatic tiles (`#4E5257` light, `#242528` dark) and a thin dark-mode rim.
+Draw file categories with the six matte hues (`FOLDER`, `BLUE`, `BRONZE`, `SAGE`, `CORAL`, `SLATE`).
+
+Use official filled Google Material Symbols Rounded vectors (`ic_ms_*_24.xml`, Apache 2.0) in `res/drawable/`.
+Size full glyphs at `76%` of the tile for folders, parent rows, and extensionless files.
+Size upper glyphs at `69.7%` when a file shows a bottom extension strip.
+
+Draw the extension strip over the lower `29.1%` of the tile with a `28%` darker shade.
+Separate the strip from the upper glyph with a `38%` darker divider line.
+Render uppercase ASCII labels (`1..4` chars) in bold white with `0.10` letter spacing.
+Do not draw an extension strip on folders or on extensionless unknown files.
+Show automatic extension strips for unknown `1..4` character extensions on the `SLATE` tile.
+
 ## 9. Text and Fonts
 
 Apply the app font with `AppFont.applyTo`.

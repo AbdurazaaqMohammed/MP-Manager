@@ -173,9 +173,8 @@ final class RecycleBinEntryAdapter extends RecyclerView.Adapter<RecycleBinEntryA
         holder.checkBox.setVisibility(selectionMode ? View.VISIBLE : View.GONE);
         holder.checkBox.setChecked(selected);
 
-        holder.icon.setImageDrawable(FileIconSpec.forPath(
-                entry.displayName(), entry.file != null && entry.file.isDirectory())
-                .drawable(context));
+        holder.icon.setImageDrawable(FileIconSpec.drawableForPath(
+                context, entry.displayName(), entry.file != null && entry.file.isDirectory(), 0));
 
         FileNameTextView.setFileName(
                 holder.title,

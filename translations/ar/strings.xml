@@ -2780,6 +2780,10 @@
 <string name="image_explorer_title">استعراض صورة النظام</string>
 <string name="image_browse_files">استعراض وتصفح</string>
 <string name="use_3d_icons_title">أيقونات ثلاثية الأبعاد (3D)</string>
+<string name="file_icon_style_title">نمط الأيقونات</string>
+<string name="icon_style_classic">كلاسيك</string>
+<string name="icon_style_modern">حديث</string>
+<string name="icon_style_3d">3D</string>
 
 <string name="app_icon_title">أيقونة التطبيق</string>
 

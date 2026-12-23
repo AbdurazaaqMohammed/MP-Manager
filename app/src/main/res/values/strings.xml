@@ -3628,6 +3628,10 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="image_explorer_title">System Image Explorer</string>
     <string name="image_browse_files">Browse Files</string>
     <string name="use_3d_icons_title">3D Icons</string>
+    <string name="file_icon_style_title">Icon style</string>
+    <string name="icon_style_classic">Classic</string>
+    <string name="icon_style_modern">Modern</string>
+    <string name="icon_style_3d">3D</string>
     
     <!-- Launcher icon customization (activity-alias based; see LauncherIconHelper). -->
     <string name="app_icon_title">App Icon</string>

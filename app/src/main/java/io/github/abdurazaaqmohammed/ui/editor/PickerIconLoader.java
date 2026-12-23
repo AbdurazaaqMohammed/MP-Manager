@@ -28,6 +28,7 @@ import java.util.Collections;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -43,7 +44,7 @@ public class PickerIconLoader {
     private static Drawable cachedUpFolderIcon, cachedFolderIcon, cachedApkIcon, cachedImageIcon, cachedVideoIcon,
             cachedMusicIcon, cachedArchiveIcon, cachedPdfIcon, cachedTextIcon, cachedFileIcon;
     private static boolean cachedNight;
-    private static boolean cached3d;
+    private static String cachedStyle;
     private static int cachedEpoch = -1;
     private static int cachedBucket = -1;
     private static volatile int iconThemeVersion;
@@ -90,34 +91,43 @@ public class PickerIconLoader {
         String ext = FilenameUtils.getExtension(path);
         ext = ext == null ? "" : "." + ext.toLowerCase(Locale.ROOT);
 
+        boolean modern = io.github.abdurazaaqmohammed.data.prefs.UiPrefs.ICON_STYLE_MODERN.equals(cachedStyle);
         if (ApkIconHelper.isApkLikeExt(ext)) {
-            fileIconView.setImageDrawable(cachedApkIcon);
+            fileIconView.setImageDrawable(modern && ext.length() > 1
+                    ? FileIconSpec.APK.drawable(context, ext) : cachedApkIcon);
             if (!packArtKeys.contains(FileIconSpec.APK.iconKey())) {
                 loadApkIconAsync(path, fileIconView);
             }
         } else if (FileUtils.matchExt(ext, FileUtils.IMAGE_EXTS)) {
-            fileIconView.setImageDrawable(cachedImageIcon);
+            fileIconView.setImageDrawable(modern && ext.length() > 1
+                    ? FileIconSpec.IMAGE.drawable(context, ext) : cachedImageIcon);
             if (!packArtKeys.contains(FileIconSpec.IMAGE.iconKey())) {
                 loadThumbnailAsync(path, fileIconView, false);
             }
         } else if (FileUtils.matchExt(ext, FileUtils.VIDEO_EXTS)) {
-            fileIconView.setImageDrawable(cachedVideoIcon);
+            fileIconView.setImageDrawable(modern && ext.length() > 1
+                    ? FileIconSpec.VIDEO.drawable(context, ext) : cachedVideoIcon);
             if (!packArtKeys.contains(FileIconSpec.VIDEO.iconKey())) {
                 loadThumbnailAsync(path, fileIconView, true);
             }
         } else if (FileUtils.matchExt(ext, FileUtils.AUDIO_EXTS)) {
-            fileIconView.setImageDrawable(cachedMusicIcon);
+            fileIconView.setImageDrawable(modern && ext.length() > 1
+                    ? FileIconSpec.AUDIO.drawable(context, ext) : cachedMusicIcon);
         } else if (FileUtils.matchExt(ext, FileUtils.ARCHIVE_EXTS)) {
-            fileIconView.setImageDrawable(cachedArchiveIcon);
+            fileIconView.setImageDrawable(modern && ext.length() > 1
+                    ? FileIconSpec.ARCHIVE.drawable(context, ext) : cachedArchiveIcon);
         } else if (".pdf".equals(ext)) {
             fileIconView.setImageDrawable(cachedPdfIcon);
         } else {
             FileIconSpec codeSpec = FileIconSpec.codeSpecForExt(ext);
             if (codeSpec != null) {
-                fileIconView.setImageDrawable(codeSpec.drawable(context));
+                fileIconView.setImageDrawable(modern && ext.length() > 1
+                        ? codeSpec.drawable(context, ext) : codeSpec.drawable(context));
             } else {
                 FileIconSpec resolved = FileIconSpec.forPath(path, false);
-                if (resolved == FileIconSpec.TEXT) {
+                if (modern && ext.length() > 1) {
+                    fileIconView.setImageDrawable(resolved.drawable(context, ext));
+                } else if (resolved == FileIconSpec.TEXT) {
                     fileIconView.setImageDrawable(cachedTextIcon);
                 } else {
                     fileIconView.setImageDrawable(resolved == FileIconSpec.FILE ? cachedFileIcon : resolved.drawable(context));
@@ -164,15 +174,15 @@ public class PickerIconLoader {
     private static void ensureCachedIcons(Context context) {
         Resources res = context.getResources();
         boolean night = ThemeRegistry.isDarkTheme(context);
-        boolean use3d = io.github.abdurazaaqmohammed.data.prefs.UiPrefs.use3dIcons(context);
+        String style = io.github.abdurazaaqmohammed.data.prefs.UiPrefs.fileIconStyle(context);
         int epoch = ThemeRegistry.currentEpoch();
         int bucket = (int) (res.getDisplayMetrics().density * 4);
-        if (cachedNight == night && cached3d == use3d && cachedEpoch == epoch
+        if (cachedNight == night && Objects.equals(cachedStyle, style) && cachedEpoch == epoch
                 && cachedBucket == bucket && cachedFolderIcon != null) {
             return;
         }
         cachedNight = night;
-        cached3d = use3d;
+        cachedStyle = style;
         cachedEpoch = epoch;
         cachedBucket = bucket;
         iconCache.evictAll();

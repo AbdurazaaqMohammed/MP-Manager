@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 import io.github.abdurazaaqmohammed.feature.apk.ApkIconHelper;
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
@@ -16,6 +17,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.LayerDrawable;
 import android.util.LruCache;
 
+import androidx.annotation.Nullable;
 import androidx.core.content.res.ResourcesCompat;
 import androidx.core.graphics.drawable.DrawableCompat;
 
@@ -286,11 +288,30 @@ public record FileIconSpec(int glyph, int background, int foreground, int label)
     }
 
     /** Drawable for this spec: a pack PNG when the active pack overrides this
-     *  key, otherwise the built-in 3D/flat rendering (preference-driven). */
+     *  key, otherwise the built-in Classic/Modern/3D rendering (preference-driven). */
     public Drawable drawable(Context context) {
         Bitmap pack = packBitmap(context, iconKey());
         if (pack != null) return new BitmapDrawable(context.getResources(), pack);
         return FileIconArt.drawable(context, this);
+    }
+
+    /** Drawable for this spec with an optional dotted extension used in Modern mode. */
+    public Drawable drawable(Context context, @Nullable String extWithDot) {
+        Bitmap pack = packBitmap(context, iconKey());
+        if (pack != null) return new BitmapDrawable(context.getResources(), pack);
+        if (this != FOLDER && UiPrefs.ICON_STYLE_MODERN.equals(UiPrefs.fileIconStyle(context))) {
+            return FileIconModernArt.drawableForExtension(context, this, extWithDot);
+        }
+        return FileIconArt.drawable(context, this);
+    }
+
+    /** Resolves {@link #forPath(String, boolean, int)} and renders it with its extension badge in Modern mode. */
+    public static Drawable drawableForPath(Context context, @Nullable String path, boolean directory, int theme) {
+        FileIconSpec spec = forPath(path, directory, theme);
+        if (directory || path == null) return spec.drawable(context);
+        String ext = FilenameUtils.getExtension(path);
+        String extWithDot = (ext == null || ext.isEmpty()) ? null : "." + ext.toLowerCase(Locale.ROOT);
+        return spec.drawable(context, extWithDot);
     }
 
     /**

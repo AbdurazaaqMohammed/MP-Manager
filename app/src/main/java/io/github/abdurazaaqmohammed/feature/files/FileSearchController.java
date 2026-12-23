@@ -1584,7 +1584,7 @@ public class FileSearchController {
                 sub.setText(snippet != null ? snippet : (f.getParent() != null ? f.getParent() : ""));
                 icon.setColorFilter(null);
                 icon.setImageDrawable(
-                        FileIconSpec.forPath(f.getPath(), f.isDirectory(), activity.theme).drawable(activity));
+                        FileIconSpec.drawableForPath(activity, f.getPath(), f.isDirectory(), activity.theme));
 
                 row.setOnClickListener(v -> {
                     if (list.getLayoutManager() != null) {
@@ -2307,7 +2307,7 @@ public class FileSearchController {
                 sub.setText(entry.getFullPath());
                 icon.setColorFilter(null);
                 icon.setImageDrawable(
-                        FileIconSpec.forPath(entry.getName(), entry.isDirectory(), activity.theme).drawable(dialogContext));
+                        FileIconSpec.drawableForPath(dialogContext, entry.getName(), entry.isDirectory(), activity.theme));
 
                 row.setOnClickListener(v -> {
                     if (list.getLayoutManager() != null) {

@@ -99,7 +99,7 @@ public class HistoryAdapter extends ArrayAdapter<NavigationHistoryEntry> {
 
         fileIconView.setColorFilter(null);
         if (entry.isOpenedFile()) {
-            fileIconView.setImageDrawable(FileIconSpec.forPath(fileName, false, context.theme).drawable(context));
+            fileIconView.setImageDrawable(FileIconSpec.drawableForPath(context, fileName, false, context.theme));
         } else {
             fileIconView.setImageDrawable((entry.isZip() ? FileIconSpec.ARCHIVE : FileIconSpec.FOLDER).drawable(context));
         }
