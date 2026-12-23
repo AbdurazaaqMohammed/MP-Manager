@@ -179,4 +179,10 @@
     <string name="native_re_cfg_capped_short_suffix"> · capped</string>
     <string name="native_re_cfg_description">Control flow graph. Drag to pan, pinch to zoom, tap a block for details.</string>
     <string name="native_re_cfg_block_detail">%1$s · 0x%2$x · %3$d instructions</string>
+    <string name="native_re_cfg_loop_region">Loop %1$d · %2$d blocks</string>
+    <string name="native_re_cfg_find">Find</string>
+    <string name="native_re_cfg_find_title">Find block</string>
+    <string name="native_re_cfg_find_hint">Address, label, or instruction</string>
+    <string name="native_re_cfg_find_go">Go</string>
+    <string name="native_re_cfg_find_not_found">Block not found</string>
 </resources>

@@ -14,6 +14,7 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.MenuItem;
 import android.widget.ImageButton;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -32,14 +33,17 @@ import androidx.core.graphics.drawable.DrawableCompat;
 
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
 import java.io.File;
+import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Deque;
@@ -49,7 +53,10 @@ import java.util.Locale;
 import java.util.Map;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 import io.github.abdurazaaqmohammed.feature.apk.nativelib.ElfParser;
+import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
+import io.github.abdurazaaqmohammed.re.arm64.Arm64Assembler;
 import io.github.abdurazaaqmohammed.re.arm64.Arm64Function;
 import io.github.abdurazaaqmohammed.re.arm64.Arm64Instruction;
 import io.github.abdurazaaqmohammed.re.arm64.ArmFunctionDiscovery;
@@ -71,11 +78,15 @@ import android.widget.ProgressBar;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import io.github.abdurazaaqmohammed.re.dart.DartAotParser;
+import io.github.abdurazaaqmohammed.re.elf.ElfPatch;
+import io.github.abdurazaaqmohammed.re.elf.ElfPatchQueue;
+import io.github.abdurazaaqmohammed.re.elf.ElfSavePipeline;
 import io.github.abdurazaaqmohammed.re.elf.JniEnvTable;
 import io.github.abdurazaaqmohammed.re.dart.DartFunctionInfo;
 import io.github.abdurazaaqmohammed.re.pseudocode.DecompilerEngine;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -181,6 +192,37 @@ public class FunctionDetailActivity extends BaseActivity {
     private TextView ctxBtn;
     private TextView xrefsBtn;
     private TextView indexBtn;
+    private ImageButton saveBtn;
+    private ImageButton overflowBtn;
+
+    // Pending byte patches for this .so file.
+    private final ElfPatchQueue patchQueue = new ElfPatchQueue();
+    private final Deque<PatchUndoOp> patchUndoStack = new ArrayDeque<>();
+    private final Deque<PatchUndoOp> patchRedoStack = new ArrayDeque<>();
+    private boolean savingPatches;
+
+    // Changes overlay screen state.
+    private View overlayScreenView;
+    private LinearLayout changesListContainer;
+    private TextView changesEmptyView;
+    private ImageButton overlaySaveBtn;
+
+    private static final class PatchUndoOp {
+        static final int OP_ADD = 1;
+        static final int OP_REMOVE = 2;
+        static final int OP_TOGGLE = 3;
+        final int kind;
+        final ElfPatch patch;
+        final boolean oldEnabled;
+        final boolean newEnabled;
+
+        PatchUndoOp(int kind, ElfPatch patch, boolean oldEnabled, boolean newEnabled) {
+            this.kind = kind;
+            this.patch = patch;
+            this.oldEnabled = oldEnabled;
+            this.newEnabled = newEnabled;
+        }
+    }
 
     private static final class RowPalette {
         int addr;
@@ -332,6 +374,29 @@ public class FunctionDetailActivity extends BaseActivity {
 
         toolbarRow.addView(back);
         toolbarRow.addView(titleBlock);
+
+        saveBtn = new ImageButton(this);
+        saveBtn.setImageResource(R.drawable.save_24px);
+        saveBtn.setContentDescription(getString(R.string.so_editor_save));
+        saveBtn.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
+        LinearLayout.LayoutParams saveLp = new LinearLayout.LayoutParams(dp(48), dp(48));
+        saveLp.gravity = Gravity.CENTER_VERTICAL;
+        saveBtn.setLayoutParams(saveLp);
+        saveBtn.setOnClickListener(v -> confirmApplyPatches());
+        toolbarRow.addView(saveBtn);
+
+        overflowBtn = new ImageButton(this);
+        overflowBtn.setImageResource(R.drawable.baseline_more_vert_24);
+        overflowBtn.setContentDescription(getString(R.string.so_editor_toolbar_more));
+        overflowBtn.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
+        LinearLayout.LayoutParams moreLp = new LinearLayout.LayoutParams(dp(48), dp(48));
+        moreLp.gravity = Gravity.CENTER_VERTICAL;
+        moreLp.setMarginEnd(dp(4));
+        overflowBtn.setLayoutParams(moreLp);
+        DrawableCompat.setTint(overflowBtn.getDrawable(), onSurface);
+        overflowBtn.setOnClickListener(this::showDetailOverflowMenu);
+        toolbarRow.addView(overflowBtn);
+
         toolbar.addView(toolbarRow);
 
         root.addView(toolbar);
@@ -403,6 +468,7 @@ public class FunctionDetailActivity extends BaseActivity {
         updateBottomBar();
         root.addView(bottomBar);
 
+        updateSaveButtonState();
         refreshTabStrip();
         updateToolbarSubtitle();
         renderCurrentTab();
@@ -1175,7 +1241,9 @@ public class FunctionDetailActivity extends BaseActivity {
         contentContainer.addView(header);
 
         TextView codeView = new TextView(this);
-        codeView.setText(highlightCode(res.code));
+        codeView.setText(res.fallback && res.instructionCount == 0
+                ? getString(R.string.so_editor_decompile_placeholder)
+                : highlightCode(res.code));
         codeView.setTextIsSelectable(true);
         codeView.setTypeface(android.graphics.Typeface.MONOSPACE);
         codeView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
@@ -2606,15 +2674,28 @@ public class FunctionDetailActivity extends BaseActivity {
         long baseOff = currentFunction != null ? currentFunction.fileOffset : functionOffset;
         long baseVa = currentFunction != null ? currentFunction.vaddr : functionVa;
         long targetOff = (baseOff >= 0 && targetVa >= baseVa) ? (baseOff + (targetVa - baseVa)) : baseOff;
-        int maxBytes = isArm64 ? 4 : (currentFunction != null && currentFunction.isThumb ? 2 : 4);
-        String initialAsm = targetInst != null && targetInst.fullAsm != null && !targetInst.fullAsm.isEmpty()
-                ? formatDartStyleAsm(targetInst.fullAsm, functionIsDart && isArm64)
-                : "nop";
+        final boolean arm64Mode = isArm64;
+        final boolean thumbEdit = !isArm64 && currentFunction != null && currentFunction.isThumb;
+        final int maxBytes = arm64Mode ? 4 : (targetInst != null && targetInst.rawBytes != null
+                && targetInst.rawBytes.length > 0 ? targetInst.rawBytes.length
+                : (thumbEdit ? 2 : 4));
+        String initialAsm;
+        if (arm64Mode) {
+            initialAsm = targetInst != null && targetInst.fullAsm != null
+                    && !targetInst.fullAsm.isEmpty()
+                    ? formatDartStyleAsm(targetInst.fullAsm, functionIsDart)
+                    : "nop";
+        } else {
+            initialAsm = formatDataFallbackInitial(targetInst, maxBytes);
+        }
+        final long editVa = targetVa;
+        final long editOff = targetOff;
 
         MaterialAlertDialogBuilder b = BaseDialog.builder(this);
         b.setTitle(getString(R.string.so_editor_dialog_edit_title));
-        String offsetText = targetOff < 0 ? "n/a" : formatHex(targetOff);
-        b.setMessage(String.format(Locale.US, "VA %s · OFF %s", formatHex(targetVa), offsetText));
+        String offsetText = editOff < 0 ? "n/a" : formatHex(editOff);
+        b.setMessage(getString(R.string.so_editor_dialog_edit_subtitle) + "\n"
+                + String.format(Locale.US, "VA %s · OFF %s", formatHex(editVa), offsetText));
 
         Context dialogContext = b.getContext();
         LinearLayout body = new LinearLayout(dialogContext);
@@ -2632,11 +2713,15 @@ public class FunctionDetailActivity extends BaseActivity {
         }
         body.addView(field);
 
-        // Plain-language semantic description of the instruction.
+        final int normalHelpColor = resolveColor(
+                com.google.android.material.R.attr.colorOnSurfaceVariant);
+        final int errorColor = 0xFFEF5350;
+        final int okColor = 0xFF4DD0E1;
+
+        // Plain-language semantic description, or a validation error.
         TextView helperTv = new TextView(dialogContext);
-        helperTv.setText(describeInstructionSemantics(initialAsm));
         helperTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        helperTv.setTextColor(resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant));
+        helperTv.setTextColor(normalHelpColor);
         helperTv.setPadding(dp(2), dp(8), dp(2), dp(8));
         AppFont.applyTo(helperTv);
         body.addView(helperTv);
@@ -2646,31 +2731,78 @@ public class FunctionDetailActivity extends BaseActivity {
         optsRow.setOrientation(LinearLayout.HORIZONTAL);
         optsRow.setGravity(Gravity.CENTER_VERTICAL);
 
-        android.widget.CheckBox nopFill = new android.widget.CheckBox(dialogContext);
-        nopFill.setText("Fill remaining bytes with NOPs");
+        MaterialCheckBox nopFill = MpFields.checkBox(dialogContext,
+                getString(R.string.so_editor_edit_fill_nops), true, null);
         nopFill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         nopFill.setLayoutParams(new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        nopFill.setChecked(true);
-        AppFont.applyTo(nopFill);
 
         TextView budgetTv = new TextView(dialogContext);
         budgetTv.setText(maxBytes + "/" + maxBytes + " B");
         budgetTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         budgetTv.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-        budgetTv.setTextColor(0xFF4DD0E1);
+        budgetTv.setTextColor(okColor);
         optsRow.addView(nopFill);
         optsRow.addView(budgetTv);
         body.addView(optsRow);
 
         b.setView(body);
 
+        final AlertDialog[] dialogRef = new AlertDialog[1];
+        final boolean[] valid = new boolean[]{false};
+        final Runnable updateState = () -> {
+            String txt = input == null || input.getText() == null
+                    ? "" : input.getText().toString().trim();
+            byte[] assembled = null;
+            String err = null;
+            if (txt.isEmpty()) {
+                err = getString(R.string.so_editor_edit_empty);
+            } else {
+                try {
+                    assembled = assembleEditBytes(txt, editVa, maxBytes,
+                            nopFill.isChecked(), arm64Mode, thumbEdit);
+                } catch (Arm64Assembler.AssemblyException e) {
+                    err = e.getMessage();
+                }
+            }
+            boolean fits = assembled != null;
+            if (fits) {
+                budgetTv.setText(assembled.length + "/" + maxBytes + " B");
+                budgetTv.setTextColor(okColor);
+                String help = arm64Mode ? describeInstructionSemantics(txt)
+                        : getString(R.string.so_editor_edit_data_only);
+                helperTv.setText(help);
+                helperTv.setTextColor(normalHelpColor);
+            } else {
+                budgetTv.setText("?/" + maxBytes + " B");
+                budgetTv.setTextColor(errorColor);
+                helperTv.setText(err == null ? "" : err);
+                helperTv.setTextColor(errorColor);
+            }
+            valid[0] = fits;
+            AlertDialog dlg = dialogRef[0];
+            if (dlg != null) {
+                Button okBtn = dlg.getButton(AlertDialog.BUTTON_POSITIVE);
+                if (okBtn != null) okBtn.setEnabled(fits);
+            }
+        };
+
         b.setPositiveButton(getString(R.string.so_editor_dialog_edit_ok), (d, w) -> {
+            if (!valid[0]) return;
+            if (editOff < 0 || soPath == null) {
+                MpFeedback.show(this, getString(R.string.so_editor_edit_no_offset), bottomBar);
+                return;
+            }
             String instText = input == null || input.getText() == null
                     ? "" : input.getText().toString().trim();
-            if (instText.isEmpty()) return;
-            String note = nopFill.isChecked() ? " (NOP-padded)" : "";
-            MpFeedback.show(this, getString(R.string.so_editor_edited_message, instText + note), bottomBar);
+            try {
+                byte[] bytes = assembleEditBytes(instText, editVa, maxBytes,
+                        nopFill.isChecked(), arm64Mode, thumbEdit);
+                queueInstructionPatch(editOff, bytes, instText);
+                d.dismiss();
+            } catch (Exception e) {
+                MpFeedback.show(this, Exceptions.briefMessage(e), bottomBar);
+            }
         });
         b.setNegativeButton(getString(R.string.so_editor_dialog_edit_cancel),
                 (d, w) -> d.dismiss());
@@ -2679,24 +2811,631 @@ public class FunctionDetailActivity extends BaseActivity {
         DialogUtil.keepButtonsHorizontal(dialog);
         DialogUtil.applyAppFont(dialog);
         dialog.show();
+        dialogRef[0] = dialog;
+        updateState.run();
 
+        nopFill.setOnCheckedChangeListener((buttonView, isChecked) -> updateState.run());
         if (input != null) {
             input.addTextChangedListener(new TextWatcher() {
                 @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
                 @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
-                    String txt = s == null ? "" : s.toString().trim();
-                    helperTv.setText(describeInstructionSemantics(txt));
-                    int lines = txt.isEmpty() ? 0 : txt.split("\r?\n").length;
-                    int estBytes = lines * (isArm64 ? 4 : 4);
-                    boolean fits = !txt.isEmpty() && estBytes <= maxBytes;
-                    budgetTv.setText(estBytes + "/" + maxBytes + " B");
-                    budgetTv.setTextColor(fits ? 0xFF4DD0E1 : 0xFFEF5350);
-                    Button okBtn = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-                    if (okBtn != null) okBtn.setEnabled(fits);
+                    updateState.run();
                 }
                 @Override public void afterTextChanged(Editable s) {}
             });
         }
+    }
+
+    private static String formatDataFallbackInitial(Arm64Instruction inst, int maxBytes) {
+        if (inst != null && inst.rawBytes != null && inst.rawBytes.length > 0) {
+            byte[] raw = inst.rawBytes;
+            if (raw.length == 2) {
+                int value = (raw[0] & 0xFF) | ((raw[1] & 0xFF) << 8);
+                return String.format(Locale.US, ".hword 0x%04X", value);
+            }
+            if (raw.length == 4) {
+                int value = (raw[0] & 0xFF) | ((raw[1] & 0xFF) << 8)
+                        | ((raw[2] & 0xFF) << 16) | ((raw[3] & 0xFF) << 24);
+                return String.format(Locale.US, ".word 0x%08X", value);
+            }
+            return ElfPatchQueue.toHex(raw);
+        }
+        return maxBytes == 2 ? ".hword 0x0000" : ".word 0x00000000";
+    }
+
+    /**
+     * Assembles ARM64 instructions, or parses .word/.inst/raw hex bytes for
+     * ARM32 and Thumb. NOP fill uses the correct instruction size for each
+     * architecture.
+     */
+    private static byte[] assembleEditBytes(String text, long pc, int maxBytes, boolean nopFill,
+                                            boolean arm64, boolean thumb)
+            throws Arm64Assembler.AssemblyException {
+        if (arm64) {
+            return Arm64Assembler.assemble(pc, text, maxBytes, nopFill);
+        }
+        byte[] raw = Arm64Assembler.assembleData(text, maxBytes, false);
+        if (!nopFill || raw.length == maxBytes) return raw;
+        if (raw.length > maxBytes) {
+            throw new Arm64Assembler.AssemblyException("Bytes do not fit in " + maxBytes + " bytes");
+        }
+        int unit = thumb ? 2 : 4;
+        if (raw.length % unit != 0 || maxBytes % unit != 0) {
+            throw new Arm64Assembler.AssemblyException(
+                    "NOP fill needs a multiple of " + unit + " bytes");
+        }
+        byte[] padded = Arrays.copyOf(raw, maxBytes);
+        for (int off = raw.length; off < maxBytes; off += unit) {
+            if (thumb) {
+                // Thumb NOP is 0xBF00 (little-endian bytes 00 BF).
+                padded[off] = 0x00;
+                padded[off + 1] = (byte) 0xBF;
+            } else {
+                // ARM32 NOP hint is 0xE320F000 (little-endian bytes 00 F0 20 E3).
+                padded[off] = 0x00;
+                padded[off + 1] = (byte) 0xF0;
+                padded[off + 2] = 0x20;
+                padded[off + 3] = (byte) 0xE3;
+            }
+        }
+        return padded;
+    }
+
+    private void queueInstructionPatch(long offset, byte[] replacement, String instText)
+            throws IOException {
+        if (soPath == null) throw new IOException("Source file is missing");
+        File source = new File(soPath);
+        if (!source.isFile()) throw new IOException("Source file is missing");
+        byte[] current = new byte[replacement.length];
+        try (RandomAccessFile raf = new RandomAccessFile(source, "r")) {
+            if (offset < 0 || offset > raf.length() - replacement.length) {
+                throw new IOException("Patch exceeds end of file");
+            }
+            raf.seek(offset);
+            raf.readFully(current);
+        }
+        long start = offset;
+        long end = offset + replacement.length;
+        List<ElfPatch> overlapping = new ArrayList<>();
+        for (ElfPatch existing : patchQueue.all()) {
+            if (existing.offset < end && start < existing.endOffset()) {
+                overlapping.add(existing);
+            }
+        }
+        if (Arrays.equals(current, replacement)) {
+            for (ElfPatch existing : overlapping) {
+                patchQueue.remove(existing.id);
+                recordPatchRemove(existing);
+            }
+            updateSaveButtonState();
+            updateOverlaySaveButton();
+            if (changesListContainer != null) renderChangesList();
+            MpFeedback.show(this, getString(R.string.so_editor_patch_no_change), bottomBar);
+            return;
+        }
+        for (ElfPatch existing : overlapping) {
+            patchQueue.remove(existing.id);
+            recordPatchRemove(existing);
+        }
+        String oneLine = instText.replace('\n', ' ').replace('\r', ' ').trim();
+        if (oneLine.length() > 64) oneLine = oneLine.substring(0, 61) + "...";
+        String label = String.format(Locale.US, "0x%X · %s", offset, oneLine);
+        ElfPatch added = patchQueue.add(source, offset, replacement, label);
+        recordPatchAdd(added);
+        updateSaveButtonState();
+        updateOverlaySaveButton();
+        if (changesListContainer != null) renderChangesList();
+        MpFeedback.show(this, getString(R.string.so_editor_patch_added, oneLine), bottomBar);
+    }
+
+    // ---- Pending patch queue actions ----
+
+    private void recordPatchAdd(ElfPatch patch) {
+        if (patch == null) return;
+        patchUndoStack.push(new PatchUndoOp(PatchUndoOp.OP_ADD, patch, false, patch.enabled));
+        patchRedoStack.clear();
+    }
+
+    private void recordPatchRemove(ElfPatch patch) {
+        if (patch == null) return;
+        patchUndoStack.push(new PatchUndoOp(PatchUndoOp.OP_REMOVE, patch,
+                patch.enabled, false));
+        patchRedoStack.clear();
+    }
+
+    private void recordPatchToggle(ElfPatch patch, boolean oldEnabled, boolean newEnabled) {
+        if (patch == null) return;
+        patchUndoStack.push(new PatchUndoOp(PatchUndoOp.OP_TOGGLE, patch,
+                oldEnabled, newEnabled));
+        patchRedoStack.clear();
+    }
+
+    private void undoLastPatchChange() {
+        if (patchUndoStack.isEmpty() || soPath == null) return;
+        PatchUndoOp op = patchUndoStack.pop();
+        try {
+            if (op.kind == PatchUndoOp.OP_ADD) {
+                patchQueue.remove(op.patch.id);
+            } else if (op.kind == PatchUndoOp.OP_REMOVE) {
+                ElfPatch restored = patchQueue.add(new File(soPath), op.patch.offset,
+                        op.patch.replacement, op.patch.label);
+                patchQueue.setEnabled(restored.id, op.oldEnabled);
+                op = new PatchUndoOp(op.kind, restored, op.oldEnabled, op.newEnabled);
+            } else if (op.kind == PatchUndoOp.OP_TOGGLE) {
+                patchQueue.setEnabled(op.patch.id, op.oldEnabled);
+            }
+            patchRedoStack.push(op);
+            updateSaveButtonState();
+            updateOverlaySaveButton();
+            renderChangesList();
+            MpFeedback.show(this, getString(R.string.so_editor_undo_done), bottomBar);
+        } catch (Exception e) {
+            MpFeedback.show(this, getString(R.string.so_editor_undo_failed,
+                    Exceptions.briefMessage(e)), bottomBar);
+        }
+    }
+
+    private void redoLastPatchChange() {
+        if (patchRedoStack.isEmpty() || soPath == null) return;
+        PatchUndoOp op = patchRedoStack.pop();
+        try {
+            if (op.kind == PatchUndoOp.OP_ADD) {
+                ElfPatch readded = patchQueue.add(new File(soPath), op.patch.offset,
+                        op.patch.replacement, op.patch.label);
+                patchQueue.setEnabled(readded.id, op.newEnabled);
+                op = new PatchUndoOp(op.kind, readded, op.oldEnabled, op.newEnabled);
+            } else if (op.kind == PatchUndoOp.OP_REMOVE) {
+                patchQueue.remove(op.patch.id);
+            } else if (op.kind == PatchUndoOp.OP_TOGGLE) {
+                patchQueue.setEnabled(op.patch.id, op.newEnabled);
+            }
+            patchUndoStack.push(op);
+            updateSaveButtonState();
+            updateOverlaySaveButton();
+            renderChangesList();
+            MpFeedback.show(this, getString(R.string.so_editor_redo_done), bottomBar);
+        } catch (Exception e) {
+            MpFeedback.show(this, getString(R.string.so_editor_redo_failed,
+                    Exceptions.briefMessage(e)), bottomBar);
+        }
+    }
+
+    private void updateSaveButtonState() {
+        if (saveBtn == null) return;
+        boolean enabled = !savingPatches && patchQueue.hasEnabledPatches();
+        saveBtn.setEnabled(enabled);
+        saveBtn.setAlpha(enabled ? 1f : 0.6f);
+        int tint = enabled
+                ? resolveColor(com.google.android.material.R.attr.colorPrimary)
+                : resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
+        DrawableCompat.setTint(saveBtn.getDrawable(), tint);
+    }
+
+    private void updateOverlaySaveButton() {
+        if (overlaySaveBtn == null) return;
+        boolean enabled = !savingPatches && patchQueue.hasEnabledPatches();
+        overlaySaveBtn.setEnabled(enabled);
+        overlaySaveBtn.setAlpha(enabled ? 1f : 0.6f);
+        int tint = enabled
+                ? resolveColor(com.google.android.material.R.attr.colorPrimary)
+                : resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
+        DrawableCompat.setTint(overlaySaveBtn.getDrawable(), tint);
+    }
+
+    private void showDetailOverflowMenu(View anchor) {
+        PopupMenus.show(anchor, menu -> {
+            MenuItem undo = menu.add(0, 20, 0, getString(R.string.so_editor_action_undo))
+                    .setIcon(R.drawable.hex_undo_24px);
+            undo.setEnabled(!patchUndoStack.isEmpty());
+            MenuItem redo = menu.add(0, 21, 1, getString(R.string.so_editor_action_redo))
+                    .setIcon(R.drawable.hex_redo_24px);
+            redo.setEnabled(!patchRedoStack.isEmpty());
+            String changesLabel = getString(R.string.so_editor_action_changes);
+            if (patchQueue.size() > 0) changesLabel += " (" + patchQueue.size() + ")";
+            menu.add(0, 22, 2, changesLabel).setIcon(R.drawable.ic_history);
+        }, item -> {
+            switch (item.getItemId()) {
+                case 20:
+                    undoLastPatchChange();
+                    return true;
+                case 21:
+                    redoLastPatchChange();
+                    return true;
+                case 22:
+                    openChangesScreen();
+                    return true;
+                default:
+                    return false;
+            }
+        });
+    }
+
+    private void showChangesOverflowMenu(View anchor) {
+        PopupMenus.show(anchor, menu -> {
+            MenuItem undo = menu.add(0, 20, 0, getString(R.string.so_editor_action_undo))
+                    .setIcon(R.drawable.hex_undo_24px);
+            undo.setEnabled(!patchUndoStack.isEmpty());
+            MenuItem redo = menu.add(0, 21, 1, getString(R.string.so_editor_action_redo))
+                    .setIcon(R.drawable.hex_redo_24px);
+            redo.setEnabled(!patchRedoStack.isEmpty());
+        }, item -> {
+            switch (item.getItemId()) {
+                case 20:
+                    undoLastPatchChange();
+                    return true;
+                case 21:
+                    redoLastPatchChange();
+                    return true;
+                default:
+                    return false;
+            }
+        });
+    }
+
+    // ---- Changes overlay screen ----
+
+    private LinearLayout createOverlayScaffold(String sectionTitle, boolean useChangesMenu) {
+        closeOverlayScreen();
+        int bg = resolveColor(com.google.android.material.R.attr.colorSurface);
+        int onSurface = resolveColor(com.google.android.material.R.attr.colorOnSurface);
+        int onSurfaceVariant = resolveColor(
+                com.google.android.material.R.attr.colorOnSurfaceVariant);
+
+        LinearLayout screen = new LinearLayout(this);
+        screen.setOrientation(LinearLayout.VERTICAL);
+        screen.setBackgroundColor(bg);
+        screen.setClickable(true);
+        screen.setFocusable(true);
+        screen.setLayoutParams(new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setBackgroundColor(bg);
+        bar.setPadding(dp(4), dp(6), dp(4), dp(6));
+        bar.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(56)));
+
+        ImageButton back = new ImageButton(this);
+        back.setImageResource(R.drawable.ic_back);
+        back.setContentDescription(getString(R.string.so_editor_toolbar_back));
+        back.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
+        back.setLayoutParams(new LinearLayout.LayoutParams(dp(48), dp(48)));
+        DrawableCompat.setTint(back.getDrawable(), onSurface);
+        back.setOnClickListener(v -> closeOverlayScreen());
+
+        LinearLayout titleBlock = new LinearLayout(this);
+        titleBlock.setOrientation(LinearLayout.VERTICAL);
+        titleBlock.setLayoutParams(new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        titleBlock.setPadding(dp(4), 0, dp(4), 0);
+
+        TextView titleTv = new TextView(this);
+        titleTv.setText(sectionTitle);
+        titleTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        titleTv.setTypeface(null, Typeface.BOLD);
+        titleTv.setTextColor(onSurface);
+        titleTv.setSingleLine(true);
+        AppFont.applyTo(titleTv);
+
+        TextView subTv = new TextView(this);
+        subTv.setText(soPath != null ? new File(soPath).getName() : "");
+        subTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        subTv.setTextColor(onSurfaceVariant);
+        subTv.setSingleLine(true);
+        subTv.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+        AppFont.applyTo(subTv);
+
+        titleBlock.addView(titleTv);
+        titleBlock.addView(subTv);
+
+        overlaySaveBtn = new ImageButton(this);
+        overlaySaveBtn.setImageResource(R.drawable.save_24px);
+        overlaySaveBtn.setContentDescription(getString(R.string.so_editor_save));
+        overlaySaveBtn.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
+        overlaySaveBtn.setLayoutParams(new LinearLayout.LayoutParams(dp(48), dp(48)));
+        overlaySaveBtn.setOnClickListener(v -> confirmApplyPatches());
+        updateOverlaySaveButton();
+
+        ImageButton overflow = new ImageButton(this);
+        overflow.setImageResource(R.drawable.baseline_more_vert_24);
+        overflow.setContentDescription(getString(R.string.so_editor_toolbar_more));
+        overflow.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
+        overflow.setLayoutParams(new LinearLayout.LayoutParams(dp(48), dp(48)));
+        DrawableCompat.setTint(overflow.getDrawable(), onSurface);
+        overflow.setOnClickListener(v -> {
+            if (useChangesMenu) showChangesOverflowMenu(v);
+            else showDetailOverflowMenu(v);
+        });
+
+        bar.addView(back);
+        bar.addView(titleBlock);
+        bar.addView(overlaySaveBtn);
+        bar.addView(overflow);
+        screen.addView(bar);
+
+        View topDiv = new View(this);
+        topDiv.setBackgroundColor(resolveColor(
+                com.google.android.material.R.attr.colorOutlineVariant));
+        topDiv.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 1));
+        screen.addView(topDiv);
+
+        ViewGroup contentRoot = findViewById(android.R.id.content);
+        if (contentRoot != null) contentRoot.addView(screen);
+        overlayScreenView = screen;
+        return screen;
+    }
+
+    private void closeOverlayScreen() {
+        if (overlayScreenView != null
+                && overlayScreenView.getParent() instanceof ViewGroup) {
+            ((ViewGroup) overlayScreenView.getParent()).removeView(overlayScreenView);
+        }
+        overlayScreenView = null;
+        changesListContainer = null;
+        changesEmptyView = null;
+        overlaySaveBtn = null;
+    }
+
+    private void openChangesScreen() {
+        int primary = resolveColor(com.google.android.material.R.attr.colorPrimary);
+        int onSurfaceVariant = resolveColor(
+                com.google.android.material.R.attr.colorOnSurfaceVariant);
+
+        LinearLayout screen = createOverlayScaffold(
+                getString(R.string.so_editor_action_changes), true);
+
+        TextView header = new TextView(this);
+        header.setText(R.string.so_editor_action_changes);
+        header.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        header.setTypeface(null, Typeface.BOLD);
+        header.setTextColor(primary);
+        header.setPadding(dp(16), dp(12), dp(16), dp(6));
+        AppFont.applyTo(header);
+        screen.addView(header);
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        changesListContainer = new LinearLayout(this);
+        changesListContainer.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(changesListContainer);
+        screen.addView(scroll);
+
+        changesEmptyView = new TextView(this);
+        changesEmptyView.setText(R.string.so_editor_patch_empty);
+        changesEmptyView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        changesEmptyView.setTextColor(onSurfaceVariant);
+        changesEmptyView.setGravity(Gravity.CENTER);
+        changesEmptyView.setPadding(dp(16), dp(64), dp(16), dp(64));
+        AppFont.applyTo(changesEmptyView);
+        changesListContainer.addView(changesEmptyView);
+
+        renderChangesList();
+    }
+
+    private void renderChangesList() {
+        if (changesListContainer == null) return;
+        changesListContainer.removeAllViews();
+        int onSurface = resolveColor(com.google.android.material.R.attr.colorOnSurface);
+        int onSurfaceVariant = resolveColor(
+                com.google.android.material.R.attr.colorOnSurfaceVariant);
+
+        List<ElfPatch> patches = patchQueue.all();
+        if (patches.isEmpty()) {
+            if (changesEmptyView != null) {
+                changesEmptyView.setText(R.string.so_editor_patch_empty);
+                changesListContainer.addView(changesEmptyView);
+            }
+            return;
+        }
+        for (ElfPatch patch : patches) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(12), dp(10), dp(12), dp(10));
+
+            MaterialCheckBox cb = MpFields.checkBox(this, null, patch.enabled,
+                    isChecked -> {
+                        boolean prev = patch.enabled;
+                        if (prev != isChecked) {
+                            patchQueue.setEnabled(patch.id, isChecked);
+                            recordPatchToggle(patch, prev, isChecked);
+                            updateSaveButtonState();
+                            updateOverlaySaveButton();
+                        }
+                    });
+            cb.setContentDescription(patch.label);
+
+            LinearLayout col = new LinearLayout(this);
+            col.setOrientation(LinearLayout.VERTICAL);
+            col.setLayoutParams(new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            col.setPadding(dp(6), 0, dp(6), 0);
+
+            TextView tvTitle = new TextView(this);
+            tvTitle.setText(getString(R.string.so_editor_edited_message,
+                    patch.label != null && !patch.label.isEmpty() ? patch.label : "Patch"));
+            tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+            tvTitle.setTextColor(onSurface);
+            AppFont.applyTo(tvTitle);
+
+            TextView tvSub = new TextView(this);
+            tvSub.setText(String.format(Locale.US, "OFF %08X · %s",
+                    patch.offset & 0xFFFFFFFFL, ElfPatchQueue.toHex(patch.replacement)));
+            tvSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            tvSub.setTypeface(Typeface.MONOSPACE);
+            tvSub.setTextColor(onSurfaceVariant);
+            tvSub.setSingleLine(true);
+            tvSub.setEllipsize(TextUtils.TruncateAt.END);
+            AppFont.applyTo(tvSub);
+
+            col.addView(tvTitle);
+            col.addView(tvSub);
+
+            ImageButton del = new ImageButton(this);
+            del.setImageResource(R.drawable.ic_close);
+            del.setContentDescription(getString(R.string.so_editor_patch_delete));
+            del.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
+            del.setLayoutParams(new LinearLayout.LayoutParams(dp(48), dp(48)));
+            DrawableCompat.setTint(del.getDrawable(), onSurfaceVariant);
+            del.setOnClickListener(v -> {
+                patchQueue.remove(patch.id);
+                recordPatchRemove(patch);
+                updateSaveButtonState();
+                updateOverlaySaveButton();
+                renderChangesList();
+            });
+
+            row.addView(cb);
+            row.addView(col);
+            row.addView(del);
+            changesListContainer.addView(row);
+        }
+    }
+
+    // ---- Save pending patches ----
+
+    private void confirmApplyPatches() {
+        if (savingPatches) return;
+        if (!patchQueue.hasEnabledPatches()) {
+            MpFeedback.show(this, getString(R.string.so_editor_patch_none), bottomBar);
+            return;
+        }
+        MaterialAlertDialogBuilder b = BaseDialog.builder(this);
+        b.setTitle(R.string.so_editor_patch_confirm_title);
+        b.setMessage(getString(R.string.so_editor_patch_confirm_message,
+                patchQueue.enabled().size(), soPath == null ? "" : soPath));
+        b.setNegativeButton(R.string.cancel, (d, w) -> d.dismiss());
+        b.setPositiveButton(R.string.so_editor_patch_apply, (d, w) -> applyPatches());
+        AlertDialog dialog = b.create();
+        DialogUtil.keepButtonsHorizontal(dialog);
+        DialogUtil.applyAppFont(dialog);
+        dialog.show();
+    }
+
+    private void applyPatches() {
+        if (savingPatches || soPath == null) return;
+        savingPatches = true;
+        updateSaveButtonState();
+        updateOverlaySaveButton();
+        final File target = new File(soPath);
+        final String rootOriginal = originalPath;
+        final List<ElfPatch> patches = new ArrayList<>(patchQueue.enabled());
+        final Context appContext = getApplicationContext();
+        MpFeedback.show(this, getString(R.string.saving), bottomBar);
+        AppExecutors.io().execute(() -> {
+            String backupPath = null;
+            String error = null;
+            try {
+                boolean rootDifferent = rootOriginal != null
+                        && !rootOriginal.equals(target.getAbsolutePath());
+                if (rootDifferent && UiPrefs.genBackup(appContext)
+                        && PrivilegeManager.Files.fileOpsOn(appContext)
+                        && PrivilegeManager.Files.exists(appContext, rootOriginal)
+                        && !PrivilegeManager.Files.exists(appContext, rootOriginal + ".bak")) {
+                    PrivilegeManager.Files.copyFile(appContext, rootOriginal,
+                            rootOriginal + ".bak", true);
+                    PrivilegeManager.Files.preserveTime(appContext, rootOriginal,
+                            rootOriginal + ".bak");
+                }
+                File backupDir = target.getParentFile();
+                if (backupDir == null) throw new IOException("Target directory is not available");
+                boolean localSaved = false;
+                try {
+                    ElfSavePipeline.Result result =
+                            ElfSavePipeline.saveWithBackup(target, patches, backupDir);
+                    localSaved = true;
+                    if (result.backup != null) backupPath = result.backup.getAbsolutePath();
+                } catch (IOException localError) {
+                    if (!rootDifferent) throw localError;
+                }
+                if (rootDifferent) {
+                    File writeBackSource = target;
+                    if (!localSaved) {
+                        File cacheDir = new File(appContext.getCacheDir(), "so-editor");
+                        if (!cacheDir.isDirectory() && !cacheDir.mkdirs()) {
+                            throw new IOException("Cache directory is not available");
+                        }
+                        writeBackSource = ElfSavePipeline.buildPatchedCopy(
+                                target, patches, cacheDir);
+                    }
+                    try {
+                        verifyPatchesOnDisk(writeBackSource, patches);
+                        PrivilegeManager.Staging.writeBack(appContext, writeBackSource,
+                                rootOriginal);
+                    } finally {
+                        if (!localSaved && writeBackSource != null) {
+                            //noinspection ResultOfMethodCallIgnored
+                            writeBackSource.delete();
+                        }
+                    }
+                    if (backupPath == null) backupPath = rootOriginal + ".bak";
+                }
+                if (localSaved) verifyPatchesOnDisk(target, patches);
+                if (rootDifferent) {
+                    File written = new File(rootOriginal);
+                    if (written.isFile() && written.canRead()) {
+                        verifyPatchesOnDisk(written, patches);
+                    }
+                }
+            } catch (Exception e) {
+                error = Exceptions.briefMessage(e);
+            }
+            final String resultError = error;
+            final String resultBackup = backupPath;
+            AppExecutors.runOnUiIfAlive(this, () -> {
+                savingPatches = false;
+                if (resultError != null) {
+                    updateSaveButtonState();
+                    updateOverlaySaveButton();
+                    MpFeedback.show(this,
+                            getString(R.string.so_editor_save_failed, resultError), bottomBar);
+                } else {
+                    patchQueue.clear();
+                    patchUndoStack.clear();
+                    patchRedoStack.clear();
+                    decompileCache.clear();
+                    updateSaveButtonState();
+                    updateOverlaySaveButton();
+                    closeOverlayScreen();
+                    MpFeedback.show(this, getString(R.string.so_editor_saved_with_backup,
+                            resultBackup == null ? "-" : resultBackup), bottomBar);
+                    if (currentFunction != null) {
+                        loadFunctionCode(currentFunction);
+                    } else {
+                        startAnalysis();
+                    }
+                }
+            });
+        });
+    }
+
+    private static void verifyPatchesOnDisk(File file, List<ElfPatch> patches)
+            throws IOException {
+        try (RandomAccessFile raf = new RandomAccessFile(file, "r")) {
+            for (ElfPatch p : patches) {
+                byte[] actual = new byte[p.replacement.length];
+                raf.seek(p.offset);
+                raf.readFully(actual);
+                if (!Arrays.equals(actual, p.replacement)) {
+                    throw new IOException("Saved bytes do not match at 0x"
+                            + Long.toHexString(p.offset));
+                }
+            }
+        }
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onBackPressed() {
+        if (overlayScreenView != null) {
+            closeOverlayScreen();
+            return;
+        }
+        super.onBackPressed();
     }
 
     private static String describeInstructionSemantics(String asm) {

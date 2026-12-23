@@ -52,8 +52,11 @@ public final class CfgView extends View {
     private static final float GAP_X_DP = 28f;
     private static final float GAP_Y_DP = 46f;
     private static final float GUTTER_STEP_DP = 16f;
+    private static final float LANE_STEP_DP = 12f;
     private static final float CORNER_DP = 10f;
     private static final float HEADER_H_DP = 22f;
+    private static final float MINIMAP_W_DP = 62f;
+    private static final float MINIMAP_H_DP = 84f;
 
     // Color palette matching modern dark/light mobile CFG design
     private static final int COLOR_TRUE = 0xFF22C55E;     // Emerald green
@@ -96,12 +99,21 @@ public final class CfgView extends View {
     private final Paint pillTextPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint summaryPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint shadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint loopRegionPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint loopRegionBorderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint loopLabelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint minimapBgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint minimapNodePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint minimapViewPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     private final Path path = new Path();
     private final Path headerClip = new Path();
     private final RectF tempRect = new RectF();
     private final Map<CfgGraph.Node, RectF> boxes = new HashMap<>();
     private final Map<CfgGraph.Edge, Integer> backEdgeTrack = new HashMap<>();
+    private final Map<CfgGraph.Edge, Integer> corridorTrack = new HashMap<>();
+    private final Map<CfgGraph.Edge, float[]> edgeRoutes = new HashMap<>();
+    private final Map<CfgGraph.NaturalLoop, RectF> loopBounds = new HashMap<>();
     private final Map<CfgGraph.Node, List<CfgGraph.Node>> incomingMap = new HashMap<>();
     private final List<CfgGraph.Node> nodes = new ArrayList<>();
 
@@ -199,6 +211,33 @@ public final class CfgView extends View {
         summaryPaint.setColor(secondaryColor);
         summaryPaint.setTextSize(9.5f * scaledDensity);
 
+        loopRegionPaint.setColor(COLOR_LOOP);
+        loopRegionPaint.setAlpha(18);
+        loopRegionPaint.setStyle(Paint.Style.FILL);
+
+        loopRegionBorderPaint.setColor(COLOR_LOOP);
+        loopRegionBorderPaint.setAlpha(125);
+        loopRegionBorderPaint.setStyle(Paint.Style.STROKE);
+        loopRegionBorderPaint.setStrokeWidth(1.1f * density);
+        loopRegionBorderPaint.setPathEffect(new DashPathEffect(
+                new float[]{4f * density, 3f * density}, 0f));
+
+        loopLabelPaint.setColor(COLOR_LOOP);
+        loopLabelPaint.setTextSize(8.5f * scaledDensity);
+        loopLabelPaint.setTypeface(Typeface.create(Typeface.MONOSPACE, Typeface.BOLD));
+
+        minimapBgPaint.setColor(blend(nodeFillColor, 0xFF000000, 0.25f));
+        minimapBgPaint.setAlpha(215);
+        minimapBgPaint.setStyle(Paint.Style.FILL);
+
+        minimapNodePaint.setColor(secondaryColor);
+        minimapNodePaint.setAlpha(150);
+        minimapNodePaint.setStyle(Paint.Style.FILL);
+
+        minimapViewPaint.setColor(primaryColor);
+        minimapViewPaint.setStyle(Paint.Style.STROKE);
+        minimapViewPaint.setStrokeWidth(1.2f * density);
+
         scroller = new OverScroller(context);
 
         scaleDetector = new ScaleGestureDetector(context,
@@ -286,6 +325,9 @@ public final class CfgView extends View {
         nodes.clear();
         boxes.clear();
         backEdgeTrack.clear();
+        corridorTrack.clear();
+        edgeRoutes.clear();
+        loopBounds.clear();
         incomingMap.clear();
         selected = null;
         if (graph != null) {
@@ -326,16 +368,80 @@ public final class CfgView extends View {
         invalidate();
     }
 
+    /** Focuses the block that contains the address, or the nearest block below it. */
+    public boolean focusAddress(long address) {
+        CfgGraph.Node best = null;
+        for (CfgGraph.Node node : nodes) {
+            if (address >= node.start && address < node.end) {
+                best = node;
+                break;
+            }
+            if (node.start <= address) best = node;
+        }
+        if (best == null) return false;
+        focusNode(best);
+        return true;
+    }
+
+    /** Focuses a block by label, hexadecimal address, or instruction text. */
+    public boolean focusQuery(String query) {
+        if (query == null) return false;
+        String q = query.trim();
+        if (q.isEmpty()) return false;
+        String low = q.toLowerCase(Locale.ROOT);
+        for (CfgGraph.Node node : nodes) {
+            if (node.label().equalsIgnoreCase(q)
+                    || Long.toHexString(node.start).equalsIgnoreCase(q.replace("0x", ""))) {
+                focusNode(node);
+                return true;
+            }
+        }
+        try {
+            String hex = low.startsWith("0x") ? low.substring(2) : low;
+            long address = Long.parseLong(hex, 16);
+            return focusAddress(address);
+        } catch (NumberFormatException ignored) {
+            // Try instruction text match below.
+        }
+        for (CfgGraph.Node node : nodes) {
+            for (io.github.abdurazaaqmohammed.re.disasm.DisasmInsn insn : node.instructions) {
+                if (insn.text != null && insn.text.toLowerCase(Locale.ROOT).contains(low)) {
+                    focusNode(node);
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    public void focusNode(CfgGraph.Node node) {
+        if (node == null) return;
+        selected = node;
+        RectF box = boxes.get(node);
+        if (box != null && getWidth() > 0 && getHeight() > 0) {
+            float target = Math.max(scale, 0.92f);
+            target = Math.min(target, 2.4f);
+            scale = target;
+            offsetX = getWidth() / 2f - box.centerX() * scale;
+            offsetY = getHeight() / 2f - box.centerY() * scale;
+        }
+        if (listener != null) listener.onNodeSelected(node);
+        invalidate();
+    }
+
     /**
      * Vertical top-to-bottom Sugiyama layered layout:
      * 1. Bucket nodes by topological layer (top -> bottom along Y axis).
-     * 2. Run 2 barycenter sweeps (down then up) to reduce edge crossings.
-     * 3. Center every layer horizontally around X = 0 for clean mobile balance.
-     * 4. Assign outer left/right gutter tracks for back edges (loops).
+     * 2. Run 2 barycenter sweeps to reduce edge crossings.
+     * 3. Reserve horizontal lanes in each layer gap for orthogonal edges.
+     * 4. Route loop edges and long edges in outer gutter tracks.
      */
     private void layoutNodesTopToBottom() {
         boxes.clear();
         backEdgeTrack.clear();
+        corridorTrack.clear();
+        edgeRoutes.clear();
+        loopBounds.clear();
         if (nodes.isEmpty()) {
             minX = minY = maxX = maxY = 0;
             return;
@@ -365,28 +471,48 @@ public final class CfgView extends View {
             for (List<CfgGraph.Node> layer : layers) {
                 for (int i = 0; i < layer.size(); i++) orderIdx.put(layer.get(i), i);
             }
-            // Downward sweep using predecessors
             for (int l = 1; l <= maxLayer; l++) {
                 sortByBarycenter(layers.get(l), orderIdx, true);
                 for (int i = 0; i < layers.get(l).size(); i++) orderIdx.put(layers.get(l).get(i), i);
             }
-            // Upward sweep using successors
             for (int l = maxLayer - 1; l >= 0; l--) {
                 sortByBarycenter(layers.get(l), orderIdx, false);
                 for (int i = 0; i < layers.get(l).size(); i++) orderIdx.put(layers.get(l).get(i), i);
             }
         }
 
-        // Assign centered (x, y) coordinates flowing TOP -> BOTTOM
+        int[] laneCounts = new int[maxLayer + 1];
+        for (CfgGraph.Node node : nodes) {
+            for (CfgGraph.Edge edge : node.outgoing) {
+                if (!edge.back && edge.to.layer == node.layer + 1
+                        && node.layer >= 0 && node.layer <= maxLayer) {
+                    laneCounts[node.layer]++;
+                }
+            }
+        }
+
+        float[] layerTop = new float[maxLayer + 1];
+        float[] layerBottom = new float[maxLayer + 1];
+        for (int i = 0; i <= maxLayer; i++) {
+            layerTop[i] = Float.NaN;
+            layerBottom[i] = Float.NaN;
+        }
+
         minX = Float.MAX_VALUE;
-        minY = 0f;
+        minY = Float.MAX_VALUE;
         maxX = -Float.MAX_VALUE;
-        maxY = 0f;
+        maxY = -Float.MAX_VALUE;
 
         float currentY = 0f;
+        int prevNonEmpty = -1;
         for (int l = 0; l <= maxLayer; l++) {
             List<CfgGraph.Node> layer = layers.get(l);
             if (layer.isEmpty()) continue;
+            if (prevNonEmpty >= 0 && l > prevNonEmpty + 1) {
+                // Separate unreachable islands from the reachable graph.
+                currentY += gapY;
+            }
+            layerTop[l] = currentY;
             float rowWidth = layer.size() * nodeW + Math.max(0, layer.size() - 1) * gapX;
             float startX = -rowWidth / 2f;
             for (int i = 0; i < layer.size(); i++) {
@@ -397,12 +523,21 @@ public final class CfgView extends View {
                 boxes.put(node, box);
                 if (box.left < minX) minX = box.left;
                 if (box.right > maxX) maxX = box.right;
+                if (box.top < minY) minY = box.top;
                 if (box.bottom > maxY) maxY = box.bottom;
             }
-            currentY += nodeH + gapY;
+            layerBottom[l] = currentY + nodeH;
+            int lanes = laneCounts[l];
+            float gapAfter = Math.max(gapY, (lanes + 1) * LANE_STEP_DP * density
+                    + 12f * density);
+            currentY += nodeH + gapAfter;
+            prevNonEmpty = l;
         }
 
-        // Assign gutter tracks for loop back-edges so they route cleanly around outer margins
+        float nodeMinX = minX;
+        float nodeMaxX = maxX;
+
+        // Assign gutter tracks for loop back-edges first, then long forward edges.
         int leftTrack = 0;
         int rightTrack = 0;
         for (CfgGraph.Node node : nodes) {
@@ -415,10 +550,161 @@ public final class CfgView extends View {
                 backEdgeTrack.put(e, track);
             }
         }
+        for (CfgGraph.Node node : nodes) {
+            RectF from = boxes.get(node);
+            if (from == null) continue;
+            for (CfgGraph.Edge e : node.outgoing) {
+                if (e.back) continue;
+                boolean adjacent = e.to.layer == node.layer + 1;
+                if (adjacent) continue;
+                RectF toBox = boxes.get(e.to);
+                float targetCenter = toBox == null ? from.centerX() : toBox.centerX();
+                boolean goRight = from.centerX() >= targetCenter;
+                int track = goRight ? ++rightTrack : -(++leftTrack);
+                corridorTrack.put(e, track);
+            }
+        }
         if (leftTrack > 0) minX -= (leftTrack + 1) * gutterStep;
         if (rightTrack > 0) maxX += (rightTrack + 1) * gutterStep;
+
+        // Route adjacent-layer edges with one horizontal lane per edge.
+        for (int l = 0; l <= maxLayer; l++) {
+            final int gapLayer = l;
+            if (l >= maxLayer || l + 1 > maxLayer) continue;
+            List<CfgGraph.Edge> gapEdges = new ArrayList<>();
+            for (CfgGraph.Node node : layers.get(gapLayer)) {
+                for (CfgGraph.Edge edge : node.outgoing) {
+                    if (!edge.back && edge.to.layer == gapLayer + 1) gapEdges.add(edge);
+                }
+            }
+            if (gapEdges.isEmpty()) continue;
+            Collections.sort(gapEdges, (a, b) -> {
+                RectF af = boxes.get(a.from);
+                RectF at = boxes.get(a.to);
+                RectF bf = boxes.get(b.from);
+                RectF bt = boxes.get(b.to);
+                float aa = Math.min(af == null ? 0f : af.centerX(), at == null ? 0f : at.centerX());
+                float bb = Math.min(bf == null ? 0f : bf.centerX(), bt == null ? 0f : bt.centerX());
+                int cmp = Float.compare(aa, bb);
+                if (cmp != 0) return cmp;
+                return Long.compare(a.from.start, b.from.start);
+            });
+            float topY = layerBottom[gapLayer];
+            float bottomY = layerTop[gapLayer + 1];
+            if (Float.isNaN(topY) || Float.isNaN(bottomY)) continue;
+            float gapHeight = Math.max(8f * density, bottomY - topY);
+            for (int i = 0; i < gapEdges.size(); i++) {
+                CfgGraph.Edge edge = gapEdges.get(i);
+                RectF from = boxes.get(edge.from);
+                RectF to = boxes.get(edge.to);
+                if (from == null || to == null) continue;
+                float sx = from.centerX() + portOffset(edge);
+                float ex = to.centerX();
+                float laneY = topY + gapHeight * (i + 1) / (gapEdges.size() + 1);
+                edgeRoutes.put(edge, new float[]{sx, from.bottom, sx, laneY, ex, laneY, ex, to.top});
+            }
+        }
+
+        // Route loop and long edges along outer gutter tracks.
+        for (CfgGraph.Node node : nodes) {
+            RectF from = boxes.get(node);
+            if (from == null) continue;
+            for (CfgGraph.Edge e : node.outgoing) {
+                RectF to = boxes.get(e.to);
+                if (to == null) continue;
+                if (e.back) {
+                    Integer trackObj = backEdgeTrack.get(e);
+                    int track = trackObj == null ? 1 : trackObj;
+                    boolean right = track > 0;
+                    float gutterX = right ? nodeMaxX + track * gutterStep
+                            : nodeMinX + track * gutterStep;
+                    if (e.from == e.to) {
+                        float loopY = from.top - 14f * density;
+                        edgeRoutes.put(e, new float[]{
+                                right ? from.right : from.left, from.centerY(),
+                                gutterX, from.centerY(),
+                                gutterX, loopY,
+                                from.centerX(), loopY,
+                                from.centerX(), from.top});
+                    } else {
+                        float sx = right ? from.right : from.left;
+                        float ex = right ? to.right : to.left;
+                        edgeRoutes.put(e, new float[]{
+                                sx, from.centerY(),
+                                gutterX, from.centerY(),
+                                gutterX, to.centerY(),
+                                ex, to.centerY()});
+                    }
+                } else if (corridorTrack.containsKey(e)) {
+                    Integer trackObj = corridorTrack.get(e);
+                    int track = trackObj == null ? 1 : trackObj;
+                    boolean right = track > 0;
+                    float gutterX = right ? nodeMaxX + track * gutterStep
+                            : nodeMinX + track * gutterStep;
+                    if (e.to == e.from || e.to.layer == e.from.layer) {
+                        boolean rightSide = right;
+                        float sx = rightSide ? from.right : from.left;
+                        float ex = rightSide ? to.right : to.left;
+                        edgeRoutes.put(e, new float[]{
+                                sx, from.centerY(),
+                                gutterX, from.centerY(),
+                                gutterX, to.centerY(),
+                                ex, to.centerY()});
+                    } else {
+                        float sx = from.centerX() + portOffset(e);
+                        float dropY = from.bottom + Math.min(12f * density,
+                                Math.max(4f * density, (to.top - from.bottom) * 0.25f));
+                        float riseY = to.top - Math.min(12f * density,
+                                Math.max(4f * density, (to.top - from.bottom) * 0.25f));
+                        edgeRoutes.put(e, new float[]{
+                                sx, from.bottom,
+                                sx, dropY,
+                                gutterX, dropY,
+                                gutterX, riseY,
+                                to.centerX(), riseY,
+                                to.centerX(), to.top});
+                    }
+                }
+            }
+        }
+
+        // Group natural loop bodies into background region boxes.
+        List<CfgGraph.NaturalLoop> loopList = new ArrayList<>(graph.loops);
+        Collections.sort(loopList, (a, b) -> Integer.compare(b.body.size(), a.body.size()));
+        for (CfgGraph.NaturalLoop loop : loopList) {
+            float left = Float.MAX_VALUE;
+            float top = Float.MAX_VALUE;
+            float right = -Float.MAX_VALUE;
+            float bottom = -Float.MAX_VALUE;
+            for (CfgGraph.Node member : loop.body) {
+                RectF box = boxes.get(member);
+                if (box == null) continue;
+                left = Math.min(left, box.left);
+                top = Math.min(top, box.top);
+                right = Math.max(right, box.right);
+                bottom = Math.max(bottom, box.bottom);
+            }
+            if (left > right) continue;
+            float pad = (loop.depth <= 1 ? 18f : 9f) * density;
+            RectF region = new RectF(left - pad, top - pad - 10f * density,
+                    right + pad, bottom + pad);
+            loopBounds.put(loop, region);
+            minX = Math.min(minX, region.left);
+            minY = Math.min(minY, region.top);
+            maxX = Math.max(maxX, region.right);
+            maxY = Math.max(maxY, region.bottom);
+        }
+
+        minX -= 12f * density;
+        maxX += 12f * density;
         minY -= 12f * density;
         maxY += 16f * density;
+    }
+
+    private float portOffset(CfgGraph.Edge edge) {
+        if (edge.kind == CfgGraph.EdgeKind.TRUE) return -14f * density;
+        if (edge.kind == CfgGraph.EdgeKind.FALSE) return 14f * density;
+        return 0f;
     }
 
     private void sortByBarycenter(List<CfgGraph.Node> layer,
@@ -525,6 +811,21 @@ public final class CfgView extends View {
         canvas.translate(offsetX, offsetY);
         canvas.scale(scale, scale);
 
+        // Pass 0: Draw natural loop region backgrounds.
+        List<CfgGraph.NaturalLoop> loopList = new ArrayList<>(graph.loops);
+        Collections.sort(loopList, (a, b) -> Integer.compare(b.body.size(), a.body.size()));
+        for (CfgGraph.NaturalLoop loop : loopList) {
+            RectF region = loopBounds.get(loop);
+            if (region == null) continue;
+            canvas.drawRoundRect(region, cornerRadius * 1.15f, cornerRadius * 1.15f,
+                    loopRegionPaint);
+            canvas.drawRoundRect(region, cornerRadius * 1.15f, cornerRadius * 1.15f,
+                    loopRegionBorderPaint);
+            canvas.drawText(getContext().getString(R.string.native_re_cfg_loop_region,
+                    loop.id, loop.body.size()), region.left + 7f * density,
+                    region.top + 12f * density, loopLabelPaint);
+        }
+
         // Pass 1: Draw all edges beneath nodes
         for (CfgGraph.Node node : nodes) {
             RectF from = boxes.get(node);
@@ -558,6 +859,53 @@ public final class CfgView extends View {
                     ? getContext().getString(R.string.native_re_cfg_capped_short_suffix)
                     : "");
             canvas.drawText(summary, 14f * density, getHeight() - 12f * density, summaryPaint);
+            if (nodes.size() > 8) drawMinimap(canvas);
+        }
+    }
+
+    private void drawMinimap(Canvas canvas) {
+        float mw = MINIMAP_W_DP * density;
+        float mh = MINIMAP_H_DP * density;
+        float margin = 10f * density;
+        float left = getWidth() - mw - margin;
+        float top = getHeight() - mh - margin - 20f * density;
+        if (left <= margin || top <= margin) return;
+        RectF frame = new RectF(left, top, left + mw, top + mh);
+        canvas.drawRoundRect(frame, 6f * density, 6f * density, minimapBgPaint);
+        float cw = Math.max(1f, maxX - minX);
+        float ch = Math.max(1f, maxY - minY);
+        float pad = 4f * density;
+        float sx = (mw - pad * 2f) / cw;
+        float sy = (mh - pad * 2f) / ch;
+        float s = Math.min(sx, sy);
+        float ox = left + (mw - cw * s) / 2f - minX * s;
+        float oy = top + (mh - ch * s) / 2f - minY * s;
+        for (CfgGraph.Node node : nodes) {
+            RectF box = boxes.get(node);
+            if (box == null) continue;
+            minimapNodePaint.setColor(node == selected ? COLOR_TRUE
+                    : node == graph.entry ? COLOR_ENTRY : secondaryColor);
+            minimapNodePaint.setAlpha(node.reachable ? 170 : 90);
+            tempRect.set(ox + box.left * s, oy + box.top * s,
+                    ox + box.right * s, oy + box.bottom * s);
+            tempRect.top = Math.max(frame.top, tempRect.top);
+            tempRect.left = Math.max(frame.left, tempRect.left);
+            tempRect.right = Math.min(frame.right, tempRect.right);
+            tempRect.bottom = Math.min(frame.bottom, tempRect.bottom);
+            if (tempRect.right > tempRect.left && tempRect.bottom > tempRect.top) {
+                canvas.drawRoundRect(tempRect, 1.5f * density, 1.5f * density, minimapNodePaint);
+            }
+        }
+        float vx0 = (0f - offsetX) / scale;
+        float vy0 = (0f - offsetY) / scale;
+        float vx1 = (getWidth() - offsetX) / scale;
+        float vy1 = (getHeight() - offsetY) / scale;
+        float vl = Math.max(left, ox + Math.max(minX, vx0) * s);
+        float vt = Math.max(top, oy + Math.max(minY, vy0) * s);
+        float vr = Math.min(left + mw, ox + Math.min(maxX, vx1) * s);
+        float vb = Math.min(top + mh, oy + Math.min(maxY, vy1) * s);
+        if (vr > vl && vb > vt) {
+            canvas.drawRect(vl, vt, vr, vb, minimapViewPaint);
         }
     }
 
@@ -655,63 +1003,82 @@ public final class CfgView extends View {
         paint.setStrokeWidth((highlighted ? 2.1f : 1.3f) * density);
         paint.setAlpha(highlighted ? 235 : 55);
 
+        float[] pts = edgeRoutes.get(edge);
+        if (pts == null || pts.length < 4) {
+            float sx = from.centerX() + portOffset(edge);
+            float ex = to.centerX();
+            pts = new float[]{sx, from.bottom, sx, (from.bottom + to.top) / 2f,
+                    ex, (from.bottom + to.top) / 2f, ex, to.top};
+        }
         path.reset();
-        float arrowX;
-        float arrowY;
+        addRoundedPolyline(path, pts, cornerRadius * 0.65f);
+
+        int last = pts.length;
+        float ex = pts[last - 2];
+        float ey = pts[last - 1];
+        float px = pts[last - 4];
+        float py = pts[last - 3];
+        float dx = ex - px;
+        float dy = ey - py;
         float dirX = 0f;
         float dirY = 1f;
-
-        if (edge.back) {
-            // Route loop back-edges cleanly along the outer left or right gutter
-            Integer trackObj = backEdgeTrack.get(edge);
-            int track = trackObj != null ? trackObj : 1;
-            float gutterX = track > 0
-                    ? (Math.max(from.right, to.right) + track * gutterStep)
-                    : (Math.min(from.left, to.left) + track * gutterStep);
-            float sx = track > 0 ? from.right : from.left;
-            float sy = from.centerY();
-            float ex = track > 0 ? to.right : to.left;
-            float ey = to.centerY();
-            path.moveTo(sx, sy);
-            path.cubicTo(gutterX, sy, gutterX, ey, ex, ey);
-            arrowX = ex;
-            arrowY = ey;
-            dirX = track > 0 ? -1f : 1f;
+        if (Math.abs(dx) >= Math.abs(dy) && Math.abs(dx) > 0.01f) {
+            dirX = Math.signum(dx);
             dirY = 0f;
-        } else {
-            // Standard vertical top-to-bottom edge with smooth cubic Bezier curve
-            float offsetPort = 0f;
-            if (edge.kind == CfgGraph.EdgeKind.TRUE) offsetPort = -14f * density;
-            else if (edge.kind == CfgGraph.EdgeKind.FALSE) offsetPort = 14f * density;
-
-            float sx = from.centerX() + offsetPort;
-            float sy = from.bottom;
-            float ex = to.centerX();
-            float ey = to.top;
-            path.moveTo(sx, sy);
-            float distY = Math.max(24f * density, Math.abs(ey - sy) * 0.5f);
-            path.cubicTo(sx, sy + distY, ex, ey - distY, ex, ey);
-            arrowX = ex;
-            arrowY = ey;
+        } else if (Math.abs(dy) > 0.01f) {
+            dirY = Math.signum(dy);
             dirX = 0f;
-            dirY = 1f;
+        }
 
-            // Draw T / F pill badge near source branch port
-            if (highlighted && (edge.kind == CfgGraph.EdgeKind.TRUE || edge.kind == CfgGraph.EdgeKind.FALSE)) {
-                float px = sx + (ex - sx) * 0.22f;
-                float py = sy + (ey - sy) * 0.22f;
-                float pr = 7.5f * density;
-                pillBgPaint.setColor(baseColor);
-                pillBgPaint.setAlpha(235);
-                canvas.drawCircle(px, py, pr, pillBgPaint);
-                pillTextPaint.setAlpha(255);
-                canvas.drawText(edge.kind == CfgGraph.EdgeKind.TRUE ? "T" : "F",
-                        px, py + 3f * density, pillTextPaint);
-            }
+        // Draw T / F pill badge near the source branch port.
+        if (highlighted && !edge.back
+                && (edge.kind == CfgGraph.EdgeKind.TRUE || edge.kind == CfgGraph.EdgeKind.FALSE)) {
+            float bx = pts[0];
+            float by = pts[1] + (pts[3] - pts[1]) * 0.45f;
+            float pr = 7.5f * density;
+            pillBgPaint.setColor(baseColor);
+            pillBgPaint.setAlpha(235);
+            canvas.drawCircle(bx, by, pr, pillBgPaint);
+            pillTextPaint.setAlpha(255);
+            canvas.drawText(edge.kind == CfgGraph.EdgeKind.TRUE ? "T" : "F",
+                    bx, by + 3f * density, pillTextPaint);
         }
 
         canvas.drawPath(path, paint);
-        drawArrow(canvas, arrowX, arrowY, dirX, dirY, baseColor, highlighted ? 235 : 55);
+        drawArrow(canvas, ex, ey, dirX, dirY, baseColor, highlighted ? 235 : 55);
+    }
+
+    private void addRoundedPolyline(Path target, float[] pts, float radius) {
+        int n = pts.length / 2;
+        if (n < 2) return;
+        target.moveTo(pts[0], pts[1]);
+        if (n == 2) {
+            target.lineTo(pts[2], pts[3]);
+            return;
+        }
+        for (int i = 1; i < n - 1; i++) {
+            float cx = pts[i * 2];
+            float cy = pts[i * 2 + 1];
+            float ppx = pts[(i - 1) * 2];
+            float ppy = pts[(i - 1) * 2 + 1];
+            float npx = pts[(i + 1) * 2];
+            float npy = pts[(i + 1) * 2 + 1];
+            float d1x = cx - ppx;
+            float d1y = cy - ppy;
+            float d2x = npx - cx;
+            float d2y = npy - cy;
+            float l1 = (float) Math.hypot(d1x, d1y);
+            float l2 = (float) Math.hypot(d2x, d2y);
+            if (l1 < 0.01f || l2 < 0.01f) continue;
+            float r = Math.min(radius, Math.min(l1, l2) * 0.45f);
+            float bx = cx - d1x / l1 * r;
+            float by = cy - d1y / l1 * r;
+            float ax = cx + d2x / l2 * r;
+            float ay = cy + d2y / l2 * r;
+            target.lineTo(bx, by);
+            target.quadTo(cx, cy, ax, ay);
+        }
+        target.lineTo(pts[(n - 1) * 2], pts[(n - 1) * 2 + 1]);
     }
 
     private void drawArrow(Canvas canvas, float x, float y, float dirX, float dirY, int color, int alpha) {

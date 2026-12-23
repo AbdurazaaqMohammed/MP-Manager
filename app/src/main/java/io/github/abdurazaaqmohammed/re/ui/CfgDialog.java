@@ -19,18 +19,24 @@ import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import android.widget.Toast;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.drawable.DrawableCompat;
 
 import com.google.android.material.color.MaterialColors;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.re.cfg.CfgGraph;
 import io.github.abdurazaaqmohammed.re.disasm.NativeAnalyzer;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 
 /**
  * Full-screen mobile-optimized control-flow graph viewer. Uses a vertical
@@ -126,6 +132,8 @@ public final class CfgDialog {
         CfgView cfgView = new CfgView(activity);
         cfgView.setGraph(graph);
 
+        TextView findBtn = makeActionChip(activity, activity.getString(R.string.native_re_cfg_find),
+                onSurface, density, () -> showFindDialog(activity, cfgView));
         TextView fitBtn = makeActionChip(activity, activity.getString(R.string.native_re_cfg_fit),
                 primary, density, cfgView::fit);
         TextView dotBtn = makeActionChip(activity, activity.getString(R.string.native_re_cfg_dot),
@@ -136,6 +144,7 @@ public final class CfgDialog {
 
         bar.addView(closeBtn);
         bar.addView(titleCol);
+        bar.addView(findBtn);
         bar.addView(fitBtn);
         bar.addView(dotBtn);
         col.addView(bar);
@@ -197,7 +206,8 @@ public final class CfgDialog {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         cfgView.setOnNodeSelected(node -> {
-            detailTitle.setText(node.label() + " · " + node.instructions.size() + " insns");
+            detailTitle.setText(node.label() + " · "
+                    + activity.getString(R.string.native_re_cfg_insn_meta, node.instructions.size()));
             detail.setText(CfgView.describeBlock(activity, node));
             detailCard.setVisibility(View.VISIBLE);
             summary.setText(graph == null ? "" : cfgSummary(activity, graph) + " · " + node.label());
@@ -210,6 +220,33 @@ public final class CfgDialog {
             win.setLayout(WindowManager.LayoutParams.MATCH_PARENT,
                     WindowManager.LayoutParams.MATCH_PARENT);
         }
+    }
+
+    private static void showFindDialog(Activity activity, CfgView cfgView) {
+        MaterialAlertDialogBuilder b = BaseDialog.builder(activity);
+        b.setTitle(activity.getString(R.string.native_re_cfg_find_title));
+        Context dialogContext = b.getContext();
+        TextInputLayout field = MpFields.outlinedText(dialogContext,
+                activity.getString(R.string.native_re_cfg_find_hint), null, false);
+        TextInputEditText input = (TextInputEditText) field.getEditText();
+        if (input != null) input.setSingleLine(true);
+        b.setView(field);
+        b.setNegativeButton(activity.getString(R.string.cancel), (d, w) -> d.dismiss());
+        b.setPositiveButton(activity.getString(R.string.native_re_cfg_find_go), null);
+        AlertDialog dialog = b.create();
+        DialogUtil.keepButtonsHorizontal(dialog);
+        DialogUtil.applyAppFont(dialog);
+        dialog.show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String query = input == null || input.getText() == null
+                    ? "" : input.getText().toString().trim();
+            if (cfgView.focusQuery(query)) {
+                dialog.dismiss();
+            } else {
+                MpFeedback.show(activity,
+                        activity.getString(R.string.native_re_cfg_find_not_found), null);
+            }
+        });
     }
 
     private static TextView makeActionChip(Context ctx, String label, int color,
@@ -247,8 +284,6 @@ public final class CfgDialog {
         if (activity != null && !activity.isFinishing() && !activity.isDestroyed()) {
             MpFeedback.show(activity, activity.getString(messageRes),
                     activity.findViewById(R.id.bottomBar));
-        } else {
-            Toast.makeText(context, messageRes, Toast.LENGTH_SHORT).show();
         }
     }
 
