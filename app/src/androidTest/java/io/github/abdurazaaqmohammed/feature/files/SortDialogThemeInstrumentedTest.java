@@ -32,8 +32,6 @@ import androidx.test.runner.lifecycle.Stage;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.checkbox.MaterialCheckBox;
-import com.google.android.material.chip.Chip;
-import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.color.MaterialColors;
 
 import org.junit.After;
@@ -67,8 +65,8 @@ import io.github.abdurazaaqmohammed.ui.main.SortDirectionToggle;
 @SdkSuppress(minSdkVersion = 30)
 public class SortDialogThemeInstrumentedTest {
     private static final int[] SORT_LABELS = {R.string.name, R.string.size, R.string.sort_date, R.string.type};
-    private static final int[] SORT_CHIP_IDS = {
-            R.id.sortChipName, R.id.sortChipSize, R.id.sortChipDate, R.id.sortChipType};
+    private static final int[] SORT_OPTION_IDS = {
+            R.id.sortOptionName, R.id.sortOptionSize, R.id.sortOptionDate, R.id.sortOptionType};
     private final Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
     private Context context;
     private MainActivity activity;
@@ -268,16 +266,15 @@ public class SortDialogThemeInstrumentedTest {
         await(() -> (dialogRoot = findDialog()) != null, "Sort dialog appears");
         settle();
         instrumentation.runOnMainSync(() -> {
-            ChipGroup group = chipGroup();
-            List<Chip> chips = all(group, Chip.class);
-            assertEquals("All four sort choices are displayed", SORT_LABELS.length, chips.size());
+            ViewGroup group = criteriaGroup();
+            List<MaterialButton> options = all(group, MaterialButton.class);
+            assertEquals("All four sort choices are displayed", SORT_LABELS.length, options.size());
             for (int i = 0; i < SORT_LABELS.length; i++) {
-                Chip chip = chips.get(i);
-                assertEquals("Sort choice keeps expected chip ID", SORT_CHIP_IDS[i], chip.getId());
-                assertEquals(context.getString(SORT_LABELS[i]), chip.getText().toString());
-                assertEquals(i == selected, chip.isChecked());
+                MaterialButton option = options.get(i);
+                assertEquals("Sort choice keeps expected option ID", SORT_OPTION_IDS[i], option.getId());
+                assertEquals(context.getString(SORT_LABELS[i]), option.getText().toString());
+                assertEquals(i == selected, option.isChecked());
             }
-            assertEquals(SORT_CHIP_IDS[selected], group.getCheckedChipId());
             assertEquals(folderOnly, folderOnly().isChecked());
             assertEquals(reverse, direction().isDescending());
             assertEquals("Descending segment reflects descending state", reverse, directionSegment(true).isChecked());
@@ -332,9 +329,14 @@ public class SortDialogThemeInstrumentedTest {
     }
 
     private void choose(int index) throws Exception {
-        click(chipGroup().findViewById(SORT_CHIP_IDS[index]));
-        instrumentation.runOnMainSync(() -> assertEquals(SORT_CHIP_IDS[index],
-                chipGroup().getCheckedChipId()));
+        click(criteriaGroup().findViewById(SORT_OPTION_IDS[index]));
+        instrumentation.runOnMainSync(() -> {
+            ViewGroup group = criteriaGroup();
+            for (int i = 0; i < SORT_OPTION_IDS.length; i++) {
+                MaterialButton option = group.findViewById(SORT_OPTION_IDS[i]);
+                assertEquals(i == index, option.isChecked());
+            }
+        });
     }
 
     private void setFolderOnly(boolean checked) throws Exception {
@@ -413,8 +415,8 @@ public class SortDialogThemeInstrumentedTest {
                 double luminance = ColorUtils.calculateLuminance(surface);
                 assertTrue("Rendered dialog surface follows " + theme, BuiltInThemes.LIGHT_ID.equals(theme)
                         ? luminance > 0.5 : luminance < 0.2);
-                List<Chip> chips = all(chipGroup(), Chip.class);
-                List<TextView> labels = new ArrayList<>(chips);
+                List<MaterialButton> options = all(criteriaGroup(), MaterialButton.class);
+                List<TextView> labels = new ArrayList<>(options);
                 labels.add(folderOnly());
                 MaterialButton descSegment = directionSegment(true);
                 MaterialButton ascSegment = directionSegment(false);
@@ -429,9 +431,9 @@ public class SortDialogThemeInstrumentedTest {
                             com.google.android.material.R.attr.colorOnSurfaceVariant));
                     assertTrue("Label contrast in " + theme, ColorUtils.calculateContrast(color, surface) >= 4.5);
                 }
-                for (Chip chip : chips) {
-                    assertTrue("Filter chips have 48dp targets", chip.getHeight() >= dp(48));
-                    assertControlContrast(image, bounds(chip), surface, theme);
+                for (MaterialButton option : options) {
+                    assertTrue("Sort option buttons have 48dp targets", option.getHeight() >= dp(48));
+                    assertControlContrast(image, bounds(option), surface, theme);
                 }
                 MaterialCheckBox checkBox = folderOnly();
                 assertTrue("Scope checkbox has a 48dp target", checkBox.getHeight() >= dp(48));
@@ -491,7 +493,7 @@ public class SortDialogThemeInstrumentedTest {
         return null;
     }
 
-    private ChipGroup chipGroup() { return dialogRoot.findViewById(R.id.sortCriteriaGroup); }
+    private ViewGroup criteriaGroup() { return dialogRoot.findViewById(R.id.sortCriteriaGroup); }
     private MaterialCheckBox folderOnly() { return all(dialogRoot, MaterialCheckBox.class).get(0); }
     private SortDirectionToggle direction() { return all(dialogRoot, SortDirectionToggle.class).get(0); }
     private MaterialButton directionSegment(boolean descending) {

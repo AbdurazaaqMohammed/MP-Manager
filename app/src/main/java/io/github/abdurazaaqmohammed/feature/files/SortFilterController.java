@@ -1,6 +1,9 @@
 package io.github.abdurazaaqmohammed.feature.files;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.Typeface;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
@@ -17,9 +20,8 @@ import android.widget.TextView;
 import androidx.appcompat.app.AlertDialog;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.checkbox.MaterialCheckBox;
-import com.google.android.material.chip.Chip;
-import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputLayout;
@@ -245,26 +247,50 @@ public class SortFilterController {
         Context context = builder.getContext();
         View content = BaseDialog.inflate(context, R.layout.dialog_sort);
 
-        ChipGroup criteriaGroup = content.findViewById(R.id.sortCriteriaGroup);
-        Chip nameChip = content.findViewById(R.id.sortChipName);
-        Chip sizeChip = content.findViewById(R.id.sortChipSize);
-        Chip dateChip = content.findViewById(R.id.sortChipDate);
-        Chip typeChip = content.findViewById(R.id.sortChipType);
-        nameChip.setText(activity.rss.getString(R.string.name));
-        sizeChip.setText(activity.rss.getString(R.string.size));
-        dateChip.setText(activity.rss.getString(R.string.sort_date));
-        typeChip.setText(activity.rss.getString(R.string.type));
-        AppFont.applyTo(nameChip);
-        AppFont.applyTo(sizeChip);
-        AppFont.applyTo(dateChip);
-        AppFont.applyTo(typeChip);
+        MaterialButton[] sortButtons = {
+                content.findViewById(R.id.sortOptionName),
+                content.findViewById(R.id.sortOptionSize),
+                content.findViewById(R.id.sortOptionDate),
+                content.findViewById(R.id.sortOptionType)
+        };
+        String[] sortLabels = {
+                activity.rss.getString(R.string.name),
+                activity.rss.getString(R.string.size),
+                activity.rss.getString(R.string.sort_date),
+                activity.rss.getString(R.string.type)
+        };
 
-        criteriaGroup.check(chipIdForSortIndex(sortBy));
-        criteriaGroup.setOnCheckedStateChangeListener((group, checkedIds) -> {
-            if (!checkedIds.isEmpty()) {
-                Haptics.perform(group, Haptics.Event.SELECTION);
-            }
-        });
+        int primaryColor = MaterialColors.getColor(
+                context, androidx.appcompat.R.attr.colorPrimary, 0);
+        int secondaryContainer = MaterialColors.getColor(
+                context, com.google.android.material.R.attr.colorSecondaryContainer, Color.TRANSPARENT);
+        int onSurfaceColor = MaterialColors.getColor(
+                context, com.google.android.material.R.attr.colorOnSurface, 0);
+        int onSurfaceVariantColor = MaterialColors.getColor(
+                context, com.google.android.material.R.attr.colorOnSurfaceVariant, onSurfaceColor);
+        int outlineColor = MaterialColors.getColor(
+                context, com.google.android.material.R.attr.colorOutline, onSurfaceVariantColor);
+        int strokePx = context.getResources().getDimensionPixelSize(R.dimen.mp_stroke_thin);
+
+        final int[] selectedSort = {sortBy >= 0 && sortBy < sortButtons.length ? sortBy : 0};
+        for (int i = 0; i < sortButtons.length; i++) {
+            final int index = i;
+            MaterialButton button = sortButtons[i];
+            button.setText(sortLabels[i]);
+            applySortOptionStyle(button, i == selectedSort[0], secondaryContainer,
+                    primaryColor, onSurfaceColor, onSurfaceVariantColor, outlineColor, strokePx);
+            button.setOnClickListener(v -> {
+                boolean changed = selectedSort[0] != index;
+                selectedSort[0] = index;
+                for (int j = 0; j < sortButtons.length; j++) {
+                    applySortOptionStyle(sortButtons[j], j == index, secondaryContainer,
+                            primaryColor, onSurfaceColor, onSurfaceVariantColor, outlineColor, strokePx);
+                }
+                if (changed) {
+                    Haptics.perform(v, Haptics.Event.SELECTION);
+                }
+            });
+        }
 
         SortDirectionToggle directionToggle = content.findViewById(R.id.sortDirectionToggle);
         directionToggle.setDescending(reverse);
@@ -279,14 +305,13 @@ public class SortFilterController {
                 .setTitle(activity.getString(R.string.sort_by))
                 .setView(content)
                 .setPositiveButton(activity.getString(R.string.apply), (d, which) -> {
-                    int selectedSort = sortIndexForChipId(criteriaGroup.getCheckedChipId());
                     boolean selectedReverse = directionToggle.isDescending();
                     if (cbOnlyThisFolder.isChecked()) {
-                        prefs.saveSort(currentPath, selectedSort, selectedReverse);
+                        prefs.saveSort(currentPath, selectedSort[0], selectedReverse);
                     } else {
                         // User chose global sorting: remove this folder's specific override so the global sort applies immediately
                         prefs.removeFolderSort(currentPath);
-                        prefs.saveSort(null, selectedSort, selectedReverse);
+                        prefs.saveSort(null, selectedSort[0], selectedReverse);
                     }
                     activity.reloadCurrentFolder();
                 })
@@ -294,20 +319,20 @@ public class SortFilterController {
         DialogUtil.applyAppFont(dialog);
     }
 
-    private static int chipIdForSortIndex(int sortBy) {
-        return switch (sortBy) {
-            case 1 -> R.id.sortChipSize;
-            case 2 -> R.id.sortChipDate;
-            case 3 -> R.id.sortChipType;
-            default -> R.id.sortChipName;
-        };
-    }
-
-    private static int sortIndexForChipId(int chipId) {
-        if (chipId == R.id.sortChipSize) return 1;
-        if (chipId == R.id.sortChipDate) return 2;
-        if (chipId == R.id.sortChipType) return 3;
-        return 0;
+    private static void applySortOptionStyle(
+            MaterialButton button, boolean selected, int secondaryContainer,
+            int primaryColor, int onSurfaceColor, int onSurfaceVariantColor,
+            int outlineColor, int strokePx) {
+        button.setChecked(selected);
+        button.setBackgroundTintList(
+                ColorStateList.valueOf(selected ? secondaryContainer : Color.TRANSPARENT));
+        button.setStrokeWidth(selected ? 0 : strokePx);
+        button.setStrokeColor(ColorStateList.valueOf(outlineColor));
+        button.setTextColor(selected ? onSurfaceColor : onSurfaceVariantColor);
+        button.setIconTint(ColorStateList.valueOf(selected ? primaryColor : onSurfaceVariantColor));
+        button.setTypeface(button.getTypeface(), selected ? Typeface.BOLD : Typeface.NORMAL);
+        button.setAlpha(1f);
+        AppFont.applyTo(button);
     }
 
     public void showEditHiddenFilesDialog() {
