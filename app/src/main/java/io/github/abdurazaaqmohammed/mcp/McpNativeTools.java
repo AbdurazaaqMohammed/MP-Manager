@@ -20,22 +20,7 @@ import java.util.Map;
 
 import io.github.abdurazaaqmohammed.feature.apk.nativelib.ElfParser;
 import io.github.abdurazaaqmohammed.feature.apk.nativelib.InstructionDecoder;
-import io.github.abdurazaaqmohammed.re.arm64.Arm64Function;
-import io.github.abdurazaaqmohammed.re.arm64.Arm64Instruction;
-import io.github.abdurazaaqmohammed.re.arm64.ArmFunctionDisassembler;
-import io.github.abdurazaaqmohammed.re.arm64.ArmFunctionDiscovery;
-import io.github.abdurazaaqmohammed.re.arm64.decoder.Arm32DisasmDecoder;
-import io.github.abdurazaaqmohammed.re.arm64.decoder.ArmDisasmDecoder;
-import io.github.abdurazaaqmohammed.re.cfg.CfgGraph;
-import io.github.abdurazaaqmohammed.re.dart.DartAotParser;
-import io.github.abdurazaaqmohammed.re.disasm.DisasmInsn;
-import io.github.abdurazaaqmohammed.re.disasm.NativeDisassembler;
-import io.github.abdurazaaqmohammed.re.dart.DartFunctionInfo;
-import io.github.abdurazaaqmohammed.re.dart.DartObjectPool;
-import io.github.abdurazaaqmohammed.re.disasm.DisasmInsn;
-import io.github.abdurazaaqmohammed.re.pseudocode.DecompilerEngine;
-import java.util.Collections;
-import java.util.HashMap;
+import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import java.util.Locale;
 
 /**
@@ -194,46 +179,7 @@ public class McpNativeTools {
                 result.addProperty("text_size", text.size);
             }
             // SO editor parity: Dart AOT detection and function counts.
-            try (RandomAccessFile raf = new RandomAccessFile(lib.file, "r")) {
-                DartAotParser.ParseResult dartRes = DartAotParser.parse(raf, elf);
-                result.addProperty("is_dart", dartRes.isDartSnapshot);
-                if (dartRes.isDartSnapshot) {
-                    result.addProperty("dart_supported", dartRes.supported);
-                    if (!dartRes.dartVersion.isEmpty()) result.addProperty("dart_version", dartRes.dartVersion);
-                    if (!dartRes.snapshotHash.isEmpty()) result.addProperty("snapshot_hash", dartRes.snapshotHash);
-                    if (!dartRes.errorMessage.isEmpty()) result.addProperty("dart_error", dartRes.errorMessage);
-                    if (dartRes.supported) {
-                        int named = 0, unnamed = 0, anonClosures = 0;
-                        for (DartFunctionInfo f : dartRes.functions) {
-                            if (f.isAnonymous) unnamed++;
-                            else named++;
-                            if (f.isAnonymousClosure) anonClosures++;
-                        }
-                        JsonObject counts = new JsonObject();
-                        counts.addProperty("all", dartRes.functions.size());
-                        counts.addProperty("named", named);
-                        counts.addProperty("unnamed", unnamed);
-                        counts.addProperty("anonymous_closures", anonClosures);
-                        result.add("dart_counts", counts);
-                    }
-                } else {
-                    List<Arm64Function> fns = ArmFunctionDiscovery.discover(raf, elf);
-                    int plt = 0, sym = 0;
-                    for (Arm64Function f : fns) {
-                        if (f.isPltStub) plt++;
-                        else if (f.hasSymbol) sym++;
-                    }
-                    JsonObject counts = new JsonObject();
-                    counts.addProperty("all", fns.size());
-                    counts.addProperty("without_plt", fns.size() - plt);
-                    counts.addProperty("with_symbols", sym);
-                    counts.addProperty("without_symbols", fns.size() - plt - sym);
-                    counts.addProperty("plt_stubs", plt);
-                    result.add("native_function_counts", counts);
-                }
-            } catch (Exception ignored) {
-                // Keep base ELF inspection result if optional discovery fails.
-            }
+            ReGatewayHolder.gateway().nativeRe().addInspectAnalysis(lib.file, elf, result);
             return result;
         } catch (IOException e) {
             throw new McpJson.McpToolException("ELF read failed: " + e.getMessage());
@@ -393,27 +339,8 @@ public class McpNativeTools {
             long offset = elf.addrToOffset(startAddr);
             if (offset < 0) throw new McpJson.McpToolException("Address 0x" + Long.toHexString(startAddr) + " is not mapped");
             byte[] code = elf.readBytes(offset, (int) Math.min(sizeHint, 512 * 1024));
-            List<DisasmInsn> insns = NativeDisassembler.decode(machine, code, startAddr,
-                    thumb, count);
-            JsonArray list = new JsonArray();
-            for (DisasmInsn insn : insns) {
-                JsonObject obj = new JsonObject();
-                obj.addProperty("addr", "0x" + Long.toHexString(insn.address));
-                obj.addProperty("size", insn.size);
-                String text = insn.text;
-                String comment = byAddr.containsKey(insn.address) ? byAddr.get(insn.address) : null;
-                if (text.startsWith("bl\t") || text.startsWith("b\t") || text.startsWith("b.w")) {
-                    String target = text.substring(text.indexOf('\t') + 1).trim();
-                    try {
-                        String targetName = byAddr.get(Long.parseLong(target.substring(2), 16));
-                        if (targetName != null) text += "  ; " + targetName;
-                    } catch (Exception ignored) {
-                    }
-                }
-                if (comment != null) text += "  ; " + comment;
-                obj.addProperty("text", text);
-                list.add(obj);
-            }
+            JsonArray list = ReGatewayHolder.gateway().nativeRe().disassemble(
+                    machine, code, startAddr, thumb, count, byAddr);
             JsonObject result = new JsonObject();
             result.addProperty("lib", lib.entryName != null ? lib.entryName : lib.file.getPath());
             result.addProperty("start", "0x" + Long.toHexString(startAddr));
@@ -610,187 +537,12 @@ public class McpNativeTools {
 
             String symbolArg = McpJson.str(args, "symbol", null);
             String addrArg = McpJson.str(args, "address", null);
-            long base;
             long size = McpJson.longVal(args, "size", 0L);
-            String fnName = null;
-            String source = "elf_symbol";
-
-            if (addrArg != null && !addrArg.isEmpty()) {
-                long raw = parseAddr(addrArg);
-                base = machine == 0x28 && thumb ? (raw & ~1L) : raw;
-                source = "address";
-            } else if (symbolArg != null && !symbolArg.isEmpty()) {
-                Long found = findSymbol(all, symbolArg);
-                if (found != null) {
-                    base = machine == 0x28 && thumb ? (found & ~1L) : found;
-                    fnName = symbolArg;
-                } else {
-                    base = -1L;
-                }
-            } else {
-                throw new McpJson.McpToolException("Provide symbol or address");
-            }
-
-            // Try Dart AOT metadata to recover exact function name and boundaries on stripped libapp.so.
-            try (RandomAccessFile dRaf = new RandomAccessFile(lib.file, "r");
-                 ElfParser dElf = new ElfParser(dRaf)) {
-                DartAotParser.ParseResult dr = DartAotParser.parse(dRaf, dElf);
-                if (dr.supported && dr.functions != null && !dr.functions.isEmpty()) {
-                    for (DartFunctionInfo df : dr.functions) {
-                        boolean match = false;
-                        if (base >= 0) {
-                            match = (df.va == base) || (df.size > 0 && base >= df.va && base < df.va + df.size);
-                        } else if (symbolArg != null && !symbolArg.isEmpty()) {
-                            match = symbolArg.equals(df.displayName) || symbolArg.equals(df.rawName);
-                        }
-                        if (match) {
-                            base = df.va;
-                            if (size <= 0 && df.size > 0) size = df.size;
-                            fnName = (df.displayName != null && !df.displayName.isEmpty()) ? df.displayName : df.rawName;
-                            source = "dart_aot";
-                            break;
-                        }
-                    }
-                }
-            } catch (Exception ignored) {
-            }
-
-            if (base < 0) {
-                throw new McpJson.McpToolException("Symbol not found: " + symbolArg);
-            }
-
-            if (size <= 0) {
-                size = 512;
-                for (ElfParser.Symbol sym : all) {
-                    if (sym.value == base && sym.size > 0) {
-                        size = sym.size;
-                        if (fnName == null && sym.name != null && !sym.name.isEmpty()) fnName = sym.name;
-                        break;
-                    }
-                }
-                long nearest = Long.MAX_VALUE;
-                for (ElfParser.Symbol sym : all) {
-                    if (sym.value > base && sym.value - base < nearest) nearest = sym.value - base;
-                }
-                if (nearest != Long.MAX_VALUE) size = Math.min(size, nearest);
-            }
-
-            long offset = elf.addrToOffset(base);
-            if (offset < 0) throw new McpJson.McpToolException("Address not mapped: 0x" + Long.toHexString(base));
-            byte[] code = elf.readBytes(offset, (int) Math.min(size, 512 * 1024));
-            List<DisasmInsn> insns = NativeDisassembler.decode(machine, code, base, thumb, 5000);
-            CfgGraph cfg = CfgGraph.fromInstructions(base, insns);
-
-            Map<Long, String> byAddr = new LinkedHashMap<>();
-            for (ElfParser.Symbol sym : all) {
-                if (sym.value != 0 && !sym.name.isEmpty()) byAddr.putIfAbsent(sym.value, sym.name);
-            }
-
-            JsonArray blocksArr = new JsonArray();
-            JsonArray edgesArr = new JsonArray();
-            for (CfgGraph.Node node : cfg.nodes) {
-                JsonObject bObj = new JsonObject();
-                bObj.addProperty("startVirtualAddress", "0x" + Long.toHexString(node.start));
-                bObj.addProperty("endVirtualAddress", "0x" + Long.toHexString(node.end));
-                bObj.addProperty("size", Math.max(0L, node.end - node.start));
-                bObj.addProperty("instructionCount", node.instructions.size());
-                bObj.addProperty("reachable", node.reachable);
-                bObj.addProperty("mergePoint", node.mergePoint);
-                bObj.addProperty("loopHeader", node.loopHeader);
-                bObj.addProperty("loopDepth", node.loopDepth);
-                bObj.addProperty("hasCall", node.hasCall);
-                bObj.addProperty("tailCall", node.tailCall);
-                bObj.addProperty("indirectBranch", node.indirectBranch);
-                bObj.addProperty("switchBranch", node.switchBranch);
-                if (node.immediateDominator != null) {
-                    bObj.addProperty("immediateDominator", "0x" + Long.toHexString(node.immediateDominator.start));
-                }
-                if (node.immediatePostDominator != null) {
-                    bObj.addProperty("immediatePostDominator", "0x" + Long.toHexString(node.immediatePostDominator.start));
-                }
-                blocksArr.add(bObj);
-                for (CfgGraph.Edge e : node.outgoing) {
-                    JsonObject eObj = new JsonObject();
-                    eObj.addProperty("fromVirtualAddress", "0x" + Long.toHexString(e.from.start));
-                    eObj.addProperty("toVirtualAddress", "0x" + Long.toHexString(e.to.start));
-                    eObj.addProperty("kind", e.kind.name().toLowerCase(java.util.Locale.ROOT));
-                    eObj.addProperty("back", e.back);
-                    edgesArr.add(eObj);
-                }
-            }
-
-            JsonArray loopsArr = new JsonArray();
-            for (CfgGraph.NaturalLoop lp : cfg.loops) {
-                JsonObject lObj = new JsonObject();
-                lObj.addProperty("id", lp.id);
-                lObj.addProperty("header", "0x" + Long.toHexString(lp.header.start));
-                lObj.addProperty("depth", lp.depth);
-                lObj.addProperty("blockCount", lp.body.size());
-                loopsArr.add(lObj);
-            }
-
-            JsonArray switchesArr = new JsonArray();
-            for (CfgGraph.SwitchTable sw : cfg.switches) {
-                JsonObject swObj = new JsonObject();
-                swObj.addProperty("branchAddress", "0x" + Long.toHexString(sw.branchAddress));
-                swObj.addProperty("tableBase", "0x" + Long.toHexString(sw.tableBase));
-                swObj.addProperty("bound", sw.bound);
-                swObj.addProperty("entrySize", sw.entrySize);
-                swObj.addProperty("boundsChecked", sw.boundsChecked);
-                JsonArray tgts = new JsonArray();
-                for (Long t : sw.targets) tgts.add("0x" + Long.toHexString(t));
-                swObj.add("targets", tgts);
-                switchesArr.add(swObj);
-            }
-
-            JsonArray calls = new JsonArray();
-            JsonArray branches = new JsonArray();
-            for (DisasmInsn insn : insns) {
-                String text = insn.text == null ? "" : insn.text.toLowerCase(java.util.Locale.ROOT);
-                if (text.startsWith("bl ") || text.startsWith("bl	") || text.startsWith("blx ")) {
-                    int sp = text.indexOf(' ') >= 0 ? text.indexOf(' ') : text.indexOf('	');
-                    String target = sp >= 0 ? text.substring(sp + 1).trim() : "";
-                    JsonObject obj = new JsonObject();
-                    obj.addProperty("addr", "0x" + Long.toHexString(insn.address));
-                    obj.addProperty("target", target);
-                    try {
-                        String name = byAddr.get(Long.parseLong(target.substring(2), 16));
-                        if (name != null) obj.addProperty("target_symbol", name);
-                    } catch (Exception ignored) {
-                    }
-                    calls.add(obj);
-                } else if (text.startsWith("b ") || text.startsWith("b	") || text.startsWith("b.")
-                        || text.startsWith("cbz") || text.startsWith("cbnz")
-                        || text.startsWith("tbz") || text.startsWith("tbnz")) {
-                    JsonObject obj = new JsonObject();
-                    obj.addProperty("addr", "0x" + Long.toHexString(insn.address));
-                    obj.addProperty("insn", insn.text);
-                    branches.add(obj);
-                }
-            }
-
-            JsonObject result = new JsonObject();
-            result.addProperty("lib", lib.entryName != null ? lib.entryName : lib.file.getPath());
-            if (fnName != null) result.addProperty("symbol", fnName);
-            result.addProperty("source", source);
-            result.addProperty("start", "0x" + Long.toHexString(base));
-            result.addProperty("end", "0x" + Long.toHexString(base + size));
-            result.addProperty("size", size);
-            result.addProperty("instructions", insns.size());
-            result.addProperty("blockCount", cfg.nodes.size());
-            result.addProperty("edgeCount", cfg.edgeCount());
-            result.addProperty("loopCount", cfg.loops.size());
-            result.addProperty("switchCount", cfg.switches.size());
-            result.addProperty("truncated", cfg.truncated);
-            result.add("blocks", blocksArr);
-            result.add("edges", edgesArr);
-            result.add("loops", loopsArr);
-            result.add("switches", switchesArr);
-            result.addProperty("calls", calls.size());
-            result.addProperty("branches", branches.size());
-            result.add("call_sites", calls);
-            result.add("branch_sites", branches);
-            return result;
+            String libLabel = lib.entryName != null ? lib.entryName : lib.file.getPath();
+            return ReGatewayHolder.gateway().nativeRe().controlFlow(
+                    lib.file, elf, libLabel, machine, thumb, symbolArg, addrArg, size, all);
+        } catch (IllegalArgumentException e) {
+            throw new McpJson.McpToolException(e.getMessage());
         } catch (IOException e) {
             throw new McpJson.McpToolException("ELF read failed: " + e.getMessage());
         } finally {
@@ -904,63 +656,10 @@ public class McpNativeTools {
         String qLower = query != null ? query.trim().toLowerCase(Locale.US) : "";
         int offset = Math.max(0, McpJson.intVal(args, "offset", 0));
         int max = Math.max(1, Math.min(2000, McpJson.intVal(args, "max_results", 200)));
-        try (RandomAccessFile raf = new RandomAccessFile(lib.file, "r")) {
-            ElfParser elf = lib.elf;
-            DartAotParser.ParseResult dartRes = DartAotParser.parse(raf, elf);
-            JsonObject result = new JsonObject();
-            result.addProperty("lib", lib.entryName != null ? lib.entryName : lib.file.getPath());
-            if (dartRes.isDartSnapshot && dartRes.supported) {
-                return buildDartListResponse(result, dartRes, filter, qLower, offset, max);
-            }
-            List<Arm64Function> discovered = ArmFunctionDiscovery.discover(raf, elf);
-            int cAll = discovered.size(), cPlt = 0, cSym = 0;
-            for (Arm64Function f : discovered) {
-                if (f.isPltStub) cPlt++;
-                else if (f.hasSymbol) cSym++;
-            }
-            JsonObject counts = new JsonObject();
-            counts.addProperty("all", cAll);
-            counts.addProperty("without_plt", cAll - cPlt);
-            counts.addProperty("with_symbols", cSym);
-            counts.addProperty("without_symbols", cAll - cPlt - cSym);
-            counts.addProperty("plt_stubs", cPlt);
-
-            JsonArray items = new JsonArray();
-            int matched = 0;
-            for (Arm64Function f : discovered) {
-                if ("without_plt".equals(filter) && f.isPltStub) continue;
-                if ("with_symbols".equals(filter) && (!f.hasSymbol || f.isPltStub)) continue;
-                if ("without_symbols".equals(filter) && (f.hasSymbol || f.isPltStub)) continue;
-                if ("plt_stubs".equals(filter) && !f.isPltStub) continue;
-                String name = f.name != null ? f.name : "";
-                String hexVa = Long.toHexString(f.vaddr);
-                if (!qLower.isEmpty() && !name.toLowerCase(Locale.US).contains(qLower)
-                        && !hexVa.toLowerCase(Locale.US).contains(qLower)) {
-                    continue;
-                }
-                if (matched >= offset && items.size() < max) {
-                    JsonObject obj = new JsonObject();
-                    obj.addProperty("name", name);
-                    if (f.demangledName != null && !f.demangledName.isEmpty() && !f.demangledName.equals(name)) {
-                        obj.addProperty("demangled_name", f.demangledName);
-                    }
-                    obj.addProperty("va", "0x" + hexVa);
-                    obj.addProperty("size", f.size);
-                    obj.addProperty("has_symbol", f.hasSymbol);
-                    obj.addProperty("is_plt_stub", f.isPltStub);
-                    obj.addProperty("is_arm32", f.isArm32);
-                    items.add(obj);
-                }
-                matched++;
-            }
-            result.addProperty("is_dart", false);
-            result.addProperty("filter", filter);
-            result.add("counts", counts);
-            result.addProperty("total_matching", matched);
-            result.addProperty("offset", offset);
-            result.addProperty("returned", items.size());
-            result.add("items", items);
-            return result;
+        try {
+            String libLabel = lib.entryName != null ? lib.entryName : lib.file.getPath();
+            return ReGatewayHolder.gateway().nativeRe().listFunctions(
+                    lib.file, lib.elf, libLabel, filter, qLower, offset, max);
         } catch (IOException e) {
             throw new McpJson.McpToolException("Function discovery failed: " + e.getMessage());
         } finally {
@@ -975,24 +674,10 @@ public class McpNativeTools {
         String qLower = query != null ? query.trim().toLowerCase(Locale.US) : "";
         int offset = Math.max(0, McpJson.intVal(args, "offset", 0));
         int max = Math.max(1, Math.min(2000, McpJson.intVal(args, "max_results", 200)));
-        try (RandomAccessFile raf = new RandomAccessFile(lib.file, "r")) {
-            DartAotParser.ParseResult dartRes = DartAotParser.parse(raf, lib.elf);
-            JsonObject result = new JsonObject();
-            result.addProperty("lib", lib.entryName != null ? lib.entryName : lib.file.getPath());
-            if (!dartRes.isDartSnapshot) {
-                result.addProperty("is_dart", false);
-                result.addProperty("supported", false);
-                result.addProperty("error", "Not a Dart AOT snapshot");
-                return result;
-            }
-            if (!dartRes.supported) {
-                result.addProperty("is_dart", true);
-                result.addProperty("supported", false);
-                result.addProperty("snapshot_hash", dartRes.snapshotHash);
-                result.addProperty("error", dartRes.errorMessage);
-                return result;
-            }
-            return buildDartListResponse(result, dartRes, category, qLower, offset, max);
+        try {
+            String libLabel = lib.entryName != null ? lib.entryName : lib.file.getPath();
+            return ReGatewayHolder.gateway().nativeRe().searchDart(
+                    lib.file, lib.elf, libLabel, category, qLower, offset, max);
         } catch (IOException e) {
             throw new McpJson.McpToolException("Dart AOT parse failed: " + e.getMessage());
         } finally {
@@ -1000,166 +685,17 @@ public class McpNativeTools {
         }
     }
 
-    private static JsonObject buildDartListResponse(
-            JsonObject result, DartAotParser.ParseResult dartRes,
-            String category, String qLower, int offset, int max) {
-        int named = 0, unnamed = 0, anonClosures = 0;
-        for (DartFunctionInfo f : dartRes.functions) {
-            if (f.isAnonymous) unnamed++;
-            else named++;
-            if (f.isAnonymousClosure) anonClosures++;
-        }
-        JsonObject counts = new JsonObject();
-        counts.addProperty("all", dartRes.functions.size());
-        counts.addProperty("named", named);
-        counts.addProperty("unnamed", unnamed);
-        counts.addProperty("anonymous_closures", anonClosures);
-
-        JsonArray items = new JsonArray();
-        int matched = 0;
-        for (DartFunctionInfo f : dartRes.functions) {
-            if ("named".equals(category) && f.isAnonymous) continue;
-            if ("unnamed".equals(category) && !f.isAnonymous) continue;
-            if ("anonymous_closures".equals(category) && !f.isAnonymousClosure) continue;
-            String name = f.displayName != null ? f.displayName : "";
-            String libUri = f.libraryUri != null ? f.libraryUri : "";
-            String hexVa = Long.toHexString(f.va);
-            if (!qLower.isEmpty()
-                    && !name.toLowerCase(Locale.US).contains(qLower)
-                    && !libUri.toLowerCase(Locale.US).contains(qLower)
-                    && !hexVa.toLowerCase(Locale.US).contains(qLower)) {
-                continue;
-            }
-            if (matched >= offset && items.size() < max) {
-                JsonObject obj = new JsonObject();
-                obj.addProperty("name", name);
-                obj.addProperty("raw_name", f.rawName != null ? f.rawName : "");
-                obj.addProperty("library_uri", libUri);
-                obj.addProperty("va", "0x" + hexVa);
-                obj.addProperty("size", f.size);
-                obj.addProperty("scope", f.scope != null ? f.scope : "");
-                obj.addProperty("is_anonymous", f.isAnonymous);
-                obj.addProperty("is_anonymous_closure", f.isAnonymousClosure);
-                items.add(obj);
-            }
-            matched++;
-        }
-        result.addProperty("is_dart", true);
-        result.addProperty("supported", true);
-        result.addProperty("dart_version", dartRes.dartVersion);
-        result.addProperty("snapshot_hash", dartRes.snapshotHash);
-        result.addProperty("category", category);
-        result.add("counts", counts);
-        result.addProperty("total_matching", matched);
-        result.addProperty("offset", offset);
-        result.addProperty("returned", items.size());
-        result.add("items", items);
-        return result;
-    }
-
     public JsonObject decompile(JsonObject args) throws McpJson.McpToolException {
         OpenLib lib = openLib(args);
-        try (RandomAccessFile raf = new RandomAccessFile(lib.file, "r")) {
-            ElfParser elf = lib.elf;
-            boolean isArm64 = elf.machine == 0xB7;
+        try {
             String symbolArg = McpJson.str(args, "symbol", null);
             String addrArg = McpJson.str(args, "address", null);
             long sizeOverride = McpJson.longVal(args, "size", 0L);
-
-            DartAotParser.ParseResult dartRes = DartAotParser.parse(raf, elf);
-            boolean isDart = dartRes.isDartSnapshot && dartRes.supported;
-            Map<Long, String> symMap = new HashMap<>();
-            long targetVa = -1L;
-            long targetSize = 0L;
-            String targetName = "";
-            String targetRaw = "";
-            String targetLib = "";
-
-            if (isDart) {
-                for (DartFunctionInfo f : dartRes.functions) {
-                    if (f.displayName != null && !f.displayName.isEmpty()) {
-                        symMap.put(f.va, f.displayName);
-                    }
-                }
-                long wantVa = (addrArg != null && !addrArg.isEmpty()) ? parseAddr(addrArg) : -1L;
-                for (DartFunctionInfo f : dartRes.functions) {
-                    boolean hit = (wantVa > 0 && f.va == wantVa)
-                            || (symbolArg != null && !symbolArg.isEmpty() && symbolArg.equals(f.displayName));
-                    if (hit) {
-                        targetVa = f.va;
-                        targetSize = f.size;
-                        targetName = f.displayName;
-                        targetRaw = f.rawName != null ? f.rawName : "";
-                        targetLib = f.libraryUri != null ? f.libraryUri : "";
-                        break;
-                    }
-                }
-            } else {
-                List<Arm64Function> fns = ArmFunctionDiscovery.discover(raf, elf);
-                for (Arm64Function f : fns) {
-                    if (f.name != null && !f.name.isEmpty()) symMap.put(f.vaddr, f.name);
-                }
-                long wantVa = (addrArg != null && !addrArg.isEmpty()) ? parseAddr(addrArg) : -1L;
-                for (Arm64Function f : fns) {
-                    boolean hit = (wantVa > 0 && f.vaddr == wantVa)
-                            || (symbolArg != null && !symbolArg.isEmpty() && symbolArg.equals(f.name));
-                    if (hit) {
-                        targetVa = f.vaddr;
-                        targetSize = f.size;
-                        targetName = f.name != null ? f.name : "";
-                        targetRaw = targetName;
-                        break;
-                    }
-                }
-            }
-
-            if (targetVa < 0 && addrArg != null && !addrArg.isEmpty()) {
-                targetVa = parseAddr(addrArg);
-                targetSize = sizeOverride > 0 ? sizeOverride : 256L;
-                targetName = symMap.containsKey(targetVa) ? symMap.get(targetVa) : ("sub_" + Long.toHexString(targetVa));
-            }
-            if (targetVa < 0) {
-                throw new McpJson.McpToolException("Function not found; provide symbol or address");
-            }
-            if (sizeOverride > 0) targetSize = sizeOverride;
-            if (targetSize <= 0) targetSize = 256L;
-            long fileOff = elf.addrToOffset(targetVa);
-            if (fileOff < 0) {
-                throw new McpJson.McpToolException("Address 0x" + Long.toHexString(targetVa) + " is not mapped");
-            }
-            int[] consumed = new int[1];
-            List<Arm64Instruction> insns = ArmFunctionDisassembler.decodeChunk(
-                    raf, fileOff, targetVa, (int) Math.min(targetSize, 64 * 1024),
-                    isArm64, !isArm64, true, Collections.emptyMap(),
-                    new ArmDisasmDecoder(), new Arm32DisasmDecoder(), consumed);
-            List<DisasmInsn> model = new ArrayList<>(insns.size());
-            for (Arm64Instruction inst : insns) {
-                int sz = inst.rawBytes != null && inst.rawBytes.length > 0 ? inst.rawBytes.length : (inst.isThumb ? 2 : 4);
-                String text = inst.fullAsm != null && !inst.fullAsm.isEmpty()
-                        ? inst.fullAsm : (inst.mnemonic != null ? inst.mnemonic : ".inst");
-                model.add(new DisasmInsn(inst.address, sz, text));
-            }
-            String arch = isArm64 ? "AArch64" : ElfParser.machineName(elf.machine);
-            Map<Long, String> poolNotes = (isDart && dartRes.objectPool != null)
-                    ? dartRes.objectPool.buildDecompilerAnnotations()
-                    : Collections.emptyMap();
-            DecompilerEngine.Result dec = DecompilerEngine.decompile(
-                    new DecompilerEngine.Request(targetName, targetRaw, targetLib, targetVa, targetSize,
-                            arch, isDart, model, symMap, Collections.emptyMap(), poolNotes));
-
-            JsonObject result = new JsonObject();
-            result.addProperty("lib", lib.entryName != null ? lib.entryName : lib.file.getPath());
-            result.addProperty("function_name", targetName);
-            result.addProperty("va", "0x" + Long.toHexString(targetVa));
-            result.addProperty("size", targetSize);
-            result.addProperty("library_uri", targetLib);
-            result.addProperty("is_dart", isDart);
-            result.addProperty("language", dec.language);
-            result.addProperty("instructions", dec.instructionCount);
-            result.addProperty("blocks", dec.blockCount);
-            result.addProperty("elapsed_ms", dec.elapsedMs);
-            result.addProperty("code", dec.code);
-            return result;
+            String libLabel = lib.entryName != null ? lib.entryName : lib.file.getPath();
+            return ReGatewayHolder.gateway().nativeRe().decompile(
+                    lib.file, lib.elf, libLabel, symbolArg, addrArg, sizeOverride);
+        } catch (IllegalArgumentException e) {
+            throw new McpJson.McpToolException(e.getMessage());
         } catch (IOException e) {
             throw new McpJson.McpToolException("Decompile failed: " + e.getMessage());
         } finally {
@@ -1170,51 +706,12 @@ public class McpNativeTools {
     public JsonObject readDartObject(JsonObject args) throws McpJson.McpToolException {
         OpenLib lib = openLib(args);
         long poolOffset = parseAddr(McpJson.reqStr(args, "pool_offset"));
-        try (RandomAccessFile raf = new RandomAccessFile(lib.file, "r")) {
-            DartAotParser.ParseResult dartRes = DartAotParser.parse(raf, lib.elf);
-            if (!dartRes.isDartSnapshot || !dartRes.supported || dartRes.objectPool == null) {
-                throw new McpJson.McpToolException(dartRes.errorMessage.isEmpty()
-                        ? "Not a supported Dart AOT snapshot" : dartRes.errorMessage);
-            }
-            DartObjectPool.ObjectView ov = dartRes.objectPool.resolveByOffset(poolOffset);
-            if (ov == null) {
-                throw new McpJson.McpToolException("Pool offset out of range: 0x" + Long.toHexString(poolOffset)
-                        + " (pool entries=" + dartRes.objectPool.poolSize() + ")");
-            }
-            JsonObject result = new JsonObject();
-            result.addProperty("lib", lib.entryName != null ? lib.entryName : lib.file.getPath());
-            result.addProperty("pool_offset", "0x" + Long.toHexString(ov.poolOffset));
-            result.addProperty("pool_index", ov.poolIndex);
-            result.addProperty("kind", ov.kind);
-            if (ov.objectId >= 0) result.addProperty("object_id", ov.objectId);
-            if (ov.classId >= 0) result.addProperty("class_id", ov.classId);
-            if (!ov.className.isEmpty()) result.addProperty("class_name", ov.className);
-            if (!ov.stringValue.isEmpty()) result.addProperty("string_value", ov.stringValue);
-            if (!ov.functionName.isEmpty()) result.addProperty("function_name", ov.functionName);
-            result.addProperty("summary", ov.summary);
-            if (!ov.hierarchy.isEmpty()) {
-                JsonArray hier = new JsonArray();
-                for (DartObjectPool.HierarchyEntry h : ov.hierarchy) {
-                    JsonObject ho = new JsonObject();
-                    ho.addProperty("class_id", h.classId);
-                    ho.addProperty("class_name", h.className);
-                    hier.add(ho);
-                }
-                result.add("hierarchy", hier);
-            }
-            if (!ov.fields.isEmpty()) {
-                JsonArray fields = new JsonArray();
-                for (DartObjectPool.FieldView f : ov.fields) {
-                    JsonObject fo = new JsonObject();
-                    fo.addProperty("index", f.index);
-                    fo.addProperty("offset", "0x" + Integer.toHexString(f.offsetBytes));
-                    fo.addProperty("unboxed", f.unboxed);
-                    fo.addProperty("value", f.value);
-                    fields.add(fo);
-                }
-                result.add("fields", fields);
-            }
-            return result;
+        try {
+            String libLabel = lib.entryName != null ? lib.entryName : lib.file.getPath();
+            return ReGatewayHolder.gateway().nativeRe().readDartObject(
+                    lib.file, lib.elf, libLabel, poolOffset);
+        } catch (IllegalArgumentException e) {
+            throw new McpJson.McpToolException(e.getMessage());
         } catch (IOException e) {
             throw new McpJson.McpToolException("read_dart_object failed: " + e.getMessage());
         } finally {

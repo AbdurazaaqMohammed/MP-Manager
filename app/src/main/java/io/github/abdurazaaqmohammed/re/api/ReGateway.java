@@ -143,6 +143,9 @@ public interface ReGateway {
                                int startPct, int endPct) throws Exception;
     }
 
+    /** Domain facade for native ELF / Dart AOT / CFG / decompiler analysis. */
+    NativeReFacade nativeRe();
+
     /** Receives the signing session after authentication succeeds. */
     interface SigningCallback {
         /** Delivers the ready signing session. */

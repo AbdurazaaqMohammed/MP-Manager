@@ -15,6 +15,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import io.github.abdurazaaqmohammed.feature.apk.flutter.FlutterToolsDialog;
 import io.github.abdurazaaqmohammed.re.api.DexToolsFacade;
 import io.github.abdurazaaqmohammed.re.api.ReContract;
+import io.github.abdurazaaqmohammed.re.api.NativeReFacade;
 import io.github.abdurazaaqmohammed.re.api.ReGateway;
 import io.github.abdurazaaqmohammed.re.api.ReHost;
 import io.github.abdurazaaqmohammed.re.apk.ArscEditorActivity;
@@ -244,6 +245,13 @@ public final class DefaultReGateway implements ReGateway {
     public File assembleMiniDex(File smaliDir, int apiLevel, @Nullable APKLogger logger)
             throws IOException {
         return FastDexPatch.assembleMiniDex(null, smaliDir, apiLevel, logger);
+    }
+
+    private final NativeReFacade nativeReFacade = new DefaultNativeReFacade();
+
+    @Override
+    public NativeReFacade nativeRe() {
+        return nativeReFacade;
     }
 
     @Override
