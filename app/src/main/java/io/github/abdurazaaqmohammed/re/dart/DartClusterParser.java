@@ -101,6 +101,18 @@ public final class DartClusterParser {
         }
     }
 
+    public static final class StringMeta {
+        public final int dataOffset;
+        public final int byteLength;
+        public final boolean isTwoByte;
+
+        public StringMeta(int dataOffset, int byteLength, boolean isTwoByte) {
+            this.dataOffset = dataOffset;
+            this.byteLength = byteLength;
+            this.isTwoByte = isTwoByte;
+        }
+    }
+
     public static final class ClosureDataInfo {
         public final int refId;
         public final int parentFuncRef;
@@ -131,6 +143,7 @@ public final class DartClusterParser {
         public long instructionTableDataOffset;
         public final List<ClusterMeta> clusters = new ArrayList<>();
         public final Map<Integer, String> strings = new HashMap<>();
+        public final Map<Integer, StringMeta> stringMetas = new HashMap<>();
         public final Map<Integer, NamedObject> named = new HashMap<>();
         public final Map<Integer, ClassInfo> classes = new HashMap<>();
         public final Map<Integer, ClassInfo> classById = new HashMap<>();
@@ -547,18 +560,22 @@ public final class DartClusterParser {
             int len = (int) (encoded >>> 1);
             boolean isTwoByte = (encoded & 1L) != 0L;
             String value;
+            int payloadOff = s.position();
+            int byteLen = isTwoByte ? len * 2 : len;
             if (isTwoByte) {
-                byte[] raw = s.readBytes(len * 2);
+                byte[] raw = s.readBytes(byteLen);
                 char[] chars = new char[len];
                 for (int j = 0; j < len; j++) {
                     chars[j] = (char) ((raw[j * 2] & 0xFF) | ((raw[j * 2 + 1] & 0xFF) << 8));
                 }
                 value = new String(chars);
             } else {
-                byte[] raw = s.readBytes(len);
+                byte[] raw = s.readBytes(byteLen);
                 value = new String(raw, StandardCharsets.ISO_8859_1);
             }
-            res.strings.put(ref++, value);
+            int curRef = ref++;
+            res.strings.put(curRef, value);
+            res.stringMetas.put(curRef, new StringMeta(payloadOff, byteLen, isTwoByte));
         }
     }
 

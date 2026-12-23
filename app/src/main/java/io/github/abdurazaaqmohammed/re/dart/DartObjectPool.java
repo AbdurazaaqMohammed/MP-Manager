@@ -70,14 +70,63 @@ public final class DartObjectPool {
         }
     }
 
+    /** Full string entry from isolate/VM snapshots with pool & indirect provenance. */
+    public static final class DartStringEntry {
+        public final String value;
+        public final int refId;
+        public final long fileOffset;      // -1 if unavailable
+        public final long va;              // -1 if unavailable
+        public final int byteLength;
+        public final boolean isTwoByte;
+        public final boolean isVm;
+        public final long[] directPoolOffsets;
+        public final int indirectPoolCount;
+        public final String indirectOwner; // e.g. "ClassName" or "Function" holding ref
+
+        public DartStringEntry(String value, int refId, long fileOffset, long va,
+                               int byteLength, boolean isTwoByte, boolean isVm,
+                               long[] directPoolOffsets, int indirectPoolCount,
+                               String indirectOwner) {
+            this.value = value != null ? value : "";
+            this.refId = refId;
+            this.fileOffset = fileOffset;
+            this.va = va;
+            this.byteLength = byteLength;
+            this.isTwoByte = isTwoByte;
+            this.isVm = isVm;
+            this.directPoolOffsets = directPoolOffsets != null ? directPoolOffsets : new long[0];
+            this.indirectPoolCount = indirectPoolCount;
+            this.indirectOwner = indirectOwner != null ? indirectOwner : "";
+        }
+
+        public boolean hasDirectPool() { return directPoolOffsets.length > 0; }
+        public boolean hasIndirectPool() { return indirectPoolCount > 0; }
+    }
+
     private final DartClusterParser.Result iso;
+    private final DartClusterParser.Result vm;
     private final Map<Integer, String> vmStrings;
     private final DartProfile profile;
+    private final long isoDataVa;
+    private final long isoDataOff;
+    private final long vmDataVa;
+    private final long vmDataOff;
 
     public DartObjectPool(DartClusterParser.Result iso, Map<Integer, String> vmStrings, DartProfile profile) {
+        this(iso, null, vmStrings, profile, -1L, -1L, -1L, -1L);
+    }
+
+    public DartObjectPool(DartClusterParser.Result iso, DartClusterParser.Result vm,
+                          Map<Integer, String> vmStrings, DartProfile profile,
+                          long isoDataVa, long isoDataOff, long vmDataVa, long vmDataOff) {
         this.iso = iso;
+        this.vm = vm;
         this.vmStrings = vmStrings != null ? vmStrings : Collections.emptyMap();
         this.profile = profile;
+        this.isoDataVa = isoDataVa;
+        this.isoDataOff = isoDataOff;
+        this.vmDataVa = vmDataVa;
+        this.vmDataOff = vmDataOff;
     }
 
     public int poolSize() {
@@ -174,6 +223,126 @@ public final class DartObjectPool {
         }
         return new ObjectView(poolOffset, idx, "object", refId, -1,
                 "", "", "", "ref#" + refId, null, null);
+    }
+
+    /**
+     * Returns ALL decoded Dart strings from both the Isolate and VM snapshots,
+     * with exact snapshot file offsets/VAs, encoding flags, direct ObjectPool
+     * slot offsets, and bounded BFS indirect pool provenance.
+     *
+     * <p>Unlike {@link #uniqueStrings(int)}, this does not cap at 8,000 entries
+     * and does not drop short (1-3 char) or cluster-only strings.</p>
+     */
+    public List<DartStringEntry> allStrings() {
+        List<DartStringEntry> out = new ArrayList<>(
+                (iso != null ? iso.strings.size() : 0) + vmStrings.size());
+
+        // 1. Direct ObjectPool -> string refId slots.
+        Map<Integer, List<Long>> directSlots = new HashMap<>();
+        if (iso != null) {
+            for (int i = 0; i < iso.globalPool.size(); i++) {
+                DartClusterParser.PoolEntry pe = iso.globalPool.get(i);
+                if (pe.kind != DartClusterParser.PoolEntry.KIND_TAGGED) continue;
+                if (iso.strings.containsKey(pe.refId)) {
+                    long ppOff = HEADER_BYTES - 1L + (long) i * 8L;
+                    directSlots.computeIfAbsent(pe.refId, k -> new ArrayList<>()).add(ppOff);
+                }
+            }
+        }
+
+        // 2. Bounded BFS indirect provenance: Instance / NamedObject reached from globalPool.
+        Map<Integer, Integer> indirectCounts = new HashMap<>();
+        Map<Integer, String> indirectOwners = new HashMap<>();
+        if (iso != null) {
+            final int MAX_BFS_VISITS = 250_000;
+            Set<Integer> visited = new HashSet<>();
+            ArrayList<Integer> queueRefs = new ArrayList<>(4096);
+            ArrayList<String> queueLabels = new ArrayList<>(4096);
+            for (int i = 0; i < iso.globalPool.size(); i++) {
+                DartClusterParser.PoolEntry pe = iso.globalPool.get(i);
+                if (pe.kind != DartClusterParser.PoolEntry.KIND_TAGGED) continue;
+                int ref = pe.refId;
+                if (ref <= 0 || iso.strings.containsKey(ref) || !visited.add(ref)) continue;
+                if (iso.instances.containsKey(ref) || iso.named.containsKey(ref)) {
+                    queueRefs.add(ref);
+                    queueLabels.add(shortRefSummary(ref));
+                }
+            }
+            int head = 0;
+            while (head < queueRefs.size() && head < MAX_BFS_VISITS) {
+                int cur = queueRefs.get(head);
+                String ownerLabel = queueLabels.get(head);
+                head++;
+                DartClusterParser.InstanceInfo inst = iso.instances.get(cur);
+                if (inst != null) {
+                    for (int j = 0; j < inst.fieldRefs.length; j++) {
+                        if (inst.isUnboxed[j]) continue;
+                        int child = inst.fieldRefs[j];
+                        if (child <= 0) continue;
+                        if (iso.strings.containsKey(child)) {
+                            indirectCounts.merge(child, 1, Integer::sum);
+                            indirectOwners.putIfAbsent(child, ownerLabel);
+                        } else if (visited.add(child)
+                                && (iso.instances.containsKey(child) || iso.named.containsKey(child))) {
+                            queueRefs.add(child);
+                            queueLabels.add(ownerLabel);
+                        }
+                    }
+                    continue;
+                }
+                DartClusterParser.NamedObject no = iso.named.get(cur);
+                if (no != null) {
+                    int[] childRefs = { no.nameRefId, no.ownerRefId, no.dataRefId };
+                    for (int child : childRefs) {
+                        if (child <= 0) continue;
+                        if (iso.strings.containsKey(child)) {
+                            indirectCounts.merge(child, 1, Integer::sum);
+                            indirectOwners.putIfAbsent(child, ownerLabel);
+                        }
+                    }
+                }
+            }
+        }
+
+        // 3. Emit ALL Isolate strings with exact fileOffset/VA + pool metadata.
+        if (iso != null) {
+            for (Map.Entry<Integer, String> e : iso.strings.entrySet()) {
+                int refId = e.getKey();
+                String val = e.getValue();
+                DartClusterParser.StringMeta meta = iso.stringMetas.get(refId);
+                long fileOff = (meta != null && isoDataOff >= 0) ? (isoDataOff + meta.dataOffset) : -1L;
+                long va = (meta != null && isoDataVa >= 0) ? (isoDataVa + meta.dataOffset) : -1L;
+                int byteLen = meta != null ? meta.byteLength : val.length();
+                boolean twoByte = meta != null && meta.isTwoByte;
+                List<Long> slots = directSlots.get(refId);
+                long[] slotArr;
+                if (slots != null && !slots.isEmpty()) {
+                    slotArr = new long[slots.size()];
+                    for (int k = 0; k < slots.size(); k++) slotArr[k] = slots.get(k);
+                } else {
+                    slotArr = new long[0];
+                }
+                int indCount = indirectCounts.getOrDefault(refId, 0);
+                String indOwner = indirectOwners.getOrDefault(refId, "");
+                out.add(new DartStringEntry(val, refId, fileOff, va, byteLen, twoByte, false,
+                        slotArr, indCount, indOwner));
+            }
+        }
+
+        // 4. Emit ALL VM snapshot strings (tagged isVm=true).
+        for (Map.Entry<Integer, String> e : vmStrings.entrySet()) {
+            int refId = e.getKey();
+            String val = e.getValue();
+            DartClusterParser.StringMeta meta = vm != null ? vm.stringMetas.get(refId) : null;
+            long fileOff = (meta != null && vmDataOff >= 0) ? (vmDataOff + meta.dataOffset) : -1L;
+            long va = (meta != null && vmDataVa >= 0) ? (vmDataVa + meta.dataOffset) : -1L;
+            int byteLen = meta != null ? meta.byteLength : val.length();
+            boolean twoByte = meta != null && meta.isTwoByte;
+            out.add(new DartStringEntry(val, refId, fileOff, va, byteLen, twoByte, true,
+                    new long[0], 0, ""));
+        }
+
+        return out;
     }
 
     public List<String> uniqueStrings(int maxCount) {

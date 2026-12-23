@@ -80,6 +80,8 @@ import io.github.abdurazaaqmohammed.re.arm64.Arm64DisassemblerActivity;
 import io.github.abdurazaaqmohammed.re.arm64.Arm64Function;
 import io.github.abdurazaaqmohammed.re.arm64.ArmFunctionDiscovery;
 import io.github.abdurazaaqmohammed.re.dart.DartAotParser;
+import io.github.abdurazaaqmohammed.re.dart.DartObjectPool;
+import io.github.abdurazaaqmohammed.re.strings.MultiEncodingStringScanner;
 import io.github.abdurazaaqmohammed.re.dart.DartFunctionInfo;
 import io.github.abdurazaaqmohammed.re.elf.ElfAnalysis;
 import io.github.abdurazaaqmohammed.re.elf.ElfCacheStore;
@@ -991,12 +993,12 @@ public class SOEditorActivity extends BaseActivity {
         final String path = soPath;
         stringsScanning = true;
 
-        // Phase 1: show cached Dart pool strings immediately with zero snapshot re-parse.
-        final List<String> dartCached = cachedDartStrings;
+        // Phase 1: show ALL cached Dart snapshot strings (isolate + VM + direct/indirect pool provenance).
+        final List<DartObjectPool.DartStringEntry> dartCached = cachedDartStrings;
         if (dartCached != null && !dartCached.isEmpty()) {
             List<StringEntry> initial = new ArrayList<>(dartCached.size());
             for (int i = 0; i < dartCached.size(); i++) {
-                initial.add(StringEntry.ofDartPool(dartCached.get(i), i));
+                initial.add(StringEntry.ofDartEntry(dartCached.get(i)));
             }
             allStrings = initial;
             filteredStrings = new ArrayList<>(initial);
@@ -1008,12 +1010,17 @@ public class SOEditorActivity extends BaseActivity {
             stringEmptyView.setVisibility(View.VISIBLE);
         }
 
-        // Phase 2: stream string-bearing ELF sections with a reusable 64 KB buffer.
+        // Phase 2: stream string-bearing ELF sections with strict multi-encoding scanner (UTF-8 / UTF-16LE / ASCII).
         AppExecutors.io().execute(() -> {
-            List<StringEntry> strings = new ArrayList<>(Math.min(STRING_CAP, 4096));
+            List<StringEntry> strings = new ArrayList<>(
+                    dartCached != null ? Math.min(STRING_CAP, dartCached.size() + 2048) : 4096);
+            java.util.HashSet<String> seenDart = new java.util.HashSet<>(
+                    dartCached != null ? dartCached.size() : 16);
             if (dartCached != null && !dartCached.isEmpty()) {
-                for (int i = 0; i < dartCached.size(); i++) {
-                    strings.add(StringEntry.ofDartPool(dartCached.get(i), i));
+                for (int i = 0; i < dartCached.size() && strings.size() < STRING_CAP; i++) {
+                    DartObjectPool.DartStringEntry de = dartCached.get(i);
+                    strings.add(StringEntry.ofDartEntry(de));
+                    if (!de.value.isEmpty()) seenDart.add(de.value);
                 }
             }
 
@@ -1024,10 +1031,12 @@ public class SOEditorActivity extends BaseActivity {
                     try {
                         DartAotParser.ParseResult dr = DartAotParser.parse(localRaf, localElf);
                         if (dr.supported && dr.objectPool != null) {
-                            List<String> poolStrings = dr.objectPool.uniqueStrings(DART_STRING_CAP);
-                            cachedDartStrings = poolStrings;
-                            for (int i = 0; i < poolStrings.size(); i++) {
-                                strings.add(StringEntry.ofDartPool(poolStrings.get(i), i));
+                            List<DartObjectPool.DartStringEntry> allDart = dr.objectPool.allStrings();
+                            cachedDartStrings = allDart;
+                            for (int i = 0; i < allDart.size() && strings.size() < STRING_CAP; i++) {
+                                DartObjectPool.DartStringEntry de = allDart.get(i);
+                                strings.add(StringEntry.ofDartEntry(de));
+                                if (!de.value.isEmpty()) seenDart.add(de.value);
                             }
                         }
                     } catch (Exception ignored) {
@@ -1035,11 +1044,6 @@ public class SOEditorActivity extends BaseActivity {
                 }
 
                 FileChannel channel = localRaf.getChannel();
-                byte[] buf = new byte[STRING_SCAN_BUFFER_BYTES];
-                ByteBuffer bb = ByteBuffer.wrap(buf);
-                byte[] carry = new byte[STRING_CARRY_LIMIT];
-                int carryLen = 0;
-
                 ElfParser.Section[] sections = localElf.sections();
                 for (ElfParser.Section sec : sections) {
                     if (strings.size() >= STRING_CAP) break;
@@ -1050,81 +1054,15 @@ public class SOEditorActivity extends BaseActivity {
                             && !name.equals(".data.rel.ro") && !name.equals(".shstrtab")) {
                         continue;
                     }
-
-                    long secStart = sec.offset;
-                    long secVaddr = sec.addr;
-                    long secEnd = secStart + Math.min(sec.size, STRING_SECTION_MAX_BYTES);
-                    long pos = secStart;
-                    carryLen = 0;
-                    long carryFileOff = secStart;
-
-                    while (pos < secEnd && strings.size() < STRING_CAP) {
-                        int toRead = (int) Math.min(buf.length, secEnd - pos);
-                        bb.clear();
-                        bb.limit(toRead);
-                        int read = channel.read(bb, pos);
-                        if (read <= 0) break;
-
-                        int i = 0;
-                        // Finish any printable run carried over from the previous chunk.
-                        if (carryLen > 0) {
-                            while (i < read && PRINTABLE_ASCII[buf[i] & 0xFF]) i++;
-                            int combinedLen = carryLen + i;
-                            if (i < read) {
-                                if (combinedLen >= STRING_MIN_LEN) {
-                                    int copyHead = Math.min(i, STRING_MAX_PREVIEW_LEN - carryLen);
-                                    if (copyHead > 0) {
-                                        byte[] merged = new byte[carryLen + copyHead];
-                                        System.arraycopy(carry, 0, merged, 0, carryLen);
-                                        System.arraycopy(buf, 0, merged, carryLen, copyHead);
-                                        String text = new String(merged, 0, merged.length, StandardCharsets.US_ASCII);
-                                        long va = secVaddr != 0 ? (secVaddr + (carryFileOff - secStart)) : -1;
-                                        strings.add(StringEntry.ofSection(text, carryFileOff, va, secVaddr != 0, combinedLen, name));
-                                    }
-                                }
-                                carryLen = 0;
-                            } else {
-                                // Entire chunk was printable; cap carryLen safely.
-                                if (carryLen < carry.length) {
-                                    int room = Math.min(read, carry.length - carryLen);
-                                    System.arraycopy(buf, 0, carry, carryLen, room);
-                                    carryLen += room;
-                                }
-                                pos += read;
-                                continue;
-                            }
-                        }
-
-                        while (i < read && strings.size() < STRING_CAP) {
-                            while (i < read && !PRINTABLE_ASCII[buf[i] & 0xFF]) i++;
-                            if (i >= read) break;
-                            int start = i;
-                            while (i < read && PRINTABLE_ASCII[buf[i] & 0xFF]) i++;
-                            if (i == read) {
-                                // Run touches chunk boundary; save tail for next read.
-                                int tailLen = read - start;
-                                carryFileOff = pos + start;
-                                carryLen = Math.min(tailLen, carry.length);
-                                System.arraycopy(buf, start, carry, 0, carryLen);
-                                break;
-                            }
-                            int len = i - start;
-                            if (len < STRING_MIN_LEN) continue;
-                            int textLen = Math.min(len, STRING_MAX_PREVIEW_LEN);
-                            String text = new String(buf, start, textLen, StandardCharsets.US_ASCII);
-                            long off = pos + start;
-                            boolean hasVa = secVaddr != 0;
-                            long va = hasVa ? (secVaddr + (off - secStart)) : -1;
-                            strings.add(StringEntry.ofSection(text, off, va, hasVa, len, name));
-                        }
-                        pos += read;
-                    }
-                    // Flush trailing string at end of section.
-                    if (carryLen >= STRING_MIN_LEN && strings.size() < STRING_CAP) {
-                        String text = new String(carry, 0, Math.min(carryLen, STRING_MAX_PREVIEW_LEN), StandardCharsets.US_ASCII);
-                        boolean hasVa = secVaddr != 0;
-                        long va = hasVa ? (secVaddr + (carryFileOff - secStart)) : -1;
-                        strings.add(StringEntry.ofSection(text, carryFileOff, va, hasVa, carryLen, name));
+                    int remaining = STRING_CAP - strings.size();
+                    List<MultiEncodingStringScanner.Hit> hits = MultiEncodingStringScanner.scanSection(
+                            channel, sec.offset, sec.addr, sec.size, name,
+                            STRING_MIN_LEN, remaining, STRING_SECTION_MAX_BYTES);
+                    for (int i = 0; i < hits.size() && strings.size() < STRING_CAP; i++) {
+                        MultiEncodingStringScanner.Hit h = hits.get(i);
+                        // Avoid duplicating Dart snapshot strings already shown with richer pool metadata.
+                        if (isDart && seenDart.contains(h.text)) continue;
+                        strings.add(StringEntry.ofHit(h));
                     }
                 }
 
@@ -4426,19 +4364,22 @@ public class SOEditorActivity extends BaseActivity {
         byte[] queryBytes = query.getBytes(java.nio.charset.StandardCharsets.UTF_8);
         if (queryBytes.length == 0) return results;
 
-        // Include cached Dart pool strings first when searching text.
-        List<String> pool = cachedDartStrings;
+        // Include cached Dart snapshot strings (isolate + VM + pool metadata) first when searching text.
+        List<DartObjectPool.DartStringEntry> pool = cachedDartStrings;
         if (pool != null && !pool.isEmpty()) {
             String qLower = query.toLowerCase(Locale.ROOT);
             for (int pi = 0; pi < pool.size() && results.size() < SEARCH_MAX_RESULTS; pi++) {
-                String ds = pool.get(pi);
+                DartObjectPool.DartStringEntry de = pool.get(pi);
+                String ds = de != null ? de.value : null;
                 if (ds != null && ds.toLowerCase(Locale.ROOT).contains(qLower)) {
                     SearchResult r = new SearchResult();
                     r.display = ds.length() > 120 ? ds.substring(0, 120) : ds;
-                    r.subtitle = "POOL " + formatHex(pi) + " · dart_pool";
-                    r.va = -1;
-                    r.offset = pi;
-                    r.section = "dart_pool";
+                    String srcName = de.isVm ? "dart_vm" : "dart_iso";
+                    r.subtitle = (de.va >= 0 ? "VA " + formatHex(de.va) : "OFF " + formatHex(de.fileOffset >= 0 ? de.fileOffset : pi))
+                            + " · " + srcName + (de.directPoolOffsets.length > 0 ? " · pool=" + de.directPoolOffsets.length : "");
+                    r.va = de.va;
+                    r.offset = de.fileOffset >= 0 ? de.fileOffset : pi;
+                    r.section = srcName;
                     r.type = SEARCH_TYPE_TEXT_BYTES;
                     results.add(r);
                 }
@@ -4709,7 +4650,7 @@ public class SOEditorActivity extends BaseActivity {
                 // Cache unique Dart pool strings now so the Strings tab skips re-parsing the snapshot.
                 try {
                     if (dartRes.objectPool != null) {
-                        cachedDartStrings = dartRes.objectPool.uniqueStrings(DART_STRING_CAP);
+                        cachedDartStrings = dartRes.objectPool.allStrings();
                     }
                 } catch (Exception ignored) {
                     cachedDartStrings = null;
@@ -5579,21 +5520,13 @@ public class SOEditorActivity extends BaseActivity {
     private static final int SSTR_FILTER_WITH_VA = 1;
     private static final int SSTR_FILTER_OFF_ONLY = 2;
 
-    private static final int STRING_CAP = 15000;
-    private static final int DART_STRING_CAP = 8000;
+    private static final int STRING_CAP = 100000;
     private static final int STRING_MIN_LEN = 4;
-    private static final int STRING_SCAN_BUFFER_BYTES = 64 * 1024;
-    private static final int STRING_SECTION_MAX_BYTES = 16 * 1024 * 1024;
-    private static final int STRING_CARRY_LIMIT = 256;
-    private static final int STRING_MAX_PREVIEW_LEN = 256;
-    private static final boolean[] PRINTABLE_ASCII = new boolean[256];
-    static {
-        for (int i = 0x20; i <= 0x7E; i++) PRINTABLE_ASCII[i] = true;
-    }
+    private static final int STRING_SECTION_MAX_BYTES = 64 * 1024 * 1024;
 
     private List<StringEntry> allStrings = new ArrayList<>();
     private List<StringEntry> filteredStrings = new ArrayList<>();
-    private volatile List<String> cachedDartStrings = null;
+    private volatile List<DartObjectPool.DartStringEntry> cachedDartStrings = null;
     private final Handler stringUiHandler = new Handler(Looper.getMainLooper());
     private final AtomicInteger stringQueryGen = new AtomicInteger(0);
     private Runnable pendingStringSearch;
@@ -5664,36 +5597,73 @@ public class SOEditorActivity extends BaseActivity {
         public long offset;
         public int size;
         public String section;
+        public String encoding;
+        public String tag;
+        public int score;
+        public int poolCount;
+        public int indirectCount;
         public boolean hasVa;
 
-        static StringEntry ofDartPool(String text, int index) {
+        static StringEntry ofDartEntry(DartObjectPool.DartStringEntry de) {
             StringEntry se = new StringEntry();
-            se.text = text;
-            se.textLower = text.toLowerCase(Locale.ROOT);
-            se.offset = index;
-            se.va = index;
-            se.hasVa = false;
-            se.size = text.length();
-            se.section = "dart_pool";
-            se.addrHexLower = Integer.toHexString(index);
-            se.subtitle = "OFF " + String.format(Locale.US, "%08X", index) + " · dart_pool";
+            se.text = de.value;
+            se.textLower = de.value.toLowerCase(Locale.ROOT);
+            se.offset = de.fileOffset >= 0 ? de.fileOffset : de.refId;
+            se.va = de.va;
+            se.hasVa = de.va >= 0;
+            se.size = de.byteLength;
+            se.section = de.isVm ? "dart_vm" : "dart_iso";
+            se.encoding = de.isTwoByte ? "utf16le" : "onebyte";
+            se.poolCount = de.directPoolOffsets.length;
+            se.indirectCount = de.indirectPoolCount;
+            se.tag = MultiEncodingStringScanner.classifyTag(de.value);
+            se.score = MultiEncodingStringScanner.scoreString(
+                    de.value, se.poolCount > 0 || se.indirectCount > 0, false);
+            long displayAddr = se.hasVa ? se.va : se.offset;
+            se.addrHexLower = Long.toHexString(displayAddr);
+            StringBuilder sub = new StringBuilder();
+            sub.append(se.hasVa ? "VA " : "OFF ")
+               .append(String.format(Locale.US, "%08X", displayAddr & 0xFFFFFFFFL))
+               .append(" · ").append(se.size).append(" B")
+               .append(" · ").append(se.section)
+               .append(" · ").append(se.encoding);
+            if (se.poolCount > 0) {
+                sub.append(" · pool=").append(se.poolCount);
+            } else if (se.indirectCount > 0) {
+                sub.append(" · indirect=").append(se.indirectCount);
+                if (!de.indirectOwner.isEmpty()) sub.append(" (").append(de.indirectOwner).append(')');
+            }
+            if (!MultiEncodingStringScanner.TAG_TEXT.equals(se.tag)) {
+                sub.append(" · ").append(se.tag);
+            }
+            se.subtitle = sub.toString();
             return se;
         }
 
-        static StringEntry ofSection(String text, long off, long va, boolean hasVa, int len, String section) {
+        static StringEntry ofHit(MultiEncodingStringScanner.Hit h) {
             StringEntry se = new StringEntry();
-            se.text = text;
-            se.textLower = text.toLowerCase(Locale.ROOT);
-            se.offset = off;
-            se.va = hasVa ? va : -1;
-            se.hasVa = hasVa;
-            se.size = len;
-            se.section = section;
-            long displayAddr = hasVa ? va : off;
+            se.text = h.text;
+            se.textLower = h.text.toLowerCase(Locale.ROOT);
+            se.offset = h.fileOffset;
+            se.va = h.hasVa ? h.va : -1;
+            se.hasVa = h.hasVa;
+            se.size = h.byteLength;
+            se.section = h.section;
+            se.encoding = h.encoding;
+            se.tag = h.tag;
+            se.score = h.score;
+            long displayAddr = se.hasVa ? se.va : se.offset;
             se.addrHexLower = Long.toHexString(displayAddr);
-            se.subtitle = (hasVa ? "VA " : "OFF ")
-                    + String.format(Locale.US, "%08X", displayAddr & 0xFFFFFFFFL)
-                    + " · " + section;
+            StringBuilder sub = new StringBuilder();
+            sub.append(se.hasVa ? "VA " : "OFF ")
+               .append(String.format(Locale.US, "%08X", displayAddr & 0xFFFFFFFFL))
+               .append(" · ").append(se.size).append(" B")
+               .append(" · ").append(se.section)
+               .append(" · ").append(se.encoding);
+            if (!MultiEncodingStringScanner.TAG_TEXT.equals(se.tag)) {
+                sub.append(" · ").append(se.tag);
+            }
+            se.subtitle = sub.toString();
             return se;
         }
     }

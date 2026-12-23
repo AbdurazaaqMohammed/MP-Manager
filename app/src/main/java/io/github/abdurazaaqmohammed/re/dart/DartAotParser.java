@@ -258,7 +258,13 @@ public final class DartAotParser {
                 }
             }
 
-            DartObjectPool pool = new DartObjectPool(isoCluster, vmStrings, profile);
+            long isoDataVa = isoDataSym != null ? isoDataSym.value : -1L;
+            long isoDataOff = isoDataSym != null ? elf.addrToOffset(isoDataSym.value) : -1L;
+            long vmDataVa = vmDataSym != null ? vmDataSym.value : -1L;
+            long vmDataOff = vmDataSym != null ? elf.addrToOffset(vmDataSym.value) : -1L;
+            DartObjectPool pool = new DartObjectPool(
+                    isoCluster, vmCluster, vmStrings, profile,
+                    isoDataVa, isoDataOff, vmDataVa, vmDataOff);
             return new ParseResult(true, true, profile.dartVersion, isoHeader.hash, "", out, pool);
         } catch (Exception e) {
             return new ParseResult(true, false, "", "", e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName(), null);

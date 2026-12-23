@@ -31,6 +31,8 @@ import io.github.abdurazaaqmohammed.re.dart.DartObjectPool;
 import io.github.abdurazaaqmohammed.re.disasm.DisasmInsn;
 import io.github.abdurazaaqmohammed.re.disasm.NativeDisassembler;
 import io.github.abdurazaaqmohammed.re.pseudocode.DecompilerEngine;
+import io.github.abdurazaaqmohammed.re.strings.MultiEncodingStringScanner;
+import java.nio.channels.FileChannel;
 
 /**
  * In-module implementation of {@link NativeReFacade}. Lives inside
@@ -485,6 +487,103 @@ public final class DefaultNativeReFacade implements NativeReFacade {
             result.addProperty("blocks", dec.blockCount);
             result.addProperty("elapsed_ms", dec.elapsedMs);
             result.addProperty("code", dec.code);
+            return result;
+        }
+    }
+
+    @Override
+    public JsonObject listStrings(File file, ElfParser elf, String libLabel,
+                                  @Nullable String filter, int minLen, int offset, int max)
+            throws IOException {
+        String qLower = filter != null ? filter.trim().toLowerCase(Locale.ROOT) : "";
+        JsonArray items = new JsonArray();
+        int total = 0;
+        int matched = 0;
+        try (RandomAccessFile raf = new RandomAccessFile(file, "r")) {
+            DartAotParser.ParseResult dartRes = DartAotParser.parse(raf, elf);
+            if (dartRes.isDartSnapshot && dartRes.supported && dartRes.objectPool != null) {
+                List<DartObjectPool.DartStringEntry> all = dartRes.objectPool.allStrings();
+                total = all.size();
+                int withPool = 0, withIndirect = 0, fromVm = 0, unicode = 0;
+                for (DartObjectPool.DartStringEntry de : all) {
+                    if (de.hasDirectPool()) withPool++;
+                    if (de.hasIndirectPool()) withIndirect++;
+                    if (de.isVm) fromVm++;
+                    if (de.isTwoByte) unicode++;
+                    if (de.value.length() < minLen) continue;
+                    if (!qLower.isEmpty() && !de.value.toLowerCase(Locale.ROOT).contains(qLower)) continue;
+                    if (matched >= offset && items.size() < max) {
+                        JsonObject o = new JsonObject();
+                        if (de.va >= 0) o.addProperty("addr", "0x" + Long.toHexString(de.va));
+                        if (de.fileOffset >= 0) o.addProperty("file_offset", "0x" + Long.toHexString(de.fileOffset));
+                        o.addProperty("byte_length", de.byteLength);
+                        o.addProperty("encoding", de.isTwoByte ? "utf16le" : "onebyte");
+                        o.addProperty("source", de.isVm ? "dart_vm" : "dart_iso");
+                        o.addProperty("pool_count", de.directPoolOffsets.length);
+                        o.addProperty("indirect_count", de.indirectPoolCount);
+                        if (!de.indirectOwner.isEmpty()) o.addProperty("indirect_owner", de.indirectOwner);
+                        o.addProperty("tag", MultiEncodingStringScanner.classifyTag(de.value));
+                        o.addProperty("score", MultiEncodingStringScanner.scoreString(
+                                de.value, de.hasDirectPool() || de.hasIndirectPool(), false));
+                        o.addProperty("value", de.value);
+                        items.add(o);
+                    }
+                    matched++;
+                }
+                JsonObject result = new JsonObject();
+                result.addProperty("lib", libLabel);
+                result.addProperty("kind", "strings");
+                result.addProperty("is_dart", true);
+                result.addProperty("total", total);
+                result.addProperty("total_matching", matched);
+                result.addProperty("with_direct_pool", withPool);
+                result.addProperty("with_indirect_pool", withIndirect);
+                result.addProperty("from_vm_snapshot", fromVm);
+                result.addProperty("two_byte_unicode", unicode);
+                result.addProperty("offset", offset);
+                result.addProperty("returned", items.size());
+                result.add("items", items);
+                return result;
+            }
+            FileChannel ch = raf.getChannel();
+            for (ElfParser.Section sec : elf.sections()) {
+                if (sec.name == null || sec.size <= 0) continue;
+                String sn = sec.name;
+                if (!sn.equals(".dynstr") && !sn.equals(".rodata")
+                        && !sn.equals(".comment") && !sn.equals(".data")
+                        && !sn.equals(".data.rel.ro") && !sn.equals(".shstrtab")) {
+                    continue;
+                }
+                List<MultiEncodingStringScanner.Hit> hits = MultiEncodingStringScanner.scanSection(
+                        ch, sec.offset, sec.addr, sec.size, sn,
+                        Math.max(1, minLen), 100000, 64L * 1024 * 1024);
+                for (MultiEncodingStringScanner.Hit h : hits) {
+                    total++;
+                    if (!qLower.isEmpty() && !h.text.toLowerCase(Locale.ROOT).contains(qLower)) continue;
+                    if (matched >= offset && items.size() < max) {
+                        JsonObject o = new JsonObject();
+                        if (h.hasVa) o.addProperty("addr", "0x" + Long.toHexString(h.va));
+                        o.addProperty("file_offset", "0x" + Long.toHexString(h.fileOffset));
+                        o.addProperty("byte_length", h.byteLength);
+                        o.addProperty("section", h.section);
+                        o.addProperty("encoding", h.encoding);
+                        o.addProperty("tag", h.tag);
+                        o.addProperty("score", h.score);
+                        o.addProperty("value", h.text);
+                        items.add(o);
+                    }
+                    matched++;
+                }
+            }
+            JsonObject result = new JsonObject();
+            result.addProperty("lib", libLabel);
+            result.addProperty("kind", "strings");
+            result.addProperty("is_dart", false);
+            result.addProperty("total", total);
+            result.addProperty("total_matching", matched);
+            result.addProperty("offset", offset);
+            result.addProperty("returned", items.size());
+            result.add("items", items);
             return result;
         }
     }

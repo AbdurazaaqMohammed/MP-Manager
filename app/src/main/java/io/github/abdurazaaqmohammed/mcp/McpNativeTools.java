@@ -243,20 +243,11 @@ public class McpNativeTools {
                     break;
                 }
                 case "strings": {
-                    int minLen = Math.max(4, McpJson.intVal(args, "min_length", 6));
-                    List<String[]> strings = elf.strings(".rodata", minLen, 20000);
-                    for (String[] str : strings) {
-                        if (match(str[1], filter)) {
-                            total++;
-                            if (items.size() < max) {
-                                JsonObject obj = new JsonObject();
-                                obj.addProperty("addr", "0x" + str[0]);
-                                obj.addProperty("value", str[1]);
-                                items.add(obj);
-                            }
-                        }
-                    }
-                    break;
+                    int minLen = Math.max(0, McpJson.intVal(args, "min_length", 0));
+                    int offset = Math.max(0, McpJson.intVal(args, "offset", 0));
+                    String libLabel = lib.entryName != null ? lib.entryName : lib.file.getPath();
+                    return ReGatewayHolder.gateway().nativeRe().listStrings(
+                            lib.file, elf, libLabel, filter, minLen, offset, max);
                 }
                 default: { // symbols (.symtab, falls back to .dynsym)
                     List<ElfParser.Symbol> symbols = elf.symbols(".symtab");

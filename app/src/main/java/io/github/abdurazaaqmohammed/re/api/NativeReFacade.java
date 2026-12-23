@@ -50,6 +50,11 @@ public interface NativeReFacade {
                          @Nullable String symbolArg, @Nullable String addrArg,
                          long sizeOverride) throws IOException;
 
+    /** Lists Dart AOT snapshot strings (with pool/indirect provenance) or multi-encoding ELF strings. */
+    JsonObject listStrings(File file, ElfParser elf, String libLabel,
+                           @Nullable String filter, int minLen, int offset, int max)
+            throws IOException;
+
     /** Reads a Dart AOT ObjectPool entry by pool byte offset. */
     JsonObject readDartObject(File file, ElfParser elf, String libLabel,
                               long poolOffset) throws IOException;
