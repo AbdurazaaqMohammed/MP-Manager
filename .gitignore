@@ -72,3 +72,5 @@ release-optimization/
 # local-only audit tool (enforcement lives in StringGovernanceTest)
 tools/strings_sync.py
 __pycache__/
+
+/vendor/elf-refs/

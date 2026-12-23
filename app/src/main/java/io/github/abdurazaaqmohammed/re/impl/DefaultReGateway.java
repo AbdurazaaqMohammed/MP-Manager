@@ -15,6 +15,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import io.github.abdurazaaqmohammed.feature.apk.flutter.FlutterToolsDialog;
 import io.github.abdurazaaqmohammed.re.api.DexToolsFacade;
 import io.github.abdurazaaqmohammed.re.api.ReContract;
+import io.github.abdurazaaqmohammed.re.api.NativeReFacade;
 import io.github.abdurazaaqmohammed.re.api.ReGateway;
 import io.github.abdurazaaqmohammed.re.api.ReHost;
 import io.github.abdurazaaqmohammed.re.apk.ArscEditorActivity;
@@ -26,6 +27,7 @@ import io.github.abdurazaaqmohammed.re.compare.CompareDexActivity;
 import io.github.abdurazaaqmohammed.re.dex.DexTools;
 import io.github.abdurazaaqmohammed.re.translation.ArscTranslationActivity;
 import io.github.abdurazaaqmohammed.re.ui.NativeReActivity;
+import io.github.abdurazaaqmohammed.re.ui.SOEditorActivity;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 
 /**
@@ -63,6 +65,24 @@ public final class DefaultReGateway implements ReGateway {
             intent.putExtra("zipFilePath", stagedArchive.getAbsolutePath());
         }
         if (entry != null) intent.putExtra("zipEntryPath", entry);
+        return intent;
+    }
+
+    @Override
+    @Nullable
+    public Intent soEditorIntent(Context context, File file, @Nullable File originalFile,
+                                 @Nullable File archive, @Nullable String entry) {
+        if (file == null) return null;
+        File orig = originalFile != null ? originalFile : file;
+        File stagedArchive = archive != null ? archive
+                : DexTools.archiveForStagedFile(orig.getPath());
+        Intent intent = new Intent(context, SOEditorActivity.class)
+                .putExtra(SOEditorActivity.EXTRA_SO_PATH, file.getAbsolutePath())
+                .putExtra(SOEditorActivity.EXTRA_ORIGINAL_PATH, orig.getAbsolutePath());
+        if (stagedArchive != null) {
+            intent.putExtra(SOEditorActivity.EXTRA_ZIP_PATH, stagedArchive.getAbsolutePath());
+        }
+        if (entry != null) intent.putExtra(SOEditorActivity.EXTRA_ZIP_ENTRY, entry);
         return intent;
     }
 
@@ -225,6 +245,13 @@ public final class DefaultReGateway implements ReGateway {
     public File assembleMiniDex(File smaliDir, int apiLevel, @Nullable APKLogger logger)
             throws IOException {
         return FastDexPatch.assembleMiniDex(null, smaliDir, apiLevel, logger);
+    }
+
+    private final NativeReFacade nativeReFacade = new DefaultNativeReFacade();
+
+    @Override
+    public NativeReFacade nativeRe() {
+        return nativeReFacade;
     }
 
     @Override

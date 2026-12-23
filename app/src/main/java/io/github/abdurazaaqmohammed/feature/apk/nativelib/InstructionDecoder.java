@@ -166,36 +166,46 @@ public final class InstructionDecoder {
         if ((op & 0x3A000000) == 0x28000000 && (op & 0x04800000) != 0) {
             boolean load = (op & 0x00400000) != 0;
             int mode = (op >> 23) & 0x3;
-            if (mode == 1 || mode == 3) { // post/pre index or signed offset (mode 2)
+            if (mode == 1 || mode == 2 || mode == 3) { // 1=post-index, 2=signed offset, 3=pre-index
                 int rt1 = op & 0x1F;
                 int rt2 = (op >> 10) & 0x1F;
                 int rn = (op >> 5) & 0x1F;
                 long imm7 = sext((op >> 15) & 0x7F, 7) << (sf ? 3 : 2);
-                String name = (load ? "ldp" : "stp") + (mode == 3 ? "!" : mode == 1 ? "" : "");
-                String suffix = mode == 1 ? ", #" + imm7 + "!" : mode == 3 ? ", #" + imm7 : ", #" + imm7;
-                return name + "\t" + reg(rt1, sf) + ", " + reg(rt2, sf) + ", [" + x[rn] + suffix + "]";
+                String name = load ? "ldp" : "stp";
+                String mem;
+                if (mode == 3) {
+                    mem = "[" + x[rn] + ", #" + imm7 + "]!";
+                } else if (mode == 1) {
+                    mem = "[" + x[rn] + "], #" + imm7;
+                } else {
+                    mem = imm7 == 0 ? "[" + x[rn] + "]" : "[" + x[rn] + ", #" + imm7 + "]";
+                }
+                return name + "\t" + reg(rt1, sf) + ", " + reg(rt2, sf) + ", " + mem;
             }
         }
         // ADD/SUB imm
         if ((op & 0x1B000000) == 0x11000000) {
             boolean sub = (op & 0x40000000) != 0;
-            boolean setFlags = (op & 0x00200000) != 0;
+            boolean setFlags = (op & 0x20000000) != 0;
             long imm12 = (op >> 10) & 0xFFF;
+            int shift = (op >> 22) & 0x3;
+            if (shift == 1) imm12 <<= 12;
             int rn = (op >> 5) & 0x1F;
             int rd = op & 0x1F;
+            if (setFlags && sub && rd == 31) return "cmp\t" + reg(rn, sf) + ", #" + imm12;
+            if (setFlags && !sub && rd == 31) return "cmn\t" + reg(rn, sf) + ", #" + imm12;
             String name = (sub ? "sub" : "add") + (setFlags ? "s" : "");
-            if (setFlags && !sub && rd == 31) return "cmp\t" + x[rn] + ", #" + imm12;
             return name + "\t" + reg(rd, sf) + ", " + reg(rn, sf) + ", #" + imm12;
         }
         // ADD/SUB shifted register
         if ((op & 0x1F000000) == 0x0B000000) {
             boolean sub = (op & 0x40000000) != 0;
-            boolean setFlags = (op & 0x00200000) != 0;
+            boolean setFlags = (op & 0x20000000) != 0;
             int rm = (op >> 16) & 0x1F;
             int rn = (op >> 5) & 0x1F;
             int rd = op & 0x1F;
-            if (setFlags && !sub && rd == 31) return "cmp\t" + reg(rn, sf) + ", " + reg(rm, sf);
-            // MOV (register) alias: ORR with rn=31
+            if (setFlags && sub && rd == 31) return "cmp\t" + reg(rn, sf) + ", " + reg(rm, sf);
+            if (setFlags && !sub && rd == 31) return "cmn\t" + reg(rn, sf) + ", " + reg(rm, sf);
             return ((sub ? "sub" : "add") + (setFlags ? "s" : "")) + "\t" + reg(rd, sf)
                     + ", " + reg(rn, sf) + ", " + reg(rm, sf);
         }

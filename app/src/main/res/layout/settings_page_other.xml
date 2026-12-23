@@ -549,6 +549,53 @@
 
         </LinearLayout>
 
+        <!-- SO editor group -->
+        <LinearLayout
+            android:id="@+id/sectionSoEditorCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_marginBottom="@dimen/mp_space_sm">
+
+            <TextView
+                style="@style/Widget.MPManager.SettingsSectionHeader"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/so_editor_settings_title" />
+
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.MPManager.SettingsItem.Single"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:tag="setting_item">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="@dimen/mp_space_lg"
+                    android:paddingVertical="@dimen/mp_space_md">
+
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/soEditorShowExtraSwitch"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="48dp"
+                        android:text="@string/so_editor_show_extra"
+                        android:textAppearance="@style/TextAppearance.MPManager.BodyLarge"
+                        android:textColor="?attr/colorOnSurface" />
+
+                    <TextView
+                        android:id="@+id/soEditorShowExtraSummary"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/so_editor_show_extra_summary"
+                        android:textAppearance="@style/TextAppearance.MPManager.BodyMedium"
+                        android:textColor="?attr/colorOnSurfaceVariant" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+
         <!-- Storage and about group -->
         <LinearLayout
             android:id="@+id/sectionStorageCard"

@@ -1,0 +1,279 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="so_editor_title">SO editor</string>
+    <string name="so_editor_open">SO editor</string>
+    <string name="so_editor_search_hint">Search function names or VA</string>
+    <string name="so_editor_data">Data</string>
+    <string name="so_editor_save">Save</string>
+    <string name="so_editor_close">CLOSE</string>
+
+    <string name="so_editor_tab_structure">Structure</string>
+    <string name="so_editor_tab_functions">Functions</string>
+    <string name="so_editor_tab_strings">Strings</string>
+    <string name="so_editor_tab_search">Search</string>
+
+    <string name="so_editor_no_functions">No functions found</string>
+    <string name="so_editor_functions_loading">Loading functions…</string>
+    <string name="so_editor_instruction_count">%1$d instructions</string>
+    <string name="so_editor_basic_blocks_count">%1$d basic blocks</string>
+    <string name="so_editor_va_range">VA [%1$s, %2$s]</string>
+    <string name="so_editor_load_more_code">Load more code</string>
+    <string name="so_editor_function_not_found">No function found at %1$s</string>
+    <string name="so_editor_arch_unsupported">Disassembly is not supported for this architecture</string>
+    <string name="so_editor_no_xrefs">No xrefs found in this function</string>
+    <string name="so_editor_next_block">Next block ↗</string>
+
+    <!-- Sort -->
+    <string name="so_editor_sort_title">Sort functions</string>
+    <string name="so_editor_sort_address">Sorted by address</string>
+    <string name="so_editor_sort_name">Sort by name</string>
+    <string name="so_editor_sort_size">Sort by size</string>
+    <string name="so_editor_sort_reverse">Reverse order</string>
+    <string name="so_editor_sort_readable_names">Readable C++ names</string>
+
+    <!-- Filter (native) -->
+    <string name="so_editor_filter_title">Filter functions</string>
+    <string name="so_editor_filter_all">All functions</string>
+    <string name="so_editor_filter_without_plt">Without PLT</string>
+    <string name="so_editor_filter_with_symbols">Functions with symbols</string>
+    <string name="so_editor_filter_without_symbols">Functions without symbols</string>
+    <string name="so_editor_filter_plt_stubs">PLT stubs</string>
+
+    <!-- Filter (Dart) -->
+    <string name="so_editor_dfilter_all">Dart functions</string>
+    <string name="so_editor_dfilter_named">Named functions</string>
+    <string name="so_editor_dfilter_unnamed">Unnamed functions</string>
+    <string name="so_editor_dfilter_anonymous">Anonymous closures</string>
+
+    <!-- Category / metadata strings (kept for the Structure tab details dialogs) -->
+    <string name="so_editor_category_sections">Sections</string>
+    <string name="so_editor_category_segments">Program segments</string>
+    <string name="so_editor_category_libraries">Needed libraries</string>
+    <string name="so_editor_category_imports">Imported symbols</string>
+    <string name="so_editor_category_symbols">Symbol table</string>
+    <string name="so_editor_category_relocations">Relocations</string>
+    <string name="so_editor_category_init_array">Initialization array</string>
+    <string name="so_editor_category_fini_array">Finalization array</string>
+
+    <string name="so_editor_field_size">Size</string>
+    <string name="so_editor_field_virtual_address">Virtual address</string>
+    <string name="so_editor_field_file_offset">File offset</string>
+    <string name="so_editor_field_file_size">File size</string>
+    <string name="so_editor_field_name_location">Name location</string>
+
+
+    <string name="so_editor_class_elf32">ELF32</string>
+    <string name="so_editor_class_elf64">ELF64</string>
+    <string name="so_editor_endian_little">Little endian</string>
+    <string name="so_editor_type_dyn">DYN</string>
+    <string name="so_editor_type_exec">EXEC</string>
+    <string name="so_editor_type_rel">REL</string>
+    <string name="so_editor_type_core">CORE</string>
+    <string name="so_editor_type_unknown">Unknown</string>
+
+    <string name="so_editor_error_parse">Failed to parse ELF file</string>
+
+
+    <!-- String tab: search hint -->
+    <string name="so_editor_strings_search_hint">Search text, VA or OFF</string>
+
+    <!-- String tab: sort -->
+    <string name="so_editor_strings_sort_title">Sort strings</string>
+    <string name="so_editor_strings_sort_content">Sort by content</string>
+    <string name="so_editor_strings_sort_size">Sort by size</string>
+
+    <!-- String tab: filter -->
+    <string name="so_editor_strings_filter_all">All strings</string>
+    <string name="so_editor_strings_filter_with_va">With VA</string>
+    <string name="so_editor_strings_filter_off_only">OFF only</string>
+
+    <!-- Xrefs bottom sheet -->
+    <string name="so_editor_xrefs_title">Find xrefs</string>
+    <string name="so_editor_xrefs_scan_incomplete">Scan incomplete. Some xrefs may be missing.</string>
+    <string name="so_editor_xrefs_found">Found %1$d xrefs</string>
+    <string name="so_editor_xrefs_tab_all">All</string>
+    <string name="so_editor_xrefs_tab_call">Call</string>
+    <string name="so_editor_xrefs_tab_jump">Jump</string>
+    <string name="so_editor_xrefs_tab_data">Data</string>
+    <string name="so_editor_xrefs_possible_ref">Possible reference</string>
+
+    <!-- Search tab -->
+    <string name="so_editor_search_tab_trigger">Search SO file...</string>
+    <string name="so_editor_search_status_none">No search yet</string>
+    <string name="so_editor_search_empty">Tap the search bar above to start a search</string>
+    <string name="so_editor_search_dialog_title">Search</string>
+    <string name="so_editor_search_type_label">Type</string>
+    <string name="so_editor_search_type_assembly">Assembly instruction</string>
+    <string name="so_editor_search_type_immediate">Immediate</string>
+    <string name="so_editor_search_type_text_bytes">Text bytes</string>
+    <string name="so_editor_search_type_hex">Hex</string>
+    <string name="so_editor_search_type_integer">Integer</string>
+    <string name="so_editor_search_operands_checkbox">Match operands only</string>
+    <string name="so_editor_search_helper_assembly">Search for instructions such as mov x0, x1. Select "Match operands only" to search for an operand such as x1 on its own.</string>
+    <string name="so_editor_search_helper_immediate">Search for immediate numeric values (e.g. 16, -4, 0x10).</string>
+    <string name="so_editor_search_helper_text_bytes">Search raw bytes for UTF-8 / ASCII text sequences.</string>
+    <string name="so_editor_search_helper_hex">Search raw bytes for a hex pattern (e.g. E0 03 1F 2A).</string>
+    <string name="so_editor_search_helper_integer">Search raw bytes for a binary-encoded integer (32/64-bit, little-endian).</string>
+    <string name="so_editor_search_cancel">CANCEL</string>
+    <string name="so_editor_search_ok">OK</string>
+    <string name="so_editor_search_invalid_hex">Invalid hex pattern</string>
+
+    <string name="so_editor_no_strings">No strings found</string>
+    <string name="so_editor_no_insns">No instructions</string>
+    <string name="so_editor_detail_hex">HEX</string>
+    <string name="so_editor_detail_disassembly">Disassembly</string>
+    <string name="so_editor_detail_decompile">Decompile</string>
+    <string name="so_editor_detail_control_flow">Control flow</string>
+    <string name="so_editor_action_backward">Back</string>
+    <string name="so_editor_action_forward">Forward</string>
+    <string name="so_editor_action_edit">Edit</string>
+    <string name="so_editor_action_xrefs">Xrefs</string>
+    <string name="so_editor_action_index">Index</string>
+    <string name="so_editor_action_graph">Graph</string>
+    <string name="so_editor_tab_hex_loading">Loading...</string>
+    <string name="so_editor_decompile_placeholder">Decompilation is not available yet</string>
+    <string name="so_editor_cfg_placeholder">Control flow graph is not available yet</string>
+    <string name="so_editor_dialog_edit_title">Edit</string>
+    <string name="so_editor_dialog_edit_subtitle">Apply changes to this .so file</string>
+    <string name="so_editor_dialog_edit_field">Instruction</string>
+    <string name="so_editor_dialog_edit_ok">OK</string>
+    <string name="so_editor_dialog_edit_cancel">CANCEL</string>
+    <string name="so_editor_edit_fill_nops">Fill remaining bytes with NOPs</string>
+    <string name="so_editor_edit_data_only">ARM32/Thumb encoder is not available. Enter .word, .hword, .inst, or raw hex bytes.</string>
+    <string name="so_editor_edit_empty">Enter an instruction or data bytes.</string>
+    <string name="so_editor_edit_no_offset">This address is not mapped to a file offset.</string>
+    <string name="so_editor_action_undo">Undo</string>
+    <string name="so_editor_action_redo">Redo</string>
+    <string name="so_editor_action_changes">Changes</string>
+    <string name="so_editor_patch_delete">Delete patch</string>
+    <string name="so_editor_patch_no_change">The bytes are the same. No patch is added.</string>
+    <string name="so_editor_undo_done">Undo complete</string>
+    <string name="so_editor_redo_done">Redo complete</string>
+    <string name="so_editor_undo_failed">Undo failed: %1$s</string>
+    <string name="so_editor_redo_failed">Redo failed: %1$s</string>
+    <string name="so_editor_instruction_label">Instruction</string>
+    <string name="so_editor_copied">%1$s copied</string>
+    <string name="so_editor_edited_message">Edited: %1$s</string>
+    <string name="so_editor_cfg_dialog_title">%1$s · CFG</string>
+
+    <!-- Structure tab -->
+    <string name="so_editor_search_structure_hint">Search names, VA or OFF</string>
+    <string name="so_editor_structure_loading">Reading ELF structure…</string>
+    <string name="so_editor_structure_empty">No structure data available</string>
+    <string name="so_editor_structure_load_error">Cannot read ELF structure</string>
+    <string name="so_editor_loading_section">Loading %1$s…</string>
+    <string name="so_editor_extra_loading">Loading…</string>
+    <string name="so_editor_no_entries">No entries</string>
+    <string name="so_editor_no_matches">No matching entries</string>
+    <string name="so_editor_search_loading">Loading all structure categories…</string>
+    <string name="so_editor_search_limited">Showing first %1$d of %2$d matches</string>
+    <string name="so_editor_show_more">Show more (%1$d remaining)</string>
+    <string name="so_editor_detected">Detected</string>
+    <string name="so_editor_not_detected">None</string>
+    <string name="so_editor_score_percent">%1$d%%</string>
+
+    <!-- Toolbar and accessibility -->
+    <string name="so_editor_toolbar_back">Navigate up</string>
+    <string name="so_editor_toolbar_more">More options</string>
+    <string name="so_editor_search_icon">Search</string>
+    <string name="so_editor_search_mode">Search filter mode</string>
+    <string name="so_editor_data_actions">Data actions</string>
+    <string name="so_editor_search_history">Search history</string>
+
+    <!-- Extra section -->
+    <string name="so_editor_extra_section">Extra</string>
+    <string name="so_editor_extra_dynamic">Dynamic tags</string>
+    <string name="so_editor_extra_notes">Build ID &amp; Notes</string>
+    <string name="so_editor_extra_unwind">Unwind/EH Frame</string>
+    <string name="so_editor_extra_security">Security/Entropy audit</string>
+    <string name="so_editor_extra_flutter">Flutter/Dart snapshot detector</string>
+    <string name="so_editor_extra_patch">Patch Queue/Diff</string>
+
+    <string name="so_editor_extra_security_audit_title">Security audit</string>
+    <string name="so_editor_extra_unwind_unavailable">No unwind tables</string>
+    <string name="so_editor_extra_no_evidence">No Flutter or Dart markers found</string>
+    <string name="so_editor_field_present">Present</string>
+    <string name="so_editor_field_fde_count">FDE count</string>
+    <string name="so_editor_field_cie_count">CIE count</string>
+    <string name="so_editor_field_header_version">Header version</string>
+    <string name="so_editor_field_eh_ptr_encoding">EH frame pointer encoding</string>
+    <string name="so_editor_field_fde_count_encoding">FDE count encoding</string>
+    <string name="so_editor_field_table_encoding">Table encoding</string>
+    <string name="so_editor_field_table_fdes">Table FDE count</string>
+    <string name="so_editor_field_score">Score</string>
+    <string name="so_editor_field_pass_count">PASS count</string>
+    <string name="so_editor_field_warn_count">WARN count</string>
+    <string name="so_editor_field_fail_count">FAIL count</string>
+    <string name="so_editor_field_overall_entropy">Overall entropy</string>
+    <string name="so_editor_field_sections_measured">Sections measured</string>
+    <string name="so_editor_field_status">Status</string>
+    <string name="so_editor_field_detail">Detail</string>
+    <string name="so_editor_field_entropy">Entropy</string>
+    <string name="so_editor_field_flags">Flags</string>
+    <string name="so_editor_field_detected">Detected</string>
+    <string name="so_editor_field_kind">Kind</string>
+    <string name="so_editor_field_sdk_version">SDK or version</string>
+    <string name="so_editor_field_evidence_count">Evidence rows</string>
+    <string name="so_editor_field_evidence">Evidence</string>
+    <string name="so_editor_yes">Yes</string>
+    <string name="so_editor_no">No</string>
+    <string name="so_editor_entropy_subtitle">entropy %1$.3f · %2$d B · %3$s</string>
+    <string name="so_editor_hdr_subtitle">Header v%1$d · table %2$d FDE</string>
+
+    <!-- Data action sheet -->
+    <string name="so_editor_data_inspect">Inspect hex at offset…</string>
+    <string name="so_editor_data_copy_summary">Copy structure summary</string>
+    <string name="so_editor_data_export">Export patched copy</string>
+    <string name="so_editor_data_save">Apply patches and save</string>
+    <string name="so_editor_metadata_not_ready">File metadata is not ready</string>
+    <string name="so_editor_copy_summary_title">Structure summary</string>
+    <string name="so_editor_summary_path">Path: %1$s</string>
+    <string name="so_editor_summary_meta">Type: %1$s</string>
+    <string name="so_editor_summary_size">Size: %1$d bytes</string>
+    <string name="so_editor_summary_sha">SHA-256: %1$s</string>
+    <string name="so_editor_summary_line">%1$s: %2$d</string>
+    <string name="so_editor_summary_security">Security: %1$s</string>
+    <string name="so_editor_summary_flutter">Flutter: %1$s</string>
+    <string name="so_editor_data_inspect_title">Inspect offset</string>
+    <string name="so_editor_data_inspect_ok">Inspect</string>
+    <string name="so_editor_data_inspect_invalid">Offset is outside the file</string>
+    <string name="so_editor_data_inspect_failed">Cannot read offset: %1$s</string>
+    <string name="so_editor_hex_dump_title">Hex at %1$s</string>
+    <string name="so_editor_hex_dump_copy">Copy</string>
+    <string name="so_editor_hex_dump_copied">Hex dump copied</string>
+    <string name="so_editor_export_failed">Export failed: %1$s</string>
+    <string name="so_editor_exported">Exported patched copy to %1$s</string>
+    <string name="so_editor_save_failed">Save failed: %1$s</string>
+    <string name="so_editor_saved_with_backup">Saved · backup: %1$s</string>
+    <string name="so_editor_reloaded">Reloaded from disk</string>
+
+    <!-- Patch queue -->
+    <string name="so_editor_patch_add">Add byte patch…</string>
+    <string name="so_editor_patch_add_title">Add byte patch</string>
+    <string name="so_editor_patch_offset_label">File offset</string>
+    <string name="so_editor_patch_offset_hint">Hex (0x1A0) or decimal</string>
+    <string name="so_editor_patch_bytes_label">Replacement bytes (hex)</string>
+    <string name="so_editor_patch_bytes_hint">Example: 1F 20 03 D5</string>
+    <string name="so_editor_patch_label_label">Label (optional)</string>
+    <string name="so_editor_patch_empty">No pending patches</string>
+    <string name="so_editor_patch_added">Patch queued: %1$s</string>
+    <string name="so_editor_patch_add_failed">Cannot add patch: %1$s</string>
+    <string name="so_editor_patch_none">No enabled patches</string>
+    <string name="so_editor_patch_apply">Apply and save</string>
+    <string name="so_editor_patch_apply_count">Apply %1$d patches and save</string>
+    <string name="so_editor_patch_confirm_title">Apply patches</string>
+    <string name="so_editor_patch_confirm_message">Apply %1$d enabled patches to %2$s? The app creates a backup first.</string>
+    <string name="so_editor_patch_toggle_enable">Enable patch</string>
+    <string name="so_editor_patch_toggle_disable">Disable patch</string>
+    <string name="so_editor_patch_view_diff">View diff</string>
+    <string name="so_editor_patch_remove">Remove patch</string>
+    <string name="so_editor_patch_removed">Patch removed</string>
+    <string name="so_editor_patch_state_enabled">enabled</string>
+    <string name="so_editor_patch_state_disabled">disabled</string>
+    <string name="so_editor_patch_subtitle">OFF %1$s · %2$d B · %3$s · %4$s → %5$s</string>
+    <string name="so_editor_patch_diff_name">Patch @ %1$s</string>
+    <string name="so_editor_field_original_bytes">Original bytes</string>
+    <string name="so_editor_field_replacement_bytes">Replacement bytes</string>
+    <string name="so_editor_field_state">State</string>
+    <string name="so_editor_field_label">Label</string>
+</resources>

@@ -41,6 +41,11 @@ public interface ReGateway {
     Intent arm64DisassemblerIntent(Context context, File file, @Nullable File originalFile,
                                    @Nullable File archive, @Nullable String entry);
 
+    /** Intent opening the SO editor, or {@code null} when unavailable. */
+    @Nullable
+    Intent soEditorIntent(Context context, File file, @Nullable File originalFile,
+                          @Nullable File archive, @Nullable String entry);
+
     /**
      * Intent opening the dex translation screen for an extracted
      * {@code resources.arsc}, or {@code null} when unavailable.
@@ -137,6 +142,9 @@ public interface ReGateway {
         void signApkPreAligned(File inputApk, File output, ProgressManager pm,
                                int startPct, int endPct) throws Exception;
     }
+
+    /** Domain facade for native ELF / Dart AOT / CFG / decompiler analysis. */
+    NativeReFacade nativeRe();
 
     /** Receives the signing session after authentication succeeds. */
     interface SigningCallback {

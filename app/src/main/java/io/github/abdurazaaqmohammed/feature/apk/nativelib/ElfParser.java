@@ -27,6 +27,7 @@ public class ElfParser implements AutoCloseable {
     private final int e_shentsize, e_shnum, e_shstrndx;
     private final int e_phentsize, e_phnum;
     public final int machine; // 0xB7=AArch64, 0x28=ARM, 0x3E=x86_64, 0x03=x86
+    public final int elfType; // 1=REL, 2=EXEC, 3=DYN, 4=CORE
     public final long entry;
 
     private Section[] sections;
@@ -61,7 +62,8 @@ public class ElfParser implements AutoCloseable {
         public int type;
         public long flags;
         public long addr, offset, size;
-        public long link, entsize;
+        public long link, info, addralign;
+        public long entsize;
 
         public String flagsToString() {
             boolean r = (flags & 2 /* SHF_ALLOC */) != 0;
@@ -74,7 +76,7 @@ public class ElfParser implements AutoCloseable {
     public static final class ProgramHeader {
         public int type;
         public int flags;
-        public long offset, vaddr, filesz, memsz;
+        public long offset, vaddr, paddr, filesz, memsz, align;
 
         public String flagsToString() {
             return ((flags & 4) != 0 ? "R" : "-")
@@ -162,7 +164,7 @@ public class ElfParser implements AutoCloseable {
         this.is64 = ident[4] == 2;
         raf.seek(16);
         if (is64) {
-            raf.skipBytes(2); // type
+            this.elfType = readU16();
             this.machine = readU16();
             raf.skipBytes(4); // version
             this.entry = readU64();
@@ -176,7 +178,7 @@ public class ElfParser implements AutoCloseable {
             this.e_shnum = readU16();
             this.e_shstrndx = readU16();
         } else {
-            raf.skipBytes(2);
+            this.elfType = readU16();
             this.machine = readU16();
             raf.skipBytes(4);
             this.entry = readU32() & 0xFFFFFFFFL;
@@ -245,8 +247,8 @@ public class ElfParser implements AutoCloseable {
             s.offset = readWord();
             s.size = readWord();
             s.link = readU32() & 0xFFFFFFFFL;
-            // info(4) + addralign(8 for ELF64 / 4 for ELF32) follow link.
-            raf.skipBytes(is64 ? 12 : 8);
+            s.info = readU32() & 0xFFFFFFFFL;
+            s.addralign = readWord();
             s.entsize = readWord();
             sections[i] = s;
             sections[i].name = String.valueOf(nameOff); // temp
@@ -299,16 +301,18 @@ public class ElfParser implements AutoCloseable {
                 ph.flags = (int) readU32();
                 ph.offset = readU64();
                 ph.vaddr = readU64();
-                raf.skipBytes(8); // paddr
+                ph.paddr = readU64();
                 ph.filesz = readU64();
                 ph.memsz = readU64();
+                ph.align = readU64();
             } else {
                 ph.offset = readU32();
                 ph.vaddr = readU32() & 0xFFFFFFFFL;
-                raf.skipBytes(4); // paddr
+                ph.paddr = readU32() & 0xFFFFFFFFL;
                 ph.filesz = readU32() & 0xFFFFFFFFL;
                 ph.memsz = readU32() & 0xFFFFFFFFL;
                 ph.flags = (int) readU32();
+                ph.align = readU32() & 0xFFFFFFFFL;
             }
             segments[i] = ph;
         }
@@ -523,6 +527,13 @@ public class ElfParser implements AutoCloseable {
         return null;
     }
 
+    public synchronized Section sectionByIndex(int index) throws IOException {
+        for (Section s : sections()) {
+            if (s.index == index) return s;
+        }
+        return null;
+    }
+
     public synchronized Map<String, String> dynamicInfo() throws IOException {
         Section dynamic = section(".dynamic");
         Section dynstr = section(".dynstr");
@@ -554,6 +565,39 @@ public class ElfParser implements AutoCloseable {
                 default:
                     break;
             }
+        }
+        return out;
+    }
+
+    /** Returns every dynamic entry (tag, value, resolved name) for init/fini
+     *  array and relocation lookups. Tag 0 terminates the table. */
+    public synchronized List<DynamicEntry> dynamicEntries() throws IOException {
+        Section dynamic = section(".dynamic");
+        Section dynstr = section(".dynstr");
+        List<DynamicEntry> out = new ArrayList<>();
+        if (dynamic == null) return out;
+        byte[] str = new byte[0];
+        if (dynstr != null) {
+            long available = Math.max(0, raf.length() - dynstr.offset);
+            int toRead = (int) Math.min(dynstr.size, Math.min(4 * 1024 * 1024, available));
+            str = new byte[toRead];
+            if (toRead > 0) {
+                raf.seek(dynstr.offset);
+                raf.readFully(str);
+            }
+        }
+        int entrySize = is64 ? 16 : 8;
+        int count = (int) (dynamic.size / entrySize);
+        for (int i = 0; i < count; i++) {
+            raf.seek(dynamic.offset + (long) i * entrySize);
+            long tag = readWord();
+            long value = readWord();
+            if (tag == 0) break;
+            DynamicEntry e = new DynamicEntry();
+            e.tag = tag;
+            e.value = value;
+            e.name = cstring(str, (int) value);
+            out.add(e);
         }
         return out;
     }

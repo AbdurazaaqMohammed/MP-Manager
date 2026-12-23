@@ -583,6 +583,7 @@ public class FileOpener {
     private static final String BUILTIN_SQLITE = OpenWithOrder.BUILTIN_SQLITE;
     private static final String BUILTIN_ARM64 = OpenWithOrder.BUILTIN_ARM64;
     private static final String BUILTIN_NATIVE_RE = OpenWithOrder.BUILTIN_NATIVE_RE;
+    private static final String BUILTIN_SO_EDITOR = OpenWithOrder.BUILTIN_SO_EDITOR;
     private static final String BUILTIN_BOOT = OpenWithOrder.BUILTIN_BOOT;
     private static final String BUILTIN_CLASS = OpenWithOrder.BUILTIN_CLASS;
     private static final String BUILTIN_DEX_COMPARE = OpenWithOrder.BUILTIN_DEX_COMPARE;
@@ -840,6 +841,17 @@ public class FileOpener {
                 withReadableCopy(file, readable -> {
                     if (isValidElfFile(readable)) {
                         openNativeRe(readable, originalFile != null ? originalFile : file,
+                                zipFile, zipEntryPath);
+                    } else {
+                        feedback(R.string.cannot_open_item);
+                    }
+                });
+                return;
+            case BUILTIN_SO_EDITOR:
+                if (file == null) return;
+                withReadableCopy(file, readable -> {
+                    if (isValidElfFile(readable)) {
+                        openSoEditor(readable, originalFile != null ? originalFile : file,
                                 zipFile, zipEntryPath);
                     } else {
                         feedback(R.string.cannot_open_item);
@@ -1568,11 +1580,42 @@ public class FileOpener {
     }
 
     private void openElfFileDefault(File file, String fileName, File originalFile) {
-        if (isValidElfFile(file)) {
-            openNativeRe(file, originalFile);
-        } else {
+        if (!isValidElfFile(file)) {
             openHexEditorWithOriginal(file, originalFile);
+            return;
         }
+        CharSequence[] tools = {
+                context.getString(R.string.so_editor_open),
+                "Native",
+                "Disassembler",
+                context.getString(R.string.hex_editor)
+        };
+        AlertDialog dialog = dialogUtil.getDialogBuilder()
+                .setTitle(fileName != null && !fileName.isEmpty()
+                        ? context.getString(R.string.elf_file_title, fileName)
+                        : "Open SO File")
+                .setItems(tools, (d, which) -> {
+                    switch (which) {
+                        case 0:
+                            openSoEditor(file, originalFile, null, null);
+                            break;
+                        case 1:
+                            openNativeRe(file, originalFile);
+                            break;
+                        case 2:
+                            openArm64Disassembler(file, originalFile);
+                            break;
+                        case 3:
+                            openHexEditorWithOriginal(file, originalFile);
+                            break;
+                        default:
+                            break;
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .create();
+        dialogUtil.styleAlertDialog(dialog);
+        dialog.show();
     }
 
     /** Upper bound of dialog.elf.extra options appended to the dialog. */
@@ -1643,6 +1686,8 @@ public class FileOpener {
                 if (elf) {
                     optionsList.add("Native Reverse Engineering");
                     optionActions.add(() -> openNativeRe(file, originalFile, zipFile, zipEntryPath));
+                    optionsList.add(context.getString(R.string.so_editor_open));
+                    optionActions.add(() -> openSoEditor(file, originalFile, zipFile, zipEntryPath));
                     String altLabel = machine == 0x28
                             ? "ARM32 Disassembler"
                             : (machine == 0xB7 ? "ARM64 Disassembler" : "Native Disassembler");
@@ -1827,6 +1872,14 @@ public class FileOpener {
         } else {
             context.startActivity(intent);
         }
+        notifyFileOpened(file);
+    }
+
+    private void openSoEditor(File file, File originalFile, File archive, String entry) {
+        Intent intent = ReGatewayHolder.gateway()
+                .soEditorIntent(context, file, originalFile, archive, entry);
+        if (intent == null) return;
+        context.startActivity(intent);
         notifyFileOpened(file);
     }
 

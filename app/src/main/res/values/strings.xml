@@ -4431,4 +4431,7 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="live_photo_play">Play Live Photo</string>
     <string name="live_photo_stop">Stop Live Photo</string>
     <string name="live_photo_failed">Could not play Live Photo</string>
+    <string name="so_editor_settings_title">SO editor</string>
+    <string name="so_editor_show_extra">Show Extra section</string>
+    <string name="so_editor_show_extra_summary">Show dynamic tags, notes, unwind, security, Flutter and patch tools below Structure.</string>
 </resources>
