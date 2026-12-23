@@ -12,6 +12,7 @@ import io.github.abdurazaaqmohammed.privilege.api.FileOpsSession.CopyOp;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.privilege.api.ShellProgress;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
 
 /**
@@ -74,6 +75,48 @@ final class ApkDecompileStaging {
         }
         List<CopyOp> ops = Collections.singletonList(
                 new CopyOp(staged.getAbsolutePath(), destPath, true, false));
-        PrivilegeManager.Files.moveAll(context, ops, progress, control);
+        try {
+            PrivilegeManager.Files.moveAll(context, ops, progress, control);
+        } catch (IOException nativeFailure) {
+            if (TransferCancelledException.isCancellation(nativeFailure)) throw nativeFailure;
+            // The elevated helper can fail to read the app-private staging
+            // folder. For example, the Shizuku shell cannot enter the app
+            // cache. Remove a partial destination and copy from this process.
+            try {
+                PrivilegeManager.Files.delete(context, destPath,
+                        PrivilegeManager.Files.fileOpsOn(context));
+            } catch (Exception ignored) {
+            }
+            copyFromApp(staged, destination, control, progress);
+        }
+    }
+
+    /** Fallback copy that runs as the app uid and then removes the staging tree. */
+    private static void copyFromApp(File staged, File destination,
+                                    TransferControl control,
+                                    ShellProgress.Listener progress) throws IOException {
+        long[] files = {0L};
+        long[] bytes = {0L};
+        FileUtils.copyFolder(staged, destination, new FileUtils.TransferListener() {
+            @Override
+            public void onFile(File source, File target) {
+                files[0]++;
+                if (progress != null) {
+                    progress.onProgress((int) Math.min(Integer.MAX_VALUE, files[0]), bytes[0],
+                            source == null ? "" : source.getName());
+                }
+            }
+
+            @Override
+            public void onBytes(long count) {
+                if (count > 0L) bytes[0] += count;
+            }
+
+            @Override
+            public void checkpoint() {
+                if (control != null) control.checkpoint();
+            }
+        });
+        FileUtils.deleteTree(staged, null);
     }
 }
