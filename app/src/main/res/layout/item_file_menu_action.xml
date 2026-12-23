@@ -1,29 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/Widget.MPManager.Card.Filled"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginStart="12dp"
-    android:layout_marginTop="4dp"
-    android:layout_marginEnd="12dp"
-    android:layout_marginBottom="4dp"
+    android:layout_marginStart="@dimen/mp_space_md_sm"
+    android:layout_marginTop="@dimen/mp_space_xs"
+    android:layout_marginEnd="@dimen/mp_space_md_sm"
+    android:layout_marginBottom="@dimen/mp_space_xs"
     android:foreground="?attr/selectableItemBackground"
-    app:cardBackgroundColor="?attr/colorSurfaceContainer"
-    app:cardCornerRadius="12dp"
-    app:cardElevation="0dp"
+    app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
+    app:cardCornerRadius="@dimen/mp_radius_md_sm"
     app:strokeWidth="0dp">
 
     <TextView
         android:id="@+id/menuItemLabel"
-        android:minHeight="56dp"
+        android:minHeight="@dimen/mp_list_row_min_height"
         android:layout_height="wrap_content"
         android:layout_width="match_parent"
-        android:paddingStart="16dp"
-        android:paddingTop="8dp"
-        android:paddingEnd="16dp"
-        android:paddingBottom="8dp"
+        android:paddingStart="@dimen/mp_space_md"
+        android:paddingTop="@dimen/mp_space_sm"
+        android:paddingEnd="@dimen/mp_space_md"
+        android:paddingBottom="@dimen/mp_space_sm"
         android:gravity="center_vertical"
-        android:textColor="?attr/colorOnSurface"
-        android:textSize="16sp" />
+        android:textAppearance="@style/TextAppearance.MPManager.BodyLarge"
+        android:textColor="?attr/colorOnSurface" />
 
 </com.google.android.material.card.MaterialCardView>

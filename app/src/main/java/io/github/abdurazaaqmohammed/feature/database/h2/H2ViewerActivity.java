@@ -1,7 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.database.h2;
 
 import android.content.Context;
-import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
@@ -216,12 +215,9 @@ public class H2ViewerActivity extends BaseActivity {
         controls.addView(pickerRow, wrap());
         root.addView(controls, wrap());
 
-        searchLayout = MpFields.outlinedText(this,
-                getString(R.string.sqlite_search_hint), null, false);
-        searchLayout.setStartIconDrawable(R.drawable.search_24px);
-        searchLayout.setEndIconMode(TextInputLayout.END_ICON_CLEAR_TEXT);
+        searchLayout = MpFields.searchField(this,
+                getString(R.string.sqlite_search_hint), null);
         searchInput = (TextInputEditText) searchLayout.getEditText();
-        searchInput.setSingleLine(true);
         searchInput.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {

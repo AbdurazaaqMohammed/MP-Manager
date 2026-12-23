@@ -111,7 +111,7 @@ public class MainSettingsThemeInstrumentedTest {
             try {
                 instrumentation.runOnMainSync(() -> {
                     MaterialToolbar toolbar = toolbar();
-                    assertEquals(activity.getString(R.string.settings), toolbar.getTitle());
+                    assertEquals(activity.getString(R.string.general), toolbar.getTitle());
                     assertNotNull(toolbar.getNavigationIcon());
                     assertEquals(activity.getString(androidx.appcompat.R.string.abc_action_bar_up_description),
                             toolbar.getNavigationContentDescription());
@@ -199,7 +199,9 @@ public class MainSettingsThemeInstrumentedTest {
                     assertFalse(player.isChecked());
                     player.performClick();
                     assertTrue(prefs().getBoolean("player_open_activity", false));
-                } else {
+                } else if (selected == 4) {
+                    // checkUpdateNow lives on the Other page only. Toggling the
+                    // switch here flips the pref, so assert it on this tab only.
                     CompoundButton updates = activity.findViewById(R.id.checkUpdatesToggle);
                     View checkNow = activity.findViewById(R.id.checkUpdateNow);
                     assertEquals(View.GONE, checkNow.getVisibility());

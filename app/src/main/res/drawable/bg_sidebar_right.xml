@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="?attr/colorSurface" />
+    <solid android:color="?attr/colorSurfaceContainer" />
+    <stroke
+        android:width="@dimen/mp_stroke_thin"
+        android:color="?attr/colorOutlineVariant" />
     <corners
-        android:topLeftRadius="16dp"
-        android:bottomLeftRadius="16dp" />
+        android:topLeftRadius="@dimen/mp_radius_md"
+        android:bottomLeftRadius="@dimen/mp_radius_md" />
 </shape>

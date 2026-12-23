@@ -11,11 +11,12 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
-        <androidx.appcompat.widget.Toolbar
+        <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/toolbar"
+            style="@style/Widget.MPManager.Toolbar.SurfaceContainer"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            android:background="?attr/colorSurfaceVariant"
+            app:contentInsetEnd="0dp"
             app:contentInsetStartWithNavigation="0dp"
             app:navigationIcon="@drawable/ic_back">
 
@@ -30,12 +31,12 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:layout_marginStart="8dp"
-                    android:layout_marginEnd="6dp"
+                    android:layout_marginStart="@dimen/mp_space_xs"
+                    android:layout_marginEnd="@dimen/mp_space_xs"
                     android:ellipsize="marquee"
                     android:focusable="true"
                     android:focusableInTouchMode="true"
-                    android:marqueeRepeatLimit="marquee_forever"
+                    android:marqueeRepeatLimit="1"
                     android:scrollHorizontally="true"
                     android:singleLine="true"
                     android:textColor="?attr/colorOnSurface"
@@ -44,45 +45,45 @@
 
                 <ImageButton
                     android:id="@+id/btnSettings"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
+                    style="@style/Widget.MPManager.IconButton"
+                    android:layout_width="@dimen/mp_touch_target"
+                    android:layout_height="@dimen/mp_touch_target"
                     android:contentDescription="@string/pdf_reader_settings"
                     android:src="@drawable/baseline_settings_24"
                     app:tint="?attr/colorOnSurface" />
 
                 <ImageButton
                     android:id="@+id/btnNightMode"
-                    android:layout_width="38dp"
-                    android:layout_height="38dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
+                    style="@style/Widget.MPManager.IconButton"
+                    android:layout_width="@dimen/mp_touch_target"
+                    android:layout_height="@dimen/mp_touch_target"
                     android:contentDescription="Dark Mode"
                     android:src="@drawable/ic_night_mode"
                     app:tint="?attr/colorOnSurface" />
 
                 <ImageButton
                     android:id="@+id/btnShare"
-                    android:layout_width="38dp"
-                    android:layout_height="38dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
+                    style="@style/Widget.MPManager.IconButton"
+                    android:layout_width="@dimen/mp_touch_target"
+                    android:layout_height="@dimen/mp_touch_target"
                     android:contentDescription="@string/share"
                     android:src="@drawable/baseline_share_24"
                     app:tint="?attr/colorOnSurface" />
 
                 <ImageButton
                     android:id="@+id/btnFullscreen"
-                    android:layout_width="38dp"
-                    android:layout_height="38dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
+                    style="@style/Widget.MPManager.IconButton"
+                    android:layout_width="@dimen/mp_touch_target"
+                    android:layout_height="@dimen/mp_touch_target"
                     android:contentDescription="Fullscreen"
                     android:src="@drawable/fullscreen_24px"
                     app:tint="?attr/colorOnSurface" />
 
                 <ImageButton
                     android:id="@+id/btnOpenWith"
-                    android:layout_width="38dp"
-                    android:layout_height="38dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
+                    style="@style/Widget.MPManager.IconButton"
+                    android:layout_width="@dimen/mp_touch_target"
+                    android:layout_height="@dimen/mp_touch_target"
                     android:contentDescription="@string/open_with"
                     android:src="@drawable/baseline_open_in_new_24"
                     app:tint="?attr/colorOnSurface" />
@@ -91,14 +92,14 @@
                     android:id="@+id/pageInfo"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="4dp"
-                    android:layout_marginEnd="10dp"
+                    android:layout_marginStart="@dimen/mp_space_xs"
+                    android:layout_marginEnd="@dimen/mp_space_sm"
                     android:textColor="?attr/colorOnSurfaceVariant"
                     android:textSize="13sp" />
 
             </LinearLayout>
 
-        </androidx.appcompat.widget.Toolbar>
+        </com.google.android.material.appbar.MaterialToolbar>
 
         <FrameLayout
             android:id="@+id/contentArea"
@@ -135,10 +136,11 @@
                 android:layout_gravity="bottom|center_horizontal"
                 android:layout_marginBottom="90dp"
                 android:visibility="gone"
-                app:cardBackgroundColor="#E6212121"
-                app:cardCornerRadius="22dp"
-                app:cardElevation="6dp"
-                app:strokeWidth="0dp">
+                app:cardBackgroundColor="?attr/colorSurfaceInverse"
+                app:cardCornerRadius="@dimen/mp_radius_xl"
+                app:cardElevation="@dimen/mp_elevation_overlay"
+                app:strokeColor="?attr/colorOutlineVariant"
+                app:strokeWidth="@dimen/mp_stroke_thin">
 
                 <TextView
                     android:id="@+id/eyeComfortPillText"
@@ -149,7 +151,7 @@
                     android:paddingTop="10dp"
                     android:paddingBottom="10dp"
                     android:text="Eye protection on"
-                    android:textColor="@android:color/white"
+                    android:textColor="?attr/colorOnSurfaceInverse"
                     android:textSize="14sp"
                     android:textStyle="bold" />
 
@@ -157,23 +159,24 @@
 
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/eyeComfortBar"
+                style="@style/Widget.MPManager.Card.Elevated"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="bottom|end"
-                android:layout_marginEnd="16dp"
+                android:layout_marginEnd="@dimen/mp_space_md"
                 android:layout_marginBottom="88dp"
                 android:visibility="gone"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="10dp"
-                app:strokeWidth="1dp">
+                app:cardElevation="@dimen/mp_elevation_overlay"
+                app:strokeColor="?attr/colorOutlineVariant"
+                app:strokeWidth="@dimen/mp_stroke_thin">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="16dp"
+                    android:paddingStart="@dimen/mp_space_md"
+                    android:paddingEnd="@dimen/mp_space_md"
                     android:paddingTop="10dp"
                     android:paddingBottom="10dp">
 
@@ -213,10 +216,11 @@
                 android:layout_marginBottom="24dp"
                 android:clickable="true"
                 android:focusable="true"
-                app:cardBackgroundColor="#212121"
-                app:cardCornerRadius="28dp"
-                app:cardElevation="8dp"
-                app:strokeWidth="0dp">
+                app:cardBackgroundColor="?attr/colorSurfaceContainerHighest"
+                app:cardCornerRadius="@dimen/mp_radius_md"
+                app:cardElevation="@dimen/mp_elevation_overlay"
+                app:strokeColor="?attr/colorOutlineVariant"
+                app:strokeWidth="@dimen/mp_stroke_thin">
 
                 <ImageView
                     android:id="@+id/fabEyeComfortIcon"
@@ -225,7 +229,7 @@
                     android:layout_gravity="center"
                     android:contentDescription="@string/view"
                     android:src="@drawable/ic_eye_mt"
-                    app:tint="@android:color/white" />
+                    app:tint="?attr/colorOnSurface" />
 
             </com.google.android.material.card.MaterialCardView>
 

@@ -1,64 +1,67 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Shared exposed dropdown with an embedded trailing text action.
-
-     The action row is an overlay WITHOUT any background and the action
-     button uses a transparent background tint. Every layer stays
-     see-through, so the TextInputLayout border shows through and the
-     outline reads as one continuous rounded box. Do not add a background
-     here: an opaque overlay or pill hides the border segment behind it
-     (see the settings startup-folder and app-font rows). -->
+<!-- Shared exposed dropdown with an optional trailing text action.
+     Keep the root as FrameLayout because MpFields casts include tags to FrameLayout.
+     Place the action row beside the dropdown so text never overlaps. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/mp_action_select_root"
     android:layout_width="match_parent"
     android:layout_height="wrap_content">
 
-    <com.google.android.material.textfield.TextInputLayout
-        style="@style/Widget.MPManager.Dropdown"
-        android:id="@+id/mp_action_select_layout"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="@string/startup_pane_1"
-        app:endIconMode="dropdown_menu"
-        xmlns:app="http://schemas.android.com/apk/res-auto">
-
-        <com.google.android.material.textfield.MaterialAutoCompleteTextView
-            android:id="@+id/mp_action_select_input"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:inputType="none"
-            android:textSize="14sp" />
-    </com.google.android.material.textfield.TextInputLayout>
-
-    <!-- Trailing overlay: divider plus a borderless text button. The row
-         keeps a 48dp touch target and ends 44dp before the box edge so
-         the dropdown end icon stays clear. -->
-    <LinearLayout
-        android:id="@+id/mp_action_select_action_row"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="end|center_vertical"
-        android:layout_marginEnd="@dimen/action_select_end_inset"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <View
-            android:layout_width="1dp"
-            android:layout_height="28dp"
-            android:background="?attr/colorOutlineVariant" />
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/mp_action_select_layout"
+            style="@style/Widget.MPManager.Dropdown.Segmented"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:hint="@string/startup_pane_1"
+            app:endIconMode="dropdown_menu">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/mp_action_select_button"
-            style="@style/Widget.MPManager.Button.Text"
+            <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                android:id="@+id/mp_action_select_input"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:inputType="none"
+                android:maxLines="1"
+                android:singleLine="true"
+                android:textAppearance="@style/TextAppearance.MPManager.BodyLarge"
+                android:textColor="?attr/colorOnSurface" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <LinearLayout
+            android:id="@+id/mp_action_select_action_row"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
-            android:backgroundTint="@android:color/transparent"
-            android:maxLines="1"
-            android:ellipsize="end"
-            android:text="@string/pick_folder" />
+            android:layout_marginEnd="@dimen/mp_space_xs"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <View
+                android:layout_width="@dimen/mp_stroke_thin"
+                android:layout_height="24dp"
+                android:background="?attr/colorOutlineVariant" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/mp_action_select_button"
+                style="@style/Widget.MPManager.Button.Text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:backgroundTint="@android:color/transparent"
+                android:ellipsize="end"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:maxLines="1"
+                android:minHeight="@dimen/mp_touch_target"
+                android:paddingStart="@dimen/mp_space_sm"
+                android:paddingEnd="@dimen/mp_space_sm"
+                android:text="@string/pick_folder" />
+        </LinearLayout>
     </LinearLayout>
 </FrameLayout>

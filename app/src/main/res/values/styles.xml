@@ -6,73 +6,118 @@
          rationale at Theme.MyApp.System below. -->
     <color name="mp_nav_bar_legacy">#FF1C1B1F</color>
 
-    <style name="Theme.MyApp.Black" parent="Theme.Material3.DynamicColors.Dark.NoActionBar">
+    <style name="Base.Theme.MPManager.Dark" parent="Theme.Material3.DynamicColors.Dark.NoActionBar">
+        <item name="android:windowActivityTransitions">true</item>
+        <item name="android:windowContentTransitions">true</item>
+        <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.MPManager.Small</item>
+        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.MPManager.Medium</item>
+        <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.MPManager.Large</item>
+        <item name="shapeAppearanceCornerExtraSmall">@style/ShapeAppearance.MPManager.ExtraSmall</item>
+        <item name="shapeAppearanceCornerSmall">@style/ShapeAppearance.MPManager.Small</item>
+        <item name="shapeAppearanceCornerMedium">@style/ShapeAppearance.MPManager.Medium</item>
+        <item name="shapeAppearanceCornerLarge">@style/ShapeAppearance.MPManager.Large</item>
+        <item name="shapeAppearanceCornerExtraLarge">@style/ShapeAppearance.MPManager.ExtraLarge</item>
+        <item name="textAppearanceTitleLarge">@style/TextAppearance.MPManager.TitleLarge</item>
+        <item name="textAppearanceTitleMedium">@style/TextAppearance.MPManager.TitleMedium</item>
+        <item name="textAppearanceTitleSmall">@style/TextAppearance.MPManager.TitleSmall</item>
+        <item name="textAppearanceBodyLarge">@style/TextAppearance.MPManager.BodyLarge</item>
+        <item name="textAppearanceBodyMedium">@style/TextAppearance.MPManager.BodyMedium</item>
+        <item name="textAppearanceBodySmall">@style/TextAppearance.MPManager.BodySmall</item>
+        <item name="textAppearanceLabelLarge">@style/TextAppearance.MPManager.LabelLarge</item>
+        <item name="textAppearanceLabelMedium">@style/TextAppearance.MPManager.LabelMedium</item>
+        <item name="textAppearanceLabelSmall">@style/TextAppearance.MPManager.LabelSmall</item>
+        <item name="toolbarStyle">@style/Widget.MPManager.Toolbar</item>
+        <item name="materialCardViewStyle">@style/Widget.MPManager.Card</item>
+        <item name="textInputStyle">@style/Widget.MPManager.TextField</item>
+        <item name="chipStyle">@style/Widget.MPManager.Chip</item>
+        <item name="tabStyle">@style/Widget.MPManager.TabLayout</item>
+        <item name="floatingActionButtonStyle">@style/Widget.MPManager.FloatingActionButton</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.MPManager.BottomSheetDialog</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.MPManager.MaterialAlertDialog</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.MPManager.AlertDialog</item>
+        <item name="materialButtonStyle">@style/Widget.MPManager.Button</item>
+        <item name="materialButtonOutlinedStyle">@style/Widget.MPManager.Button.Outlined</item>
+        <item name="popupMenuStyle">@style/Widget.MPManager.PopupMenu</item>
+        <item name="materialSwitchStyle">@style/Widget.MPManager.Switch</item>
+        <item name="checkboxStyle">@style/Widget.MPManager.CheckBox</item>
+        <item name="materialDividerStyle">@style/Widget.MPManager.Divider</item>
+    </style>
+
+    <style name="Base.Theme.MPManager.Light" parent="Theme.Material3.DynamicColors.Light.NoActionBar">
+        <item name="android:windowActivityTransitions">true</item>
+        <item name="android:windowContentTransitions">true</item>
+        <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.MPManager.Small</item>
+        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.MPManager.Medium</item>
+        <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.MPManager.Large</item>
+        <item name="shapeAppearanceCornerExtraSmall">@style/ShapeAppearance.MPManager.ExtraSmall</item>
+        <item name="shapeAppearanceCornerSmall">@style/ShapeAppearance.MPManager.Small</item>
+        <item name="shapeAppearanceCornerMedium">@style/ShapeAppearance.MPManager.Medium</item>
+        <item name="shapeAppearanceCornerLarge">@style/ShapeAppearance.MPManager.Large</item>
+        <item name="shapeAppearanceCornerExtraLarge">@style/ShapeAppearance.MPManager.ExtraLarge</item>
+        <item name="textAppearanceTitleLarge">@style/TextAppearance.MPManager.TitleLarge</item>
+        <item name="textAppearanceTitleMedium">@style/TextAppearance.MPManager.TitleMedium</item>
+        <item name="textAppearanceTitleSmall">@style/TextAppearance.MPManager.TitleSmall</item>
+        <item name="textAppearanceBodyLarge">@style/TextAppearance.MPManager.BodyLarge</item>
+        <item name="textAppearanceBodyMedium">@style/TextAppearance.MPManager.BodyMedium</item>
+        <item name="textAppearanceBodySmall">@style/TextAppearance.MPManager.BodySmall</item>
+        <item name="textAppearanceLabelLarge">@style/TextAppearance.MPManager.LabelLarge</item>
+        <item name="textAppearanceLabelMedium">@style/TextAppearance.MPManager.LabelMedium</item>
+        <item name="textAppearanceLabelSmall">@style/TextAppearance.MPManager.LabelSmall</item>
+        <item name="toolbarStyle">@style/Widget.MPManager.Toolbar</item>
+        <item name="materialCardViewStyle">@style/Widget.MPManager.Card</item>
+        <item name="textInputStyle">@style/Widget.MPManager.TextField</item>
+        <item name="chipStyle">@style/Widget.MPManager.Chip</item>
+        <item name="tabStyle">@style/Widget.MPManager.TabLayout</item>
+        <item name="floatingActionButtonStyle">@style/Widget.MPManager.FloatingActionButton</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.MPManager.BottomSheetDialog</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.MPManager.MaterialAlertDialog</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.MPManager.AlertDialog</item>
+        <item name="materialButtonStyle">@style/Widget.MPManager.Button</item>
+        <item name="materialButtonOutlinedStyle">@style/Widget.MPManager.Button.Outlined</item>
+        <item name="popupMenuStyle">@style/Widget.MPManager.PopupMenu</item>
+        <item name="materialSwitchStyle">@style/Widget.MPManager.Switch</item>
+        <item name="checkboxStyle">@style/Widget.MPManager.CheckBox</item>
+        <item name="materialDividerStyle">@style/Widget.MPManager.Divider</item>
+    </style>
+
+    <style name="Theme.MyApp.Black" parent="Base.Theme.MPManager.Dark">
         <item name="colorSurface">@android:color/black</item>
         <item name="android:windowBackground">@android:color/black</item>
-        <item name="colorSurfaceVariant">@android:color/black</item>
+        <item name="colorSurfaceDim">@android:color/black</item>
+        <item name="colorSurfaceContainerLowest">@android:color/black</item>
+        <item name="colorSurfaceContainerLow">#FF111116</item>
+        <item name="colorSurfaceContainer">#FF1A1A21</item>
+        <item name="colorSurfaceContainerHigh">#FF24242D</item>
+        <item name="colorSurfaceContainerHighest">#FF2F2F3B</item>
+        <item name="colorSurfaceVariant">#FF202028</item>
+        <item name="colorOutlineVariant">#FF383846</item>
         <item name="android:statusBarColor">@android:color/black</item>
         <item name="android:navigationBarColor">@android:color/black</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>
-        <item name="android:windowActivityTransitions">true</item>
-        <item name="android:windowContentTransitions">true</item>
-        <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.MPManager.Small</item>
-        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.MPManager.Medium</item>
-        <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.MPManager.Large</item>
-        <item name="materialAlertDialogTheme">@style/ThemeOverlay.MPManager.MaterialAlertDialog</item>
-        <item name="alertDialogTheme">@style/ThemeOverlay.MPManager.AlertDialog</item>
-        <item name="materialButtonStyle">@style/Widget.MPManager.Button</item>
-        <item name="materialButtonOutlinedStyle">@style/Widget.MPManager.Button.Outlined</item>
     </style>
-    <style name="Theme.MyApp.Dark" parent="Theme.Material3.DynamicColors.Dark.NoActionBar">
+    <style name="Theme.MyApp.Dark" parent="Base.Theme.MPManager.Dark">
         <item name="android:statusBarColor">?attr/colorSurface</item>
         <item name="android:navigationBarColor">?attr/colorSurface</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>
-        <item name="android:windowActivityTransitions">true</item>
-        <item name="android:windowContentTransitions">true</item>
-        <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.MPManager.Small</item>
-        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.MPManager.Medium</item>
-        <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.MPManager.Large</item>
-        <item name="materialAlertDialogTheme">@style/ThemeOverlay.MPManager.MaterialAlertDialog</item>
-        <item name="alertDialogTheme">@style/ThemeOverlay.MPManager.AlertDialog</item>
-        <item name="materialButtonStyle">@style/Widget.MPManager.Button</item>
-        <item name="materialButtonOutlinedStyle">@style/Widget.MPManager.Button.Outlined</item>
     </style>
 
     <!-- Base (API < 27): windowLightNavigationBar is ignored there, so a
          surface-colored nav bar would show white icons on white. A dark bar
          keeps the white system icons visible; values-v27 restores the
          surface-colored bar with dark icons. -->
-    <style name="Theme.MyApp.System" parent="Theme.Material3.DynamicColors.Light.NoActionBar">
+    <style name="Theme.MyApp.System" parent="Base.Theme.MPManager.Light">
         <item name="android:statusBarColor">?attr/colorSurface</item>
         <item name="android:navigationBarColor">@color/mp_nav_bar_legacy</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
-        <item name="android:windowActivityTransitions">true</item>
-        <item name="android:windowContentTransitions">true</item>
-        <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.MPManager.Small</item>
-        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.MPManager.Medium</item>
-        <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.MPManager.Large</item>
-        <item name="materialAlertDialogTheme">@style/ThemeOverlay.MPManager.MaterialAlertDialog</item>
-        <item name="alertDialogTheme">@style/ThemeOverlay.MPManager.AlertDialog</item>
-        <item name="materialButtonStyle">@style/Widget.MPManager.Button</item>
-        <item name="materialButtonOutlinedStyle">@style/Widget.MPManager.Button.Outlined</item>
     </style>
-    <style name="Theme.MyApp.Light" parent="Theme.Material3.DynamicColors.Light.NoActionBar">
+    <style name="Theme.MyApp.Light" parent="Base.Theme.MPManager.Light">
         <item name="android:statusBarColor">?attr/colorSurface</item>
         <item name="android:navigationBarColor">@color/mp_nav_bar_legacy</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
-        <item name="android:windowActivityTransitions">true</item>
-        <item name="android:windowContentTransitions">true</item>
-        <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.MPManager.Small</item>
-        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.MPManager.Medium</item>
-        <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.MPManager.Large</item>
-        <item name="materialAlertDialogTheme">@style/ThemeOverlay.MPManager.MaterialAlertDialog</item>
-        <item name="alertDialogTheme">@style/ThemeOverlay.MPManager.AlertDialog</item>
-        <item name="materialButtonStyle">@style/Widget.MPManager.Button</item>
-        <item name="materialButtonOutlinedStyle">@style/Widget.MPManager.Button.Outlined</item>
     </style>
     <style name="AppTheme.PopupOverlay" parent="ThemeOverlay.Material3">
         <item name="android:textColor">?attr/colorOnSurface</item>
@@ -82,11 +127,11 @@
         <item name="android:windowEnterAnimation">@anim/anim_text_action_popup_enter</item>
         <item name="android:windowExitAnimation">@anim/anim_text_action_popup_exit</item>
     </style>
-    <style name="TabTextAppearance" parent="TextAppearance.Material3.TitleSmall">
+    <style name="TabTextAppearance" parent="TextAppearance.MPManager.LabelLarge">
         <item name="android:textStyle">normal</item>
         <item name="textAllCaps">false</item>
     </style>
-    <style name="ToolbarSmallSubtitle" parent="TextAppearance.Material3.LabelSmall">
+    <style name="ToolbarSmallSubtitle" parent="TextAppearance.MPManager.LabelSmall">
         <item name="android:textSize">10sp</item>
         <item name="textSize">10sp</item>
     </style>
@@ -128,10 +173,38 @@
     </style>
 
     <style name="ThemeOverlay.MPManager.Defaults" parent="android:ThemeOverlay">
+        <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.MPManager.Small</item>
+        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.MPManager.Medium</item>
+        <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.MPManager.Large</item>
+        <item name="shapeAppearanceCornerExtraSmall">@style/ShapeAppearance.MPManager.ExtraSmall</item>
+        <item name="shapeAppearanceCornerSmall">@style/ShapeAppearance.MPManager.Small</item>
+        <item name="shapeAppearanceCornerMedium">@style/ShapeAppearance.MPManager.Medium</item>
+        <item name="shapeAppearanceCornerLarge">@style/ShapeAppearance.MPManager.Large</item>
+        <item name="shapeAppearanceCornerExtraLarge">@style/ShapeAppearance.MPManager.ExtraLarge</item>
+        <item name="textAppearanceTitleLarge">@style/TextAppearance.MPManager.TitleLarge</item>
+        <item name="textAppearanceTitleMedium">@style/TextAppearance.MPManager.TitleMedium</item>
+        <item name="textAppearanceTitleSmall">@style/TextAppearance.MPManager.TitleSmall</item>
+        <item name="textAppearanceBodyLarge">@style/TextAppearance.MPManager.BodyLarge</item>
+        <item name="textAppearanceBodyMedium">@style/TextAppearance.MPManager.BodyMedium</item>
+        <item name="textAppearanceBodySmall">@style/TextAppearance.MPManager.BodySmall</item>
+        <item name="textAppearanceLabelLarge">@style/TextAppearance.MPManager.LabelLarge</item>
+        <item name="textAppearanceLabelMedium">@style/TextAppearance.MPManager.LabelMedium</item>
+        <item name="textAppearanceLabelSmall">@style/TextAppearance.MPManager.LabelSmall</item>
+        <item name="toolbarStyle">@style/Widget.MPManager.Toolbar</item>
+        <item name="materialCardViewStyle">@style/Widget.MPManager.Card</item>
+        <item name="textInputStyle">@style/Widget.MPManager.TextField</item>
+        <item name="chipStyle">@style/Widget.MPManager.Chip</item>
+        <item name="tabStyle">@style/Widget.MPManager.TabLayout</item>
+        <item name="floatingActionButtonStyle">@style/Widget.MPManager.FloatingActionButton</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.MPManager.BottomSheetDialog</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.MPManager.MaterialAlertDialog</item>
         <item name="alertDialogTheme">@style/ThemeOverlay.MPManager.AlertDialog</item>
         <item name="materialButtonStyle">@style/Widget.MPManager.Button</item>
         <item name="materialButtonOutlinedStyle">@style/Widget.MPManager.Button.Outlined</item>
+        <item name="popupMenuStyle">@style/Widget.MPManager.PopupMenu</item>
+        <item name="materialSwitchStyle">@style/Widget.MPManager.Switch</item>
+        <item name="checkboxStyle">@style/Widget.MPManager.CheckBox</item>
+        <item name="materialDividerStyle">@style/Widget.MPManager.Divider</item>
     </style>
 
     <style name="HexCell">
@@ -660,151 +733,5 @@
         <item name="colorOnTertiaryFixedVariant">#FF574419</item>
         <item name="colorAccent">#FFFFB4AA</item>
         <item name="android:colorAccent">#FFFFB4AA</item>
-    </style>
-    <style name="ShapeAppearance.MPManager.Small" parent="ShapeAppearance.Material3.SmallComponent">
-        <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">12dp</item>
-    </style>
-    <style name="ShapeAppearance.MPManager.Medium" parent="ShapeAppearance.Material3.MediumComponent">
-        <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">16dp</item>
-    </style>
-    <style name="ShapeAppearance.MPManager.Large" parent="ShapeAppearance.Material3.LargeComponent">
-        <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">24dp</item>
-    </style>
-    <style name="Widget.MPManager.Card" parent="Widget.Material3.CardView.Elevated">
-        <item name="cardCornerRadius">16dp</item>
-        <item name="cardElevation">2dp</item>
-        <item name="cardUseCompatPadding">true</item>
-    </style>
-    <style name="Widget.MPManager.Button" parent="Widget.Material3.Button">
-        <item name="cornerRadius">18dp</item>
-        <item name="android:minHeight">44dp</item>
-        <item name="android:insetTop">4dp</item>
-        <item name="android:insetBottom">4dp</item>
-        <item name="android:paddingStart">18dp</item>
-        <item name="android:paddingEnd">18dp</item>
-        <item name="android:textAllCaps">false</item>
-        <item name="android:maxLines">2</item>
-        <item name="android:ellipsize">end</item>
-    </style>
-
-    <style name="Widget.MPManager.Button.Tonal" parent="Widget.Material3.Button.TonalButton">
-        <item name="cornerRadius">18dp</item>
-        <item name="android:minHeight">42dp</item>
-        <item name="android:insetTop">4dp</item>
-        <item name="android:insetBottom">4dp</item>
-        <item name="android:paddingStart">16dp</item>
-        <item name="android:paddingEnd">16dp</item>
-        <item name="android:textAllCaps">false</item>
-        <item name="android:maxLines">2</item>
-        <item name="android:ellipsize">end</item>
-    </style>
-
-    <style name="Widget.MPManager.Button.Outlined" parent="Widget.Material3.Button.OutlinedButton">
-        <item name="cornerRadius">18dp</item>
-        <item name="android:minHeight">42dp</item>
-        <item name="android:insetTop">4dp</item>
-        <item name="android:insetBottom">4dp</item>
-        <item name="android:paddingStart">16dp</item>
-        <item name="android:paddingEnd">16dp</item>
-        <item name="android:textAllCaps">false</item>
-        <item name="android:maxLines">2</item>
-        <item name="android:ellipsize">end</item>
-    </style>
-
-    <style name="Widget.MPManager.Button.Text" parent="Widget.Material3.Button.TextButton">
-        <item name="cornerRadius">18dp</item>
-        <item name="android:minHeight">40dp</item>
-        <item name="android:insetTop">4dp</item>
-        <item name="android:insetBottom">4dp</item>
-        <item name="android:paddingStart">14dp</item>
-        <item name="android:paddingEnd">14dp</item>
-        <item name="android:textAllCaps">false</item>
-        <item name="android:maxLines">2</item>
-        <item name="android:ellipsize">end</item>
-    </style>
-
-    <style name="Widget.MPManager.IconButton" parent="">
-        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
-        <item name="android:minWidth">40dp</item>
-        <item name="android:minHeight">40dp</item>
-        <item name="android:padding">8dp</item>
-        <item name="android:scaleType">centerInside</item>
-    </style>
-
-    <!-- M3 segmented icon button for the theme mode toggle group. MaterialButtonToggleGroup
-         rounds the outer corners automatically; selected state gets the tonal fill. -->
-    <style name="Widget.MPManager.SegmentedIconButton" parent="Widget.Material3.Button.OutlinedButton">
-        <item name="android:minWidth">0dp</item>
-        <item name="android:minHeight">56dp</item>
-        <item name="android:insetTop">0dp</item>
-        <item name="android:insetBottom">0dp</item>
-        <item name="iconPadding">0dp</item>
-        <item name="iconSize">32dp</item>
-        <item name="android:paddingStart">20dp</item>
-        <item name="android:paddingEnd">20dp</item>
-        <item name="cornerRadius">24dp</item>
-    </style>
-
-    <!-- Unified exposed dropdown box with explicit, consistent corner radius across settings pages. -->
-    <style name="Widget.MPManager.Dropdown" parent="Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
-        <item name="boxCornerRadiusTopStart">12dp</item>
-        <item name="boxCornerRadiusTopEnd">12dp</item>
-        <item name="boxCornerRadiusBottomStart">12dp</item>
-        <item name="boxCornerRadiusBottomEnd">12dp</item>
-    </style>
-
-    <!-- Borderless dropdown that blends into a segmented group container. -->
-    <style name="Widget.MPManager.Dropdown.Segmented" parent="Widget.MPManager.Dropdown">
-        <item name="boxStrokeWidth">0dp</item>
-        <item name="boxStrokeWidthFocused">0dp</item>
-        <item name="boxBackgroundColor">@android:color/transparent</item>
-    </style>
-
-    <!-- Plain outlined text field matching the dropdown corner radius for a consistent look. -->
-    <style name="Widget.MPManager.TextField" parent="Widget.Material3.TextInputLayout.OutlinedBox">
-        <item name="boxCornerRadiusTopStart">12dp</item>
-        <item name="boxCornerRadiusTopEnd">12dp</item>
-        <item name="boxCornerRadiusBottomStart">12dp</item>
-        <item name="boxCornerRadiusBottomEnd">12dp</item>
-    </style>
-
-    <!-- Borderless action button used inside the vertical segmented group. -->
-    <style name="Widget.MPManager.SegmentedActionButton" parent="Widget.Material3.Button.TextButton">
-        <item name="android:minHeight">48dp</item>
-        <item name="android:insetTop">0dp</item>
-        <item name="android:insetBottom">0dp</item>
-        <item name="android:maxLines">1</item>
-        <item name="android:ellipsize">end</item>
-        <item name="android:textAllCaps">false</item>
-        <item name="android:textColor">?attr/colorPrimary</item>
-    </style>
-
-    <style name="Widget.MPManager.Dialog.PositiveButton" parent="Widget.Material3.Button.TonalButton">
-        <item name="cornerRadius">20dp</item>
-        <item name="android:minHeight">42dp</item>
-        <item name="android:minWidth">64dp</item>
-        <item name="android:insetTop">4dp</item>
-        <item name="android:insetBottom">4dp</item>
-        <item name="android:paddingStart">18dp</item>
-        <item name="android:paddingEnd">18dp</item>
-        <item name="android:textAllCaps">false</item>
-        <item name="android:maxLines">2</item>
-        <item name="android:ellipsize">end</item>
-    </style>
-
-    <style name="Widget.MPManager.Dialog.SecondaryButton" parent="Widget.Material3.Button.TextButton.Dialog">
-        <item name="cornerRadius">20dp</item>
-        <item name="android:minHeight">42dp</item>
-        <item name="android:minWidth">56dp</item>
-        <item name="android:insetTop">4dp</item>
-        <item name="android:insetBottom">4dp</item>
-        <item name="android:paddingStart">14dp</item>
-        <item name="android:paddingEnd">14dp</item>
-        <item name="android:textAllCaps">false</item>
-        <item name="android:maxLines">2</item>
-        <item name="android:ellipsize">end</item>
     </style>
 </resources>

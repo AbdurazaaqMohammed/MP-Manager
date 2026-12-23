@@ -25,30 +25,29 @@ public class DirectionLockSwipeLayoutTest {
     }
 
     @Test
-    public void slightlyDiagonalSwipeLocksHorizontal() {
-        // The reported bug: a swipe with dx just above dy became a vertical scroll.
-        assertEquals(MODE_HORIZONTAL, DirectionLockSwipeLayout.resolveAxis(30, 26, SLOP));
-        assertEquals(MODE_HORIZONTAL, DirectionLockSwipeLayout.resolveAxis(30, 45, SLOP));
-        assertEquals(MODE_HORIZONTAL, DirectionLockSwipeLayout.resolveAxis(30, 60, SLOP));
+    public void verticalFirstBeatsSlightlyDiagonalSwipe() {
+        assertEquals(MODE_VERTICAL, DirectionLockSwipeLayout.resolveAxis(30, 30, SLOP));
+        assertEquals(MODE_VERTICAL, DirectionLockSwipeLayout.resolveAxis(30, 45, SLOP));
+        assertEquals(MODE_VERTICAL, DirectionLockSwipeLayout.resolveAxis(20, 26, SLOP));
     }
 
     @Test
     public void clearVerticalMovementLocksVertical() {
-        assertEquals(MODE_VERTICAL, DirectionLockSwipeLayout.resolveAxis(0, 60, SLOP));
+        assertEquals(MODE_VERTICAL, DirectionLockSwipeLayout.resolveAxis(0, 24, SLOP));
         assertEquals(MODE_VERTICAL, DirectionLockSwipeLayout.resolveAxis(10, 60, SLOP));
         assertEquals(MODE_VERTICAL, DirectionLockSwipeLayout.resolveAxis(30, 61, SLOP));
     }
 
     @Test
-    public void verticalNeedsTwoTouchSlops() {
-        // One slop of vertical movement stays open for a horizontal turn.
-        assertEquals(MODE_UNDECIDED, DirectionLockSwipeLayout.resolveAxis(0, 40, SLOP));
-        assertEquals(MODE_VERTICAL, DirectionLockSwipeLayout.resolveAxis(0, 48, SLOP));
+    public void horizontalNeedsDeliberateTravel() {
+        // Below 1.5x slop (36px) or not clearly wider than vertical stays undecided.
+        assertEquals(MODE_UNDECIDED, DirectionLockSwipeLayout.resolveAxis(30, 0, SLOP));
+        assertEquals(MODE_UNDECIDED, DirectionLockSwipeLayout.resolveAxis(36, 24, SLOP));
+        assertEquals(MODE_HORIZONTAL, DirectionLockSwipeLayout.resolveAxis(36, 23, SLOP));
     }
 
     @Test
-    public void ambiguousMovementStaysUndecided() {
-        // Vertical passed the slop, but it is not clearly larger than horizontal.
-        assertEquals(MODE_UNDECIDED, DirectionLockSwipeLayout.resolveAxis(15, 26, SLOP));
+    public void slightlyHorizontalUnderThresholdStaysUndecided() {
+        assertEquals(MODE_UNDECIDED, DirectionLockSwipeLayout.resolveAxis(30, 26, SLOP));
     }
 }

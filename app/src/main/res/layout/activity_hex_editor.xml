@@ -12,10 +12,10 @@
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/hexToolbar"
+        style="@style/Widget.MPManager.Toolbar.SurfaceContainer"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        app:title="Hex Editor"
-        app:titleTextColor="?attr/colorOnSurface" />
+        app:title="Hex Editor" />
 
     <include
         android:id="@+id/searchPanel"
@@ -38,10 +38,11 @@
         android:id="@+id/hexKeypad"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:background="?attr/colorSurfaceContainer"
         android:layoutDirection="ltr"
         android:orientation="vertical"
-        android:paddingStart="8dp"
-        android:paddingEnd="8dp">
+        android:paddingStart="@dimen/mp_space_sm"
+        android:paddingEnd="@dimen/mp_space_sm">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -92,17 +93,19 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="40dp"
+        android:layout_height="wrap_content"
+        android:minHeight="@dimen/mp_touch_target"
+        android:background="?attr/colorSurfaceContainerLow"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="8dp"
-        android:paddingEnd="8dp">
+        android:paddingStart="@dimen/mp_space_sm"
+        android:paddingEnd="@dimen/mp_space_sm">
 
         <ImageButton
             android:id="@+id/btnToggleKeypad"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            style="@style/Widget.MPManager.IconButton"
+            android:layout_width="@dimen/mp_touch_target"
+            android:layout_height="@dimen/mp_touch_target"
             android:contentDescription="@string/toggle_hex_keypad"
             android:src="@drawable/hex_keyboard_24px"
             app:tint="?attr/colorOnSurfaceVariant" />

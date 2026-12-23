@@ -227,8 +227,11 @@ public final class DartClusterParser {
         }
         if (cid == ct.array || cid == ct.immutableArray || cid == ct.weakArray
                 || cid == ct.objectPool || cid == ct.exceptionHandlers
-                || cid == ct.context || cid == ct.contextScope || cid == ct.record || cid == ct.pcDescriptors || cid == ct.codeSourceMap || cid == ct.compressedStackMaps) {
+                || cid == ct.context || cid == ct.contextScope || cid == ct.record || cid == ct.pcDescriptors || cid == ct.codeSourceMap || cid == ct.compressedStackMaps || (ct.localVarDescriptors > 0 && cid == ct.localVarDescriptors)) {
             return readCountedLengths(s, cm, "len_cid_" + cid);
+        }
+        if (cid == ct.closure && profile.closureAllocHasLength) {
+            return readCountedLengths(s, cm, "closure");
         }
         if (cid == ct.typeArguments) {
             int count = readCountedLengths(s, cm, "type_args");
@@ -405,7 +408,7 @@ public final class DartClusterParser {
             skipFillContextScope(s, cm, unsignedRef);
             return instrIdx;
         }
-        if (cid == ct.pcDescriptors || cid == ct.codeSourceMap) {
+        if (cid == ct.pcDescriptors || cid == ct.codeSourceMap || (ct.localVarDescriptors > 0 && cid == ct.localVarDescriptors)) {
             skipFillInlineBytes(s, cm, 0);
             return instrIdx;
         }
@@ -512,6 +515,10 @@ public final class DartClusterParser {
         }
         if (cid == ct.libraryPrefix) {
             skipFillRefsScalars(s, cm.count, 2, unsignedRef, new int[]{OP_T16, OP_BYTE});
+            return instrIdx;
+        }
+        if ((ct.apiError > 0 && cid == ct.apiError) || (ct.unwindError > 0 && cid == ct.unwindError)) {
+            skipFillRefs(s, cm.count, 1, unsignedRef);
             return instrIdx;
         }
         if (cid == ct.languageError) {
@@ -930,6 +937,7 @@ public final class DartClusterParser {
                 || cid == ct.closure || cid == ct.unlinkedCall || cid == ct.subtypeTestCache
                 || cid == ct.loadingUnit || cid == ct.growableObjectArray || cid == ct.regExp || cid == ct.constMap || cid == ct.constSet
                 || cid == ct.weakProperty || cid == ct.libraryPrefix || cid == ct.languageError
+                || (ct.apiError > 0 && cid == ct.apiError) || (ct.unwindError > 0 && cid == ct.unwindError)
                 || cid == ct.unhandledException || cid == ct.icData || cid == ct.megamorphicCache
                 || cid == ct.stackTrace || cid == ct.dbl
                 || cid == ct.float32x4 || cid == ct.int32x4 || cid == ct.float64x2

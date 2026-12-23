@@ -19,10 +19,10 @@ import androidx.viewpager2.widget.ViewPager2;
 public class DirectionLockSwipeLayout extends FrameLayout {
 
     /**
-     * The vertical movement must be this many times the horizontal one to win.
-     * A slightly diagonal swipe therefore switches pages instead of scrolling.
+     * Vertical scrolling wins once it passes touch slop and stays dominant.
+     * Horizontal pager swipes require a deliberate horizontal drag.
      */
-    private static final float VERTICAL_LOCK_RATIO = 2f;
+    private static final float HORIZONTAL_LOCK_RATIO = 1.5f;
     static final int MODE_UNDECIDED = 0;
     static final int MODE_HORIZONTAL = 1;
     static final int MODE_VERTICAL = 2;
@@ -99,15 +99,16 @@ public class DirectionLockSwipeLayout extends FrameLayout {
 
     /**
      * Resolves the axis of a drag from its offset.
-     * Horizontal wins when it passed the touch slop and vertical is not
-     * clearly larger. Vertical needs two touch slops, so a diagonal start
-     * can still become horizontal. An ambiguous drag stays undecided.
+     * Vertical wins once it passes touch slop and is at least as large as horizontal.
+     * Horizontal requires deliberate travel past 1.5x touch slop and 1.5x vertical.
      */
     static int resolveAxis(float dx, float dy, int touchSlop) {
         float adx = Math.abs(dx);
         float ady = Math.abs(dy);
-        if (adx >= touchSlop && ady <= adx * VERTICAL_LOCK_RATIO) return MODE_HORIZONTAL;
-        if (ady >= touchSlop * 2 && ady > adx * VERTICAL_LOCK_RATIO) return MODE_VERTICAL;
+        if (ady >= touchSlop && ady >= adx) return MODE_VERTICAL;
+        if (adx >= touchSlop * HORIZONTAL_LOCK_RATIO && adx > ady * HORIZONTAL_LOCK_RATIO) {
+            return MODE_HORIZONTAL;
+        }
         return MODE_UNDECIDED;
     }
 

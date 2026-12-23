@@ -45,6 +45,7 @@ public class DraggableTabLayout extends TabLayout {
     private float lastRawX;
     private int dragStartScrollX;
     private boolean edgeScrollPosted;
+    private boolean horizontalLock;
     private Drawable savedTabBackground;
     private boolean savedClipChildren = true;
     private boolean savedClipToPadding = true;
@@ -103,12 +104,10 @@ public class DraggableTabLayout extends TabLayout {
         int action = event.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN) {
             cancelPendingLongPress();
+            horizontalLock = false;
             downRawX = lastRawX = event.getRawX();
             downRawY = event.getRawY();
             downTab = findTabIndexAt(event.getRawX(), event.getRawY());
-            // Keep a vertical parent drag, such as a bottom sheet, from
-            // stealing a horizontal tab swipe with small vertical drift.
-            requestDisallowInterceptTouchEvent(true);
             if (canDragTab(downTab)) {
                 postDelayed(longPressRunnable, DRAG_HOLD_MS);
             } else {
@@ -118,14 +117,19 @@ public class DraggableTabLayout extends TabLayout {
         }
         if (action == MotionEvent.ACTION_MOVE) {
             if (draggingTab >= 0) {
+                requestDisallowInterceptTouchEvent(true);
                 lastRawX = event.getRawX();
                 updateDraggedTranslation();
                 startEdgeScrollIfNeeded();
                 return true;
             }
+            float dx = event.getRawX() - downRawX;
+            float dy = event.getRawY() - downRawY;
+            if (!horizontalLock && Math.abs(dx) > touchSlop && Math.abs(dx) > Math.abs(dy)) {
+                horizontalLock = true;
+                requestDisallowInterceptTouchEvent(true);
+            }
             if (downTab >= 0) {
-                float dx = event.getRawX() - downRawX;
-                float dy = event.getRawY() - downRawY;
                 if (dx * dx + dy * dy > (float) touchSlop * touchSlop) {
                     cancelPendingLongPress();
                     downTab = -1;
@@ -135,6 +139,7 @@ public class DraggableTabLayout extends TabLayout {
         }
         if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
             cancelPendingLongPress();
+            horizontalLock = false;
             requestDisallowInterceptTouchEvent(false);
             if (draggingTab >= 0) {
                 finishDrag(action == MotionEvent.ACTION_UP, event.getRawX());

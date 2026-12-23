@@ -3,10 +3,11 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:paddingStart="10dp"
-    android:paddingEnd="10dp"
-    android:paddingTop="6dp"
-    android:paddingBottom="6dp"
+    android:minHeight="@dimen/mp_list_row_compact_height"
+    android:paddingStart="@dimen/mp_space_sm"
+    android:paddingEnd="@dimen/mp_space_sm"
+    android:paddingTop="@dimen/mp_space_sm"
+    android:paddingBottom="@dimen/mp_space_sm"
     android:gravity="center_vertical"
     android:foreground="?attr/selectableItemBackground"
     android:orientation="horizontal">
@@ -61,7 +62,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textColor="?attr/colorOnSurfaceVariant"
-            android:textSize="11sp"
+            android:textSize="12sp"
             android:contentDescription="@string/file_info_cd"/>
     </LinearLayout>
 

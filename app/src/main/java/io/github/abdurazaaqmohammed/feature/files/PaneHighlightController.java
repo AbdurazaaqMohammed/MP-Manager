@@ -22,7 +22,7 @@ import io.github.abdurazaaqmohammed.ui.main.PaneHighlightView;
  */
 public class PaneHighlightController {
 
-    private static final long DURATION_MS = 320;
+    private static final long DURATION_MS = 220;
 
     /** Preference key: whether pane switching animates the highlight. */
     public static final String ANIMATE_PREF_KEY = "pane_highlight_animate";

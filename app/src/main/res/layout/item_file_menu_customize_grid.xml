@@ -13,7 +13,7 @@
     android:layout_marginBottom="4dp"
     android:foreground="?attr/selectableItemBackground"
     app:cardBackgroundColor="?attr/colorSurfaceContainer"
-    app:cardCornerRadius="12dp"
+    app:cardCornerRadius="@dimen/mp_radius_md_sm"
     app:cardElevation="0dp"
     app:strokeWidth="0dp">
 
@@ -21,12 +21,12 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
-        android:minHeight="48dp"
+        android:minHeight="@dimen/mp_touch_target"
         android:orientation="horizontal"
         android:paddingStart="8dp"
-        android:paddingTop="8dp"
-        android:paddingEnd="4dp"
-        android:paddingBottom="8dp">
+        android:paddingTop="0dp"
+        android:paddingEnd="0dp"
+        android:paddingBottom="0dp">
 
         <ImageView
             android:id="@+id/optionIcon"
@@ -49,11 +49,10 @@
 
         <ImageButton
             android:id="@+id/optionHideButton"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            style="@style/Widget.MPManager.IconButton"
+            android:layout_width="@dimen/mp_touch_target"
+            android:layout_height="@dimen/mp_touch_target"
             android:contentDescription="@string/hide"
-            android:padding="2dp"
             android:visibility="invisible"
             android:src="@drawable/visibility_off_24px"
             app:tint="?attr/colorOnSurfaceVariant" />

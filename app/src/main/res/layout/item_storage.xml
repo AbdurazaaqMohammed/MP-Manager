@@ -3,38 +3,38 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginStart="4dp"
-    android:layout_marginEnd="4dp"
-    android:layout_marginTop="2dp"
-    android:layout_marginBottom="2dp"
+    android:layout_marginStart="@dimen/mp_space_xs"
+    android:layout_marginEnd="@dimen/mp_space_xs"
+    android:layout_marginTop="@dimen/mp_space_xxs"
+    android:layout_marginBottom="@dimen/mp_space_xxs"
     android:foreground="?attr/selectableItemBackground"
-    app:cardBackgroundColor="?attr/colorSurfaceContainer"
-    app:cardCornerRadius="12dp"
-    app:cardElevation="0dp"
+    app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
+    app:cardCornerRadius="@dimen/mp_radius_md_sm"
+    app:cardElevation="@dimen/mp_elevation_flat"
     app:strokeWidth="0dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingStart="10dp"
-        android:paddingTop="6dp"
-        android:paddingEnd="10dp"
-        android:paddingBottom="6dp">
+        android:paddingStart="@dimen/mp_space_md_sm"
+        android:paddingTop="@dimen/mp_space_sm"
+        android:paddingEnd="@dimen/mp_space_md_sm"
+        android:paddingBottom="@dimen/mp_space_sm">
 
         <io.github.abdurazaaqmohammed.ui.common.views.MarqueeTextView
             android:id="@+id/tvStorageName"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/storage"
+            android:textAppearance="@style/TextAppearance.MPManager.BodyLarge"
             android:textColor="?attr/colorOnSurface"
-            android:textSize="16sp"
             android:textStyle="bold" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
+            android:layout_marginTop="@dimen/mp_space_xs"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -46,15 +46,15 @@
                 android:layout_weight="1"
                 android:max="100"
                 android:progress="0"
-                android:progressTint="?attr/colorPrimary" />
+                android:progressDrawable="@drawable/bg_storage_progress_m3" />
 
             <TextView
                 android:id="@+id/tvUsedPercent"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
+                android:layout_marginStart="@dimen/mp_space_sm"
+                android:textAppearance="@style/TextAppearance.MPManager.LabelMedium"
                 android:textColor="?attr/colorOnSurface"
-                android:textSize="13sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -62,8 +62,8 @@
             android:id="@+id/tvUsedFree"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:textColor="?attr/colorOnSurfaceVariant"
-            android:textSize="13sp" />
+            android:layout_marginTop="@dimen/mp_space_xs"
+            android:textAppearance="@style/TextAppearance.MPManager.BodySmall"
+            android:textColor="?attr/colorOnSurfaceVariant" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

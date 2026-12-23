@@ -2543,6 +2543,8 @@ Strings are sent to the external service you configured.</string>
     <string name="never">Never</string>
     <string name="always">Always</string>
     <string name="recycle_bin_retention">Keep deleted items for</string>
+    <string name="recycle_bin_floating">Floating recycle bin</string>
+    <string name="recycle_bin_floating_desc">Open the recycle bin in a floating dialog instead of a full screen.</string>
     <string name="conflict_naming_style">Duplicate file naming</string>
     <string name="conflict_naming_underscore">Underscore number (file_1)</string>
     <string name="conflict_naming_paren">Parentheses (file (1))</string>
@@ -3593,6 +3595,8 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     
     <!-- Launcher icon customization (activity-alias based; see LauncherIconHelper). -->
     <string name="app_icon_title">App Icon</string>
+    <string name="shortcut_app_badge">Shortcut app badge</string>
+    <string name="shortcut_app_badge_desc">Show the app icon badge on pinned tool shortcuts.</string>
     
     <string name="app_icon_note">The launcher usually refreshes the icon within a minute; some launchers only pick it up after restarting the app or the device.</string>
     <string name="app_icon_theme_note">Theme plugins can request one of these bundled icons only. Android cannot use arbitrary plugin images as the launcher icon, so unknown requests fall back to the default icon.</string>

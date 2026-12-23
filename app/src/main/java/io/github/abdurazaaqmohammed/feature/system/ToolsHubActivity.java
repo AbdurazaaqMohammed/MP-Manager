@@ -94,7 +94,9 @@ public class ToolsHubActivity extends BaseActivity {
         setContentView(R.layout.activity_tools_hub);
         toolbar = findViewById(R.id.tools_toolbar);
         toolbar.setTitle(R.string.sidebar_tools);
-        toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
+        toolbar.setNavigationIcon(R.drawable.ic_back);
+        toolbar.setNavigationIconTint(MaterialColors.getColor(
+                this, com.google.android.material.R.attr.colorOnSurface, 0));
         toolbar.setNavigationOnClickListener(v -> finish());
         toolbar.getMenu().add(0, 1, 0, R.string.tools_hub_theme).setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
         toolbar.getMenu().add(0, 3, 2, R.string.plugin_info).setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);

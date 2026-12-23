@@ -179,12 +179,15 @@ public final class MultiEncodingStringScanner {
     private static void scanUtf16LeChunk(byte[] buf, int len, long fileBase, long secVaddr,
                                          long secRelPos, String sectionName,
                                          int minLen, int maxCount, List<Hit> out) {
+        int need = Math.max(4, minLen);
         for (int align = 0; align <= 1 && out.size() < maxCount; align++) {
             int i = align;
             while (i + 1 < len && out.size() < maxCount) {
                 int start = i;
                 int units = 0;
-                int asciiZeroHi = 0;
+                int asciiCount = 0;
+                int scriptUnits = 0;
+                Character.UnicodeScript activeScript = null;
                 StringBuilder sb = null;
 
                 while (i + 1 < len) {
@@ -194,37 +197,65 @@ public final class MultiEncodingStringScanner {
                     if (ch >= 0x20 && ch <= 0x7E) {
                         if (sb == null) sb = new StringBuilder(16);
                         sb.append((char) ch);
-                        asciiZeroHi++;
+                        asciiCount++;
                         units++;
                         i += 2;
                     } else if (ch >= 0xD800 && ch <= 0xDBFF && i + 3 < len) {
-                        int lo2 = buf[i + 2] & 0xFF;
-                        int hi2 = buf[i + 3] & 0xFF;
-                        int low = lo2 | (hi2 << 8);
+                        int low = (buf[i + 2] & 0xFF) | ((buf[i + 3] & 0xFF) << 8);
                         if (low >= 0xDC00 && low <= 0xDFFF) {
+                            int cp = Character.toCodePoint((char) ch, (char) low);
+                            Character.UnicodeScript sc = Character.UnicodeScript.of(cp);
+                            if (activeScript == null || activeScript == sc) {
+                                activeScript = sc;
+                                if (sb == null) sb = new StringBuilder(16);
+                                sb.append((char) ch).append((char) low);
+                                scriptUnits++;
+                                units++;
+                                i += 4;
+                                continue;
+                            }
+                        }
+                        break;
+                    } else if (ch >= 0x00A0 && ch < 0xD800 && ch != 0xFFFD && isPrintableCodePoint(ch)
+                            && !(lo >= 0x20 && lo <= 0x7E && hi >= 0x20 && hi <= 0x7E)) {
+                        // Only accept non-ASCII BMP units belonging to a coherent Unicode script run
+                        // (eliminates random instruction/pointer pairs while preserving Bengali/Arabic/etc.).
+                        Character.UnicodeScript sc = Character.UnicodeScript.of(ch);
+                        if (sc == Character.UnicodeScript.HAN) {
+                            // Random varint/opcode byte pairs (0x80..0x9F high bytes) collide densely with CJK;
+                            // real Dart TwoByteString CJK literals are decoded directly by DartClusterParser.
+                            break;
+                        }
+                        if (sc == Character.UnicodeScript.UNKNOWN
+                                || sc == Character.UnicodeScript.COMMON
+                                || sc == Character.UnicodeScript.INHERITED) {
+                            if (units == 0) break;
+                            // Allow common punctuation/diacritics inside an already-active real string
                             if (sb == null) sb = new StringBuilder(16);
-                            sb.append((char) ch).append((char) low);
+                            sb.append((char) ch);
                             units++;
-                            i += 4;
-                        } else {
-                            break;
+                            i += 2;
+                            continue;
                         }
-                    } else if (isPrintableCodePoint(ch) && ch >= 0x00A0 && ch != 0xFFFD && ch < 0xE000) {
-                        // Require adjacent units in non-ASCII BMP scripts so random pointers don't match
-                        if (units == 0 && (i + 3 >= len || ((buf[i + 2] & 0xFF) | ((buf[i + 3] & 0xFF) << 8)) < 0x20)) {
-                            break;
+                        if (activeScript == null || activeScript == sc) {
+                            activeScript = sc;
+                            if (sb == null) sb = new StringBuilder(16);
+                            sb.append((char) ch);
+                            scriptUnits++;
+                            units++;
+                            i += 2;
+                            continue;
                         }
-                        if (sb == null) sb = new StringBuilder(16);
-                        sb.append((char) ch);
-                        units++;
-                        i += 2;
+                        break;
                     } else {
                         break;
                     }
                 }
 
-                // Avoid noisy 2-byte false positives unless mostly zero-high-byte ASCII or real script run
-                if (units >= Math.max(4, minLen) && (asciiZeroHi >= 2 || units >= 6)) {
+                boolean valid = units >= need && (asciiCount == units
+                        || (asciiCount >= 2 && scriptUnits >= 1)
+                        || scriptUnits >= Math.max(4, need));
+                if (valid) {
                     String text = sb.toString();
                     if (!isLikelyFalsePositive(text)) {
                         int byteLen = i - start;

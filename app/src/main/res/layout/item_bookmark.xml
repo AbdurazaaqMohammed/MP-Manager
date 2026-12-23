@@ -1,27 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/Widget.MPManager.Card.Filled"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:background="?attr/selectableItemBackground"
+    android:layout_marginStart="8dp"
+    android:layout_marginTop="3dp"
+    android:layout_marginEnd="8dp"
+    android:layout_marginBottom="3dp"
+    android:foreground="?attr/selectableItemBackground"
+    app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
+    app:cardCornerRadius="@dimen/mp_radius_md_sm"
+    app:strokeWidth="0dp">
+
+<LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
     android:gravity="center_vertical"
-    android:minHeight="48dp"
+    android:minHeight="@dimen/mp_touch_target"
     android:orientation="horizontal"
-    android:paddingStart="16dp"
+    android:paddingStart="@dimen/mp_space_md"
     android:paddingTop="6dp"
-    android:paddingEnd="8dp"
+    android:paddingEnd="@dimen/mp_space_sm"
     android:paddingBottom="6dp">
 
     <ImageView
         android:id="@+id/bookmarkIcon"
-        android:layout_width="24dp"
-        android:layout_height="24dp"
+        android:layout_width="@dimen/mp_icon_md"
+        android:layout_height="@dimen/mp_icon_md"
         android:contentDescription="@string/bookmarks" />
 
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="12dp"
+        android:layout_marginStart="@dimen/mp_space_md_sm"
         android:layout_weight="1"
         android:orientation="vertical">
 
@@ -31,50 +43,49 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:singleLine="true"
-            android:textColor="?attr/colorOnSurface"
-            android:textSize="16sp" />
+            android:textAppearance="@style/TextAppearance.MPManager.BodyLarge"
+            android:textColor="?attr/colorOnSurface" />
 
         <TextView
             android:id="@+id/bookmarkPath"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
+            android:layout_marginTop="@dimen/mp_space_xxs"
             android:ellipsize="middle"
             android:singleLine="true"
+            android:textAppearance="@style/TextAppearance.MPManager.BodySmall"
             android:textColor="?attr/colorOnSurfaceVariant"
-            android:textSize="12sp"
             android:visibility="gone" />
     </LinearLayout>
 
     <ImageButton
         android:id="@+id/bookmarkEditButton"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
+        style="@style/Widget.MPManager.IconButton"
+        android:layout_width="@dimen/mp_touch_target"
+        android:layout_height="@dimen/mp_touch_target"
         android:contentDescription="@string/edit_bookmark"
-        android:padding="12dp"
         android:src="@drawable/edit_24px"
         android:visibility="gone"
         app:tint="?attr/colorOnSurfaceVariant" />
 
     <ImageButton
         android:id="@+id/bookmarkDeleteButton"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
+        style="@style/Widget.MPManager.IconButton"
+        android:layout_width="@dimen/mp_touch_target"
+        android:layout_height="@dimen/mp_touch_target"
         android:contentDescription="@string/delete"
-        android:padding="12dp"
         android:src="@drawable/baseline_delete_24"
         android:visibility="gone"
         app:tint="?attr/colorError" />
 
     <ImageView
         android:id="@+id/bookmarkDragHandle"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
+        android:layout_width="@dimen/mp_touch_target"
+        android:layout_height="@dimen/mp_touch_target"
         app:tint="?attr/colorOnSurfaceVariant"
         android:contentDescription="@string/drag_to_reorder"
-        android:padding="12dp"
+        android:padding="@dimen/mp_space_md_sm"
         android:visibility="gone"
         android:src="@drawable/drag_handle_24px" />
 </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

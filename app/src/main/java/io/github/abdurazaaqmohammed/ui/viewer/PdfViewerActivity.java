@@ -112,6 +112,7 @@ public class PdfViewerActivity extends BaseActivity {
 
     private View eyeComfortOverlay;
     private MaterialCardView fabEyeComfort;
+    private ImageView fabEyeComfortIcon;
     private MaterialCardView eyeComfortPill;
     private TextView eyeComfortPillText;
     private MaterialCardView eyeComfortBar;
@@ -215,10 +216,7 @@ public class PdfViewerActivity extends BaseActivity {
         eyeComfortOverlay = findViewById(R.id.eyeComfortOverlay);
 
         fabEyeComfort = findViewById(R.id.fabEyeComfort);
-        ImageView fabIcon = findViewById(R.id.fabEyeComfortIcon);
-        if (fabIcon != null) {
-            fabIcon.setColorFilter(Color.WHITE);
-        }
+        fabEyeComfortIcon = findViewById(R.id.fabEyeComfortIcon);
 
         eyeComfortPill = findViewById(R.id.eyeComfortPill);
         eyeComfortPillText = findViewById(R.id.eyeComfortPillText);
@@ -481,11 +479,19 @@ public class PdfViewerActivity extends BaseActivity {
         if (enabled) {
             fabEyeComfort.setCardBackgroundColor(com.google.android.material.color.MaterialColors.getColor(
                     this, com.google.android.material.R.attr.colorError, 0xFFD32F2F));
+            if (fabEyeComfortIcon != null) {
+                fabEyeComfortIcon.setColorFilter(com.google.android.material.color.MaterialColors.getColor(
+                        this, com.google.android.material.R.attr.colorOnError, Color.WHITE));
+            }
             eyeComfortOverlay.setVisibility(View.VISIBLE);
             updateEyeOverlayAlpha(eyeComfortIntensity);
         } else {
             fabEyeComfort.setCardBackgroundColor(com.google.android.material.color.MaterialColors.getColor(
                     this, com.google.android.material.R.attr.colorSurfaceContainerHighest, 0xFF212121));
+            if (fabEyeComfortIcon != null) {
+                fabEyeComfortIcon.setColorFilter(com.google.android.material.color.MaterialColors.getColor(
+                        this, com.google.android.material.R.attr.colorOnSurface, Color.WHITE));
+            }
             eyeComfortOverlay.setVisibility(View.GONE);
         }
     }

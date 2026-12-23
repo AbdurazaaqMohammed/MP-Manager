@@ -12,11 +12,13 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.view.ViewCompat;
+import androidx.core.widget.TextViewCompat;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.textfield.TextInputLayout;
 
+import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
@@ -52,12 +54,13 @@ public final class SettingsPageScaffold {
 
     @NonNull
     public static SettingsPageScaffold bind(@NonNull Activity activity, @Nullable CharSequence title) {
-        int pad = UiButtons.dp(activity, 16);
+        int pad = UiButtons.dimen(activity, R.dimen.mp_screen_padding_horizontal);
+        int padTop = UiButtons.dimen(activity, R.dimen.mp_space_sm);
         ScrollView scroll = new ScrollView(activity);
         scroll.setFillViewport(true);
         LinearLayout content = new LinearLayout(activity);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(pad, pad / 2, pad, pad);
+        content.setPaddingRelative(pad, padTop, pad, pad);
         scroll.addView(content, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return bind(activity, title, scroll, content);
@@ -131,9 +134,10 @@ public final class SettingsPageScaffold {
     public void addSection(@NonNull CharSequence title) {
         TextView view = new TextView(activity);
         view.setText(title);
-        view.setTextSize(13f);
+        TextViewCompat.setTextAppearance(view, R.style.TextAppearance_MPManager_SectionHeader);
         view.setTextColor(onSurfaceColor());
-        view.setPadding(0, UiButtons.dp(activity, 16), 0, UiButtons.dp(activity, 8));
+        view.setPaddingRelative(0, UiButtons.dimen(activity, R.dimen.mp_space_md),
+                0, UiButtons.dimen(activity, R.dimen.mp_space_sm));
         AppFont.applyTo(view);
         ViewCompat.setAccessibilityHeading(view, true);
         content.addView(view, new LinearLayout.LayoutParams(
@@ -161,13 +165,14 @@ public final class SettingsPageScaffold {
         if (focusTarget.getId() == View.NO_ID) focusTarget.setId(View.generateViewId());
         if (needsFallbackLabel(focusTarget)) focusTarget.setContentDescription(label);
 
+        int rowPad = UiButtons.dimen(activity, R.dimen.mp_space_sm);
         LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.VERTICAL);
-        row.setPadding(0, UiButtons.dp(activity, 8), 0, UiButtons.dp(activity, 8));
+        row.setPaddingRelative(0, rowPad, 0, rowPad);
 
         TextView labelView = new TextView(activity);
         labelView.setText(label);
-        labelView.setTextSize(15f);
+        TextViewCompat.setTextAppearance(labelView, R.style.TextAppearance_MPManager_BodyLarge);
         labelView.setTextColor(onSurface);
         labelView.setLabelFor(focusTarget.getId());
         AppFont.applyTo(labelView);
@@ -177,7 +182,7 @@ public final class SettingsPageScaffold {
         if (supporting != null && supporting.length() > 0) {
             TextView support = new TextView(activity);
             support.setText(supporting);
-            support.setTextSize(12f);
+            TextViewCompat.setTextAppearance(support, R.style.TextAppearance_MPManager_BodySmall);
             support.setTextColor(MaterialColors.getColor(activity,
                     com.google.android.material.R.attr.colorOnSurfaceVariant, onSurface));
             AppFont.applyTo(support);
@@ -187,7 +192,7 @@ public final class SettingsPageScaffold {
 
         LinearLayout.LayoutParams controlParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        controlParams.topMargin = UiButtons.dp(activity, 8);
+        controlParams.topMargin = rowPad;
         row.addView(control, controlParams);
         content.addView(row, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));

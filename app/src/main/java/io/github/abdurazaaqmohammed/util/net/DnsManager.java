@@ -10,7 +10,6 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.pm.ShortcutInfo;
 import android.content.pm.ShortcutManager;
-import android.graphics.drawable.Icon;
 import android.os.Build;
 import android.provider.Settings;
 import android.service.quicksettings.TileService;
@@ -306,7 +305,8 @@ public class DnsManager {
             ShortcutInfo info = new ShortcutInfo.Builder(activity, "dns_" + profile.id)
                     .setShortLabel(activity.getString(R.string.dns_applied, profile.name))
                     .setLongLabel(activity.getString(R.string.qs_private_dns_x, profile.name) + " (" + profile.describe() + ")")
-                    .setIcon(Icon.createWithResource(activity, R.drawable.wifi_24px))
+                    .setIcon(io.github.abdurazaaqmohammed.ui.common.util.ShortcutIcons.create(
+                            activity, R.drawable.wifi_24px, R.mipmap.ic_launcher))
                     .setIntent(intent)
                     .build();
             sm.requestPinShortcut(info, null);

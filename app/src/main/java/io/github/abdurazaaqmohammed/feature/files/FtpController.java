@@ -162,6 +162,7 @@ public class FtpController {
                 .setPositiveButton(serverNotStarted ? start : stop, null)
                 .show();
         KeyboardUtil.resizeForIme(ad);
+        applyChrome(ad);
 
         TextView toggleButton = ad.getButton(DialogInterface.BUTTON_POSITIVE);
 

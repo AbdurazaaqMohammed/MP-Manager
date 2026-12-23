@@ -1,11 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <TextView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/header_label"
+    style="@style/Widget.MPManager.SectionHeader"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:paddingStart="8dp"
-    android:paddingTop="20dp"
-    android:paddingEnd="8dp"
-    android:paddingBottom="8dp"
-    android:textAppearance="?attr/textAppearanceTitleSmall"
-    android:textColor="?attr/colorPrimary" />
+    android:paddingStart="@dimen/mp_space_sm"
+    android:paddingTop="@dimen/mp_radius_lg"
+    android:paddingEnd="@dimen/mp_space_sm"
+    android:paddingBottom="@dimen/mp_space_sm" />

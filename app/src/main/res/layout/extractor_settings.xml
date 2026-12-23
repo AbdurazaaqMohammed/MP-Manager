@@ -14,7 +14,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="16dp"
-            app:cardCornerRadius="8dp"
+            app:cardCornerRadius="@dimen/mp_radius_sm"
             app:cardElevation="2dp">
 
             <LinearLayout
@@ -69,7 +69,7 @@
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:cardCornerRadius="8dp"
+            app:cardCornerRadius="@dimen/mp_radius_sm"
             app:cardElevation="2dp">
 
             <LinearLayout

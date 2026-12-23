@@ -53,6 +53,8 @@ The two factory sites are `BaseDialog` and `DialogUtil`.
 `DialogUtil.getDialogBuilder` is a legacy host-bound factory.
 Use `BaseDialog.builder` for new dialogs.
 Do not add callers to `DialogUtil.getDialogBuilder`.
+Build modal bottom sheets with `BaseDialog.bottomSheet`.
+Do not write `new BottomSheetDialog` in feature code.
 
 Follow these steps for a dialog:
 
@@ -74,6 +76,11 @@ NOTE: Activity-context construction can lose the applied theme.
 
 Build fields with `MpFields`.
 Use `outlinedText` for text input fields.
+Use `searchField` for search fields.
+Use `Widget.MPManager.SearchField` for search fields in XML layouts.
+Use `Widget.MPManager.EmptyState` for empty list messages.
+Use `Widget.MPManager.SectionHeader` for section headings.
+Use `Widget.MPManager.Card` variants for grouped surfaces.
 Use `exposedSelect` for exposed dropdown fields.
 Use `attachActionSelect` for an exposed dropdown with one embedded
 trailing text action. Inflate `view_field_exposed_select_action`
@@ -151,6 +158,16 @@ NOTE: The retained sites are in the archived plan §3 deferrals.
 ## 8. Colors and Themes
 
 Get colors from `ThemeRegistry` and the applied theme.
+Use the design-system resource files for shared tokens and defaults:
+
+- `app/src/main/res/values/mp_tokens.xml` defines spacing, radius, touch, icon, stroke, and elevation tokens.
+- `app/src/main/res/values/mp_typography.xml` defines the `TextAppearance.MPManager.*` scale.
+- `app/src/main/res/values/mp_components.xml` defines shared shapes and widget styles.
+
+Inherit concrete themes from `Base.Theme.MPManager.Light` or `Base.Theme.MPManager.Dark`.
+These base themes wire the global widget defaults.
+Keep `Theme.MyApp.Black` surfaces pure black.
+Use tonal `colorSurfaceContainer*` tokens for cards and containers.
 Resolve colors with the calling view or activity context.
 Use Material 3 color tokens for chrome text and dividers.
 Use `colorOnSurface` for primary row text.
@@ -264,8 +281,11 @@ Do not write tests that only assert implementation strings.
 ```powershell
 .\gradlew.bat :app:assembleLiteDebug :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
 .\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild "-Pandroid.testInstrumentationRunnerArguments.class=<fully.qualified.TestClass>"
+python3 tools/check-ui-system.py --files <changed files>
 git diff --check
 ```
+
+Run `python3 tools/check-ui-system.py` with no flags to print the repository baseline.
 
 WARNING: Verify the isolated `.editorregression` package before adb install.
 WARNING: Do not install a test APK over production app data.
@@ -300,6 +320,7 @@ Complete every item before you close a slice:
 Do not do these things:
 
 - Do not write `new MaterialAlertDialogBuilder` in feature code.
+- Do not write `new BottomSheetDialog` in feature code.
 - Do not write `new PopupMenu` in feature code.
 - Do not call `Snackbar.make` without an action or a factory reason.
 - Do not call `Toast.makeText` in activity code.

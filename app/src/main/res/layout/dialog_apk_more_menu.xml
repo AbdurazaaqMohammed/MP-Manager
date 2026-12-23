@@ -39,11 +39,10 @@
 
         <ImageButton
             android:id="@+id/apkMoreMenuEditButton"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            style="@style/Widget.MPManager.IconButton"
+            android:layout_width="@dimen/mp_touch_target"
+            android:layout_height="@dimen/mp_touch_target"
             android:contentDescription="@string/edit"
-            android:padding="6dp"
             android:src="@drawable/edit_24px"
             app:tint="?attr/colorOnSurface" />
     </LinearLayout>

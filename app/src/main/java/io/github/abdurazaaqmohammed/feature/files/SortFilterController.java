@@ -1,6 +1,9 @@
 package io.github.abdurazaaqmohammed.feature.files;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.Typeface;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
@@ -12,17 +15,15 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.PopupMenu;
-import android.widget.RadioGroup;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.materialswitch.MaterialSwitch;
-import com.google.android.material.radiobutton.MaterialRadioButton;
 import com.google.android.material.textfield.TextInputLayout;
 
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
@@ -33,9 +34,9 @@ import io.github.abdurazaaqmohammed.ui.main.FtpFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.feature.ftp.FTPFileWrapper;
 import io.github.abdurazaaqmohammed.feature.files.network.RemoteFile;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
-import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.data.prefs.ListPrefs;
@@ -244,89 +245,94 @@ public class SortFilterController {
 
         MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
         Context context = builder.getContext();
-        LinearLayout layout = new LinearLayout(context);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        int gutter = UiButtons.dp(context, 24);
-        int spacing = UiButtons.dp(context, 8);
-        layout.setPadding(gutter, spacing, gutter, spacing);
+        View content = BaseDialog.inflate(context, R.layout.dialog_sort);
 
-        String[] sortOptions = {activity.rss.getString(R.string.name), activity.rss.getString(R.string.size),
-                activity.rss.getString(R.string.sort_date), activity.rss.getString(R.string.type)};
-        RadioGroup radioGroup = new RadioGroup(context);
-        for (int i = 0; i < sortOptions.length; i++) {
-            MaterialRadioButton rb = new MaterialRadioButton(context);
-            rb.setText(sortOptions[i]);
-            // These IDs are the persisted sort indices, including zero for name.
-            rb.setId(i);
-            rb.setMinimumHeight(UiButtons.dp(context, 48));
-            rb.setUseMaterialThemeColors(true);
-            AppFont.applyTo(rb);
-            radioGroup.addView(rb, new RadioGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        MaterialButton[] sortButtons = {
+                content.findViewById(R.id.sortOptionName),
+                content.findViewById(R.id.sortOptionSize),
+                content.findViewById(R.id.sortOptionDate),
+                content.findViewById(R.id.sortOptionType)
+        };
+        String[] sortLabels = {
+                activity.rss.getString(R.string.name),
+                activity.rss.getString(R.string.size),
+                activity.rss.getString(R.string.sort_date),
+                activity.rss.getString(R.string.type)
+        };
+
+        int primaryColor = MaterialColors.getColor(
+                context, androidx.appcompat.R.attr.colorPrimary, 0);
+        int secondaryContainer = MaterialColors.getColor(
+                context, com.google.android.material.R.attr.colorSecondaryContainer, Color.TRANSPARENT);
+        int onSurfaceColor = MaterialColors.getColor(
+                context, com.google.android.material.R.attr.colorOnSurface, 0);
+        int onSurfaceVariantColor = MaterialColors.getColor(
+                context, com.google.android.material.R.attr.colorOnSurfaceVariant, onSurfaceColor);
+        int outlineColor = MaterialColors.getColor(
+                context, com.google.android.material.R.attr.colorOutline, onSurfaceVariantColor);
+        int strokePx = context.getResources().getDimensionPixelSize(R.dimen.mp_stroke_thin);
+
+        final int[] selectedSort = {sortBy >= 0 && sortBy < sortButtons.length ? sortBy : 0};
+        for (int i = 0; i < sortButtons.length; i++) {
+            final int index = i;
+            MaterialButton button = sortButtons[i];
+            button.setText(sortLabels[i]);
+            applySortOptionStyle(button, i == selectedSort[0], secondaryContainer,
+                    primaryColor, onSurfaceColor, onSurfaceVariantColor, outlineColor, strokePx);
+            button.setOnClickListener(v -> {
+                boolean changed = selectedSort[0] != index;
+                selectedSort[0] = index;
+                for (int j = 0; j < sortButtons.length; j++) {
+                    applySortOptionStyle(sortButtons[j], j == index, secondaryContainer,
+                            primaryColor, onSurfaceColor, onSurfaceVariantColor, outlineColor, strokePx);
+                }
+                if (changed) {
+                    Haptics.perform(v, Haptics.Event.SELECTION);
+                }
+            });
         }
-        radioGroup.check(sortBy);
-        layout.addView(radioGroup);
 
-        MaterialCheckBox cbOnlyThisFolder = MpFields.checkBox(context,
-                activity.rss.getString(R.string.only_for_this_folder),
-                prefs.hasFolderSort(currentPath), null);
-        layout.addView(cbOnlyThisFolder);
-
-        SortDirectionToggle directionToggle = new SortDirectionToggle(context);
+        SortDirectionToggle directionToggle = content.findViewById(R.id.sortDirectionToggle);
         directionToggle.setDescending(reverse);
-        directionToggle.setPadding(0, spacing, 0, 0);
-        for (int i = 0; i < directionToggle.getChildCount(); i++) {
-            View child = directionToggle.getChildAt(i);
-            if (child instanceof MaterialSwitch switchView) {
-                switchView.setMinimumHeight(UiButtons.dp(context, 48));
-                LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) switchView.getLayoutParams();
-                params.setMarginStart(spacing);
-                params.setMarginEnd(spacing);
-                switchView.setLayoutParams(params);
-                // Keep the toggle's listener and reverse mapping; refresh only presentation.
-                switchView.setOnClickListener(v -> styleSortDirection(directionToggle));
-            } else if (child instanceof TextView label) {
-                label.setGravity(Gravity.CENTER);
-                label.setLayoutParams(new LinearLayout.LayoutParams(
-                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            }
-        }
-        styleSortDirection(directionToggle);
-        layout.addView(directionToggle);
+        directionToggle.refreshStyle();
 
-        ScrollView scroll = new ScrollView(context);
-        scroll.addView(layout);
-        DialogUtil.showHorizontal(builder
-                .setTitle(activity.getString(R.string.sort))
-                .setView(scroll)
-                .setPositiveButton(activity.getString(R.string.apply), (dialog, which) -> {
-                    int selectedSort = radioGroup.getCheckedRadioButtonId();
+        MaterialCheckBox cbOnlyThisFolder = content.findViewById(R.id.sortOnlyThisFolder);
+        cbOnlyThisFolder.setText(activity.rss.getString(R.string.only_for_this_folder));
+        cbOnlyThisFolder.setChecked(prefs.hasFolderSort(currentPath));
+        AppFont.applyTo(cbOnlyThisFolder);
+
+        AlertDialog dialog = DialogUtil.showHorizontal(builder
+                .setTitle(activity.getString(R.string.sort_by))
+                .setView(content)
+                .setPositiveButton(activity.getString(R.string.apply), (d, which) -> {
                     boolean selectedReverse = directionToggle.isDescending();
                     if (cbOnlyThisFolder.isChecked()) {
-                        prefs.saveSort(currentPath, selectedSort, selectedReverse);
+                        prefs.saveSort(currentPath, selectedSort[0], selectedReverse);
                     } else {
                         // User chose global sorting: remove this folder's specific override so the global sort applies immediately
                         prefs.removeFolderSort(currentPath);
-                        prefs.saveSort(null, selectedSort, selectedReverse);
+                        prefs.saveSort(null, selectedSort[0], selectedReverse);
                     }
                     activity.reloadCurrentFolder();
                 })
                 .setNegativeButton(android.R.string.cancel, null));
+        DialogUtil.applyAppFont(dialog);
     }
 
-    private static void styleSortDirection(SortDirectionToggle toggle) {
-        // The shared toggle resets typefaces and dims inactive text on each click.
-        // Keep its bold selection cue with readable theme roles in this dialog.
-        for (int i = 0; i < toggle.getChildCount(); i++) {
-            if (toggle.getChildAt(i) instanceof TextView label && !(label instanceof MaterialSwitch)) {
-                boolean selected = i == 0 ? toggle.isDescending() : !toggle.isDescending();
-                label.setTextColor(MaterialColors.getColor(label, selected
-                        ? com.google.android.material.R.attr.colorOnSurface
-                        : com.google.android.material.R.attr.colorOnSurfaceVariant));
-                label.setAlpha(1f);
-                AppFont.applyTo(label);
-            }
-        }
+    private static void applySortOptionStyle(
+            MaterialButton button, boolean selected, int secondaryContainer,
+            int primaryColor, int onSurfaceColor, int onSurfaceVariantColor,
+            int outlineColor, int strokePx) {
+        button.setChecked(selected);
+        button.setBackgroundTintList(
+                ColorStateList.valueOf(selected ? secondaryContainer : Color.TRANSPARENT));
+        button.setStrokeWidth(selected ? 0 : strokePx);
+        button.setStrokeColor(ColorStateList.valueOf(outlineColor));
+        button.setTextColor(selected ? onSurfaceColor : onSurfaceVariantColor);
+        button.setIconTint(ColorStateList.valueOf(selected ? primaryColor : onSurfaceVariantColor));
+        button.setTypeface(button.getTypeface(), selected ? Typeface.BOLD : Typeface.NORMAL);
+        button.setAlpha(1f);
+        AppFont.applyTo(button);
     }
 
     public void showEditHiddenFilesDialog() {

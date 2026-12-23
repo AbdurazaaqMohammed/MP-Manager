@@ -37,14 +37,14 @@
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chip_mobile_s"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/Widget.MPManager.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/wp_ri_preset_mobile_s" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chip_mobile_m"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/Widget.MPManager.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:checked="true"
@@ -52,21 +52,21 @@
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chip_mobile_l"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/Widget.MPManager.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/wp_ri_preset_mobile_l" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chip_tablet"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/Widget.MPManager.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/wp_ri_preset_tablet" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chip_desktop"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/Widget.MPManager.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/wp_ri_preset_desktop" />
@@ -74,17 +74,13 @@
     </HorizontalScrollView>
 
     <com.google.android.material.card.MaterialCardView
+        style="@style/Widget.MPManager.Card.Outlined"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginStart="12dp"
         android:layout_marginTop="4dp"
         android:layout_marginEnd="12dp"
-        android:layout_marginBottom="6dp"
-        app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-        app:cardCornerRadius="16dp"
-        app:cardElevation="0dp"
-        app:strokeColor="?attr/colorOutlineVariant"
-        app:strokeWidth="1dp">
+        android:layout_marginBottom="6dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -99,15 +95,11 @@
                 android:orientation="horizontal">
 
                 <com.google.android.material.textfield.TextInputLayout
-                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
+                    style="@style/Widget.MPManager.TextField"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:hint="@string/wp_ri_width_hint"
-                    app:boxCornerRadiusBottomEnd="12dp"
-                    app:boxCornerRadiusBottomStart="12dp"
-                    app:boxCornerRadiusTopEnd="12dp"
-                    app:boxCornerRadiusTopStart="12dp">
+                    android:hint="@string/wp_ri_width_hint">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/ri_width_input"
@@ -127,15 +119,11 @@
                     android:textAppearance="?attr/textAppearanceTitleSmall" />
 
                 <com.google.android.material.textfield.TextInputLayout
-                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
+                    style="@style/Widget.MPManager.TextField"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:hint="@string/wp_ri_height_hint"
-                    app:boxCornerRadiusBottomEnd="12dp"
-                    app:boxCornerRadiusBottomStart="12dp"
-                    app:boxCornerRadiusTopEnd="12dp"
-                    app:boxCornerRadiusTopStart="12dp">
+                    android:hint="@string/wp_ri_height_hint">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/ri_height_input"
@@ -148,10 +136,10 @@
 
                 <ImageButton
                     android:id="@+id/ri_rotate_btn"
-                    android:layout_width="44dp"
-                    android:layout_height="44dp"
+                    style="@style/Widget.MPManager.IconButton"
+                    android:layout_width="@dimen/mp_touch_target"
+                    android:layout_height="@dimen/mp_touch_target"
                     android:layout_marginStart="6dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/wp_ri_rotate"
                     android:src="@drawable/ic_rotate_cw_24"
                     app:tint="?attr/colorPrimary" />
@@ -161,7 +149,6 @@
                     style="@style/Widget.MPManager.Button.Outlined"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:minHeight="40dp"
                     android:layout_marginStart="4dp"
                     android:minWidth="0dp"
                     android:paddingStart="10dp"
@@ -191,10 +178,7 @@
                     style="@style/Widget.MPManager.Button.Tonal"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:minWidth="38dp"
-                    android:minHeight="38dp"
-                    android:insetTop="2dp"
-                    android:insetBottom="2dp"
+                    android:minWidth="@dimen/mp_touch_target"
                     android:paddingStart="10dp"
                     android:paddingEnd="10dp"
                     android:text="-" />
@@ -204,10 +188,7 @@
                     style="@style/Widget.MPManager.Button.Text"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:minHeight="38dp"
                     android:minWidth="0dp"
-                    android:insetTop="2dp"
-                    android:insetBottom="2dp"
                     android:paddingStart="10dp"
                     android:paddingEnd="10dp"
                     android:text="@string/wp_ri_fit" />
@@ -217,10 +198,7 @@
                     style="@style/Widget.MPManager.Button.Tonal"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:minWidth="38dp"
-                    android:minHeight="38dp"
-                    android:insetTop="2dp"
-                    android:insetBottom="2dp"
+                    android:minWidth="@dimen/mp_touch_target"
                     android:paddingStart="10dp"
                     android:paddingEnd="10dp"
                     android:text="+" />
@@ -255,10 +233,10 @@
                         android:id="@+id/ri_device_frame"
                         android:layout_width="375dp"
                         android:layout_height="667dp"
-                        app:cardCornerRadius="12dp"
-                        app:cardElevation="2dp"
+                        app:cardCornerRadius="@dimen/mp_radius_md_sm"
+                        app:cardElevation="@dimen/mp_elevation_raised"
                         app:strokeColor="?attr/colorOutline"
-                        app:strokeWidth="2dp">
+                        app:strokeWidth="@dimen/mp_stroke_focused">
 
                         <WebView
                             android:id="@+id/ri_webview"
@@ -271,14 +249,11 @@
 
         <TextView
             android:id="@+id/ri_empty_state"
+            style="@style/Widget.MPManager.EmptyState"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
-            android:gravity="center"
-            android:padding="24dp"
             android:text="@string/wp_no_project_selected"
-            android:textAppearance="?attr/textAppearanceBodyLarge"
-            android:textColor="?attr/colorOnSurfaceVariant"
             android:visibility="gone" />
     </FrameLayout>
 </LinearLayout>

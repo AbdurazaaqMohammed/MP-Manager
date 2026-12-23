@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@android:color/transparent"
+    android:fillViewport="false">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:orientation="vertical"
+        android:paddingStart="@dimen/mp_dialog_padding_horizontal"
+        android:paddingTop="@dimen/mp_space_md_sm"
+        android:paddingEnd="@dimen/mp_dialog_padding_horizontal"
+        android:paddingBottom="@dimen/mp_space_xs">
+
+        <LinearLayout
+            android:id="@+id/sortCriteriaGroup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/sortOptionName"
+                    style="@style/Widget.MPManager.Button.SortOption"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="@dimen/mp_space_sm"
+                    android:layout_weight="1"
+                    android:text="@string/name"
+                    app:icon="@drawable/ic_font_aa_24px" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/sortOptionSize"
+                    style="@style/Widget.MPManager.Button.SortOption"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/size"
+                    app:icon="@drawable/ic_bar_chart_24" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/mp_space_sm"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/sortOptionDate"
+                    style="@style/Widget.MPManager.Button.SortOption"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="@dimen/mp_space_sm"
+                    android:layout_weight="1"
+                    android:text="@string/sort_date"
+                    app:icon="@drawable/ic_calendar_today_24" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/sortOptionType"
+                    style="@style/Widget.MPManager.Button.SortOption"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/type"
+                    app:icon="@drawable/ic_grid" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <io.github.abdurazaaqmohammed.ui.main.SortDirectionToggle
+            android:id="@+id/sortDirectionToggle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/mp_space_md" />
+
+        <com.google.android.material.divider.MaterialDivider
+            style="@style/Widget.MPManager.Divider"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/mp_space_md"
+            android:layout_marginBottom="@dimen/mp_space_sm" />
+
+        <com.google.android.material.checkbox.MaterialCheckBox
+            android:id="@+id/sortOnlyThisFolder"
+            style="@style/Widget.MPManager.CheckBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="-7dp"
+            android:minHeight="@dimen/mp_touch_target"
+            android:text="@string/only_for_this_folder"
+            android:textAppearance="@style/TextAppearance.MPManager.BodyLarge"
+            android:textColor="?attr/colorOnSurface"
+            app:useMaterialThemeColors="true" />
+    </LinearLayout>
+</ScrollView>

@@ -65,7 +65,8 @@ public class TextActionWindowThemeTest {
             "ic_locate.xml",
             "screen_ocr_24px.xml",
             "ic_hammer.xml",
-            "ic_inspect.xml"
+            "ic_inspect.xml",
+            "ic_chevron_right.xml"
     );
 
     @Test
@@ -87,14 +88,6 @@ public class TextActionWindowThemeTest {
                 );
             }
         }
-
-        Element chevronRoot = parseVectorRoot(factory, drawableDir, "ic_chevron_right.xml");
-        NodeList chevronPaths = chevronRoot.getElementsByTagName("path");
-        assertTrue("ic_chevron_right.xml must contain path", chevronPaths.getLength() > 0);
-        assertEquals(
-                "@android:color/white",
-                ((Element) chevronPaths.item(0)).getAttributeNS(ANDROID_NS, "strokeColor")
-        );
     }
 
     @Test

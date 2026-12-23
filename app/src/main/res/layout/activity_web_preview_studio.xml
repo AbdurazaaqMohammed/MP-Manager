@@ -39,24 +39,22 @@
                 style="@style/Widget.MPManager.Button.Tonal"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
-                android:layout_marginEnd="16dp"
-                android:layout_marginBottom="16dp"
+                android:layout_marginStart="@dimen/mp_space_md"
+                android:layout_marginEnd="@dimen/mp_space_md"
+                android:layout_marginBottom="@dimen/mp_space_md"
                 android:minHeight="52dp"
                 android:text="@string/wp_add_web_project"
-                app:cornerRadius="20dp"
                 app:icon="@drawable/add_24px"
                 app:iconGravity="textStart" />
 
             <TextView
+                style="@style/Widget.MPManager.SectionHeader"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:paddingStart="20dp"
                 android:paddingEnd="20dp"
                 android:paddingBottom="6dp"
-                android:text="@string/wp_independent_tools"
-                android:textAppearance="?attr/textAppearanceTitleSmall"
-                android:textColor="?attr/colorPrimary" />
+                android:text="@string/wp_independent_tools" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -67,17 +65,13 @@
 
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/card_tool_live_reload"
+                    style="@style/Widget.MPManager.Card.Outlined"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_margin="6dp"
                     android:layout_weight="1"
                     android:clickable="true"
-                    android:focusable="true"
-                    app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-                    app:cardCornerRadius="20dp"
-                    app:cardElevation="0dp"
-                    app:strokeColor="?attr/colorOutlineVariant"
-                    app:strokeWidth="1dp">
+                    android:focusable="true">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -116,17 +110,13 @@
 
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/card_tool_responsive"
+                    style="@style/Widget.MPManager.Card.Outlined"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_margin="6dp"
                     android:layout_weight="1"
                     android:clickable="true"
-                    android:focusable="true"
-                    app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-                    app:cardCornerRadius="20dp"
-                    app:cardElevation="0dp"
-                    app:strokeColor="?attr/colorOutlineVariant"
-                    app:strokeWidth="1dp">
+                    android:focusable="true">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -173,17 +163,13 @@
 
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/card_tool_js_console"
+                    style="@style/Widget.MPManager.Card.Outlined"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_margin="6dp"
                     android:layout_weight="1"
                     android:clickable="true"
-                    android:focusable="true"
-                    app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-                    app:cardCornerRadius="20dp"
-                    app:cardElevation="0dp"
-                    app:strokeColor="?attr/colorOutlineVariant"
-                    app:strokeWidth="1dp">
+                    android:focusable="true">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -222,17 +208,13 @@
 
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/card_tool_project_preview"
+                    style="@style/Widget.MPManager.Card.Outlined"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_margin="6dp"
                     android:layout_weight="1"
                     android:clickable="true"
-                    android:focusable="true"
-                    app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-                    app:cardCornerRadius="20dp"
-                    app:cardElevation="0dp"
-                    app:strokeColor="?attr/colorOutlineVariant"
-                    app:strokeWidth="1dp">
+                    android:focusable="true">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -282,15 +264,14 @@
                 android:visibility="gone">
 
                 <TextView
+                    style="@style/Widget.MPManager.SectionHeader"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:paddingStart="20dp"
                     android:paddingTop="14dp"
                     android:paddingEnd="20dp"
                     android:paddingBottom="6dp"
-                    android:text="@string/wp_recent_previews"
-                    android:textAppearance="?attr/textAppearanceTitleSmall"
-                    android:textColor="?attr/colorPrimary" />
+                    android:text="@string/wp_recent_previews" />
 
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/recent_projects_list"
@@ -302,15 +283,14 @@
             </LinearLayout>
 
             <TextView
+                style="@style/Widget.MPManager.SectionHeader"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:paddingStart="20dp"
                 android:paddingTop="14dp"
                 android:paddingEnd="20dp"
                 android:paddingBottom="8dp"
-                android:text="@string/wp_library_title"
-                android:textAppearance="?attr/textAppearanceTitleSmall"
-                android:textColor="?attr/colorPrimary" />
+                android:text="@string/wp_library_title" />
 
             <LinearLayout
                 android:id="@+id/wp_library_search_container"
@@ -331,13 +311,10 @@
 
             <TextView
                 android:id="@+id/wp_library_empty"
+                style="@style/Widget.MPManager.EmptyState"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center"
-                android:padding="28dp"
                 android:text="@string/wp_library_empty"
-                android:textAppearance="?attr/textAppearanceBodyMedium"
-                android:textColor="?attr/colorOnSurfaceVariant"
                 android:visibility="gone" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>

@@ -10,12 +10,14 @@
         android:id="@+id/tools_toolbar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:background="@drawable/bg_top_bar_surface"
         app:title="@string/sidebar_tools" />
 
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:paddingStart="20dp"
+        android:paddingTop="@dimen/mp_space_sm"
         android:paddingEnd="20dp"
         android:paddingBottom="8dp"
         android:text="@string/tools_hub_hint"
@@ -23,19 +25,13 @@
         android:textColor="?attr/colorOnSurfaceVariant" />
 
     <com.google.android.material.textfield.TextInputLayout
+        style="@style/Widget.MPManager.SearchField"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-        android:layout_marginStart="16dp"
-        android:layout_marginEnd="16dp"
-        android:layout_marginBottom="8dp"
-        android:hint="@string/tools_hub_search"
-        app:boxCornerRadiusTopStart="20dp"
-        app:boxCornerRadiusTopEnd="20dp"
-        app:boxCornerRadiusBottomStart="20dp"
-        app:boxCornerRadiusBottomEnd="20dp"
-        app:startIconDrawable="@drawable/baseline_search_24"
-        app:endIconMode="clear_text">
+        android:layout_marginStart="@dimen/mp_screen_padding_horizontal"
+        android:layout_marginEnd="@dimen/mp_screen_padding_horizontal"
+        android:layout_marginBottom="@dimen/mp_space_sm"
+        android:hint="@string/tools_hub_search">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/tools_search"
@@ -63,14 +59,11 @@
 
         <TextView
             android:id="@+id/tools_empty"
+            style="@style/Widget.MPManager.EmptyState"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
-            android:gravity="center"
-            android:padding="24dp"
             android:text="@string/tools_hub_no_results"
-            android:textAppearance="?attr/textAppearanceBodyLarge"
-            android:textColor="?attr/colorOnSurfaceVariant"
             android:visibility="gone" />
     </FrameLayout>
 

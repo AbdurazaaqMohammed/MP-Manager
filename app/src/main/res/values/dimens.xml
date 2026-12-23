@@ -2,15 +2,15 @@
 <resources>
     <dimen name="popupWindowIconSize">28dp</dimen>
     <dimen name="popupWindowCopyIconSize">16dp</dimen>
-    <dimen name="mp_corner_radius">16dp</dimen>
-    <dimen name="mp_corner_radius_large">24dp</dimen>
-    <dimen name="mp_content_padding">16dp</dimen>
-    <dimen name="mp_toolbar_height">56dp</dimen>
-    <dimen name="mp_elevation">4dp</dimen>
+    <dimen name="mp_corner_radius">@dimen/mp_radius_md</dimen>
+    <dimen name="mp_corner_radius_large">@dimen/mp_radius_xl</dimen>
+    <dimen name="mp_content_padding">@dimen/mp_space_md</dimen>
+    <dimen name="mp_toolbar_height">@dimen/mp_top_bar_height</dimen>
+    <dimen name="mp_elevation">@dimen/mp_elevation_overlay</dimen>
     <!-- Action-select field: fixed gap between the action row and the
          dropdown end icon. attachActionSelect adds the measured row width. -->
     <dimen name="action_select_end_inset">44dp</dimen>
     <!-- Action-select field: ceiling for the embedded action label. A
          longer localized label truncates; long-press shows the full text. -->
-    <dimen name="action_select_max_button_width">160dp</dimen>
+    <dimen name="action_select_max_button_width">124dp</dimen>
 </resources>

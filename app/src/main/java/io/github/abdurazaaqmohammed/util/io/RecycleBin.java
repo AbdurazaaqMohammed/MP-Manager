@@ -103,6 +103,23 @@ public final class RecycleBin {
                 .putInt("recycle_bin_days", Math.max(0, days)).apply();
     }
 
+    public static final String PREF_FLOATING = "recycle_bin_floating";
+
+    /** Open the recycle bin as a floating dialog instead of a full-screen activity. */
+    public static boolean isFloating(Context context) {
+        try {
+            return PreferenceManager.getDefaultSharedPreferences(context)
+                    .getBoolean(PREF_FLOATING, false);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public static void setFloating(Context context, boolean floating) {
+        PreferenceManager.getDefaultSharedPreferences(context).edit()
+                .putBoolean(PREF_FLOATING, floating).apply();
+    }
+
     /** Side-effect-free bin directory path (custom location or {@code <app dir>/Recycle Bin}). */
     public static File binDirPath(Context context) {
         if (context == null) return null;
