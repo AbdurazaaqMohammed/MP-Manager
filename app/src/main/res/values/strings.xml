@@ -3554,6 +3554,7 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="run_script">Run script</string>
     <string name="run_script_confirm">Do you want to run this script?\n\n%s</string>
     <string name="shell_mode_status">Working Mode: %s</string>
+    <string name="shell_run_as_root">Run as root</string>
 
     <string name="extracted_versions">Extracted Versions</string>
     <string name="protected_app_warning_title">Warning: Protected App</string>

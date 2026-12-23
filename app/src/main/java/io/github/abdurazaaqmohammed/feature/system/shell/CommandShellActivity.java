@@ -95,6 +95,7 @@ public class CommandShellActivity extends BaseActivity {
     private static final String KEY_BOOKMARKS = "bookmarks";
     private static final String KEY_HISTORY = "history";
     private static final String KEY_WORD_WRAP = "word_wrap";
+    private static final String KEY_RUN_AS_ROOT = "run_as_root";
     private static final int REQUEST_CODE_PICK_FILE = 2026;
     private static final int REQUEST_CODE_TERMUX_PERMISSION = 2027;
 
@@ -151,6 +152,7 @@ public class CommandShellActivity extends BaseActivity {
     private boolean altSticky;
     private boolean suppressingTextWatch;
     private boolean wordWrap = false;
+    private Boolean runAsRootOverride = null;
     private int modInsertStart = -1;
     private char modInsertChar;
     private float terminalFontSp = TerminalKeyMapper.DEFAULT_FONT_SP;
@@ -264,6 +266,9 @@ public class CommandShellActivity extends BaseActivity {
 
         prefs = getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
         wordWrap = prefs.getBoolean(KEY_WORD_WRAP, false);
+        runAsRootOverride = prefs.contains(KEY_RUN_AS_ROOT)
+                ? prefs.getBoolean(KEY_RUN_AS_ROOT, false)
+                : null;
         loadBookmarksAndHistory();
 
         initViews();
@@ -847,20 +852,31 @@ public class CommandShellActivity extends BaseActivity {
                 // shell was explicitly opened run-as-root). An explicit
                 // run-as-root intent keeps its fail-closed behavior below;
                 // an explicit non-root intent skips only root.
+                // An explicit intent wins over the saved shell toggle. When no
+                // intent was given: an unset toggle follows the global mode;
+                // true forces root (failing closed if unavailable); false skips
+                // root and falls through Dhizuku -> Shizuku -> standard sh.
                 boolean rootMode = PrivilegeManager.Root.isRootMode(this);
-                boolean rootAvailable = (rootMode || Boolean.TRUE.equals(intentRunAsRoot))
+                boolean explicitRootToggle = intentRunAsRoot == null && Boolean.TRUE.equals(runAsRootOverride);
+                boolean explicitNonRootToggle = intentRunAsRoot == null && Boolean.FALSE.equals(runAsRootOverride);
+                boolean rootAvailable = (rootMode || Boolean.TRUE.equals(intentRunAsRoot) || explicitRootToggle)
                         && PrivilegeManager.Root.isRootAvailable(this);
                 boolean shizukuMode = PrivilegeManager.Root.isShizukuMode(this);
+                boolean dhizukuReady = io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs.enabled(
+                        this, io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs.Channel.DHIZUKU)
+                        && PrivilegeManager.Dhizuku.isPermissionGranted(this);
                 boolean useRoot;
                 boolean useDhizuku = false;
                 boolean useShizuku = false;
+                boolean rootToggleError = false;
                 if (Boolean.TRUE.equals(intentRunAsRoot)) {
                     useRoot = true;
-                } else if (intentRunAsRoot == null && rootMode && rootAvailable) {
+                } else if (explicitRootToggle) {
                     useRoot = true;
-                } else if (io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs.enabled(
-                        this, io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs.Channel.DHIZUKU)
-                        && PrivilegeManager.Dhizuku.isPermissionGranted(this)) {
+                    rootToggleError = !rootAvailable;
+                } else if (!explicitNonRootToggle && intentRunAsRoot == null && rootMode && rootAvailable) {
+                    useRoot = true;
+                } else if (dhizukuReady) {
                     useRoot = false;
                     useDhizuku = true;
                 } else if (shizukuMode && PrivilegeManager.Shizuku.ready()) {
@@ -870,6 +886,10 @@ public class CommandShellActivity extends BaseActivity {
                     useRoot = false;
                 }
                 if (!runState.shouldRun(runId)) return;
+                if (rootToggleError) {
+                    appendOutputLine(getString(R.string.sh_root_unavailable));
+                    return;
+                }
                 if (useRoot) {
                     if (!rootAvailable && !rootMode) {
                         appendOutputLine(getString(R.string.sh_root_unavailable));
@@ -1455,42 +1475,70 @@ public class CommandShellActivity extends BaseActivity {
         feedback(getString(resId));
     }
 
-    private void showModeDialog() {
-        boolean dhizukuEnabled = io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs.enabled(
-                this, io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs.Channel.DHIZUKU);
-        boolean dhizukuGranted = dhizukuEnabled
+    private String currentModeLabel() {
+        boolean dhizukuGranted = io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs.enabled(
+                this, io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs.Channel.DHIZUKU)
                 && Boolean.TRUE.equals(PrivilegeManager.Dhizuku.peekGranted());
-        String currentMode;
         if (Boolean.TRUE.equals(intentRunAsRoot)) {
-            currentMode = "Root (su) [Run as root]";
-        } else if (Boolean.FALSE.equals(intentRunAsRoot)) {
-            currentMode = dhizukuGranted ? "Dhizuku [Non-root]"
+            return "Root (su) [Run as root]";
+        }
+        if (Boolean.FALSE.equals(intentRunAsRoot)) {
+            return dhizukuGranted ? "Dhizuku [Non-root]"
                     : (PrivilegeManager.Root.isShizukuMode(this)
                             && Boolean.TRUE.equals(PrivilegeManager.Shizuku.peekRunningCached())
                             ? "Shizuku (rish) [Non-root]" : "Standard (sh) [Non-root]");
-        } else {
-            currentMode = PrivilegeManager.Root.isRootMode(this) ? "Root (su)" :
-                    (dhizukuGranted ? "Dhizuku"
-                            : (PrivilegeManager.Root.isShizukuMode(this) ? "Shizuku (rish)" : "Standard (sh)"));
         }
-        String statusMessage = getString(R.string.shell_mode_status, currentMode) + "\n\n" +
+        if (Boolean.TRUE.equals(runAsRootOverride)) {
+            return "Root (su) [Shell toggle]";
+        }
+        if (runAsRootOverride == null && PrivilegeManager.Root.isRootMode(this)) {
+            return "Root (su)";
+        }
+        return dhizukuGranted ? "Dhizuku"
+                : (PrivilegeManager.Root.isShizukuMode(this)
+                        && Boolean.TRUE.equals(PrivilegeManager.Shizuku.peekRunningCached())
+                        ? "Shizuku (rish)" : "Standard (sh)");
+    }
+
+    private String buildStatusMessage() {
+        return getString(R.string.shell_mode_status, currentModeLabel()) + "\n\n" +
                 "Root Available: " + PrivilegeManager.Root.peekRootAvailable(this) + "\n" +
                 "Dhizuku Granted: " + PrivilegeManager.Dhizuku.peekGranted() + "\n" +
                 "Shizuku Available: " + PrivilegeManager.Shizuku.peekRunningCached();
+    }
+
+    private void showModeDialog() {
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        Context dialogContext = builder.getContext();
 
         int padH = dp(24);
         int padTop = dp(16);
         int padBottom = dp(4);
-        LinearLayout container = new LinearLayout(this);
+        LinearLayout container = new LinearLayout(dialogContext);
         container.setOrientation(LinearLayout.VERTICAL);
         container.setPadding(padH, padTop, padH, padBottom);
 
-        TextView statusTv = new TextView(this);
-        statusTv.setText(statusMessage);
+        TextView statusTv = new TextView(dialogContext);
+        statusTv.setText(buildStatusMessage());
         statusTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
         container.addView(statusTv);
 
-        MaterialSwitch wrapSwitch = new MaterialSwitch(this);
+        MaterialSwitch rootSwitch = new MaterialSwitch(dialogContext);
+        rootSwitch.setText(R.string.shell_run_as_root);
+        rootSwitch.setChecked(Boolean.TRUE.equals(runAsRootOverride)
+                || (runAsRootOverride == null && PrivilegeManager.Root.isRootMode(this)));
+        LinearLayout.LayoutParams rootLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rootLp.topMargin = dp(12);
+        rootSwitch.setLayoutParams(rootLp);
+        rootSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            runAsRootOverride = isChecked;
+            prefs.edit().putBoolean(KEY_RUN_AS_ROOT, isChecked).apply();
+            statusTv.setText(buildStatusMessage());
+        });
+        container.addView(rootSwitch);
+
+        MaterialSwitch wrapSwitch = new MaterialSwitch(dialogContext);
         wrapSwitch.setText(R.string.word_wrap);
         wrapSwitch.setChecked(wordWrap);
         LinearLayout.LayoutParams switchLp = new LinearLayout.LayoutParams(
@@ -1504,7 +1552,7 @@ public class CommandShellActivity extends BaseActivity {
         });
         container.addView(wrapSwitch);
 
-        DialogUtil.showHorizontal(BaseDialog.builder(this)
+        DialogUtil.showHorizontal(builder
                 .setTitle(R.string.command_shell)
                 .setView(container)
                 .setPositiveButton(android.R.string.ok, null));
