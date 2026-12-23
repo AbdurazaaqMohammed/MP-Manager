@@ -86,6 +86,7 @@ import io.github.abdurazaaqmohammed.feature.reader.OfficeDiagnosticLog;
 import io.github.abdurazaaqmohammed.feature.reader.PdfPageEngine;
 import io.github.abdurazaaqmohammed.feature.reader.MupdfPack;
 import io.github.abdurazaaqmohammed.feature.reader.ReadAloudRequests;
+import io.github.abdurazaaqmohammed.feature.reader.SpeechPlayback;
 import io.github.abdurazaaqmohammed.feature.reader.ReaderEngine;
 import io.github.abdurazaaqmohammed.feature.reader.ReaderFormat;
 import io.github.abdurazaaqmohammed.feature.reader.ReaderPackDownloader;
@@ -157,17 +158,29 @@ public class UnifiedReaderActivity extends BaseActivity {
     private long loadGeneration;
     private boolean chromeVisible = true;
     private boolean fullscreen;
-    private boolean ttsPlaying;
     private long ttsGeneration;
-    private List<String> ttsChunks = Collections.emptyList();
-    private int ttsChunkIndex;
-    private String ttsExpectedUtteranceId;
     private boolean selectionActive;
     private String activePdfSearchQuery;
     private TextToSpeech tts;
     private boolean ttsReady;
     /** Read-aloud taps that wait for the engine or for PDF page text. */
     private final ReadAloudRequests readAloudRequests = new ReadAloudRequests();
+    /** Chunk queue and callback matching, with the real engine behind an interface. */
+    private final SpeechPlayback speechPlayback = new SpeechPlayback(new SpeechPlayback.SpeechEngine() {
+        @Override
+        public boolean speak(String text, String utteranceId) {
+            TextToSpeech engine = tts;
+            return engine != null && ttsReady
+                    && engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
+                    != TextToSpeech.ERROR;
+        }
+
+        @Override
+        public void stop() {
+            TextToSpeech engine = tts;
+            if (engine != null) engine.stop();
+        }
+    });
     private boolean pdfTextsLoading;
 
     private Toolbar toolbar;
@@ -2591,7 +2604,7 @@ public class UnifiedReaderActivity extends BaseActivity {
     // ---------- Text to speech ----------
 
     private void toggleTts() {
-        if (ttsPlaying) {
+        if (speechPlayback.isPlaying()) {
             stopTtsIfPlaying();
             feedback(getString(R.string.reader_tts_stop));
             return;
@@ -2646,11 +2659,14 @@ public class UnifiedReaderActivity extends BaseActivity {
 
                     @Override public void onDone(String utteranceId) {
                         handler.post(() -> {
-                            if (!ttsPlaying || destroyed) return;
-                            if (utteranceId == null || !utteranceId.equals(ttsExpectedUtteranceId)) return;
-                            if (ttsChunkIndex + 1 < ttsChunks.size()) {
-                                ttsChunkIndex++;
-                                speakCurrentTtsChunk();
+                            if (destroyed) return;
+                            SpeechPlayback.Result result = speechPlayback.onDone(utteranceId);
+                            if (result == SpeechPlayback.Result.SPOKE_NEXT
+                                    || result == SpeechPlayback.Result.IGNORED) {
+                                return;
+                            }
+                            if (result == SpeechPlayback.Result.FAILED) {
+                                feedback(getString(R.string.reader_tts_unavailable));
                                 return;
                             }
                             ReaderEngine session = engine;
@@ -2674,11 +2690,7 @@ public class UnifiedReaderActivity extends BaseActivity {
                     }
 
                     @Override public void onError(String utteranceId) {
-                        handler.post(() -> {
-                            if (utteranceId != null && utteranceId.equals(ttsExpectedUtteranceId)) {
-                                stopTtsIfPlaying();
-                            }
-                        });
+                        handler.post(() -> speechPlayback.onError(utteranceId));
                     }
 
                     @Override public void onError(String utteranceId, int errorCode) {
@@ -2730,37 +2742,13 @@ public class UnifiedReaderActivity extends BaseActivity {
             feedback(getString(R.string.reader_tts_unavailable));
             return;
         }
-        ttsGeneration++;
-        ttsChunks = chunks;
-        ttsChunkIndex = 0;
-        ttsPlaying = true;
-        speakCurrentTtsChunk();
-    }
-
-    private void speakCurrentTtsChunk() {
-        if (!ttsPlaying || tts == null || !ttsReady || ttsChunkIndex < 0 || ttsChunkIndex >= ttsChunks.size()) {
-            ttsPlaying = false;
-            ttsExpectedUtteranceId = null;
-            return;
-        }
-        String utteranceId = "reader-tts-" + ttsGeneration + "-" + currentUnit + "-" + ttsChunkIndex;
-        ttsExpectedUtteranceId = utteranceId;
-        int result = tts.speak(ttsChunks.get(ttsChunkIndex), TextToSpeech.QUEUE_FLUSH, null, utteranceId);
-        if (result == TextToSpeech.ERROR) {
-            stopTtsIfPlaying();
+        if (!speechPlayback.start(chunks, String.valueOf(currentUnit))) {
             feedback(getString(R.string.reader_tts_unavailable));
         }
     }
 
     private void stopTtsIfPlaying() {
-        ++ttsGeneration;
-        ttsChunks = Collections.emptyList();
-        ttsChunkIndex = 0;
-        ttsExpectedUtteranceId = null;
-        if (ttsPlaying && tts != null) {
-            tts.stop();
-        }
-        ttsPlaying = false;
+        speechPlayback.stop();
     }
 
     /**
