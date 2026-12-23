@@ -387,6 +387,7 @@
     <string name="reader_tts_read">Read aloud</string>
     <string name="reader_tts_stop">Stop reading</string>
     <string name="reader_tts_unavailable">No text available for reading aloud in this file</string>
+    <string name="reader_pdf_text_loading">Preparing PDF text…</string>
     <string name="reader_eye_protection">Eye protection</string>
     <string name="reader_eye_intensity">Eye protection intensity</string>
     <string name="reader_fullscreen">Fullscreen</string>

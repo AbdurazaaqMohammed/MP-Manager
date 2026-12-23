@@ -165,6 +165,11 @@ public class UnifiedReaderActivity extends BaseActivity {
     private String activePdfSearchQuery;
     private TextToSpeech tts;
     private boolean ttsReady;
+    /** Action to run when TTS finishes initializing; the last request wins. */
+    private Runnable pendingTtsStart;
+    /** Action to run when PDF page text finishes loading. */
+    private Runnable pendingPdfTtsStart;
+    private boolean pdfTextsLoading;
 
     private Toolbar toolbar;
     private View topChrome;
@@ -2426,21 +2431,34 @@ public class UnifiedReaderActivity extends BaseActivity {
         String[] cached = loadCachedPdfTexts();
         if (cached != null && cached.length == opened.unitCount()) {
             pdf.setPageTexts(cached);
+            runPendingPdfTts();
             return;
         }
-        if (!MupdfPack.isInstalled(this)) return;
+        if (!MupdfPack.isInstalled(this) || pdfTextsLoading) return;
+        pdfTextsLoading = true;
         AppExecutors.io().execute(() -> {
             try {
                 String[] texts = extractPdfTextsWithOutline(pdf);
                 if (texts != null) {
                     saveCachedPdfTexts(texts);
                     AppExecutors.mainHandler().post(() -> {
+                        pdfTextsLoading = false;
                         if (!destroyed && engine == pdf) pdf.setPageTexts(texts);
+                        runPendingPdfTts();
                     });
+                    return;
                 }
             } catch (Exception | LinkageError ignored) {
             }
+            AppExecutors.mainHandler().post(() -> pdfTextsLoading = false);
         });
+    }
+
+    /** Runs a read-aloud request that waited for PDF page text. */
+    private void runPendingPdfTts() {
+        Runnable pending = pendingPdfTtsStart;
+        pendingPdfTtsStart = null;
+        if (pending != null && !destroyed) pending.run();
     }
 
     private String[] extractPdfTextsWithOutline(PdfPageEngine pdf) throws Exception {
@@ -2556,6 +2574,7 @@ public class UnifiedReaderActivity extends BaseActivity {
                                 saveCachedPdfTexts(texts);
                                 handler.post(() -> {
                                     if (!destroyed && engine == pdf) pdf.setPageTexts(texts);
+                                    runPendingPdfTts();
                                     if (onReady != null) onReady.run();
                                 });
                             } catch (Exception | LinkageError e) {
@@ -2588,6 +2607,15 @@ public class UnifiedReaderActivity extends BaseActivity {
                 showPdfTextPackConsent(this::toggleTts);
                 return;
             }
+            // PDF page text is extracted in the background after the book opens.
+            // Remember the tap and start reading when the text arrives instead
+            // of reporting "no text" for a book that is still being prepared.
+            if (session instanceof PdfPageEngine pdf && !pdf.hasPageTexts()) {
+                pendingPdfTtsStart = this::toggleTts;
+                maybeLoadPdfTextsAsync(pdf);
+                feedback(getString(R.string.reader_pdf_text_loading));
+                return;
+            }
             feedback(getString(R.string.reader_tts_unavailable));
             return;
         }
@@ -2599,7 +2627,13 @@ public class UnifiedReaderActivity extends BaseActivity {
             onReady.run();
             return;
         }
-        if (tts != null) return;
+        if (tts != null) {
+            // Initialization is still running: keep the latest request and run
+            // it from the init callback. Dropping it made the first tap on a
+            // cold engine do nothing.
+            pendingTtsStart = onReady;
+            return;
+        }
         long initGen = ++ttsGeneration;
         tts = new TextToSpeech(getApplicationContext(), status -> handler.post(() -> {
             if (destroyed || tts == null) return;
@@ -2650,8 +2684,11 @@ public class UnifiedReaderActivity extends BaseActivity {
                         onError(utteranceId);
                     }
                 });
-                if (ttsGeneration == initGen) onReady.run();
+                Runnable pending = pendingTtsStart;
+                pendingTtsStart = null;
+                if (ttsGeneration == initGen) (pending != null ? pending : onReady).run();
             } else {
+                pendingTtsStart = null;
                 try {
                     tts.shutdown();
                 } catch (Exception ignored) {
