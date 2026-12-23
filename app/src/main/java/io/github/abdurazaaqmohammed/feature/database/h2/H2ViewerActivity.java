@@ -1,7 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.database.h2;
 
 import android.content.Context;
-import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;

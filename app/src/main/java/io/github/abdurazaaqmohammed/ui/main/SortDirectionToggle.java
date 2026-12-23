@@ -114,7 +114,12 @@ public class SortDirectionToggle extends MaterialButtonToggleGroup {
     private static void styleSegment(
             MaterialButton button, boolean active,
             int activeTextColor, int activeIconTint, int inactiveColor) {
-        button.setTypeface(button.getTypeface(), active ? Typeface.BOLD : Typeface.NORMAL);
+        // Derive the style from a clean base: Typeface.create cannot remove bold
+        // from an already bold typeface, so reusing button.getTypeface() would
+        // keep the inactive segment bold forever.
+        Typeface base = AppFont.typeface(button.getContext());
+        button.setTypeface(base != null ? base : Typeface.DEFAULT,
+                active ? Typeface.BOLD : Typeface.NORMAL);
         button.setTextColor(active ? activeTextColor : inactiveColor);
         button.setIconTint(ColorStateList.valueOf(active ? activeIconTint : inactiveColor));
         button.setAlpha(1f);

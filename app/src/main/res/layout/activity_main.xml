@@ -873,7 +873,6 @@
             android:layout_marginStart="@dimen/mp_space_sm"
             android:layout_marginEnd="@dimen/mp_space_sm"
             android:layout_marginBottom="@dimen/mp_space_xs"
-            android:visibility="gone"
             app:cardCornerRadius="@dimen/mp_radius_md_sm">
 
             <LinearLayout

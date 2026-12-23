@@ -221,7 +221,6 @@ import io.github.codehasan.colorpicker.services.ColorPickerService;
 import io.github.ratul.topactivity.extensions.ActivityExtensions;
 import io.github.ratul.topactivity.manager.ServiceManager;
 import io.github.ratul.topactivity.repository.DataRepository;
-import io.github.ratul.topactivity.services.AccessibilityMonitoringService;
 import io.github.ratul.topactivity.services.PackageMonitoringService;
 import io.github.ratul.topactivity.ui.UiAnalysisFlow;
 import io.github.ratul.topactivity.utils.PermissionUtil;

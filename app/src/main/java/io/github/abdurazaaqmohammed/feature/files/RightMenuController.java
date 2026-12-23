@@ -31,7 +31,6 @@ import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputLayout;
 
 import io.github.abdurazaaqmohammed.ui.common.util.MarqueeTextHelper;
@@ -40,7 +39,6 @@ import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.ui.main.RightMenuAdapter;
-import io.github.codehasan.colorpicker.extensions.Extensions;
 
 import io.github.abdurazaaqmohammed.ui.viewer.PlayerManager;
 import io.github.abdurazaaqmohammed.ui.viewer.MediaItem;
@@ -309,9 +307,44 @@ public class RightMenuController {
 
     private void updatePreferencesFooterVisibility(boolean organize) {
         View card = activity.findViewById(R.id.rightMenuPreferencesCard);
-        if (card != null) card.setVisibility(View.GONE);
-        View hideBtn = activity.findViewById(R.id.rightMenuPreferencesHideButton);
-        if (hideBtn != null) hideBtn.setVisibility(View.GONE);
+        if (card == null) return;
+        Set<String> hidden = RightMenuOrder.getHiddenIds(activity);
+        boolean isHidden = hidden.contains(RightMenuOrder.PREFERENCES);
+        ImageButton hideBtn = activity.findViewById(R.id.rightMenuPreferencesHideButton);
+        TextView text = activity.findViewById(R.id.rightMenuPreferencesText);
+        ImageView icon = activity.findViewById(R.id.rightMenuPreferencesIcon);
+
+        if (organize) {
+            card.setVisibility(View.VISIBLE);
+            card.setAlpha(isHidden ? 0.7f : 1.0f);
+            if (hideBtn != null) {
+                hideBtn.setVisibility(View.VISIBLE);
+                hideBtn.setContentDescription(activity.getString(
+                        isHidden ? R.string.restore_sidebar_item : R.string.hide));
+            }
+            if (text != null) {
+                text.setEnabled(!isHidden);
+                text.setAlpha(isHidden ? 0.55f : 1.0f);
+            }
+            if (icon != null) {
+                icon.setImageResource(isHidden ? R.drawable.visibility_off_24px : R.drawable.baseline_settings_24);
+                icon.setEnabled(!isHidden);
+                icon.setAlpha(isHidden ? 0.55f : 1.0f);
+            }
+        } else {
+            card.setVisibility(isHidden ? View.GONE : View.VISIBLE);
+            card.setAlpha(1.0f);
+            if (hideBtn != null) hideBtn.setVisibility(View.GONE);
+            if (text != null) {
+                text.setEnabled(true);
+                text.setAlpha(1.0f);
+            }
+            if (icon != null) {
+                icon.setImageResource(R.drawable.baseline_settings_24);
+                icon.setEnabled(true);
+                icon.setAlpha(1.0f);
+            }
+        }
     }
 
     private void updateHeaderButtons() {
