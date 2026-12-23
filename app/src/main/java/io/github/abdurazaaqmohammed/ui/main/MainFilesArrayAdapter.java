@@ -2329,7 +2329,7 @@ final View.OnClickListener originalClickListener;
         context.clearGreen(pane1);
         context.setSelectedPane(pane1 ? 1 : 2);
         if (isInZip) {
-            context.setCurrentFolder(currentZipPath, Arrays.asList(values));
+            context.setCurrentArchiveFolder(pane1, currentZipPath, Arrays.asList(values));
         } else if (file != null)
             context.setCurrentFolder(file.getParentFile(), getOldValues());
 
@@ -2583,7 +2583,7 @@ final View.OnClickListener originalClickListener;
                 context.setMultiSelectModeUI(false);
                 if (isInZip) {
                     List<Object> zipEntryInfos = Arrays.asList(values);
-                    context.setCurrentFolder(currentZipPath, zipEntryInfos);
+                    context.setCurrentArchiveFolder(pane1, currentZipPath, zipEntryInfos);
                 } else
                     context.setCurrentFolder(context.paneFolder(pane1), (File[]) values);
             } else
@@ -2656,7 +2656,7 @@ final View.OnClickListener originalClickListener;
     public void exitMultiSelectMode() {
         clearSelection();
         if (isInZip) {
-            context.setCurrentFolder(currentZipPath, Arrays.asList(values));
+            context.setCurrentArchiveFolder(pane1, currentZipPath, Arrays.asList(values));
         } else {
             context.setCurrentFolder(context.paneFolder(pane1), (File[]) values);
         }

@@ -83,6 +83,7 @@ import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingSession;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingStore;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveUtil;
 import io.github.abdurazaaqmohammed.util.archive.ZipCompat;
+import io.github.abdurazaaqmohammed.util.io.ArchiveLocationDisplay;
 import io.github.abdurazaaqmohammed.util.io.CopyUtil;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.PathGuards;
@@ -4151,7 +4152,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             }
             pushNavigationHistory(pane1, new NavigationHistoryEntry(zipFile, true, path));
         }
-        if (pane1 == (lastPaneSelected == 1)) setCurrentFolder(zipFile.getPath() + "!" + path, entries);
+        if (pane1 == (lastPaneSelected == 1)) setCurrentFolder(ArchiveLocationDisplay.format(zipFile, path), entries);
         RecyclerView pane = paneView(pane1);
         if (pane != null) {
             boolean isCurrentPane = pane1 ? lastPaneSelected == 1 : lastPaneSelected == 2;
@@ -5442,7 +5443,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 // would otherwise blank the header when the pane is selected.
                 File zipFile = pane == 1 ? pane1Folder : pane2Folder;
                 String inner = adapter.currentZipPath == null ? "" : adapter.currentZipPath;
-                String display = zipFile == null ? inner : SafFile.displayPathOf(zipFile) + "!" + inner;
+                String display = ArchiveLocationDisplay.format(zipFile, inner);
                 setCurrentFolder(display, Arrays.asList(adapter.values));
             } else {
                 File curr = pane == 1 ? pane1Folder : pane2Folder;
@@ -5467,6 +5468,12 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         lastPaneSelected = pane;
         paneHighlight.onPaneSelected(pane, true);
         updateNavigationButtons();
+    }
+
+    /** Shows an archive location in the pane header in the one canonical form. */
+    public void setCurrentArchiveFolder(boolean pane1, String inner, List<?> files) {
+        File archive = paneFolder(pane1);
+        setCurrentFolder(ArchiveLocationDisplay.format(archive, inner), files);
     }
 
     public void setCurrentFolder(String path, List<?> files) {
