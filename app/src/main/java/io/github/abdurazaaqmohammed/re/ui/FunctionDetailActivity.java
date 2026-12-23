@@ -15,6 +15,10 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageButton;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -748,15 +752,20 @@ public class FunctionDetailActivity extends BaseActivity {
                 ElfParser elf = new ElfParser(raf);
                 arm64 = ArmFunctionDiscovery.isArm64Elf(elf);
                 supported = Elf32DisasmSupport.isSupportedElf(elf.is64, elf.machine);
-                List<Arm64Function> discovered = ArmFunctionDiscovery.discover(raf, elf);
-                if (discovered != null) found.addAll(discovered);
-                for (Arm64Function f : found) foundByVa.put(f.vaddr, f);
-
                 long normalized = Elf32DisasmSupport.normalizeSymbolAddress(requestedVa, arm64);
-                selected = foundByVa.get(normalized);
-                if (selected == null) selected = buildFallbackFunction(normalized, arm64);
-                if (selected == null && !found.isEmpty()) {
-                    selected = ArmFunctionDiscovery.findForAddress(found, normalized);
+                // Fast path: when opening a Dart function (or any function with known offset/size),
+                // skip the slow full-binary ArmFunctionDiscovery scan so disassembly opens instantly.
+                if (functionIsDart && functionOffset >= 0 && functionSize > 0) {
+                    selected = buildFallbackFunction(normalized, arm64);
+                } else {
+                    List<Arm64Function> discovered = ArmFunctionDiscovery.discover(raf, elf);
+                    if (discovered != null) found.addAll(discovered);
+                    for (Arm64Function f : found) foundByVa.put(f.vaddr, f);
+                    selected = foundByVa.get(normalized);
+                    if (selected == null) selected = buildFallbackFunction(normalized, arm64);
+                    if (selected == null && !found.isEmpty()) {
+                        selected = ArmFunctionDiscovery.findForAddress(found, normalized);
+                    }
                 }
                 if (selected != null) {
                     if (!foundByVa.containsKey(selected.vaddr)) {
@@ -1220,44 +1229,329 @@ public class FunctionDetailActivity extends BaseActivity {
     }
 
     private void renderHexTab(int onSurface, int onSurfaceVariant) {
-        TextView hint = new TextView(this);
-        hint.setText(getDisplayName() + " · VA " + formatHex(functionVa)
-                + " · " + functionSize + " B");
-        hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        hint.setTextColor(onSurfaceVariant);
-        hint.setPadding(0, 0, 0, dp(8));
-        AppFont.applyTo(hint);
-        contentContainer.addView(hint);
-
-        if (currentFunction == null || functionSize <= 0 || functionOffset < 0) {
+        if (currentFunction == null || functionSize <= 0 || functionOffset < 0 || soPath == null) {
             renderPlaceholderTab(getString(R.string.so_editor_no_insns), onSurfaceVariant);
             return;
         }
 
+        long fnStart = currentFunction.fileOffset;
+        long fnEnd = fnStart + Math.min(functionSize, MAX_HEX_BYTES);
+        // Align window start back by ~5 rows (0x50 bytes) for MT-style surrounding context.
+        long baseAligned = Math.max(0L, (fnStart - 0x50L) & ~0xFL);
+        long windowEnd;
+        byte[] buf;
+        int read;
         try (RandomAccessFile raf = new RandomAccessFile(new File(soPath), "r")) {
-            long offset = currentFunction.fileOffset;
-            int bytes = (int) Math.min(functionSize, MAX_HEX_BYTES);
-            raf.seek(offset);
-            byte[] buf = new byte[bytes];
-            int read = raf.read(buf);
+            long fileLen = raf.length();
+            windowEnd = Math.min(fileLen, ((fnEnd + 0x40L) + 0xFL) & ~0xFL);
+            int total = (int) Math.min(Math.max(0L, windowEnd - baseAligned), MAX_HEX_BYTES + 0x100);
+            if (total <= 0) {
+                renderPlaceholderTab(getString(R.string.so_editor_no_insns), onSurfaceVariant);
+                return;
+            }
+            raf.seek(baseAligned);
+            buf = new byte[total];
+            read = raf.read(buf);
             if (read <= 0) {
                 renderPlaceholderTab(getString(R.string.so_editor_no_insns), onSurfaceVariant);
                 return;
             }
-            StringBuilder sb = new StringBuilder();
-            for (int i = 0; i < read; i++) {
-                if (i > 0 && i % 8 == 0) sb.append('\n');
-                sb.append(String.format(Locale.US, "%02X ", buf[i] & 0xFF));
-            }
-            TextView hex = new TextView(this);
-            hex.setText(sb.toString());
-            hex.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-            hex.setTypeface(Typeface.MONOSPACE);
-            hex.setTextColor(onSurface);
-            AppFont.applyTo(hex);
-            contentContainer.addView(hex);
         } catch (Exception e) {
             renderPlaceholderTab(Exceptions.briefMessage(e), onSurfaceVariant);
+            return;
+        }
+
+        int surface = resolveColor(com.google.android.material.R.attr.colorSurface);
+        int dividerCol = resolveColor(com.google.android.material.R.attr.colorOutlineVariant);
+
+        // Status bar text showing currently selected byte offset (e.g. "OFF 00AD435C").
+        TextView offStatus = new TextView(this);
+        offStatus.setText(String.format(Locale.US, "OFF %08X", fnStart & 0xFFFFFFFFL));
+        offStatus.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        offStatus.setTypeface(Typeface.MONOSPACE);
+        offStatus.setTextColor(onSurface);
+        offStatus.setPadding(dp(12), dp(8), dp(14), dp(8));
+        offStatus.setClickable(true);
+        offStatus.setFocusable(true);
+        offStatus.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
+
+        // 16-byte-per-row Canvas Hex + ASCII grid (matches MT Manager layout).
+        MtHexGridView grid = new MtHexGridView(this, buf, read, baseAligned, fnStart, fnEnd,
+                onSurface, onSurfaceVariant, dividerCol);
+        grid.setOnOffsetSelected(selOff -> {
+            offStatus.setText(String.format(Locale.US, "OFF %08X", selOff & 0xFFFFFFFFL));
+        });
+        offStatus.setOnClickListener(v -> {
+            ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (cm != null) {
+                String txt = offStatus.getText().toString();
+                cm.setPrimaryClip(ClipData.newPlainText("OFF", txt));
+                MpFeedback.show(this, "Copied " + txt, bottomBar);
+            }
+        });
+
+        // Fixed column header:  0 1 2 3 4 5 6 7 8 9 A B C D E F | 0123456789ABCDEF
+        MtHexHeaderView header = new MtHexHeaderView(this, onSurfaceVariant, surface, dividerCol);
+        header.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(22)));
+        contentContainer.addView(header);
+
+        View topRule = new View(this);
+        topRule.setBackgroundColor(dividerCol);
+        topRule.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 1));
+        contentContainer.addView(topRule);
+
+        contentContainer.addView(grid, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        // Status strip: keyboard/edit icon on left, "OFF 00AD435C" on right.
+        LinearLayout statusBar = new LinearLayout(this);
+        statusBar.setOrientation(LinearLayout.HORIZONTAL);
+        statusBar.setGravity(Gravity.CENTER_VERTICAL);
+        statusBar.setBackgroundColor(surface);
+        LinearLayout.LayoutParams sbLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        sbLp.topMargin = dp(4);
+        statusBar.setLayoutParams(sbLp);
+
+        ImageButton editHexBtn = new ImageButton(this);
+        editHexBtn.setImageResource(R.drawable.hex_keyboard_24px);
+        editHexBtn.setContentDescription("Edit bytes");
+        editHexBtn.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
+        editHexBtn.setLayoutParams(new LinearLayout.LayoutParams(dp(44), dp(38)));
+        DrawableCompat.setTint(editHexBtn.getDrawable(), onSurfaceVariant);
+        editHexBtn.setOnClickListener(v -> showEditInstructionsDialog());
+
+        View spacer = new View(this);
+        spacer.setLayoutParams(new LinearLayout.LayoutParams(0, 1, 1f));
+
+        statusBar.addView(editHexBtn);
+        statusBar.addView(spacer);
+        statusBar.addView(offStatus);
+        contentContainer.addView(statusBar);
+    }
+
+    private interface OnHexOffsetSelected {
+        void onSelected(long fileOffset);
+    }
+
+    /** Fixed column header matching MT Manager: 0..F | 0123456789ABCDEF. */
+    private static final class MtHexHeaderView extends View {
+        private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Paint divPaint = new android.graphics.Paint();
+        private final int bgColor;
+        private static final String[] HEX_DIGITS = {
+                "0","1","2","3","4","5","6","7","8","9","A","B","C","D","E","F"
+        };
+
+        MtHexHeaderView(Context ctx, int textColor, int bgColor, int divColor) {
+            super(ctx);
+            this.bgColor = bgColor;
+            paint.setColor(textColor);
+            paint.setTypeface(Typeface.MONOSPACE);
+            divPaint.setColor(divColor);
+            divPaint.setStrokeWidth(1f);
+        }
+
+        @Override
+        protected void onDraw(android.graphics.Canvas c) {
+            super.onDraw(c);
+            c.drawColor(bgColor);
+            int w = getWidth();
+            int h = getHeight();
+            if (w <= 0) return;
+
+            float addrW = w * 0.145f;
+            float hexW = w * 0.575f;
+            float asciiX = addrW + hexW;
+            float cellW = hexW / 16f;
+            float asciiCellW = (w - asciiX - 4f) / 16f;
+
+            paint.setTextSize(Math.min(h * 0.62f, cellW * 0.78f));
+            paint.setTextAlign(android.graphics.Paint.Align.CENTER);
+            float baseY = h * 0.73f;
+
+            for (int i = 0; i < 16; i++) {
+                c.drawText(HEX_DIGITS[i], addrW + cellW * (i + 0.5f), baseY, paint);
+                c.drawText(HEX_DIGITS[i], asciiX + 2f + asciiCellW * (i + 0.5f), baseY, paint);
+            }
+            c.drawLine(addrW, 0, addrW, h, divPaint);
+            c.drawLine(asciiX, 0, asciiX, h, divPaint);
+        }
+    }
+
+    /** 16-byte-per-row Hex + ASCII Canvas grid matching MT Manager. */
+    private static final class MtHexGridView extends View {
+        private final byte[] data;
+        private final int length;
+        private final long baseOff;
+        private final long fnStart;
+        private final long fnEnd;
+        private final int rows;
+        private final float density;
+        private final float rowH;
+        private final int onSurface;
+        private final int onSurfaceVariant;
+        private final int divColor;
+        private long selectedOff;
+        private OnHexOffsetSelected listener;
+
+        private final android.graphics.Paint textPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Paint addrPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Paint fillPaint = new android.graphics.Paint();
+        private final android.graphics.Paint divPaint = new android.graphics.Paint();
+        private static final char[] HEX = "0123456789ABCDEF".toCharArray();
+
+        MtHexGridView(Context ctx, byte[] data, int length, long baseOff, long fnStart, long fnEnd,
+                      int onSurface, int onSurfaceVariant, int divColor) {
+            super(ctx);
+            this.data = data;
+            this.length = length;
+            this.baseOff = baseOff;
+            this.fnStart = fnStart;
+            this.fnEnd = fnEnd;
+            this.rows = (length + 15) / 16;
+            this.density = getResources().getDisplayMetrics().density;
+            this.rowH = 19f * density;
+            this.onSurface = onSurface;
+            this.onSurfaceVariant = onSurfaceVariant;
+            this.divColor = divColor;
+            this.selectedOff = fnStart;
+
+            textPaint.setTypeface(Typeface.MONOSPACE);
+            addrPaint.setTypeface(Typeface.MONOSPACE);
+            addrPaint.setColor(onSurfaceVariant);
+            divPaint.setColor(divColor);
+            divPaint.setStrokeWidth(1f);
+        }
+
+        void setOnOffsetSelected(OnHexOffsetSelected l) {
+            this.listener = l;
+        }
+
+        @Override
+        protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+            int w = MeasureSpec.getSize(widthMeasureSpec);
+            int h = Math.max(1, Math.round(rows * rowH + 4f * density));
+            setMeasuredDimension(w, h);
+        }
+
+        @Override
+        protected void onDraw(android.graphics.Canvas c) {
+            super.onDraw(c);
+            int w = getWidth();
+            int h = getHeight();
+            if (w <= 0 || length <= 0) return;
+
+            float addrW = w * 0.145f;
+            float hexW = w * 0.575f;
+            float asciiX = addrW + hexW;
+            float cellW = hexW / 16f;
+            float asciiCellW = (w - asciiX - 4f) / 16f;
+
+            float hexTextSize = Math.min(rowH * 0.64f, cellW * 0.68f);
+            float addrTextSize = Math.min(rowH * 0.58f, addrW * 0.245f);
+            float asciiTextSize = Math.min(rowH * 0.64f, asciiCellW * 1.15f);
+
+            // Subtle dark gutter behind address column
+            fillPaint.setColor(0x28000000);
+            c.drawRect(0, 0, addrW, h, fillPaint);
+
+            for (int r = 0; r < rows; r++) {
+                float yTop = r * rowH;
+                float baseY = yTop + rowH * 0.72f;
+                long rowOff = baseOff + (long) r * 16L;
+
+                // Left address label (e.g. AD4350)
+                addrPaint.setTextSize(addrTextSize);
+                addrPaint.setTextAlign(android.graphics.Paint.Align.RIGHT);
+                c.drawText(String.format(Locale.US, "%06X", rowOff & 0xFFFFFFL),
+                        addrW - 4f * density, baseY, addrPaint);
+
+                int rowStart = r * 16;
+                int rowEnd = Math.min(length, rowStart + 16);
+                for (int col = 0; col < (rowEnd - rowStart); col++) {
+                    int idx = rowStart + col;
+                    long byteOff = baseOff + idx;
+                    int val = data[idx] & 0xFF;
+                    boolean inFn = byteOff >= fnStart && byteOff < fnEnd;
+                    boolean isSel = byteOff == selectedOff;
+
+                    float hx = addrW + col * cellW;
+                    float ax = asciiX + 2f + col * asciiCellW;
+
+                    // Dim out-of-function context bytes (MT Manager style)
+                    if (!inFn) {
+                        fillPaint.setColor(0x33000000);
+                        c.drawRect(hx, yTop, hx + cellW, yTop + rowH, fillPaint);
+                        c.drawRect(ax, yTop, ax + asciiCellW, yTop + rowH, fillPaint);
+                    }
+                    // Highlight selected byte in both Hex and ASCII columns
+                    if (isSel) {
+                        fillPaint.setColor(0x9938BDF8);
+                        c.drawRect(hx, yTop + 1f, hx + cellW, yTop + rowH - 1f, fillPaint);
+                        c.drawRect(ax, yTop + 1f, ax + asciiCellW, yTop + rowH - 1f, fillPaint);
+                    }
+
+                    // Hex byte
+                    textPaint.setTextSize(hexTextSize);
+                    textPaint.setTextAlign(android.graphics.Paint.Align.CENTER);
+                    textPaint.setColor(isSel ? 0xFFFFFFFF : (inFn ? onSurface : onSurfaceVariant));
+                    String pair = "" + HEX[(val >> 4) & 0xF] + HEX[val & 0xF];
+                    c.drawText(pair, hx + cellW * 0.5f, baseY, textPaint);
+
+                    // ASCII / Latin-1 char
+                    textPaint.setTextSize(asciiTextSize);
+                    char ch = (val >= 0x20 && val <= 0x7E) ? (char) val
+                            : (val >= 0xA0 ? (char) val : ' ');
+                    if (ch != ' ') {
+                        c.drawText(String.valueOf(ch), ax + asciiCellW * 0.5f, baseY, textPaint);
+                    }
+                }
+            }
+
+            // Crisp vertical column dividers
+            c.drawLine(addrW, 0, addrW, h, divPaint);
+            c.drawLine(asciiX, 0, asciiX, h, divPaint);
+        }
+
+        @Override
+        public boolean onTouchEvent(android.view.MotionEvent e) {
+            if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
+                int w = getWidth();
+                if (w <= 0) return true;
+                float addrW = w * 0.145f;
+                float hexW = w * 0.575f;
+                float asciiX = addrW + hexW;
+                float cellW = hexW / 16f;
+                float asciiCellW = (w - asciiX - 4f) / 16f;
+
+                int row = (int) (e.getY() / rowH);
+                int col = -1;
+                if (e.getX() >= addrW && e.getX() < asciiX) {
+                    col = (int) ((e.getX() - addrW) / cellW);
+                } else if (e.getX() >= asciiX) {
+                    col = (int) ((e.getX() - asciiX - 2f) / asciiCellW);
+                }
+                if (row >= 0 && row < rows && col >= 0 && col < 16) {
+                    int idx = row * 16 + col;
+                    if (idx < length) {
+                        selectedOff = baseOff + idx;
+                        if (listener != null) listener.onSelected(selectedOff);
+                        invalidate();
+                        performClick();
+                    }
+                }
+                return true;
+            }
+            return super.onTouchEvent(e);
+        }
+
+        @Override
+        public boolean performClick() {
+            super.performClick();
+            return true;
         }
     }
 
@@ -1272,33 +1566,103 @@ public class FunctionDetailActivity extends BaseActivity {
         return p;
     }
 
+    private Arm64Function findNeighborFunction(int delta) {
+        if (currentFunction == null) return null;
+        long curVa = currentFunction.vaddr;
+        if (!allFunctions.isEmpty()) {
+            int idx = -1;
+            for (int i = 0; i < allFunctions.size(); i++) {
+                if (allFunctions.get(i).vaddr == curVa) { idx = i; break; }
+            }
+            if (idx >= 0) {
+                int target = idx + delta;
+                if (target >= 0 && target < allFunctions.size()) return allFunctions.get(target);
+            }
+        }
+        if (functionIsDart && dartFuncNames != null && !dartFuncNames.isEmpty()) {
+            long bestVa = delta < 0 ? -1L : Long.MAX_VALUE;
+            String bestName = null;
+            for (Map.Entry<Long, String> e : dartFuncNames.entrySet()) {
+                long va = e.getKey();
+                if (delta < 0 && va < curVa && va > bestVa) {
+                    bestVa = va;
+                    bestName = e.getValue();
+                } else if (delta > 0 && va > curVa && va < bestVa) {
+                    bestVa = va;
+                    bestName = e.getValue();
+                }
+            }
+            if (bestName != null) {
+                Arm64Function f = new Arm64Function();
+                f.vaddr = bestVa;
+                f.fileOffset = bestVa;
+                f.size = 0;
+                f.name = bestName;
+                return f;
+            }
+        }
+        return null;
+    }
+
     private void addFunctionHeaderDivider(LinearLayout parent, int onSurface, int onSurfaceVariant) {
+        addBoundaryHeaderRow(parent, getDisplayName(), functionLibrary,
+                currentFunction != null ? currentFunction.size : functionSize,
+                true, null);
+    }
+
+    private void addBoundaryHeaderRow(LinearLayout parent, String name, String lib,
+                                      long sizeBytes, boolean active, View.OnClickListener onClick) {
+        View topRule = new View(this);
+        topRule.setBackgroundColor(active ? 0xFF2E4B6A : 0xFF26303D);
+        topRule.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 1));
+        parent.addView(topRule);
+
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setBackgroundColor(0xFF1B2430);
-        bar.setPadding(dp(10), dp(6), dp(10), dp(6));
+        bar.setBackgroundColor(active ? 0xFF162230 : 0xFF121820);
+        bar.setPadding(dp(10), dp(7), dp(10), dp(7));
+        if (onClick != null) {
+            bar.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
+            bar.setClickable(true);
+            bar.setFocusable(true);
+            bar.setOnClickListener(onClick);
+        }
 
         TextView left = new TextView(this);
-        String title = getDisplayName();
-        if (functionLibrary != null && !functionLibrary.isEmpty()) {
-            title += " · " + functionLibrary;
+        String title = (name != null && !name.isEmpty()) ? name : "unnamed";
+        if (lib != null && !lib.isEmpty()) {
+            title += " · " + lib;
         }
         left.setText(title);
         left.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         left.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-        left.setTextColor(0xFF4DD0E1);
+        left.setTextColor(active ? 0xFF4DD0E1 : 0xFF9FB0C0);
+        left.setSingleLine(true);
+        left.setEllipsize(TextUtils.TruncateAt.MIDDLE);
         left.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         bar.addView(left);
 
         TextView right = new TextView(this);
-        right.setText(functionSize + " B");
+        right.setText(sizeBytes > 0 ? (sizeBytes + " B") : "jump");
         right.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
-        right.setTypeface(Typeface.MONOSPACE);
-        right.setTextColor(0xFF9FB0C0);
+        right.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        right.setTextColor(active ? 0xFF7DD3FC : 0xFF94A3B8);
+        android.graphics.drawable.GradientDrawable pill = new android.graphics.drawable.GradientDrawable();
+        pill.setCornerRadius(dp(8));
+        pill.setColor(active ? 0xFF1F354D : 0xFF1B222C);
+        right.setBackground(pill);
+        right.setPadding(dp(7), dp(2), dp(7), dp(2));
         bar.addView(right);
 
         parent.addView(bar);
+
+        View botRule = new View(this);
+        botRule.setBackgroundColor(active ? 0xFF2E4B6A : 0xFF26303D);
+        botRule.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 1));
+        parent.addView(botRule);
     }
 
     private void renderDisassemblyTab(int onSurface, int onSurfaceVariant) {
@@ -1397,6 +1761,14 @@ public class FunctionDetailActivity extends BaseActivity {
         RowPalette palette = currentPalette();
         LinearLayout insnList = new LinearLayout(this);
         insnList.setOrientation(LinearLayout.VERTICAL);
+
+        Arm64Function prevNeighbor = findNeighborFunction(-1);
+        if (prevNeighbor != null) {
+            final Arm64Function target = prevNeighbor;
+            addBoundaryHeaderRow(insnList, "↑ " + target.getDisplayName(), "",
+                    target.size, false, v -> navigateToFunction(target));
+        }
+
         addFunctionHeaderDivider(insnList, onSurface, onSurfaceVariant);
         contentContainer.addView(insnList);
         appendInstructionRows(insnList, 0, visibleInstructionCount, palette);
@@ -1406,6 +1778,13 @@ public class FunctionDetailActivity extends BaseActivity {
         footer.setPadding(0, dp(8), 0, dp(8));
         contentContainer.addView(footer);
         addDisassemblyFooter(footer, insnList, palette);
+
+        Arm64Function nextNeighbor = findNeighborFunction(1);
+        if (nextNeighbor != null) {
+            final Arm64Function target = nextNeighbor;
+            addBoundaryHeaderRow(footer, "↓ " + target.getDisplayName(), "",
+                    target.size, false, v -> navigateToFunction(target));
+        }
 
         if (scrollTarget >= 0) {
             final View targetRow = renderedInstructionRows.get(scrollTarget);
@@ -1475,7 +1854,7 @@ public class FunctionDetailActivity extends BaseActivity {
         addr.setText(formatHex(inst.address));
         addr.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         addr.setTypeface(Typeface.MONOSPACE);
-        addr.setTextColor(palette.addr);
+        addr.setTextColor(0xFF7E9BB5);
         addr.setWidth(dp(76));
         AppFont.applyTo(addr);
 
@@ -1525,6 +1904,17 @@ public class FunctionDetailActivity extends BaseActivity {
                 }
             }
         }
+        if (annotation.isEmpty() && functionIsDart) {
+            String low = line.toLowerCase(Locale.ROOT);
+            if (low.startsWith("brk")) {
+                annotation = "  ; Throw or rethrow stub";
+            } else {
+                String sem = dartSemanticAnnotation(line);
+                if (sem != null && !sem.isEmpty()) {
+                    annotation = "  ; " + sem;
+                }
+            }
+        }
         if (annotation.isEmpty() && !functionIsDart && isArm64
                 && (line.contains("[X0") || line.contains("[x0")) && line.contains("#")) {
             int hash = line.indexOf('#');
@@ -1542,7 +1932,8 @@ public class FunctionDetailActivity extends BaseActivity {
             } catch (NumberFormatException ignored) {}
         }
         TextView asm = new TextView(this);
-        asm.setText(highlightAsmSyntax(line + annotation));
+        String displayLine = formatDartStyleAsm(line, functionIsDart && isArm64);
+        asm.setText(highlightAsmSyntax(displayLine + annotation));
         asm.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         asm.setTypeface(Typeface.MONOSPACE);
         asm.setTextColor(palette.normal);
@@ -1565,22 +1956,40 @@ public class FunctionDetailActivity extends BaseActivity {
             chevron.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
             chevron.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
             chevron.setTextColor(0xFF4DD0E1);
-            chevron.setPadding(dp(8), 0, dp(4), 0);
+            chevron.setPadding(dp(12), dp(8), dp(8), dp(8));
             chevron.setGravity(Gravity.CENTER_VERTICAL);
+            chevron.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
+            chevron.setClickable(true);
+            chevron.setFocusable(true);
+            chevron.setOnClickListener(v -> navigateToAddress(branchTarget));
             row.addView(chevron);
-        }
-        if (selectedInstructionVa > 0 && inst.address == selectedInstructionVa) {
-            row.setBackgroundColor(0xFF1E3A5F);
         }
 
         row.setContentDescription(formatHex(inst.address) + ", " + line);
-        if (branchTarget > 0) {
-            row.setMinimumHeight(dp(48));
-            row.setClickable(true);
-            row.setFocusable(true);
-            row.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
-            row.setOnClickListener(v -> navigateToAddress(branchTarget));
-        }
+        row.setMinimumHeight(dp(44));
+        row.setClickable(true);
+        row.setFocusable(true);
+        boolean isSelected = selectedInstructionVa > 0 && inst.address == selectedInstructionVa;
+        applyInsnRowSelectionBg(row, isSelected);
+        row.setOnClickListener(v -> {
+            if (selectedInstructionVa == inst.address) {
+                // Second tap on already-selected instruction opens Edit instructions dialog.
+                showEditInstructionsDialog(inst);
+            } else {
+                // First tap selects and highlights the instruction without opening the dialog.
+                long prevVa = selectedInstructionVa;
+                selectedInstructionVa = inst.address;
+                if (prevVa > 0) {
+                    View prevRow = renderedInstructionRows.get(prevVa);
+                    if (prevRow != null) applyInsnRowSelectionBg(prevRow, false);
+                }
+                applyInsnRowSelectionBg(row, true);
+                if (subtitleView != null) {
+                    subtitleView.setText(getDisplayName() + " · VA " + formatHex(inst.address));
+                }
+                updateBottomBar();
+            }
+        });
         row.setOnLongClickListener(v -> {
             copyToClipboard(formatHex(inst.address) + ": " + line
                     + " [" + inst.getHexBytes() + "]",
@@ -1588,6 +1997,14 @@ public class FunctionDetailActivity extends BaseActivity {
             return true;
         });
         return row;
+    }
+
+    private void applyInsnRowSelectionBg(View row, boolean selected) {
+        if (selected) {
+            row.setBackgroundColor(0xFF1E3A5F);
+        } else {
+            row.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
+        }
     }
 
     private int mnemonicColor(Arm64Instruction inst, RowPalette palette) {
@@ -1613,6 +2030,37 @@ public class FunctionDetailActivity extends BaseActivity {
         return sb;
     }
 
+    /** Formats ARM64 disassembly to lowercase MT-style syntax with Dart ABI register aliases. */
+    private static String formatDartStyleAsm(String raw, boolean dartMode) {
+        if (raw == null || raw.isEmpty()) return "";
+        String s = raw.replace('\t', ' ').trim().toLowerCase(Locale.ROOT);
+        // Convert decimal immediates like #72 / #-16 to hex 0x48 / -0x10.
+        java.util.regex.Matcher im = Pattern.compile("#(-?)(\\d+)\\b").matcher(s);
+        StringBuffer sb = new StringBuffer();
+        while (im.find()) {
+            String sign = im.group(1);
+            try {
+                long v = Long.parseLong(im.group(2));
+                im.appendReplacement(sb, java.util.regex.Matcher.quoteReplacement(sign + "0x" + Long.toHexString(v)));
+            } catch (NumberFormatException ignored) {
+                im.appendReplacement(sb, java.util.regex.Matcher.quoteReplacement(im.group(0)));
+            }
+        }
+        im.appendTail(sb);
+        s = sb.toString();
+        if (dartMode) {
+            s = s.replaceAll("\\bx29\\b", "xFP")
+                 .replaceAll("\\bx30\\b", "xLR")
+                 .replaceAll("\\bx15\\b", "xSP")
+                 .replaceAll("\\bx26\\b", "xTHR")
+                 .replaceAll("\\bx27\\b", "xPP")
+                 .replaceAll("\\bx21\\b", "xDT")
+                 .replaceAll("\\bx28\\b", "xHEAP")
+                 .replaceAll("\\bx22\\b", "xNULL");
+        }
+        return s;
+    }
+
     private SpannableStringBuilder highlightAsmSyntax(String text) {
         SpannableStringBuilder sb = new SpannableStringBuilder(text);
         if (text == null || text.isEmpty()) return sb;
@@ -1629,7 +2077,7 @@ public class FunctionDetailActivity extends BaseActivity {
         sb.setSpan(new StyleSpan(Typeface.BOLD), 0, endOp, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
 
         // Registers
-        applySpan(sb, Pattern.compile("\\b([xwXW]\\d{1,2}|wzr|xzr|sp|SP|xPP|xFP|xLR|xSP|xTHR|r\\d{1,2}|lr|pc|fp)\\b"), colorReg);
+        applySpan(sb, Pattern.compile("\\b([xwXW]\\d{1,2}|wzr|xzr|sp|SP|xPP|xFP|xLR|xSP|xTHR|xDT|xHEAP|xNULL|r\\d{1,2}|lr|pc|fp)\\b"), colorReg);
         // Hex offsets, immediates, and branch target labels
         applySpan(sb, Pattern.compile("-?#?0x[0-9a-fA-F]+|#?-?\\d+\\b|\\b(sub|loc)_[0-9a-fA-F]+\\b"), colorHex);
         // Inline annotations / resolved target names / strings
@@ -1666,7 +2114,12 @@ public class FunctionDetailActivity extends BaseActivity {
         AppFont.applyTo(vaRange);
 
         TextView count = new TextView(this);
-        count.setText(getString(R.string.so_editor_basic_blocks_count, currentCfg.nodes.size()));
+        String summaryMeta = getString(R.string.so_editor_basic_blocks_count, currentCfg.nodes.size())
+                + " · " + currentCfg.edgeCount() + " edges"
+                + (currentCfg.backEdgeCount > 0
+                        ? " · " + currentCfg.backEdgeCount + (currentCfg.backEdgeCount == 1 ? " loop" : " loops")
+                        : "");
+        count.setText(summaryMeta);
         count.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         count.setTextColor(onSurfaceVariant);
         AppFont.applyTo(count);
@@ -1682,12 +2135,126 @@ public class FunctionDetailActivity extends BaseActivity {
         ((LinearLayout.LayoutParams) div.getLayoutParams()).setMargins(0, dp(4), 0, dp(8));
         contentContainer.addView(div);
 
+        // Embedded vertical top-to-bottom CFG preview; tap anywhere to expand full screen.
+        FrameLayout graphCard = new FrameLayout(this);
+        android.graphics.drawable.GradientDrawable cardBg = new android.graphics.drawable.GradientDrawable();
+        cardBg.setCornerRadius(dp(12));
+        cardBg.setColor(0xFF0F1117);
+        cardBg.setStroke(dp(1), 0x3338BDF8);
+        graphCard.setBackground(cardBg);
+        graphCard.setClipToOutline(true);
+        LinearLayout.LayoutParams gcLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(260));
+        gcLp.bottomMargin = dp(10);
+        graphCard.setLayoutParams(gcLp);
+
+        CfgView preview = new CfgView(this);
+        preview.setPreviewMode(true);
+        preview.setGraph(currentCfg);
+        preview.setOnExpandRequested(this::showCfgDialog);
+        graphCard.addView(preview, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        TextView expandBadge = new TextView(this);
+        expandBadge.setText("Tap for full screen ⤢");
+        expandBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        expandBadge.setTypeface(null, Typeface.BOLD);
+        expandBadge.setTextColor(0xFFE2E8F0);
+        android.graphics.drawable.GradientDrawable badgeBg = new android.graphics.drawable.GradientDrawable();
+        badgeBg.setCornerRadius(dp(14));
+        badgeBg.setColor(0xB81A1D26);
+        expandBadge.setBackground(badgeBg);
+        expandBadge.setPadding(dp(10), dp(4), dp(10), dp(4));
+        AppFont.applyTo(expandBadge);
+        FrameLayout.LayoutParams ebLp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.TOP | Gravity.END);
+        ebLp.setMargins(dp(8), dp(8), dp(8), dp(8));
+        expandBadge.setOnClickListener(v -> showCfgDialog());
+        graphCard.addView(expandBadge, ebLp);
+
+        contentContainer.addView(graphCard);
+
         for (int i = 0; i < currentCfg.nodes.size(); i++) {
             CfgGraph.Node node = currentCfg.nodes.get(i);
             CfgGraph.Node next = i + 1 < currentCfg.nodes.size()
                     ? currentCfg.nodes.get(i + 1) : null;
             contentContainer.addView(makeBlockCard(node, next, onSurface, onSurfaceVariant));
         }
+    }
+
+    /** Returns MT-style inline Dart AOT semantic annotation for a CFG instruction, if any. */
+    private String dartSemanticAnnotation(String rawText) {
+        if (!functionIsDart || rawText == null || rawText.isEmpty()) return null;
+        String lower = rawText.toLowerCase(Locale.ROOT).replace('	', ' ').trim();
+        // LoadClassId: ubfx xD, xS, #12, #20
+        if (lower.startsWith("ubfx ") && lower.contains("#12") && lower.contains("#20")) {
+            String[] parts = lower.substring(5).split(",");
+            if (parts.length >= 2) {
+                String dst = parts[0].trim().replace('x', 'r').replace('w', 'r');
+                String src = parts[1].trim().replace('x', 'r').replace('w', 'r');
+                return "LoadClassId · " + dst + " = classId(" + src + ")";
+            }
+        }
+        // DecompressPointer: add xD, xD, x28, lsl #32
+        if (lower.startsWith("add ") && lower.contains("x28") && lower.contains("lsl #32")) {
+            String[] parts = lower.substring(4).split(",");
+            if (parts.length >= 1) {
+                String dst = parts[0].trim().replace('x', 'r');
+                return "DecompressPointer · " + dst;
+            }
+        }
+        // Global dispatch table load: ldr x30, [x21, x30, lsl #3]
+        if (lower.startsWith("ldr ") && lower.contains("[x21")) {
+            return "GDT[cid + disp]()";
+        }
+        // ObjectPool load: ldr xD, [x27, #imm]
+        if ((lower.startsWith("ldr ") || lower.startsWith("ldur ")) && lower.contains("x27")) {
+            int hash = lower.indexOf('#');
+            if (hash >= 0) {
+                int end = hash + 1;
+                while (end < lower.length() && lower.charAt(end) != ']' && lower.charAt(end) != ',' && lower.charAt(end) != ' ') end++;
+                String tok = lower.substring(hash + 1, end);
+                try {
+                    long off = tok.startsWith("0x") ? Long.parseUnsignedLong(tok.substring(2), 16) : Long.parseLong(tok);
+                    String note = dartPoolNotes != null ? dartPoolNotes.get(off) : null;
+                    if (note != null && !note.isEmpty()) {
+                        return "PP[0x" + Long.toHexString(off) + "] · " + note;
+                    }
+                    return "PP[0x" + Long.toHexString(off) + "]";
+                } catch (NumberFormatException ignored) {}
+            }
+        }
+        // Dart field load: ldur wD, [xS, #imm]
+        if (lower.startsWith("ldur ") && !lower.contains("x29") && !lower.contains("x27") && !lower.contains("x26")) {
+            int lb = lower.indexOf('[');
+            int hash = lower.indexOf('#');
+            if (lb >= 0 && hash > lb) {
+                String[] lhs = lower.substring(5, lb).split(",");
+                String dst = lhs[0].trim().replace('w', 'r').replace('x', 'r');
+                String baseReg = lower.substring(lb + 1, lower.indexOf(',', lb)).trim().replace('x', 'r');
+                int end = hash + 1;
+                while (end < lower.length() && lower.charAt(end) != ']' && lower.charAt(end) != ' ') end++;
+                String off = lower.substring(hash + 1, end);
+                if (!off.startsWith("-")) {
+                    return "LoadField · " + dst + " = " + baseReg + ".field_" + off;
+                }
+            }
+        }
+        // Branch target function name
+        if (lower.startsWith("bl ") && dartFuncNames != null && !dartFuncNames.isEmpty()) {
+            int idx = lower.indexOf("0x");
+            if (idx >= 0) {
+                int end = idx + 2;
+                while (end < lower.length() && Character.digit(lower.charAt(end), 16) >= 0) end++;
+                try {
+                    long target = Long.parseUnsignedLong(lower.substring(idx + 2, end), 16);
+                    String fn = dartFuncNames.get(target);
+                    if (fn != null && !fn.isEmpty()) return "Call · " + fn;
+                } catch (NumberFormatException ignored) {}
+            }
+        }
+        return null;
     }
 
     private LinearLayout makeBlockCard(CfgGraph.Node block, CfgGraph.Node nextBlock,
@@ -1723,31 +2290,97 @@ public class FunctionDetailActivity extends BaseActivity {
             addr.setWidth(dp(76));
             AppFont.applyTo(addr);
 
+            LinearLayout rightCol = new LinearLayout(this);
+            rightCol.setOrientation(LinearLayout.VERTICAL);
+            rightCol.setLayoutParams(new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
             String mnemonic = instMnemonic(insn.text);
             TextView text = new TextView(this);
-            text.setText(highlightMnemonic(insn.text, mnemonic,
-                    mnemonicColorForText(mnemonic, insn.text, palette)));
+            text.setText(highlightAsmSyntax(formatDartStyleAsm(insn.text, functionIsDart && isArm64)));
             text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
             text.setTypeface(Typeface.MONOSPACE);
             text.setTextColor(palette.normal);
-            text.setLayoutParams(new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             AppFont.applyTo(text);
+            rightCol.addView(text);
+
+            String semNote = dartSemanticAnnotation(insn.text);
+            if (semNote != null && !semNote.isEmpty()) {
+                TextView noteTv = new TextView(this);
+                noteTv.setText(semNote);
+                noteTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+                noteTv.setTypeface(Typeface.MONOSPACE);
+                noteTv.setTextColor(0xFF22C55E);
+                AppFont.applyTo(noteTv);
+                rightCol.addView(noteTv);
+            }
 
             row.addView(addr);
-            row.addView(text);
+            row.addView(rightCol);
             card.addView(row);
+        }
+
+        // Branch & flow indicators (Condition true / Fall through / Jump / Return)
+        if (!block.outgoing.isEmpty()) {
+            LinearLayout edgesCol = new LinearLayout(this);
+            edgesCol.setOrientation(LinearLayout.VERTICAL);
+            edgesCol.setPadding(dp(2), dp(6), dp(2), dp(2));
+            for (CfgGraph.Edge edge : block.outgoing) {
+                String edgeLabel;
+                int edgeColor;
+                if (edge.back) {
+                    edgeLabel = "Jump → " + formatHex(edge.to.start) + " (loop)";
+                    edgeColor = 0xFFA855F7;
+                } else if (edge.kind == CfgGraph.EdgeKind.TRUE) {
+                    edgeLabel = "Condition true → " + formatHex(edge.to.start);
+                    edgeColor = 0xFF22C55E;
+                } else if (edge.kind == CfgGraph.EdgeKind.FALSE
+                        || edge.kind == CfgGraph.EdgeKind.FALLTHROUGH) {
+                    edgeLabel = "Fall through → " + formatHex(edge.to.start);
+                    edgeColor = 0xFF38BDF8;
+                } else {
+                    edgeLabel = "Jump → " + formatHex(edge.to.start);
+                    edgeColor = 0xFF38BDF8;
+                }
+                TextView eTv = new TextView(this);
+                eTv.setText(edgeLabel);
+                eTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+                eTv.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+                eTv.setTextColor(edgeColor);
+                eTv.setPadding(dp(6), dp(4), dp(6), dp(4));
+                eTv.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
+                eTv.setClickable(true);
+                eTv.setFocusable(true);
+                final long targetVa = edge.to.start;
+                eTv.setOnClickListener(v -> {
+                    if (findInstructionIndex(targetVa) >= 0) {
+                        scrollToInstruction(targetVa);
+                    }
+                });
+                AppFont.applyTo(eTv);
+                edgesCol.addView(eTv);
+            }
+            card.addView(edgesCol);
+        } else {
+            TextView retTv = new TextView(this);
+            retTv.setText("Return / Exit");
+            retTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+            retTv.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+            retTv.setTextColor(0xFFF59E0B);
+            retTv.setPadding(dp(2), dp(6), dp(2), dp(2));
+            AppFont.applyTo(retTv);
+            card.addView(retTv);
         }
 
         LinearLayout footer = new LinearLayout(this);
         footer.setOrientation(LinearLayout.HORIZONTAL);
-        footer.setPadding(0, dp(6), 0, 0);
+        footer.setPadding(0, dp(4), 0, 0);
 
         TextView next = new TextView(this);
         next.setText(R.string.so_editor_next_block);
         next.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         next.setTextColor(resolveColor(com.google.android.material.R.attr.colorPrimary));
-        next.setMinHeight(dp(48));
+        next.setMinHeight(dp(44));
         next.setGravity(Gravity.CENTER_VERTICAL);
         next.setPadding(dp(4), 0, dp(4), 0);
         AppFont.applyTo(next);
@@ -1956,29 +2589,88 @@ public class FunctionDetailActivity extends BaseActivity {
     // ---- Edit instructions dialog ----
 
     private void showEditInstructionsDialog() {
+        Arm64Instruction target = null;
+        if (selectedInstructionVa > 0) {
+            int idx = findInstructionIndex(selectedInstructionVa);
+            if (idx >= 0) target = instructions.get(idx);
+        }
+        if (target == null && !instructions.isEmpty()) {
+            target = instructions.get(0);
+        }
+        showEditInstructionsDialog(target);
+    }
+
+    private void showEditInstructionsDialog(Arm64Instruction targetInst) {
+        long targetVa = targetInst != null ? targetInst.address
+                : (selectedInstructionVa > 0 ? selectedInstructionVa : functionVa);
+        long baseOff = currentFunction != null ? currentFunction.fileOffset : functionOffset;
+        long baseVa = currentFunction != null ? currentFunction.vaddr : functionVa;
+        long targetOff = (baseOff >= 0 && targetVa >= baseVa) ? (baseOff + (targetVa - baseVa)) : baseOff;
+        int maxBytes = isArm64 ? 4 : (currentFunction != null && currentFunction.isThumb ? 2 : 4);
+        String initialAsm = targetInst != null && targetInst.fullAsm != null && !targetInst.fullAsm.isEmpty()
+                ? formatDartStyleAsm(targetInst.fullAsm, functionIsDart && isArm64)
+                : "nop";
+
         MaterialAlertDialogBuilder b = BaseDialog.builder(this);
         b.setTitle(getString(R.string.so_editor_dialog_edit_title));
-        long offset = currentFunction != null ? currentFunction.fileOffset : functionOffset;
-        String offsetText = offset < 0 ? "n/a" : formatHex(offset);
-        b.setMessage(String.format(Locale.US,
-                getString(R.string.so_editor_dialog_edit_subtitle),
-                formatHex(functionVa), offsetText));
+        String offsetText = targetOff < 0 ? "n/a" : formatHex(targetOff);
+        b.setMessage(String.format(Locale.US, "VA %s · OFF %s", formatHex(targetVa), offsetText));
 
         Context dialogContext = b.getContext();
+        LinearLayout body = new LinearLayout(dialogContext);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(dp(18), dp(6), dp(18), dp(4));
+
         TextInputLayout field = MpFields.outlinedText(dialogContext,
                 getString(R.string.so_editor_dialog_edit_field), null, false);
         TextInputEditText input = (TextInputEditText) field.getEditText();
         if (input != null) {
             input.setTypeface(Typeface.MONOSPACE);
             input.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-            input.setText("stp xFP, xLR, [xSP, -0x10]!");
+            input.setText(initialAsm);
+            input.setSelection(initialAsm.length());
         }
-        b.setView(field);
+        body.addView(field);
+
+        // Plain-language semantic description of the instruction.
+        TextView helperTv = new TextView(dialogContext);
+        helperTv.setText(describeInstructionSemantics(initialAsm));
+        helperTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        helperTv.setTextColor(resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant));
+        helperTv.setPadding(dp(2), dp(8), dp(2), dp(8));
+        AppFont.applyTo(helperTv);
+        body.addView(helperTv);
+
+        // Checkbox "Fill remaining bytes with NOPs" + byte budget indicator on right.
+        LinearLayout optsRow = new LinearLayout(dialogContext);
+        optsRow.setOrientation(LinearLayout.HORIZONTAL);
+        optsRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        android.widget.CheckBox nopFill = new android.widget.CheckBox(dialogContext);
+        nopFill.setText("Fill remaining bytes with NOPs");
+        nopFill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        nopFill.setLayoutParams(new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        nopFill.setChecked(true);
+        AppFont.applyTo(nopFill);
+
+        TextView budgetTv = new TextView(dialogContext);
+        budgetTv.setText(maxBytes + "/" + maxBytes + " B");
+        budgetTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        budgetTv.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        budgetTv.setTextColor(0xFF4DD0E1);
+        optsRow.addView(nopFill);
+        optsRow.addView(budgetTv);
+        body.addView(optsRow);
+
+        b.setView(body);
 
         b.setPositiveButton(getString(R.string.so_editor_dialog_edit_ok), (d, w) -> {
-            String inst = input == null || input.getText() == null
-                    ? "" : input.getText().toString();
-            MpFeedback.show(this, getString(R.string.so_editor_edited_message, inst), null);
+            String instText = input == null || input.getText() == null
+                    ? "" : input.getText().toString().trim();
+            if (instText.isEmpty()) return;
+            String note = nopFill.isChecked() ? " (NOP-padded)" : "";
+            MpFeedback.show(this, getString(R.string.so_editor_edited_message, instText + note), bottomBar);
         });
         b.setNegativeButton(getString(R.string.so_editor_dialog_edit_cancel),
                 (d, w) -> d.dismiss());
@@ -1987,6 +2679,49 @@ public class FunctionDetailActivity extends BaseActivity {
         DialogUtil.keepButtonsHorizontal(dialog);
         DialogUtil.applyAppFont(dialog);
         dialog.show();
+
+        if (input != null) {
+            input.addTextChangedListener(new TextWatcher() {
+                @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+                @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                    String txt = s == null ? "" : s.toString().trim();
+                    helperTv.setText(describeInstructionSemantics(txt));
+                    int lines = txt.isEmpty() ? 0 : txt.split("\r?\n").length;
+                    int estBytes = lines * (isArm64 ? 4 : 4);
+                    boolean fits = !txt.isEmpty() && estBytes <= maxBytes;
+                    budgetTv.setText(estBytes + "/" + maxBytes + " B");
+                    budgetTv.setTextColor(fits ? 0xFF4DD0E1 : 0xFFEF5350);
+                    Button okBtn = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+                    if (okBtn != null) okBtn.setEnabled(fits);
+                }
+                @Override public void afterTextChanged(Editable s) {}
+            });
+        }
+    }
+
+    private static String describeInstructionSemantics(String asm) {
+        if (asm == null || asm.trim().isEmpty()) return "Enter an ARM64 instruction.";
+        String low = asm.trim().toLowerCase(Locale.ROOT);
+        int sp = low.indexOf(' ');
+        String op = sp > 0 ? low.substring(0, sp) : low;
+        switch (op) {
+            case "stp": return "Stores a pair of registers to memory" + (low.contains("]!") ? " with pre-indexed writeback." : ".");
+            case "ldp": return "Loads a pair of registers from memory" + (low.contains("],") ? " with post-indexed writeback." : ".");
+            case "str": case "stur": return "Stores a register value to memory.";
+            case "ldr": case "ldur": return "Loads a value from memory into a register.";
+            case "mov": case "movz": case "movk": return "Moves or sets a value in the destination register.";
+            case "add": return "Adds two operands and stores the result.";
+            case "sub": return "Subtracts the second operand from the first.";
+            case "cmp": return "Compares two values and updates condition flags.";
+            case "bl": return "Calls a subroutine and saves the return address in LR.";
+            case "b": return "Unconditionally branches to the target address.";
+            case "ret": return "Returns from the current function via LR.";
+            case "nop": return "No operation (padding / neutralizes an instruction).";
+            case "brk": return "Triggers a breakpoint / runtime trap stub.";
+            default:
+                if (op.startsWith("b.")) return "Conditionally branches to the target address based on flags.";
+                return "ARM64 instruction: " + op.toUpperCase(Locale.ROOT);
+        }
     }
 
     // ---- Helpers ----

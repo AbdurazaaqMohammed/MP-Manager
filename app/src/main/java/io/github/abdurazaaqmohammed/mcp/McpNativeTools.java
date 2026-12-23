@@ -27,6 +27,8 @@ import io.github.abdurazaaqmohammed.re.arm64.ArmFunctionDiscovery;
 import io.github.abdurazaaqmohammed.re.arm64.decoder.Arm32DisasmDecoder;
 import io.github.abdurazaaqmohammed.re.arm64.decoder.ArmDisasmDecoder;
 import io.github.abdurazaaqmohammed.re.dart.DartAotParser;
+import io.github.abdurazaaqmohammed.re.disasm.DisasmInsn;
+import io.github.abdurazaaqmohammed.re.disasm.NativeDisassembler;
 import io.github.abdurazaaqmohammed.re.dart.DartFunctionInfo;
 import io.github.abdurazaaqmohammed.re.dart.DartObjectPool;
 import io.github.abdurazaaqmohammed.re.disasm.DisasmInsn;
@@ -390,10 +392,10 @@ public class McpNativeTools {
             long offset = elf.addrToOffset(startAddr);
             if (offset < 0) throw new McpJson.McpToolException("Address 0x" + Long.toHexString(startAddr) + " is not mapped");
             byte[] code = elf.readBytes(offset, (int) Math.min(sizeHint, 512 * 1024));
-            List<InstructionDecoder.Insn> insns = InstructionDecoder.decode(machine, code, startAddr,
-                    code.length, count);
+            List<DisasmInsn> insns = NativeDisassembler.decode(machine, code, startAddr,
+                    thumb, count);
             JsonArray list = new JsonArray();
-            for (InstructionDecoder.Insn insn : insns) {
+            for (DisasmInsn insn : insns) {
                 JsonObject obj = new JsonObject();
                 obj.addProperty("addr", "0x" + Long.toHexString(insn.address));
                 obj.addProperty("size", insn.size);
