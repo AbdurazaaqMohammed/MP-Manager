@@ -106,7 +106,7 @@ public final class DartAotParser {
             DartInstructionsTable instrTable = DartInstructionsTable.parse(
                     isoData, isoCluster.instructionTableDataOffset, profile, isoHeader);
             List<DartInstructionsTable.CodeRange> isoRanges = instrTable.resolveCodeRanges(
-                    isoCluster.codes, isoCodeRegion.payloadLength);
+                    isoCluster.codes, isoCodeRegion.codeOffsetInImage + isoCodeRegion.payloadLength);
 
             // Duplicate codeindex groups across Function NamedObjects.
             Map<Integer, List<DartClusterParser.NamedObject>> funcsByCi = new HashMap<>();
@@ -189,7 +189,7 @@ public final class DartAotParser {
                     DartInstructionsTable vmTable = DartInstructionsTable.parse(
                             vmData, vmCluster.instructionTableDataOffset, profile, vmHeader);
                     List<DartInstructionsTable.CodeRange> vmRanges = vmTable.resolveCodeRanges(
-                            vmCluster.codes, vmCodeRegion.payloadLength);
+                            vmCluster.codes, vmCodeRegion.codeOffsetInImage + vmCodeRegion.payloadLength);
                     for (DartInstructionsTable.CodeRange r : vmRanges) {
                         DartFunctionInfo info = new DartFunctionInfo();
                         info.scope = "vm";

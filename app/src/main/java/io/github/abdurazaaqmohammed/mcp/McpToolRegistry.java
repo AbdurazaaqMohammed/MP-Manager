@@ -560,10 +560,12 @@ public class McpToolRegistry {
                         "address", "string", "Or a hex address",
                         "max_results", "integer", "Maximum hits (default 50, max 500)"));
         put("mp_apk_native_control_flow",
-                "Lightweight control-flow overview of one function: call sites (with resolved"
-                        + " target symbols) and branch sites.",
-                schemaProps(new String[]{"symbol"},
-                        "symbol", "string", "Function symbol",
+                "Control-flow graph analysis of one ELF or Dart AOT function: basic blocks,"
+                        + " edges, dominators, natural loops, switch tables, call sites, and branch sites.",
+                schemaProps(new String[0],
+                        "symbol", "string", "Function symbol or Dart function name",
+                        "address", "string", "Or a hex virtual address (e.g. 0xAD435C)",
+                        "size", "integer", "Optional byte size override when using address",
                         "session", "string", "APK session id",
                         "lib", "string", "Library name or entry path",
                         "path", "string", "Or a direct path to a .so file",

@@ -26,6 +26,7 @@ import io.github.abdurazaaqmohammed.re.arm64.ArmFunctionDisassembler;
 import io.github.abdurazaaqmohammed.re.arm64.ArmFunctionDiscovery;
 import io.github.abdurazaaqmohammed.re.arm64.decoder.Arm32DisasmDecoder;
 import io.github.abdurazaaqmohammed.re.arm64.decoder.ArmDisasmDecoder;
+import io.github.abdurazaaqmohammed.re.cfg.CfgGraph;
 import io.github.abdurazaaqmohammed.re.dart.DartAotParser;
 import io.github.abdurazaaqmohammed.re.disasm.DisasmInsn;
 import io.github.abdurazaaqmohammed.re.disasm.NativeDisassembler;
@@ -605,38 +606,150 @@ public class McpNativeTools {
             }
             List<ElfParser.Symbol> all = elf.symbols(".symtab");
             if (all.isEmpty()) all = elf.symbols(".dynsym");
-            String symbolArg = McpJson.reqStr(args, "symbol");
-            Long start = findSymbol(all, symbolArg);
-            if (start == null) throw new McpJson.McpToolException("Symbol not found: " + symbolArg);
             boolean thumb = McpJson.bool(args, "thumb", machine == 0x28);
-            long base = machine == 0x28 && thumb ? (start & ~1L) : start;
-            long size = 256;
-            for (ElfParser.Symbol sym : all) {
-                if (sym.value == base && sym.size > 0) {
-                    size = sym.size;
-                    break;
+
+            String symbolArg = McpJson.str(args, "symbol", null);
+            String addrArg = McpJson.str(args, "address", null);
+            long base;
+            long size = McpJson.longVal(args, "size", 0L);
+            String fnName = null;
+            String source = "elf_symbol";
+
+            if (addrArg != null && !addrArg.isEmpty()) {
+                long raw = parseAddr(addrArg);
+                base = machine == 0x28 && thumb ? (raw & ~1L) : raw;
+                source = "address";
+            } else if (symbolArg != null && !symbolArg.isEmpty()) {
+                Long found = findSymbol(all, symbolArg);
+                if (found != null) {
+                    base = machine == 0x28 && thumb ? (found & ~1L) : found;
+                    fnName = symbolArg;
+                } else {
+                    base = -1L;
                 }
+            } else {
+                throw new McpJson.McpToolException("Provide symbol or address");
             }
-            long nearest = Long.MAX_VALUE;
-            for (ElfParser.Symbol sym : all) {
-                if (sym.value > base && sym.value - base < nearest) nearest = sym.value - base;
+
+            // Try Dart AOT metadata to recover exact function name and boundaries on stripped libapp.so.
+            try (RandomAccessFile dRaf = new RandomAccessFile(lib.file, "r");
+                 ElfParser dElf = new ElfParser(dRaf)) {
+                DartAotParser.ParseResult dr = DartAotParser.parse(dRaf, dElf);
+                if (dr.supported && dr.functions != null && !dr.functions.isEmpty()) {
+                    for (DartFunctionInfo df : dr.functions) {
+                        boolean match = false;
+                        if (base >= 0) {
+                            match = (df.va == base) || (df.size > 0 && base >= df.va && base < df.va + df.size);
+                        } else if (symbolArg != null && !symbolArg.isEmpty()) {
+                            match = symbolArg.equals(df.displayName) || symbolArg.equals(df.rawName);
+                        }
+                        if (match) {
+                            base = df.va;
+                            if (size <= 0 && df.size > 0) size = df.size;
+                            fnName = (df.displayName != null && !df.displayName.isEmpty()) ? df.displayName : df.rawName;
+                            source = "dart_aot";
+                            break;
+                        }
+                    }
+                }
+            } catch (Exception ignored) {
             }
-            if (nearest != Long.MAX_VALUE) size = Math.min(size, nearest);
+
+            if (base < 0) {
+                throw new McpJson.McpToolException("Symbol not found: " + symbolArg);
+            }
+
+            if (size <= 0) {
+                size = 512;
+                for (ElfParser.Symbol sym : all) {
+                    if (sym.value == base && sym.size > 0) {
+                        size = sym.size;
+                        if (fnName == null && sym.name != null && !sym.name.isEmpty()) fnName = sym.name;
+                        break;
+                    }
+                }
+                long nearest = Long.MAX_VALUE;
+                for (ElfParser.Symbol sym : all) {
+                    if (sym.value > base && sym.value - base < nearest) nearest = sym.value - base;
+                }
+                if (nearest != Long.MAX_VALUE) size = Math.min(size, nearest);
+            }
+
             long offset = elf.addrToOffset(base);
-            if (offset < 0) throw new McpJson.McpToolException("Symbol address not mapped");
+            if (offset < 0) throw new McpJson.McpToolException("Address not mapped: 0x" + Long.toHexString(base));
             byte[] code = elf.readBytes(offset, (int) Math.min(size, 512 * 1024));
-            List<InstructionDecoder.Insn> insns = InstructionDecoder.decode(machine, code, base, code.length, 5000);
+            List<DisasmInsn> insns = NativeDisassembler.decode(machine, code, base, thumb, 5000);
+            CfgGraph cfg = CfgGraph.fromInstructions(base, insns);
 
             Map<Long, String> byAddr = new LinkedHashMap<>();
             for (ElfParser.Symbol sym : all) {
                 if (sym.value != 0 && !sym.name.isEmpty()) byAddr.putIfAbsent(sym.value, sym.name);
             }
+
+            JsonArray blocksArr = new JsonArray();
+            JsonArray edgesArr = new JsonArray();
+            for (CfgGraph.Node node : cfg.nodes) {
+                JsonObject bObj = new JsonObject();
+                bObj.addProperty("startVirtualAddress", "0x" + Long.toHexString(node.start));
+                bObj.addProperty("endVirtualAddress", "0x" + Long.toHexString(node.end));
+                bObj.addProperty("size", Math.max(0L, node.end - node.start));
+                bObj.addProperty("instructionCount", node.instructions.size());
+                bObj.addProperty("reachable", node.reachable);
+                bObj.addProperty("mergePoint", node.mergePoint);
+                bObj.addProperty("loopHeader", node.loopHeader);
+                bObj.addProperty("loopDepth", node.loopDepth);
+                bObj.addProperty("hasCall", node.hasCall);
+                bObj.addProperty("tailCall", node.tailCall);
+                bObj.addProperty("indirectBranch", node.indirectBranch);
+                bObj.addProperty("switchBranch", node.switchBranch);
+                if (node.immediateDominator != null) {
+                    bObj.addProperty("immediateDominator", "0x" + Long.toHexString(node.immediateDominator.start));
+                }
+                if (node.immediatePostDominator != null) {
+                    bObj.addProperty("immediatePostDominator", "0x" + Long.toHexString(node.immediatePostDominator.start));
+                }
+                blocksArr.add(bObj);
+                for (CfgGraph.Edge e : node.outgoing) {
+                    JsonObject eObj = new JsonObject();
+                    eObj.addProperty("fromVirtualAddress", "0x" + Long.toHexString(e.from.start));
+                    eObj.addProperty("toVirtualAddress", "0x" + Long.toHexString(e.to.start));
+                    eObj.addProperty("kind", e.kind.name().toLowerCase(java.util.Locale.ROOT));
+                    eObj.addProperty("back", e.back);
+                    edgesArr.add(eObj);
+                }
+            }
+
+            JsonArray loopsArr = new JsonArray();
+            for (CfgGraph.NaturalLoop lp : cfg.loops) {
+                JsonObject lObj = new JsonObject();
+                lObj.addProperty("id", lp.id);
+                lObj.addProperty("header", "0x" + Long.toHexString(lp.header.start));
+                lObj.addProperty("depth", lp.depth);
+                lObj.addProperty("blockCount", lp.body.size());
+                loopsArr.add(lObj);
+            }
+
+            JsonArray switchesArr = new JsonArray();
+            for (CfgGraph.SwitchTable sw : cfg.switches) {
+                JsonObject swObj = new JsonObject();
+                swObj.addProperty("branchAddress", "0x" + Long.toHexString(sw.branchAddress));
+                swObj.addProperty("tableBase", "0x" + Long.toHexString(sw.tableBase));
+                swObj.addProperty("bound", sw.bound);
+                swObj.addProperty("entrySize", sw.entrySize);
+                swObj.addProperty("boundsChecked", sw.boundsChecked);
+                JsonArray tgts = new JsonArray();
+                for (Long t : sw.targets) tgts.add("0x" + Long.toHexString(t));
+                swObj.add("targets", tgts);
+                switchesArr.add(swObj);
+            }
+
             JsonArray calls = new JsonArray();
             JsonArray branches = new JsonArray();
-            for (InstructionDecoder.Insn insn : insns) {
-                String text = insn.text;
-                if (text.startsWith("bl\t") || text.startsWith("blx\t")) {
-                    String target = text.substring(text.indexOf('\t') + 1).trim();
+            for (DisasmInsn insn : insns) {
+                String text = insn.text == null ? "" : insn.text.toLowerCase(java.util.Locale.ROOT);
+                if (text.startsWith("bl ") || text.startsWith("bl	") || text.startsWith("blx ")) {
+                    int sp = text.indexOf(' ') >= 0 ? text.indexOf(' ') : text.indexOf('	');
+                    String target = sp >= 0 ? text.substring(sp + 1).trim() : "";
                     JsonObject obj = new JsonObject();
                     obj.addProperty("addr", "0x" + Long.toHexString(insn.address));
                     obj.addProperty("target", target);
@@ -646,21 +759,33 @@ public class McpNativeTools {
                     } catch (Exception ignored) {
                     }
                     calls.add(obj);
-                } else if (text.startsWith("b\t") || text.startsWith("b.")
+                } else if (text.startsWith("b ") || text.startsWith("b	") || text.startsWith("b.")
                         || text.startsWith("cbz") || text.startsWith("cbnz")
-                        || text.startsWith("tbz") || text.startsWith("tbnz") || text.startsWith("b.w")) {
+                        || text.startsWith("tbz") || text.startsWith("tbnz")) {
                     JsonObject obj = new JsonObject();
                     obj.addProperty("addr", "0x" + Long.toHexString(insn.address));
-                    obj.addProperty("insn", text);
+                    obj.addProperty("insn", insn.text);
                     branches.add(obj);
                 }
             }
+
             JsonObject result = new JsonObject();
             result.addProperty("lib", lib.entryName != null ? lib.entryName : lib.file.getPath());
-            result.addProperty("symbol", symbolArg);
+            if (fnName != null) result.addProperty("symbol", fnName);
+            result.addProperty("source", source);
             result.addProperty("start", "0x" + Long.toHexString(base));
+            result.addProperty("end", "0x" + Long.toHexString(base + size));
             result.addProperty("size", size);
             result.addProperty("instructions", insns.size());
+            result.addProperty("blockCount", cfg.nodes.size());
+            result.addProperty("edgeCount", cfg.edgeCount());
+            result.addProperty("loopCount", cfg.loops.size());
+            result.addProperty("switchCount", cfg.switches.size());
+            result.addProperty("truncated", cfg.truncated);
+            result.add("blocks", blocksArr);
+            result.add("edges", edgesArr);
+            result.add("loops", loopsArr);
+            result.add("switches", switchesArr);
             result.addProperty("calls", calls.size());
             result.addProperty("branches", branches.size());
             result.add("call_sites", calls);
