@@ -204,6 +204,8 @@ Call `AppFont.applyTo` for every programmatic text view.
 Preserve bold and italic when you apply the font.
 Keep monospace text only for data text and pager text.
 Keep system-font glyphs where a glyph needs the system font.
+Use `FileNameTextView` for file name rows so long file names keep their extension visible.
+Set `isDirectory` to `true` through `FileNameTextView.setFileName` so folders use standard end truncation.
 
 ## 10. Layout, Accessibility, and RTL
 
