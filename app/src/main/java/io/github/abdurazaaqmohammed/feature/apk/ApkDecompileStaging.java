@@ -71,7 +71,14 @@ final class ApkDecompileStaging {
         String destPath = destination.getAbsolutePath();
         boolean elevated = PrivilegeManager.Files.needsElevated(context, destPath);
         if (PrivilegeManager.Files.exists(context, destPath)) {
-            PrivilegeManager.Files.delete(context, destPath, elevated);
+            try {
+                PrivilegeManager.Files.delete(context, destPath, elevated);
+            } catch (IOException plainFailure) {
+                // An earlier elevated move can leave entries this uid cannot
+                // remove. Retry through the elevated backend before giving up.
+                if (elevated || !PrivilegeManager.Files.fileOpsOn(context)) throw plainFailure;
+                PrivilegeManager.Files.delete(context, destPath, true);
+            }
         }
         List<CopyOp> ops = Collections.singletonList(
                 new CopyOp(staged.getAbsolutePath(), destPath, true, false));
