@@ -817,6 +817,9 @@
     <string name="replacement_errors">Replacement Errors</string>
     <string name="fix_first">Fix First</string>
     <string name="search_exceed">The number of search results exceeds the limit, the search has been stopped</string>
+    <string name="search_scope_title">Search scope</string>
+    <string name="search_scope_selected">Search in selected items</string>
+    <string name="search_scope_exclude">Search everywhere except selected items</string>
     <string name="search_mode_contains">Contains</string>
     <string name="search_mode_prefix">Starts with</string>
     <string name="search_mode_suffix">Ends with</string>

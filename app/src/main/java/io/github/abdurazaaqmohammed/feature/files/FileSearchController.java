@@ -99,12 +99,15 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Calendar;
+import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TimeZone;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -235,7 +238,53 @@ public class FileSearchController {
         InvalidRegexDialog.show(activity, e);
     }
 
+    /** Where a search runs: the current folder, the selection, or the folder minus the selection. */
+    private enum SearchScope { CURRENT, SELECTED, EXCLUDE_SELECTED }
+
     public void showSearchDialog() {
+        List<File> selected = selectedSearchItems();
+        if (selected.isEmpty()) {
+            showSearchDialogUi(SearchScope.CURRENT, Collections.emptyList());
+            return;
+        }
+        CharSequence[] options = {
+                activity.getString(R.string.search_scope_selected),
+                activity.getString(R.string.search_scope_exclude)
+        };
+        AlertDialog picker = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+                .setTitle(R.string.search_scope_title)
+                .setSingleChoiceItems(options, 0, (d, which) -> {
+                    d.dismiss();
+                    showSearchDialogUi(which == 0 ? SearchScope.SELECTED : SearchScope.EXCLUDE_SELECTED,
+                            selected);
+                })
+                .setNegativeButton(android.R.string.cancel, null));
+        applyChrome(picker);
+    }
+
+    /** Selected rows of the current pane, or an empty list when nothing is selected. */
+    private List<File> selectedSearchItems() {
+        RecyclerView.Adapter<?> rawAdapter = activity.getCurrentPane().getAdapter();
+        if (!(rawAdapter instanceof MainFilesArrayAdapter adapter)
+                || adapter.isInZip || !adapter.isMultiSelectMode()) {
+            return Collections.emptyList();
+        }
+        List<File> out = new ArrayList<>();
+        for (Object item : adapter.getSelectedFiles()) {
+            if (item instanceof File file) out.add(file);
+        }
+        return out;
+    }
+
+    private static Set<String> selectedPaths(List<File> selected) {
+        Set<String> paths = new HashSet<>();
+        for (File file : selected) {
+            if (file != null) paths.add(file.getAbsolutePath());
+        }
+        return paths;
+    }
+
+    private void showSearchDialogUi(SearchScope scope, List<File> selected) {
         View dialogView = LayoutInflater.from(activity).inflate(R.layout.dialog_search_files, null);
         DialogScrollView scrollView = dialogView.findViewById(R.id.searchDialogScroll);
         TextView dialogTitle = dialogView.findViewById(R.id.searchDialogTitle);
@@ -539,7 +588,7 @@ public class FileSearchController {
                 }
                 saveSearchUiPrefs.run();
                 dialog.dismiss();
-                executeSearch(criteria);
+                executeSearch(criteria, scope, selected);
             });
         });
         dialog.show();
@@ -993,7 +1042,8 @@ public class FileSearchController {
                    ? NameMatchMode.WILDCARD : NameMatchMode.CONTAINS);
         executeSearch(new SearchCriteria(
                 query, mode, subfolders, mCase, textInside, regex,
-                minSize, maxSize, false, -1L, -1L, true, FileSearch.MAX_HITS));
+                minSize, maxSize, false, -1L, -1L, true, FileSearch.MAX_HITS),
+                SearchScope.CURRENT, Collections.emptyList());
     }
 
     private static final class ProgressUi {
@@ -1070,7 +1120,7 @@ public class FileSearchController {
         return String.format(Locale.US, "%02d:%02d", mins, secs);
     }
 
-    private void executeSearch(SearchCriteria criteria) {
+    private void executeSearch(SearchCriteria criteria, SearchScope scope, List<File> selected) {
         boolean isPane1 = activity.lastPaneSelected == 1;
         File startDir = isPane1 ? activity.pane1Folder : activity.pane2Folder;
 
@@ -1165,7 +1215,8 @@ public class FileSearchController {
             List<File> results = new ArrayList<>();
             boolean nativeHandled = false;
             String startPath = startDir.getAbsolutePath();
-            boolean canUseNative = !SafFs.isSafPath(startPath)
+            boolean canUseNative = scope == SearchScope.CURRENT
+                    && !SafFs.isSafPath(startPath)
                     && PrivilegeManager.Native.hasNativeBinary(activity)
                     && FileSearch.canUseNativeSearch(criteria);
             if (canUseNative) {
@@ -1218,18 +1269,16 @@ public class FileSearchController {
                         throw e;
                     }
                 };
-                results.addAll(FileSearch.searchByName(startDir, criteria,
-                        dir -> {
-                            try {
-                                if (privOps) {
-                                    return PrivilegeManager.Files.listWithStat(activity, dir.getAbsolutePath());
-                                }
-                            } catch (Exception ignored) {
-                            }
-                            return null;
-                        },
-                        contentOpener,
-                        new FileSearch.SearchCallback() {
+                java.util.function.Function<File, File[]> lister = dir -> {
+                    try {
+                        if (privOps) {
+                            return PrivilegeManager.Files.listWithStat(activity, dir.getAbsolutePath());
+                        }
+                    } catch (Exception ignored) {
+                    }
+                    return null;
+                };
+                FileSearch.SearchCallback javaCallback = new FileSearch.SearchCallback() {
                             @Override
                             public void onFolderEntered(File folder) {
                                 long now = System.currentTimeMillis();
@@ -1270,7 +1319,32 @@ public class FileSearchController {
                             public void onLimitReached() {
                                 limitReached[0] = true;
                             }
-                        }));
+                        };
+                if (scope == SearchScope.SELECTED) {
+                    for (File selectedItem : selected) {
+                        if (cancelled[0]) break;
+                        if (selectedItem.isDirectory()) {
+                            results.addAll(FileSearch.searchByName(selectedItem, criteria,
+                                    lister, contentOpener, javaCallback));
+                        } else if (selectedItem.isFile() && selectedItem.getParentFile() != null) {
+                            // A selected file: search its folder but keep that file only.
+                            String wanted = selectedItem.getAbsolutePath();
+                            for (File found : FileSearch.searchByName(selectedItem.getParentFile(),
+                                    criteria, lister, contentOpener, javaCallback)) {
+                                if (found.getAbsolutePath().equals(wanted)) results.add(found);
+                            }
+                        }
+                    }
+                } else {
+                    Set<String> excluded = scope == SearchScope.EXCLUDE_SELECTED
+                            ? selectedPaths(selected) : null;
+                    results.addAll(FileSearch.searchByName(startDir, criteria,
+                            lister, contentOpener, javaCallback, excluded));
+                }
+                if (results.size() > FileSearch.MAX_HITS) {
+                    results.subList(FileSearch.MAX_HITS, results.size()).clear();
+                    limitReached[0] = true;
+                }
             }
 
             activity.handler.post(() -> {

@@ -600,6 +600,43 @@ public class FileSearchTest {
     }
 
     @Test
+    public void exclusionSkipsSelectedFolderAndItsSubtree() throws Exception {
+        File root = folder.newFolder("scope_root");
+        File keep = folder.newFolder("scope_root/keep");
+        File skip = folder.newFolder("scope_root/skip");
+        File skipNested = folder.newFolder("scope_root/skip/nested");
+        writeFile(new File(keep, "hit.txt"), "x");
+        writeFile(new File(skip, "hit.txt"), "x");
+        writeFile(new File(skipNested, "hit2.txt"), "x");
+
+        FileSearch.SearchCriteria opts = new FileSearch.SearchCriteria(
+                "hit", FileSearch.NameMatchMode.CONTAINS, true, false, "", false,
+                -1L, -1L, false, -1L, -1L, true, 100);
+        Set<String> excluded = new HashSet<>();
+        excluded.add(skip.getAbsolutePath());
+        List<File> hits = FileSearch.searchByName(root, opts, null, null, null, excluded);
+
+        assertEquals(1, hits.size());
+        assertEquals("hit.txt", hits.get(0).getName());
+        assertTrue(hits.get(0).getParentFile().equals(keep));
+    }
+
+    @Test
+    public void selectedScopeSearchesEachRootOnly() throws Exception {
+        File selected = folder.newFolder("scope_selected");
+        File other = folder.newFolder("scope_other");
+        writeFile(new File(selected, "hit.txt"), "x");
+        writeFile(new File(other, "hit.txt"), "x");
+
+        FileSearch.SearchCriteria opts = new FileSearch.SearchCriteria(
+                "hit", FileSearch.NameMatchMode.CONTAINS, true, false, "", false,
+                -1L, -1L, false, -1L, -1L, true, 100);
+        List<File> hits = FileSearch.searchByName(selected, opts, null, null, null);
+        assertEquals(1, hits.size());
+        assertEquals(selected, hits.get(0).getParentFile());
+    }
+
+    @Test
     public void nativeRoutingHelpersHandlePosixEscapingUnicodeAndLengthLimits() {
         FileSearch.SearchCriteria prefix = new FileSearch.SearchCriteria(
                 "app(v1).apk", FileSearch.NameMatchMode.PREFIX, true, true, "", false,

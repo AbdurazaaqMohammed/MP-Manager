@@ -522,8 +522,18 @@ public final class FileSearch {
 
     public static List<File> searchByName(File dir, SearchCriteria criteria,
             Function<File, File[]> lister, ContentOpener contentOpener, SearchCallback callback) {
+        return searchByName(dir, criteria, lister, contentOpener, callback, null);
+    }
+
+    /**
+     * Searches {@code dir} and skips every path in {@code excludedPaths},
+     * including their descendants. Null or empty means no exclusions.
+     */
+    public static List<File> searchByName(File dir, SearchCriteria criteria,
+            Function<File, File[]> lister, ContentOpener contentOpener, SearchCallback callback,
+            java.util.Set<String> excludedPaths) {
         List<File> results = new ArrayList<>();
-        if (dir == null || criteria == null) return results;
+        if (dir == null || criteria == null || isExcluded(dir, excludedPaths)) return results;
         Pattern namePattern;
         Pattern contentPattern = null;
         try {
@@ -544,7 +554,7 @@ public final class FileSearch {
                 : criteria.textInside.toLowerCase(Locale.ROOT);
         boolean[] limitHit = {false};
         searchRecursive(dir, results, criteria, normQuery, namePattern, normText, contentPattern,
-                multilineContent, lister, contentOpener, callback, limitHit);
+                multilineContent, lister, contentOpener, callback, limitHit, excludedPaths);
         if (limitHit[0] && callback != null) {
             callback.onLimitReached();
         }
@@ -554,8 +564,9 @@ public final class FileSearch {
     private static void searchRecursive(File dir, List<File> results, SearchCriteria criteria,
             String normQuery, Pattern namePattern, String normText, Pattern contentPattern,
             boolean multilineContent, Function<File, File[]> lister, ContentOpener contentOpener,
-            SearchCallback callback, boolean[] limitHit) {
+            SearchCallback callback, boolean[] limitHit, java.util.Set<String> excludedPaths) {
         if (callback != null && callback.isCancelled()) return;
+        if (isExcluded(dir, excludedPaths)) return;
         if (criteria.maxHits > 0 && results.size() >= criteria.maxHits) {
             limitHit[0] = true;
             return;
@@ -572,6 +583,7 @@ public final class FileSearch {
         boolean needFileOnly = criteria.hasSizeFilter() || criteria.hasContentFilter();
         for (File f : files) {
             if (callback != null && callback.isCancelled()) return;
+            if (isExcluded(f, excludedPaths)) continue;
             if (criteria.maxHits > 0 && results.size() >= criteria.maxHits) {
                 limitHit[0] = true;
                 return;
@@ -607,9 +619,22 @@ public final class FileSearch {
 
             if (criteria.subfolders && isDir) {
                 searchRecursive(f, results, criteria, normQuery, namePattern, normText, contentPattern,
-                        multilineContent, lister, contentOpener, callback, limitHit);
+                        multilineContent, lister, contentOpener, callback, limitHit, excludedPaths);
             }
         }
+    }
+
+    /** True when {@code file} is one of the excluded paths or below one. */
+    static boolean isExcluded(File file, java.util.Set<String> excludedPaths) {
+        if (file == null || excludedPaths == null || excludedPaths.isEmpty()) return false;
+        String path = file.getAbsolutePath();
+        for (String excluded : excludedPaths) {
+            if (excluded == null || excluded.isEmpty()) continue;
+            String clean = excluded.length() > 1 && excluded.endsWith(File.separator)
+                    ? excluded.substring(0, excluded.length() - 1) : excluded;
+            if (path.equals(clean) || path.startsWith(clean + File.separator)) return true;
+        }
+        return false;
     }
 
     private static boolean fileMatchesContent(File f, String normText, boolean matchCase,
