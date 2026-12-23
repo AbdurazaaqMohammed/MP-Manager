@@ -503,9 +503,11 @@ public final class DefaultNativeReFacade implements NativeReFacade {
             DartAotParser.ParseResult dartRes = DartAotParser.parse(raf, elf);
             if (dartRes.isDartSnapshot && dartRes.supported && dartRes.objectPool != null) {
                 List<DartObjectPool.DartStringEntry> all = dartRes.objectPool.allStrings();
-                total = all.size();
-                int withPool = 0, withIndirect = 0, fromVm = 0, unicode = 0;
+                java.util.HashSet<String> seenDart = new java.util.HashSet<>(all.size() * 2);
+                int withPool = 0, withIndirect = 0, fromVm = 0, unicode = 0, extraElf = 0;
                 for (DartObjectPool.DartStringEntry de : all) {
+                    seenDart.add(de.value);
+                    total++;
                     if (de.hasDirectPool()) withPool++;
                     if (de.hasIndirectPool()) withIndirect++;
                     if (de.isVm) fromVm++;
@@ -530,12 +532,49 @@ public final class DefaultNativeReFacade implements NativeReFacade {
                     }
                     matched++;
                 }
+                // Augment with multi-encoding raw ELF scan (deduped) to capture VM/built-in/.rodata extras.
+                FileChannel ch = raf.getChannel();
+                for (ElfParser.Section sec : elf.sections()) {
+                    if (sec.name == null || sec.size <= 0) continue;
+                    String sn = sec.name;
+                    if (!sn.equals(".dynstr") && !sn.equals(".rodata")
+                            && !sn.equals(".comment") && !sn.equals(".data")
+                            && !sn.equals(".data.rel.ro") && !sn.equals(".shstrtab")) {
+                        continue;
+                    }
+                    List<MultiEncodingStringScanner.Hit> hits = MultiEncodingStringScanner.scanSection(
+                            ch, sec.offset, sec.addr, sec.size, sn,
+                            Math.max(4, minLen), 100000, 64L * 1024 * 1024);
+                    for (MultiEncodingStringScanner.Hit h : hits) {
+                        if (!seenDart.add(h.text)) continue;
+                        total++;
+                        extraElf++;
+                        if (h.text.length() < minLen) continue;
+                        if (!qLower.isEmpty() && !h.text.toLowerCase(Locale.ROOT).contains(qLower)) continue;
+                        if (matched >= offset && items.size() < max) {
+                            JsonObject o = new JsonObject();
+                            if (h.hasVa) o.addProperty("addr", "0x" + Long.toHexString(h.va));
+                            o.addProperty("file_offset", "0x" + Long.toHexString(h.fileOffset));
+                            o.addProperty("byte_length", h.byteLength);
+                            o.addProperty("section", h.section);
+                            o.addProperty("encoding", h.encoding);
+                            o.addProperty("source", "elf_scan");
+                            o.addProperty("tag", h.tag);
+                            o.addProperty("score", h.score);
+                            o.addProperty("value", h.text);
+                            items.add(o);
+                        }
+                        matched++;
+                    }
+                }
                 JsonObject result = new JsonObject();
                 result.addProperty("lib", libLabel);
                 result.addProperty("kind", "strings");
                 result.addProperty("is_dart", true);
                 result.addProperty("total", total);
                 result.addProperty("total_matching", matched);
+                result.addProperty("dart_strings", all.size());
+                result.addProperty("extra_elf_strings", extraElf);
                 result.addProperty("with_direct_pool", withPool);
                 result.addProperty("with_indirect_pool", withIndirect);
                 result.addProperty("from_vm_snapshot", fromVm);

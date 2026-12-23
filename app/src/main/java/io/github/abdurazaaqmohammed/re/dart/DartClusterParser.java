@@ -154,6 +154,8 @@ public final class DartClusterParser {
         public final List<PoolEntry> globalPool = new ArrayList<>();
         public final List<NamedObject> functions = new ArrayList<>();
         public final List<CodeEntry> codes = new ArrayList<>();
+        public boolean partialFill;
+        public String fillWarning = "";
     }
 
     private DartClusterParser() {}
@@ -198,7 +200,19 @@ public final class DartClusterParser {
         int instrIdx = 0;
         for (int i = 0; i < res.clusters.size(); i++) {
             ClusterMeta cm = res.clusters.get(i);
-            try { instrIdx = readFill(s, cm, ct, profile, instrIdx, res); } catch (IOException ex) { throw new IOException("fill[" + i + "/" + res.clusters.size() + "] cid=" + cm.cid + " count=" + cm.count + " startRef=" + cm.startRef + " pos=0x" + Integer.toHexString(s.position()) + ": " + ex.getMessage(), ex); }
+            try {
+                instrIdx = readFill(s, cm, ct, profile, instrIdx, res);
+            } catch (IOException ex) {
+                String msg = "fill[" + i + "/" + res.clusters.size() + "] cid=" + cm.cid
+                        + " count=" + cm.count + " startRef=" + cm.startRef
+                        + " pos=0x" + Integer.toHexString(s.position()) + ": " + ex.getMessage();
+                if (!res.strings.isEmpty()) {
+                    res.partialFill = true;
+                    res.fillWarning = msg;
+                    break;
+                }
+                throw new IOException(msg, ex);
+            }
         }
         return res;
     }
@@ -643,6 +657,10 @@ public final class DartClusterParser {
             res.codes.add(new CodeEntry(ref, ownerRef, clusterIndex));
             ref++;
         }
+        if (profile.codeFillHasIndexRefs) {
+            s.readRef(unsignedRef);
+            s.readRef(unsignedRef);
+        }
         return instrIdx;
     }
 
@@ -657,7 +675,12 @@ public final class DartClusterParser {
                 if (j == 1) ownerRef = r;
                 if (j == 3) dataRef = r;
             }
-            int codeIndex = (int) s.readUnsigned();
+            int codeIndex;
+            if (profile.codeFillHasIndexRefs) {
+                codeIndex = s.readRef(unsignedRef);
+            } else {
+                codeIndex = (int) s.readUnsigned();
+            }
             int kindTag = s.readTagged32();
             int kind = kindTag & 0x1F;
             NamedObject no = new NamedObject(cm.cid, ref, nameRef, ownerRef, dataRef, codeIndex, kind);
