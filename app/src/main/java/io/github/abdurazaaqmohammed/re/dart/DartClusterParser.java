@@ -209,6 +209,7 @@ public final class DartClusterParser {
                 if (!res.strings.isEmpty()) {
                     res.partialFill = true;
                     res.fillWarning = msg;
+                    recoverRemainingStringClusters(data, s.position(), i + 1, res, ct);
                     break;
                 }
                 throw new IOException(msg, ex);
@@ -598,6 +599,99 @@ public final class DartClusterParser {
             res.strings.put(curRef, value);
             res.stringMetas.put(curRef, new StringMeta(payloadOff, byteLen, isTwoByte));
         }
+    }
+
+    /**
+     * When a later non-string cluster fails in partialFill mode (e.g., Dart 3.13
+     * FunctionType layout drift), deterministically recover any unfilled trailing
+     * string clusters (such as the non-canonical OneByteString cluster) by matching
+     * their exact cluster count of consecutive length-prefixed printable records.
+     */
+    private static void recoverRemainingStringClusters(
+            byte[] data, int fromPos, int startClusterIdx, Result res, DartProfile.CidTable ct) {
+        int searchFrom = fromPos;
+        for (int ci = startClusterIdx; ci < res.clusters.size(); ci++) {
+            ClusterMeta cm = res.clusters.get(ci);
+            if (!(cm.cid == ct.string || cm.cid == ct.oneByteString || cm.cid == ct.twoByteString)) {
+                continue;
+            }
+            if (cm.count <= 0 || res.strings.containsKey(cm.startRef)) {
+                continue;
+            }
+            int foundStart = -1;
+            for (int pos = searchFrom; pos < data.length - 4; pos++) {
+                int end = tryReadPrintableStringRun(data, pos, cm.count);
+                if (end > pos) {
+                    foundStart = pos;
+                    break;
+                }
+            }
+            if (foundStart < 0) continue;
+            try {
+                DartStream ts = new DartStream(data, foundStart);
+                int ref = cm.startRef;
+                for (int k = 0; k < cm.count; k++) {
+                    long encoded = ts.readUnsigned();
+                    int len = (int) (encoded >>> 1);
+                    boolean isTwoByte = (encoded & 1L) != 0L;
+                    int payloadOff = ts.position();
+                    int byteLen = isTwoByte ? len * 2 : len;
+                    String value;
+                    if (isTwoByte) {
+                        byte[] raw = ts.readBytes(byteLen);
+                        char[] chars = new char[len];
+                        for (int j = 0; j < len; j++) {
+                            chars[j] = (char) ((raw[j * 2] & 0xFF) | ((raw[j * 2 + 1] & 0xFF) << 8));
+                        }
+                        value = new String(chars);
+                    } else {
+                        byte[] raw = ts.readBytes(byteLen);
+                        value = new String(raw, StandardCharsets.ISO_8859_1);
+                    }
+                    int curRef = ref++;
+                    res.strings.put(curRef, value);
+                    res.stringMetas.put(curRef, new StringMeta(payloadOff, byteLen, isTwoByte));
+                }
+                searchFrom = ts.position();
+            } catch (IOException ignored) {
+            }
+        }
+    }
+
+    private static int tryReadPrintableStringRun(byte[] data, int startPos, int count) {
+        int pos = startPos;
+        int end = data.length;
+        for (int k = 0; k < count; k++) {
+            if (pos >= end) return -1;
+            // Read unsigned Dart stream varint (bit 7 set on terminating byte).
+            int b = data[pos++] & 0xFF;
+            long encoded;
+            if (b > 127) {
+                encoded = b - 128;
+            } else {
+                encoded = 0L;
+                int shift = 0;
+                while (true) {
+                    encoded |= ((long) b) << shift;
+                    shift += 7;
+                    if (shift > 28 || pos >= end) return -1;
+                    b = data[pos++] & 0xFF;
+                    if (b > 127) {
+                        encoded |= ((long) (b - 128)) << shift;
+                        break;
+                    }
+                }
+            }
+            if ((encoded & 1L) != 0L) return -1; // non-canonical tail is OneByteString
+            long len = encoded >>> 1;
+            if (len < 1 || len > 4096 || pos + len > end) return -1;
+            for (int j = 0; j < len; j++) {
+                int ch = data[pos + j] & 0xFF;
+                if (ch < 0x20 || ch > 0x7E) return -1;
+            }
+            pos += (int) len;
+        }
+        return pos;
     }
 
     private static void readFillClass(DartStream s, ClusterMeta cm, DartProfile profile, Result res) throws IOException {
