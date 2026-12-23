@@ -215,6 +215,27 @@ public interface ReaderEngine extends AutoCloseable {
         return chunks;
     }
 
+    /**
+     * Removes characters a speech engine rejects: control characters, lone
+     * surrogates and repeated whitespace. PDF text extraction can emit them.
+     */
+    static String sanitizeSpeechText(String text) {
+        if (text == null) return "";
+        StringBuilder out = new StringBuilder(text.length());
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (Character.isHighSurrogate(c) && i + 1 < text.length()
+                    && Character.isLowSurrogate(text.charAt(i + 1))) {
+                out.append(c).append(text.charAt(++i));
+            } else if (Character.isSurrogate(c) || Character.isISOControl(c)) {
+                out.append(' ');
+            } else {
+                out.append(c);
+            }
+        }
+        return out.toString().replaceAll("\\s+", " ").trim();
+    }
+
     static String stripExtension(String name) {
         int dot = name.lastIndexOf('.');
         return dot > 0 ? name.substring(0, dot) : name;

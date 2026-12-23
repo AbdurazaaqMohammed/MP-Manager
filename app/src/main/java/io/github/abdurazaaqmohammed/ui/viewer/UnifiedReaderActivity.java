@@ -2639,6 +2639,13 @@ public class UnifiedReaderActivity extends BaseActivity {
             if (destroyed || tts == null) return;
             if (status == TextToSpeech.SUCCESS) {
                 ttsReady = true;
+                // A missing voice for the system locale must not leave the
+                // engine silent: fall back to English when it is available.
+                int language = tts.setLanguage(java.util.Locale.getDefault());
+                if (language == TextToSpeech.LANG_MISSING_DATA
+                        || language == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    tts.setLanguage(java.util.Locale.ENGLISH);
+                }
                 applyTtsPace();
                 tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
                     @Override public void onStart(String utteranceId) { }
@@ -2721,8 +2728,8 @@ public class UnifiedReaderActivity extends BaseActivity {
         while (offset > 0 && offset < text.length() && !Character.isWhitespace(text.charAt(offset - 1))) {
             offset--;
         }
-        String speak = text.substring(offset).trim();
-        if (speak.isEmpty()) speak = text.trim();
+        String speak = ReaderEngine.sanitizeSpeechText(text.substring(offset));
+        if (speak.isEmpty()) speak = ReaderEngine.sanitizeSpeechText(text);
         int maxChars = Math.min(1500, Math.max(200, TextToSpeech.getMaxSpeechInputLength() - 200));
         List<String> chunks = ReaderEngine.splitSpeechChunks(speak, maxChars);
         if (chunks.isEmpty()) {
