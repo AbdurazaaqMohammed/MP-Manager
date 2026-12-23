@@ -526,9 +526,144 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         }
     }
 
+    private static final String PREF_PANE_SPLIT_RATIO = "pane_split_ratio";
+    private static final String STATE_PANE_SPLIT_RATIO = "pane_split_ratio";
+    private static final float DEFAULT_PANE_SPLIT_RATIO = 0.5f;
+    private static final int MIN_PANE_WIDTH_DP = 112;
+    private float paneSplitRatio = DEFAULT_PANE_SPLIT_RATIO;
+    private float paneDividerDragStartX;
+    private float paneDividerDragStartRatio;
+    private boolean paneDividerDragging;
+
+    private void setupPaneDivider(@Nullable Bundle savedInstanceState) {
+        LinearLayout panesRow = findViewById(R.id.panesRow);
+        View dividerHandle = findViewById(R.id.panesDividerHandle);
+        if (panesRow == null || dividerHandle == null) return;
+
+        SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(this);
+        float storedRatio = preferences.getFloat(PREF_PANE_SPLIT_RATIO, DEFAULT_PANE_SPLIT_RATIO);
+        paneSplitRatio = savedInstanceState == null
+                ? storedRatio
+                : savedInstanceState.getFloat(STATE_PANE_SPLIT_RATIO, storedRatio);
+        dividerHandle.setContentDescription(getString(R.string.resize_panes));
+        dividerHandle.setFocusable(true);
+        dividerHandle.setClickable(true);
+        dividerHandle.setOnTouchListener((view, event) -> {
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    paneDividerDragStartX = event.getRawX();
+                    paneDividerDragStartRatio = paneSplitRatio;
+                    paneDividerDragging = true;
+                    if (view.getParent() != null) {
+                        view.getParent().requestDisallowInterceptTouchEvent(true);
+                    }
+                    return true;
+                case MotionEvent.ACTION_MOVE:
+                    updatePaneSplitRatioFromTouch(event.getRawX());
+                    return true;
+                case MotionEvent.ACTION_UP:
+                    updatePaneSplitRatioFromTouch(event.getRawX());
+                    paneDividerDragging = false;
+                    persistPaneSplitRatio();
+                    if (view.getParent() != null) {
+                        view.getParent().requestDisallowInterceptTouchEvent(false);
+                    }
+                    return true;
+                case MotionEvent.ACTION_CANCEL:
+                    paneDividerDragging = false;
+                    persistPaneSplitRatio();
+                    if (view.getParent() != null) {
+                        view.getParent().requestDisallowInterceptTouchEvent(false);
+                    }
+                    return true;
+                default:
+                    return true;
+            }
+        });
+        dividerHandle.setOnKeyListener((view, keyCode, event) -> {
+            if (keyCode != KeyEvent.KEYCODE_DPAD_LEFT && keyCode != KeyEvent.KEYCODE_DPAD_RIGHT) {
+                return false;
+            }
+            if (event.getAction() == KeyEvent.ACTION_UP) {
+                persistPaneSplitRatio();
+                return true;
+            }
+            if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
+
+            boolean isRtl = panesRow.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+            float direction = keyCode == KeyEvent.KEYCODE_DPAD_RIGHT ? 1f : -1f;
+            if (isRtl) direction = -direction;
+            int availableWidth = panesRow.getWidth() - dividerHandle.getWidth();
+            paneSplitRatio = clampPaneSplitRatio(paneSplitRatio + direction * 0.02f, availableWidth);
+            applyPaneSplitRatio();
+            return true;
+        });
+        panesRow.addOnLayoutChangeListener((view, left, top, right, bottom,
+                oldLeft, oldTop, oldRight, oldBottom) -> applyPaneSplitRatio());
+        panesRow.post(this::applyPaneSplitRatio);
+    }
+
+    private void updatePaneSplitRatioFromTouch(float rawX) {
+        LinearLayout panesRow = findViewById(R.id.panesRow);
+        View dividerHandle = findViewById(R.id.panesDividerHandle);
+        if (!paneDividerDragging || panesRow == null || dividerHandle == null) return;
+        int availableWidth = panesRow.getWidth() - dividerHandle.getWidth();
+        if (availableWidth <= 0) return;
+
+        float movement = rawX - paneDividerDragStartX;
+        if (panesRow.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL) movement = -movement;
+        paneSplitRatio = clampPaneSplitRatio(
+                paneDividerDragStartRatio + movement / availableWidth, availableWidth);
+        applyPaneSplitRatio();
+    }
+
+    private float clampPaneSplitRatio(float ratio, int availableWidth) {
+        if (availableWidth <= 0) return DEFAULT_PANE_SPLIT_RATIO;
+        if (Float.isNaN(ratio) || Float.isInfinite(ratio)) ratio = DEFAULT_PANE_SPLIT_RATIO;
+        int requestedMinimum = Math.round(MIN_PANE_WIDTH_DP * getResources().getDisplayMetrics().density);
+        int minimumWidth = Math.min(requestedMinimum, availableWidth / 2);
+        float minimumRatio = minimumWidth / (float) availableWidth;
+        return Math.max(minimumRatio, Math.min(1f - minimumRatio, ratio));
+    }
+
+    private void applyPaneSplitRatio() {
+        LinearLayout panesRow = findViewById(R.id.panesRow);
+        View dividerHandle = findViewById(R.id.panesDividerHandle);
+        View pane1 = findViewById(R.id.swipeRefreshPane1);
+        View pane2 = findViewById(R.id.swipeRefreshPane2);
+        if (panesRow == null || dividerHandle == null || pane1 == null || pane2 == null) return;
+
+        int availableWidth = panesRow.getWidth() - dividerHandle.getWidth();
+        if (availableWidth <= 0) return;
+        paneSplitRatio = clampPaneSplitRatio(paneSplitRatio, availableWidth);
+        int requestedMinimum = Math.round(MIN_PANE_WIDTH_DP * getResources().getDisplayMetrics().density);
+        int minimumWidth = Math.min(requestedMinimum, availableWidth / 2);
+        int pane1Width = Math.round(availableWidth * paneSplitRatio);
+        pane1Width = Math.max(minimumWidth, Math.min(availableWidth - minimumWidth, pane1Width));
+        setPaneWidth(pane1, pane1Width);
+        setPaneWidth(pane2, availableWidth - pane1Width);
+    }
+
+    private void setPaneWidth(View pane, int width) {
+        ViewGroup.LayoutParams layoutParams = pane.getLayoutParams();
+        if (!(layoutParams instanceof LinearLayout.LayoutParams)) return;
+        LinearLayout.LayoutParams paneParams = (LinearLayout.LayoutParams) layoutParams;
+        if (paneParams.width == width && paneParams.weight == 0f) return;
+        paneParams.width = width;
+        paneParams.weight = 0f;
+        pane.setLayoutParams(paneParams);
+    }
+
+    private void persistPaneSplitRatio() {
+        PreferenceManager.getDefaultSharedPreferences(this).edit()
+                .putFloat(PREF_PANE_SPLIT_RATIO, paneSplitRatio)
+                .apply();
+    }
+
     @Override
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
+        outState.putFloat(STATE_PANE_SPLIT_RATIO, paneSplitRatio);
         try {
             // Network sessions cannot survive process recreation; never restore their synthetic paths as local files.
             if (pane1Folder != null && !(pane1Folder instanceof RemoteFile) && !(pane1Folder instanceof FTPFileWrapper))
@@ -1316,6 +1451,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         //WindowCompat.setDecorFitsSystemWindows(getWindow(), true);
 
         setContentView(R.layout.activity_main);
+        setupPaneDivider(savedInstanceState);
         setupSystemBars();
         paneHighlight.attach();
         checkStoragePerm();

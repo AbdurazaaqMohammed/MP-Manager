@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.ui.viewer;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Instrumentation;
@@ -15,6 +16,7 @@ import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
+import android.widget.CheckBox;
 import android.widget.TextView;
 
 import androidx.preference.PreferenceManager;
@@ -43,6 +45,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.util.io.RecycleBin;
 
 /**
  * ImageViewer dialog tail (Wave F): delete confirmation and image
@@ -62,6 +65,7 @@ public class ImageViewerDialogsInstrumentedTest {
     private Map<String, ?> prefsBefore;
     private File fixtureDir;
     private File fixture;
+    private File recycleBinDir;
     private File fontFile;
     private ImageViewerActivity host;
 
@@ -73,6 +77,10 @@ public class ImageViewerDialogsInstrumentedTest {
         prefsBefore = new HashMap<>(prefs.getAll());
         fixtureDir = new File(context.getCacheDir(), "image-dialog-fixture");
         assertTrue(fixtureDir.isDirectory() || fixtureDir.mkdirs());
+        recycleBinDir = new File(fixtureDir, "recycle-bin");
+        assertTrue(prefs.edit().putString("recycle_bin_dir", recycleBinDir.getAbsolutePath())
+                .putString("recycle_bin_mode", RecycleBin.MODE_ASK)
+                .putBoolean("recycle_bin_last", true).commit());
         fixture = new File(fixtureDir, "one.png");
         writeFixture();
         fontFile = new File(fixtureDir, "viewer-font.ttf");
@@ -94,11 +102,7 @@ public class ImageViewerDialogsInstrumentedTest {
                 ThemeRegistry.reload(context);
             });
         }
-        if (fixtureDir != null && fixtureDir.exists()) {
-            File[] files = fixtureDir.listFiles();
-            if (files != null) for (File file : files) file.delete();
-            fixtureDir.delete();
-        }
+        if (fixtureDir != null && fixtureDir.exists()) removeTree(fixtureDir);
     }
 
     @Test public void propertiesDialogAcrossThemes() throws Exception {
@@ -131,6 +135,7 @@ public class ImageViewerDialogsInstrumentedTest {
     }
 
     @Test public void deleteConfirmationCancelKeepsAndOkDeletes() throws Exception {
+        RecycleBin.setMode(context, RecycleBin.MODE_NEVER);
         openHost(BuiltInThemes.LIGHT_ID);
         View delete = host.findViewById(R.id.btnDelete);
         instrumentation.runOnMainSync(() -> assertTrue(delete.performClick()));
@@ -166,6 +171,63 @@ public class ImageViewerDialogsInstrumentedTest {
         clickButton(dialog2, android.R.id.button1);
         instrumentation.waitForIdleSync();
         pollUntil(() -> !fixture.exists(), "Fixture deleted on OK");
+        closeHost();
+    }
+
+    @Test public void deleteAlwaysMovesImageToRecycleBin() throws Exception {
+        RecycleBin.setMode(context, RecycleBin.MODE_ALWAYS);
+        openHost(BuiltInThemes.LIGHT_ID);
+        View dialog = clickDeleteAndGetDialog();
+        assertNull("Always mode does not show the ask checkbox", findCheckBox(dialog));
+        String origin = fixture.getAbsolutePath();
+        File binned = new File(recycleBinDir, fixture.getName());
+        clickButton(dialog, android.R.id.button1);
+        pollUntil(() -> !fixture.exists() && binned.isFile(), "Image moved into recycle bin");
+        boolean recorded = false;
+        for (RecycleBin.Entry entry : RecycleBin.entries(context)) {
+            if (origin.equals(entry.originPath)) recorded = true;
+        }
+        assertTrue("Recycle-bin metadata stores the original path", recorded);
+        closeHost();
+    }
+
+    @Test public void deleteAskModeUsesAndStoresRecycleChoice() throws Exception {
+        RecycleBin.setMode(context, RecycleBin.MODE_ASK);
+        RecycleBin.setLastChoice(context, true);
+        openHost(BuiltInThemes.LIGHT_ID);
+        View dialog = clickDeleteAndGetDialog();
+        CheckBox recycleChoice = findCheckBox(dialog);
+        assertNotNull("Ask mode shows a recycle-bin checkbox", recycleChoice);
+        instrumentation.runOnMainSync(() -> assertTrue("Checkbox uses the saved choice",
+                recycleChoice.isChecked()));
+        String firstOrigin = fixture.getAbsolutePath();
+        File firstBinned = new File(recycleBinDir, fixture.getName());
+        clickButton(dialog, android.R.id.button1);
+        pollUntil(() -> !fixture.exists() && firstBinned.isFile(),
+                "Saved ask choice moves image into recycle bin");
+        assertTrue("Ask choice stays enabled", RecycleBin.lastChoiceEnabled(context));
+        boolean firstRecorded = false;
+        for (RecycleBin.Entry entry : RecycleBin.entries(context)) {
+            if (firstOrigin.equals(entry.originPath)) firstRecorded = true;
+        }
+        assertTrue("Recycle-bin metadata stores the ask-mode origin", firstRecorded);
+
+        closeHost();
+        fixture = new File(fixtureDir, "two.png");
+        writeFixture();
+        openHost(BuiltInThemes.LIGHT_ID);
+        View secondDialog = clickDeleteAndGetDialog();
+        CheckBox secondChoice = findCheckBox(secondDialog);
+        assertNotNull("Ask mode shows the checkbox again", secondChoice);
+        instrumentation.runOnMainSync(() -> {
+            assertTrue("Checkbox restores the saved choice", secondChoice.isChecked());
+            secondChoice.setChecked(false);
+        });
+        clickButton(secondDialog, android.R.id.button1);
+        pollUntil(() -> !fixture.exists(), "Unchecked ask choice permanently deletes image");
+        assertFalse("Ask choice stores the unchecked state", RecycleBin.lastChoiceEnabled(context));
+        assertFalse("Unchecked image does not enter recycle bin",
+                new File(recycleBinDir, fixture.getName()).exists());
         closeHost();
     }
 
@@ -260,6 +322,33 @@ public class ImageViewerDialogsInstrumentedTest {
             instrumentation.waitForIdleSync();
         }
         host = null;
+    }
+
+    private View clickDeleteAndGetDialog() throws Exception {
+        View delete = host.findViewById(R.id.btnDelete);
+        instrumentation.runOnMainSync(() -> assertTrue(delete.performClick()));
+        View dialog = pollByTitle(host.getString(R.string.confirm), 30_000);
+        assertNotNull("Delete confirmation shown", dialog);
+        return dialog;
+    }
+
+    private static CheckBox findCheckBox(View view) {
+        if (view instanceof CheckBox checkBox) return checkBox;
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                CheckBox found = findCheckBox(group.getChildAt(i));
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private static void removeTree(File file) {
+        if (file.isDirectory()) {
+            File[] children = file.listFiles();
+            if (children != null) for (File child : children) removeTree(child);
+        }
+        file.delete();
     }
 
     private View pollByTitle(String title, long timeoutMs) throws InterruptedException {

@@ -1428,6 +1428,7 @@ Layout Inspector
     <string name="menu_hide_selected">Hide selected files</string>
     <string name="menu_add_bookmark">Add to bookmarks</string>
     <string name="menu_swap_panes">Swap panes</string>
+    <string name="resize_panes">Resize file panels</string>
     <string name="sidebar_extract">Extract APK</string>
     <string name="sidebar_layout_inspector">UI Analysis</string>
     <string name="sidebar_logcat">Logcat</string>

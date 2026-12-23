@@ -169,8 +169,13 @@ public class SortFilterController {
                     filtered.add(e);
                 }
             }
-            pane.setAdapter(new MainFilesArrayAdapter(activity, filtered.toArray(new ZipEntryInfo[0]), null, isPane1, true,
-                    adapter.currentZipPath));
+            MainFilesArrayAdapter filteredAdapter = new MainFilesArrayAdapter(activity,
+                    filtered.toArray(new ZipEntryInfo[0]), null, isPane1, true,
+                    adapter.currentZipPath);
+            pane.setAdapter(filteredAdapter);
+            if (isPane1 == (activity.lastPaneSelected == 1)) {
+                activity.setCurrentArchiveFolder(isPane1, filteredAdapter.currentZipPath, filtered);
+            }
         } else {
             File[] files = activity.paneFiles(isPane1);
             if (files == null) return;

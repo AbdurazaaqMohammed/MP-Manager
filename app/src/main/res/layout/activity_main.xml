@@ -225,11 +225,22 @@
                     </FrameLayout>
                 </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
-                <View
-                    android:id="@+id/panesDivider"
-                    android:layout_width="1dp"
+                <FrameLayout
+                    android:id="@+id/panesDividerHandle"
+                    android:layout_width="@dimen/mp_touch_target"
                     android:layout_height="match_parent"
-                    android:background="?attr/colorOutlineVariant" />
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:contentDescription="@string/resize_panes"
+                    android:focusable="true">
+
+                    <View
+                        android:id="@+id/panesDivider"
+                        android:layout_width="1dp"
+                        android:layout_height="match_parent"
+                        android:layout_gravity="center"
+                        android:background="?attr/colorOutlineVariant" />
+                </FrameLayout>
 
                 <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
                     android:id="@+id/swipeRefreshPane2"

@@ -25,6 +25,7 @@ import com.google.android.material.textfield.TextInputLayout;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.feature.files.OpenWithOrder;
+import io.github.abdurazaaqmohammed.feature.files.SortFilterController;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
 import net.lingala.zip4j.ZipFile;
 import net.lingala.zip4j.model.FileHeader;
@@ -39,11 +40,13 @@ import org.junit.Test;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
+import java.lang.reflect.Field;
 import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -312,6 +315,45 @@ public class ArchiveEntryCreationInstrumentedTest {
         ApkVerifier.Result verified = new ApkVerifier.Builder(apk).setMinCheckedPlatformVersion(23).build().verify();
         assertTrue("APK must verify: " + verified.getErrors(), verified.isVerified());
         assertTrue(new File(apk.getPath() + ".bak").isFile());
+    }
+
+    @Test public void filteringArchiveRestoresCanonicalHeaderPath() throws Exception {
+        File archive = zip("path-header.zip", "inside/keep.txt", "value");
+        open(archive, "inside/");
+        String expectedPath = archive.getAbsolutePath() + "!inside";
+        AtomicReference<String> headerPath = new AtomicReference<>();
+        instrumentation.runOnMainSync(() -> activity.setCurrentPane(1));
+        await(() -> {
+            instrumentation.runOnMainSync(() -> headerPath.set(UIHelper.fullTextOf(
+                    activity.findViewById(R.id.currentFolderPath))));
+            return expectedPath.equals(headerPath.get());
+        });
+
+        instrumentation.runOnMainSync(() -> activity.setCurrentFolder(
+                "stale-header", Collections.emptyList()));
+        await(() -> {
+            instrumentation.runOnMainSync(() -> headerPath.set(UIHelper.fullTextOf(
+                    activity.findViewById(R.id.currentFolderPath))));
+            return "stale-header".equals(headerPath.get());
+        });
+
+        Field sortFilterField = MainActivity.class.getDeclaredField("sortFilter");
+        sortFilterField.setAccessible(true);
+        SortFilterController sortFilter = (SortFilterController) sortFilterField.get(activity);
+        AtomicReference<TextInputLayout> filterBox = new AtomicReference<>();
+        instrumentation.runOnMainSync(() -> filterBox.set(sortFilter.filterBarBox()));
+        instrumentation.runOnMainSync(() -> filterBox.get().getEditText().setText("keep"));
+
+        await(() -> {
+            AtomicReference<MainFilesArrayAdapter> adapter = new AtomicReference<>();
+            instrumentation.runOnMainSync(() -> {
+                headerPath.set(UIHelper.fullTextOf(activity.findViewById(R.id.currentFolderPath)));
+                RecyclerView pane = activity.findViewById(R.id.listViewPane1);
+                adapter.set((MainFilesArrayAdapter) pane.getAdapter());
+            });
+            return expectedPath.equals(headerPath.get()) && adapter.get() != null
+                    && adapter.get().getItemCount() == 2;
+        });
     }
 
     private File apk(String name) throws Exception {
