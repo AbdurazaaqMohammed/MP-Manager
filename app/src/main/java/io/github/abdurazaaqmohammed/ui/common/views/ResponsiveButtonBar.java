@@ -11,6 +11,8 @@ import android.view.ViewGroup;
 import java.util.ArrayList;
 import java.util.List;
 
+import io.github.abdurazaaqmohammed.MPManager.R;
+
 /**
  * Horizontal button row that adapts automatically when system font scaling
  * or long translations exceed the available width, wrapping buttons cleanly
@@ -37,8 +39,9 @@ public class ResponsiveButtonBar extends ViewGroup {
 
     public ResponsiveButtonBar(Context context, AttributeSet attrs, int defStyleAttr) {
         super(context, attrs, defStyleAttr);
-        horizontalGapPx = dp(8);
-        verticalGapPx = dp(8);
+        int defaultGap = getResources().getDimensionPixelSize(R.dimen.mp_space_sm);
+        horizontalGapPx = defaultGap;
+        verticalGapPx = defaultGap;
         if (attrs != null) {
             TypedArray ta = context.obtainStyledAttributes(attrs, new int[]{android.R.attr.gravity});
             try {

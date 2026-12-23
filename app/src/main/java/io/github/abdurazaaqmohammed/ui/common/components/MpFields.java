@@ -6,7 +6,6 @@ import android.text.InputType;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.Filter;
@@ -82,6 +81,27 @@ public final class MpFields {
         return layout;
     }
 
+    /** Pill search field with leading search icon and clear-text trailing action. */
+    @NonNull
+    public static TextInputLayout searchField(@NonNull Context context,
+                                              @Nullable CharSequence label,
+                                              @Nullable CharSequence placeholder) {
+        TextInputLayout layout = (TextInputLayout) LayoutInflater.from(context)
+                .inflate(R.layout.view_field_search, null, false);
+        layout.setHint(label);
+        layout.setExpandedHintEnabled(false);
+        layout.setPlaceholderText(placeholder);
+
+        TextInputEditText input = layout.findViewById(R.id.mp_search_input);
+        layout.setId(android.view.View.generateViewId());
+        if (input != null) {
+            input.setId(android.view.View.generateViewId());
+            input.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+            AppFont.applyTo(input);
+        }
+        return layout;
+    }
+
     /**
      * Select-only Material exposed dropdown. The label belongs to the layout;
      * the selected value is the editor text. A non-filtering adapter keeps all
@@ -103,23 +123,37 @@ public final class MpFields {
         layout.setId(android.view.View.generateViewId());
         if (input == null) return layout;
         input.setId(android.view.View.generateViewId());
+        bindExposedSelect(layout, input, entries, selectedIndex, onSelected);
+        return layout;
+    }
 
+    /**
+     * Binds select-only dropdown entries to an existing Material dropdown.
+     * Use a non-filtering adapter to keep all options visible.
+     */
+    public static void bindExposedSelect(@NonNull TextInputLayout layout,
+                                         @NonNull MaterialAutoCompleteTextView input,
+                                         @NonNull CharSequence[] entries,
+                                         int selectedIndex,
+                                         @Nullable ValueListener<Integer> onSelected) {
         input.setInputType(InputType.TYPE_NULL);
         input.setKeyListener(null);
         input.setThreshold(0);
         AppFont.applyTo(input);
-        input.setAdapter(new AllOptionsAdapter(context, entries));
+        input.setAdapter(new AllOptionsAdapter(layout.getContext(), entries));
 
         int safeIndex = selectedIndex >= 0 && selectedIndex < entries.length ? selectedIndex : 0;
-        if (entries.length > 0) {
-            input.setText(entries[safeIndex], false);
-        }
-        input.setOnClickListener(v -> input.showDropDown());
-        layout.setEndIconOnClickListener(v -> input.showDropDown());
+        input.setText(entries.length > 0 ? entries[safeIndex] : "", false);
+        View.OnClickListener openDropdown = v -> {
+            if (input.isEnabled() && entries.length > 0) input.showDropDown();
+        };
+        input.setOnClickListener(openDropdown);
+        layout.setEndIconOnClickListener(openDropdown);
         if (onSelected != null) {
             input.setOnItemClickListener((parent, view, position, id) -> onSelected.onChanged(position));
+        } else {
+            input.setOnItemClickListener(null);
         }
-        return layout;
     }
 
     /** Views of one exposed dropdown, resolved from the include tag. */
@@ -157,41 +191,18 @@ public final class MpFields {
                                                   @Nullable CharSequence label,
                                                   @NonNull CharSequence actionText) {
         ActionSelect select = attachSelect(includeTag, label);
-        TextInputLayout layout = select.layout;
         MaterialButton button = select.actionButton;
         LinearLayout actionRow = select.actionRow;
         // attachSelect hides the row for the plain variant. Restore it:
-        // this variant always shows divider + button.
+        // this variant always shows divider + button beside the dropdown.
         actionRow.setVisibility(View.VISIBLE);
 
-        MaterialAutoCompleteTextView input = select.input;
         button.setText(actionText);
         AppFont.applyTo(button);
-        // A long localized action label must truncate instead of pushing
-        // the value text out of the box. Long-press shows the full label.
+        // Truncate long localized action labels; long-press shows the full text.
         button.setMaxWidth(select.root.getResources().getDimensionPixelSize(
                 R.dimen.action_select_max_button_width));
         TooltipCompat.setTooltipText(button, actionText);
-
-        // Value text must stop before divider + action label. Measure the
-        // row synchronously instead of waiting for layout: callers set the
-        // value text right after attach, and a layout-pass callback would
-        // race that text change.
-        actionRow.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
-        int fixedEndInset = select.root.getResources()
-                .getDimensionPixelSize(R.dimen.action_select_end_inset);
-        int inset = fixedEndInset + actionRow.getMeasuredWidth();
-        input.setPaddingRelative(input.getPaddingStart(), input.getPaddingTop(),
-                inset, input.getPaddingBottom());
-        // Layout passes can reset editor paddings (hint animation and the
-        // first adapter pass both touch the editor). Re-assert after the
-        // row has been laid out; cheap and idempotent.
-        actionRow.post(() -> {
-            if (input.getPaddingEnd() != inset) {
-                input.setPaddingRelative(input.getPaddingStart(), input.getPaddingTop(),
-                        inset, input.getPaddingBottom());
-            }
-        });
         return select;
     }
 

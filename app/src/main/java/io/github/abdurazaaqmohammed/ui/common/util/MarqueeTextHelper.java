@@ -27,7 +27,7 @@ public final class MarqueeTextHelper {
         }
         tv.setSingleLine(true);
         tv.setHorizontallyScrolling(true);
-        tv.setMarqueeRepeatLimit(-1);
+        tv.setMarqueeRepeatLimit(1);
         tv.setHorizontalFadingEdgeEnabled(true);
         tv.setFadingEdgeLength(Math.round(FADING_EDGE_DP * tv.getResources().getDisplayMetrics().density));
         tv.setEllipsize(TextUtils.TruncateAt.END);

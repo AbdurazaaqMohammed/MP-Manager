@@ -24,11 +24,7 @@
             android:layout_marginTop="2dp"
             app:boxBackgroundMode="outline"
             app:boxBackgroundColor="@android:color/transparent"
-            app:boxCornerRadiusTopStart="12dp"
-            app:boxCornerRadiusTopEnd="12dp"
-            app:boxCornerRadiusBottomStart="12dp"
-            app:boxCornerRadiusBottomEnd="12dp"
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
+            style="@style/Widget.MPManager.Dropdown">
 
             <AutoCompleteTextView
                 android:id="@+id/actv_signing_profile"
@@ -58,11 +54,7 @@
         android:layout_marginBottom="8dp"
         app:boxBackgroundMode="outline"
         app:boxBackgroundColor="@android:color/transparent"
-        app:boxCornerRadiusTopStart="12dp"
-        app:boxCornerRadiusTopEnd="12dp"
-        app:boxCornerRadiusBottomStart="12dp"
-        app:boxCornerRadiusBottomEnd="12dp"
-        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
+        style="@style/Widget.MPManager.Dropdown">
 
         <AutoCompleteTextView
             android:id="@+id/actv_key_alias"

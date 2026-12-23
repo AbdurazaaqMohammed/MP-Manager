@@ -1,16 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/Widget.MPManager.Card.Outlined"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_margin="6dp"
     android:clickable="true"
-    android:focusable="true"
-    app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-    app:cardCornerRadius="20dp"
-    app:cardElevation="0dp"
-    app:strokeColor="?attr/colorOutlineVariant"
-    app:strokeWidth="1dp">
+    android:focusable="true">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -90,10 +86,10 @@
 
             <ImageButton
                 android:id="@+id/wp_item_more"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
+                style="@style/Widget.MPManager.IconButton"
+                android:layout_width="@dimen/mp_touch_target"
+                android:layout_height="@dimen/mp_touch_target"
                 android:layout_marginStart="4dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/more"
                 android:src="@drawable/baseline_more_vert_24"
                 app:tint="?attr/colorOnSurfaceVariant" />

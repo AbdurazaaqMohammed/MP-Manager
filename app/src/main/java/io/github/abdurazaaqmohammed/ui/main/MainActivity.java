@@ -221,7 +221,6 @@ import io.github.codehasan.colorpicker.services.ColorPickerService;
 import io.github.ratul.topactivity.extensions.ActivityExtensions;
 import io.github.ratul.topactivity.manager.ServiceManager;
 import io.github.ratul.topactivity.repository.DataRepository;
-import io.github.ratul.topactivity.services.AccessibilityMonitoringService;
 import io.github.ratul.topactivity.services.PackageMonitoringService;
 import io.github.ratul.topactivity.ui.UiAnalysisFlow;
 import io.github.ratul.topactivity.utils.PermissionUtil;
@@ -253,6 +252,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     private HistoryAdapter historyAdapter;
     public DrawerLayout drawerLayout;
     private int touchedPane;
+    private float paneTouchDownX;
+    private float paneTouchDownY;
+    private boolean paneSelectedOnGesture;
     private BottomSheetBehavior<LinearLayout> bottomSheetBehavior;
     public boolean isSidebarDrawerOpen;
     public boolean isBookmarksDrawerOpen;
@@ -853,6 +855,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             hl.setDivider(null);
             hl.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             hl.setNestedScrollingEnabled(true);
+            int padV = Math.round(6f * getResources().getDisplayMetrics().density);
+            hl.setClipToPadding(false);
+            hl.setPaddingRelative(0, padV, 0, padV);
             hl.setAdapter(historyAdapter = new HistoryAdapter(this, navigation.historyFor(lastPaneSelected == 1)));
             hl.setOnItemClickListener((parent, view, position, id) -> {
                 try {
@@ -1382,12 +1387,16 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             @Override
             public void onDrawerStateChanged(int newState) {
                 // A drawer can consume the stream without cancelling the Activity's copy.
-                if (newState != DrawerLayout.STATE_IDLE) touchedPane = 0;
+                if (newState != DrawerLayout.STATE_IDLE) {
+                    touchedPane = 0;
+                    paneSelectedOnGesture = false;
+                }
             }
 
             @Override
             public void onDrawerOpened(View drawerView) {
                 touchedPane = 0;
+                paneSelectedOnGesture = false;
                 if (drawerView.getId() == R.id.right_menu_drawer) {
                     isRightDrawerOpen = true;
                     startBatteryMonitor();
@@ -2208,24 +2217,49 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     @Override
     public boolean dispatchTouchEvent(MotionEvent ev) {
         int action = ev.getActionMasked();
+        boolean drawersClosed = !isBookmarksDrawerOpen && drawerLayout != null
+                && !drawerLayout.isDrawerVisible(GravityCompat.START)
+                && !drawerLayout.isDrawerVisible(GravityCompat.END);
         if (action == MotionEvent.ACTION_DOWN) {
             touchedPane = 0;
-            if (!isBookmarksDrawerOpen && drawerLayout != null
-                    && !drawerLayout.isDrawerVisible(GravityCompat.START)
-                    && !drawerLayout.isDrawerVisible(GravityCompat.END)) {
+            paneSelectedOnGesture = false;
+            if (drawersClosed) {
                 Rect bounds = new Rect();
                 for (int pane = 1; pane <= 2; pane++) {
                     View list = findViewById(pane == 1 ? R.id.listViewPane1 : R.id.listViewPane2);
                     if (list != null && list.getGlobalVisibleRect(bounds)
                             && bounds.contains((int) ev.getX(), (int) ev.getY())) {
                         touchedPane = pane;
+                        paneTouchDownX = ev.getRawX();
+                        paneTouchDownY = ev.getRawY();
+                        int edgeGuardPx = Math.round(32f * getResources().getDisplayMetrics().density);
+                        int screenWidth = getResources().getDisplayMetrics().widthPixels;
+                        if (paneTouchDownX >= edgeGuardPx && paneTouchDownX <= screenWidth - edgeGuardPx) {
+                            // Switch immediately on interior touches; leave edge bezel for back/drawer swipes.
+                            if (lastPaneSelected != pane) setCurrentPane(pane);
+                            onPaneTouched(pane);
+                            paneSelectedOnGesture = true;
+                        }
                         break;
                     }
+                }
+            }
+        } else if (action == MotionEvent.ACTION_MOVE) {
+            if (touchedPane != 0 && !paneSelectedOnGesture && drawersClosed) {
+                int touchSlop = android.view.ViewConfiguration.get(this).getScaledTouchSlop();
+                float dx = Math.abs(ev.getRawX() - paneTouchDownX);
+                float dy = Math.abs(ev.getRawY() - paneTouchDownY);
+                if (dy > touchSlop && dy > dx) {
+                    int pane = touchedPane;
+                    if (lastPaneSelected != pane) setCurrentPane(pane);
+                    onPaneTouched(pane);
+                    paneSelectedOnGesture = true;
                 }
             }
         } else if (action == MotionEvent.ACTION_CANCEL
                 || action == MotionEvent.ACTION_POINTER_DOWN) {
             touchedPane = 0;
+            paneSelectedOnGesture = false;
         }
         if (isBookmarksDrawerOpen && ev.getAction() == MotionEvent.ACTION_DOWN) {
             View drawer = findViewById(R.id.bookmarks_drawer);
@@ -2241,10 +2275,10 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         boolean handled = super.dispatchTouchEvent(ev);
         if (action == MotionEvent.ACTION_UP) {
             int pane = touchedPane;
+            boolean alreadySelected = paneSelectedOnGesture;
             touchedPane = 0;
-            // System back sends CANCEL; DrawerLayout invalidates the candidate
-            // when dragging starts. Never select a pane on the initial DOWN.
-            if (pane != 0) {
+            paneSelectedOnGesture = false;
+            if (pane != 0 && !alreadySelected) {
                 if (lastPaneSelected != pane) setCurrentPane(pane);
                 onPaneTouched(pane);
             }

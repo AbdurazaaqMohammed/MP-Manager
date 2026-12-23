@@ -7,12 +7,9 @@ import android.os.Bundle;
 import android.text.format.Formatter;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
-import android.widget.Spinner;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
@@ -23,6 +20,8 @@ import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.MaterialAutoCompleteTextView;
+import com.google.android.material.textfield.TextInputLayout;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -51,6 +50,7 @@ import io.github.abdurazaaqmohammed.feature.rive.RiveSupport;
 import io.github.abdurazaaqmohammed.feature.rive.RiveThumbnailCache;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.Exceptions;
@@ -83,8 +83,10 @@ public class RiveViewerActivity extends BaseActivity {
     private TextView status;
     private LinearLayout controls;
     private LinearLayout artboardSection;
-    private Spinner artboardSpinner;
-    private Spinner contentSpinner;
+    private TextInputLayout artboardDropdown;
+    private MaterialAutoCompleteTextView artboardSpinner;
+    private TextInputLayout contentDropdown;
+    private MaterialAutoCompleteTextView contentSpinner;
     private MaterialButton playButton;
     private MaterialButton restartButton;
 
@@ -100,7 +102,7 @@ public class RiveViewerActivity extends BaseActivity {
     private Content current;
     private boolean playing;
     private boolean loading;
-    private boolean bindingSpinners;
+    private int selectedArtboardIndex;
     private boolean riveDownloadBusy;
     private ProgressManager riveDownloadDialog;
     private volatile Future<?> riveDownloadTask;
@@ -152,7 +154,9 @@ public class RiveViewerActivity extends BaseActivity {
         status = findViewById(R.id.riveStatus);
         controls = findViewById(R.id.riveControls);
         artboardSection = findViewById(R.id.riveArtboardSection);
+        artboardDropdown = findViewById(R.id.riveArtboardDropdown);
         artboardSpinner = findViewById(R.id.riveArtboardSpinner);
+        contentDropdown = findViewById(R.id.riveContentDropdown);
         contentSpinner = findViewById(R.id.riveContentSpinner);
         playButton = findViewById(R.id.rivePlayButton);
         restartButton = findViewById(R.id.riveRestartButton);
@@ -531,52 +535,41 @@ public class RiveViewerActivity extends BaseActivity {
     }
 
     private void bindArtboards(String selected) {
-        bindingSpinners = true;
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
-                android.R.layout.simple_spinner_item, artboards);
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        artboardSpinner.setAdapter(adapter);
-        artboardSpinner.setSelection(Math.max(0, artboards.indexOf(selected)));
+        selectedArtboardIndex = Math.max(0, artboards.indexOf(selected));
         artboardSection.setVisibility(artboards.size() > 1 ? View.VISIBLE : View.GONE);
-        artboardSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                if (bindingSpinners) return;
-                switchArtboard(artboards.get(position));
-            }
-
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {
-            }
-        });
-        bindingSpinners = false;
+        MpFields.bindExposedSelect(
+                artboardDropdown,
+                artboardSpinner,
+                artboards.toArray(new CharSequence[0]),
+                selectedArtboardIndex,
+                position -> {
+                    if (position < 0 || position >= artboards.size()
+                            || position == selectedArtboardIndex) {
+                        return;
+                    }
+                    selectedArtboardIndex = position;
+                    switchArtboard(artboards.get(position));
+                });
     }
 
     private void bindContents(String artboard, Content selected) {
-        bindingSpinners = true;
         contents.clear();
         List<Content> entries = contentByArtboard.get(artboard);
         if (entries != null) contents.addAll(entries);
-        List<String> labels = new ArrayList<>();
-        for (Content content : contents) labels.add(content.label);
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
-                android.R.layout.simple_spinner_item, labels);
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        contentSpinner.setAdapter(adapter);
-        contentSpinner.setEnabled(!contents.isEmpty());
-        contentSpinner.setSelection(Math.max(0, contents.indexOf(selected)));
-        contentSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                if (bindingSpinners || position < 0 || position >= contents.size()) return;
-                selectContent(contents.get(position));
-            }
-
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {
-            }
-        });
-        bindingSpinners = false;
+        CharSequence[] labels = new CharSequence[contents.size()];
+        for (int i = 0; i < contents.size(); i++) labels[i] = contents.get(i).label;
+        boolean hasEntries = !contents.isEmpty();
+        contentDropdown.setEnabled(hasEntries);
+        contentSpinner.setEnabled(hasEntries);
+        MpFields.bindExposedSelect(
+                contentDropdown,
+                contentSpinner,
+                labels,
+                Math.max(0, contents.indexOf(selected)),
+                position -> {
+                    if (position < 0 || position >= contents.size()) return;
+                    selectContent(contents.get(position));
+                });
     }
 
     private void switchArtboard(String artboard) {
@@ -585,15 +578,12 @@ public class RiveViewerActivity extends BaseActivity {
         if (entries == null || entries.isEmpty()) return;
         Content content = entries.get(0);
         try {
-            bindingSpinners = true;
             riveView.setArtboardName(artboard);
             riveView.stop();
             riveView.play(content.name, Loop.AUTO, Direction.AUTO,
                     content.stateMachine, true);
         } catch (Throwable ignored) {
             return;
-        } finally {
-            bindingSpinners = false;
         }
         current = content;
         playing = true;
@@ -682,8 +672,8 @@ public class RiveViewerActivity extends BaseActivity {
             outState.putString(STATE_CONTENT, current.name);
         }
         if (artboards.size() > 1) {
-            outState.putString(STATE_ARTBOARD, artboards.get(
-                    Math.max(0, artboardSpinner.getSelectedItemPosition())));
+            int safeIndex = Math.max(0, Math.min(selectedArtboardIndex, artboards.size() - 1));
+            outState.putString(STATE_ARTBOARD, artboards.get(safeIndex));
         }
         outState.putBoolean(STATE_PLAYING, playing);
     }

@@ -3,5 +3,5 @@
     style="?attr/materialIconButtonFilledTonalStyle"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
-    android:minWidth="44dp"
-    android:minHeight="44dp" />
+    android:minWidth="@dimen/mp_touch_target"
+    android:minHeight="@dimen/mp_touch_target" />

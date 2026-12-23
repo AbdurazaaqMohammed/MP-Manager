@@ -35,22 +35,20 @@
 
             <ImageButton
                 android:id="@+id/searchLastResultsBtn"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                style="@style/Widget.MPManager.IconButton"
+                android:layout_width="@dimen/mp_touch_target"
+                android:layout_height="@dimen/mp_touch_target"
                 android:contentDescription="@string/search_results"
-                android:padding="6dp"
                 android:src="@drawable/baseline_manage_search_24"
                 android:visibility="gone"
                 app:tint="?attr/colorPrimary" />
 
             <ImageButton
                 android:id="@+id/searchQueryHistoryBtn"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                style="@style/Widget.MPManager.IconButton"
+                android:layout_width="@dimen/mp_touch_target"
+                android:layout_height="@dimen/mp_touch_target"
                 android:contentDescription="@string/hist"
-                android:padding="6dp"
                 android:src="@drawable/ic_history"
                 app:tint="?attr/colorOnSurfaceVariant" />
         </LinearLayout>
@@ -118,22 +116,20 @@
 
             <ImageButton
                 android:id="@+id/searchQueryClear"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                style="@style/Widget.MPManager.IconButton"
+                android:layout_width="@dimen/mp_touch_target"
+                android:layout_height="@dimen/mp_touch_target"
                 android:contentDescription="@string/clear"
-                android:padding="6dp"
                 android:src="@drawable/close_24px"
                 android:visibility="gone"
                 app:tint="?attr/colorOnSurfaceVariant" />
 
             <ImageButton
                 android:id="@+id/searchHistoryDropdown"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                style="@style/Widget.MPManager.IconButton"
+                android:layout_width="@dimen/mp_touch_target"
+                android:layout_height="@dimen/mp_touch_target"
                 android:contentDescription="@string/hist"
-                android:padding="4dp"
                 android:src="@drawable/arrow_drop_down_24px"
                 app:tint="?attr/colorOnSurfaceVariant" />
         </LinearLayout>
@@ -268,22 +264,20 @@
 
                 <ImageButton
                     android:id="@+id/textInsideClear"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
+                    style="@style/Widget.MPManager.IconButton"
+                    android:layout_width="@dimen/mp_touch_target"
+                    android:layout_height="@dimen/mp_touch_target"
                     android:contentDescription="@string/clear"
-                    android:padding="6dp"
                     android:src="@drawable/close_24px"
                     android:visibility="gone"
                     app:tint="?attr/colorOnSurfaceVariant" />
 
                 <ImageButton
                     android:id="@+id/contentHistoryDropdown"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
+                    style="@style/Widget.MPManager.IconButton"
+                    android:layout_width="@dimen/mp_touch_target"
+                    android:layout_height="@dimen/mp_touch_target"
                     android:contentDescription="@string/hist"
-                    android:padding="4dp"
                     android:src="@drawable/arrow_drop_down_24px"
                     app:tint="?attr/colorOnSurfaceVariant" />
             </LinearLayout>

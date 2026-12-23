@@ -2,34 +2,16 @@
 <resources>
     <!-- API 27+: windowLightNavigationBar works, so light themes can keep the
          surface-colored navigation bar with dark system icons. -->
-    <style name="Theme.MyApp.System" parent="Theme.Material3.DynamicColors.Light.NoActionBar">
+    <style name="Theme.MyApp.System" parent="Base.Theme.MPManager.Light">
         <item name="android:statusBarColor">?attr/colorSurface</item>
         <item name="android:navigationBarColor">?attr/colorSurface</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
-        <item name="android:windowActivityTransitions">true</item>
-        <item name="android:windowContentTransitions">true</item>
-        <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.MPManager.Small</item>
-        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.MPManager.Medium</item>
-        <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.MPManager.Large</item>
-        <item name="materialAlertDialogTheme">@style/ThemeOverlay.MPManager.MaterialAlertDialog</item>
-        <item name="alertDialogTheme">@style/ThemeOverlay.MPManager.AlertDialog</item>
-        <item name="materialButtonStyle">@style/Widget.MPManager.Button</item>
-        <item name="materialButtonOutlinedStyle">@style/Widget.MPManager.Button.Outlined</item>
     </style>
-    <style name="Theme.MyApp.Light" parent="Theme.Material3.DynamicColors.Light.NoActionBar">
+    <style name="Theme.MyApp.Light" parent="Base.Theme.MPManager.Light">
         <item name="android:statusBarColor">?attr/colorSurface</item>
         <item name="android:navigationBarColor">?attr/colorSurface</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
-        <item name="android:windowActivityTransitions">true</item>
-        <item name="android:windowContentTransitions">true</item>
-        <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.MPManager.Small</item>
-        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.MPManager.Medium</item>
-        <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.MPManager.Large</item>
-        <item name="materialAlertDialogTheme">@style/ThemeOverlay.MPManager.MaterialAlertDialog</item>
-        <item name="alertDialogTheme">@style/ThemeOverlay.MPManager.AlertDialog</item>
-        <item name="materialButtonStyle">@style/Widget.MPManager.Button</item>
-        <item name="materialButtonOutlinedStyle">@style/Widget.MPManager.Button.Outlined</item>
     </style>
 </resources>

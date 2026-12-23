@@ -378,7 +378,7 @@ public class HexEditorActivity extends BaseActivity {
         ActionBar actionBar = getSupportActionBar();
         if (actionBar != null) {
             actionBar.setDisplayHomeAsUpEnabled(true);
-            actionBar.setHomeAsUpIndicator(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
+            actionBar.setHomeAsUpIndicator(R.drawable.ic_back);
         }
         toolbar.setNavigationOnClickListener(v -> handleBack());
 

@@ -7,11 +7,14 @@ import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
+import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.Space;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -25,6 +28,7 @@ import androidx.lifecycle.ViewModel;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.lifecycle.ViewModelStoreOwner;
 
+import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.color.MaterialColors;
 
@@ -170,14 +174,26 @@ public final class EditorLongPressHints {
         subtitle.setPadding(0, 0, 0, padV);
         container.addView(subtitle);
 
+        int surfaceHigh = MaterialColors.getColor(
+                dialogContext, com.google.android.material.R.attr.colorSurfaceContainerHigh, Color.TRANSPARENT);
+        int cardRadius = dialogContext.getResources().getDimensionPixelSize(R.dimen.mp_radius_md_sm);
+        int cardPad = dp(dialogContext, 12);
+        int cardGap = dp(dialogContext, 6);
+
         for (int i = 0; i < items.size(); i++) {
             HintItem item = items.get(i);
+            MaterialCardView card = new MaterialCardView(dialogContext);
+            card.setCardBackgroundColor(surfaceHigh);
+            card.setRadius(cardRadius);
+            card.setStrokeWidth(0);
+            card.setCardElevation(0f);
+
             LinearLayout row = new LinearLayout(dialogContext);
             row.setOrientation(LinearLayout.VERTICAL);
-            row.setPadding(0, dp(dialogContext, 6), 0, dp(dialogContext, 6));
+            row.setPadding(cardPad, cardPad, cardPad, cardPad);
 
             TextView target = new TextView(dialogContext);
-            target.setText("\u2022 " + activity.getString(item.targetRes));
+            target.setText(activity.getString(item.targetRes));
             target.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
             target.setTypeface(null, Typeface.BOLD);
             target.setTextColor(onSurface);
@@ -189,26 +205,22 @@ public final class EditorLongPressHints {
             action.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
             action.setTextColor(onSurfaceVariant);
             AppFont.applyTo(action);
-            action.setPadding(dp(dialogContext, 12), dp(dialogContext, 2), 0, 0);
+            action.setPadding(0, dp(dialogContext, 2), 0, 0);
             row.addView(action);
 
-            container.addView(row);
+            card.addView(row);
+            LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            if (i > 0) cardLp.topMargin = cardGap;
+            container.addView(card, cardLp);
         }
-
-        View divider = new View(dialogContext);
-        LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(dialogContext, 1));
-        divLp.topMargin = dp(dialogContext, 8);
-        divLp.bottomMargin = dp(dialogContext, 4);
-        divider.setLayoutParams(divLp);
-        divider.setBackgroundColor(dividerColor);
-        container.addView(divider);
 
         MaterialCheckBox checkBox = new MaterialCheckBox(dialogContext);
         checkBox.setText(R.string.install_dont_show_again);
         checkBox.setTextColor(onSurface);
+        checkBox.setMinHeight(dp(dialogContext, 48));
+        checkBox.setMaxLines(2);
         AppFont.applyTo(checkBox);
-        container.addView(checkBox);
 
         ScrollView scroll = new ScrollView(dialogContext);
         scroll.addView(container);
@@ -242,9 +254,26 @@ public final class EditorLongPressHints {
         try {
             dialog.show();
             DialogUtil.keepButtonsHorizontal(dialog);
+            Button okBtn = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            if (okBtn != null && okBtn.getParent() instanceof LinearLayout buttonBar) {
+                for (int i = 0; i < buttonBar.getChildCount(); i++) {
+                    View child = buttonBar.getChildAt(i);
+                    if (child instanceof Space) {
+                        child.setVisibility(View.GONE);
+                    }
+                }
+                LinearLayout.LayoutParams cbLp = new LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                cbLp.gravity = Gravity.CENTER_VERTICAL;
+                cbLp.setMarginEnd(dp(dialogContext, 8));
+                buttonBar.setGravity(Gravity.CENTER_VERTICAL);
+                buttonBar.addView(checkBox, 0, cbLp);
+            } else {
+                container.addView(checkBox);
+            }
             TextView title = dialog.findViewById(androidx.appcompat.R.id.alertTitle);
             if (title != null) AppFont.applyTo(title);
-            AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+            AppFont.applyTo(okBtn);
         } catch (WindowManager.BadTokenException ignored) {
         }
     }

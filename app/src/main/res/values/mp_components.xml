@@ -1,0 +1,438 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Unified Design System shapes and widget styles for MP Manager.
+         All sizing derives from mp_tokens.xml and mp_typography.xml. -->
+
+    <!-- Shapes -->
+    <style name="ShapeAppearance.MPManager.ExtraSmall" parent="ShapeAppearance.Material3.Corner.ExtraSmall">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/mp_radius_xs</item>
+    </style>
+
+    <style name="ShapeAppearance.MPManager.Small" parent="ShapeAppearance.Material3.SmallComponent">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/mp_radius_md_sm</item>
+    </style>
+
+    <style name="ShapeAppearance.MPManager.Medium" parent="ShapeAppearance.Material3.MediumComponent">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/mp_radius_md</item>
+    </style>
+
+    <style name="ShapeAppearance.MPManager.Large" parent="ShapeAppearance.Material3.LargeComponent">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/mp_radius_xl</item>
+    </style>
+
+    <style name="ShapeAppearance.MPManager.ExtraLarge" parent="ShapeAppearance.Material3.Corner.ExtraLarge">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/mp_radius_xl</item>
+    </style>
+
+    <style name="ShapeAppearance.MPManager.BottomSheet" parent="ShapeAppearance.Material3.Corner.ExtraLarge">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSizeTopLeft">@dimen/mp_radius_xl</item>
+        <item name="cornerSizeTopRight">@dimen/mp_radius_xl</item>
+        <item name="cornerSizeBottomLeft">0dp</item>
+        <item name="cornerSizeBottomRight">0dp</item>
+    </style>
+
+    <!-- M3 Expressive segmented settings card shapes -->
+    <style name="ShapeAppearance.MPManager.SettingsCard.Top" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSizeTopLeft">@dimen/mp_radius_lg</item>
+        <item name="cornerSizeTopRight">@dimen/mp_radius_lg</item>
+        <item name="cornerSizeBottomLeft">@dimen/mp_radius_xs</item>
+        <item name="cornerSizeBottomRight">@dimen/mp_radius_xs</item>
+    </style>
+
+    <style name="ShapeAppearance.MPManager.SettingsCard.Middle" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/mp_radius_xs</item>
+    </style>
+
+    <style name="ShapeAppearance.MPManager.SettingsCard.Bottom" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSizeTopLeft">@dimen/mp_radius_xs</item>
+        <item name="cornerSizeTopRight">@dimen/mp_radius_xs</item>
+        <item name="cornerSizeBottomLeft">@dimen/mp_radius_lg</item>
+        <item name="cornerSizeBottomRight">@dimen/mp_radius_lg</item>
+    </style>
+
+    <style name="ShapeAppearance.MPManager.SettingsCard.Single" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/mp_radius_lg</item>
+    </style>
+
+    <!-- Toolbar -->
+    <style name="Widget.MPManager.Toolbar" parent="Widget.Material3.Toolbar">
+        <item name="android:minHeight">@dimen/mp_top_bar_height</item>
+        <item name="android:background">?attr/colorSurfaceContainer</item>
+        <item name="titleTextAppearance">@style/TextAppearance.MPManager.TitleLarge</item>
+        <item name="subtitleTextAppearance">@style/TextAppearance.MPManager.BodySmall</item>
+        <item name="titleTextColor">?attr/colorOnSurface</item>
+        <item name="subtitleTextColor">?attr/colorOnSurfaceVariant</item>
+        <item name="navigationIconTint">?attr/colorOnSurface</item>
+    </style>
+
+    <style name="Widget.MPManager.Toolbar.SurfaceContainer" parent="Widget.MPManager.Toolbar">
+        <item name="android:background">?attr/colorSurfaceContainer</item>
+    </style>
+
+    <!-- Cards (tonal Material 3 surfaces; no Material 2 shadows by default) -->
+    <style name="Widget.MPManager.Card" parent="Widget.Material3.CardView.Outlined">
+        <item name="cardCornerRadius">@dimen/mp_radius_md</item>
+        <item name="cardBackgroundColor">?attr/colorSurfaceContainer</item>
+        <item name="strokeColor">?attr/colorOutlineVariant</item>
+        <item name="strokeWidth">@dimen/mp_stroke_thin</item>
+        <item name="cardElevation">@dimen/mp_elevation_flat</item>
+        <item name="cardUseCompatPadding">false</item>
+    </style>
+
+    <style name="Widget.MPManager.Card.Outlined" parent="Widget.MPManager.Card" />
+
+    <style name="Widget.MPManager.Card.Filled" parent="Widget.Material3.CardView.Filled">
+        <item name="cardCornerRadius">@dimen/mp_radius_md</item>
+        <item name="cardBackgroundColor">?attr/colorSurfaceContainerHigh</item>
+        <item name="strokeWidth">0dp</item>
+        <item name="cardElevation">@dimen/mp_elevation_flat</item>
+    </style>
+
+    <style name="Widget.MPManager.Card.Section" parent="Widget.MPManager.Card.Outlined" />
+
+    <style name="Widget.MPManager.Card.Elevated" parent="Widget.Material3.CardView.Elevated">
+        <item name="cardCornerRadius">@dimen/mp_radius_md</item>
+        <item name="cardBackgroundColor">?attr/colorSurfaceContainerHigh</item>
+        <item name="strokeColor">?attr/colorOutlineVariant</item>
+        <item name="strokeWidth">@dimen/mp_stroke_thin</item>
+        <item name="cardElevation">@dimen/mp_elevation_raised</item>
+    </style>
+
+    <!-- Segmented tonal cards for Material 3 Expressive settings groups -->
+    <style name="Widget.MPManager.SettingsItem" parent="Widget.Material3.CardView.Filled">
+        <item name="cardBackgroundColor">?attr/colorSurfaceContainer</item>
+        <item name="strokeWidth">0dp</item>
+        <item name="cardElevation">@dimen/mp_elevation_flat</item>
+        <item name="cardUseCompatPadding">false</item>
+    </style>
+
+    <style name="Widget.MPManager.SettingsItem.Top" parent="Widget.MPManager.SettingsItem">
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.MPManager.SettingsCard.Top</item>
+        <item name="android:layout_marginBottom">@dimen/mp_space_xxs</item>
+    </style>
+
+    <style name="Widget.MPManager.SettingsItem.Middle" parent="Widget.MPManager.SettingsItem">
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.MPManager.SettingsCard.Middle</item>
+        <item name="android:layout_marginBottom">@dimen/mp_space_xxs</item>
+    </style>
+
+    <style name="Widget.MPManager.SettingsItem.Bottom" parent="Widget.MPManager.SettingsItem">
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.MPManager.SettingsCard.Bottom</item>
+        <item name="android:layout_marginBottom">0dp</item>
+    </style>
+
+    <style name="Widget.MPManager.SettingsItem.Single" parent="Widget.MPManager.SettingsItem">
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.MPManager.SettingsCard.Single</item>
+        <item name="android:layout_marginBottom">0dp</item>
+    </style>
+
+    <!-- Buttons (unified radius and strict 48dp minimum touch target) -->
+    <style name="Widget.MPManager.Button" parent="Widget.Material3.Button">
+        <item name="cornerRadius">@dimen/mp_radius_lg</item>
+        <item name="android:minHeight">@dimen/mp_touch_target</item>
+        <item name="android:insetTop">@dimen/mp_space_xs</item>
+        <item name="android:insetBottom">@dimen/mp_space_xs</item>
+        <item name="android:paddingStart">@dimen/mp_space_md</item>
+        <item name="android:paddingEnd">@dimen/mp_space_md</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+
+    <style name="Widget.MPManager.Button.Tonal" parent="Widget.Material3.Button.TonalButton">
+        <item name="cornerRadius">@dimen/mp_radius_lg</item>
+        <item name="android:minHeight">@dimen/mp_touch_target</item>
+        <item name="android:insetTop">@dimen/mp_space_xs</item>
+        <item name="android:insetBottom">@dimen/mp_space_xs</item>
+        <item name="android:paddingStart">@dimen/mp_space_md</item>
+        <item name="android:paddingEnd">@dimen/mp_space_md</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+
+    <style name="Widget.MPManager.Button.Outlined" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="cornerRadius">@dimen/mp_radius_lg</item>
+        <item name="android:minHeight">@dimen/mp_touch_target</item>
+        <item name="android:insetTop">@dimen/mp_space_xs</item>
+        <item name="android:insetBottom">@dimen/mp_space_xs</item>
+        <item name="android:paddingStart">@dimen/mp_space_md</item>
+        <item name="android:paddingEnd">@dimen/mp_space_md</item>
+        <item name="strokeColor">?attr/colorOutline</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+
+    <style name="Widget.MPManager.Button.Text" parent="Widget.Material3.Button.TextButton">
+        <item name="cornerRadius">@dimen/mp_radius_lg</item>
+        <item name="android:minHeight">@dimen/mp_touch_target</item>
+        <item name="android:insetTop">@dimen/mp_space_xs</item>
+        <item name="android:insetBottom">@dimen/mp_space_xs</item>
+        <item name="android:paddingStart">@dimen/mp_space_md_sm</item>
+        <item name="android:paddingEnd">@dimen/mp_space_md_sm</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+
+    <style name="Widget.MPManager.IconButton" parent="">
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+        <item name="android:minWidth">@dimen/mp_touch_target</item>
+        <item name="android:minHeight">@dimen/mp_touch_target</item>
+        <item name="android:padding">@dimen/mp_space_md_sm</item>
+        <item name="android:scaleType">centerInside</item>
+    </style>
+
+    <!-- M3 segmented icon button for the theme mode toggle group. MaterialButtonToggleGroup
+         rounds the outer corners automatically; selected state gets the tonal fill. -->
+    <style name="Widget.MPManager.SegmentedIconButton" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">@dimen/mp_list_row_min_height</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="iconPadding">0dp</item>
+        <item name="iconSize">@dimen/mp_icon_lg</item>
+        <item name="android:paddingStart">@dimen/mp_radius_lg</item>
+        <item name="android:paddingEnd">@dimen/mp_radius_lg</item>
+        <item name="cornerRadius">@dimen/mp_radius_xl</item>
+    </style>
+
+    <!-- Borderless action button used inside the vertical segmented group. -->
+    <style name="Widget.MPManager.SegmentedActionButton" parent="Widget.Material3.Button.TextButton">
+        <item name="android:minHeight">@dimen/mp_touch_target</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">?attr/colorPrimary</item>
+    </style>
+
+    <!-- Symmetric 2x2 selectable option button for the sort criteria grid. -->
+    <style name="Widget.MPManager.Button.SortOption" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="cornerRadius">@dimen/mp_radius_md_sm</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">@dimen/mp_touch_target</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:paddingStart">@dimen/mp_space_md_sm</item>
+        <item name="android:paddingEnd">@dimen/mp_space_md_sm</item>
+        <item name="android:gravity">center</item>
+        <item name="iconGravity">textStart</item>
+        <item name="iconSize">@dimen/mp_icon_sm</item>
+        <item name="iconPadding">@dimen/mp_space_sm</item>
+        <item name="strokeWidth">@dimen/mp_stroke_thin</item>
+        <item name="strokeColor">?attr/colorOutline</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:checkable">true</item>
+    </style>
+
+    <!-- Full-width MaterialButton styled as a settings navigation row. -->
+    <style name="Widget.MPManager.SettingsRowButton" parent="Widget.Material3.Button.TextButton">
+        <item name="android:minHeight">@dimen/mp_list_row_min_height</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="cornerRadius">0dp</item>
+        <item name="android:gravity">start|center_vertical</item>
+        <item name="android:paddingStart">@dimen/mp_space_md</item>
+        <item name="android:paddingEnd">@dimen/mp_space_xl</item>
+        <item name="iconTint">?attr/colorOnSurfaceVariant</item>
+        <item name="iconPadding">@dimen/mp_space_md</item>
+        <item name="iconSize">@dimen/mp_icon_md</item>
+        <item name="android:textAppearance">@style/TextAppearance.MPManager.BodyLarge</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+
+    <style name="Widget.MPManager.Dialog.PositiveButton" parent="Widget.Material3.Button.TonalButton">
+        <item name="cornerRadius">@dimen/mp_radius_lg</item>
+        <item name="android:minHeight">@dimen/mp_touch_target</item>
+        <item name="android:minWidth">64dp</item>
+        <item name="android:insetTop">@dimen/mp_space_xs</item>
+        <item name="android:insetBottom">@dimen/mp_space_xs</item>
+        <item name="android:paddingStart">@dimen/mp_space_md</item>
+        <item name="android:paddingEnd">@dimen/mp_space_md</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+
+    <style name="Widget.MPManager.Dialog.SecondaryButton" parent="Widget.Material3.Button.TextButton.Dialog">
+        <item name="cornerRadius">@dimen/mp_radius_lg</item>
+        <item name="android:minHeight">@dimen/mp_touch_target</item>
+        <item name="android:minWidth">56dp</item>
+        <item name="android:insetTop">@dimen/mp_space_xs</item>
+        <item name="android:insetBottom">@dimen/mp_space_xs</item>
+        <item name="android:paddingStart">@dimen/mp_space_md_sm</item>
+        <item name="android:paddingEnd">@dimen/mp_space_md_sm</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+
+    <!-- Inputs and dropdowns -->
+    <style name="Widget.MPManager.TextField" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="boxCornerRadiusTopStart">@dimen/mp_radius_md_sm</item>
+        <item name="boxCornerRadiusTopEnd">@dimen/mp_radius_md_sm</item>
+        <item name="boxCornerRadiusBottomStart">@dimen/mp_radius_md_sm</item>
+        <item name="boxCornerRadiusBottomEnd">@dimen/mp_radius_md_sm</item>
+    </style>
+
+    <style name="Widget.MPManager.Dropdown" parent="Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
+        <item name="boxCornerRadiusTopStart">@dimen/mp_radius_md_sm</item>
+        <item name="boxCornerRadiusTopEnd">@dimen/mp_radius_md_sm</item>
+        <item name="boxCornerRadiusBottomStart">@dimen/mp_radius_md_sm</item>
+        <item name="boxCornerRadiusBottomEnd">@dimen/mp_radius_md_sm</item>
+    </style>
+
+    <style name="Widget.MPManager.Dropdown.Segmented" parent="Widget.Material3.TextInputLayout.FilledBox.ExposedDropdownMenu">
+        <item name="boxStrokeWidth">0dp</item>
+        <item name="boxStrokeWidthFocused">0dp</item>
+        <item name="boxBackgroundColor">?attr/colorSurfaceContainer</item>
+        <item name="hintTextAppearance">@style/TextAppearance.MPManager.LabelMedium</item>
+        <item name="hintTextColor">?attr/colorOnSurfaceVariant</item>
+        <item name="endIconTint">?attr/colorOnSurfaceVariant</item>
+    </style>
+
+    <style name="Widget.MPManager.SettingsTextField" parent="Widget.Material3.TextInputLayout.FilledBox">
+        <item name="boxStrokeWidth">0dp</item>
+        <item name="boxStrokeWidthFocused">0dp</item>
+        <item name="boxBackgroundColor">?attr/colorSurfaceContainer</item>
+        <item name="hintTextAppearance">@style/TextAppearance.MPManager.LabelMedium</item>
+        <item name="hintTextColor">?attr/colorOnSurfaceVariant</item>
+    </style>
+
+    <!-- Chips -->
+    <style name="Widget.MPManager.Chip" parent="Widget.Material3.Chip.Assist">
+        <item name="chipCornerRadius">@dimen/mp_radius_sm</item>
+        <item name="chipMinTouchTargetSize">@dimen/mp_touch_target</item>
+    </style>
+
+    <style name="Widget.MPManager.Chip.Filter" parent="Widget.Material3.Chip.Filter">
+        <item name="chipCornerRadius">@dimen/mp_radius_sm</item>
+        <item name="chipMinTouchTargetSize">@dimen/mp_touch_target</item>
+    </style>
+
+    <!-- Tabs -->
+    <style name="Widget.MPManager.TabLayout" parent="Widget.Material3.TabLayout">
+        <item name="tabTextAppearance">@style/TextAppearance.MPManager.LabelLarge</item>
+        <item name="tabIndicatorFullWidth">false</item>
+        <item name="tabBackground">@android:color/transparent</item>
+    </style>
+
+    <!-- Floating action button -->
+    <style name="Widget.MPManager.FloatingActionButton" parent="Widget.Material3.FloatingActionButton.Primary">
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.MPManager.Medium</item>
+    </style>
+
+    <!-- Bottom sheet -->
+    <style name="Widget.MPManager.BottomSheet.Modal" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.MPManager.BottomSheet</item>
+        <item name="backgroundTint">?attr/colorSurfaceContainerHigh</item>
+    </style>
+
+    <style name="ThemeOverlay.MPManager.BottomSheetDialog" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Widget.MPManager.BottomSheet.Modal</item>
+    </style>
+
+    <!-- Controls, menus, dividers, and section headers -->
+    <style name="Widget.MPManager.Switch" parent="Widget.Material3.CompoundButton.MaterialSwitch" />
+
+    <style name="Widget.MPManager.SettingsSwitch" parent="Widget.MPManager.Switch">
+        <item name="android:minHeight">@dimen/mp_touch_target</item>
+        <item name="android:textAppearance">@style/TextAppearance.MPManager.BodyLarge</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+
+    <style name="Widget.MPManager.SettingsSwitch.Standalone" parent="Widget.MPManager.Switch">
+        <item name="android:minWidth">@dimen/mp_touch_target</item>
+        <item name="android:minHeight">@dimen/mp_touch_target</item>
+    </style>
+
+    <style name="Widget.MPManager.SettingsSeekBar" parent="Widget.AppCompat.SeekBar">
+        <item name="android:progressDrawable">@drawable/bg_seekbar_m3</item>
+        <item name="android:thumb">@drawable/thumb_seekbar_m3</item>
+        <item name="android:splitTrack">false</item>
+        <item name="android:minHeight">44dp</item>
+        <item name="android:paddingStart">@dimen/mp_space_md_sm</item>
+        <item name="android:paddingEnd">@dimen/mp_space_md_sm</item>
+    </style>
+
+    <style name="Widget.MPManager.CheckBox" parent="Widget.Material3.CompoundButton.CheckBox" />
+
+    <style name="Widget.MPManager.PopupMenu" parent="Widget.Material3.PopupMenu" />
+
+    <style name="Widget.MPManager.Divider" parent="Widget.Material3.MaterialDivider">
+        <item name="dividerColor">?attr/colorOutlineVariant</item>
+        <item name="dividerThickness">@dimen/mp_stroke_thin</item>
+    </style>
+
+    <style name="Widget.MPManager.SectionHeader" parent="">
+        <item name="android:textAppearance">@style/TextAppearance.MPManager.SectionHeader</item>
+        <item name="android:textColor">?attr/colorPrimary</item>
+        <item name="android:paddingStart">@dimen/mp_space_md</item>
+        <item name="android:paddingEnd">@dimen/mp_space_md</item>
+        <item name="android:paddingTop">@dimen/mp_space_md</item>
+        <item name="android:paddingBottom">@dimen/mp_space_xs</item>
+    </style>
+
+    <style name="Widget.MPManager.SettingsSectionHeader" parent="Widget.MPManager.SectionHeader">
+        <item name="android:paddingStart">@dimen/mp_space_sm</item>
+        <item name="android:paddingEnd">@dimen/mp_space_sm</item>
+        <item name="android:paddingTop">@dimen/mp_space_md</item>
+        <item name="android:paddingBottom">@dimen/mp_space_sm</item>
+    </style>
+
+    <!-- Search field, empty state, bottom bar, and status pill -->
+    <style name="Widget.MPManager.SearchField" parent="Widget.MPManager.TextField">
+        <item name="boxCornerRadiusTopStart">@dimen/mp_radius_lg</item>
+        <item name="boxCornerRadiusTopEnd">@dimen/mp_radius_lg</item>
+        <item name="boxCornerRadiusBottomStart">@dimen/mp_radius_lg</item>
+        <item name="boxCornerRadiusBottomEnd">@dimen/mp_radius_lg</item>
+        <item name="boxBackgroundColor">?attr/colorSurfaceContainerHigh</item>
+        <item name="startIconDrawable">@drawable/baseline_search_24</item>
+        <item name="startIconTint">?attr/colorOnSurfaceVariant</item>
+        <item name="endIconMode">clear_text</item>
+        <item name="endIconTint">?attr/colorOnSurfaceVariant</item>
+    </style>
+
+    <style name="Widget.MPManager.EmptyState" parent="">
+        <item name="android:gravity">center</item>
+        <item name="android:padding">@dimen/mp_space_lg</item>
+        <item name="android:textAppearance">@style/TextAppearance.MPManager.BodyMedium</item>
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
+    </style>
+
+    <style name="Widget.MPManager.BottomBar" parent="">
+        <item name="android:minHeight">@dimen/mp_bottom_bar_height</item>
+        <item name="android:background">@drawable/bg_bottom_bar_surface</item>
+        <item name="android:paddingStart">@dimen/mp_space_md</item>
+        <item name="android:paddingEnd">@dimen/mp_space_md</item>
+        <item name="android:paddingTop">@dimen/mp_space_sm</item>
+        <item name="android:paddingBottom">@dimen/mp_space_sm</item>
+    </style>
+
+    <style name="Widget.MPManager.StatusPill" parent="">
+        <item name="android:textAppearance">@style/TextAppearance.MPManager.LabelMedium</item>
+        <item name="android:paddingStart">@dimen/mp_space_sm</item>
+        <item name="android:paddingEnd">@dimen/mp_space_sm</item>
+        <item name="android:paddingTop">@dimen/mp_space_xxs</item>
+        <item name="android:paddingBottom">@dimen/mp_space_xxs</item>
+    </style>
+</resources>

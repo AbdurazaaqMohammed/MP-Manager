@@ -92,8 +92,8 @@
                 android:paddingTop="1dp"
                 android:paddingBottom="1dp"
                 android:textSize="10.5sp"
-                android:background="#33FF9800"
-                android:textColor="#FF9800"
+                android:background="?attr/colorTertiaryContainer"
+                android:textColor="?attr/colorOnTertiaryContainer"
                 android:text="@string/app_ops_chip_hidden"
                 android:visibility="gone" />
         </LinearLayout>

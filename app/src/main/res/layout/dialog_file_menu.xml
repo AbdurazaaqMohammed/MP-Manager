@@ -4,26 +4,26 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:paddingTop="12dp"
-    android:paddingBottom="8dp">
+    android:paddingTop="@dimen/mp_space_md_sm"
+    android:paddingBottom="@dimen/mp_space_sm">
 
     <View
         android:id="@+id/fileMenuHandle"
-        android:layout_width="32dp"
+        android:layout_width="36dp"
         android:layout_height="4dp"
         android:layout_gravity="center_horizontal"
-        android:layout_marginBottom="12dp"
-        android:background="?attr/colorOutlineVariant" />
+        android:layout_marginBottom="@dimen/mp_space_md_sm"
+        android:background="@drawable/bg_drag_handle" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="24dp"
-        android:paddingTop="4dp"
-        android:paddingEnd="16dp"
-        android:paddingBottom="8dp">
+        android:paddingStart="@dimen/mp_space_lg"
+        android:paddingTop="@dimen/mp_space_xs"
+        android:paddingEnd="@dimen/mp_space_md"
+        android:paddingBottom="@dimen/mp_space_sm">
 
         <TextView
             android:id="@+id/fileMenuTitle"
@@ -32,17 +32,16 @@
             android:layout_weight="1"
             android:ellipsize="middle"
             android:singleLine="true"
+            android:textAppearance="@style/TextAppearance.MPManager.TitleMedium"
             android:textColor="?attr/colorOnSurface"
-            android:textSize="16sp"
             android:textStyle="bold" />
 
         <ImageButton
             android:id="@+id/fileMenuEditButton"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            style="@style/Widget.MPManager.IconButton"
+            android:layout_width="@dimen/mp_touch_target"
+            android:layout_height="@dimen/mp_touch_target"
             android:contentDescription="@string/edit"
-            android:padding="12dp"
             android:src="@drawable/edit_24px"
             app:tint="?attr/colorOnSurface" />
     </LinearLayout>
@@ -51,21 +50,21 @@
         android:id="@+id/fileMenuLongPressHint"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="16dp"
-        android:layout_marginEnd="16dp"
+        android:layout_marginStart="@dimen/mp_space_md"
+        android:layout_marginEnd="@dimen/mp_space_md"
         android:layout_marginBottom="6dp"
-        android:background="?attr/colorSurfaceContainerHigh"
+        android:background="@drawable/bg_tonal_banner"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="12dp"
+        android:paddingStart="@dimen/mp_space_md_sm"
         android:paddingTop="6dp"
-        android:paddingEnd="4dp"
+        android:paddingEnd="@dimen/mp_space_xs"
         android:paddingBottom="6dp"
         android:visibility="gone">
 
         <ImageView
-            android:layout_width="18dp"
-            android:layout_height="18dp"
+            android:layout_width="@dimen/mp_icon_sm"
+            android:layout_height="@dimen/mp_icon_sm"
             android:contentDescription="@null"
             android:src="@drawable/baseline_info_24"
             app:tint="?attr/colorPrimary" />
@@ -74,19 +73,18 @@
             android:id="@+id/fileMenuLongPressHintText"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="10dp"
+            android:layout_marginStart="@dimen/mp_list_row_vertical_padding"
             android:layout_weight="1"
             android:text="@string/long_press_menu_hint"
-            android:textColor="?attr/colorOnSurfaceVariant"
-            android:textSize="12sp" />
+            android:textAppearance="@style/TextAppearance.MPManager.BodySmall"
+            android:textColor="?attr/colorOnSurfaceVariant" />
 
         <ImageButton
             android:id="@+id/fileMenuLongPressHintClose"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            style="@style/Widget.MPManager.IconButton"
+            android:layout_width="@dimen/mp_touch_target"
+            android:layout_height="@dimen/mp_touch_target"
             android:contentDescription="@android:string/cancel"
-            android:padding="12dp"
             android:src="@drawable/ic_close"
             app:tint="?attr/colorOnSurfaceVariant" />
     </LinearLayout>
@@ -96,7 +94,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:clipToPadding="false"
-        android:paddingTop="4dp"
-        android:paddingBottom="8dp" />
+        android:paddingTop="@dimen/mp_space_xs"
+        android:paddingBottom="@dimen/mp_space_sm" />
 
 </LinearLayout>

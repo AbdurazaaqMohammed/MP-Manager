@@ -27,8 +27,8 @@
     <ImageButton
         android:id="@+id/manage_profiles"
         style="@style/Widget.MPManager.IconButton"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
+        android:layout_width="@dimen/mp_touch_target"
+        android:layout_height="@dimen/mp_touch_target"
         android:layout_gravity="center"
         android:contentDescription="@string/settings"
         android:src="@drawable/baseline_settings_24" />

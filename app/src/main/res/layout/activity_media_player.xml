@@ -38,12 +38,13 @@
             android:textSize="16sp"
             android:visibility="gone" />
 
+        <!-- Intentional translucent-black scrim over video frames (UI_STANDARD.md §8). -->
         <TextView
+            android:background="#B3000000"
             android:id="@+id/speedOverlay"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
-            android:background="#B3000000"
             android:paddingStart="24dp"
             android:paddingEnd="24dp"
             android:paddingTop="12dp"
@@ -83,14 +84,15 @@
              sit over arbitrary video frames in every theme — intentional,
              theme-independent literals, not tokens (a surface/on-surface
              token would break contrast over bright video in light themes). -->
+        <!-- Intentional video scrim literal (UI_STANDARD.md §8). -->
         <LinearLayout
+            android:background="#B3000000"
             android:id="@+id/seekOverlay"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:orientation="vertical"
             android:gravity="center"
-            android:background="#B3000000"
             android:paddingStart="24dp"
             android:paddingEnd="24dp"
             android:paddingTop="16dp"
@@ -105,11 +107,12 @@
                 android:textSize="20sp"
                 android:textStyle="bold" />
 
+            <!-- Intentional caption color over dark video scrim (UI_STANDARD.md §8). -->
             <TextView
+                android:textColor="#CCCCCC"
                 android:id="@+id/seekTargetText"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="#CCCCCC"
                 android:textSize="14sp"
                 android:layout_marginTop="4dp" />
 
@@ -130,7 +133,8 @@
             android:layout_width="240dp"
             android:layout_height="240dp"
             android:scaleType="centerCrop"
-            android:src="@android:drawable/ic_menu_gallery"
+            android:src="@drawable/image_24px"
+            app:tint="?attr/colorOnSurfaceVariant"
             android:contentDescription="@string/artwork" />
 
         <TextView
@@ -161,78 +165,79 @@
 
     </LinearLayout>
 
-    <androidx.appcompat.widget.Toolbar
+    <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-
-        android:minHeight="?attr/actionBarSize"
+        android:background="@android:color/transparent"
+        android:minHeight="@dimen/mp_top_bar_height"
         app:titleTextColor="?attr/colorOnSurface"
         app:subtitleTextColor="?attr/colorOnSurfaceVariant">
 
         <ImageButton
             android:id="@+id/btnMinimize"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            style="@style/Widget.MPManager.IconButton"
+            android:layout_width="@dimen/mp_touch_target"
+            android:layout_height="@dimen/mp_touch_target"
             android:layout_gravity="end"
-            android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@drawable/ic_arrow_down_mt"
             android:contentDescription="@string/minimize" />
 
         <ImageButton
             android:id="@+id/btnLock"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            style="@style/Widget.MPManager.IconButton"
+            android:layout_width="@dimen/mp_touch_target"
+            android:layout_height="@dimen/mp_touch_target"
             android:layout_gravity="end"
-            android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@drawable/lock_24px"
             android:contentDescription="@string/lock_controls" />
 
         <ImageButton
             android:id="@+id/btnPip"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            style="@style/Widget.MPManager.IconButton"
+            android:layout_width="@dimen/mp_touch_target"
+            android:layout_height="@dimen/mp_touch_target"
             android:layout_gravity="end"
-            android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@drawable/ic_picture_in_picture_24"
             android:visibility="gone"
             android:contentDescription="@string/picture_in_picture" />
 
         <ImageButton
             android:id="@+id/btnOrientation"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            style="@style/Widget.MPManager.IconButton"
+            android:layout_width="@dimen/mp_touch_target"
+            android:layout_height="@dimen/mp_touch_target"
             android:layout_gravity="end"
-            android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@drawable/ic_rotate_cw_24"
             android:contentDescription="@string/orientation_toggle" />
         <ImageButton
             android:id="@+id/btnSettings"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            style="@style/Widget.MPManager.IconButton"
+            android:layout_width="@dimen/mp_touch_target"
+            android:layout_height="@dimen/mp_touch_target"
             android:layout_gravity="end"
-            android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@drawable/baseline_settings_24"
             android:contentDescription="@string/settings" />
 
-    </androidx.appcompat.widget.Toolbar>
+    </com.google.android.material.appbar.MaterialToolbar>
 
     <LinearLayout
         android:id="@+id/controlsContainer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
-
         android:orientation="vertical"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp"
-        android:paddingBottom="8dp">
+        android:paddingStart="@dimen/mp_space_xs"
+        android:paddingEnd="@dimen/mp_space_xs"
+        android:paddingBottom="@dimen/mp_space_sm">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/mp_space_md_sm"
+            android:paddingEnd="@dimen/mp_space_md_sm">
 
             <TextView
                 android:id="@+id/currentTime"
@@ -268,25 +273,25 @@
 
             <ImageButton
                 android:id="@+id/btnRepeat"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                style="@style/Widget.MPManager.IconButton"
+                android:layout_width="@dimen/mp_touch_target"
+                android:layout_height="@dimen/mp_touch_target"
                 android:src="@drawable/repeat_24px"
                 android:contentDescription="@string/repeat" />
 
             <ImageButton
                 android:id="@+id/btnPrevious"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                style="@style/Widget.MPManager.IconButton"
+                android:layout_width="@dimen/mp_touch_target"
+                android:layout_height="@dimen/mp_touch_target"
                 android:src="@drawable/skip_previous_24px"
                 android:contentDescription="@string/previous" />
 
             <ImageButton
                 android:id="@+id/btnRewind"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                style="@style/Widget.MPManager.IconButton"
+                android:layout_width="@dimen/mp_touch_target"
+                android:layout_height="@dimen/mp_touch_target"
                 android:src="@drawable/fast_rewind_24px"
                 android:contentDescription="@string/rewind" />
 
@@ -300,25 +305,25 @@
 
             <ImageButton
                 android:id="@+id/btnFastForward"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                style="@style/Widget.MPManager.IconButton"
+                android:layout_width="@dimen/mp_touch_target"
+                android:layout_height="@dimen/mp_touch_target"
                 android:src="@drawable/fast_forward_24px"
                 android:contentDescription="@string/fast_forward" />
 
             <ImageButton
                 android:id="@+id/btnNext"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                style="@style/Widget.MPManager.IconButton"
+                android:layout_width="@dimen/mp_touch_target"
+                android:layout_height="@dimen/mp_touch_target"
                 android:src="@drawable/skip_next_24px"
                 android:contentDescription="@string/next" />
 
             <ImageButton
                 android:id="@+id/btnShuffle"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                style="@style/Widget.MPManager.IconButton"
+                android:layout_width="@dimen/mp_touch_target"
+                android:layout_height="@dimen/mp_touch_target"
                 android:src="@drawable/shuffle_24px"
                 android:contentDescription="@string/shuffle" />
 
@@ -329,7 +334,9 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:gravity="center"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/mp_space_md_sm"
+            android:paddingEnd="@dimen/mp_space_md_sm">
 
             <TextView
                 android:layout_width="wrap_content"
@@ -366,9 +373,9 @@
 
             <ImageButton
                 android:id="@+id/btnMute"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                style="@style/Widget.MPManager.IconButton"
+                android:layout_width="@dimen/mp_touch_target"
+                android:layout_height="@dimen/mp_touch_target"
                 android:src="@drawable/volume_off_24px"
                 android:contentDescription="@string/mute" />
 
@@ -384,17 +391,17 @@
 
             <ImageButton
                 android:id="@+id/btnQueue"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                style="@style/Widget.MPManager.IconButton"
+                android:layout_width="@dimen/mp_touch_target"
+                android:layout_height="@dimen/mp_touch_target"
                 android:src="@drawable/queue_music_24px"
                 android:contentDescription="@string/queue" />
 
             <ImageButton
                 android:id="@+id/btnAspect"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                style="@style/Widget.MPManager.IconButton"
+                android:layout_width="@dimen/mp_touch_target"
+                android:layout_height="@dimen/mp_touch_target"
                 android:src="@drawable/aspect_ratio_24px"
                 android:contentDescription="@string/aspect_ratio" />
 
@@ -414,12 +421,9 @@
                 style="@style/Widget.MPManager.Button.Tonal"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:minWidth="44dp"
-                android:minHeight="38dp"
-                android:insetTop="2dp"
-                android:insetBottom="2dp"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
+                android:minWidth="@dimen/mp_touch_target"
+                android:paddingStart="@dimen/mp_space_md_sm"
+                android:paddingEnd="@dimen/mp_space_md_sm"
                 android:text="A"
                 android:contentDescription="@string/set_point_a"
                 tools:ignore="HardcodedText" />
@@ -438,21 +442,18 @@
                 style="@style/Widget.MPManager.Button.Tonal"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:minWidth="44dp"
-                android:minHeight="38dp"
-                android:insetTop="2dp"
-                android:insetBottom="2dp"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
+                android:minWidth="@dimen/mp_touch_target"
+                android:paddingStart="@dimen/mp_space_md_sm"
+                android:paddingEnd="@dimen/mp_space_md_sm"
                 android:text="B"
                 android:contentDescription="@string/set_point_b"
                 tools:ignore="HardcodedText" />
 
             <ImageButton
                 android:id="@+id/btnClearAB"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                style="@style/Widget.MPManager.IconButton"
+                android:layout_width="@dimen/mp_touch_target"
+                android:layout_height="@dimen/mp_touch_target"
                 android:src="@drawable/close_24px"
                 android:contentDescription="@string/clear_ab_repeat" />
 

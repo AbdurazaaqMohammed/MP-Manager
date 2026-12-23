@@ -10,6 +10,7 @@ import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.CompoundButton;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -22,7 +23,6 @@ import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.card.MaterialCardView;
-import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.color.MaterialColors;
 
 import java.util.ArrayList;
@@ -510,7 +510,7 @@ public class RightMenuAdapter extends RecyclerView.Adapter<RightMenuAdapter.View
 
         if (holder.viewType == 0) {
             MarqueeTextHelper.setTextPreservingMarquee(holder.headerTitle, entry.label, marqueeActive);
-            holder.headerDragHandle.setVisibility(organizeMode ? View.VISIBLE : View.INVISIBLE);
+            holder.headerDragHandle.setVisibility(organizeMode ? View.VISIBLE : View.GONE);
             holder.headerDragHandle.setOnTouchListener((v, event) -> {
                 if (event.getActionMasked() == MotionEvent.ACTION_DOWN && callbacks != null) {
                     callbacks.onDragHandleTouched(entry, holder);
@@ -563,7 +563,7 @@ public class RightMenuAdapter extends RecyclerView.Adapter<RightMenuAdapter.View
         holder.itemView.setAlpha(hidden ? 0.7f : 1f);
 
         int surfaceColor = MaterialColors.getColor(
-                holder.itemView, com.google.android.material.R.attr.colorSurfaceContainer, Color.TRANSPARENT);
+                holder.itemView, com.google.android.material.R.attr.colorSurfaceContainerHigh, Color.TRANSPARENT);
         if (holder.itemView instanceof MaterialCardView card) {
             card.setCardBackgroundColor(surfaceColor);
         }
@@ -628,7 +628,7 @@ public class RightMenuAdapter extends RecyclerView.Adapter<RightMenuAdapter.View
         final ImageView headerToggle;
         final ImageView optionIcon;
         final TextView optionText;
-        final MaterialCheckBox checkbox;
+        final CompoundButton checkbox;
         final ImageButton closeButton;
         final ImageButton hideButton;
         final ImageView dragHandle;

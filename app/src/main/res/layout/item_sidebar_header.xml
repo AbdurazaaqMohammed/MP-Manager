@@ -3,12 +3,12 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:minHeight="48dp"
+    android:minHeight="@dimen/mp_touch_target"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingStart="12dp"
+    android:paddingStart="@dimen/mp_space_md_sm"
     android:paddingTop="0dp"
-    android:paddingEnd="8dp"
+    android:paddingEnd="@dimen/mp_space_sm"
     android:paddingBottom="0dp">
 
     <io.github.abdurazaaqmohammed.ui.common.views.MarqueeTextView
@@ -16,25 +16,24 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:textColor="?attr/colorPrimary"
-        android:textSize="14sp"
-        android:textStyle="bold" />
+        android:textAppearance="@style/TextAppearance.MPManager.SectionHeader"
+        android:textColor="?attr/colorPrimary" />
 
     <ImageView
         android:id="@+id/sidebarSectionDragHandle"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
+        android:layout_width="@dimen/mp_touch_target"
+        android:layout_height="@dimen/mp_touch_target"
         android:contentDescription="@string/drag_to_reorder"
-        android:padding="12dp"
-        android:visibility="invisible"
+        android:padding="@dimen/mp_space_md_sm"
+        android:visibility="gone"
         android:src="@drawable/drag_handle_24px"
         app:tint="?attr/colorOnSurfaceVariant" />
 
     <ImageView
         android:id="@+id/sidebarSectionToggle"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:padding="12dp"
+        android:layout_width="@dimen/mp_touch_target"
+        android:layout_height="@dimen/mp_touch_target"
+        android:padding="@dimen/mp_space_md_sm"
         android:contentDescription="@string/sidebar_collapse"
         android:src="@drawable/arrow_drop_down_24px"
         app:tint="?attr/colorOnSurface" />

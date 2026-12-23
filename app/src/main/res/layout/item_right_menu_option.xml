@@ -3,13 +3,13 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginStart="8dp"
-    android:layout_marginEnd="8dp"
-    android:layout_marginTop="3dp"
-    android:layout_marginBottom="3dp"
-    app:cardBackgroundColor="?attr/colorSurfaceContainer"
-    app:cardCornerRadius="12dp"
-    app:cardElevation="0dp"
+    android:layout_marginStart="@dimen/mp_space_xs"
+    android:layout_marginEnd="@dimen/mp_space_xs"
+    android:layout_marginTop="@dimen/mp_space_xxs"
+    android:layout_marginBottom="@dimen/mp_space_xxs"
+    app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
+    app:cardCornerRadius="@dimen/mp_radius_md_sm"
+    app:cardElevation="@dimen/mp_elevation_flat"
     app:strokeWidth="0dp">
 
     <LinearLayout
@@ -17,18 +17,18 @@
         android:layout_height="wrap_content"
         android:background="?attr/selectableItemBackground"
         android:gravity="center_vertical"
-        android:minHeight="48dp"
+        android:minHeight="@dimen/mp_touch_target"
         android:orientation="horizontal"
-        android:paddingStart="12dp"
-        android:paddingTop="8dp"
-        android:paddingEnd="10dp"
-        android:paddingBottom="8dp">
+        android:paddingStart="@dimen/mp_space_md_sm"
+        android:paddingTop="@dimen/mp_space_xs"
+        android:paddingEnd="@dimen/mp_space_sm"
+        android:paddingBottom="@dimen/mp_space_xs">
 
         <ImageView
             android:id="@+id/rightOptionIcon"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:layout_marginEnd="14dp"
+            android:layout_width="@dimen/mp_icon_md"
+            android:layout_height="@dimen/mp_icon_md"
+            android:layout_marginEnd="@dimen/mp_space_md_sm"
             android:importantForAccessibility="no"
             app:tint="?attr/colorPrimary" />
 
@@ -39,47 +39,48 @@
             android:layout_weight="1"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="?attr/colorOnSurface"
-            android:textSize="15sp" />
+            android:textAppearance="@style/TextAppearance.MPManager.BodyLarge"
+            android:textColor="?attr/colorOnSurface" />
 
-        <com.google.android.material.checkbox.MaterialCheckBox
+        <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/rightOptionCheckbox"
+            style="@style/Widget.MPManager.SettingsSwitch.Standalone"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
-            android:minWidth="48dp"
-            android:minHeight="48dp"
+            android:layout_marginStart="@dimen/mp_space_xs"
+            android:minWidth="@dimen/mp_touch_target"
+            android:minHeight="@dimen/mp_touch_target"
             android:visibility="gone" />
 
         <ImageButton
             android:id="@+id/rightOptionCloseButton"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="@dimen/mp_touch_target"
+            android:layout_height="@dimen/mp_touch_target"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/close"
-            android:padding="12dp"
+            android:padding="@dimen/mp_space_md_sm"
             android:src="@drawable/close_24px"
             android:visibility="gone"
             app:tint="?attr/colorOnSurfaceVariant" />
 
         <ImageButton
             android:id="@+id/rightOptionHideButton"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="@dimen/mp_touch_target"
+            android:layout_height="@dimen/mp_touch_target"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/hide"
-            android:padding="12dp"
+            android:padding="@dimen/mp_space_md_sm"
             android:src="@drawable/visibility_off_24px"
             android:visibility="gone"
             app:tint="?attr/colorOnSurfaceVariant" />
 
         <ImageView
             android:id="@+id/rightOptionDragHandle"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_marginStart="4dp"
-            android:padding="12dp"
+            android:layout_width="@dimen/mp_touch_target"
+            android:layout_height="@dimen/mp_touch_target"
+            android:layout_marginStart="@dimen/mp_space_xs"
             android:contentDescription="@string/drag_to_reorder"
+            android:padding="@dimen/mp_space_md_sm"
             android:src="@drawable/drag_handle_24px"
             android:visibility="gone"
             app:tint="?attr/colorOnSurfaceVariant" />

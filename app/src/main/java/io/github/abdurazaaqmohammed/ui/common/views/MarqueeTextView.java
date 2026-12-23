@@ -33,10 +33,13 @@ public class MarqueeTextView extends AppCompatTextView {
     private static final float FADING_EDGE_DP = 12f;
     private static final float MIN_GAP_DP = 24f;
     private static final long MAX_FRAME_DT_MS = 64L;
+    private static final int DEFAULT_MAX_CYCLES = 1;
 
     private final float speedPxPerMs;
     private final float minGapPx;
 
+    private int maxCycles = DEFAULT_MAX_CYCLES;
+    private int completedCycles;
     private boolean marqueeActive;
     private boolean scrolling;
     private boolean waitingStart;
@@ -107,9 +110,17 @@ public class MarqueeTextView extends AppCompatTextView {
         setSelected(false);
     }
 
+    public void setMaxCycles(int maxCycles) {
+        this.maxCycles = Math.max(1, maxCycles);
+        this.completedCycles = 0;
+        if (marqueeActive && canScrollNow()) {
+            scheduleStartIfNeeded();
+        }
+    }
+
     public void setMarqueeActive(boolean active) {
         if (this.marqueeActive == active) {
-            if (active && !scrolling && !waitingStart && canScrollNow()) {
+            if (active && !scrolling && !waitingStart && completedCycles < maxCycles && canScrollNow()) {
                 scheduleStartIfNeeded();
             }
             return;
@@ -136,6 +147,7 @@ public class MarqueeTextView extends AppCompatTextView {
     private boolean canScrollNow() {
         return marqueeActive
                 && !motionSuppressed
+                && completedCycles < maxCycles
                 && isAttachedToWindow()
                 && getWindowVisibility() == VISIBLE
                 && getVisibility() == VISIBLE
@@ -156,6 +168,7 @@ public class MarqueeTextView extends AppCompatTextView {
         removeCallbacks(startRunnable);
         waitingStart = false;
         scrolling = false;
+        completedCycles = 0;
         scrollOffsetPx = 0f;
         lastFrameTimeMs = 0L;
     }
@@ -285,7 +298,7 @@ public class MarqueeTextView extends AppCompatTextView {
 
     @Override
     protected float getLeftFadingEdgeStrength() {
-        if (!marqueeActive || !needsScroll()) {
+        if (!marqueeActive || completedCycles >= maxCycles || !needsScroll()) {
             return 0f;
         }
         boolean rtl = isTextRtl(getDisplayText());
@@ -294,7 +307,7 @@ public class MarqueeTextView extends AppCompatTextView {
 
     @Override
     protected float getRightFadingEdgeStrength() {
-        if (!marqueeActive || !needsScroll()) {
+        if (!marqueeActive || completedCycles >= maxCycles || !needsScroll()) {
             return 0f;
         }
         boolean rtl = isTextRtl(getDisplayText());
@@ -303,7 +316,7 @@ public class MarqueeTextView extends AppCompatTextView {
 
     @Override
     protected void onDraw(Canvas canvas) {
-        if (!marqueeActive || motionSuppressed || !needsScroll()) {
+        if (!marqueeActive || motionSuppressed || completedCycles >= maxCycles || !needsScroll()) {
             super.onDraw(canvas);
             return;
         }
@@ -380,7 +393,12 @@ public class MarqueeTextView extends AppCompatTextView {
             if (scrollOffsetPx >= loopLen) {
                 scrollOffsetPx = 0f;
                 scrolling = false;
-                scheduleStartIfNeeded();
+                completedCycles++;
+                if (completedCycles < maxCycles) {
+                    scheduleStartIfNeeded();
+                } else {
+                    invalidate();
+                }
             } else {
                 postInvalidateOnAnimation();
             }

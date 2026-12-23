@@ -3,32 +3,32 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginStart="8dp"
-    android:layout_marginEnd="8dp"
-    android:layout_marginTop="4dp"
-    android:layout_marginBottom="4dp"
-    app:cardBackgroundColor="?attr/colorSurfaceContainer"
-    app:cardCornerRadius="12dp"
-    app:cardElevation="0dp"
+    android:layout_marginStart="@dimen/mp_space_xs"
+    android:layout_marginEnd="@dimen/mp_space_xs"
+    android:layout_marginTop="@dimen/mp_space_xxs"
+    android:layout_marginBottom="@dimen/mp_space_xxs"
+    app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
+    app:cardCornerRadius="@dimen/mp_radius_md_sm"
+    app:cardElevation="@dimen/mp_elevation_flat"
     app:strokeWidth="0dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:minHeight="48dp"
         android:background="?attr/selectableItemBackground"
+        android:gravity="center_vertical"
+        android:minHeight="@dimen/mp_touch_target"
         android:orientation="horizontal"
-        android:paddingStart="12dp"
-        android:paddingTop="12dp"
-        android:paddingEnd="12dp"
-        android:paddingBottom="12dp">
+        android:paddingStart="@dimen/mp_space_md_sm"
+        android:paddingTop="@dimen/mp_space_xs"
+        android:paddingEnd="@dimen/mp_space_md_sm"
+        android:paddingBottom="@dimen/mp_space_xs">
 
         <ImageView
             android:id="@+id/optionIcon"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:layout_marginEnd="12dp"
+            android:layout_width="@dimen/mp_icon_md"
+            android:layout_height="@dimen/mp_icon_md"
+            android:layout_marginEnd="@dimen/mp_space_md_sm"
             android:contentDescription="@string/option_icon_cd"
             app:tint="?attr/colorPrimary" />
 
@@ -36,32 +36,31 @@
             android:id="@+id/optionText"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="6dp"
+            android:layout_marginEnd="@dimen/mp_space_xs"
             android:layout_weight="1"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="?attr/colorOnSurface"
-            android:textSize="16sp" />
+            android:textAppearance="@style/TextAppearance.MPManager.BodyLarge"
+            android:textColor="?attr/colorOnSurface" />
 
         <ImageButton
             android:id="@+id/optionHideButton"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            style="@style/Widget.MPManager.IconButton"
+            android:layout_width="@dimen/mp_touch_target"
+            android:layout_height="@dimen/mp_touch_target"
             android:contentDescription="@string/hide"
-            android:padding="2dp"
-            android:visibility="invisible"
             android:src="@drawable/visibility_off_24px"
+            android:visibility="gone"
             app:tint="?attr/colorOnSurfaceVariant" />
 
         <ImageView
             android:id="@+id/optionDragHandle"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
+            android:layout_width="@dimen/mp_icon_md"
+            android:layout_height="@dimen/mp_icon_md"
             android:contentDescription="@string/drag_to_reorder"
             android:padding="0dp"
-            android:visibility="invisible"
             android:src="@drawable/drag_handle_24px"
+            android:visibility="gone"
             app:tint="?attr/colorOnSurfaceVariant" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

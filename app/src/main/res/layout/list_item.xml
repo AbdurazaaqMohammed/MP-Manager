@@ -1,30 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/Widget.MPManager.Card.Outlined"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginStart="12dp"
-    android:layout_marginEnd="12dp"
+    android:layout_marginStart="@dimen/mp_space_md_sm"
+    android:layout_marginEnd="@dimen/mp_space_md_sm"
     android:layout_marginTop="6dp"
     android:layout_marginBottom="6dp"
-    app:cardCornerRadius="12dp"
-    app:cardElevation="2dp"
-    app:strokeWidth="1dp"
-    app:strokeColor="?attr/colorOutlineVariant"
-    app:cardBackgroundColor="?attr/colorSurface">
+    app:cardCornerRadius="@dimen/mp_radius_md_sm">
 
     <RelativeLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:padding="12dp"
+        android:padding="@dimen/mp_card_padding_compact"
         android:background="?attr/selectableItemBackground">
 
         <RelativeLayout
             android:id="@+id/icon_container"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="@dimen/mp_touch_target"
+            android:layout_height="@dimen/mp_touch_target"
             android:layout_alignParentStart="true"
-            android:layout_marginEnd="16dp">
+            android:layout_marginEnd="@dimen/mp_space_md">
 
             <ImageView
                 android:id="@+id/icon_view"
@@ -39,13 +36,14 @@
                 android:layout_height="20dp"
                 android:layout_alignParentBottom="true"
                 android:layout_alignParentEnd="true"
-                app:cardCornerRadius="10dp"
-                app:cardElevation="0dp"
+                app:cardCornerRadius="@dimen/mp_radius_md_sm"
+                app:cardElevation="@dimen/mp_elevation_flat"
+                app:strokeWidth="0dp"
                 app:cardBackgroundColor="?attr/colorPrimary">
             <ImageView
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:padding="4dp"
+                android:padding="@dimen/mp_space_xs"
                 app:tint="?attr/colorSurface"
                 android:src="@drawable/call_split_24px"
                 android:contentDescription="@string/split" />
@@ -59,7 +57,7 @@
             android:maxLength="30"
             android:layout_toEndOf="@id/icon_container"
             android:layout_alignParentTop="true"
-            android:textSize="16sp"
+            android:textAppearance="@style/TextAppearance.MPManager.TitleMedium"
             android:textColor="?attr/colorOnSurface"
             android:textStyle="bold" />
 
@@ -69,9 +67,9 @@
             android:layout_height="wrap_content"
             android:layout_toEndOf="@id/icon_container"
             android:layout_below="@id/appName"
-            android:textSize="14sp"
+            android:textAppearance="@style/TextAppearance.MPManager.BodyMedium"
             android:textColor="?attr/colorOnSurfaceVariant"
-            android:layout_marginTop="4dp" />
+            android:layout_marginTop="@dimen/mp_space_xs" />
 
         <ImageView
             android:id="@+id/corner_status_badge"

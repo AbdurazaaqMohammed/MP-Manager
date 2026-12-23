@@ -20,9 +20,9 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior;
  */
 public class DampedBottomSheetBehavior<V extends View> extends BottomSheetBehavior<V> {
 
-    private static final float DRAG_START_DP = 48f;
-    private static final float DAMPING_RATIO = 0.4f;
-    private static final float HIDE_FRACTION = 0.18f;
+    private static final float DRAG_START_DP = 12f;
+    private static final float DAMPING_RATIO = 0.75f;
+    private static final float HIDE_FRACTION = 0.22f;
 
     private final float dragStartPx;
     private final float damping;
@@ -141,8 +141,26 @@ public class DampedBottomSheetBehavior<V extends View> extends BottomSheetBehavi
                 return;
             }
             if (downDragActive) {
-                downDragActive = false;
-                accumulatedDownPx = 0f;
+                if (dy > 0) {
+                    accumulatedDownPx = Math.max(0f, accumulatedDownPx - dy);
+                    int desired = dampedOffset(accumulatedDownPx, dragStartPx, damping);
+                    int current = child.getTop() - getExpandedOffset();
+                    int delta = desired - current;
+                    if (delta != 0) {
+                        int[] ignored = new int[2];
+                        super.onNestedPreScroll(coordinatorLayout, child, target, 0, -delta, ignored, type);
+                    }
+                    if (accumulatedDownPx <= 0f && child.getTop() <= getExpandedOffset()) {
+                        downDragActive = false;
+                    }
+                    if (child.getTop() > getExpandedOffset() || delta != 0) {
+                        consumed[1] = dy;
+                        return;
+                    }
+                } else {
+                    downDragActive = false;
+                    accumulatedDownPx = 0f;
+                }
             }
         }
         super.onNestedPreScroll(coordinatorLayout, child, target, dx, dy, consumed, type);
