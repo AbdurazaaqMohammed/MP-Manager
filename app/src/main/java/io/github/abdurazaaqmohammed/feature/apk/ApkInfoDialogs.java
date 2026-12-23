@@ -724,6 +724,16 @@ public class ApkInfoDialogs {
         MpFeedback.show(context, message, context.findViewById(R.id.bottomBar));
     }
 
+    /** Deletes a half-written output folder, through the active backend. */
+    private void discardOutput(File output) {
+        try {
+            String path = output.getAbsolutePath();
+            PrivilegeManager.Files.delete(context, path,
+                    PrivilegeManager.Files.needsElevated(context, path));
+        } catch (IOException ignored) {
+        }
+    }
+
     // Inflated dialog title/message/buttons bypass the activity inflater's
     // app-font factory, so apply it explicitly. No-op without a custom font.
     private static void applyChrome(AlertDialog dialog) {
@@ -1496,6 +1506,10 @@ public class ApkInfoDialogs {
                 Future<?> future = AppExecutors.io().submit(() -> {
                     File reandroidOutputFile = null;
                     File aapt2OutputDir = null;
+                    File stageDir = null;
+                    File stagedOutput = null;
+                    File workOutput = null;
+                    boolean stageOutput = false;
                     int aapt2XmlFiles = 0;
                     boolean ownsOutputDir = false;
                     try {
@@ -1522,11 +1536,25 @@ public class ApkInfoDialogs {
                                 String[] existing = outputFile.list();
                                 existedWithContent = !outputFile.isDirectory() || (existing != null && existing.length > 0);
                             }
+                            File apkParent = file.getAbsoluteFile().getParentFile();
+                            if (apkParent != null && apkParent.equals(outputFile.getAbsoluteFile())) {
+                                throw new IOException("Refusing to decompile into the APK folder: " + outputFile);
+                            }
                             if (!forceDeleteOutputPath && existedWithContent) {
                                 throw new IOException("Output directory already exists: " + outputFile.getName());
                             }
                             boolean canOwnOutputDir = !existedWithContent || forceDeleteOutputPath;
-                            decompileOptions.outputFile = outputFile;
+                            // Decompile into the app cache only when a native
+                            // backend can move the result back fast. Without
+                            // one, the extra copy would make the work slower.
+                            stageOutput = PrivilegeManager.Files.fileOpsOn(context);
+                            workOutput = outputFile;
+                            if (stageOutput) {
+                                stageDir = ApkDecompileStaging.create(context);
+                                stagedOutput = new File(stageDir, outputFile.getName());
+                                workOutput = stagedOutput;
+                            }
+                            decompileOptions.outputFile = workOutput;
                             decompileOptions.frameworkVersion = fwVer;
                             decompileOptions.loadDex = loadDexValue;
                             // "aapt2" is not a REAndroid decode type: run raw
@@ -1537,7 +1565,7 @@ public class ApkInfoDialogs {
                                     : decodeTypesValue == 2 ? "raw"
                                     : decodeTypesValue == 4 ? "raw" : "sig";
                             if (decodeTypesValue == 3) {
-                                decompileOptions.signaturesDirectory = outputFile;
+                                decompileOptions.signaturesDirectory = workOutput;
                             }
                             decompileOptions.dexLib = dexLibValue == 0 ? "internal" : "jf";
                             decompileOptions.dex = keepDex;
@@ -1560,11 +1588,18 @@ public class ApkInfoDialogs {
                             pm.control().checkpoint();
                             pm.setText(context.getString(R.string.decompile_aapt2_resources));
                             Aapt2ResourceDecompiler.Result aapt2Result = Aapt2ResourceDecompiler.decompileInto(
-                                    context, file, reandroidOutputFile, logger, pm.control());
+                                    context, file, workOutput, logger, pm.control());
                             aapt2OutputDir = aapt2Result.dir;
                             aapt2XmlFiles = aapt2Result.xmlFiles;
-                            pm.setProgress(100, 100);
                         }
+                        if (stageOutput) {
+                            pm.control().checkpoint();
+                            FileUtils.Measure moveMeasure = FileUtils.measure(stagedOutput, 200000);
+                            ApkDecompileStaging.publish(context, stagedOutput, reandroidOutputFile,
+                                    pm.control(),
+                                    (files, bytes) -> pm.setItemsAtLeast(files, moveMeasure.files));
+                        }
+                        pm.setProgress(100, 100);
                         String done = "";
                         if (reandroidOutputFile != null) {
                             done = context.getString(R.string.decompiled_to, reandroidOutputFile.getName());
@@ -1583,7 +1618,7 @@ public class ApkInfoDialogs {
                         });
                     } catch (OutOfMemoryError oom) {
                         if (ownsOutputDir && reandroidOutputFile != null) {
-                            com.reandroid.apkeditor.Util.deleteDir(reandroidOutputFile);
+                            discardOutput(reandroidOutputFile);
                         }
                         System.gc();
                         AppExecutors.runOnUiIfAlive(context, () -> {
@@ -1595,7 +1630,7 @@ public class ApkInfoDialogs {
                     } catch (Exception e) {
                         if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
                             if (ownsOutputDir && reandroidOutputFile != null) {
-                                com.reandroid.apkeditor.Util.deleteDir(reandroidOutputFile);
+                                discardOutput(reandroidOutputFile);
                             }
                             AppExecutors.runOnUiIfAlive(context,
                                     () -> feedback(context.getString(R.string.cancelled)));
@@ -1603,6 +1638,7 @@ public class ApkInfoDialogs {
                         }
                         AppExecutors.runOnUiIfAlive(context, () -> new ErrorUtil(context).showError(e));
                     } finally {
+                        ApkDecompileStaging.cleanup(stageDir);
                         logger.close();
                         pm.onFinished();
                         pm.dismiss();

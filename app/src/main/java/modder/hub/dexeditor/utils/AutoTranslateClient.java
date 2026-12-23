@@ -31,6 +31,7 @@ import io.github.abdurazaaqmohammed.util.io.TransferControl;
  * - LibreTranslate (self-hostable; some instances need a key)
  * - DeepL API (free + pro endpoints)
  * - Google Cloud Translation v2
+ * - Google Translate web interface (no API key needed; the default)
  * - Any OpenAI-compatible chat completions endpoint (OpenAI, local LLM
  *   servers, aggregators)
  *
@@ -49,7 +50,11 @@ public final class AutoTranslateClient {
     public static final int PROVIDER_YANDEX = 6;
     public static final int PROVIDER_BAIDU = 7;
     public static final int PROVIDER_PLUGIN = 8;
-    public static final int PROVIDER_COUNT = 9;
+    /** Google Translate web interface. It needs no API key. */
+    public static final int PROVIDER_GOOGLE_WEB = 9;
+    public static final int PROVIDER_COUNT = 10;
+    /** Provider selected when the user has not saved a choice yet. */
+    public static final int DEFAULT_PROVIDER = PROVIDER_GOOGLE_WEB;
 
     public static final String[] PROVIDER_NAMES = {
             "LibreTranslate",
@@ -61,6 +66,7 @@ public final class AutoTranslateClient {
             "Yandex Cloud Translate",
             "Baidu Translate",
             "Custom Plugin Engine",
+            "Google Translate (web)",
     };
 
     public static final String[] PROVIDER_DEFAULT_ENDPOINTS = {
@@ -73,9 +79,11 @@ public final class AutoTranslateClient {
             "https://translate.api.cloud.yandex.net/translate/v2/translate",
             "https://fanyi-api.baidu.com/api/trans/vip/translate",
             "",
+            "https://translate.google.com/_/TranslateWebserverUi/data/batchexecute",
     };
 
-    public static final int[] PROVIDER_BATCH_SIZES = {25, 50, 50, 100, 10, 500, 25, 10, 25};
+    // The web endpoint translates one text per request.
+    public static final int[] PROVIDER_BATCH_SIZES = {25, 50, 50, 100, 10, 500, 25, 10, 25, 1};
 
     private AutoTranslateClient() {
     }
@@ -299,6 +307,16 @@ public final class AutoTranslateClient {
                 }
                 return result;
             }
+            case PROVIDER_GOOGLE_WEB: {
+                String url = endpoint == null || endpoint.trim().isEmpty()
+                        ? PROVIDER_DEFAULT_ENDPOINTS[PROVIDER_GOOGLE_WEB] : endpoint.trim();
+                String targetLang = toGoogleWebLang(target);
+                List<String> result = new ArrayList<>(texts.size());
+                for (String text : texts) {
+                    result.add(googleWebTranslate(url, text, targetLang, control));
+                }
+                return result;
+            }
             case PROVIDER_PLUGIN: {
                 TranslationEnginePlugin plugin = TranslationPluginRegistry.resolve(model);
                 if (plugin != null) {
@@ -351,7 +369,12 @@ public final class AutoTranslateClient {
                 .url(url)
                 .post(RequestBody.create(body.toString(), MediaType.parse("application/json")));
         if (headers != null) request.headers(headers);
-        final Call call = httpClient.newCall(request.build());
+        return executeRequest(httpClient, request.build(), control);
+    }
+
+    private static String executeRequest(OkHttpClient httpClient, Request request,
+                                         TransferControl control) throws Exception {
+        final Call call = httpClient.newCall(request);
         TransferControl.Listener cancelListener = new TransferControl.Listener() {
             @Override
             public void onCancel() {
@@ -390,13 +413,82 @@ public final class AutoTranslateClient {
 
     private static String postFormRaw(String url, FormBody form) throws Exception {
         Request request = new Request.Builder().url(url).post(form).build();
-        try (Response response = client().newCall(request).execute()) {
-            String text = response.body() != null ? response.body().string() : "";
-            if (!response.isSuccessful()) {
-                throw new Exception("HTTP " + response.code() + (text.isEmpty() ? "" : ": " + text));
-            }
-            return text;
+        return executeRequest(client(), request, null);
+    }
+
+    /** Builds the {@code f.req} value that the Google Translate web endpoint expects. */
+    static String googleWebRequest(String text, String sourceLanguage, String targetLanguage) {
+        String source = sourceLanguage == null || sourceLanguage.trim().isEmpty()
+                ? "auto" : sourceLanguage.trim();
+        JSONArray triple = new JSONArray().put(text).put(source).put(targetLanguage);
+        JSONArray argument = new JSONArray().put(triple);
+        JSONArray call = new JSONArray().put("MkEWBc").put(argument.toString());
+        return new JSONArray().put(new JSONArray().put(call)).toString();
+    }
+
+    /**
+     * Reads the translated text from a Google Translate web response.
+     *
+     * @throws Exception when the response has no translation payload
+     */
+    static String parseGoogleWebResponse(String raw) throws Exception {
+        if (raw == null || raw.trim().isEmpty()) {
+            throw new Exception("Empty response from Google Translate");
         }
+        String body = raw;
+        if (body.startsWith(")]}'")) {
+            int newline = body.indexOf('\n');
+            body = newline >= 0 ? body.substring(newline + 1) : "";
+        }
+        for (String line : body.split("\n")) {
+            String candidate = line.trim();
+            if (!candidate.startsWith("[")) continue;
+            JSONArray outer;
+            try {
+                outer = new JSONArray(candidate);
+            } catch (Exception e) {
+                continue;
+            }
+            for (int i = 0; i < outer.length(); i++) {
+                JSONArray entry = outer.optJSONArray(i);
+                if (entry == null || entry.length() < 3) continue;
+                if (!"MkEWBc".equals(entry.optString(1))) continue;
+                String payload = entry.optString(2, "");
+                if (payload.isEmpty()) continue;
+                String translated = extractGoogleWebText(new JSONArray(payload));
+                if (translated != null) return translated;
+            }
+        }
+        throw new Exception("Could not parse the Google Translate response");
+    }
+
+    private static String extractGoogleWebText(JSONArray payload) {
+        try {
+            JSONArray segments = payload.getJSONArray(1).getJSONArray(0)
+                    .getJSONArray(0).getJSONArray(5);
+            StringBuilder translated = new StringBuilder();
+            for (int i = 0; i < segments.length(); i++) {
+                JSONArray segment = segments.optJSONArray(i);
+                if (segment != null) translated.append(segment.optString(0, ""));
+            }
+            return translated.toString();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static String googleWebTranslate(String url, String text, String targetLanguage,
+                                             TransferControl control) throws Exception {
+        FormBody form = new FormBody.Builder(StandardCharsets.UTF_8)
+                .add("f.req", googleWebRequest(text, "auto", targetLanguage))
+                .build();
+        Request request = new Request.Builder()
+                .url(url)
+                .header("User-Agent", "Mozilla/5.0 (Linux; Android 10; Mobile)")
+                .post(form)
+                .build();
+        String translated = parseGoogleWebResponse(executeRequest(client(), request, control));
+        return translated.isEmpty() ? text : translated;
     }
 
     public static String baiduSign(String appId, String query, String salt, String secretKey)
@@ -417,6 +509,20 @@ public final class AutoTranslateClient {
         int sep = norm.indexOf('-');
         if (sep < 0) sep = norm.indexOf('_');
         // Yandex rejects regional subtags such as zh-CN or pt-BR.
+        return sep > 0 ? norm.substring(0, sep) : norm;
+    }
+
+    public static String toGoogleWebLang(String target) {
+        if (target == null || target.trim().isEmpty()) return "en";
+        String norm = target.trim().replace('_', '-');
+        String lower = norm.toLowerCase(Locale.ROOT);
+        if (lower.startsWith("zh")) {
+            if (lower.contains("tw") || lower.contains("hk") || lower.contains("hant")) {
+                return "zh-TW";
+            }
+            return "zh-CN";
+        }
+        int sep = norm.indexOf('-');
         return sep > 0 ? norm.substring(0, sep) : norm;
     }
 

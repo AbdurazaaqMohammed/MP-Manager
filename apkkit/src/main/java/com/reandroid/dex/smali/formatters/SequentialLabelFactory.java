@@ -59,7 +59,11 @@ public class SequentialLabelFactory {
     private void build(String key, Set<String> group) {
         Map<String, String> labelMap = this.labelMap;
         List<String> list = new ArrayCollection<>(group);
-        Collections.sort(list, (s, t1) -> CompareUtil.compare(getLabelSuffix(s), getLabelSuffix(t1)));
+        Map<String, Integer> suffixMap = new HashMap<>();
+        for (String name : list) {
+            suffixMap.put(name, getLabelSuffix(name));
+        }
+        Collections.sort(list, (s, t1) -> CompareUtil.compare(suffixMap.get(s), suffixMap.get(t1)));
         int size = list.size();
         for(int i = 0; i < size; i++) {
             labelMap.put(list.get(i), HexUtil.toHex(key, i, 1));

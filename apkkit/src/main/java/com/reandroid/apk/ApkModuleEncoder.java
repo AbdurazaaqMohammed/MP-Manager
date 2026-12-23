@@ -22,13 +22,22 @@ import com.reandroid.archive.FileInputSource;
 import com.reandroid.archive.InputSource;
 import com.reandroid.archive.block.ApkSignatureBlock;
 import com.reandroid.arsc.chunk.TableBlock;
+import com.reandroid.arsc.chunk.PackageBlock;
+import com.reandroid.arsc.chunk.TypeBlock;
 import com.reandroid.arsc.chunk.xml.AndroidManifestBlock;
 import com.reandroid.arsc.chunk.xml.ResXmlElement;
+import com.reandroid.arsc.container.SpecTypePair;
+import com.reandroid.arsc.value.Entry;
+import com.reandroid.arsc.value.ResValue;
+import com.reandroid.arsc.value.ValueType;
 import com.reandroid.json.JSONArray;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public abstract class ApkModuleEncoder extends ApkModuleCoder{
     private DexEncoder mDexEncoder;
@@ -50,6 +59,7 @@ public abstract class ApkModuleEncoder extends ApkModuleCoder{
         restoreSignatures(mainDirectory);
         sortFiles();
         refreshTable();
+        repairResourceFileReferences(getApkModule(), getApkLogger());
         dropEmptyManifest();
         dropNullTableBlock();
         onScanDirectoryComplete();
@@ -179,6 +189,102 @@ public abstract class ApkModuleEncoder extends ApkModuleCoder{
     }
     public void setDexProfileEncoder(DexProfileEncoder dexProfileEncoder) {
         this.mDexProfileEncoder = dexProfileEncoder;
+    }
+
+    /**
+     * Resource table entries can reference resource files by path. A path
+     * that has no matching file produces an APK that crashes with
+     * Resources$NotFoundException when that resource is loaded. Re-point an
+     * entry to the file that the decoder names after the entry, and fail the
+     * build for anything that cannot be recovered.
+     */
+    static int repairResourceFileReferences(ApkModule apkModule, APKLogger logger) throws IOException {
+        if (apkModule == null || !apkModule.hasTableBlock()) {
+            return 0;
+        }
+        TableBlock tableBlock = apkModule.getTableBlock();
+        ZipEntryMap archive = apkModule.getZipEntryMap();
+        Set<String> roots = new HashSet<>();
+        for (InputSource source : archive.listInputSources()) {
+            String alias = source.getAlias();
+            int slash = alias.indexOf('/');
+            if (slash > 0) {
+                roots.add(alias.substring(0, slash));
+            }
+        }
+        if (roots.isEmpty()) {
+            return 0;
+        }
+        List<String> missing = new ArrayList<>();
+        int repaired = 0;
+        for (PackageBlock packageBlock : tableBlock.listPackages()) {
+            if (packageBlock.getId() == 0x01 || "android".equals(packageBlock.getName())) {
+                continue;
+            }
+            for (SpecTypePair pair : packageBlock.listSpecTypePairs()) {
+                for (TypeBlock typeBlock : pair) {
+                    for (Entry entry : typeBlock) {
+                        String path = getReferencedFilePath(entry);
+                        if (path == null) {
+                            continue;
+                        }
+                        int slash = path.indexOf('/');
+                        if (slash <= 0 || !roots.contains(path.substring(0, slash))) {
+                            continue;
+                        }
+                        if (archive.getInputSource(path) != null) {
+                            continue;
+                        }
+                        String candidate = buildResourceFilePath(entry, path);
+                        if (candidate != null && archive.getInputSource(candidate) != null) {
+                            entry.getResValue().setValueAsString(candidate);
+                            repaired++;
+                        } else {
+                            missing.add(entry.getTypeName() + '/' + entry.getName() + " -> " + path);
+                        }
+                    }
+                }
+            }
+        }
+        if (repaired > 0 && logger != null) {
+            logger.logMessage("Repaired " + repaired + " resource file references");
+        }
+        if (!missing.isEmpty()) {
+            throw new IOException("Resource table references files that are not in the APK: "
+                    + missing
+                    + ". Decompile the APK again with this version of MP Manager, then build it again.");
+        }
+        return repaired;
+    }
+
+    private static String getReferencedFilePath(Entry entry) {
+        if (entry.isComplex() || "string".equals(entry.getTypeName())) {
+            return null;
+        }
+        ResValue value = entry.getResValue();
+        if (value == null || value.getValueType() != ValueType.STRING) {
+            return null;
+        }
+        String path = value.getValueAsString();
+        return path == null || path.isEmpty() ? null : path;
+    }
+
+    private static String buildResourceFilePath(Entry entry, String missingPath) {
+        int slash = missingPath.indexOf('/');
+        String name = entry.getName();
+        if (slash <= 0 || name == null) {
+            return null;
+        }
+        String extension;
+        if (missingPath.endsWith(".9.png")) {
+            extension = ".9.png";
+        } else {
+            int dot = missingPath.lastIndexOf('.');
+            extension = dot > slash ? missingPath.substring(dot) : "";
+        }
+        String root = missingPath.substring(0, slash);
+        return root + "/" + entry.getTypeName() + entry.getResConfig().getQualifiers()
+                + "/" + name + extension;
     }
 
     void loadArchiveInfo(File mainDirectory) throws IOException {

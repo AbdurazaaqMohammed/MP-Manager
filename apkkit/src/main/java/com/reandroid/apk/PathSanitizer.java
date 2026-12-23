@@ -16,6 +16,13 @@
 package com.reandroid.apk;
 
 import com.reandroid.archive.InputSource;
+import com.reandroid.arsc.chunk.PackageBlock;
+import com.reandroid.arsc.chunk.TableBlock;
+import com.reandroid.arsc.chunk.TypeBlock;
+import com.reandroid.arsc.container.SpecTypePair;
+import com.reandroid.arsc.value.Entry;
+import com.reandroid.arsc.value.ResValue;
+import com.reandroid.arsc.value.ValueType;
 import com.reandroid.utils.HexUtil;
 import com.reandroid.identifiers.Identifier;
 import com.reandroid.utils.StringsUtil;
@@ -30,6 +37,8 @@ public class PathSanitizer {
     private final Set<String> mSanitizedPaths;
     private boolean mCaseInsensitive;
     private int mUniqueName;
+    private TableBlock mTableBlock;
+    private Map<InputSource, String> mAliasSnapshot;
     public PathSanitizer(Collection<? extends InputSource> sourceList, boolean sanitizeResourceFiles){
         this.sourceList = sourceList;
         this.mSanitizedPaths = new HashSet<>();
@@ -41,12 +50,73 @@ public class PathSanitizer {
     }
     public void sanitize(){
         mSanitizedPaths.clear();
+        mAliasSnapshot = new IdentityHashMap<>();
+        for(InputSource inputSource:sourceList){
+            mAliasSnapshot.put(inputSource, inputSource.getAlias());
+        }
         logMessage("Sanitizing paths ...");
         sanitizeCaseInsensitiveOs();
         sanitizeResFiles();
         for(InputSource inputSource:sourceList){
             sanitize(inputSource, 1, false);
         }
+        syncResourceFilePaths();
+        mAliasSnapshot = null;
+    }
+    /**
+     * A renamed input source keeps its resource table entries pointing at the
+     * old path. The table and the archive must agree, or the entries are
+     * orphaned: they are never decoded and the rebuilt APK references files
+     * that do not exist.
+     */
+    private void syncResourceFilePaths(){
+        TableBlock tableBlock = this.mTableBlock;
+        if(tableBlock == null){
+            return;
+        }
+        Map<String, String> renamed = new HashMap<>();
+        Map<InputSource, String> aliasSnapshot = this.mAliasSnapshot;
+        for(InputSource inputSource:sourceList){
+            String alias = inputSource.getAlias();
+            if(aliasSnapshot != null){
+                String before = aliasSnapshot.get(inputSource);
+                if(before != null && !before.equals(alias)){
+                    renamed.put(before, alias);
+                }
+            }
+            String name = inputSource.getName();
+            if(name != null && !name.equals(alias)){
+                renamed.put(name, alias);
+            }
+        }
+        if(renamed.isEmpty()){
+            return;
+        }
+        for(PackageBlock packageBlock:tableBlock.listPackages()){
+            if(packageBlock.getId() == 0x01 || "android".equals(packageBlock.getName())){
+                continue;
+            }
+            for(SpecTypePair pair:packageBlock.listSpecTypePairs()){
+                for(TypeBlock typeBlock:pair){
+                    for(Entry entry:typeBlock){
+                        if(entry.isComplex() || "string".equals(entry.getTypeName())){
+                            continue;
+                        }
+                        ResValue value = entry.getResValue();
+                        if(value == null || value.getValueType() != ValueType.STRING){
+                            continue;
+                        }
+                        String alias = renamed.get(value.getValueAsString());
+                        if(alias != null){
+                            value.setValueAsString(alias);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    void setTableBlock(TableBlock tableBlock){
+        this.mTableBlock = tableBlock;
     }
     public void setResourceFileList(Collection<ResFile> resFileList){
         this.resFileList = resFileList;
@@ -295,6 +365,7 @@ public class PathSanitizer {
                 apkModule.getZipEntryMap().listInputSources());
         pathSanitizer.setApkLogger(apkModule.getApkLogger());
         pathSanitizer.setResourceFileList(apkModule.listResFiles());
+        pathSanitizer.setTableBlock(apkModule.getTableBlock());
         return pathSanitizer;
     }
 

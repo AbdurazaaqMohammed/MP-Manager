@@ -217,16 +217,16 @@ public class TranslationServiceDialogInstrumentedTest {
                 assertNotNull("Provider edit", providerBox.getEditText());
                 assertTrue("Provider edit is an exposed select",
                         providerBox.getEditText() instanceof MaterialAutoCompleteTextView);
-                assertEquals("Provider initially first provider",
-                        AutoTranslateClient.PROVIDER_NAMES[0],
+                assertEquals("Provider initially the default provider",
+                        AutoTranslateClient.PROVIDER_NAMES[AutoTranslateClient.DEFAULT_PROVIDER],
                         providerBox.getEditText().getText().toString());
                 assertAppFont(providerBox.getEditText(), "provider input");
                 assertEquals("Dictionary field hidden for API provider", View.GONE,
                         fieldByHint(dialog, R.string.translation_dictionary_source)
                                 .getVisibility());
                 TextInputLayout endpointBox = fieldByHint(dialog, R.string.translation_endpoint);
-                assertEquals("Endpoint defaults to first provider endpoint",
-                        AutoTranslateClient.defaultEndpoint(0),
+                assertEquals("Endpoint defaults to the default provider endpoint",
+                        AutoTranslateClient.defaultEndpoint(AutoTranslateClient.DEFAULT_PROVIDER),
                         endpointBox.getEditText().getText().toString());
                 assertAppFont(endpointBox.getEditText(), "endpoint input");
                 TextInputLayout keyBox = fieldByHint(dialog, R.string.translation_api_key);

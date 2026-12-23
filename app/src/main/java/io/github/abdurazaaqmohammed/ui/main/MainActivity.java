@@ -5661,6 +5661,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         } catch (Exception ignored) {
         }
         openBookmarkShortcut();
+        // Keep long-press folder shortcuts in sync with bookmark edits. The
+        // digest guard makes this a cheap no-op unless the folder set changed.
+        io.github.abdurazaaqmohammed.feature.files.FolderShortcuts.refresh(this);
         Intent toolIntent = getIntent();
         String requestedTool = toolIntent == null ? null : toolIntent.getStringExtra(
                 ToolLauncher.EXTRA_MAIN_TOOL);

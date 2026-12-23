@@ -25,6 +25,7 @@ import android.widget.CheckBox;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.VideoView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -72,6 +73,7 @@ import io.github.codehasan.colorpicker.extensions.Extensions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.ui.editor.NinePatchEditorDialog;
+import io.github.abdurazaaqmohammed.util.image.LivePhotoDetector;
 import io.github.abdurazaaqmohammed.util.ninepatch.NinePatchPng;
 
 public class ImageViewerActivity extends BaseActivity {
@@ -93,6 +95,13 @@ public class ImageViewerActivity extends BaseActivity {
     private boolean comicFitHeight;
     private int comicSpacingDp;
     private View btnComicOptions;
+    private View btnLivePhoto;
+    private VideoView liveVideoView;
+    private boolean livePhotoPlaying;
+    private boolean livePhotoPreparing;
+    private File extractedLiveVideo;
+    private static final LivePhotoDetector.Info NOT_LIVE_PHOTO = new LivePhotoDetector.Info(-1L, null, null);
+    private final Map<String, LivePhotoDetector.Info> livePhotoCache = new ConcurrentHashMap<>();
 
     private List<String> imagePaths;
     private String stagedImagePath;
@@ -301,6 +310,20 @@ public class ImageViewerActivity extends BaseActivity {
         });
         btnComicOptions = findViewById(R.id.btnComicOptions);
         btnComicOptions.setOnClickListener(v -> showComicOptions());
+        btnLivePhoto = findViewById(R.id.btnLivePhoto);
+        liveVideoView = findViewById(R.id.liveVideoView);
+        if (btnLivePhoto != null) {
+            btnLivePhoto.setOnClickListener(v -> toggleLivePhotoPlayback());
+        }
+        if (liveVideoView != null) {
+            liveVideoView.setOnClickListener(v -> stopLivePhoto());
+            liveVideoView.setOnCompletionListener(mp -> stopLivePhoto());
+            liveVideoView.setOnErrorListener((mp, what, extra) -> {
+                stopLivePhoto();
+                showError(getString(R.string.live_photo_failed));
+                return true;
+            });
+        }
 
         pager.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
@@ -586,7 +609,22 @@ public class ImageViewerActivity extends BaseActivity {
     }
 
     @Override
+    protected void onPause() {
+        stopLivePhoto();
+        super.onPause();
+    }
+
+    @Override
     protected void onDestroy() {
+        stopLivePhoto();
+        if (isFinishing() && extractedLiveVideo != null) {
+            try {
+                //noinspection ResultOfMethodCallIgnored
+                extractedLiveVideo.delete();
+            } catch (Exception ignored) {
+            }
+            extractedLiveVideo = null;
+        }
         if (isFinishing() && stagedImagePath != null) {
             final File stagedFile = new File(stagedImagePath);
             final Context appCtx = getApplicationContext();
@@ -682,6 +720,103 @@ public class ImageViewerActivity extends BaseActivity {
             if (isChecked) checkedPositions.add(pos);
             else checkedPositions.remove(pos);
         });
+
+        updateLivePhotoButton(path);
+    }
+
+    private void updateLivePhotoButton(String path) {
+        if (btnLivePhoto == null) return;
+        stopLivePhoto();
+        LivePhotoDetector.Info cached = livePhotoCache.get(path);
+        if (cached != null) {
+            btnLivePhoto.setVisibility(cached != NOT_LIVE_PHOTO ? View.VISIBLE : View.GONE);
+            return;
+        }
+        btnLivePhoto.setVisibility(View.GONE);
+        final String requestedPath = path;
+        AppExecutors.io().execute(() -> {
+            LivePhotoDetector.Info detected = LivePhotoDetector.detect(new File(requestedPath));
+            livePhotoCache.put(requestedPath, detected != null ? detected : NOT_LIVE_PHOTO);
+            AppExecutors.runOnUiIfAlive(ImageViewerActivity.this, () -> {
+                if (currentIndex >= 0 && currentIndex < imagePaths.size()
+                        && imagePaths.get(currentIndex).equals(requestedPath)) {
+                    btnLivePhoto.setVisibility(detected != null ? View.VISIBLE : View.GONE);
+                }
+            });
+        });
+    }
+
+    private void toggleLivePhotoPlayback() {
+        if (livePhotoPlaying) {
+            stopLivePhoto();
+            return;
+        }
+        if (livePhotoPreparing) return;
+        if (currentIndex < 0 || currentIndex >= imagePaths.size() || liveVideoView == null) return;
+        final String path = imagePaths.get(currentIndex);
+        LivePhotoDetector.Info info = livePhotoCache.get(path);
+        if (info == null || info == NOT_LIVE_PHOTO) return;
+        if (info.isSidecar()) {
+            startLiveVideo(info.sidecarFile);
+            return;
+        }
+        final File srcFile = new File(path);
+        livePhotoPreparing = true;
+        AppExecutors.io().execute(() -> {
+            try {
+                File cacheDir = new File(getCacheDir(), "live_photo_cache");
+                String ext = "video/quicktime".equals(info.mime) ? ".mov" : ".mp4";
+                File out = new File(cacheDir, Math.abs(path.hashCode()) + ext);
+                LivePhotoDetector.extractEmbeddedVideo(srcFile, info, out);
+                AppExecutors.runOnUiIfAlive(ImageViewerActivity.this, () -> {
+                    livePhotoPreparing = false;
+                    if (currentIndex >= 0 && currentIndex < imagePaths.size()
+                            && imagePaths.get(currentIndex).equals(path)) {
+                        if (extractedLiveVideo != null && !extractedLiveVideo.equals(out)) {
+                            //noinspection ResultOfMethodCallIgnored
+                            extractedLiveVideo.delete();
+                        }
+                        extractedLiveVideo = out;
+                        startLiveVideo(out);
+                    }
+                });
+            } catch (Exception e) {
+                AppExecutors.runOnUiIfAlive(ImageViewerActivity.this, () -> {
+                    livePhotoPreparing = false;
+                    showError(getString(R.string.live_photo_failed));
+                });
+            }
+        });
+    }
+
+    private void startLiveVideo(File videoFile) {
+        if (liveVideoView == null || videoFile == null || !videoFile.isFile()) return;
+        livePhotoPlaying = true;
+        if (btnLivePhoto != null) {
+            btnLivePhoto.setContentDescription(getString(R.string.live_photo_stop));
+        }
+        pager.setVisibility(View.INVISIBLE);
+        liveVideoView.setVisibility(View.VISIBLE);
+        liveVideoView.setVideoPath(videoFile.getAbsolutePath());
+        liveVideoView.start();
+    }
+
+    private void stopLivePhoto() {
+        livePhotoPreparing = false;
+        if (liveVideoView != null) {
+            try {
+                liveVideoView.stopPlayback();
+            } catch (Exception ignored) {
+            }
+            liveVideoView.setVisibility(View.GONE);
+        }
+        if (pager != null && pager.getVisibility() != View.VISIBLE) {
+            pager.setVisibility(View.VISIBLE);
+        }
+        livePhotoPlaying = false;
+        if (btnLivePhoto != null) {
+            btnLivePhoto.setContentDescription(getString(R.string.live_photo_play));
+        }
     }
 
     private void showProperties(int pos) {

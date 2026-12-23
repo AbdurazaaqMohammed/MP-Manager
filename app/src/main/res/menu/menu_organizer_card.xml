@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/org_card_edit"
+        android:title="@string/organizer_edit" />
+    <item
+        android:id="@+id/org_card_duplicate"
+        android:title="@string/organizer_duplicate" />
+    <item
+        android:id="@+id/org_card_delete"
+        android:title="@string/organizer_delete" />
+</menu>

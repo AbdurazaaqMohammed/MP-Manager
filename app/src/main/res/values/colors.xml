@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-
 <resources>
     <color name="md_theme_primary">#AAC7FF</color>
+    <!-- Organizer action accents. Move and copy both keep the source file, so
+         they share one blue axis and differ by shade: light blue = the file
+         leaves its folder, deep blue = a second copy is made. Compress is
+         teal, delete uses the error colour. Night variants are lighter so the
+         badges stay readable on a dark surface. -->
+    <color name="org_accent_move">#0288D1</color>
+    <color name="org_accent_copy">#1565C0</color>
 </resources>

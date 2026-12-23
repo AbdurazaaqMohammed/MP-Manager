@@ -105,6 +105,11 @@ public class SmaliWriter implements Appendable, Closeable {
         return this;
     }
 
+    public SmaliWriter append(String text) throws IOException {
+        writeString(text, 0, text.length());
+        return this;
+    }
+
     @Override
     public SmaliWriter append(CharSequence charSequence, int start, int length) throws IOException {
         write(charSequence, start, length);
@@ -252,7 +257,15 @@ public class SmaliWriter implements Appendable, Closeable {
         newLine(2);
     }
     public void newLine() throws IOException {
-        newLine(1);
+        if (lineNumber == 1 && columnNumber == 0) {
+            return;
+        }
+        flushComment();
+        writer.append('\n');
+        columnNumber = 0;
+        lineNumber ++;
+        state_new_line = true;
+        indentRequested = true;
     }
     public void newLine(int amount) throws IOException {
         if (lineNumber == 1 && columnNumber == 0 || amount == 0) {
@@ -392,9 +405,23 @@ public class SmaliWriter implements Appendable, Closeable {
 
 
     private void write(CharSequence text, int start, int length) throws IOException {
+        if (text instanceof String) {
+            writeString((String) text, start, length);
+            return;
+        }
         for (int i = start; i < length; i++) {
             write(text.charAt(i));
         }
+    }
+    private void writeString(String text, int start, int length) throws IOException {
+        int count = length - start;
+        if (count <= 0) {
+            return;
+        }
+        flushIndent();
+        this.writer.write(text, start, count);
+        this.columnNumber += count;
+        this.state_new_line = false;
     }
     private void write(char ch) throws IOException {
         flushIndent();

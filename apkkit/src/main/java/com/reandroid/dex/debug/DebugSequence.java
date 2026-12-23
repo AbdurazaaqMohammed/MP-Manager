@@ -36,6 +36,7 @@ public class DebugSequence extends FixedDexContainer implements Iterable<DebugEl
 
     private final IntegerReference lineStart;
     private BlockList<DebugElementBlock> elementList;
+    private Boolean mRemovedCache;
 
     public DebugSequence(IntegerReference lineStart) {
         super(2);
@@ -92,8 +93,41 @@ public class DebugSequence extends FixedDexContainer implements Iterable<DebugEl
     }
 
     public Iterator<DebugElementBlock> getExtraLines() {
-        return new FilterIterator<>(iterator(),
-                element -> (!(element instanceof DebugAdvance)));
+        return new ExtraLinesIterator();
+    }
+    private class ExtraLinesIterator implements Iterator<DebugElementBlock> {
+        private int mIndex;
+        private DebugElementBlock mNext;
+        private boolean mLoadedNext;
+
+        private DebugElementBlock loadNext() {
+            int size = size();
+            while (mIndex < size) {
+                DebugElementBlock element = get(mIndex++);
+                if (!(element instanceof DebugAdvance)) {
+                    return element;
+                }
+            }
+            return null;
+        }
+        @Override
+        public boolean hasNext() {
+            if (!mLoadedNext) {
+                mNext = loadNext();
+                mLoadedNext = true;
+            }
+            return mNext != null;
+        }
+        @Override
+        public DebugElementBlock next() {
+            if (!hasNext()) {
+                throw new java.util.NoSuchElementException();
+            }
+            DebugElementBlock result = mNext;
+            mNext = null;
+            mLoadedNext = false;
+            return result;
+        }
     }
     public boolean removeIf(Predicate<? super DebugElementBlock> filter) {
         boolean removedOnce = false;
@@ -238,11 +272,23 @@ public class DebugSequence extends FixedDexContainer implements Iterable<DebugEl
         getElementList().clearChildes();
     }
     public boolean isRemoved() {
+        Boolean cached = mRemovedCache;
+        if (cached != null) {
+            return cached;
+        }
         DebugInfo debugInfo = getParentInstance(DebugInfo.class);
         if (debugInfo != null) {
             return debugInfo.isRemoved();
         }
         return true;
+    }
+    public void beginRemovedCache() {
+        if (mRemovedCache == null) {
+            mRemovedCache = isRemoved();
+        }
+    }
+    public void endRemovedCache() {
+        mRemovedCache = null;
     }
 
 

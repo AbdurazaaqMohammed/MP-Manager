@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
@@ -17,6 +18,15 @@
         android:textStyle="bold"
         android:textColor="?attr/colorPrimary" />
 
+    <com.google.android.material.progressindicator.LinearProgressIndicator
+        android:id="@+id/orgProgress"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:visibility="gone"
+        app:trackCornerRadius="2dp"
+        app:trackThickness="4dp" />
+
     <ScrollView
         android:id="@+id/orgLogScroll"
         android:layout_width="match_parent"
@@ -24,14 +34,28 @@
         android:layout_marginTop="6dp"
         android:fillViewport="true">
 
-        <TextView
-            android:id="@+id/orgLogView"
+        <LinearLayout
+            android:id="@+id/orgLogContent"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textIsSelectable="true"
-            android:textSize="13sp"
-            android:fontFamily="monospace"
-            android:textColor="?attr/colorOnSurface" />
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/orgLogView"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textIsSelectable="true"
+                android:textSize="13sp"
+                android:fontFamily="monospace"
+                android:textColor="?attr/colorOnSurface" />
+
+            <LinearLayout
+                android:id="@+id/orgPreviewList"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone" />
+        </LinearLayout>
     </ScrollView>
 
     <LinearLayout

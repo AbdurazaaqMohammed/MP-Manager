@@ -61,6 +61,18 @@
         </LinearLayout>
 
         <ImageButton
+            android:id="@+id/btnLivePhoto"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_gravity="center_vertical"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/live_photo_play"
+            android:padding="12dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/video_24px"
+            android:visibility="gone" />
+
+        <ImageButton
             android:id="@+id/btnReadingMode"
             android:layout_width="48dp"
             android:layout_height="48dp"
@@ -95,12 +107,24 @@
             android:src="@drawable/baseline_info_24" />
     </LinearLayout>
 
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/pager"
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
-        android:clipToPadding="false" />
+        android:layout_weight="1">
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/pager"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false" />
+
+        <VideoView
+            android:id="@+id/liveVideoView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_gravity="center"
+            android:visibility="gone" />
+    </FrameLayout>
 
     <LinearLayout
         android:id="@+id/bottomBar"

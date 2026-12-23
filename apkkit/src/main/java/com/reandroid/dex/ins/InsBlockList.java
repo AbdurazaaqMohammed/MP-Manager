@@ -19,9 +19,13 @@ import com.reandroid.arsc.container.BlockList;
 import com.reandroid.arsc.io.BlockReader;
 import com.reandroid.arsc.item.AlignItem;
 import com.reandroid.arsc.item.IntegerReference;
+import com.reandroid.dex.data.CodeItem;
+import com.reandroid.dex.data.DebugInfo;
 import com.reandroid.dex.data.InstructionList;
 import com.reandroid.dex.data.MethodDef;
+import com.reandroid.dex.debug.DebugAdvance;
 import com.reandroid.dex.debug.DebugElementBlock;
+import com.reandroid.dex.debug.DebugSequence;
 import com.reandroid.dex.program.InstructionLabel;
 import com.reandroid.dex.program.InstructionLabelSet;
 import com.reandroid.utils.NumbersUtil;
@@ -32,6 +36,7 @@ import com.reandroid.utils.collection.IterableIterator;
 import com.reandroid.utils.collection.SingleIterator;
 
 import java.io.IOException;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
 
 public class InsBlockList extends BlockList<Ins> {
@@ -42,6 +47,9 @@ public class InsBlockList extends BlockList<Ins> {
     private final Iterable<? extends InstructionLabel> externalLabels;
 
     private NullInstruction mNullInstruction;
+
+    private Ins[] mAddressMap;
+    private IdentityHashMap<Ins, Integer> mInstructionAddresses;
 
     private boolean mLinked;
     private boolean mLocked;
@@ -71,34 +79,46 @@ public class InsBlockList extends BlockList<Ins> {
         return null;
     }
     public Ins getAtAddress(int address) {
-        int size = size();
-        int codeUnits = 0;
-        for (int i = 0; i < size; i++) {
-            Ins ins = get(i);
-            if (codeUnits == address) {
-                return ins;
-            }
-            codeUnits += ins.getCodeUnits();
-        }
-        if (address == codeUnits) {
+        Ins[] map = getAddressMap();
+        if (address == map.length) {
             return getOrCreateNullInstruction();
         }
-        return null;
+        if (address < 0 || address > map.length) {
+            return null;
+        }
+        return map[address];
     }
     public int addressOf(Ins instruction) {
-        int count = size();
-        int address = 0;
-        for(int i = 0; i < count; i++) {
-            Ins ins = get(i);
-            if (ins == instruction) {
-                return address;
-            }
-            address += ins.getCodeUnits();
-        }
-        if (instruction == getNullInstruction()) {
+        Ins[] map = getAddressMap();
+        Integer address = mInstructionAddresses.get(instruction);
+        if (address != null) {
             return address;
         }
+        if (instruction == getNullInstruction()) {
+            return map.length;
+        }
         return -1;
+    }
+    private Ins[] getAddressMap() {
+        Ins[] map = this.mAddressMap;
+        if (map != null) {
+            return map;
+        }
+        map = buildAddressMap();
+        IdentityHashMap<Ins, Integer> addresses = new IdentityHashMap<>();
+        for (int i = 0; i < map.length; i++) {
+            Ins ins = map[i];
+            if (ins != null) {
+                addresses.put(ins, i);
+            }
+        }
+        this.mInstructionAddresses = addresses;
+        this.mAddressMap = map;
+        return map;
+    }
+    private void clearAddressMap() {
+        this.mAddressMap = null;
+        this.mInstructionAddresses = null;
     }
     private Ins[] buildAddressMap() {
         int size = size();
@@ -161,6 +181,7 @@ public class InsBlockList extends BlockList<Ins> {
             }
             unlink();
         }
+        clearAddressMap();
         mLockedBy = obj;
         mLocked = true;
         linkTargetIns();
@@ -173,6 +194,7 @@ public class InsBlockList extends BlockList<Ins> {
         if (mLinked || isLocked()) {
             return;
         }
+        clearAddressMap();
         mLocked = true;
         linkTargetIns();
         linkExtraLines();
@@ -187,35 +209,93 @@ public class InsBlockList extends BlockList<Ins> {
         }
     }
     private void linkExtraLines() {
+        linkExtraLinesDirect();
+    }
+    private void linkExtraLinesDirect() {
+        InstructionList instructionList = getParentInstance(InstructionList.class);
+        if (instructionList == null) {
+            linkExtraLinesLegacy();
+            return;
+        }
+        CodeItem codeItem = instructionList.getCodeItem();
+        TryBlock tryBlock = codeItem.getTryBlock();
+        DebugInfo debugInfo = codeItem.getDebugInfo();
+        if (tryBlock == null && debugInfo == null) {
+            return;
+        }
+        Ins[] map = getAddressMap();
+        int length = map.length;
+        if (tryBlock != null) {
+            Iterator<InstructionLabel> iterator = tryBlock.getLabels();
+            while (iterator.hasNext()) {
+                linkExtraLine(iterator.next(), map, length);
+            }
+        }
+        if (debugInfo != null) {
+            DebugSequence sequence = debugInfo.getDebugSequence();
+            if (sequence != null) {
+                sequence.beginRemovedCache();
+                try {
+                    int count = sequence.size();
+                    for (int i = 0; i < count; i++) {
+                        DebugElementBlock element = sequence.get(i);
+                        if (element instanceof DebugAdvance) {
+                            continue;
+                        }
+                        linkExtraLine(element, map, length);
+                    }
+                } finally {
+                    sequence.endRemovedCache();
+                }
+            }
+        }
+    }
+    private void linkExtraLinesLegacy() {
         Iterator<? extends InstructionLabel> iterator = externalLabels.iterator();
         if (!iterator.hasNext()) {
             return;
         }
-        Ins[] map = buildAddressMap();
+        Ins[] map = getAddressMap();
         int length = map.length;
-        while (iterator.hasNext()) {
-            InstructionLabel label = iterator.next();
-            if (label.isRemoved() ||
-                    label.getTargetInstruction() != null) {
-                continue;
-            }
-            int address = label.getTargetAddress();
-            if (label instanceof DebugElementBlock) {
-                if (address < 0 || address >= length || map[address] == null) {
-                    continue;
+        DebugSequence cachedSequence = null;
+        try {
+            while (iterator.hasNext()) {
+                InstructionLabel label = iterator.next();
+                if (cachedSequence == null && label instanceof DebugElementBlock) {
+                    cachedSequence = ((DebugElementBlock) label).getParent(DebugSequence.class);
+                    if (cachedSequence != null) {
+                        cachedSequence.beginRemovedCache();
+                    }
                 }
+                linkExtraLine(label, map, length);
             }
-            Ins target;
-            if (address == length) {
-                target = getOrCreateNullInstruction();
-            } else {
-                target = map[address];
+        } finally {
+            if (cachedSequence != null) {
+                cachedSequence.endRemovedCache();
             }
-            if (target == null) {
-                throw new NullPointerException("Invalid address " + address + ": " + label);
-            }
-            label.setTargetInstruction(target);
         }
+    }
+    private void linkExtraLine(InstructionLabel label, Ins[] map, int length) {
+        if (label.isRemoved() ||
+                label.getTargetInstruction() != null) {
+            return;
+        }
+        int address = label.getTargetAddress();
+        if (label instanceof DebugElementBlock) {
+            if (address < 0 || address >= length || map[address] == null) {
+                return;
+            }
+        }
+        Ins target;
+        if (address == length) {
+            target = getOrCreateNullInstruction();
+        } else {
+            target = map[address];
+        }
+        if (target == null) {
+            throw new NullPointerException("Invalid address " + address + ": " + label);
+        }
+        label.setTargetInstruction(target);
     }
 
     public void unlinkLocked(Object obj) {
@@ -268,10 +348,45 @@ public class InsBlockList extends BlockList<Ins> {
             get(i).detachTargetInstructions();
         }
         removeNullInstruction();
-        for (InstructionLabel label : this.externalLabels) {
+        unlinkExternalLabelsDirect();
+        mLinked = false;
+        clearAddressMap();
+    }
+    private void unlinkExternalLabelsDirect() {
+        InstructionList instructionList = getParentInstance(InstructionList.class);
+        if (instructionList == null) {
+            for (InstructionLabel label : this.externalLabels) {
+                clearTarget(label);
+            }
+            return;
+        }
+        CodeItem codeItem = instructionList.getCodeItem();
+        TryBlock tryBlock = codeItem.getTryBlock();
+        if (tryBlock != null) {
+            Iterator<InstructionLabel> iterator = tryBlock.getLabels();
+            while (iterator.hasNext()) {
+                clearTarget(iterator.next());
+            }
+        }
+        DebugInfo debugInfo = codeItem.getDebugInfo();
+        if (debugInfo != null) {
+            DebugSequence sequence = debugInfo.getDebugSequence();
+            if (sequence != null) {
+                int count = sequence.size();
+                for (int i = 0; i < count; i++) {
+                    DebugElementBlock element = sequence.get(i);
+                    if (element instanceof DebugAdvance) {
+                        continue;
+                    }
+                    clearTarget(element);
+                }
+            }
+        }
+    }
+    private static void clearTarget(InstructionLabel label) {
+        if (label.getTargetInstruction() != null) {
             label.setTargetInstruction(null);
         }
-        mLinked = false;
     }
     private void update() {
         mSecondUpdateRequired = false;
