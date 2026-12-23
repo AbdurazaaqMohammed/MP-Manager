@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.feature.apk;
 
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assume.assumeTrue;
 
 import android.content.Context;
 
@@ -17,6 +18,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
+import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 
 /**
@@ -62,6 +64,37 @@ public class ApkDecompileStagingInstrumentedTest {
             assertTrue("missing " + relative, published.isFile());
         }
         assertTrue(new File(destination, "resources/res/values/strings.xml").isFile());
+        assertFalse("staged tree must be consumed", staged.exists());
+    }
+
+    /**
+     * The reported Shizuku failure: the staging tree lives in the app cache,
+     * which the Shizuku shell cannot read. The publish must still deliver the
+     * output through the fallback. The device must have the Shizuku channel
+     * enabled for this check to mean anything.
+     */
+    @Test
+    public void publishFromAppCacheWithShizukuBackend() throws Exception {
+        // The Shizuku binder arrives through a content provider, asynchronously
+        // during process start; wait a moment instead of racing it.
+        PrivilegeManager.Backend backend = PrivilegeManager.Files.fileBackend(context);
+        for (int i = 0; i < 50 && backend != PrivilegeManager.Backend.SHIZUKU; i++) {
+            Thread.sleep(100);
+            backend = PrivilegeManager.Files.fileBackend(context);
+        }
+        assumeTrue("Shizuku file backend is not active on this device",
+                backend == PrivilegeManager.Backend.SHIZUKU);
+        File staged = new File(stageDir, "probe");
+        List<String> relativePaths = new ArrayList<>();
+        for (int i = 0; i < 20; i++) {
+            String relative = "res/layout/file" + i + ".xml";
+            writeFile(new File(staged, relative), "<x " + i + "/>");
+            relativePaths.add(relative);
+        }
+        ApkDecompileStaging.publish(context, staged, destination, null, null);
+        for (String relative : relativePaths) {
+            assertTrue("missing " + relative, new File(destination, relative).isFile());
+        }
         assertFalse("staged tree must be consumed", staged.exists());
     }
 
