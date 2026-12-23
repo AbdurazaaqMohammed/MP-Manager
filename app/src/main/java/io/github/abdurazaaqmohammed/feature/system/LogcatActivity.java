@@ -1065,7 +1065,8 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
             ShortcutInfo info =
                     new ShortcutInfo.Builder(this, "logcat_viewer")
                             .setShortLabel(getString(R.string.sidebar_logcat))
-                            .setIcon(Icon.createWithResource(this, R.drawable.terminal_24px))
+                            .setIcon(io.github.abdurazaaqmohammed.ui.common.util.ShortcutIcons.create(
+                                    this, R.drawable.terminal_24px, ToolShortcuts.activeAppIconRes(this)))
                             .setIntent(intent)
                             .build();
             sm.requestPinShortcut(info, null);

@@ -302,6 +302,15 @@ public class SettingsController {
         View appIcon = settingsDialog.findViewById(R.id.appIconButton);
         if (appIcon != null) appIcon.setOnClickListener(v ->
                 io.github.abdurazaaqmohammed.ui.main.LauncherIconDialog.show(activity));
+        CompoundButton shortcutAppBadgeToggle = settingsDialog.findViewById(R.id.shortcutAppBadgeToggle);
+        if (shortcutAppBadgeToggle != null) {
+            shortcutAppBadgeToggle.setChecked(
+                    io.github.abdurazaaqmohammed.ui.common.util.ShortcutIcons.showAppBadge(activity));
+            shortcutAppBadgeToggle.setOnCheckedChangeListener((v, checked) -> {
+                io.github.abdurazaaqmohammed.ui.common.util.ShortcutIcons.setShowAppBadge(activity, checked);
+                io.github.abdurazaaqmohammed.feature.system.ToolShortcuts.refreshPinnedToolShortcuts(activity);
+            });
+        }
         themeButtons.setSelectionRequired(activePack == null);
         if (activePack != null) {
             themeButtons.clearChecked();
@@ -1946,6 +1955,13 @@ public class SettingsController {
         retentionTv.setText(retentionLabels.get(selected), false);
         retentionTv.setOnItemClickListener((p, v, pos, id) ->
                 RecycleBin.setRetentionDays(activity, retentionChoices[pos]));
+
+        CompoundButton recycleBinFloatingToggle = root.findViewById(R.id.recycleBinFloatingToggle);
+        if (recycleBinFloatingToggle != null) {
+            recycleBinFloatingToggle.setChecked(RecycleBin.isFloating(activity));
+            recycleBinFloatingToggle.setOnCheckedChangeListener((v, checked) ->
+                    RecycleBin.setFloating(activity, checked));
+        }
 
         AutoCompleteTextView conflictNamingTv = MpFields.attachSelect(
                 root.findViewById(R.id.conflictNamingStyleSelect),

@@ -1,18 +1,14 @@
 package io.github.abdurazaaqmohammed.feature.files;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
-import android.graphics.Color;
-import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.text.Editable;
-import android.text.SpannableStringBuilder;
-import android.text.Spanned;
 import android.text.TextUtils;
 import android.text.TextWatcher;
-import android.text.style.ForegroundColorSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -26,10 +22,8 @@ import android.widget.TextView;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.DrawableRes;
-import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.ColorUtils;
 import androidx.core.widget.ImageViewCompat;
@@ -38,8 +32,6 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
-import com.google.android.material.card.MaterialCardView;
-import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputLayout;
@@ -53,6 +45,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.Future;
+import java.util.function.Consumer;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
@@ -68,7 +61,6 @@ import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
-import io.github.abdurazaaqmohammed.ui.main.FileIconSpec;
 import io.github.abdurazaaqmohammed.util.io.DirectoryStats;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.RecycleBin;
@@ -99,7 +91,7 @@ public class RecycleBinActivity extends BaseActivity {
     private ImageButton sortBtn;
     private TextInputLayout searchField;
     private EditText searchInput;
-    private RecycleBinAdapter adapter;
+    private RecycleBinEntryAdapter adapter;
     private ResponsiveButtonBar actionBar;
 
     private int sortMode = SORT_DELETION_TIME;
@@ -254,8 +246,36 @@ public class RecycleBinActivity extends BaseActivity {
         int side = UiButtons.dp(this, 16);
         list.setPaddingRelative(side, UiButtons.dp(this, 8), side, UiButtons.dp(this, 16));
         list.setClipToPadding(false);
-        adapter = new RecycleBinAdapter();
+        adapter = new RecycleBinEntryAdapter(
+                this,
+                filteredEntries,
+                selectedPaths,
+                dateFormat,
+                com.google.android.material.R.attr.colorSurfaceContainer,
+                new RecycleBinEntryAdapter.Callback() {
+                    @Override
+                    public void onEntryClick(RecycleBin.Entry entry, String key) {
+                        if (!selectedPaths.isEmpty()) {
+                            toggleEntrySelection(key);
+                        } else {
+                            showItemActions(entry);
+                        }
+                    }
+
+                    @Override
+                    public void onEntryLongClick(RecycleBin.Entry entry, String key) {
+                        toggleEntrySelection(key);
+                    }
+                });
         list.setAdapter(adapter);
+    }
+
+    private void toggleEntrySelection(String key) {
+        if (!selectedPaths.add(key)) {
+            selectedPaths.remove(key);
+        }
+        adapter.notifyDataSetChanged();
+        updateChrome();
     }
 
     private void configureActionBar() {
@@ -337,7 +357,7 @@ public class RecycleBinActivity extends BaseActivity {
             selectedPaths.clear();
         } else {
             for (RecycleBin.Entry entry : filteredEntries) {
-                selectedPaths.add(entryKey(entry));
+                selectedPaths.add(RecycleBinEntryAdapter.entryKey(entry));
             }
         }
         adapter.notifyDataSetChanged();
@@ -346,7 +366,7 @@ public class RecycleBinActivity extends BaseActivity {
 
     private void invertSelection() {
         for (RecycleBin.Entry entry : filteredEntries) {
-            String key = entryKey(entry);
+            String key = RecycleBinEntryAdapter.entryKey(entry);
             if (!selectedPaths.add(key)) {
                 selectedPaths.remove(key);
             }
@@ -373,7 +393,7 @@ public class RecycleBinActivity extends BaseActivity {
         if (selectedPaths.isEmpty()) return;
         Set<String> present = new HashSet<>(allEntries.size());
         for (RecycleBin.Entry e : allEntries) {
-            present.add(entryKey(e));
+            present.add(RecycleBinEntryAdapter.entryKey(e));
         }
         selectedPaths.retainAll(present);
     }
@@ -469,7 +489,7 @@ public class RecycleBinActivity extends BaseActivity {
     private List<RecycleBin.Entry> selectedEntries() {
         List<RecycleBin.Entry> out = new ArrayList<>();
         for (RecycleBin.Entry entry : allEntries) {
-            if (selectedPaths.contains(entryKey(entry))) {
+            if (selectedPaths.contains(RecycleBinEntryAdapter.entryKey(entry))) {
                 out.add(entry);
             }
         }
@@ -503,7 +523,7 @@ public class RecycleBinActivity extends BaseActivity {
                 .setMessage(R.string.empty_recycle_bin_confirm)
                 .setPositiveButton(R.string.delete, (d, w) -> {
                     List<RecycleBin.Entry> snapshot = new ArrayList<>(allEntries);
-                    deleteEntriesAsync(snapshot, () -> {
+                    deleteEntriesAsync(this, snapshot, () -> {
                         changed = true;
                         selectedPaths.clear();
                         MpFeedback.show(this, getString(R.string.recycle_bin_emptied), null);
@@ -520,7 +540,7 @@ public class RecycleBinActivity extends BaseActivity {
         AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.delete_forever)
                 .setMessage(getString(R.string.confirm_delete_f, targets.size() + " items"))
-                .setPositiveButton(R.string.delete, (d, w) -> deleteEntriesAsync(targets, () -> {
+                .setPositiveButton(R.string.delete, (d, w) -> deleteEntriesAsync(this, targets, () -> {
                     changed = true;
                     selectedPaths.clear();
                     MpFeedback.show(this, getString(R.string.item_deleted), null);
@@ -531,21 +551,43 @@ public class RecycleBinActivity extends BaseActivity {
     }
 
     private void showItemActions(RecycleBin.Entry entry) {
+        showItemActionsDialog(
+                this,
+                entry,
+                dateFormat,
+                () -> {
+                    changed = true;
+                    reloadEntries();
+                },
+                () -> {
+                    changed = true;
+                    reloadEntries();
+                },
+                this::finishWithResult);
+    }
+
+    static void showItemActionsDialog(
+            Activity host,
+            RecycleBin.Entry entry,
+            SimpleDateFormat dateFormat,
+            Runnable onRestored,
+            Runnable onDeleted,
+            Consumer<String> onJump) {
         String modStr = dateFormat.format(new Date(entry.lastModified));
         String delStr = dateFormat.format(new Date(entry.deletedAt));
         String reasonStr = "overwrite".equals(entry.reason)
-                ? getString(R.string.recycle_bin_reason_overwrite)
-                : getString(R.string.recycle_bin_reason_delete);
+                ? host.getString(R.string.recycle_bin_reason_overwrite)
+                : host.getString(R.string.recycle_bin_reason_delete);
 
         StringBuilder details = new StringBuilder();
         if (entry.originPath != null && !entry.originPath.isEmpty()) {
-            details.append(getString(R.string.deleted_from_x, entry.originPath)).append("\n");
+            details.append(host.getString(R.string.deleted_from_x, entry.originPath)).append("\n");
         }
-        details.append(getString(R.string.status_label)).append(": ").append(reasonStr).append("\n");
-        details.append(getString(R.string.show_last_updated)).append(": ").append(modStr).append("\n");
-        details.append(getString(R.string.sort_by_deletion_time)).append(": ").append(delStr);
+        details.append(host.getString(R.string.status_label)).append(": ").append(reasonStr).append("\n");
+        details.append(host.getString(R.string.show_last_updated)).append(": ").append(modStr).append("\n");
+        details.append(host.getString(R.string.sort_by_deletion_time)).append(": ").append(delStr);
 
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(host);
         Context dialogContext = builder.getContext();
 
         LinearLayout content = new LinearLayout(dialogContext);
@@ -566,13 +608,13 @@ public class RecycleBinActivity extends BaseActivity {
         boolean canRestore = entry.originPath != null && !entry.originPath.isEmpty();
         if (canRestore) {
             MaterialButton jumpBtn = UiButtons.create(
-                    dialogContext, getString(R.string.action_jump), 0, UiButtons.Variant.TONAL);
+                    dialogContext, host.getString(R.string.action_jump), 0, UiButtons.Variant.TONAL);
             LinearLayout.LayoutParams jumpLp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             jumpLp.topMargin = UiButtons.dp(dialogContext, 12);
             jumpBtn.setOnClickListener(v -> {
                 if (holder[0] != null) holder[0].dismiss();
-                finishWithResult(entry.file.getName());
+                if (onJump != null) onJump.accept(entry.file.getName());
             });
             content.addView(jumpBtn, jumpLp);
         }
@@ -581,10 +623,9 @@ public class RecycleBinActivity extends BaseActivity {
                 .setView(content)
                 .setNeutralButton(R.string.delete, (d, w) -> {
                     d.dismiss();
-                    deleteEntriesAsync(Collections.singletonList(entry), () -> {
-                        changed = true;
-                        MpFeedback.show(this, getString(R.string.item_deleted), null);
-                        reloadEntries();
+                    deleteEntriesAsync(host, Collections.singletonList(entry), () -> {
+                        MpFeedback.show(host, host.getString(R.string.item_deleted), null);
+                        if (onDeleted != null) onDeleted.run();
                     });
                 })
                 .setNegativeButton(android.R.string.cancel, null);
@@ -592,12 +633,12 @@ public class RecycleBinActivity extends BaseActivity {
         if (canRestore) {
             builder.setPositiveButton(R.string.restore, (d, w) -> {
                 d.dismiss();
-                restoreSingleAsync(entry);
+                restoreSingleAsync(host, entry, onRestored);
             });
         } else {
             builder.setPositiveButton(R.string.action_jump, (d, w) -> {
                 d.dismiss();
-                finishWithResult(entry.file.getName());
+                if (onJump != null) onJump.accept(entry.file.getName());
             });
         }
 
@@ -606,34 +647,33 @@ public class RecycleBinActivity extends BaseActivity {
         applyChrome(dialog);
     }
 
-    private void restoreSingleAsync(RecycleBin.Entry entry) {
+    private static void restoreSingleAsync(Activity host, RecycleBin.Entry entry, Runnable onRestored) {
         AppExecutors.io().execute(() -> {
-            RecycleBin.RestoreResult result = RecycleBin.restoreEntry(this, entry);
-            AppExecutors.runOnUiIfAlive(this, () -> {
+            RecycleBin.RestoreResult result = RecycleBin.restoreEntry(host, entry);
+            AppExecutors.runOnUiIfAlive(host, () -> {
                 if (result != null) {
-                    changed = true;
                     String dest = result.restoredFile != null
                             ? result.restoredFile.getAbsolutePath() : entry.originPath;
-                    MpFeedback.show(this, getString(R.string.restore_to_x, dest), null);
+                    MpFeedback.show(host, host.getString(R.string.restore_to_x, dest), null);
+                    if (onRestored != null) onRestored.run();
                 } else {
-                    MpFeedback.show(this, getString(R.string.restore_failed), null);
+                    MpFeedback.show(host, host.getString(R.string.restore_failed), null);
                 }
-                reloadEntries();
             });
         });
     }
 
-    private void deleteEntriesAsync(List<RecycleBin.Entry> targets, Runnable onDone) {
+    static void deleteEntriesAsync(Activity host, List<RecycleBin.Entry> targets, Runnable onDone) {
         if (targets == null || targets.isEmpty()) return;
-        ProgressManager pm = new ProgressManager(this, false);
-        pm.setText(getString(R.string.deleting));
+        ProgressManager pm = new ProgressManager(host, false);
+        pm.setText(host.getString(R.string.deleting));
         pm.setOperation(R.string.op_deleting);
         pm.setControllable(true);
         pm.show();
         Future<?> future = AppExecutors.io().submit(() -> {
             int total = 0;
             try {
-                PrivilegeManager.Backend backend = PrivilegeManager.Files.fileBackend(this);
+                PrivilegeManager.Backend backend = PrivilegeManager.Files.fileBackend(host);
                 if (backend == PrivilegeManager.Backend.ROOT) {
                     List<String> paths = new ArrayList<>(targets.size());
                     for (RecycleBin.Entry e : targets) {
@@ -641,7 +681,7 @@ public class RecycleBinActivity extends BaseActivity {
                     }
                     if (!paths.isEmpty()) {
                         List<DirectoryStats> stats = PrivilegeManager.Native.stats(
-                                this, paths, pm.control(), 15_000L);
+                                host, paths, pm.control(), 15_000L);
                         if (stats != null) {
                             long sum = 0L;
                             boolean exact = true;
@@ -658,7 +698,7 @@ public class RecycleBinActivity extends BaseActivity {
                 }
                 final int knownTotal = total;
                 final boolean entryProgress = backend != PrivilegeManager.Backend.SHIZUKU
-                        || PrivilegeManager.Native.isShizukuNativeReady(this);
+                        || PrivilegeManager.Native.isShizukuNativeReady(host);
                 ShellProgress.Listener listener = new ShellProgress.Listener() {
                     @Override
                     public void onProgress(int filesDone, long bytesDone) {
@@ -676,13 +716,13 @@ public class RecycleBinActivity extends BaseActivity {
                         onProgress(filesDone, bytesDone);
                     }
                 };
-                RecycleBin.deleteEntries(this, targets, listener, pm.control());
+                RecycleBin.deleteEntries(host, targets, listener, pm.control());
                 if (knownTotal > 0) pm.setProgress(knownTotal, knownTotal);
             } catch (TransferCancelledException ignored) {
             } finally {
                 pm.onFinished();
                 pm.dismiss();
-                AppExecutors.runOnUiIfAlive(this, () -> {
+                AppExecutors.runOnUiIfAlive(host, () -> {
                     if (onDone != null) onDone.run();
                 });
             }
@@ -690,197 +730,7 @@ public class RecycleBinActivity extends BaseActivity {
         pm.bindFuture(future);
     }
 
-    private static String entryKey(RecycleBin.Entry entry) {
-        return entry.file != null ? entry.file.getAbsolutePath() : entry.displayName();
-    }
-
     private static void applyChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
-
-    private final class RecycleBinAdapter extends RecyclerView.Adapter<RecycleBinAdapter.Holder> {
-
-        @NonNull
-        @Override
-        public Holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-            MaterialCardView card = new MaterialCardView(RecycleBinActivity.this);
-            card.setRadius(UiButtons.dp(RecycleBinActivity.this, 16));
-            card.setCardElevation(0f);
-            card.setClickable(true);
-            card.setFocusable(true);
-            RecyclerView.LayoutParams cardLp = new RecyclerView.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            cardLp.bottomMargin = UiButtons.dp(RecycleBinActivity.this, 8);
-            card.setLayoutParams(cardLp);
-
-            LinearLayout row = new LinearLayout(RecycleBinActivity.this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            int padH = UiButtons.dp(RecycleBinActivity.this, 14);
-            int padV = UiButtons.dp(RecycleBinActivity.this, 12);
-            row.setPaddingRelative(padH, padV, padH, padV);
-
-            MaterialCheckBox checkBox = new MaterialCheckBox(RecycleBinActivity.this);
-            checkBox.setClickable(false);
-            checkBox.setFocusable(false);
-            checkBox.setDuplicateParentStateEnabled(false);
-            LinearLayout.LayoutParams cbLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            cbLp.setMarginEnd(UiButtons.dp(RecycleBinActivity.this, 8));
-            row.addView(checkBox, cbLp);
-
-            int iconSize = UiButtons.dp(RecycleBinActivity.this, 36);
-            ImageView icon = new ImageView(RecycleBinActivity.this);
-            icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(iconSize, iconSize);
-            iconLp.setMarginEnd(UiButtons.dp(RecycleBinActivity.this, 12));
-            row.addView(icon, iconLp);
-
-            LinearLayout textCol = new LinearLayout(RecycleBinActivity.this);
-            textCol.setOrientation(LinearLayout.VERTICAL);
-
-            TextView title = new TextView(RecycleBinActivity.this);
-            TextViewCompat.setTextAppearance(
-                    title, com.google.android.material.R.style.TextAppearance_Material3_BodyLarge);
-            title.setTypeface(title.getTypeface(), Typeface.BOLD);
-            title.setMaxLines(2);
-            title.setEllipsize(TextUtils.TruncateAt.END);
-            AppFont.applyTo(title);
-            textCol.addView(title);
-
-            TextView origin = new TextView(RecycleBinActivity.this);
-            TextViewCompat.setTextAppearance(origin, R.style.TextAppearance_MPManager_BodySmall);
-            origin.setSingleLine(true);
-            origin.setEllipsize(TextUtils.TruncateAt.MIDDLE);
-            LinearLayout.LayoutParams originLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            originLp.topMargin = UiButtons.dp(RecycleBinActivity.this, 2);
-            AppFont.applyTo(origin);
-            textCol.addView(origin, originLp);
-
-            TextView meta = new TextView(RecycleBinActivity.this);
-            TextViewCompat.setTextAppearance(meta, R.style.TextAppearance_MPManager_BodySmall);
-            meta.setSingleLine(true);
-            meta.setEllipsize(TextUtils.TruncateAt.END);
-            LinearLayout.LayoutParams metaLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            metaLp.topMargin = UiButtons.dp(RecycleBinActivity.this, 2);
-            AppFont.applyTo(meta);
-            textCol.addView(meta, metaLp);
-
-            row.addView(textCol, new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            card.addView(row, new ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            return new Holder(card, checkBox, icon, title, origin, meta);
-        }
-
-        @Override
-        public void onBindViewHolder(@NonNull Holder holder, int position) {
-            RecycleBin.Entry entry = filteredEntries.get(position);
-            String key = entryKey(entry);
-            boolean selectionMode = !selectedPaths.isEmpty();
-            boolean selected = selectedPaths.contains(key);
-
-            int cardBg = MaterialColors.getColor(RecycleBinActivity.this,
-                    selected
-                            ? com.google.android.material.R.attr.colorSecondaryContainer
-                            : com.google.android.material.R.attr.colorSurfaceContainer,
-                    Color.TRANSPARENT);
-            int primary = MaterialColors.getColor(RecycleBinActivity.this,
-                    androidx.appcompat.R.attr.colorPrimary, scaffold.onSurfaceColor());
-            int onSurface = MaterialColors.getColor(RecycleBinActivity.this,
-                    com.google.android.material.R.attr.colorOnSurface, scaffold.onSurfaceColor());
-            int onSurfaceVariant = MaterialColors.getColor(RecycleBinActivity.this,
-                    com.google.android.material.R.attr.colorOnSurfaceVariant, scaffold.onSurfaceColor());
-            int errorColor = MaterialColors.getColor(RecycleBinActivity.this,
-                    androidx.appcompat.R.attr.colorError, onSurface);
-
-            holder.card.setCardBackgroundColor(cardBg);
-            holder.card.setStrokeWidth(selected ? UiButtons.dp(RecycleBinActivity.this, 2) : 0);
-            holder.card.setStrokeColor(primary);
-
-            holder.checkBox.setVisibility(selectionMode ? View.VISIBLE : View.GONE);
-            holder.checkBox.setChecked(selected);
-
-            holder.icon.setImageDrawable(FileIconSpec.forPath(
-                    entry.displayName(), entry.file != null && entry.file.isDirectory())
-                    .drawable(RecycleBinActivity.this));
-
-            holder.title.setText(entry.displayName());
-            holder.title.setTextColor(onSurface);
-
-            if (entry.originPath != null && !entry.originPath.isEmpty()) {
-                holder.origin.setVisibility(View.VISIBLE);
-                holder.origin.setText(entry.originPath);
-                holder.origin.setTextColor(onSurfaceVariant);
-            } else {
-                holder.origin.setVisibility(View.GONE);
-            }
-
-            String modStr = dateFormat.format(new Date(entry.lastModified));
-            String delStr = dateFormat.format(new Date(entry.deletedAt));
-            SpannableStringBuilder metaBuilder = new SpannableStringBuilder();
-            metaBuilder.append(modStr);
-            metaBuilder.setSpan(new ForegroundColorSpan(onSurfaceVariant),
-                    0, metaBuilder.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            metaBuilder.append(" · ");
-            int delStart = metaBuilder.length();
-            metaBuilder.append(delStr);
-            metaBuilder.setSpan(new ForegroundColorSpan(errorColor),
-                    delStart, metaBuilder.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            holder.meta.setText(metaBuilder);
-
-            holder.card.setOnClickListener(v -> {
-                if (!selectedPaths.isEmpty()) {
-                    toggleEntrySelection(key);
-                } else {
-                    showItemActions(entry);
-                }
-            });
-            holder.card.setOnLongClickListener(v -> {
-                Haptics.perform(v, Haptics.Event.LONG_PRESS);
-                toggleEntrySelection(key);
-                return true;
-            });
-        }
-
-        private void toggleEntrySelection(String key) {
-            if (!selectedPaths.add(key)) {
-                selectedPaths.remove(key);
-            }
-            notifyDataSetChanged();
-            updateChrome();
-        }
-
-        @Override
-        public int getItemCount() {
-            return filteredEntries.size();
-        }
-
-        final class Holder extends RecyclerView.ViewHolder {
-            final MaterialCardView card;
-            final MaterialCheckBox checkBox;
-            final ImageView icon;
-            final TextView title;
-            final TextView origin;
-            final TextView meta;
-
-            Holder(MaterialCardView card, MaterialCheckBox checkBox, ImageView icon,
-                   TextView title, TextView origin, TextView meta) {
-                super(card);
-                this.card = card;
-                this.checkBox = checkBox;
-                this.icon = icon;
-                this.title = title;
-                this.origin = origin;
-                this.meta = meta;
-            }
-        }
+        DialogUtil.applyAppFont(dialog);
     }
 }

@@ -197,8 +197,6 @@ public class SidebarController {
                     onEntryStorageLongPressed(entry, view);
                 } else if (!sidebarOrganizeMode && entry.type() == SidebarAdapter.EntryType.BOOKMARK) {
                     showSidebarBookmarkMenu(entry, view);
-                } else if (!sidebarOrganizeMode && "recycle_bin".equals(entry.id())) {
-                    showRecycleBinOptionsDialog();
                 } else if (!sidebarOrganizeMode && entry.type() == SidebarAdapter.EntryType.PIN) {
                     showPinMenu(entry, view);
                 } else if (!sidebarOrganizeMode && entry.type() == SidebarAdapter.EntryType.TOOL) {
@@ -1463,6 +1461,20 @@ public class SidebarController {
     private final SimpleDateFormat recycleDateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault());
 
     public void showRecycleBinDialog() {
+        if (RecycleBin.isFloating(activity)) {
+            RecycleBinDialog.show(activity, jumpName -> {
+                if (jumpName != null && !jumpName.isEmpty()) {
+                    File binFolder = RecycleBin.binDir(activity);
+                    if (binFolder != null && binFolder.exists()) {
+                        boolean p1 = activity.lastPaneSelected == 1;
+                        activity.loadFolderInPaneAsync(binFolder, p1, true, () ->
+                                activity.handler.postDelayed(
+                                        () -> activity.highlightAndFocusItem(p1, jumpName), 150));
+                    }
+                }
+            }, activity::reloadCurrentFolder);
+            return;
+        }
         Intent intent = new Intent(activity, RecycleBinActivity.class);
         activity.launchExternalSetting(intent, result -> {
             if (result == null || result.getData() == null) return;
@@ -1730,9 +1742,10 @@ public class SidebarController {
 
         ScrollView scroll = new ScrollView(dialogContext);
         scroll.addView(layout);
-        DialogUtil.showHorizontal(builder
+        AlertDialog optionsDialog = DialogUtil.showHorizontal(builder
                 .setTitle(R.string.recycle_bin_options)
                 .setView(scroll)
                 .setPositiveButton(android.R.string.ok, null));
+        DialogUtil.applyAppFont(optionsDialog);
     }
 }

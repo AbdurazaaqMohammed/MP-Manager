@@ -306,7 +306,8 @@ public class DnsManager {
             ShortcutInfo info = new ShortcutInfo.Builder(activity, "dns_" + profile.id)
                     .setShortLabel(activity.getString(R.string.dns_applied, profile.name))
                     .setLongLabel(activity.getString(R.string.qs_private_dns_x, profile.name) + " (" + profile.describe() + ")")
-                    .setIcon(Icon.createWithResource(activity, R.drawable.wifi_24px))
+                    .setIcon(io.github.abdurazaaqmohammed.ui.common.util.ShortcutIcons.create(
+                            activity, R.drawable.wifi_24px, R.mipmap.ic_launcher))
                     .setIntent(intent)
                     .build();
             sm.requestPinShortcut(info, null);
