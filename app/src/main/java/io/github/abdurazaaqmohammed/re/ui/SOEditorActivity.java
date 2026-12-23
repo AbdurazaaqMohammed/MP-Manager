@@ -694,14 +694,23 @@ public class SOEditorActivity extends BaseActivity {
         if (searchTriggerBar != null) {
             searchTriggerBar.setVisibility(showSearch ? View.VISIBLE : View.GONE);
         }
+        if (searchTriggerDiv != null) {
+            searchTriggerDiv.setVisibility(showSearch ? View.VISIBLE : View.GONE);
+        }
         if (searchStatusBar != null) {
             searchStatusBar.setVisibility(showSearch ? View.VISIBLE : View.GONE);
+        }
+        if (searchStatusDiv != null) {
+            searchStatusDiv.setVisibility(showSearch ? View.VISIBLE : View.GONE);
         }
         if (searchResultsContainer != null) {
             searchResultsContainer.setVisibility(showSearch ? View.VISIBLE : View.GONE);
         }
         if (searchEmptyView != null) {
             searchEmptyView.setVisibility(View.GONE);
+        }
+        if (searchProgress != null && !showSearch) {
+            searchProgress.setVisibility(View.GONE);
         }
 
         if (structureListContainer != null) {
@@ -726,10 +735,20 @@ public class SOEditorActivity extends BaseActivity {
             }
         } else if (showSearch) {
             buildSearchTabUi();
-            if (!searchTabBuilt) {
-                searchTabBuilt = true;
-            }
+            if (searchTriggerBar != null) searchTriggerBar.setVisibility(View.VISIBLE);
+            if (searchTriggerDiv != null) searchTriggerDiv.setVisibility(View.VISIBLE);
+            if (searchStatusBar != null) searchStatusBar.setVisibility(View.VISIBLE);
+            if (searchStatusDiv != null) searchStatusDiv.setVisibility(View.VISIBLE);
             refreshSearchStatus();
+            if (filteredSearchResults.isEmpty() && (currentSearchQuery == null || currentSearchQuery.isEmpty())) {
+                if (searchResultsContainer != null) searchResultsContainer.setVisibility(View.GONE);
+                if (searchEmptyView != null) {
+                    searchEmptyView.setText(getString(R.string.so_editor_search_empty));
+                    searchEmptyView.setVisibility(View.VISIBLE);
+                }
+            } else {
+                renderSearchResults(filteredSearchResults);
+            }
         } else if (showStructure) {
             buildStructureTabUi();
             renderStructureTab();
@@ -1958,24 +1977,6 @@ public class SOEditorActivity extends BaseActivity {
     }
 
     private void addExtraSection(int onSurface, int onSurfaceVariant) {
-        View divider = new View(this);
-        divider.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorOutlineVariant));
-        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(1)));
-        dlp.topMargin = dp(12);
-        divider.setLayoutParams(dlp);
-        structureListContainer.addView(divider);
-
-        TextView label = new TextView(this);
-        label.setText(R.string.so_editor_extra_section);
-        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        label.setTypeface(null, Typeface.BOLD);
-        label.setLetterSpacing(0.08f);
-        label.setTextColor(resolveColor(com.google.android.material.R.attr.colorPrimary));
-        label.setPadding(dp(16), dp(14), dp(16), dp(4));
-        AppFont.applyTo(label);
-        structureListContainer.addView(label);
-
         for (int i = 0; i < ElfStructureData.EXTRA_COUNT; i++) {
             addExtraItem(i, onSurface, onSurfaceVariant);
         }
@@ -2589,6 +2590,8 @@ public class SOEditorActivity extends BaseActivity {
                     .setIcon(R.drawable.baseline_content_copy_24);
             menu.add(0, 3, 2, R.string.so_editor_data_export)
                     .setIcon(R.drawable.ic_file);
+            menu.add(0, 4, 3, "Credits")
+                    .setIcon(R.drawable.baseline_info_24);
         }, item -> {
             switch (item.getItemId()) {
                 case 1:
@@ -2600,10 +2603,99 @@ public class SOEditorActivity extends BaseActivity {
                 case 3:
                     exportPatchedCopy();
                     return true;
+                case 4:
+                    showCreditsDialog();
+                    return true;
                 default:
                     return false;
             }
         });
+    }
+
+    private void showCreditsDialog() {
+        int onSurface = resolveColor(com.google.android.material.R.attr.colorOnSurface);
+        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
+        int primary = resolveColor(com.google.android.material.R.attr.colorPrimary);
+
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(24), dp(16), dp(24), dp(8));
+        scroll.addView(content);
+
+        TextView createdHeader = new TextView(this);
+        createdHeader.setText("Created By");
+        createdHeader.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        createdHeader.setTypeface(null, Typeface.BOLD);
+        createdHeader.setTextColor(primary);
+        AppFont.applyTo(createdHeader);
+        content.addView(createdHeader);
+
+        TextView nameTv = new TextView(this);
+        nameTv.setText("Tawhid Islam");
+        nameTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        nameTv.setTypeface(null, Typeface.BOLD);
+        nameTv.setTextColor(onSurface);
+        nameTv.setPadding(0, dp(4), 0, dp(2));
+        AppFont.applyTo(nameTv);
+        content.addView(nameTv);
+
+        final String githubUrl = "https://github.com/mdtawhidislamtg";
+        TextView githubTv = new TextView(this);
+        githubTv.setText(githubUrl);
+        githubTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        githubTv.setTextColor(primary);
+        githubTv.setPaintFlags(githubTv.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
+        githubTv.setPadding(0, dp(2), 0, dp(8));
+        githubTv.setClickable(true);
+        githubTv.setFocusable(true);
+        githubTv.setOnClickListener(v -> {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(githubUrl)));
+            } catch (Exception ignored) {
+                MpFeedback.show(this, githubUrl, null);
+            }
+        });
+        AppFont.applyTo(githubTv);
+        content.addView(githubTv);
+
+        TextView createdDesc = new TextView(this);
+        createdDesc.setText("The original SO Editor feature was designed and developed entirely from scratch by Tawhid Islam.");
+        createdDesc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        createdDesc.setTextColor(onSurfaceVariant);
+        createdDesc.setPadding(0, 0, 0, dp(16));
+        AppFont.applyTo(createdDesc);
+        content.addView(createdDesc);
+
+        View div = new View(this);
+        div.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorOutlineVariant));
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 1);
+        dlp.bottomMargin = dp(16);
+        div.setLayoutParams(dlp);
+        content.addView(div);
+
+        TextView contribHeader = new TextView(this);
+        contribHeader.setText("Contributions");
+        contribHeader.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        contribHeader.setTypeface(null, Typeface.BOLD);
+        contribHeader.setTextColor(primary);
+        AppFont.applyTo(contribHeader);
+        content.addView(contribHeader);
+
+        TextView contribDesc = new TextView(this);
+        contribDesc.setText("Future contributors who improve, modify, or extend this feature may be credited in this section. The original \"Created By\" credit above must never be removed, replaced, or overwritten.");
+        contribDesc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        contribDesc.setTextColor(onSurfaceVariant);
+        contribDesc.setPadding(0, dp(4), 0, dp(4));
+        AppFont.applyTo(contribDesc);
+        content.addView(contribDesc);
+
+        MaterialAlertDialogBuilder b = BaseDialog.builder(this);
+        b.setTitle("SO Editor Credits");
+        b.setView(scroll);
+        b.setPositiveButton(android.R.string.ok, null);
+        showDialog(b);
     }
 
     private void showDataSheet() {
@@ -3110,13 +3202,13 @@ public class SOEditorActivity extends BaseActivity {
         searchTriggerBar.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
         searchTriggerBar.setOnClickListener(v -> showSearchDialog());
 
-        View triggerDiv = new View(this);
-        triggerDiv.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorOutlineVariant));
-        triggerDiv.setLayoutParams(new LinearLayout.LayoutParams(
+        searchTriggerDiv = new View(this);
+        searchTriggerDiv.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorOutlineVariant));
+        searchTriggerDiv.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 1));
 
         body.addView(searchTriggerBar);
-        body.addView(triggerDiv);
+        body.addView(searchTriggerDiv);
 
         // ---- Search status / filter sub-bar ----
         searchStatusBar = new LinearLayout(this);
@@ -3145,13 +3237,18 @@ public class SOEditorActivity extends BaseActivity {
         searchStatusBar.addView(filterIcon);
         searchStatusBar.addView(searchStatusText);
 
-        View statusDiv = new View(this);
-        statusDiv.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorOutlineVariant));
-        statusDiv.setLayoutParams(new LinearLayout.LayoutParams(
+        searchStatusDiv = new View(this);
+        searchStatusDiv.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorOutlineVariant));
+        searchStatusDiv.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 1));
 
+        searchStatusBar.setClickable(true);
+        searchStatusBar.setFocusable(true);
+        searchStatusBar.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
+        searchStatusBar.setOnClickListener(v -> showSearchDialog());
+
         body.addView(searchStatusBar);
-        body.addView(statusDiv);
+        body.addView(searchStatusDiv);
 
         // ---- Search results container ----
         searchResultsContainer = new LinearLayout(this);
@@ -3180,9 +3277,9 @@ public class SOEditorActivity extends BaseActivity {
 
         // Initially GONE until Search tab is selected
         searchTriggerBar.setVisibility(View.GONE);
-        triggerDiv.setVisibility(View.GONE);
+        searchTriggerDiv.setVisibility(View.GONE);
         searchStatusBar.setVisibility(View.GONE);
-        statusDiv.setVisibility(View.GONE);
+        searchStatusDiv.setVisibility(View.GONE);
         searchResultsContainer.setVisibility(View.GONE);
         searchEmptyView.setVisibility(View.GONE);
         searchProgress.setVisibility(View.GONE);
@@ -3349,14 +3446,11 @@ public class SOEditorActivity extends BaseActivity {
             }
             // Save to history
             Set<String> newHistory = new java.util.LinkedHashSet<>(history);
+            newHistory.remove(query);
             newHistory.add(query);
-            while (newHistory.size() > MAX_SEARCH_HISTORY) {
-                // Remove oldest - LinkedHashSet doesn't support ordered removal easily,
-                // just rebuild from list
-            }
             List<String> ordered = new ArrayList<>(newHistory);
             if (ordered.size() > MAX_SEARCH_HISTORY) {
-                ordered = ordered.subList(0, MAX_SEARCH_HISTORY);
+                ordered = new ArrayList<>(ordered.subList(ordered.size() - MAX_SEARCH_HISTORY, ordered.size()));
             }
             prefs.edit().putStringSet(PREF_SEARCH_HISTORY, new java.util.HashSet<>(ordered)).apply();
 
@@ -3400,37 +3494,39 @@ public class SOEditorActivity extends BaseActivity {
     }
 
     private void runSearch(String query, int type, boolean matchOperandsOnly) {
-        if (elf == null) {
+        if (soPath == null) {
             MpFeedback.show(this, "ELF not loaded", null);
             return;
         }
-        searchProgress.setVisibility(View.VISIBLE);
-        searchResultsContainer.setVisibility(View.GONE);
-        searchEmptyView.setVisibility(View.GONE);
+        if (searchProgress != null) searchProgress.setVisibility(View.VISIBLE);
+        if (searchResultsContainer != null) searchResultsContainer.setVisibility(View.GONE);
+        if (searchEmptyView != null) searchEmptyView.setVisibility(View.GONE);
 
+        final String path = soPath;
         AppExecutors.io().execute(() -> {
-            try {
+            try (RandomAccessFile localRaf = new RandomAccessFile(new File(path), "r");
+                 ElfParser localElf = new ElfParser(localRaf)) {
                 List<SearchResult> results = new ArrayList<>();
                 switch (type) {
                     case SEARCH_TYPE_ASSEMBLY:
-                        results = searchAssembly(query, matchOperandsOnly);
+                        results = searchAssembly(localElf, query, matchOperandsOnly);
                         break;
                     case SEARCH_TYPE_IMMEDIATE:
-                        results = searchImmediate(query);
+                        results = searchImmediate(localElf, query);
                         break;
                     case SEARCH_TYPE_TEXT_BYTES:
-                        results = searchTextBytes(query);
+                        results = searchTextBytes(localElf, query);
                         break;
                     case SEARCH_TYPE_HEX:
-                        results = searchHex(query);
+                        results = searchHex(localElf, query);
                         break;
                     case SEARCH_TYPE_INTEGER:
-                        results = searchInteger(query);
+                        results = searchInteger(localElf, query);
                         break;
                 }
                 final List<SearchResult> finalResults = results;
                 AppExecutors.runOnUiIfAlive(this, () -> {
-                    searchProgress.setVisibility(View.GONE);
+                    if (searchProgress != null) searchProgress.setVisibility(View.GONE);
                     allSearchResults = finalResults;
                     filteredSearchResults = new ArrayList<>(finalResults);
                     renderSearchResults(filteredSearchResults);
@@ -3439,22 +3535,26 @@ public class SOEditorActivity extends BaseActivity {
             } catch (Exception e) {
                 final String msg = Exceptions.briefMessage(e);
                 AppExecutors.runOnUiIfAlive(this, () -> {
-                    searchProgress.setVisibility(View.GONE);
+                    if (searchProgress != null) searchProgress.setVisibility(View.GONE);
+                    if (searchEmptyView != null) {
+                        searchEmptyView.setText("Search failed: " + msg);
+                        searchEmptyView.setVisibility(View.VISIBLE);
+                    }
                     MpFeedback.show(this, "Search failed: " + msg, null);
                 });
             }
         });
     }
 
-    private List<SearchResult> searchAssembly(String query, boolean matchOperandsOnly) throws Exception {
+    private List<SearchResult> searchAssembly(ElfParser localElf, String query, boolean matchOperandsOnly) throws Exception {
         List<SearchResult> results = new ArrayList<>();
         String q = query.toLowerCase(Locale.ROOT);
-        ElfParser.Section[] sections = elf.sections();
+        ElfParser.Section[] sections = localElf.sections();
         for (ElfParser.Section sec : sections) {
             if (sec.name == null) continue;
             if (!sec.name.equals(".text") && !sec.name.equals(".plt")
                     && !sec.name.equals(".plt.sec")) continue;
-            byte[] data = elf.readBytes(sec.offset, (int) Math.min(sec.size, 16 * 1024 * 1024));
+            byte[] data = localElf.readBytes(sec.offset, (int) Math.min(sec.size, 16 * 1024 * 1024));
             if (data == null || data.length == 0) continue;
 
             // Simple linear scan for ASCII-printable instruction-like sequences
@@ -3498,6 +3598,7 @@ public class SOEditorActivity extends BaseActivity {
                     r.section = sec.name;
                     r.type = SEARCH_TYPE_ASSEMBLY;
                     results.add(r);
+                    if (results.size() >= SEARCH_MAX_RESULTS) return results;
                 }
                 i = end;
             }
@@ -3505,14 +3606,14 @@ public class SOEditorActivity extends BaseActivity {
         return results;
     }
 
-    private List<SearchResult> searchImmediate(String query) throws Exception {
+    private List<SearchResult> searchImmediate(ElfParser localElf, String query) throws Exception {
         List<SearchResult> results = new ArrayList<>();
         String q = query.toLowerCase(Locale.ROOT);
-        ElfParser.Section[] sections = elf.sections();
+        ElfParser.Section[] sections = localElf.sections();
         for (ElfParser.Section sec : sections) {
             if (sec.name == null) continue;
             if (!sec.name.equals(".text")) continue;
-            byte[] data = elf.readBytes(sec.offset, (int) Math.min(sec.size, 16 * 1024 * 1024));
+            byte[] data = localElf.readBytes(sec.offset, (int) Math.min(sec.size, 16 * 1024 * 1024));
             if (data == null || data.length == 0) continue;
 
             long secVaddr = sec.addr;
@@ -3542,6 +3643,7 @@ public class SOEditorActivity extends BaseActivity {
                         r.section = sec.name;
                         r.type = SEARCH_TYPE_IMMEDIATE;
                         results.add(r);
+                        if (results.size() >= SEARCH_MAX_RESULTS) return results;
                     }
                     i = end;
                 }
@@ -3550,15 +3652,35 @@ public class SOEditorActivity extends BaseActivity {
         return results;
     }
 
-    private List<SearchResult> searchTextBytes(String query) throws Exception {
+    private List<SearchResult> searchTextBytes(ElfParser localElf, String query) throws Exception {
         List<SearchResult> results = new ArrayList<>();
         byte[] queryBytes = query.getBytes(java.nio.charset.StandardCharsets.UTF_8);
         if (queryBytes.length == 0) return results;
 
-        ElfParser.Section[] sections = elf.sections();
+        // Include cached Dart pool strings first when searching text.
+        List<String> pool = cachedDartStrings;
+        if (pool != null && !pool.isEmpty()) {
+            String qLower = query.toLowerCase(Locale.ROOT);
+            for (int pi = 0; pi < pool.size() && results.size() < SEARCH_MAX_RESULTS; pi++) {
+                String ds = pool.get(pi);
+                if (ds != null && ds.toLowerCase(Locale.ROOT).contains(qLower)) {
+                    SearchResult r = new SearchResult();
+                    r.display = ds.length() > 120 ? ds.substring(0, 120) : ds;
+                    r.subtitle = "POOL " + formatHex(pi) + " · dart_pool";
+                    r.va = -1;
+                    r.offset = pi;
+                    r.section = "dart_pool";
+                    r.type = SEARCH_TYPE_TEXT_BYTES;
+                    results.add(r);
+                }
+            }
+        }
+
+        ElfParser.Section[] sections = localElf.sections();
         for (ElfParser.Section sec : sections) {
-            if (sec.name == null) continue;
-            byte[] data = elf.readBytes(sec.offset, (int) Math.min(sec.size, 16 * 1024 * 1024));
+            if (results.size() >= SEARCH_MAX_RESULTS) break;
+            if (sec.name == null || sec.size <= 0) continue;
+            byte[] data = localElf.readBytes(sec.offset, (int) Math.min(sec.size, 16 * 1024 * 1024));
             if (data == null || data.length == 0) continue;
 
             long secVaddr = sec.addr;
@@ -3576,13 +3698,14 @@ public class SOEditorActivity extends BaseActivity {
                 r.section = sec.name;
                 r.type = SEARCH_TYPE_TEXT_BYTES;
                 results.add(r);
+                if (results.size() >= SEARCH_MAX_RESULTS) break;
                 idx += 1;
             }
         }
         return results;
     }
 
-    private List<SearchResult> searchHex(String query) throws Exception {
+    private List<SearchResult> searchHex(ElfParser localElf, String query) throws Exception {
         List<SearchResult> results = new ArrayList<>();
         String hex = query.replaceAll("\\s+", "").toLowerCase(Locale.ROOT);
         if (hex.isEmpty() || hex.length() % 2 != 0) {
@@ -3593,10 +3716,10 @@ public class SOEditorActivity extends BaseActivity {
             pattern[i] = (byte) Integer.parseInt(hex.substring(i * 2, i * 2 + 2), 16);
         }
 
-        ElfParser.Section[] sections = elf.sections();
+        ElfParser.Section[] sections = localElf.sections();
         for (ElfParser.Section sec : sections) {
-            if (sec.name == null) continue;
-            byte[] data = elf.readBytes(sec.offset, (int) Math.min(sec.size, 16 * 1024 * 1024));
+            if (sec.name == null || sec.size <= 0) continue;
+            byte[] data = localElf.readBytes(sec.offset, (int) Math.min(sec.size, 16 * 1024 * 1024));
             if (data == null || data.length == 0) continue;
 
             long secVaddr = sec.addr;
@@ -3616,13 +3739,14 @@ public class SOEditorActivity extends BaseActivity {
                 r.section = sec.name;
                 r.type = SEARCH_TYPE_HEX;
                 results.add(r);
+                if (results.size() >= SEARCH_MAX_RESULTS) return results;
                 idx += 1;
             }
         }
         return results;
     }
 
-    private List<SearchResult> searchInteger(String query) throws Exception {
+    private List<SearchResult> searchInteger(ElfParser localElf, String query) throws Exception {
         List<SearchResult> results = new ArrayList<>();
         long value;
         boolean isHex = query.startsWith("0x") || query.startsWith("0X");
@@ -3642,10 +3766,10 @@ public class SOEditorActivity extends BaseActivity {
             pattern[i] = (byte) ((value >> shift) & 0xFF);
         }
 
-        ElfParser.Section[] sections = elf.sections();
+        ElfParser.Section[] sections = localElf.sections();
         for (ElfParser.Section sec : sections) {
-            if (sec.name == null) continue;
-            byte[] data = elf.readBytes(sec.offset, (int) Math.min(sec.size, 16 * 1024 * 1024));
+            if (sec.name == null || sec.size <= 0) continue;
+            byte[] data = localElf.readBytes(sec.offset, (int) Math.min(sec.size, 16 * 1024 * 1024));
             if (data == null || data.length == 0) continue;
 
             long secVaddr = sec.addr;
@@ -3665,6 +3789,7 @@ public class SOEditorActivity extends BaseActivity {
                 r.section = sec.name;
                 r.type = SEARCH_TYPE_INTEGER;
                 results.add(r);
+                if (results.size() >= SEARCH_MAX_RESULTS) return results;
                 idx += 1;
             }
         }
@@ -3684,18 +3809,25 @@ public class SOEditorActivity extends BaseActivity {
     }
 
     private void renderSearchResults(List<SearchResult> results) {
+        if (searchResultsContainer == null) return;
         searchResultsContainer.removeAllViews();
         int onSurface = resolveColor(com.google.android.material.R.attr.colorOnSurface);
         int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
 
         if (results.isEmpty()) {
-            searchEmptyView.setVisibility(View.VISIBLE);
+            searchResultsContainer.setVisibility(View.GONE);
+            if (searchEmptyView != null) {
+                searchEmptyView.setText(getString(R.string.so_editor_search_empty));
+                searchEmptyView.setVisibility(View.VISIBLE);
+            }
             return;
         }
-        searchEmptyView.setVisibility(View.GONE);
+        if (searchEmptyView != null) searchEmptyView.setVisibility(View.GONE);
+        searchResultsContainer.setVisibility(View.VISIBLE);
 
-        for (SearchResult r : results) {
-            searchResultsContainer.addView(makeSearchResultRow(r, onSurface, onSurfaceVariant));
+        int limit = Math.min(results.size(), SEARCH_MAX_RESULTS);
+        for (int i = 0; i < limit; i++) {
+            searchResultsContainer.addView(makeSearchResultRow(results.get(i), onSurface, onSurfaceVariant));
         }
     }
 
@@ -4732,9 +4864,13 @@ public class SOEditorActivity extends BaseActivity {
     private boolean matchOperandsOnly = false;
     private String currentSearchQuery = "";
 
+    private static final int SEARCH_MAX_RESULTS = 1000;
+
     // Search tab UI (built lazily when the Search tab is first opened)
     private LinearLayout searchTriggerBar;
+    private View searchTriggerDiv;
     private LinearLayout searchStatusBar;
+    private View searchStatusDiv;
     private TextView searchStatusText;
     private LinearLayout searchResultsContainer;
     private TextView searchEmptyView;

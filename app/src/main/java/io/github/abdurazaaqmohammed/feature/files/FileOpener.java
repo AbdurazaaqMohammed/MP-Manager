@@ -1580,11 +1580,42 @@ public class FileOpener {
     }
 
     private void openElfFileDefault(File file, String fileName, File originalFile) {
-        if (isValidElfFile(file)) {
-            openNativeRe(file, originalFile);
-        } else {
+        if (!isValidElfFile(file)) {
             openHexEditorWithOriginal(file, originalFile);
+            return;
         }
+        CharSequence[] tools = {
+                context.getString(R.string.so_editor_open),
+                "Native",
+                "Disassembler",
+                context.getString(R.string.hex_editor)
+        };
+        AlertDialog dialog = dialogUtil.getDialogBuilder()
+                .setTitle(fileName != null && !fileName.isEmpty()
+                        ? context.getString(R.string.elf_file_title, fileName)
+                        : "Open SO File")
+                .setItems(tools, (d, which) -> {
+                    switch (which) {
+                        case 0:
+                            openSoEditor(file, originalFile, null, null);
+                            break;
+                        case 1:
+                            openNativeRe(file, originalFile);
+                            break;
+                        case 2:
+                            openArm64Disassembler(file, originalFile);
+                            break;
+                        case 3:
+                            openHexEditorWithOriginal(file, originalFile);
+                            break;
+                        default:
+                            break;
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .create();
+        dialogUtil.styleAlertDialog(dialog);
+        dialog.show();
     }
 
     /** Upper bound of dialog.elf.extra options appended to the dialog. */
