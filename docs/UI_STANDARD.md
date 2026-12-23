@@ -114,6 +114,7 @@ Use `createIcon` for icon buttons.
 Use `createResponsiveBar` for button rows.
 Keep a 48dp minimum target for every touch target.
 Give every icon button a content description.
+Use `PathBreadcrumbBar` for interactive filesystem path breadcrumbs with slanted segment dividers.
 
 ## 6. Popup Menus
 
@@ -181,6 +182,7 @@ Do not add a competing palette policy.
 Do not infer colors from theme identifiers.
 Preserve theme-pack precedence.
 Preserve the black-theme dynamic-color restrictions.
+Tint status and navigation bars with `colorSurfaceContainer` and decor scrims on Android 15+.
 
 Triage each literal color on its own.
 These literals can be intentional:

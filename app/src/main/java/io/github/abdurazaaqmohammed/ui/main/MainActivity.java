@@ -1753,39 +1753,46 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     MpFeedback.show(this, getString(R.string.network_browse_hint), findViewById(R.id.bottomBar));
                     return;
                 }
-                View textInputLayout = LayoutInflater.from(this).inflate(R.layout.material_edittext, null);
+                AlertDialog.Builder builder = dialogUtil.getDialogBuilder();
+                Context dialogCtx = builder.getContext();
+                View textInputLayout = LayoutInflater.from(dialogCtx).inflate(R.layout.material_edittext, null);
                 EditText input = textInputLayout.findViewById(R.id.m_et_edittext);
                 String currentPathText = UIHelper.fullTextOf((TextView) v);
                 input.setText(currentPathText);
-                LinearLayout container = new LinearLayout(this);
+                LinearLayout container = new LinearLayout(dialogCtx);
                 container.setOrientation(LinearLayout.VERTICAL);
                 container.addView(textInputLayout);
                 AlertDialog[] dialogRef = new AlertDialog[1];
                 boolean inZip = getCurrentPane() != null
                         && getCurrentPane().getAdapter() instanceof MainFilesArrayAdapter a && a.isInZip;
                 if (!inZip && currentPathText.startsWith("/")) {
-                    android.widget.HorizontalScrollView hsv = new android.widget.HorizontalScrollView(this);
+                    android.widget.HorizontalScrollView hsv = new android.widget.HorizontalScrollView(dialogCtx);
                     hsv.setHorizontalScrollBarEnabled(false);
-                    int padH = io.github.codehasan.colorpicker.extensions.Extensions.dp2px(this, 16);
-                    int padTop = io.github.codehasan.colorpicker.extensions.Extensions.dp2px(this, 8);
-                    hsv.setPadding(padH, padTop, padH, 0);
-                    com.google.android.material.chip.ChipGroup chips = new com.google.android.material.chip.ChipGroup(this);
-                    chips.setSingleLine(true);
-                    chips.setChipSpacingHorizontal(io.github.codehasan.colorpicker.extensions.Extensions.dp2px(this, 6));
+                    hsv.setClipToPadding(false);
+                    int padH = io.github.codehasan.colorpicker.extensions.Extensions.dp2px(dialogCtx, 20);
+                    int padTop = io.github.codehasan.colorpicker.extensions.Extensions.dp2px(dialogCtx, 6);
+                    int padBottom = io.github.codehasan.colorpicker.extensions.Extensions.dp2px(dialogCtx, 10);
+                    hsv.setPadding(padH, padTop, padH, padBottom);
+                    java.util.List<io.github.abdurazaaqmohammed.ui.common.views.PathBreadcrumbBar.Segment> segments =
+                            new java.util.ArrayList<>();
                     String[] parts = currentPathText.split("/");
                     StringBuilder acc = new StringBuilder();
-                    addBreadcrumbChip(chips, "/", "/", input, dialogRef);
+                    segments.add(new io.github.abdurazaaqmohammed.ui.common.views.PathBreadcrumbBar.Segment("/", "/"));
                     for (String part : parts) {
                         if (part.isEmpty()) continue;
                         acc.append('/').append(part);
-                        addBreadcrumbChip(chips, part, acc.toString(), input, dialogRef);
+                        segments.add(new io.github.abdurazaaqmohammed.ui.common.views.PathBreadcrumbBar.Segment(part, acc.toString()));
                     }
+                    io.github.abdurazaaqmohammed.ui.common.views.PathBreadcrumbBar breadcrumbBar =
+                            new io.github.abdurazaaqmohammed.ui.common.views.PathBreadcrumbBar(dialogCtx);
+                    breadcrumbBar.setSegments(segments, segments.size() - 1,
+                            segment -> navigatePathBreadcrumb(segment.fullPath(), input, dialogRef));
                     hsv.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-                    hsv.addView(chips);
+                    hsv.addView(breadcrumbBar);
                     hsv.post(() -> hsv.fullScroll(View.FOCUS_RIGHT));
                     container.addView(hsv, 0);
                 }
-                AlertDialog ad = dialogUtil.getDialogBuilder()
+                AlertDialog ad = builder
                         .setTitle(R.string.path)
                         .setView(container)
                         .setNegativeButton(android.R.string.cancel, null)
@@ -5821,34 +5828,24 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         });
     }
 
-    private void addBreadcrumbChip(com.google.android.material.chip.ChipGroup chips,
-                                   String label,
-                                   String fullPath,
-                                   EditText input,
-                                   AlertDialog[] dialogRef) {
-        com.google.android.material.chip.Chip chip = new com.google.android.material.chip.Chip(this);
-        chip.setText(label);
-        chip.setEnsureMinTouchTargetSize(false);
-        chip.setOnClickListener(v -> {
-            File target = new File(fullPath);
-            boolean accessible = target.exists() && target.isDirectory();
-            if (!accessible) {
-                try {
-                    accessible = PrivilegeManager.Files.exists(this, fullPath)
-                            && PrivilegeManager.Files.isDirectory(this, fullPath);
-                } catch (Exception ignored) {
-                }
+    private void navigatePathBreadcrumb(String fullPath, EditText input, AlertDialog[] dialogRef) {
+        File target = new File(fullPath);
+        boolean accessible = target.exists() && target.isDirectory();
+        if (!accessible) {
+            try {
+                accessible = PrivilegeManager.Files.exists(this, fullPath)
+                        && PrivilegeManager.Files.isDirectory(this, fullPath);
+            } catch (Exception ignored) {
             }
-            if (!accessible) {
-                input.setText(fullPath);
-                input.setSelection(fullPath.length());
-                return;
-            }
-            boolean isPane1 = lastPaneSelected == 1;
-            if (dialogRef[0] != null) dialogRef[0].dismiss();
-            loadFolderInPane(target, isPane1);
-        });
-        chips.addView(chip);
+        }
+        if (!accessible) {
+            input.setText(fullPath);
+            input.setSelection(fullPath.length());
+            return;
+        }
+        boolean isPane1 = lastPaneSelected == 1;
+        if (dialogRef[0] != null) dialogRef[0].dismiss();
+        loadFolderInPane(target, isPane1);
     }
 
     public void setCurrentPane(int pane) {
