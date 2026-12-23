@@ -139,9 +139,11 @@ public abstract class ApkModuleDecoder extends ApkModuleCoder{
                     addDecodedPath(inputSource.getAlias());
                     int n = extracted.incrementAndGet();
                     long bytes = 0L;
-                    try {
-                        bytes = doneBytes.addAndGet(Math.max(0L, inputSource.getLength()));
-                    } catch (IOException ignored) {
+                    if (useBytes) {
+                        try {
+                            bytes = doneBytes.addAndGet(Math.max(0L, inputSource.getLength()));
+                        } catch (IOException ignored) {
+                        }
                     }
                     if (n == total || (n & 7) == 0) {
                         int pct = useBytes
