@@ -17,10 +17,7 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
-import android.widget.CompoundButton;
 import android.widget.ListView;
-import android.widget.RadioButton;
-import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
@@ -33,10 +30,11 @@ import androidx.test.runner.lifecycle.ActivityLifecycleCallback;
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
 import androidx.test.runner.lifecycle.Stage;
 
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.checkbox.MaterialCheckBox;
+import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.color.MaterialColors;
-import com.google.android.material.materialswitch.MaterialSwitch;
-import com.google.android.material.radiobutton.MaterialRadioButton;
 
 import org.junit.After;
 import org.junit.Before;
@@ -69,6 +67,8 @@ import io.github.abdurazaaqmohammed.ui.main.SortDirectionToggle;
 @SdkSuppress(minSdkVersion = 30)
 public class SortDialogThemeInstrumentedTest {
     private static final int[] SORT_LABELS = {R.string.name, R.string.size, R.string.sort_date, R.string.type};
+    private static final int[] SORT_CHIP_IDS = {
+            R.id.sortChipName, R.id.sortChipSize, R.id.sortChipDate, R.id.sortChipType};
     private final Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
     private Context context;
     private MainActivity activity;
@@ -268,19 +268,20 @@ public class SortDialogThemeInstrumentedTest {
         await(() -> (dialogRoot = findDialog()) != null, "Sort dialog appears");
         settle();
         instrumentation.runOnMainSync(() -> {
-            List<RadioButton> radios = all(dialogRoot, RadioButton.class);
-            assertEquals("All four sort choices are displayed", SORT_LABELS.length, radios.size());
+            ChipGroup group = chipGroup();
+            List<Chip> chips = all(group, Chip.class);
+            assertEquals("All four sort choices are displayed", SORT_LABELS.length, chips.size());
             for (int i = 0; i < SORT_LABELS.length; i++) {
-                RadioButton button = radios.get(i);
-                assertTrue("Sort choices use Material controls", button instanceof MaterialRadioButton);
-                assertEquals("Sort index remains the radio ID", i, button.getId());
-                assertEquals(context.getString(SORT_LABELS[i]), button.getText().toString());
-                assertEquals(i == selected, button.isChecked());
+                Chip chip = chips.get(i);
+                assertEquals("Sort choice keeps expected chip ID", SORT_CHIP_IDS[i], chip.getId());
+                assertEquals(context.getString(SORT_LABELS[i]), chip.getText().toString());
+                assertEquals(i == selected, chip.isChecked());
             }
-            assertEquals(selected, all(dialogRoot, RadioGroup.class).get(0).getCheckedRadioButtonId());
+            assertEquals(SORT_CHIP_IDS[selected], group.getCheckedChipId());
             assertEquals(folderOnly, folderOnly().isChecked());
             assertEquals(reverse, direction().isDescending());
-            assertEquals("Ascending means the switch is checked", !reverse, directionSwitch().isChecked());
+            assertEquals("Descending segment reflects descending state", reverse, directionSegment(true).isChecked());
+            assertEquals("Ascending segment reflects ascending state", !reverse, directionSegment(false).isChecked());
             assertFalse("Dialog content can scroll in constrained windows", all(dialogRoot, ScrollView.class).isEmpty());
         });
     }
@@ -331,9 +332,9 @@ public class SortDialogThemeInstrumentedTest {
     }
 
     private void choose(int index) throws Exception {
-        click(all(dialogRoot, MaterialRadioButton.class).get(index));
-        instrumentation.runOnMainSync(() -> assertEquals(index,
-                all(dialogRoot, RadioGroup.class).get(0).getCheckedRadioButtonId()));
+        click(chipGroup().findViewById(SORT_CHIP_IDS[index]));
+        instrumentation.runOnMainSync(() -> assertEquals(SORT_CHIP_IDS[index],
+                chipGroup().getCheckedChipId()));
     }
 
     private void setFolderOnly(boolean checked) throws Exception {
@@ -342,9 +343,9 @@ public class SortDialogThemeInstrumentedTest {
     }
 
     private void setReverse(boolean reverse) throws Exception {
-        if (direction().isDescending() != reverse) click(directionSwitch());
+        if (direction().isDescending() != reverse) click(directionSegment(reverse));
         assertEquals(reverse, direction().isDescending());
-        assertEquals(!reverse, directionSwitch().isChecked());
+        assertTrue(directionSegment(reverse).isChecked());
     }
 
     private void click(View target) throws Exception {
@@ -379,16 +380,16 @@ public class SortDialogThemeInstrumentedTest {
 
     private void assertDirectionTypography() {
         SortDirectionToggle toggle = direction();
-        for (int labelRes : new int[]{R.string.descending, R.string.ascending}) {
-            TextView label = text(toggle, context.getString(labelRes));
-            assertNotNull(label);
-            boolean selected = labelRes == R.string.descending ? toggle.isDescending() : !toggle.isDescending();
+        for (boolean isDesc : new boolean[]{true, false}) {
+            MaterialButton button = directionSegment(isDesc);
+            assertNotNull(button);
+            boolean selected = isDesc == toggle.isDescending();
             assertEquals("Selected direction keeps bold emphasis", selected ? Typeface.BOLD : Typeface.NORMAL,
-                    label.getTypeface().getStyle());
-            assertEquals("Both direction labels remain readable", 1f, label.getAlpha(), 0f);
-            assertNotNull("Custom app font is active", AppFont.typeface(label.getContext()));
+                    button.getTypeface().getStyle());
+            assertEquals("Both direction labels remain readable", 1f, button.getAlpha(), 0f);
+            assertNotNull("Custom app font is active", AppFont.typeface(button.getContext()));
             assertEquals("Direction clicks retain the app font", Typeface.create(
-                    AppFont.typeface(label.getContext()), label.getTypeface().getStyle()), label.getTypeface());
+                    AppFont.typeface(button.getContext()), button.getTypeface().getStyle()), button.getTypeface());
         }
     }
 
@@ -412,10 +413,13 @@ public class SortDialogThemeInstrumentedTest {
                 double luminance = ColorUtils.calculateLuminance(surface);
                 assertTrue("Rendered dialog surface follows " + theme, BuiltInThemes.LIGHT_ID.equals(theme)
                         ? luminance > 0.5 : luminance < 0.2);
-                List<TextView> labels = new ArrayList<>(all(dialogRoot, MaterialRadioButton.class));
+                List<Chip> chips = all(chipGroup(), Chip.class);
+                List<TextView> labels = new ArrayList<>(chips);
                 labels.add(folderOnly());
-                labels.add(text(direction(), context.getString(R.string.ascending)));
-                labels.add(text(direction(), context.getString(R.string.descending)));
+                MaterialButton descSegment = directionSegment(true);
+                MaterialButton ascSegment = directionSegment(false);
+                labels.add(descSegment);
+                labels.add(ascSegment);
                 for (TextView label : labels) {
                     assertFullyVisible(label);
                     assertNoEllipsis(label);
@@ -425,23 +429,26 @@ public class SortDialogThemeInstrumentedTest {
                             com.google.android.material.R.attr.colorOnSurfaceVariant));
                     assertTrue("Label contrast in " + theme, ColorUtils.calculateContrast(color, surface) >= 4.5);
                 }
-                List<CompoundButton> controls = new ArrayList<>(all(dialogRoot, MaterialRadioButton.class));
-                controls.add(folderOnly());
-                for (CompoundButton control : controls) {
-                    assertTrue("Choice controls have 48dp targets", control.getHeight() >= dp(48));
-                    Drawable glyph = control.getButtonDrawable();
-                    assertNotNull(glyph);
-                    Rect rect = bounds(control);
-                    int width = glyph.getIntrinsicWidth();
-                    int height = glyph.getIntrinsicHeight();
-                    int left = control.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL
-                            ? rect.right - control.getPaddingRight() - width : rect.left + control.getPaddingLeft();
-                    int top = rect.top + (control.getHeight() - height) / 2;
-                    assertControlContrast(image, new Rect(left, top, left + width, top + height), surface, theme);
+                for (Chip chip : chips) {
+                    assertTrue("Filter chips have 48dp targets", chip.getHeight() >= dp(48));
+                    assertControlContrast(image, bounds(chip), surface, theme);
                 }
-                assertFullyVisible(directionSwitch());
-                assertTrue("Direction switch has a 48dp target", directionSwitch().getHeight() >= dp(48));
-                assertControlContrast(image, bounds(directionSwitch()), surface, theme);
+                MaterialCheckBox checkBox = folderOnly();
+                assertTrue("Scope checkbox has a 48dp target", checkBox.getHeight() >= dp(48));
+                Drawable glyph = checkBox.getButtonDrawable();
+                assertNotNull(glyph);
+                Rect rect = bounds(checkBox);
+                int width = glyph.getIntrinsicWidth();
+                int height = glyph.getIntrinsicHeight();
+                int left = checkBox.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL
+                        ? rect.right - checkBox.getPaddingRight() - width : rect.left + checkBox.getPaddingLeft();
+                int top = rect.top + (checkBox.getHeight() - height) / 2;
+                assertControlContrast(image, new Rect(left, top, left + width, top + height), surface, theme);
+                assertFullyVisible(descSegment);
+                assertFullyVisible(ascSegment);
+                assertTrue("Descending segment has a 48dp target", descSegment.getHeight() >= dp(48));
+                assertTrue("Ascending segment has a 48dp target", ascSegment.getHeight() >= dp(48));
+                assertControlContrast(image, bounds(direction()), surface, theme);
                 assertDirectionTypography();
                 for (int id : new int[]{android.R.id.button1, android.R.id.button2}) {
                     TextView action = dialogRoot.findViewById(id);
@@ -484,9 +491,16 @@ public class SortDialogThemeInstrumentedTest {
         return null;
     }
 
+    private ChipGroup chipGroup() { return dialogRoot.findViewById(R.id.sortCriteriaGroup); }
     private MaterialCheckBox folderOnly() { return all(dialogRoot, MaterialCheckBox.class).get(0); }
     private SortDirectionToggle direction() { return all(dialogRoot, SortDirectionToggle.class).get(0); }
-    private MaterialSwitch directionSwitch() { return all(direction(), MaterialSwitch.class).get(0); }
+    private MaterialButton directionSegment(boolean descending) {
+        String label = context.getString(descending ? R.string.descending : R.string.ascending);
+        for (MaterialButton button : all(direction(), MaterialButton.class)) {
+            if (label.contentEquals(button.getText())) return button;
+        }
+        return null;
+    }
     private int dp(int value) { return Math.round(value * context.getResources().getDisplayMetrics().density); }
     private SharedPreferences defaults() { return PreferenceManager.getDefaultSharedPreferences(context); }
     private SharedPreferences packPrefs() { return context.getSharedPreferences("theme_packs", Context.MODE_PRIVATE); }

@@ -1,9 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.files;
 
 import android.content.Context;
-import android.content.res.ColorStateList;
-import android.graphics.Color;
-import android.graphics.drawable.GradientDrawable;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
@@ -15,21 +12,16 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.PopupMenu;
-import android.widget.RadioGroup;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
-import androidx.core.content.ContextCompat;
-import androidx.core.graphics.ColorUtils;
-import androidx.core.widget.TextViewCompat;
+import androidx.appcompat.app.AlertDialog;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.checkbox.MaterialCheckBox;
+import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.materialswitch.MaterialSwitch;
-import com.google.android.material.radiobutton.MaterialRadioButton;
 import com.google.android.material.textfield.TextInputLayout;
 
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
@@ -40,7 +32,6 @@ import io.github.abdurazaaqmohammed.ui.main.FtpFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.feature.ftp.FTPFileWrapper;
 import io.github.abdurazaaqmohammed.feature.files.network.RemoteFile;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
-import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
@@ -252,121 +243,43 @@ public class SortFilterController {
 
         MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
         Context context = builder.getContext();
-        LinearLayout layout = new LinearLayout(context);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        int gutter = UiButtons.dp(context, 16);
-        int spacing = UiButtons.dp(context, 8);
-        layout.setPadding(gutter, spacing, gutter, spacing);
+        View content = BaseDialog.inflate(context, R.layout.dialog_sort);
 
-        int primaryColor = MaterialColors.getColor(
-                context, androidx.appcompat.R.attr.colorPrimary, 0);
-        int onSurfaceColor = MaterialColors.getColor(
-                context, com.google.android.material.R.attr.colorOnSurface, 0);
-        int variantColor = MaterialColors.getColor(
-                context, com.google.android.material.R.attr.colorOnSurfaceVariant, 0);
-        int cardBg = MaterialColors.getColor(
-                context, com.google.android.material.R.attr.colorSurfaceContainerHighest, Color.TRANSPARENT);
-        int secondaryContainer = MaterialColors.getColor(
-                context, com.google.android.material.R.attr.colorSecondaryContainer, cardBg);
-        int activeRowBg = ColorUtils.setAlphaComponent(secondaryContainer, 120);
-        int activeRowRadius = UiButtons.dp(context, 14);
+        ChipGroup criteriaGroup = content.findViewById(R.id.sortCriteriaGroup);
+        Chip nameChip = content.findViewById(R.id.sortChipName);
+        Chip sizeChip = content.findViewById(R.id.sortChipSize);
+        Chip dateChip = content.findViewById(R.id.sortChipDate);
+        Chip typeChip = content.findViewById(R.id.sortChipType);
+        nameChip.setText(activity.rss.getString(R.string.name));
+        sizeChip.setText(activity.rss.getString(R.string.size));
+        dateChip.setText(activity.rss.getString(R.string.sort_date));
+        typeChip.setText(activity.rss.getString(R.string.type));
+        AppFont.applyTo(nameChip);
+        AppFont.applyTo(sizeChip);
+        AppFont.applyTo(dateChip);
+        AppFont.applyTo(typeChip);
 
-        String[] sortOptions = {activity.rss.getString(R.string.name), activity.rss.getString(R.string.size),
-                activity.rss.getString(R.string.sort_date), activity.rss.getString(R.string.type)};
-        int[] sortIcons = {
-                R.drawable.ic_font_aa_24px,
-                R.drawable.ic_bar_chart_24,
-                R.drawable.ic_calendar_today_24,
-                R.drawable.ic_grid
-        };
-        int iconSize = UiButtons.dp(context, 20);
-        int iconPad = UiButtons.dp(context, 12);
-        int rowMinH = UiButtons.dp(context, 48);
-        int rowPadStart = UiButtons.dp(context, 8);
-        int rowPadEnd = UiButtons.dp(context, 14);
-        int groupPad = UiButtons.dp(context, 4);
-
-        RadioGroup radioGroup = new RadioGroup(context);
-        radioGroup.setPadding(groupPad, groupPad, groupPad, groupPad);
-
-        for (int i = 0; i < sortOptions.length; i++) {
-            MaterialRadioButton rb = new MaterialRadioButton(context);
-            rb.setText(sortOptions[i]);
-            // These IDs are the persisted sort indices, including zero for name.
-            rb.setId(i);
-            rb.setMinimumHeight(rowMinH);
-            rb.setPaddingRelative(rowPadStart, 0, rowPadEnd, 0);
-            TextViewCompat.setTextAppearance(
-                    rb, com.google.android.material.R.style.TextAppearance_Material3_BodyLarge);
-            rb.setTextColor(onSurfaceColor);
-            rb.setUseMaterialThemeColors(true);
-            rb.setCompoundDrawablePadding(iconPad);
-            android.graphics.drawable.Drawable icon =
-                    ContextCompat.getDrawable(context, sortIcons[i]);
-            if (icon != null) {
-                icon = icon.mutate();
-                icon.setBounds(0, 0, iconSize, iconSize);
-                rb.setCompoundDrawablesRelative(null, null, icon, null);
+        criteriaGroup.check(chipIdForSortIndex(sortBy));
+        criteriaGroup.setOnCheckedStateChangeListener((group, checkedIds) -> {
+            if (!checkedIds.isEmpty()) {
+                Haptics.perform(group, Haptics.Event.SELECTION);
             }
-            AppFont.applyTo(rb);
-            radioGroup.addView(rb, new RadioGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        }
-        radioGroup.check(sortBy);
-        updateRadioSelection(radioGroup, sortBy, primaryColor, variantColor, activeRowBg, activeRowRadius);
-        radioGroup.setOnCheckedChangeListener((group, checkedId) -> {
-            updateRadioSelection(group, checkedId, primaryColor, variantColor, activeRowBg, activeRowRadius);
-            Haptics.perform(group, Haptics.Event.SELECTION);
         });
 
-        MaterialCardView criteriaCard = createSortCard(context, cardBg, 18);
-        criteriaCard.addView(radioGroup, new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        layout.addView(criteriaCard, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        SortDirectionToggle directionToggle = new SortDirectionToggle(context);
+        SortDirectionToggle directionToggle = content.findViewById(R.id.sortDirectionToggle);
         directionToggle.setDescending(reverse);
-        for (int i = 0; i < directionToggle.getChildCount(); i++) {
-            if (directionToggle.getChildAt(i) instanceof MaterialSwitch switchView) {
-                switchView.setMinimumHeight(UiButtons.dp(context, 48));
-                // Keep the toggle's listener and reverse mapping; refresh only presentation.
-                switchView.setOnClickListener(v -> directionToggle.refreshStyle());
-            }
-        }
         directionToggle.refreshStyle();
 
-        MaterialCardView orderCard = createSortCard(context, cardBg, 28);
-        orderCard.addView(directionToggle, new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        LinearLayout.LayoutParams orderParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        orderParams.topMargin = UiButtons.dp(context, 10);
-        layout.addView(orderCard, orderParams);
-
-        MaterialCheckBox cbOnlyThisFolder = MpFields.checkBox(context,
-                activity.rss.getString(R.string.only_for_this_folder),
-                prefs.hasFolderSort(currentPath), null);
-        cbOnlyThisFolder.setMinimumHeight(UiButtons.dp(context, 52));
-        cbOnlyThisFolder.setPaddingRelative(UiButtons.dp(context, 12), 0, UiButtons.dp(context, 16), 0);
+        MaterialCheckBox cbOnlyThisFolder = content.findViewById(R.id.sortOnlyThisFolder);
+        cbOnlyThisFolder.setText(activity.rss.getString(R.string.only_for_this_folder));
+        cbOnlyThisFolder.setChecked(prefs.hasFolderSort(currentPath));
         AppFont.applyTo(cbOnlyThisFolder);
 
-        MaterialCardView scopeCard = createSortCard(context, cardBg, 18);
-        scopeCard.addView(cbOnlyThisFolder, new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        LinearLayout.LayoutParams scopeParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        scopeParams.topMargin = UiButtons.dp(context, 10);
-        layout.addView(scopeCard, scopeParams);
-
-        ScrollView scroll = new ScrollView(context);
-        scroll.setBackgroundColor(Color.TRANSPARENT);
-        scroll.addView(layout);
-        DialogUtil.showHorizontal(builder
-                .setTitle(activity.getString(R.string.sort))
-                .setView(scroll)
-                .setPositiveButton(activity.getString(R.string.apply), (dialog, which) -> {
-                    int selectedSort = radioGroup.getCheckedRadioButtonId();
+        AlertDialog dialog = DialogUtil.showHorizontal(builder
+                .setTitle(activity.getString(R.string.sort_by))
+                .setView(content)
+                .setPositiveButton(activity.getString(R.string.apply), (d, which) -> {
+                    int selectedSort = sortIndexForChipId(criteriaGroup.getCheckedChipId());
                     boolean selectedReverse = directionToggle.isDescending();
                     if (cbOnlyThisFolder.isChecked()) {
                         prefs.saveSort(currentPath, selectedSort, selectedReverse);
@@ -378,39 +291,23 @@ public class SortFilterController {
                     activity.reloadCurrentFolder();
                 })
                 .setNegativeButton(android.R.string.cancel, null));
+        DialogUtil.applyAppFont(dialog);
     }
 
-    private static MaterialCardView createSortCard(Context context, int bgColor, int radiusDp) {
-        MaterialCardView card = new MaterialCardView(context);
-        card.setCardBackgroundColor(bgColor);
-        card.setCardElevation(0f);
-        card.setStrokeWidth(0);
-        card.setRadius(UiButtons.dp(context, radiusDp));
-        return card;
+    private static int chipIdForSortIndex(int sortBy) {
+        return switch (sortBy) {
+            case 1 -> R.id.sortChipSize;
+            case 2 -> R.id.sortChipDate;
+            case 3 -> R.id.sortChipType;
+            default -> R.id.sortChipName;
+        };
     }
 
-    private static void updateRadioSelection(RadioGroup group, int checkedId,
-                                             int primaryColor, int variantColor,
-                                             int activeBgColor, int radiusPx) {
-        for (int i = 0; i < group.getChildCount(); i++) {
-            if (group.getChildAt(i) instanceof MaterialRadioButton rb) {
-                boolean selected = rb.getId() == checkedId;
-                int tint = selected ? primaryColor : variantColor;
-                TextViewCompat.setCompoundDrawableTintList(rb, ColorStateList.valueOf(tint));
-                if (selected) {
-                    GradientDrawable bg = new GradientDrawable();
-                    bg.setShape(GradientDrawable.RECTANGLE);
-                    bg.setCornerRadius(radiusPx);
-                    bg.setColor(activeBgColor);
-                    rb.setBackground(bg);
-                } else {
-                    android.util.TypedValue out = new android.util.TypedValue();
-                    rb.getContext().getTheme().resolveAttribute(
-                            android.R.attr.selectableItemBackground, out, true);
-                    rb.setBackgroundResource(out.resourceId);
-                }
-            }
-        }
+    private static int sortIndexForChipId(int chipId) {
+        if (chipId == R.id.sortChipSize) return 1;
+        if (chipId == R.id.sortChipDate) return 2;
+        if (chipId == R.id.sortChipType) return 3;
+        return 0;
     }
 
     public void showEditHiddenFilesDialog() {
