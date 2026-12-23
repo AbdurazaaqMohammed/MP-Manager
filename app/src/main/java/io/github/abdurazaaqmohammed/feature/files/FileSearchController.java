@@ -81,6 +81,7 @@ import io.github.abdurazaaqmohammed.domain.files.XmlSearchOptions.XmlSearchType;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.editor.TextEditorActivity;
+import io.github.abdurazaaqmohammed.util.io.ArchiveLocationDisplay;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.SafFile;
@@ -2015,7 +2016,7 @@ public class FileSearchController {
         MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
         builder.setTitle(activity.rss.getString(R.string.searching));
         ProgressUi progressUi = buildSearchProgressView(builder.getContext(),
-                zipFile.getName() + (currentSubPath != null ? "!" + currentSubPath : ""), builder);
+                ArchiveLocationDisplay.format(zipFile, currentSubPath), builder);
 
         boolean[] cancelled = {false};
         boolean[] stopped = {false};

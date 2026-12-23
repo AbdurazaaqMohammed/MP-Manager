@@ -42,6 +42,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 
 public abstract class ApkModuleDecoder extends ApkModuleCoder{
@@ -101,6 +102,27 @@ public abstract class ApkModuleDecoder extends ApkModuleCoder{
         }
         int total = remaining.size();
         AtomicInteger extracted = new AtomicInteger(0);
+        // Weight the last progress range by bytes when the sources know their
+        // length. A count alone reached 80 percent early and then looked
+        // frozen while the bulk of the archive was written.
+        long knownBytes = 0L;
+        boolean bytesKnown = total > 0;
+        for (InputSource inputSource : remaining) {
+            try {
+                long length = inputSource.getLength();
+                if (length <= 0) {
+                    bytesKnown = false;
+                    break;
+                }
+                knownBytes += length;
+            } catch (IOException e) {
+                bytesKnown = false;
+                break;
+            }
+        }
+        final boolean useBytes = bytesKnown && knownBytes > 0;
+        final long totalBytes = knownBytes;
+        AtomicLong doneBytes = new AtomicLong(0);
         int cores = Math.max(1, Runtime.getRuntime().availableProcessors());
         ExecutorService executor = cores <= 1 ? null
                 : Executors.newFixedThreadPool(cores, r -> new ZipReadWorker(r));
@@ -116,8 +138,16 @@ public abstract class ApkModuleDecoder extends ApkModuleCoder{
                     extractRootFile(rootDir, inputSource);
                     addDecodedPath(inputSource.getAlias());
                     int n = extracted.incrementAndGet();
+                    long bytes = 0L;
+                    try {
+                        bytes = doneBytes.addAndGet(Math.max(0L, inputSource.getLength()));
+                    } catch (IOException ignored) {
+                    }
                     if (n == total || (n & 7) == 0) {
-                        onProgress(80 + (n * 18) / Math.max(1, total), 100);
+                        int pct = useBytes
+                                ? (int) Math.min(18L, bytes * 18L / totalBytes)
+                                : (n * 18) / Math.max(1, total);
+                        onProgress(80 + pct, 100);
                     }
                 }catch (Throwable t){
                     failure.compareAndSet(null, t);
