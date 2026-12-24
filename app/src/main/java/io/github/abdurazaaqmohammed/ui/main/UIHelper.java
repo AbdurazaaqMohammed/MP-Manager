@@ -321,15 +321,38 @@ new AboutLibrary("Apache Log4j 2", "Apache Software Foundation", "https://loggin
 
     public void applyFolderPath(TextView textView, String fullPath) {
         String resolved = fullPath != null ? fullPath : "";
+        Object previousFull = textView.getTag(R.id.compress_path_full);
+        boolean samePath = previousFull instanceof String s && resolved.equals(s);
         textView.setTag(R.id.compress_path_full, resolved);
-        clearPendingCompressListener(textView);
         if (PreferenceManager.getDefaultSharedPreferences(context)
                 .getBoolean("compress_path_display", false)) {
             compressPath(textView, resolved);
             return;
         }
-        textView.setText(resolved);
+        clearPendingCompressListener(textView);
+        if (shouldKeepMarquee(samePath,
+                textView.getEllipsize() == TextUtils.TruncateAt.MARQUEE,
+                textView.isSelected(),
+                resolved.contentEquals(textView.getText()))) {
+            return;
+        }
+        setTextIfChanged(textView, resolved);
         scrollTextView(textView);
+    }
+
+    /**
+     * Re-applying the same folder path must not restart the marquee, so the
+     * pane header stays visually put across row taps and redundant refreshes.
+     */
+    static boolean shouldKeepMarquee(boolean samePath, boolean marqueeEllipsize,
+                                     boolean selected, boolean sameText) {
+        return samePath && marqueeEllipsize && selected && sameText;
+    }
+
+    private static void setTextIfChanged(TextView textView, String text) {
+        CharSequence current = textView.getText();
+        if (current != null && text.contentEquals(current)) return;
+        textView.setText(text);
     }
 
     private static void clearPendingCompressListener(TextView textView) {
@@ -352,7 +375,7 @@ new AboutLibrary("Apache Log4j 2", "Apache Software Foundation", "https://loggin
 
         int available = textView.getWidth() - textView.getPaddingLeft() - textView.getPaddingRight();
         if (available <= 0) {
-            textView.setText(fullPath);
+            setTextIfChanged(textView, fullPath);
             // View not laid out yet (first draw); retry once right before draw.
             if (textView.getTag(R.id.compress_path_pending) == null) {
                 ViewTreeObserver vto = textView.getViewTreeObserver();
@@ -370,7 +393,7 @@ new AboutLibrary("Apache Log4j 2", "Apache Software Foundation", "https://loggin
                                     .getBoolean("compress_path_display", false)) {
                                 compressPath(textView, latest);
                             } else {
-                                textView.setText(latest);
+                                setTextIfChanged(textView, latest);
                                 scrollTextView(textView);
                             }
                             return true;
@@ -386,7 +409,7 @@ new AboutLibrary("Apache Log4j 2", "Apache Software Foundation", "https://loggin
         String full = fullPath != null ? fullPath : "";
         TextPaint paint = textView.getPaint();
         if (paint.measureText(full) <= available) {
-            textView.setText(full);
+            setTextIfChanged(textView, full);
             return;
         }
 
@@ -401,7 +424,7 @@ new AboutLibrary("Apache Log4j 2", "Apache Software Foundation", "https://loggin
             tail = tail.substring(seg.length());
         }
         if (tail.isEmpty()) {
-            textView.setText(full);
+            setTextIfChanged(textView, full);
             return; // even the head alone does not fit; keep END ellipsize
         }
 
@@ -411,7 +434,7 @@ new AboutLibrary("Apache Log4j 2", "Apache Software Foundation", "https://loggin
             if (paint.measureText(grown + seg + sep + tail) <= available) grown.append(seg);
             else break;
         }
-        textView.setText(grown + sep + tail);
+        setTextIfChanged(textView, grown + sep + tail);
     }
 
     private static String leadingSegment(String path) {
