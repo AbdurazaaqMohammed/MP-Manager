@@ -5943,18 +5943,31 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             int req = intent.getIntExtra("pending_editor_request", -1);
             int code = intent.getIntExtra("pending_editor_code", RESULT_CANCELED);
             Intent data = intent.getParcelableExtra("pending_editor_data");
+            long seq = intent.getLongExtra("pending_editor_seq", -1L);
             intent.removeExtra("pending_editor_request");
             intent.removeExtra("pending_editor_code");
             intent.removeExtra("pending_editor_data");
-            if (req >= 0) {
-                EditorTasks.getAndClearPendingResult();
+            intent.removeExtra("pending_editor_seq");
+            // Only dispatch the forwarded result if this call actually claimed
+            // it from the queue. EditorTasks.finished may have already removed
+            // and dispatched the same result via its DecorView post callback;
+            // dispatching unconditionally here would deliver it twice.
+            // A negative seq falls back to the oldest queued result.
+            EditorTasks.Result claimed = seq >= 0
+                    ? EditorTasks.getAndClearPendingResult(seq)
+                    : (req >= 0 ? EditorTasks.getAndClearPendingResult() : null);
+            if (claimed != null && req >= 0) {
                 handler.post(() -> dispatchEditorResult(req, code, data));
-                return;
             }
         }
-        EditorTasks.Result res = EditorTasks.getAndClearPendingResult();
-        if (res != null && res.request >= 0) {
-            handler.post(() -> dispatchEditorResult(res.request, res.code, res.data));
+        // Drain every queued result: independent windows can finish several
+        // editors with the same requestCode before this activity resumes.
+        EditorTasks.Result res;
+        while ((res = EditorTasks.getAndClearPendingResult()) != null) {
+            if (res.request >= 0) {
+                EditorTasks.Result pending = res;
+                handler.post(() -> dispatchEditorResult(pending.request, pending.code, pending.data));
+            }
         }
     }
 
