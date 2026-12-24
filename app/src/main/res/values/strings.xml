@@ -3554,6 +3554,19 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="run_script">Run script</string>
     <string name="run_script_confirm">Do you want to run this script?\n\n%s</string>
     <string name="shell_mode_status">Working Mode: %s</string>
+    <string name="packs_first_run_title">Download packages</string>
+    <string name="packs_first_run_message">MP Manager can download optional packages for its tools. Download everything now, or download each package only when a tool needs it.</string>
+    <string name="packs_download_everything">Download everything at once</string>
+    <string name="packs_download_on_demand">I will download on demand</string>
+    <string name="packs_select_title">Select packages to download</string>
+    <string name="packs_section_tools">Packages</string>
+    <string name="packs_section_languages">Languages</string>
+    <string name="packs_download_selected">Download selected</string>
+    <string name="packs_none_selected">No packages selected.</string>
+    <string name="packs_downloading_all">Downloading packages…</string>
+    <string name="packs_download_cancelled">Download cancelled. Ready: %1$d</string>
+    <string name="packs_download_finished">Packages ready: %1$d, failed: %2$d</string>
+    <string name="packs_download_finished_failed">Downloaded: %1$d\nFailed:\n%2$s</string>
     <string name="shell_run_as_root">Run as root</string>
 
     <string name="extracted_versions">Extracted Versions</string>

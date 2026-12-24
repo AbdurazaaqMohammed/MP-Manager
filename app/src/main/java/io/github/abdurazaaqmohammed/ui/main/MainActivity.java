@@ -5939,6 +5939,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             });
         }
         FirstRunSetupHelper.maybeRun(this);
+        io.github.abdurazaaqmohammed.plugins.packs.PackFirstRunPrompt.maybeShow(this);
     }
 
     private static boolean isDirectlyReadableFile(File f) {
