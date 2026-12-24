@@ -3588,7 +3588,6 @@ L’application stub est remplacée par la vraie application trouvée dans le du
     <string name="image_options_message">Type d\'image : %1$s%2$s\n\nVoulez-vous parcourir et explorer le contenu du système de fichiers ou l\'ouvrir avec une application externe ?</string>
     <string name="image_explorer_title">Explorateur d\'images système</string>
     <string name="image_browse_files">Parcourir les fichiers</string>
-    <string name="use_3d_icons_title">Icônes 3D</string>
     <string name="app_icon_title">Icône de l\'application</string>
     <string name="app_icon_note">Le lanceur actualise généralement l\'icône en une minute ; certains lanceurs ne le récupèrent qu\'après avoir redémarré l\'application ou l\'appareil.</string>
     <string name="app_icon_theme_note">Les plugins de thème ne peuvent demander qu’une seule de ces icônes groupées. Android ne peut pas utiliser d\'images de plugin arbitraires comme icône de lancement, donc les requêtes inconnues reviennent à l\'icône par défaut.</string>

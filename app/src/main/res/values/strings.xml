@@ -3633,7 +3633,6 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="image_options_message">Image Type: %1$s%2$s\n\nWould you like to browse and explore the filesystem contents or open with an external app?</string>
     <string name="image_explorer_title">System Image Explorer</string>
     <string name="image_browse_files">Browse Files</string>
-    <string name="use_3d_icons_title">3D Icons</string>
     <string name="file_icon_style_title">Icon style</string>
     <string name="icon_style_classic">Classic</string>
     <string name="icon_style_modern">Modern</string>

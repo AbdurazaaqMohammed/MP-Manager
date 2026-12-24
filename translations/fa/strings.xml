@@ -3854,7 +3854,6 @@
     <string name="image_options_message">نوع تصویر: %1$s%2$s\n\nآیا می‌خواهید محتویات سیستم فایل را مرور و کاوش کنید یا با یک برنامه خارجی باز کنید؟</string>
     <string name="image_explorer_title">کاوشگر تصویر سیستم</string>
     <string name="image_browse_files">مرور فایل ها</string>
-    <string name="use_3d_icons_title">آیکون های سه بعدی</string>
     <string name="app_icon_title">نماد برنامه</string>
     <string name="app_icon_note">لانچر معمولاً نماد را در عرض یک دقیقه تازه می کند. برخی از راه‌اندازها تنها پس از راه‌اندازی مجدد برنامه یا دستگاه، آن را دریافت می‌کنند.</string>
     <string name="app_icon_theme_note">افزونه های تم فقط می توانند یکی از این نمادهای همراه را درخواست کنند. اندروید نمی‌تواند از تصاویر دلخواه افزونه به عنوان نماد راه‌انداز استفاده کند، بنابراین درخواست‌های ناشناخته به نماد پیش‌فرض برمی‌گردند.</string>

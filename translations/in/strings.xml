@@ -3584,7 +3584,6 @@
     <string name="image_options_message">Tipe Gambar: %1$s%2$s\n\nApakah Anda ingin menelusuri dan menjelajahi konten sistem file atau membuka dengan aplikasi eksternal?</string>
     <string name="image_explorer_title">Penjelajah Gambar Sistem</string>
     <string name="image_browse_files">Jelajahi File</string>
-    <string name="use_3d_icons_title">Ikon 3D</string>
     <string name="app_icon_title">Ikon Aplikasi</string>
     <string name="app_icon_note">Peluncur biasanya menyegarkan ikon dalam satu menit; beberapa peluncur hanya mengambilnya setelah memulai ulang aplikasi atau perangkat.</string>
     <string name="app_icon_theme_note">Plugin tema hanya dapat meminta salah satu dari ikon yang dibundel ini. Android tidak dapat menggunakan gambar plugin sembarangan sebagai ikon peluncur, sehingga permintaan yang tidak diketahui akan kembali ke ikon default.</string>

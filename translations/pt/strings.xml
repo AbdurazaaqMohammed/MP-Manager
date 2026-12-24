@@ -3576,7 +3576,6 @@
     <string name="image_options_message">Tipo de imagem: %1$s%2$s\n\nGostaria de navegar e explorar o conteúdo do sistema de arquivos ou abrir com um aplicativo externo?</string>
     <string name="image_explorer_title">Explorador de imagens do sistema</string>
     <string name="image_browse_files">Navegar pelos arquivos</string>
-    <string name="use_3d_icons_title">Ícones 3D</string>
     <string name="app_icon_title">Ícone do aplicativo</string>
     <string name="app_icon_note">O iniciador geralmente atualiza o ícone em um minuto; alguns iniciadores só o pegam após reiniciar o aplicativo ou o dispositivo.</string>
     <string name="app_icon_theme_note">Os plug-ins de tema podem solicitar apenas um desses ícones agrupados. O Android não pode usar imagens de plug-ins arbitrárias como ícone do inicializador, portanto, solicitações desconhecidas voltam para o ícone padrão.</string>

@@ -3588,7 +3588,6 @@
     <string name="image_options_message">छवि प्रकार: %1$s%2$s\n\nक्या आप फ़ाइल सिस्टम सामग्री को ब्राउज़ और एक्सप्लोर करना चाहेंगे या किसी बाहरी ऐप से खोलना चाहेंगे?</string>
     <string name="image_explorer_title">सिस्टम इमेज एक्सप्लोरर</string>
     <string name="image_browse_files">फ़ाइलों को ब्राउज़ करें</string>
-    <string name="use_3d_icons_title">3डी प्रतीक</string>
     <string name="app_icon_title">ऐप आइकन</string>
     <string name="app_icon_note">लॉन्चर आमतौर पर एक मिनट के भीतर आइकन को ताज़ा कर देता है; कुछ लॉन्चर ऐप या डिवाइस को पुनरारंभ करने के बाद ही इसे उठाते हैं।</string>
     <string name="app_icon_theme_note">थीम प्लगइन्स केवल इन बंडल किए गए आइकनों में से एक का अनुरोध कर सकते हैं। एंड्रॉइड लॉन्चर आइकन के रूप में मनमानी प्लगइन छवियों का उपयोग नहीं कर सकता है, इसलिए अज्ञात अनुरोध डिफ़ॉल्ट आइकन पर वापस आ जाते हैं।</string>

@@ -3576,7 +3576,6 @@
     <string name="image_options_message">画像タイプ: %1$s%2$s\n\nファイル システムの内容を参照して探索しますか、それとも外部アプリで開きますか?</string>
     <string name="image_explorer_title">システム イメージ エクスプローラー</string>
     <string name="image_browse_files">ファイルを参照する</string>
-    <string name="use_3d_icons_title">3D アイコン</string>
     <string name="app_icon_title">アプリアイコン</string>
     <string name="app_icon_note">通常、ランチャーは 1 分以内にアイコンを更新します。一部のランチャーは、アプリまたはデバイスの再起動後にのみそれを取得します。</string>
     <string name="app_icon_theme_note">テーマ プラグインは、これらのバンドルされたアイコンの 1 つだけを要求できます。 Android では、任意のプラグイン イメージをランチャー アイコンとして使用できないため、不明なリクエストはデフォルトのアイコンにフォールバックされます。</string>
