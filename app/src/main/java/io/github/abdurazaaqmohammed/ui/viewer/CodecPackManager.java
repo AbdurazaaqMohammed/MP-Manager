@@ -91,7 +91,8 @@ public final class CodecPackManager {
             download(context, archive, progress);
             checkCancelled();
             if (!CodecPackFiles.matches(archive, CodecPackFiles.ARCHIVE_SHA256)) throw new IOException("Codec download failed checksum verification");
-            CodecPackFiles.extract(archive, staging, abi);
+            checkCancelled();
+            CodecPackFiles.extract(archive, staging, abi, progress);
             checkCancelled();
             if (!CodecPackFiles.verified(staging, abi)) throw new IOException("Extracted codecs failed checksum verification");
             for (String name : CodecPackFiles.LIBRARIES) {

@@ -45,20 +45,27 @@ final class CodecPackFiles {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             byte[] buffer = new byte[65536];
             int count;
-            while ((count = input.read(buffer)) != -1) digest.update(buffer, 0, count);
+            while ((count = input.read(buffer)) != -1) {
+                if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException("Codec download cancelled");
+                digest.update(buffer, 0, count);
+            }
             StringBuilder result = new StringBuilder(64);
             for (byte b : digest.digest()) result.append(String.format(java.util.Locale.ROOT, "%02x", b & 255));
             return expected.equals(result.toString());
+        } catch (InterruptedIOException e) {
+            throw new RuntimeException(e);
         } catch (Exception e) { return false; }
     }
 
-    static void extract(File archive, File directory, String abi) throws IOException {
+    static void extract(File archive, File directory, String abi, CodecPackManager.Progress progress) throws IOException {
         if (!directory.isDirectory() && !directory.mkdirs()) throw new IOException("Cannot create codec directory");
         boolean[] found = new boolean[LIBRARIES.length];
+        long extracted = 0L;
         try (ZipInputStream zip = new ZipInputStream(new BufferedInputStream(new FileInputStream(archive)))) {
             ZipEntry entry;
             byte[] buffer = new byte[65536];
             while ((entry = zip.getNextEntry()) != null) {
+                checkInterrupted();
                 for (int i = 0; i < LIBRARIES.length; i++) {
                     // Exact allowlist: never use an archive-supplied path as an output path.
                     if (!entry.getName().equals("jni/" + abi + "/" + LIBRARIES[i])) continue;
@@ -69,9 +76,12 @@ final class CodecPackFiles {
                         long size = 0;
                         int count;
                         while ((count = zip.read(buffer)) != -1) {
+                            checkInterrupted();
                             size += count;
+                            extracted += count;
                             if (size > 64L * 1024 * 1024) throw new IOException("Codec library exceeds size limit");
                             output.write(buffer, 0, count);
+                            if (progress != null) progress.update(extracted, -1L);
                         }
                         output.getFD().sync();
                     }
@@ -79,6 +89,10 @@ final class CodecPackFiles {
             }
         }
         for (boolean present : found) if (!present) throw new IOException("Codec pack is incomplete for " + abi);
+    }
+
+    private static void checkInterrupted() throws IOException {
+        if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException("Codec download cancelled");
     }
 
     static void delete(File file) {
