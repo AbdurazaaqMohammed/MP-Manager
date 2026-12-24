@@ -688,6 +688,11 @@ public final class LanguagePacks {
         return packName;
     }
 
+    public static void clearCache(String packName) {
+        if (packName == null) return;
+        CACHE.remove(packName);
+    }
+
     /** Remove a user-imported pack and fall back to official or bundled text. */
     public static boolean removeCustomPack(Context context, String packName) {
         if (context == null || packName == null) return false;

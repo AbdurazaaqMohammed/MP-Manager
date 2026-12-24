@@ -3,7 +3,6 @@ package io.github.abdurazaaqmohammed.plugins.packs;
 import android.app.Activity;
 import android.app.DownloadManager;
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -39,77 +38,85 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
-import io.github.abdurazaaqmohammed.ui.main.FirstRunSetupHelper;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
- * One-time first-run offer to download optional packages: tool packs, the
- * MuPDF reader pack, the AAPT2 binary, and downloadable language packs.
- * Choosing "Download everything" opens a two-section selector (other packages
- * and languages) with every missing item checked by default so the user can
- * uncheck anything before downloading.
+ * Helpers for downloading and managing optional packs and language packs.
+ * The settings page uses this class for manual download actions.
  */
-public final class PackFirstRunPrompt {
+public final class PackDownloadHelper {
 
-    private static final String PREFS_NAME = "pack_first_run_prefs";
-    private static final String KEY_SHOWN = "download_all_prompt_shown";
     private static final long TOOL_PACK_TIMEOUT_MS = 5L * 60L * 1000L;
     private static final long LANG_PACK_TIMEOUT_MS = 2L * 60L * 1000L;
 
-    private static final AtomicBoolean PROBE_PENDING = new AtomicBoolean(false);
-    private static final AtomicBoolean DIALOG_SHOWING = new AtomicBoolean(false);
     private static final AtomicBoolean DOWNLOAD_RUNNING = new AtomicBoolean(false);
 
     private record SelectionItem(String label, Kind kind, PackDescriptor toolPack, String langPackName) {
-        enum Kind { TOOL_PACK, MUPDF, AAPT2, LANGUAGE }
+        enum Kind { TOOL_PACK, MUPDF, AAPT2, CODEC, LANGUAGE }
     }
 
-    private PackFirstRunPrompt() {
+    private PackDownloadHelper() {
     }
 
-    public static void maybeShow(Activity activity) {
-        if (!isAlive(activity) || DIALOG_SHOWING.get() || DOWNLOAD_RUNNING.get()) return;
-        SharedPreferences prefs = activity.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        if (prefs.getBoolean(KEY_SHOWN, false)) return;
-        if (FirstRunSetupHelper.isFlowActive()) {
-            if (PROBE_PENDING.compareAndSet(false, true)) {
-                WeakReference<Activity> hostRef = new WeakReference<>(activity);
-                AppExecutors.mainHandler().postDelayed(() -> {
-                    PROBE_PENDING.set(false);
-                    maybeShow(hostRef.get());
-                }, 800);
-            }
-            return;
-        }
+    public static void showDownloadSelector(Activity activity, Runnable onDone) {
+        if (!isAlive(activity)) return;
         Context app = activity.getApplicationContext();
         WeakReference<Activity> hostRef = new WeakReference<>(activity);
         AppExecutors.io().execute(() -> {
             List<PackDescriptor> missingTools = missingToolPacks(app);
             boolean needMupdf = !MupdfPack.isInstalled(app);
             boolean needAapt2 = !Aapt2BinaryManager.isDownloaded(app);
+            boolean needCodec = !io.github.abdurazaaqmohammed.ui.viewer.CodecPackManager.isInstalled(app);
             List<String> missingLangs = missingLanguagePacks(app);
-            if (missingTools.isEmpty() && !needMupdf && !needAapt2 && missingLangs.isEmpty()) {
-                return;
-            }
             AppExecutors.mainHandler().post(() -> {
                 Activity host = hostRef.get();
-                if (isAlive(host)) {
-                    showOfferDialog(host, missingTools, needMupdf, needAapt2, missingLangs);
+                if (!isAlive(host)) return;
+                if (missingTools.isEmpty() && !needMupdf && !needAapt2 && !needCodec && missingLangs.isEmpty()) {
+                    MpFeedback.show(host, host.getString(R.string.packs_nothing_missing), host.findViewById(R.id.bottomBar));
+                    if (onDone != null) onDone.run();
+                    return;
                 }
+                showSelectorDialog(host, missingTools, needMupdf, needAapt2, needCodec, missingLangs, onDone);
             });
         });
     }
 
-    private static boolean isAlive(Activity activity) {
-        return activity != null && !activity.isFinishing() && !activity.isDestroyed();
+    public static void downloadSingleToolPack(Activity activity, PackDescriptor pack, Runnable onDone) {
+        List<SelectionItem> items = new ArrayList<>();
+        String label = pack.title != null && !pack.title.isEmpty() ? pack.title : pack.id;
+        items.add(new SelectionItem(label, SelectionItem.Kind.TOOL_PACK, pack, null));
+        downloadSelected(activity, items, onDone);
     }
 
-    private static void markShown(Context context) {
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                .edit().putBoolean(KEY_SHOWN, true).apply();
+    public static void downloadSingleMupdf(Activity activity, Runnable onDone) {
+        List<SelectionItem> items = new ArrayList<>();
+        items.add(new SelectionItem(activity.getString(R.string.packs_item_mupdf), SelectionItem.Kind.MUPDF, null, null));
+        downloadSelected(activity, items, onDone);
+    }
+
+    public static void downloadSingleAapt2(Activity activity, Runnable onDone) {
+        List<SelectionItem> items = new ArrayList<>();
+        items.add(new SelectionItem(activity.getString(R.string.packs_item_aapt2), SelectionItem.Kind.AAPT2, null, null));
+        downloadSelected(activity, items, onDone);
+    }
+
+    public static void downloadSingleCodec(Activity activity, Runnable onDone) {
+        List<SelectionItem> items = new ArrayList<>();
+        items.add(new SelectionItem(activity.getString(R.string.packs_item_codec), SelectionItem.Kind.CODEC, null, null));
+        downloadSelected(activity, items, onDone);
+    }
+
+    public static void downloadSingleLanguage(Activity activity, String packName, Runnable onDone) {
+        List<SelectionItem> items = new ArrayList<>();
+        items.add(new SelectionItem(languageLabel(packName), SelectionItem.Kind.LANGUAGE, null, packName));
+        downloadSelected(activity, items, onDone);
+    }
+
+    private static boolean isAlive(Activity activity) {
+        return activity != null && !activity.isFinishing() && !activity.isDestroyed();
     }
 
     private static List<PackDescriptor> missingToolPacks(Context context) {
@@ -154,80 +161,14 @@ public final class PackFirstRunPrompt {
         AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
         AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
-
-    private static void showOfferDialog(Activity activity,
-                                        List<PackDescriptor> missingTools,
-                                        boolean needMupdf,
-                                        boolean needAapt2,
-                                        List<String> missingLangs) {
-        if (!isAlive(activity) || !DIALOG_SHOWING.compareAndSet(false, true)) return;
-        SharedPreferences prefs = activity.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        if (prefs.getBoolean(KEY_SHOWN, false)) {
-            DIALOG_SHOWING.set(false);
-            return;
-        }
-
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
-        Context dialogContext = builder.getContext();
-        LinearLayout container = new LinearLayout(dialogContext);
-        container.setOrientation(LinearLayout.VERTICAL);
-        int pad = UiButtons.dp(dialogContext, 20);
-        container.setPadding(pad, UiButtons.dp(dialogContext, 8), pad,
-                UiButtons.dp(dialogContext, 4));
-
-        TextView message = new TextView(dialogContext);
-        message.setText(R.string.packs_first_run_message);
-        AppFont.applyTo(message);
-        container.addView(message);
-
-        MaterialButton allButton = UiButtons.create(dialogContext,
-                R.string.packs_download_everything, UiButtons.Variant.PRIMARY);
-        LinearLayout.LayoutParams allLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        allLp.topMargin = UiButtons.dp(dialogContext, 16);
-        allButton.setLayoutParams(allLp);
-        container.addView(allButton);
-
-        MaterialButton demandButton = UiButtons.create(dialogContext,
-                R.string.packs_download_on_demand, UiButtons.Variant.OUTLINED);
-        LinearLayout.LayoutParams demandLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        demandLp.topMargin = UiButtons.dp(dialogContext, 8);
-        demandButton.setLayoutParams(demandLp);
-        container.addView(demandButton);
-
-        boolean[] movingToSelector = {false};
-        AlertDialog dialog = DialogUtil.showHorizontal(builder
-                .setTitle(R.string.packs_first_run_title)
-                .setView(container)
-                .setCancelable(false));
-        dialog.setOnDismissListener(d -> {
-            if (!movingToSelector[0]) {
-                DIALOG_SHOWING.set(false);
-            }
-        });
-        applyDialogFonts(dialog);
-
-        allButton.setOnClickListener(v -> {
-            movingToSelector[0] = true;
-            dialog.dismiss();
-            showSelectorDialog(activity, missingTools, needMupdf, needAapt2, missingLangs);
-        });
-        demandButton.setOnClickListener(v -> {
-            markShown(activity);
-            dialog.dismiss();
-        });
-    }
-
     private static void showSelectorDialog(Activity activity,
                                            List<PackDescriptor> missingTools,
                                            boolean needMupdf,
                                            boolean needAapt2,
-                                           List<String> missingLangs) {
-        if (!isAlive(activity)) {
-            DIALOG_SHOWING.set(false);
-            return;
-        }
+                                           boolean needCodec,
+                                           List<String> missingLangs,
+                                           Runnable onDone) {
+        if (!isAlive(activity)) return;
         MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
         Context dialogContext = builder.getContext();
 
@@ -237,10 +178,13 @@ public final class PackFirstRunPrompt {
             toolItems.add(new SelectionItem(label, SelectionItem.Kind.TOOL_PACK, pack, null));
         }
         if (needMupdf) {
-            toolItems.add(new SelectionItem("MuPDF Reader", SelectionItem.Kind.MUPDF, null, null));
+            toolItems.add(new SelectionItem(dialogContext.getString(R.string.packs_item_mupdf), SelectionItem.Kind.MUPDF, null, null));
         }
         if (needAapt2) {
-            toolItems.add(new SelectionItem("AAPT2 Binary", SelectionItem.Kind.AAPT2, null, null));
+            toolItems.add(new SelectionItem(dialogContext.getString(R.string.packs_item_aapt2), SelectionItem.Kind.AAPT2, null, null));
+        }
+        if (needCodec) {
+            toolItems.add(new SelectionItem(dialogContext.getString(R.string.packs_item_codec), SelectionItem.Kind.CODEC, null, null));
         }
 
         List<SelectionItem> langItems = new ArrayList<>();
@@ -321,18 +265,17 @@ public final class PackFirstRunPrompt {
                             chosen.add(allItems.get(i));
                         }
                     }
-                    markShown(activity);
                     if (chosen.isEmpty()) {
                         MpFeedback.show(activity, activity.getString(R.string.packs_none_selected),
                                 activity.findViewById(R.id.bottomBar));
+                        if (onDone != null) onDone.run();
                         return;
                     }
-                    downloadSelected(activity, chosen);
+                    downloadSelected(activity, chosen, onDone);
                 })
                 .setNegativeButton(android.R.string.cancel, (d, w) -> {
-                    // Leave KEY_SHOWN unset so the user can decide later.
+                    if (onDone != null) onDone.run();
                 }));
-        dialog.setOnDismissListener(d -> DIALOG_SHOWING.set(false));
         applyDialogFonts(dialog);
     }
 
@@ -353,8 +296,7 @@ public final class PackFirstRunPrompt {
         AppFont.applyTo(cb);
         return cb;
     }
-
-    private static void downloadSelected(Activity activity, List<SelectionItem> items) {
+    private static void downloadSelected(Activity activity, List<SelectionItem> items, Runnable onDone) {
         if (!DOWNLOAD_RUNNING.compareAndSet(false, true)) return;
         Context app = activity.getApplicationContext();
         WeakReference<Activity> hostRef = new WeakReference<>(activity);
@@ -396,7 +338,7 @@ public final class PackFirstRunPrompt {
                                             throw new RuntimeException(new TransferCancelledException());
                                         }
                                     });
-                                    success = true;
+                                    success = MupdfPack.isInstalled(app);
                                 }
                                 break;
                             case AAPT2:
@@ -404,7 +346,20 @@ public final class PackFirstRunPrompt {
                                     success = true;
                                 } else {
                                     Aapt2BinaryManager.download(app, null, control);
+                                    success = Aapt2BinaryManager.isDownloaded(app);
+                                }
+                                break;
+                            case CODEC:
+                                if (io.github.abdurazaaqmohammed.ui.viewer.CodecPackManager.isInstalled(app)) {
                                     success = true;
+                                } else {
+                                    io.github.abdurazaaqmohammed.ui.viewer.CodecPackManager.ensureLoaded(app, true,
+                                            (done, total) -> {
+                                                if (control.isCancelled()) {
+                                                    Thread.currentThread().interrupt();
+                                                }
+                                            });
+                                    success = io.github.abdurazaaqmohammed.ui.viewer.CodecPackManager.isInstalled(app);
                                 }
                                 break;
                             case LANGUAGE:
@@ -454,11 +409,12 @@ public final class PackFirstRunPrompt {
                         list.append("• ").append(name);
                     }
                     AlertDialog report = DialogUtil.showHorizontal(BaseDialog.builder(host)
-                            .setTitle(R.string.packs_first_run_title)
+                            .setTitle(R.string.packs_settings_title)
                             .setMessage(host.getString(R.string.packs_download_finished_failed, ready, list))
                             .setPositiveButton(android.R.string.ok, null));
                     applyDialogFonts(report);
                 }
+                if (onDone != null) onDone.run();
             });
         }, "mp-pack-batch");
         worker.setDaemon(true);

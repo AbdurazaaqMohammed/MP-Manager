@@ -314,6 +314,116 @@
 
         </LinearLayout>
 
+        <!-- Packs and downloads group -->
+        <LinearLayout
+            android:id="@+id/sectionPacksCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_marginBottom="@dimen/mp_space_sm">
+
+            <TextView
+                style="@style/Widget.MPManager.SettingsSectionHeader"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/packs_settings_title" />
+
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.MPManager.SettingsItem.Single"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:id="@+id/packsHeaderRow"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="@dimen/mp_list_row_min_height"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:background="?attr/selectableItemBackground"
+                        android:paddingStart="@dimen/mp_space_md"
+                        android:paddingEnd="@dimen/mp_space_md"
+                        android:paddingTop="@dimen/mp_space_md_sm"
+                        android:paddingBottom="@dimen/mp_space_md_sm">
+
+                        <ImageView
+                            android:layout_width="@dimen/mp_icon_md"
+                            android:layout_height="@dimen/mp_icon_md"
+                            android:layout_marginEnd="@dimen/mp_space_md"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/cloud_download_24px"
+                            app:tint="?attr/colorOnSurfaceVariant" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="@dimen/mp_space_md"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="@string/packs_settings_title"
+                                android:textAppearance="@style/TextAppearance.MPManager.BodyLarge"
+                                android:textColor="?attr/colorOnSurface" />
+
+                            <TextView
+                                android:id="@+id/packsSummaryText"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="@dimen/mp_space_xxs"
+                                android:text="@string/packs_settings_summary"
+                                android:textAppearance="@style/TextAppearance.MPManager.BodySmall"
+                                android:textColor="?attr/colorOnSurfaceVariant" />
+                        </LinearLayout>
+
+                        <ImageView
+                            android:id="@+id/packsExpandIcon"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_chevron_right"
+                            app:tint="?attr/colorOnSurfaceVariant" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/packsContent"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:visibility="gone"
+                        android:paddingStart="@dimen/mp_space_md"
+                        android:paddingEnd="@dimen/mp_space_md"
+                        android:paddingBottom="@dimen/mp_space_md_sm">
+
+                        <LinearLayout
+                            android:id="@+id/packsListContainer"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnDownloadAllMissingPacks"
+                            style="@style/Widget.MPManager.Button.Tonal"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/mp_space_sm"
+                            android:text="@string/packs_download_all_missing"
+                            app:icon="@drawable/cloud_download_24px"
+                            app:iconGravity="textStart" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+
         <!-- Backup and restore group -->
         <LinearLayout
             android:id="@+id/sectionBackupCard"
