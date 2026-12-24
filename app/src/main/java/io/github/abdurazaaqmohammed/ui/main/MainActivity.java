@@ -1755,12 +1755,31 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 }
                 View textInputLayout = LayoutInflater.from(this).inflate(R.layout.material_edittext, null);
                 EditText input = textInputLayout.findViewById(R.id.m_et_edittext);
+                // Wrap long paths across lines here without altering shared material_edittext.xml.
+                input.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                        | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                        | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+                input.setHorizontallyScrolling(false);
+                input.setMinLines(1);
+                input.setMaxLines(6);
+                AlertDialog[] dialogRef = new AlertDialog[1];
+                input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+                input.setOnEditorActionListener((tv, actionId, event) -> {
+                    boolean done = actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE
+                            || (event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER
+                                    && event.getAction() == KeyEvent.ACTION_DOWN);
+                    if (done && dialogRef[0] != null) {
+                        Button okBtn = dialogRef[0].getButton(DialogInterface.BUTTON_POSITIVE);
+                        if (okBtn != null) okBtn.performClick();
+                        return true;
+                    }
+                    return false;
+                });
                 String currentPathText = UIHelper.fullTextOf((TextView) v);
                 input.setText(currentPathText);
                 LinearLayout container = new LinearLayout(this);
                 container.setOrientation(LinearLayout.VERTICAL);
                 container.addView(textInputLayout);
-                AlertDialog[] dialogRef = new AlertDialog[1];
                 boolean inZip = getCurrentPane() != null
                         && getCurrentPane().getAdapter() instanceof MainFilesArrayAdapter a && a.isInZip;
                 if (!inZip && currentPathText.startsWith("/")) {
@@ -1791,7 +1810,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                         .setNegativeButton(android.R.string.cancel, null)
                         .setNeutralButton(android.R.string.paste, null) // Note: Need to set it after otherwise the dialog auto close
                         .setPositiveButton(android.R.string.ok, (dialog, which) -> {
-                            File inputPath = new File(input.getText().toString());
+                            File inputPath = new File(input.getText().toString().replace("\r", "").replace("\n", "").trim());
                             boolean canOpen = inputPath.exists() && inputPath.isDirectory() || (!inputPath.exists() && inputPath.mkdirs());
                             if (!canOpen) {
                                 try {
@@ -2658,13 +2677,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     @Override
     public String shownPath() {
         return UIHelper.fullTextOf(this.<TextView>findViewById(R.id.currentFolderPath));
-    }
-
-    public void refreshFolderPathDisplay() {
-        TextView currentFolderPath = findViewById(R.id.currentFolderPath);
-        if (currentFolderPath != null && uiHelper != null) {
-            uiHelper.applyFolderPath(currentFolderPath, UIHelper.fullTextOf(currentFolderPath));
-        }
     }
 
     @Override

@@ -2436,8 +2436,6 @@
     <string name="compare_text_show">Hiển thị</string>
     <string name="comparison_file_saved">Đã lưu tệp so sánh</string>
     <string name="compress_code">Nén mã</string>
-    <string name="compress_path_display">Hiển thị đường dẫn nén</string>
-    <string name="compress_path_display_summary">Các đường dẫn quá dài sẽ nén vào thư mục head…/hiện tại, sử dụng càng nhiều thanh càng phù hợp. Tắt giữ vùng chọn cuộn.</string>
     <string name="compressing_code">Đang nén mã…</string>
     <string name="copy_as_frida_snippet">Sao chép dưới dạng đoạn frida</string>
     <string name="copy_as_xposed_snippet">Sao chép dưới dạng đoạn mã xpose</string>

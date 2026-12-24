@@ -3814,8 +3814,6 @@
     <string name="protected_banner">⚠️ محافظت شده: %1$s</string>
     <string name="back_navigates_folders">دکمه برگشت پوشه ها را هدایت می کند</string>
     <string name="back_navigates_folders_summary">برای خروج با دو بار فشار دادن بدون ردیابی مجدد سابقه پوشه، آن را خاموش کنید. دکمه های پیمایش روی صفحه همچنان کار می کنند.</string>
-    <string name="compress_path_display">نمایش مسیر فشرده</string>
-    <string name="compress_path_display_summary">مسیرهای طولانی به پوشه سر…/جاری فشرده می‌شوند و از نوار به اندازه مناسب استفاده می‌کنند. خاموش خیمه پیمایش را نگه می دارد.</string>
     <string name="show_file_permissions">به جای تاریخ‌های خارج از فضای ذخیره‌سازی مشترک، مجوزها را نشان دهید</string>
     <string name="icon_tap_toggles_selection">برای انتخاب/لغو انتخاب روی نماد فایل ضربه بزنید (برای باز کردن روی نام ضربه بزنید)</string>
     <string name="checksum_generate_sfv">ایجاد .sfv (CRC32)</string>

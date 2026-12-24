@@ -2426,8 +2426,6 @@ androidx/
 <string name="protected_banner">⚠️ มีการป้องกัน: %1$s</string>
 <string name="back_navigates_folders">ปุ่มย้อนกลับใช้เลื่อนดูโฟลเดอร์</string>
 <string name="back_navigates_folders_summary">ปิดไว้เพื่อออกจากแอปด้วยการกดย้อนกลับสองครั้งโดยไม่ต้องย้อนตามประวัติโฟลเดอร์ ปุ่มนำทางบนหน้าจอยังใช้งานได้ตามปกติ</string>
-<string name="compress_path_display">ย่อการแสดงเส้นทาง</string>
-<string name="compress_path_display_summary">เส้นทางที่ยาวเกินไปจะถูกย่อเป็น จุดเริ่ม…/โฟลเดอร์ปัจจุบัน โดยใช้พื้นที่ในแถบเท่าที่พอแสดงได้ หากปิดไว้จะใช้ข้อความเลื่อนแบบ marquee</string>
 <string name="show_file_permissions">แสดงสิทธิ์แทนวันที่เมื่ออยู่นอกพื้นที่จัดเก็บที่แชร์</string>
 <string name="checksum_generate_sfv">สร้างไฟล์ .sfv (CRC32)</string>
 <string name="checksum_generate_md5">สร้างไฟล์ .md5</string>

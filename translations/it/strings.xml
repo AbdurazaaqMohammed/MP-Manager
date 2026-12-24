@@ -2388,8 +2388,6 @@ L\'applicazione stub viene sostituita con quella reale trovata nel dump e tutte 
 <string name="protected_banner">⚠️ Protetta: %1$s</string>
 <string name="back_navigates_folders">Il pulsante Indietro naviga tra le cartelle</string>
 <string name="back_navigates_folders_summary">Disattiva per uscire con due pressioni di Indietro senza ripercorrere la cronologia delle cartelle. I pulsanti di navigazione a schermo funzionano comunque.</string>
-<string name="compress_path_display">Comprimi visualizzazione percorso</string>
-<string name="compress_path_display_summary">I percorsi troppo lunghi si comprimono in inizio…/cartella corrente, usando quanto basta della barra. Se disattivo resta la scritta scorrevole.</string>
 <string name="show_file_permissions">Mostra le autorizzazioni invece delle date fuori dall\'archiviazione condivisa</string>
 <string name="checksum_generate_sfv">Genera .sfv (CRC32)</string>
 <string name="checksum_generate_md5">Genera .md5</string>

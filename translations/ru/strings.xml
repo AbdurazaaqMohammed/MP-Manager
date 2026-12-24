@@ -2398,8 +2398,6 @@
 <string name="protected_banner">⚠️ Защищено: %1$s</string>
 <string name="back_navigates_folders">Навигация по папкам кнопкой «Назад»</string>
 <string name="back_navigates_folders_summary">Отключите, чтобы выходить двойным нажатием «Назад» без повторного прохождения истории папок. Экранные кнопки навигации продолжают работать.</string>
-<string name="compress_path_display">Сжимать отображение пути</string>
-<string name="compress_path_display_summary">Слишком длинные пути сжимаются к виду «начало…/текущая папка» в пределах ширины панели. Если отключено, используется бегущая строка.</string>
 <string name="show_file_permissions">Показывать разрешения вместо дат вне общего хранилища</string>
 <string name="checksum_generate_sfv">Создать .sfv (CRC32)</string>
 <string name="checksum_generate_md5">Создать .md5</string>

@@ -2406,8 +2406,6 @@ Layout Inspector
 <string name="protected_banner">⚠️ Protegido: %1$s</string>
 <string name="back_navigates_folders">El botón atrás navega entre carpetas</string>
 <string name="back_navigates_folders_summary">Desactívalo para salir con dos pulsaciones de Atrás sin recorrer de nuevo el historial de carpetas. Los botones de navegación en pantalla siguen funcionando.</string>
-<string name="compress_path_display">Comprimir la visualización de la ruta</string>
-<string name="compress_path_display_summary">Las rutas demasiado largas se comprimen a inicio…/carpeta actual, usando todo el espacio de la barra que puedan ocupar. Si se desactiva, se mantiene la marquesina de desplazamiento.</string>
 <string name="show_file_permissions">Mostrar permisos en lugar de fechas fuera del almacenamiento compartido</string>
 <string name="checksum_generate_sfv">Generar .sfv (CRC32)</string>
 <string name="checksum_generate_md5">Generar .md5</string>

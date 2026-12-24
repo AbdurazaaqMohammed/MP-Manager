@@ -2387,8 +2387,6 @@
 <string name="protected_banner">⚠️ Dilindungi: %1$s</string>
 <string name="back_navigates_folders">Tombol Kembali untuk navigasi folder</string>
 <string name="back_navigates_folders_summary">Matikan agar keluar dengan dua tekan Kembali tanpa menelusuri ulang riwayat folder. Tombol navigasi di layar tetap berfungsi.</string>
-<string name="compress_path_display">Padatkan tampilan jalur</string>
-<string name="compress_path_display_summary">Jalur yang terlalu panjang dipadatkan menjadi awal…/folder saat ini, memakai bilah sepanjang yang muat. Saat nonaktif, dipakai teks berjalan (marquee).</string>
 <string name="show_file_permissions">Tampilkan izin alih-alih tanggal di luar penyimpanan bersama</string>
 <string name="checksum_generate_sfv">Buat .sfv (CRC32)</string>
 <string name="checksum_generate_md5">Buat .md5</string>
