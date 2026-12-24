@@ -299,6 +299,28 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         return f != null && pendingDeletes.contains(f.getAbsolutePath());
     }
 
+    private boolean isPendingDeleteOrDescendant(File f) {
+        if (f == null || pendingDeletes.isEmpty()) return false;
+        String target = canonicalPendingKey(f.getAbsolutePath());
+        for (String pending : pendingDeletes) {
+            if (pending == null || pending.isEmpty()) continue;
+            String p = canonicalPendingKey(pending);
+            if (target.equals(p) || target.startsWith("/".equals(p) ? "/" : p + "/")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static String canonicalPendingKey(String path) {
+        String p = path;
+        if (p.equals("/sdcard") || p.startsWith("/sdcard/")) {
+            p = "/storage/emulated/0" + p.substring("/sdcard".length());
+        }
+        while (p.endsWith("/") && p.length() > 1) p = p.substring(0, p.length() - 1);
+        return p;
+    }
+
     private final FileSearchController fileSearch = new FileSearchController(this);
     /** Right (more-options) drawer content; see RightMenuController. */
     private final RightMenuController rightMenu = new RightMenuController(this, fileSearch, sortFilter);
@@ -2976,7 +2998,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     }
 
     private boolean folderStillExists(File f) {
-        if (f == null) return false;
+        if (f == null || isPendingDeleteOrDescendant(f)) return false;
         return f.exists() || (PrivilegeManager.Files.fileOpsOn(this)
                 && PrivilegeManager.Files.exists(this, f.getAbsolutePath()));
     }
@@ -2994,6 +3016,15 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
     private File[] listPlainFolder(File folder, boolean pane1, long generation) {
         if (folder == null) return null;
+        if (!pendingDeletes.isEmpty() && isPendingDeleteOrDescendant(folder)) {
+            File validFallback = findNearestExistingParent(folder.getParentFile());
+            if (validFallback != null && !validFallback.equals(folder)) {
+                AppExecutors.runOnUiIfAlive(MainActivity.this, () -> {
+                    if (isNetworkPaneLoadCurrent(pane1, generation)) loadFolderInPaneAsync(validFallback, pane1, false);
+                });
+                return null;
+            }
+        }
         String folderPath = folder.getAbsolutePath();
         boolean restrictedAppData = PrivilegeManager.Shizuku.isRestrictedAndroidDataPath(folderPath);
         boolean nonLocalPath = !isDirectLocalPath(folder, folderPath);
@@ -4353,7 +4384,8 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             handler.postDelayed(showProgressRunnable, 120);
         }
         loadFuture[0] = listingExecutor.submit(() -> {
-            if (zipFile == null || !zipFile.exists()) {
+            if (zipFile == null || !zipFile.exists()
+                    || (!pendingDeletes.isEmpty() && isPendingDeleteOrDescendant(zipFile))) {
                 handler.post(() -> {
                     loadFinished[0] = true;
                     handler.removeCallbacks(showProgressRunnable);
