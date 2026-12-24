@@ -64,14 +64,11 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.Future;
 
+import io.github.abdurazaaqmohammed.feature.files.EntryDialogs;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
-import io.github.abdurazaaqmohammed.privilege.api.ShellProgress;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
-import io.github.abdurazaaqmohammed.util.io.PathGuards;
-import io.github.abdurazaaqmohammed.util.io.RecycleBin;
-import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.svg.SvgVectorConverter;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -174,90 +171,23 @@ public class ImageViewerActivity extends BaseActivity {
         View btnInfo = findViewById(R.id.btnInfo);
 
         findViewById(R.id.btnDelete).setOnClickListener(v -> {
-            StringBuilder sb = new StringBuilder();
             boolean multi = batchCheck.isChecked() && !checkedPositions.isEmpty();
-            List<File> filesToDelete = new ArrayList<>();
+            List<File> targets = new ArrayList<>();
+            StringBuilder sb = new StringBuilder();
             if (multi) {
-                int size = checkedPositions.size();
                 for (int p : checkedPositions) {
                     String s = imagePaths.get(p);
-                    filesToDelete.add(new File(s));
+                    targets.add(new File(s));
+                    if (sb.length() > 0) sb.append(", ");
                     sb.append(s.substring(s.lastIndexOf(File.separatorChar) + 1));
-                    if (p < size) sb.append(',').append(' ');
                 }
             } else {
-                String path = imagePaths.get(currentIndex);
-                filesToDelete.add(new File(path));
-                sb.append(path.substring(path.lastIndexOf(File.separatorChar) + 1));
+                String currPath = imagePaths.get(currentIndex);
+                targets.add(new File(currPath));
+                sb.append(currPath.substring(currPath.lastIndexOf(File.separatorChar) + 1));
             }
-            String binMode = RecycleBin.mode(this);
-            boolean recycleEligible = true;
-            for (File file : filesToDelete) {
-                if (RecycleBin.cannotMoveToBin(this, file)) {
-                    recycleEligible = false;
-                    break;
-                }
-            }
-            final boolean canRecycle = recycleEligible;
-            MaterialAlertDialogBuilder builder = BaseDialog.builder(this)
-                    .setTitle(R.string.confirm)
-                    .setNegativeButton(android.R.string.cancel, null);
-            Context dialogContext = builder.getContext();
-            final CheckBox recycleChoice;
-            if (canRecycle && RecycleBin.MODE_ASK.equals(binMode)) {
-                LinearLayout content = new LinearLayout(dialogContext);
-                content.setOrientation(LinearLayout.VERTICAL);
-                int padding = dp(20);
-                content.setPaddingRelative(padding, padding / 2, padding, 0);
-                TextView message = new TextView(dialogContext);
-                message.setText(getString(R.string.confirm_delete_f, sb));
-                AppFont.applyTo(message);
-                content.addView(message, new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-                recycleChoice = MpFields.checkBox(dialogContext, getString(R.string.recycle_bin),
-                        RecycleBin.lastChoiceEnabled(this), null);
-                AppFont.applyTo(recycleChoice);
-                content.addView(recycleChoice, new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-                builder.setView(content);
-            } else {
-                recycleChoice = null;
-                builder.setMessage(getString(R.string.confirm_delete_f, sb));
-            }
-            AlertDialog confirmDialog = DialogUtil.showHorizontal(builder
-                    .setPositiveButton(R.string.delete, (dialog, which) -> {
-                        boolean toBin = canRecycle && (RecycleBin.MODE_ALWAYS.equals(binMode)
-                                || (RecycleBin.MODE_ASK.equals(binMode) && recycleChoice != null
-                                && recycleChoice.isChecked()));
-                        if (canRecycle && RecycleBin.MODE_ASK.equals(binMode)) {
-                            RecycleBin.setLastChoice(this, toBin);
-                        }
-                        ProgressManager pm = new ProgressManager(this, false)
-                                .setOperation(R.string.delete)
-                                .setCancellable(true)
-                                .setHideable(false)
-                                .show();
-                        Future<?> future = AppExecutors.io().submit(() -> {
-                            try {
-                                deleteViewerFiles(pm, filesToDelete, toBin, sb);
-                                if (toBin) {
-                                    AppExecutors.runOnUiIfAlive(this, () -> MpFeedback.show(this,
-                                            getString(R.string.moved_to_recycle_bin),
-                                            findViewById(R.id.bottomBar)));
-                                }
-                            } catch (Exception e) {
-                                if (!TransferCancelledException.isCancellation(e) && !pm.isCancelling()) {
-                                    AppExecutors.runOnUiIfAlive(this,
-                                            () -> new ErrorUtil(this).showError(e));
-                                }
-                            } finally {
-                                pm.onFinished();
-                                pm.dismiss();
-                            }
-                        });
-                        pm.bindFuture(future);
-                    }));
-            applyChrome(confirmDialog);
+            EntryDialogs.confirmDeletePlainFiles(this, targets, sb.toString(),
+                    this::onImagesDeleted);
         });
 
         String startPath = getIntent().getStringExtra("image_path");
@@ -925,6 +855,35 @@ public class ImageViewerActivity extends BaseActivity {
         applyChrome(propertiesDialog);
     }
 
+    private void onImagesDeleted(List<File> deleted) {
+        Set<String> removed = new HashSet<>();
+        for (File f : deleted) removed.add(f.getAbsolutePath());
+        List<String> kept = new ArrayList<>();
+        for (String p : imagePaths) {
+            if (!removed.contains(p)) kept.add(p);
+        }
+        if (kept.isEmpty()) {
+            finish();
+            return;
+        }
+        Set<Integer> remapped = new HashSet<>();
+        for (int p : checkedPositions) {
+            if (p >= 0 && p < imagePaths.size()) {
+                int idx = kept.indexOf(imagePaths.get(p));
+                if (idx >= 0) remapped.add(idx);
+            }
+        }
+        checkedPositions.clear();
+        checkedPositions.addAll(remapped);
+        imagePaths.clear();
+        imagePaths.addAll(kept);
+        currentIndex = Math.max(0, Math.min(currentIndex, imagePaths.size() - 1));
+        pagerPage = currentIndex;
+        if (pagerAdapter != null) pagerAdapter.notifyDataSetChanged();
+        if (pager != null) pager.scrollToPosition(currentIndex);
+        updateForPosition(currentIndex);
+    }
+
     private String formatFileSize(long bytes) {
         if (bytes < 1024) return bytes + " B";
         if (bytes < 1024 * 1024) return String.format(Locale.US, "%.1f KB", bytes / 1024f);
@@ -1133,57 +1092,6 @@ public class ImageViewerActivity extends BaseActivity {
 
 
 
-
-    private void deleteViewerFiles(ProgressManager pm, List<File> files, boolean toBin,
-                                   CharSequence names) throws IOException {
-        if (files.isEmpty()) return;
-        for (File file : files) {
-            if (PathGuards.isPathBlocked(file.getAbsolutePath())) {
-                throw new IOException("Blocked: refusing to delete critical path: "
-                        + file.getAbsolutePath());
-            }
-        }
-        pm.setFile(files.get(0));
-        pm.setPaths(files.get(0).getAbsolutePath(), null);
-        pm.setText(getString(R.string.deleting, names));
-        pm.setProgress(0, files.size());
-        if (toBin) {
-            int moved = 0;
-            for (File file : files) {
-                pm.control().checkpoint();
-                pm.setFile(file);
-                pm.setPaths(file.getAbsolutePath(), null);
-                if (!RecycleBin.moveToBin(this, file)) {
-                    throw new IOException(getString(R.string.recycle_bin_move_failed, file.getName()));
-                }
-                moved++;
-                pm.setProgress(moved, files.size());
-            }
-            return;
-        }
-        List<String> paths = new ArrayList<>(files.size());
-        for (File file : files) paths.add(file.getAbsolutePath());
-        boolean elevated = PrivilegeManager.Files.fileOpsOn(this);
-        PrivilegeManager.Files.deleteTree(this, paths, elevated, new ShellProgress.Listener() {
-            @Override
-            public void onProgress(int done, long bytes) {
-                pm.setProgress(Math.min(done, files.size()), files.size());
-            }
-
-            @Override
-            public void onProgress(int done, long bytes, String currentItem) {
-                if (currentItem != null && !currentItem.isEmpty()) pm.setFile(currentItem);
-                onProgress(done, bytes);
-            }
-        }, pm.control());
-        for (File file : files) {
-            if (file.exists() || (elevated && PrivilegeManager.Files.exists(this,
-                    file.getAbsolutePath()))) {
-                throw new IOException(getString(R.string.delete_failed, file.getName()));
-            }
-        }
-        pm.setProgress(files.size(), files.size());
-    }
 
     private void showError(String message) {
         // Anchored at the viewer bottom bar, matching the previous

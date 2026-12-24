@@ -42,6 +42,7 @@ import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.app.Activity;
 import android.content.DialogInterface;
 import android.content.SharedPreferences;
 import android.text.TextUtils;
@@ -318,7 +319,7 @@ public class EntryDialogs {
      *
      * @param counter shared across several roots so one dialog keeps one total
      */
-    private FileUtils.TransferListener countingDeleter(ProgressManager pm, int[] counter, int total) {
+    private static FileUtils.TransferListener countingDeleter(ProgressManager pm, int[] counter, int total) {
         return new FileUtils.TransferListener() {
             @Override
             public void onFile(File source, File destination) {
@@ -624,8 +625,203 @@ public class EntryDialogs {
         appendDeleteSize(shownDelete, customMsgView, isInZip, multi, file, values);
     }
 
+    /**
+     * Unified plain-file delete confirmation for hosts outside the panes
+     * (the image viewer). Mirrors the pane dialog: warning title, size
+     * line, and the recycle-bin choice in ask mode. The pane deferred-hide
+     * undo mode is not ported here; with confirmation off, the delete runs
+     * directly in the configured bin mode.
+     */
+    public static void confirmDeletePlainFiles(Activity activity, List<File> files,
+                                               CharSequence names, Consumer<List<File>> onDeleted) {
+        if (activity == null || files == null || files.isEmpty()) return;
+        String binMode = RecycleBin.mode(activity);
+        boolean insideBin = false;
+        for (File f : files) {
+            File parent = f.getParentFile();
+            if ((parent != null && RecycleBin.isInsideBin(activity, parent))
+                    || RecycleBin.cannotMoveToBin(activity, f)) {
+                insideBin = true;
+                break;
+            }
+        }
+        final boolean targetInsideBin = insideBin;
+        final MaterialCheckBox[] recycleCb = {null};
+        Runnable runDelete = () -> {
+            boolean toBin;
+            if (targetInsideBin) {
+                toBin = false;
+            } else if (RecycleBin.MODE_ALWAYS.equals(binMode)) {
+                toBin = true;
+            } else if (RecycleBin.MODE_NEVER.equals(binMode)) {
+                toBin = false;
+            } else {
+                toBin = recycleCb[0] != null ? recycleCb[0].isChecked()
+                        : RecycleBin.lastChoiceEnabled(activity);
+                RecycleBin.setLastChoice(activity, toBin);
+            }
+            List<String> targetPaths = new ArrayList<>();
+            boolean inKeyDir = false;
+            for (File f : files) {
+                String path = f.getAbsolutePath();
+                targetPaths.add(path);
+                if (PathGuards.isPathInKeyDirectory(path)) inKeyDir = true;
+            }
+            boolean elevated = PrivilegeManager.Files.fileOpsOn(activity);
+            Runnable proceed = () -> executeDeletePlain(activity, files, names, toBin, elevated, onDeleted);
+            if (!targetPaths.isEmpty() && DeadManProtectionManager.isEnabled(activity)) {
+                DeadManProtectionManager.RiskReport report = DeadManProtectionManager.assessFileOperation(
+                        DeadManProtectionManager.OperationType.DELETE, targetPaths, elevated);
+                if (report.requiresConfirmation) {
+                    DeadManWarningDialog.confirmReport(activity, report,
+                            activity.getString(R.string.delete), proceed, null);
+                    return;
+                }
+            }
+            if (inKeyDir) {
+                DialogUtil.showHorizontal(BaseDialog.builder(activity)
+                        .setTitle(R.string.warning_dangerous_directory)
+                        .setMessage(R.string.warn_delete_s)
+                        .setPositiveButton(R.string.delete, (d, w) -> proceed.run())
+                        .setNegativeButton(android.R.string.cancel, null));
+            } else {
+                proceed.run();
+            }
+        };
+        if (!UiPrefs.confirmDelete(activity)) {
+            runDelete.run();
+            return;
+        }
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        Context dialogContext = builder.getContext();
+        LinearLayout ll = new LinearLayout(dialogContext);
+        ll.setOrientation(LinearLayout.VERTICAL);
+        int pad = (int) (20 * dialogContext.getResources().getDisplayMetrics().density + 0.5f);
+        ll.setPadding(pad, pad / 2, pad, 0);
+        TextView msg = new TextView(dialogContext);
+        msg.setId(android.R.id.message);
+        msg.setText(activity.getString(R.string.confirm_delete_f, names));
+        AppFont.applyTo(msg);
+        ll.addView(msg);
+        if (!targetInsideBin && RecycleBin.MODE_ASK.equals(binMode)) {
+            recycleCb[0] = MpFields.checkBox(dialogContext, activity.getString(R.string.recycle_bin),
+                    RecycleBin.lastChoiceEnabled(activity), null);
+            AppFont.applyTo(recycleCb[0]);
+            ll.addView(recycleCb[0]);
+        }
+        AlertDialog dialog = DialogUtil.showHorizontal(builder
+                .setTitle(R.string.warning)
+                .setView(ll)
+                .setPositiveButton(R.string.yes, (d, w) -> runDelete.run())
+                .setNegativeButton(android.R.string.cancel, null));
+        applyDialogFonts(dialog);
+        appendPlainDeleteSize(activity, dialog, msg, files);
+    }
+
+    private static void applyDialogFonts(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
+    }
+
+    private static void runAfterDelete(Context ctx, Runnable afterDelete) {
+        if (afterDelete == null) return;
+        if (ctx instanceof Activity activity) {
+            AppExecutors.runOnUiIfAlive(activity, afterDelete);
+        } else {
+            AppExecutors.mainHandler().post(afterDelete);
+        }
+    }
+
+    private static void executeDeletePlain(Activity activity, List<File> files, CharSequence names,
+                                           boolean toBin, boolean elevated, Consumer<List<File>> onDeleted) {
+        ProgressManager pm = new ProgressManager(activity, false);
+        pm.showCount(true);
+        pm.setShowItemCounterInTitle(true);
+        pm.setControllable(true);
+        pm.setOperation(R.string.op_deleting);
+        pm.show();
+        Future<?> future = AppExecutors.io().submit(() -> {
+            try {
+                Runnable successCallback = onDeleted != null
+                        ? () -> onDeleted.accept(new ArrayList<>(files))
+                        : null;
+                deletePlainFiles(activity, pm, files, toBin, elevated, names, successCallback);
+                pm.onFinished();
+                pm.dismiss();
+                if (toBin) {
+                    AppExecutors.runOnUiIfAlive(activity, () ->
+                            MpFeedback.show(activity, activity.getString(R.string.moved_to_recycle_bin),
+                                    activity.findViewById(R.id.bottomBar)));
+                }
+            } catch (Exception e) {
+                pm.onFinished();
+                pm.dismiss();
+                List<File> removed = new ArrayList<>();
+                if (onDeleted != null) {
+                    for (File f : files) {
+                        boolean stillPresent = f.exists();
+                        if (!stillPresent && elevated) {
+                            stillPresent = PrivilegeManager.Files.exists(activity, f.getAbsolutePath());
+                        }
+                        if (!stillPresent) removed.add(f);
+                    }
+                }
+                AppExecutors.runOnUiIfAlive(activity, () -> {
+                    if (onDeleted != null && !removed.isEmpty()) onDeleted.accept(removed);
+                    if (!TransferCancelledException.isCancellation(e) && !pm.isCancelling()) {
+                        new ErrorUtil(activity).showError(e);
+                    }
+                });
+            }
+        });
+        pm.bindFuture(future);
+    }
+
+    private static void appendPlainDeleteSize(Activity activity, AlertDialog shown, TextView msg, List<File> files) {
+        CharSequence base = msg.getText();
+        msg.setText(base + "\n" + activity.getString(R.string.delete_size_calc));
+        TransferControl scanControl = new TransferControl();
+        shown.setOnDismissListener(d -> scanControl.cancel());
+        AppExecutors.io().execute(() -> {
+            try {
+                long bytes = 0;
+                long items = 0;
+                long hidden = 0;
+                boolean complete = true;
+                for (File t : files) {
+                    scanControl.checkpoint();
+                    DirectoryStats stats = FileTreeStats.read(activity, t, scanControl, 10_000);
+                    bytes += stats.bytes();
+                    items += Math.max(0, stats.entries() - (t.isDirectory() ? 1 : 0));
+                    hidden += stats.hidden();
+                    complete &= stats.complete();
+                }
+                String info = activity.getString(R.string.delete_size_info,
+                        Formatter.formatFileSize(activity, bytes), items, hidden)
+                        + (complete ? "" : activity.getString(R.string.property_partial));
+                AppExecutors.runOnUiIfAlive(activity, () -> {
+                    if (scanControl.isCancelled()) return;
+                    try { msg.setText(base + "\n" + info); } catch (Exception ignored) {}
+                });
+            } catch (TransferCancelledException ignored) {}
+        });
+    }
+
     private void deletePlainFiles(ProgressManager pm, List<File> files, boolean toBin,
                                   boolean elevated, CharSequence names) throws IOException {
+        deletePlainFiles(context, pm, files, toBin, elevated, names,
+                () -> {
+                    state.clearSelection();
+                    context.refreshPaneAfterChange(pane1, null);
+                });
+    }
+
+    static void deletePlainFiles(Context ctx, ProgressManager pm, List<File> files, boolean toBin,
+                                 boolean elevated, CharSequence names, Runnable afterDelete) throws IOException {
         if (files.isEmpty()) return;
         for (File file : files) {
             if (!(file instanceof SafFile) && PathGuards.isPathBlocked(file.getAbsolutePath()))
@@ -633,54 +829,51 @@ public class EntryDialogs {
         }
         pm.setFile(files.get(0));
         pm.setPaths(files.get(0).getAbsolutePath(), null);
-        PrivilegeManager.Backend backend = PrivilegeManager.Files.fileBackend(context);
+        PrivilegeManager.Backend backend = PrivilegeManager.Files.fileBackend(ctx);
         List<String> paths = new ArrayList<>();
         for (File file : files) paths.add(file.getAbsolutePath());
         boolean allLocal = files.stream().noneMatch(file -> file instanceof SafFile);
         if (toBin) {
             int total = files.size();
             pm.setProgress(0, total);
-            pm.setText(context.getString(R.string.deleting, names));
+            pm.setText(ctx.getString(R.string.deleting, names));
             int removedCount = 0;
             for (File file : files) {
                 pm.control().checkpoint();
                 pm.setFile(file);
                 pm.setPaths(file.getAbsolutePath(), null);
-                if (!RecycleBin.moveToBin(context, file)) {
+                if (!RecycleBin.moveToBin(ctx, file)) {
                     // Bin failure is not consent to permanently delete a file.
-                    throw new IOException(context.getString(R.string.recycle_bin_move_failed, file.getName()));
+                    throw new IOException(ctx.getString(R.string.recycle_bin_move_failed, file.getName()));
                 }
                 removedCount++;
                 pm.setProgress(Math.min(removedCount, total), total);
             }
             pm.setProgress(total, total);
-            context.handler.post(() -> {
-                state.clearSelection();
-                context.refreshPaneAfterChange(pane1, null);
-            });
+            runAfterDelete(ctx, afterDelete);
             return;
         }
-        pm.setText(context.getString(R.string.calculating));
+        pm.setText(ctx.getString(R.string.calculating));
         long entries = 0;
         boolean exact = true;
         List<DirectoryStats> batch = allLocal && backend == PrivilegeManager.Backend.ROOT
-                ? PrivilegeManager.Native.stats(context, paths, pm.control(), 120_000) : null;
+                ? PrivilegeManager.Native.stats(ctx, paths, pm.control(), 120_000) : null;
         for (int i = 0; i < files.size(); i++) {
             pm.control().checkpoint();
             File file = files.get(i);
-            DirectoryStats stats = batch != null ? batch.get(i) : FileTreeStats.read(context, file, pm.control(), 120_000);
+            DirectoryStats stats = batch != null ? batch.get(i) : FileTreeStats.read(ctx, file, pm.control(), 120_000);
             entries += stats.entries();
             exact &= stats.complete();
         }
         final int total = exact && entries > 0 && entries <= Integer.MAX_VALUE ? (int) entries : 0;
         pm.setProgress(0, total);
-        pm.setText(context.getString(R.string.deleting, names));
+        pm.setText(ctx.getString(R.string.deleting, names));
         int[] removed = {0};
         // Legacy Shizuku service reports once per root; native mpio reports every entry.
         boolean entryProgress = backend != PrivilegeManager.Backend.SHIZUKU
-                || PrivilegeManager.Native.isShizukuNativeReady(context);
+                || PrivilegeManager.Native.isShizukuNativeReady(ctx);
         if (allLocal) {
-            PrivilegeManager.Files.deleteTree(context, paths, elevated, new ShellProgress.Listener() {
+            PrivilegeManager.Files.deleteTree(ctx, paths, elevated, new ShellProgress.Listener() {
                 @Override
                 public void onProgress(int done, long bytes) {
                     if (entryProgress && total > 0) pm.setProgress(Math.min(done, total), total);
@@ -700,19 +893,16 @@ public class EntryDialogs {
                 if (file instanceof SafFile saf) {
                     SafFs.delete(saf);
                 } else if (!FileUtils.deleteTreeParallel(file, countingDeleter(pm, removed, total))) {
-                    throw new IOException(context.getString(R.string.delete_failed, file.getName()));
+                    throw new IOException(ctx.getString(R.string.delete_failed, file.getName()));
                 } else {
-                    PrivilegeManager.Staging.purgeForDeletedPath(context, file.getAbsolutePath());
+                    PrivilegeManager.Staging.purgeForDeletedPath(ctx, file.getAbsolutePath());
                 }
             }
         }
         // The delete APIs already verify unlink/rmdir/exit status. Checking
         // 5000 paths again via su was the long unexplained wait at 100%.
         if (total > 0) pm.setProgress(total, total);
-        context.handler.post(() -> {
-            state.clearSelection();
-            context.refreshPaneAfterChange(pane1, null);
-        });
+        runAfterDelete(ctx, afterDelete);
     }
 
     public void showMoveDialog(int position, File file, ZipEntryInfo entry, boolean multi) {
