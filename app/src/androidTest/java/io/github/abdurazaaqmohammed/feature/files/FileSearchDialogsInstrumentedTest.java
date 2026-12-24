@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.files;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -12,6 +13,8 @@ import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
+import android.widget.EditText;
+import android.widget.ListView;
 import android.widget.TextView;
 
 import androidx.preference.PreferenceManager;
@@ -22,20 +25,26 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
 
 /**
  * FileSearchController dialog cluster migration (Wave C): all three
@@ -129,6 +138,126 @@ public class FileSearchDialogsInstrumentedTest {
         instrumentation.runOnMainSync(stop::performClick);
         awaitDetached(dialog);
         assertTrue("Activity still alive", !host.isDestroyed());
+    }
+
+    @Test public void searchScopeDialogAppearsForSelectedFolderAndOpensSearchForm() throws Exception {
+        File fixture = new File(context.getFilesDir(), "scope-dialog-" + System.nanoTime());
+        File picked = new File(fixture, "PickedFolder");
+        File skipped = new File(fixture, "SkippedFolder");
+        assertTrue(picked.mkdirs());
+        assertTrue(skipped.mkdirs());
+        writeTestFile(new File(picked, "inside.txt"), "needle");
+        writeTestFile(new File(skipped, "outside.txt"), "needle");
+        try {
+            CountDownLatch bound = new CountDownLatch(1);
+            instrumentation.runOnMainSync(() -> {
+                host.lastPaneSelected = 1;
+                host.loadFolderInPaneAsync(fixture, true, true, bound::countDown);
+            });
+            assertTrue("fixture pane bound", bound.await(30, TimeUnit.SECONDS));
+            instrumentation.waitForIdleSync();
+
+            instrumentation.runOnMainSync(() -> {
+                MainFilesArrayAdapter adapter = (MainFilesArrayAdapter) host.getCurrentPane().getAdapter();
+                assertNotNull("fixture adapter", adapter);
+                int pickedPos = -1;
+                for (int i = 1; i < adapter.values.length; i++) {
+                    Object item = adapter.values[i];
+                    if (item instanceof File f && "PickedFolder".equals(f.getName())) {
+                        pickedPos = i;
+                        break;
+                    }
+                }
+                assertTrue("selected folder row present", pickedPos > 0);
+                adapter.restoreSelection(Collections.singleton(pickedPos));
+                controller.showSearchDialog();
+            });
+
+            String currentPathLabel = context.getString(R.string.search_in_current_path);
+            String selectedLabel = context.getString(R.string.search_in_selected_items);
+            View scopeDialog = pollForText(selectedLabel, 15_000);
+            assertNotNull("search scope dialog shown", scopeDialog);
+            TextView title = scopeDialog.findViewById(androidx.appcompat.R.id.alertTitle);
+            assertNotNull("scope dialog title", title);
+            assertEquals(context.getString(R.string.search), String.valueOf(title.getText()));
+            List<String> texts = new ArrayList<>();
+            for (TextView tv : all(scopeDialog, TextView.class)) {
+                if (tv.getText() != null) texts.add(tv.getText().toString());
+            }
+            assertTrue("current path option present", texts.contains(currentPathLabel));
+            assertTrue("selected items option present", texts.contains(selectedLabel));
+            for (int id : new int[]{android.R.id.button1, android.R.id.button2, android.R.id.button3}) {
+                View button = scopeDialog.findViewById(id);
+                assertTrue("scope dialog has no visible action button",
+                        button == null || button.getVisibility() != View.VISIBLE);
+            }
+
+            instrumentation.runOnMainSync(() -> {
+                ListView list = scopeDialog.findViewById(android.R.id.list);
+                assertNotNull("scope option list", list);
+                assertEquals("scope list row count", 2, list.getAdapter().getCount());
+                list.performItemClick(list.getChildAt(1), 1, list.getItemIdAtPosition(1));
+            });
+            awaitDetached(scopeDialog);
+            View searchForm = pollForId(R.id.searchQuery, 15_000);
+            assertNotNull("search form opened after choosing a scope", searchForm);
+            instrumentation.runOnMainSync(() -> {
+                View query = searchForm.findViewById(R.id.searchQuery);
+                assertTrue(query instanceof EditText);
+                View cancel = searchForm.findViewById(android.R.id.button2);
+                assertNotNull("search form cancel button", cancel);
+                cancel.performClick();
+            });
+            awaitDetached(searchForm);
+        } finally {
+            deleteRecursively(fixture);
+        }
+    }
+
+    private static void writeTestFile(File file, String content) throws Exception {
+        try (FileOutputStream out = new FileOutputStream(file)) {
+            out.write(content.getBytes(StandardCharsets.UTF_8));
+        }
+    }
+
+    private static void deleteRecursively(File file) {
+        if (file == null || !file.exists()) return;
+        File[] children = file.listFiles();
+        if (children != null) {
+            for (File child : children) deleteRecursively(child);
+        }
+        //noinspection ResultOfMethodCallIgnored
+        file.delete();
+    }
+
+    private View pollForText(String text, long timeoutMs) throws InterruptedException {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (SystemClock.uptimeMillis() < deadline) {
+            for (View root : WindowInspector.getGlobalWindowViews()) {
+                if (ownerActivity(root) != host || !root.isShown() || !root.isLaidOut()
+                        || root == host.getWindow().peekDecorView()) continue;
+                for (TextView candidate : all(root, TextView.class)) {
+                    if (candidate.getText() != null && text.contentEquals(candidate.getText())) {
+                        return root;
+                    }
+                }
+            }
+            Thread.sleep(150);
+        }
+        return null;
+    }
+
+    private View pollForId(int id, long timeoutMs) throws InterruptedException {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (SystemClock.uptimeMillis() < deadline) {
+            for (View root : WindowInspector.getGlobalWindowViews()) {
+                if (ownerActivity(root) != host || !root.isShown() || !root.isLaidOut()
+                        || root == host.getWindow().peekDecorView()) continue;
+                if (root.findViewById(id) != null) return root;
+            }
+            Thread.sleep(150);
+        }
+        return null;
     }
 
     private View pollByTitle(String title, long timeoutMs) throws InterruptedException {
