@@ -6,7 +6,7 @@ plugins {
 // the namespace/applicationId below, and ship.
 android {
     compileSdk 36
-    namespace 'com.example.mplugtemplate'
+    namespace = 'com.example.mplugtemplate'
     defaultConfig {
         applicationId "com.example.mplugtemplate"
         minSdk 21
@@ -16,7 +16,7 @@ android {
     }
     buildTypes {
         release {
-            minifyEnabled false
+            minifyEnabled = false
         }
     }
     compileOptions {
