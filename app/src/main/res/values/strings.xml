@@ -4256,9 +4256,12 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="archive_exit_ignore">Ignore</string>
     <string name="archive_exit_stay">Stay</string>
     <string name="archive_pending_changes_title">Pending changes (%1$d)</string>
+    <string name="archive_pending_selected_title">Selected (%1$d/%2$d)</string>
     <string name="archive_discard_all">Discard all</string>
     <string name="archive_discard_all_confirm">Discard all %2$d unsaved change(s) in %1$s?</string>
     <string name="archive_undo_change">Undo</string>
+    <string name="archive_undo_selected">Undo (%1$d)</string>
+    <string name="archive_undo_selected_confirm">Undo %1$d selected change(s) in %2$s?</string>
     <string name="archive_save_now">Save now</string>
     <string name="archive_save_apk_message">Save %1$d pending change(s) to %2$s?</string>
     <string name="archive_saving_changes">Saving %1$d change(s) to %2$s…</string>

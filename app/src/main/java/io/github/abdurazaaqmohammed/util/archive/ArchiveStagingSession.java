@@ -13,6 +13,7 @@ import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -349,6 +350,33 @@ public final class ArchiveStagingSession {
             writeManifestLocked();
         }
         return true;
+    }
+
+    public synchronized int removeOpsByIds(Collection<String> opIds) throws IOException {
+        if (opIds == null || opIds.isEmpty()) return 0;
+        Set<String> targetIds = new HashSet<>();
+        for (String id : opIds) {
+            if (id != null) targetIds.add(id);
+        }
+        if (targetIds.isEmpty()) return 0;
+        List<StagedOp> removed = new ArrayList<>();
+        for (int i = ops.size() - 1; i >= 0; i--) {
+            StagedOp op = ops.get(i);
+            if (targetIds.contains(op.id())) {
+                removed.add(ops.remove(i));
+            }
+        }
+        if (removed.isEmpty()) return 0;
+        for (StagedOp op : removed) {
+            deleteUnusedPayloadLocked(op);
+        }
+        revision++;
+        if (ops.isEmpty()) {
+            deleteRecursive(sessionDir);
+        } else {
+            writeManifestLocked();
+        }
+        return removed.size();
     }
 
     public synchronized void clearAll() {
