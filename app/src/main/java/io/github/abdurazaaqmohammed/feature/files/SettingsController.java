@@ -401,8 +401,12 @@ public class SettingsController {
                         EditorTasks.updateRecentsVisibility(activity, true);
                     },
                     () -> {
-                        UiPrefs.setMultiWindow(activity, false);
-                        EditorTasks.updateRecentsVisibility(activity, false);
+                        // Cancel/dismiss of the confirmation dialog also runs this
+                        // callback; only sync tasks when the setting actually changes.
+                        if (UiPrefs.isMultiWindow(activity)) {
+                            UiPrefs.setMultiWindow(activity, false);
+                            EditorTasks.updateRecentsVisibility(activity, false);
+                        }
                     });
             independentWindowsHandle.setCheckedQuietly(UiPrefs.isMultiWindow(activity));
         }

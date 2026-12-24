@@ -8,11 +8,16 @@ import android.os.Build;
 import android.os.Bundle;
 
 import java.lang.ref.WeakReference;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.WeakHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.main.LauncherIcons;
@@ -25,35 +30,70 @@ public final class EditorTasks {
     public static final String EXTRA_MINIMIZE_TOKEN = "mp.editor.minimize_token";
     private static final String OWNER = "mp.editor.owner";
     private static final String RESULT = "mp.editor.result";
-    private static final Map<String, WeakReference<BaseActivity>> owners = new HashMap<>();
-    private static final Map<String, Result> results = new HashMap<>();
-    private static final Map<Integer, Result> pendingResults = new LinkedHashMap<>();
+    private static final int MAX_TRACKED_RESULTS = 256;
+    private static final int MAX_PENDING_RESULTS = 64;
+    private static final Map<String, WeakReference<BaseActivity>> owners =
+            Collections.synchronizedMap(new HashMap<>());
+    private static final Map<String, Result> results = new LinkedHashMap<>();
+    // Keyed by a monotonic sequence, not by requestCode: several independent
+    // windows can finish with the same requestCode before the owner resumes.
+    private static final Map<Long, Result> pendingResults = new LinkedHashMap<>();
+    private static final AtomicLong resultSeq = new AtomicLong();
+    private static final Object recentsSyncLock = new Object();
+    private static Boolean lastSyncedShowInRecents;
+    private static final Set<Integer> syncedTaskIds = new HashSet<>();
+    private static final Map<Activity, Boolean> secondaryTaskRoots =
+            Collections.synchronizedMap(new WeakHashMap<>());
 
     public static final class Result {
         public final String owner;
         public final int request;
+        public final long seq;
         public int code = Activity.RESULT_CANCELED;
         public Intent data;
-        public Result(String owner, int request) { this.owner = owner; this.request = request; }
+        public Result(String owner, int request, long seq) {
+            this.owner = owner;
+            this.request = request;
+            this.seq = seq;
+        }
     }
 
     public static Result getAndClearPendingResult() {
         synchronized (pendingResults) {
             if (pendingResults.isEmpty()) return null;
+            Map.Entry<Long, Result> first = pendingResults.entrySet().iterator().next();
+            pendingResults.remove(first.getKey());
+            return first.getValue();
+        }
+    }
+
+    /** Returns the most recently queued result without removing it. */
+    public static Result peekLatestPendingResult() {
+        synchronized (pendingResults) {
             Result latest = null;
-            Integer latestKey = null;
-            for (Map.Entry<Integer, Result> entry : pendingResults.entrySet()) {
-                latestKey = entry.getKey();
-                latest = entry.getValue();
-            }
-            if (latestKey != null) pendingResults.remove(latestKey);
+            for (Result r : pendingResults.values()) latest = r;
             return latest;
+        }
+    }
+
+    /** Removes and returns the pending result with the given sequence, if present. */
+    public static Result getAndClearPendingResult(long seq) {
+        synchronized (pendingResults) {
+            return pendingResults.remove(seq);
         }
     }
 
     public static Result getAndClearPendingResult(int request) {
         synchronized (pendingResults) {
-            return pendingResults.remove(request);
+            Iterator<Map.Entry<Long, Result>> it = pendingResults.entrySet().iterator();
+            while (it.hasNext()) {
+                Result r = it.next().getValue();
+                if (r.request == request) {
+                    it.remove();
+                    return r;
+                }
+            }
+            return null;
         }
     }
 
@@ -133,6 +173,10 @@ public final class EditorTasks {
      */
     public static boolean isSecondaryTaskRoot(Activity activity) {
         if (activity == null) return false;
+        // A task's root status and base component do not change during the
+        // activity's lifetime, so cache confirmed hits to avoid repeated
+        // ActivityManager binder scans on finish / stop / minimize.
+        if (Boolean.TRUE.equals(secondaryTaskRoots.get(activity))) return true;
         String cls = activity.getClass().getName();
         if (isExcludedTransient(cls) || !activity.isTaskRoot()) return false;
         try {
@@ -142,6 +186,7 @@ public final class EditorTasks {
             for (ActivityManager.AppTask task : am.getAppTasks()) {
                 ActivityManager.RecentTaskInfo info = task.getTaskInfo();
                 if (info != null && taskIdOf(info) == taskId && isSecondaryTask(info)) {
+                    secondaryTaskRoots.put(activity, Boolean.TRUE);
                     return true;
                 }
             }
@@ -161,35 +206,52 @@ public final class EditorTasks {
 
     public static void updateRecentsVisibility(Context context, boolean showInRecents) {
         if (context == null) return;
-        try {
-            ActivityManager am = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
-            if (am == null) return;
-            for (ActivityManager.AppTask task : am.getAppTasks()) {
-                ActivityManager.RecentTaskInfo info = task.getTaskInfo();
-                if (info != null && info.baseIntent != null
-                        && (isEditor(info.baseIntent) || isSecondaryTask(info))) {
-                    task.setExcludeFromRecents(!showInRecents);
+        synchronized (recentsSyncLock) {
+            try {
+                ActivityManager am = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
+                if (am == null) return;
+                syncedTaskIds.clear();
+                for (ActivityManager.AppTask task : am.getAppTasks()) {
+                    ActivityManager.RecentTaskInfo info = task.getTaskInfo();
+                    if (info != null && isSecondaryTask(info)) {
+                        task.setExcludeFromRecents(!showInRecents);
+                        syncedTaskIds.add(taskIdOf(info));
+                    }
                 }
+                lastSyncedShowInRecents = showInRecents;
+            } catch (Exception ignored) {
             }
-        } catch (Exception ignored) {
         }
     }
 
     public static void syncActivityTaskRecents(Activity activity) {
         if (activity == null || activity instanceof MainActivity) return;
-        boolean exclude = !showEditorTasksInRecents(activity);
-        try {
-            ActivityManager am = (ActivityManager) activity.getSystemService(Context.ACTIVITY_SERVICE);
-            if (am == null) return;
-            int taskId = activity.getTaskId();
-            for (ActivityManager.AppTask task : am.getAppTasks()) {
-                ActivityManager.RecentTaskInfo info = task.getTaskInfo();
-                if (info != null && taskIdOf(info) == taskId && isSecondaryTask(info)) {
-                    task.setExcludeFromRecents(exclude);
-                    break;
-                }
+        boolean showInRecents = showEditorTasksInRecents(activity);
+        int taskId = activity.getTaskId();
+        synchronized (recentsSyncLock) {
+            if (!Boolean.valueOf(showInRecents).equals(lastSyncedShowInRecents)) {
+                // Mode changed: refresh every existing task once before caching.
+                updateRecentsVisibility(activity, showInRecents);
+                return;
             }
-        } catch (Exception ignored) {
+            if (syncedTaskIds.contains(taskId)) return;
+            try {
+                ActivityManager am = (ActivityManager) activity.getSystemService(Context.ACTIVITY_SERVICE);
+                if (am == null) return;
+                for (ActivityManager.AppTask task : am.getAppTasks()) {
+                    ActivityManager.RecentTaskInfo info = task.getTaskInfo();
+                    if (info != null && taskIdOf(info) == taskId) {
+                        if (isSecondaryTask(info)) {
+                            task.setExcludeFromRecents(!showInRecents);
+                        }
+                        // Cache the task even when no change was needed so a
+                        // transient task is not rescanned on every resume.
+                        syncedTaskIds.add(taskId);
+                        break;
+                    }
+                }
+            } catch (Exception ignored) {
+            }
         }
     }
 
@@ -255,24 +317,45 @@ public final class EditorTasks {
         intent.removeExtra(RESULT);
         if (request >= 0) {
             String key = UUID.randomUUID().toString();
-            results.put(key, new Result(owner, request));
+            synchronized (results) {
+                if (results.size() >= MAX_TRACKED_RESULTS) {
+                    Iterator<String> it = results.keySet().iterator();
+                    if (it.hasNext()) {
+                        it.next();
+                        it.remove();
+                    }
+                }
+                results.put(key, new Result(owner, request, resultSeq.getAndIncrement()));
+            }
             intent.putExtra(RESULT, key);
         }
         return intent;
     }
 
     public static void setResult(Activity activity, int code, Intent data) {
-        Result result = results.get(activity.getIntent().getStringExtra(RESULT));
-        if (result != null) { result.code = code; result.data = data; }
+        synchronized (results) {
+            Result result = results.get(activity.getIntent().getStringExtra(RESULT));
+            if (result != null) { result.code = code; result.data = data; }
+        }
     }
 
     public static void finished(Activity activity) {
         if (activity == null || activity.getIntent() == null) return;
         String key = activity.getIntent().getStringExtra(RESULT);
-        Result result = key != null ? results.remove(key) : null;
+        Result result;
+        synchronized (results) {
+            result = key != null ? results.remove(key) : null;
+        }
         if (result == null) return;
         synchronized (pendingResults) {
-            pendingResults.put(result.request, result);
+            if (pendingResults.size() >= MAX_PENDING_RESULTS) {
+                Iterator<Long> it = pendingResults.keySet().iterator();
+                if (it.hasNext()) {
+                    it.next();
+                    it.remove();
+                }
+            }
+            pendingResults.put(result.seq, result);
         }
         WeakReference<BaseActivity> ref = owners.get(result.owner);
         BaseActivity owner = ref != null ? ref.get() : null;
@@ -281,9 +364,9 @@ public final class EditorTasks {
                 owner.getWindow().getDecorView().post(() -> {
                     boolean shouldDispatch;
                     synchronized (pendingResults) {
-                        shouldDispatch = pendingResults.get(result.request) == result;
+                        shouldDispatch = pendingResults.get(result.seq) == result;
                         if (shouldDispatch) {
-                            pendingResults.remove(result.request);
+                            pendingResults.remove(result.seq);
                         }
                     }
                     if (shouldDispatch) {
@@ -297,13 +380,6 @@ public final class EditorTasks {
 
     public static void returnToMain(Activity activity) {
         if (activity == null) return;
-        Result res = null;
-        synchronized (pendingResults) {
-            Iterator<Result> it = pendingResults.values().iterator();
-            while (it.hasNext()) {
-                res = it.next();
-            }
-        }
         try {
             ActivityManager am = (ActivityManager) activity.getSystemService(Context.ACTIVITY_SERVICE);
             if (am != null) {
@@ -322,23 +398,48 @@ public final class EditorTasks {
             }
         } catch (Exception ignored) {
         }
-        // Fallback if AppTask not found
+        // Fallback if AppTask not found. Hand the newest pending result to
+        // MainActivity via the intent; the receiver removes it by sequence so
+        // a failed launch leaves the result queued for the next resume.
         try {
             Intent main = new Intent(activity, MainActivity.class);
             main.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            Result res = peekLatestPendingResult();
             if (res != null && res.data != null) {
                 main.putExtra("pending_editor_request", res.request);
                 main.putExtra("pending_editor_code", res.code);
                 main.putExtra("pending_editor_data", res.data);
+                main.putExtra("pending_editor_seq", res.seq);
             }
             activity.startActivity(main);
         } catch (Exception ignored) {
         }
     }
 
+    /** Test-only: queues a pending result without an Android Activity. */
+    public static void addPendingResultForTest(String owner, int request) {
+        synchronized (pendingResults) {
+            long seq = resultSeq.getAndIncrement();
+            pendingResults.put(seq, new Result(owner, request, seq));
+        }
+    }
+
+    /** Test-only: clears queued results between test cases. */
+    public static void clearPendingResultsForTest() {
+        synchronized (pendingResults) {
+            pendingResults.clear();
+        }
+    }
+
     public static void unbind(String id, BaseActivity activity) {
-        WeakReference<BaseActivity> ref = owners.get(id);
-        if (ref != null && ref.get() == activity) owners.remove(id);
-        if (activity.isFinishing()) results.values().removeIf(result -> result.owner.equals(id));
+        synchronized (owners) {
+            WeakReference<BaseActivity> ref = owners.get(id);
+            if (ref != null && ref.get() == activity) owners.remove(id);
+        }
+        if (activity.isFinishing()) {
+            synchronized (results) {
+                results.values().removeIf(result -> result.owner.equals(id));
+            }
+        }
     }
 }
