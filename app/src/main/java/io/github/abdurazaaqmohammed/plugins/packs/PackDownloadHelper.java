@@ -308,6 +308,7 @@ public final class PackDownloadHelper {
         pm.showCount(true);
         pm.setShowItemCounterInTitle(true);
         pm.setControllable(true);
+        pm.setConfirmCancel(false);
         pm.setOperation(R.string.packs_downloading_all);
         pm.setProgress(0, items.size());
         pm.show();
@@ -326,11 +327,12 @@ public final class PackDownloadHelper {
                     SelectionItem item = items.get(i);
                     pm.setText(item.label());
                     pm.setProgress(i, items.size());
+                    pm.setBytes(0, -1);
                     boolean success = false;
                     try {
                         switch (item.kind()) {
                             case TOOL_PACK:
-                                success = downloadToolPackBlocking(app, item.toolPack(), control);
+                                success = downloadToolPackBlocking(app, item.toolPack(), control, pm);
                                 break;
                             case MUPDF:
                                 if (MupdfPack.isInstalled(app)) {
@@ -340,6 +342,7 @@ public final class PackDownloadHelper {
                                         if (control.isCancelled()) {
                                             throw new RuntimeException(new TransferCancelledException());
                                         }
+                                        pm.setBytes(done, total);
                                     });
                                     success = MupdfPack.isInstalled(app);
                                 }
@@ -348,7 +351,12 @@ public final class PackDownloadHelper {
                                 if (Aapt2BinaryManager.isDownloaded(app)) {
                                     success = true;
                                 } else {
-                                    Aapt2BinaryManager.download(app, null, control);
+                                    Aapt2BinaryManager.download(app, (done, total) -> {
+                                        if (control.isCancelled()) {
+                                            throw new RuntimeException(new TransferCancelledException());
+                                        }
+                                        pm.setBytes(done, total);
+                                    }, control);
                                     success = Aapt2BinaryManager.isDownloaded(app);
                                 }
                                 break;
@@ -361,6 +369,7 @@ public final class PackDownloadHelper {
                                                 if (control.isCancelled()) {
                                                     Thread.currentThread().interrupt();
                                                 }
+                                                pm.setBytes(done, total);
                                             });
                                     success = io.github.abdurazaaqmohammed.ui.viewer.CodecPackManager.isInstalled(app);
                                 }
@@ -369,7 +378,7 @@ public final class PackDownloadHelper {
                                 if (LanguagePacks.isInstalled(app, item.langPackName())) {
                                     success = true;
                                 } else {
-                                    success = downloadLanguagePackBlocking(app, item.langPackName(), control);
+                                    success = downloadLanguagePackBlocking(app, item.langPackName(), control, pm);
                                 }
                                 break;
                         }
@@ -409,7 +418,7 @@ public final class PackDownloadHelper {
                     StringBuilder list = new StringBuilder();
                     for (String name : failedNames) {
                         if (list.length() > 0) list.append('\n');
-                        list.append("• ").append(name);
+                        list.append("- ").append(name);
                     }
                     AlertDialog report = DialogUtil.showHorizontal(BaseDialog.builder(host)
                             .setTitle(R.string.packs_settings_title)
@@ -425,7 +434,8 @@ public final class PackDownloadHelper {
     }
 
     private static boolean downloadToolPackBlocking(Context app, PackDescriptor pack,
-                                                    TransferControl control)
+                                                    TransferControl control,
+                                                    ProgressManager pm)
             throws TransferCancelledException {
         control.checkpoint();
         long downloadId = PackManager.enqueueDownload(app, pack);
@@ -436,10 +446,7 @@ public final class PackDownloadHelper {
         long deadline = System.currentTimeMillis() + TOOL_PACK_TIMEOUT_MS;
         while (System.currentTimeMillis() < deadline) {
             if (control.isCancelled()) {
-                try {
-                    manager.remove(downloadId);
-                } catch (Exception ignored) {
-                }
+                try { manager.remove(downloadId); } catch (Exception ignored) {}
                 throw new TransferCancelledException();
             }
             boolean done = false;
@@ -448,8 +455,14 @@ public final class PackDownloadHelper {
             try {
                 cursor = manager.query(new DownloadManager.Query().setFilterById(downloadId));
                 if (cursor != null && cursor.moveToFirst()) {
-                    int status = cursor.getInt(cursor.getColumnIndexOrThrow(
-                            DownloadManager.COLUMN_STATUS));
+                    int status = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+                    int soFarIdx = cursor.getColumnIndex(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR);
+                    int totalIdx = cursor.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES);
+                    long soFar = soFarIdx >= 0 ? cursor.getLong(soFarIdx) : -1L;
+                    long total = totalIdx >= 0 ? cursor.getLong(totalIdx) : -1L;
+                    if (soFar >= 0) {
+                        pm.setBytes(soFar, total > 0 ? total : -1L);
+                    }
                     if (status == DownloadManager.STATUS_SUCCESSFUL) {
                         done = true;
                         successful = true;
@@ -468,29 +481,25 @@ public final class PackDownloadHelper {
                 return PackManager.installDownloadedPack(app, pack, downloaded) == null;
             }
             try {
-                Thread.sleep(500);
+                Thread.sleep(200);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-                try {
-                    manager.remove(downloadId);
-                } catch (Exception ignored) {
-                }
+                try { manager.remove(downloadId); } catch (Exception ignored) {}
                 throw new TransferCancelledException();
             }
         }
-        try {
-            manager.remove(downloadId);
-        } catch (Exception ignored) {
-        }
+        try { manager.remove(downloadId); } catch (Exception ignored) {}
         return false;
     }
 
     private static boolean downloadLanguagePackBlocking(Context app, String packName,
-                                                        TransferControl control)
+                                                        TransferControl control,
+                                                        ProgressManager pm)
             throws TransferCancelledException {
         control.checkpoint();
         String tag = LanguagePacks.tagForPackName(packName);
         if (tag == null) return false;
+        pm.setBytes(0, -1);
         CountDownLatch latch = new CountDownLatch(1);
         boolean[] success = {false};
         LanguagePacks.downloadPack(app, tag, ok -> {
@@ -503,7 +512,7 @@ public final class PackDownloadHelper {
                 throw new TransferCancelledException();
             }
             try {
-                if (latch.await(500, TimeUnit.MILLISECONDS)) {
+                if (latch.await(200, TimeUnit.MILLISECONDS)) {
                     return success[0];
                 }
             } catch (InterruptedException e) {
