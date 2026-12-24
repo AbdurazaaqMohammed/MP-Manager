@@ -246,6 +246,8 @@ public class FileOpener {
             withReadableCopy(file, readable -> {
                 if (StickerUtil.isLottieSticker(readable)) {
                     StickerPreviewDialog.show(context, readable);
+                } else if (zipFile != null && zipEntryPath != null) {
+                    context.openImageViewer(readable.getPath(), zipFile, zipEntryPath);
                 } else {
                     context.openImageViewer(readable.getPath());
                 }
@@ -693,7 +695,11 @@ public class FileOpener {
             case BUILTIN_IMAGE:
                 if (file == null) return;
                 withReadableCopy(file, readable -> {
-                    context.openImageViewer(readable.getAbsolutePath());
+                    if (zipFile != null && zipEntryPath != null) {
+                        context.openImageViewer(readable.getAbsolutePath(), zipFile, zipEntryPath);
+                    } else {
+                        context.openImageViewer(readable.getAbsolutePath());
+                    }
                     notifyFileOpened(readable);
                 });
                 return;

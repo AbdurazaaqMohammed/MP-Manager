@@ -438,6 +438,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     private MiniPlayerDialog miniPlayerDialog;
 
     private boolean isBackPressedToExit;
+    private boolean needsRefreshOnResume;
     private final Runnable resetExitPrompt = () -> isBackPressedToExit = false;
 
     private GestureDetectorCompat bottomBarGestureDetector;
@@ -460,6 +461,13 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
     public void openImageViewer(String filePath) {
         ImageViewerActivity.open(this, filePath);
+    }
+
+    public void openImageViewer(String filePath, File zipFile, String zipEntryPath) {
+        ArchiveParent parent = zipFile != null ? archiveParentOf(zipFile.getAbsolutePath()) : null;
+        ImageViewerActivity.open(this, filePath, zipFile, zipEntryPath,
+                parent != null && parent.outerZip() != null ? parent.outerZip().getAbsolutePath() : null,
+                parent != null ? parent.entryPath() : null);
     }
 
     private static String fileExtension(String name) {
@@ -577,7 +585,20 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         if (dividerHandle == null) return;
 
         paneResizeMode = enabled;
-        dividerHandle.setVisibility(enabled ? View.VISIBLE : View.GONE);
+        // Keep the divider line visible while resize mode is off.
+        dividerHandle.setVisibility(View.VISIBLE);
+        ViewGroup.LayoutParams handleLp = dividerHandle.getLayoutParams();
+        if (handleLp != null) {
+            handleLp.width = enabled
+                    ? getResources().getDimensionPixelSize(R.dimen.mp_touch_target)
+                    : Math.max(1, (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 1,
+                            getResources().getDisplayMetrics()));
+            dividerHandle.setLayoutParams(handleLp);
+        }
+        View dragIcon = dividerHandle.findViewById(R.id.panesDividerDragIcon);
+        if (dragIcon != null) {
+            dragIcon.setVisibility(enabled ? View.VISIBLE : View.GONE);
+        }
         dividerHandle.setClickable(enabled);
         dividerHandle.setFocusable(enabled);
         if (enabled) {
@@ -789,6 +810,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     @Override
     protected void onStop() {
         super.onStop();
+        needsRefreshOnResume = true;
         persistDirtyPaneState();
         if (sidebar != null) sidebar.setDrawerVisible(false);
         if (rightMenu != null) rightMenu.setDrawerVisible(false);
@@ -909,10 +931,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             MpFeedback.show(this, getString(R.string.storage_perm_needed), findViewById(R.id.bottomBar));
         } else {
             // Editor was closed without returning a modified file (back press /
-            // discard in ARSC, text or dex editors). Refresh the listing in place;
-            // recreate() would drop the user back at the home folder.
+            // discard in ARSC, text or dex editors). Refresh the listing in place
+            // while preserving scroll; recreate() would drop the user back at
+            // the home folder.
             try {
-                refreshPane(lastPaneSelected == 1);
+                refreshPaneAfterChange(lastPaneSelected == 1, null);
             } catch (Exception ignored) {
             }
         }
@@ -3283,9 +3306,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
         header.addView(headerTextCol);
 
-        MaterialButton closeBtn = UiButtons.createIcon(
+        MaterialButton actionBtn = UiButtons.createIcon(
                 dialogContext, R.drawable.close_24px, getString(R.string.close));
-        header.addView(closeBtn);
+        header.addView(actionBtn);
         root.addView(header);
 
         int maxListHeight = (int) (dialogContext.getResources().getDisplayMetrics().heightPixels * 0.55f);
@@ -3307,24 +3330,167 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 dialogContext, R.string.archive_discard_all, R.drawable.baseline_delete_24, UiButtons.Variant.OUTLINED);
         UiButtons.configureCompactPill(discardBtn);
         UiButtons.applyErrorStyle(discardBtn, true);
+        ColorStateList defaultOutlinedText = discardBtn.getTextColors();
+        ColorStateList defaultOutlinedStroke = discardBtn.getStrokeColor();
+        ColorStateList defaultOutlinedIconTint = discardBtn.getIconTint();
         bottomBar.addView(discardBtn);
 
         MaterialButton saveBtn = UiButtons.create(
                 dialogContext, R.string.archive_save_now, R.drawable.save_24px, UiButtons.Variant.PRIMARY);
         UiButtons.configureCompactPill(saveBtn);
+        ColorStateList defaultPrimaryBg = saveBtn.getBackgroundTintList();
+        ColorStateList defaultPrimaryText = saveBtn.getTextColors();
+        ColorStateList defaultPrimaryIconTint = saveBtn.getIconTint();
         bottomBar.addView(saveBtn);
 
         root.addView(bottomBar, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         AlertDialog listDialog = builder.setView(root).create();
+        listDialog.setCancelable(true);
+        listDialog.setCanceledOnTouchOutside(true);
 
-        closeBtn.setOnClickListener(v -> listDialog.dismiss());
-        saveBtn.setOnClickListener(v -> {
-            listDialog.dismiss();
-            apkResults.commitStagedArchive(zipFile, pane1, null);
+        final boolean[] selectionMode = {false};
+        final java.util.Set<String> selectedIds = new java.util.LinkedHashSet<>();
+        final RecyclerView.Adapter<?>[] adapterRef = new RecyclerView.Adapter<?>[1];
+        final Runnable[] syncUiRef = new Runnable[1];
+
+        Runnable exitSelectionMode = () -> {
+            selectionMode[0] = false;
+            selectedIds.clear();
+            if (syncUiRef[0] != null) syncUiRef[0].run();
+        };
+
+        Runnable syncUi = () -> {
+            boolean selecting = selectionMode[0];
+            if (selecting) {
+                titleText.setText(getString(R.string.archive_pending_selected_title, selectedIds.size(), ops.size()));
+                actionBtn.setIconResource(R.drawable.baseline_more_vert_24);
+                actionBtn.setContentDescription(getString(R.string.more_options));
+                discardBtn.setText(android.R.string.cancel);
+                discardBtn.setIcon(null);
+                int onSurface = MaterialColors.getColor(
+                        discardBtn, com.google.android.material.R.attr.colorOnSurface, 0xFF222222);
+                int outline = MaterialColors.getColor(
+                        discardBtn, com.google.android.material.R.attr.colorOutline, 0xFF888888);
+                discardBtn.setTextColor(onSurface);
+                discardBtn.setStrokeColor(ColorStateList.valueOf(outline));
+                discardBtn.setIconTint(ColorStateList.valueOf(onSurface));
+
+                saveBtn.setText(getString(R.string.archive_undo_selected, selectedIds.size()));
+                saveBtn.setIconResource(R.drawable.undo_24px);
+                int errorBg = MaterialColors.getColor(
+                        saveBtn, com.google.android.material.R.attr.colorError, 0xFFD32F2F);
+                int onError = MaterialColors.getColor(
+                        saveBtn, com.google.android.material.R.attr.colorOnError, 0xFFFFFFFF);
+                saveBtn.setBackgroundTintList(ColorStateList.valueOf(errorBg));
+                saveBtn.setTextColor(onError);
+                saveBtn.setIconTint(ColorStateList.valueOf(onError));
+                saveBtn.setEnabled(!selectedIds.isEmpty());
+            } else {
+                titleText.setText(getString(R.string.archive_pending_changes_title, ops.size()));
+                actionBtn.setIconResource(R.drawable.close_24px);
+                actionBtn.setContentDescription(getString(R.string.close));
+                discardBtn.setText(R.string.archive_discard_all);
+                discardBtn.setIconResource(R.drawable.baseline_delete_24);
+                discardBtn.setTextColor(defaultOutlinedText);
+                discardBtn.setStrokeColor(defaultOutlinedStroke);
+                discardBtn.setIconTint(defaultOutlinedIconTint);
+
+                saveBtn.setText(R.string.archive_save_now);
+                saveBtn.setIconResource(R.drawable.save_24px);
+                saveBtn.setBackgroundTintList(defaultPrimaryBg);
+                saveBtn.setTextColor(defaultPrimaryText);
+                saveBtn.setIconTint(defaultPrimaryIconTint);
+                saveBtn.setEnabled(true);
+            }
+            if (adapterRef[0] != null) adapterRef[0].notifyDataSetChanged();
+        };
+        syncUiRef[0] = syncUi;
+
+        actionBtn.setOnClickListener(v -> {
+            if (!selectionMode[0]) {
+                listDialog.dismiss();
+                return;
+            }
+            PopupMenus.show(actionBtn, menu -> {
+                menu.add(0, 1, 0, R.string.menu_select_all);
+                menu.add(0, 2, 1, R.string.hex_clear_selection);
+                menu.add(0, 3, 2, R.string.invert_selection);
+            }, item -> {
+                int id = item.getItemId();
+                if (id == 1) {
+                    selectedIds.clear();
+                    for (ArchiveStagingSession.StagedOp op : ops) {
+                        if (op.id() != null) selectedIds.add(op.id());
+                    }
+                    selectionMode[0] = !selectedIds.isEmpty();
+                    syncUi.run();
+                    return true;
+                }
+                if (id == 2) {
+                    exitSelectionMode.run();
+                    return true;
+                }
+                if (id == 3) {
+                    java.util.Set<String> inverted = new java.util.LinkedHashSet<>();
+                    for (ArchiveStagingSession.StagedOp op : ops) {
+                        if (op.id() != null && !selectedIds.contains(op.id())) {
+                            inverted.add(op.id());
+                        }
+                    }
+                    selectedIds.clear();
+                    selectedIds.addAll(inverted);
+                    selectionMode[0] = !selectedIds.isEmpty();
+                    syncUi.run();
+                    return true;
+                }
+                return false;
+            });
         });
+
+        saveBtn.setOnClickListener(v -> {
+            if (!selectionMode[0]) {
+                listDialog.dismiss();
+                apkResults.commitStagedArchive(zipFile, pane1, null);
+                return;
+            }
+            if (selectedIds.isEmpty()) return;
+            List<String> toUndo = new ArrayList<>(selectedIds);
+            AlertDialog confirmUndoBatch = dialogUtil.getDialogBuilder()
+                    .setTitle(R.string.archive_undo_change)
+                    .setMessage(getString(R.string.archive_undo_selected_confirm, toUndo.size(), zipFile.getName()))
+                    .setPositiveButton(R.string.archive_undo_change, (d2, w2) -> {
+                        try {
+                            session.removeOpsByIds(toUndo);
+                            if (session.isEmpty()) {
+                                ArchiveStagingStore.discard(zipFile);
+                            }
+                        } catch (Exception e) {
+                            new ErrorUtil(this).showError(e);
+                            return;
+                        }
+                        refreshPanesViewingArchive(zipFile);
+                        ops.clear();
+                        ops.addAll(session.opsSnapshot());
+                        selectedIds.clear();
+                        selectionMode[0] = false;
+                        if (ops.isEmpty()) {
+                            listDialog.dismiss();
+                        } else {
+                            syncUi.run();
+                        }
+                    })
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .create();
+            dialogUtil.styleAlertDialog(confirmUndoBatch);
+        });
+
         discardBtn.setOnClickListener(v -> {
+            if (selectionMode[0]) {
+                exitSelectionMode.run();
+                return;
+            }
             AlertDialog confirmDiscard = dialogUtil.getDialogBuilder()
                     .setTitle(R.string.archive_discard_all)
                     .setMessage(getString(R.string.archive_discard_all_confirm, zipFile.getName(), ops.size()))
@@ -3339,10 +3505,19 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             dialogUtil.styleAlertDialog(confirmDiscard);
         });
 
-        final RecyclerView.Adapter<?>[] adapterRef = new RecyclerView.Adapter<?>[1];
+        listDialog.setOnKeyListener((d, keyCode, event) -> {
+            if (keyCode == KeyEvent.KEYCODE_BACK && event.getAction() == KeyEvent.ACTION_UP && selectionMode[0]) {
+                exitSelectionMode.run();
+                return true;
+            }
+            return false;
+        });
+
         DateFormat timeFmt = DateFormat.getTimeInstance(DateFormat.SHORT);
         int opIconSize = (int) (24 * density);
         int undoIconSize = (int) (20 * density);
+        int selectedBg = MaterialColors.getColor(
+                root, com.google.android.material.R.attr.colorSecondaryContainer, 0x22000000);
 
         RecyclerView.Adapter<?> adapter = new RecyclerView.Adapter<RecyclerView.ViewHolder>() {
             @NonNull
@@ -3400,6 +3575,16 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 undoIcon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
                 row.addView(undoIcon);
 
+                MaterialCheckBox checkBox = new MaterialCheckBox(dialogContext);
+                checkBox.setLayoutParams(new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                checkBox.setClickable(false);
+                checkBox.setFocusable(false);
+                checkBox.setMinWidth(0);
+                checkBox.setMinimumWidth(0);
+                checkBox.setVisibility(View.GONE);
+                row.addView(checkBox);
+
                 return new RecyclerView.ViewHolder(row) {};
             }
 
@@ -3411,6 +3596,8 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 LinearLayout textCol = (LinearLayout) row.getChildAt(1);
                 TextView title = (TextView) textCol.getChildAt(0);
                 TextView sub = (TextView) textCol.getChildAt(1);
+                ImageView undoIcon = (ImageView) row.getChildAt(2);
+                MaterialCheckBox checkBox = (MaterialCheckBox) row.getChildAt(3);
 
                 String label = formatStagedOpLabel(op);
                 title.setText(label);
@@ -3443,7 +3630,43 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 opIcon.setImageTintList(ColorStateList.valueOf(isDelete ? errorColor : primaryColor));
                 sub.setTextColor(isDelete ? errorColor : variantColor);
 
+                boolean selecting = selectionMode[0];
+                boolean isSelected = selecting && op.id() != null && selectedIds.contains(op.id());
+                undoIcon.setVisibility(selecting ? View.GONE : View.VISIBLE);
+                checkBox.setVisibility(selecting ? View.VISIBLE : View.GONE);
+                checkBox.setChecked(isSelected);
+                if (isSelected) {
+                    row.setBackgroundColor(selectedBg);
+                } else if (rippleAttr.resourceId != 0) {
+                    row.setBackgroundResource(rippleAttr.resourceId);
+                } else {
+                    row.setBackground(null);
+                }
+
+                row.setOnLongClickListener(v -> {
+                    if (op.id() == null) return false;
+                    Haptics.perform(v, Haptics.Event.LONG_PRESS);
+                    if (!selectionMode[0]) {
+                        selectionMode[0] = true;
+                        selectedIds.add(op.id());
+                    } else if (!selectedIds.add(op.id())) {
+                        selectedIds.remove(op.id());
+                        if (selectedIds.isEmpty()) selectionMode[0] = false;
+                    }
+                    syncUi.run();
+                    return true;
+                });
+
                 row.setOnClickListener(v -> {
+                    if (selectionMode[0]) {
+                        if (op.id() == null) return;
+                        if (!selectedIds.add(op.id())) {
+                            selectedIds.remove(op.id());
+                            if (selectedIds.isEmpty()) selectionMode[0] = false;
+                        }
+                        syncUi.run();
+                        return;
+                    }
                     AlertDialog confirmUndo = dialogUtil.getDialogBuilder()
                             .setTitle(R.string.archive_undo_change)
                             .setMessage(label)
@@ -3453,7 +3676,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                                     if (session.isEmpty()) {
                                         ArchiveStagingStore.discard(zipFile);
                                     }
-                                } catch (Exception ignored) {
+                                } catch (Exception e) {
+                                    new ErrorUtil(MainActivity.this).showError(e);
+                                    return;
                                 }
                                 refreshPanesViewingArchive(zipFile);
                                 ops.clear();
@@ -3461,8 +3686,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                                 if (ops.isEmpty()) {
                                     listDialog.dismiss();
                                 } else {
-                                    titleText.setText(getString(R.string.archive_pending_changes_title, ops.size()));
-                                    if (adapterRef[0] != null) adapterRef[0].notifyDataSetChanged();
+                                    syncUi.run();
                                 }
                             })
                             .setNegativeButton(android.R.string.cancel, null)
@@ -4216,7 +4440,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             String inner = a.currentZipPath == null ? "" : a.currentZipPath;
             String target = path == null ? "" : path;
             return shown != null && zipFile != null
-                    && shown.getAbsolutePath().equals(zipFile.getAbsolutePath())
+                    && FileUtils.sameFile(shown, zipFile)
                     && inner.equals(target);
         } catch (Exception e) {
             return false;
@@ -5071,7 +5295,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 if (name != null) markGreen(!pane1, name);
             }
         }
-        reloadPane(pane1, false);
+        reloadPane(pane1, true);
         handler.postDelayed(() -> focusFirstItem(pane1, names), 120);
         if (syncOther) {
             handler.postDelayed(() -> focusFirstItem(!pane1, names), 120);
@@ -5756,6 +5980,18 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             int gravity = pendingBackgroundDrawerClose;
             pendingBackgroundDrawerClose = 0;
             closeDrawerByGravity(gravity, true);
+        }
+        // Returning from a stopped state (viewer, editor, external app) may
+        // have changed files on disk or staged archive edits. Reload both
+        // panes (reloadPane covers both) while preserving scroll; transient
+        // pause/resume cycles (dialogs, notification shade) skip disk I/O.
+        try {
+            if (needsRefreshOnResume) {
+                needsRefreshOnResume = false;
+                refreshPaneAfterChange(lastPaneSelected == 1, null);
+                updateArchiveSaveButtons();
+            }
+        } catch (Exception ignored) {
         }
         checkPendingEditorResult(getIntent());
         // Bottom bar button layout may have been edited in Settings.

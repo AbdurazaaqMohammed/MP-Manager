@@ -139,7 +139,7 @@ public class ImageViewerDialogsInstrumentedTest {
         openHost(BuiltInThemes.LIGHT_ID);
         View delete = host.findViewById(R.id.btnDelete);
         instrumentation.runOnMainSync(() -> assertTrue(delete.performClick()));
-        View dialog = pollByTitle(host.getString(R.string.confirm), 30_000);
+        View dialog = pollByTitle(host.getString(R.string.warning), 30_000);
         assertNotNull("Delete confirmation shown", dialog);
         instrumentation.runOnMainSync(() -> {
             assertAppFont(dialog.findViewById(androidx.appcompat.R.id.alertTitle),
@@ -150,7 +150,7 @@ public class ImageViewerDialogsInstrumentedTest {
                     message.getText().toString().contains("one.png"));
             assertAppFont(message, "delete message");
             TextView ok = dialog.findViewById(android.R.id.button1);
-            assertEquals("Delete action text", host.getString(R.string.delete),
+            assertEquals("Delete action text", host.getString(R.string.yes),
                     ok.getText().toString());
             assertAppFont(ok, "delete OK");
             TextView cancel = dialog.findViewById(android.R.id.button2);
@@ -166,7 +166,7 @@ public class ImageViewerDialogsInstrumentedTest {
         assertTrue("Cancel keeps the fixture", fixture.exists());
 
         instrumentation.runOnMainSync(() -> assertTrue(delete.performClick()));
-        View dialog2 = pollByTitle(host.getString(R.string.confirm), 30_000);
+        View dialog2 = pollByTitle(host.getString(R.string.warning), 30_000);
         assertNotNull("Delete confirmation reshown", dialog2);
         clickButton(dialog2, android.R.id.button1);
         instrumentation.waitForIdleSync();
@@ -327,7 +327,7 @@ public class ImageViewerDialogsInstrumentedTest {
     private View clickDeleteAndGetDialog() throws Exception {
         View delete = host.findViewById(R.id.btnDelete);
         instrumentation.runOnMainSync(() -> assertTrue(delete.performClick()));
-        View dialog = pollByTitle(host.getString(R.string.confirm), 30_000);
+        View dialog = pollByTitle(host.getString(R.string.warning), 30_000);
         assertNotNull("Delete confirmation shown", dialog);
         return dialog;
     }

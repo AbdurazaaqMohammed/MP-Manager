@@ -248,6 +248,11 @@ public final class LanguagePacks {
         return new File(packsDir(context), packName + ".json");
     }
 
+    /** Pack names of every locale pack that can be downloaded. */
+    public static List<String> availablePackNames() {
+        return List.of(PACK_LOCALES);
+    }
+
     public static boolean isInstalled(Context context, String packName) {
         if (packName == null) return false;
         File file = packFile(context, packName);
@@ -681,6 +686,11 @@ public final class LanguagePacks {
         setCustomPack(app, packName, true);
         sync(app);
         return packName;
+    }
+
+    public static void clearCache(String packName) {
+        if (packName == null) return;
+        CACHE.remove(packName);
     }
 
     /** Remove a user-imported pack and fall back to official or bundled text. */

@@ -26,6 +26,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.common.util.DeadManWarningDialog;
 import androidx.appcompat.app.AlertDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.ConfirmingSwitch;
@@ -551,6 +552,7 @@ public class SettingsController {
         setupClearCache(settingsDialog);
 
         settingsDialog.findViewById(R.id.about).setOnClickListener(v -> new UIHelper(activity).showAboutDialog());
+        setupPacksSection(settingsDialog);
         setupPluginSettings(settingsDialog, settings);
     }
 
@@ -796,6 +798,284 @@ public class SettingsController {
                         Haptics.Event.ACTION);
             });
         }
+    }
+
+    private void setupPacksSection(ViewFinder root) {
+        View headerRow = root.findViewById(R.id.packsHeaderRow);
+        View content = root.findViewById(R.id.packsContent);
+        ImageView expandIcon = (ImageView) root.findViewById(R.id.packsExpandIcon);
+        LinearLayout list = (LinearLayout) root.findViewById(R.id.packsListContainer);
+        View downloadAll = root.findViewById(R.id.btnDownloadAllMissingPacks);
+        if (headerRow == null || content == null || list == null) return;
+
+        Runnable refresh = new Runnable() {
+            @Override
+            public void run() {
+                renderPacksList(list, downloadAll, this);
+            }
+        };
+
+        headerRow.setOnClickListener(v -> {
+            boolean expanded = content.getVisibility() == View.VISIBLE;
+            content.setVisibility(expanded ? View.GONE : View.VISIBLE);
+            if (expandIcon != null) {
+                expandIcon.setRotation(expanded ? 0f : 90f);
+            }
+            if (!expanded) {
+                refresh.run();
+            }
+        });
+
+        if (downloadAll != null) {
+            downloadAll.setOnClickListener(v -> {
+                io.github.abdurazaaqmohammed.plugins.packs.PackDownloadHelper.showDownloadSelector(activity, () -> refresh.run());
+            });
+        }
+        refresh.run();
+    }
+
+    private void renderPacksList(LinearLayout container, View downloadAllButton, Runnable refresh) {
+        final Context app = activity.getApplicationContext();
+        AppExecutors.io().execute(() -> {
+            java.util.ArrayList<PackRow> rows = new java.util.ArrayList<>();
+
+            // Tool packs from catalog.
+            for (io.github.abdurazaaqmohammed.plugins.packs.PackDescriptor pack
+                    : io.github.abdurazaaqmohammed.plugins.packs.PackCatalog.load(app)) {
+                if (pack == null || !pack.supportsDevice()) continue;
+                boolean installed = io.github.abdurazaaqmohammed.plugins.packs.PackManager.isInstalled(app, pack.id);
+                long size = installed ? fileSize(io.github.abdurazaaqmohammed.plugins.packs.PackManager.packFile(app, pack.id)) : 0L;
+                String name = (pack.title != null && !pack.title.isEmpty()) ? pack.title : pack.id;
+                rows.add(new PackRow(name, pack.description, installed, size, () -> {
+                    io.github.abdurazaaqmohammed.plugins.packs.PackDownloadHelper.downloadSingleToolPack(activity, pack, refresh);
+                }, () -> {
+                    confirmDeletePack(name, size, () -> {
+                        io.github.abdurazaaqmohammed.plugins.packs.PackManager.uninstallPack(app, pack.id);
+                        showPackDeleted(name, true, refresh);
+                    });
+                }));
+            }
+
+            // MuPDF reader pack.
+            boolean mupdfInstalled = io.github.abdurazaaqmohammed.feature.reader.MupdfPack.isInstalled(app);
+            long mupdfSize = mupdfInstalled ? fileSize(io.github.abdurazaaqmohammed.feature.reader.MupdfPack.libraryFile(app)) : 0L;
+            rows.add(new PackRow(activity.getString(R.string.packs_item_mupdf),
+                    "",
+                    mupdfInstalled, mupdfSize,
+                    () -> io.github.abdurazaaqmohammed.plugins.packs.PackDownloadHelper.downloadSingleMupdf(activity, refresh),
+                    () -> confirmDeletePack(activity.getString(R.string.packs_item_mupdf), mupdfSize, () -> {
+                        deleteFileOrDir(io.github.abdurazaaqmohammed.feature.reader.MupdfPack.libraryFile(app).getParentFile());
+                        showPackDeleted(activity.getString(R.string.packs_item_mupdf), true, refresh);
+                    })));
+
+            // AAPT2 binary.
+            boolean aapt2Installed = io.github.abdurazaaqmohammed.feature.apk.Aapt2BinaryManager.isDownloaded(app);
+            java.io.File aapt2File = io.github.abdurazaaqmohammed.feature.apk.Aapt2BinaryManager.binary(app);
+            long aapt2Size = aapt2File != null ? fileSize(aapt2File) : 0L;
+            rows.add(new PackRow(activity.getString(R.string.packs_item_aapt2),
+                    activity.getString(R.string.build_res_engine_aapt2),
+                    aapt2Installed, aapt2Size,
+                    () -> io.github.abdurazaaqmohammed.plugins.packs.PackDownloadHelper.downloadSingleAapt2(activity, refresh),
+                    () -> confirmDeletePack(activity.getString(R.string.packs_item_aapt2), aapt2Size, () -> {
+                        deleteAapt2(app);
+                        showPackDeleted(activity.getString(R.string.packs_item_aapt2), true, refresh);
+                    })));
+
+            // Video codec pack.
+            boolean codecInstalled = io.github.abdurazaaqmohammed.ui.viewer.CodecPackManager.isInstalled(app);
+            long codecSize = codecInstalled ? dirSize(io.github.abdurazaaqmohammed.ui.viewer.CodecPackManager.directory(app)) : 0L;
+            rows.add(new PackRow(activity.getString(R.string.packs_item_codec),
+                    "",
+                    codecInstalled, codecSize,
+                    () -> io.github.abdurazaaqmohammed.plugins.packs.PackDownloadHelper.downloadSingleCodec(activity, refresh),
+                    () -> confirmDeletePack(activity.getString(R.string.packs_item_codec), codecSize, () -> {
+                        deleteFileOrDir(io.github.abdurazaaqmohammed.ui.viewer.CodecPackManager.directory(app));
+                        showPackDeleted(activity.getString(R.string.packs_item_codec), true, refresh);
+                    })));
+
+            // Language packs.
+            for (String packName : io.github.abdurazaaqmohammed.i18n.LanguagePacks.availablePackNames()) {
+                boolean installed = io.github.abdurazaaqmohammed.i18n.LanguagePacks.isInstalled(app, packName);
+                java.io.File lf = io.github.abdurazaaqmohammed.i18n.LanguagePacks.packFile(app, packName);
+                long size = installed ? fileSize(lf) : 0L;
+                String label = languagePackLabel(packName);
+                rows.add(new PackRow(label, activity.getString(R.string.packs_section_languages), installed, size,
+                        () -> io.github.abdurazaaqmohammed.plugins.packs.PackDownloadHelper.downloadSingleLanguage(activity, packName, refresh),
+                        () -> confirmDeletePack(label, size, () -> {
+                            boolean ok = deleteLanguagePack(app, packName);
+                            showPackDeleted(label, ok, refresh);
+                        })));
+            }
+
+            AppExecutors.runOnUiIfAlive(activity, () -> {
+                container.removeAllViews();
+                int padV = io.github.abdurazaaqmohammed.ui.common.util.UiButtons.dp(activity, 6);
+                for (PackRow row : rows) {
+                    container.addView(buildPackRowView(row, padV));
+                }
+                if (downloadAllButton != null) {
+                    boolean anyMissing = false;
+                    for (PackRow row : rows) { if (!row.installed) { anyMissing = true; break; } }
+                    downloadAllButton.setEnabled(anyMissing);
+                }
+            });
+        });
+    }
+
+    private View buildPackRowView(PackRow row, int padV) {
+        LinearLayout wrap = new LinearLayout(activity);
+        wrap.setOrientation(LinearLayout.VERTICAL);
+        wrap.setPadding(0, padV, 0, padV);
+
+        LinearLayout top = new LinearLayout(activity);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(android.view.Gravity.CENTER_VERTICAL);
+
+        LinearLayout textCol = new LinearLayout(activity);
+        textCol.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams textLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        textCol.setLayoutParams(textLp);
+
+        TextView name = new TextView(activity);
+        name.setText(row.name);
+        name.setTextAppearance(R.style.TextAppearance_MPManager_BodyLarge);
+        AppFont.applyTo(name);
+        textCol.addView(name);
+
+        TextView status = new TextView(activity);
+        String statusText = row.installed
+                ? activity.getString(R.string.packs_installed_size, android.text.format.Formatter.formatShortFileSize(activity, row.size))
+                : activity.getString(R.string.packs_not_installed);
+        if (row.description != null && !row.description.isEmpty()) {
+            statusText = statusText + " - " + row.description;
+        }
+        status.setText(statusText);
+        status.setTextAppearance(R.style.TextAppearance_MPManager_BodySmall);
+        AppFont.applyTo(status);
+        textCol.addView(status);
+
+        top.addView(textCol);
+
+        com.google.android.material.button.MaterialButton actionBtn = UiButtons.create(activity,
+                row.installed ? R.string.packs_delete : R.string.packs_download,
+                row.installed ? UiButtons.Variant.OUTLINED : UiButtons.Variant.TONAL);
+        LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        btnLp.setMarginStart(io.github.abdurazaaqmohammed.ui.common.util.UiButtons.dp(activity, 8));
+        actionBtn.setLayoutParams(btnLp);
+        actionBtn.setOnClickListener(v -> {
+            if (row.installed) {
+                row.deleteAction.run();
+            } else {
+                row.downloadAction.run();
+            }
+        });
+        top.addView(actionBtn);
+
+        wrap.addView(top);
+        return wrap;
+    }
+
+    private static final class PackRow {
+        final String name;
+        final String description;
+        final boolean installed;
+        final long size;
+        final Runnable downloadAction;
+        final Runnable deleteAction;
+
+        PackRow(String name, String description, boolean installed, long size,
+                Runnable downloadAction, Runnable deleteAction) {
+            this.name = name;
+            this.description = description;
+            this.installed = installed;
+            this.size = size;
+            this.downloadAction = downloadAction;
+            this.deleteAction = deleteAction;
+        }
+    }
+
+    private void confirmDeletePack(String name, long size, Runnable onConfirm) {
+        String sizeText = android.text.format.Formatter.formatShortFileSize(activity, Math.max(0L, size));
+        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+                .setTitle(R.string.packs_delete)
+                .setMessage(activity.getString(R.string.packs_delete_confirm, name, sizeText))
+                .setPositiveButton(R.string.packs_delete, (d, w) -> AppExecutors.io().execute(onConfirm))
+                .setNegativeButton(android.R.string.cancel, null));
+        // Keep fonts consistent with the rest of the app.
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+    }
+
+    private void showPackDeleted(String name, boolean ok, Runnable refresh) {
+        AppExecutors.runOnUiIfAlive(activity, () -> {
+            MpFeedback.show(activity, activity.getString(ok ? R.string.packs_deleted_name : R.string.packs_delete_failed_name, name), null);
+            refresh.run();
+        });
+    }
+
+    private static long fileSize(java.io.File file) {
+        if (file == null || !file.exists() || !file.isFile()) return 0L;
+        return Math.max(0L, file.length());
+    }
+
+    private static long dirSize(java.io.File dir) {
+        if (dir == null || !dir.exists()) return 0L;
+        if (dir.isFile()) return Math.max(0L, dir.length());
+        long total = 0L;
+        java.io.File[] children = dir.listFiles();
+        if (children == null) return 0L;
+        for (java.io.File child : children) {
+            total += child.isDirectory() ? dirSize(child) : Math.max(0L, child.length());
+        }
+        return total;
+    }
+
+    private static void deleteFileOrDir(java.io.File file) {
+        if (file == null || !file.exists()) return;
+        if (file.isDirectory()) {
+            java.io.File[] children = file.listFiles();
+            if (children != null) {
+                for (java.io.File child : children) deleteFileOrDir(child);
+            }
+        }
+        try { file.delete(); } catch (Exception ignored) {}
+    }
+
+    private static void deleteAapt2(Context app) {
+        java.io.File bin = io.github.abdurazaaqmohammed.feature.apk.Aapt2BinaryManager.binary(app);
+        if (bin != null) {
+            deleteFileOrDir(bin.getParentFile());
+        } else {
+            // Fallback: remove the whole aapt2 cache dir.
+            deleteFileOrDir(new java.io.File(app.getNoBackupFilesDir(), "aapt2"));
+        }
+    }
+
+    private static boolean deleteLanguagePack(Context app, String packName) {
+        java.io.File file = io.github.abdurazaaqmohammed.i18n.LanguagePacks.packFile(app, packName);
+        boolean deleted = !file.exists() || file.delete();
+        try {
+            // Clear in-memory cache by reloading active pack; simplest safe nudge.
+            io.github.abdurazaaqmohammed.i18n.LanguagePacks.clearCache(packName);
+        } catch (Throwable ignored) {
+            // If no clearCache method, ignore; file deletion is the source of truth.
+        }
+        return deleted;
+    }
+
+    private static String languagePackLabel(String packName) {
+        String tag = io.github.abdurazaaqmohammed.i18n.LanguagePacks.tagForPackName(packName);
+        if (tag == null) return packName;
+        java.util.Locale locale = java.util.Locale.forLanguageTag(tag);
+        String name = locale.getDisplayName(java.util.Locale.getDefault());
+        if (name == null || name.isEmpty() || name.equalsIgnoreCase(tag)) {
+            name = locale.getDisplayName(java.util.Locale.ENGLISH);
+        }
+        if (name == null || name.isEmpty()) return tag;
+        return name + " (" + tag + ")";
     }
 
     /**

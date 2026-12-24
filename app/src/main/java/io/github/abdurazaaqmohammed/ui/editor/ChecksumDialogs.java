@@ -481,7 +481,7 @@ public class ChecksumDialogs {
                     feedback(context.getString(R.string.checksum_generated, target.getName()));
                     // The manifest lands in the currently browsed folder: refresh
                     // so it shows up without a manual reload.
-                    if (context instanceof ReHost h) h.refreshPane(true);
+                    if (context instanceof ReHost h) h.refreshPaneAfterChange(true, null);
                 });
             } catch (Exception e) {
                 if (!TransferCancelledException.isCancellation(e)) {

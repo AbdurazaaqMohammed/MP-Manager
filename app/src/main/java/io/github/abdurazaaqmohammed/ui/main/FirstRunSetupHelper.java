@@ -49,6 +49,10 @@ public final class FirstRunSetupHelper {
         checkForBackupAndPrompt(activity);
     }
 
+    public static boolean isFlowActive() {
+        return flowActive;
+    }
+
     public static void onHostDestroyed(MainActivity activity) {
         if (activeActivity != null && activeActivity.get() == activity) {
             dismissActiveDialog();

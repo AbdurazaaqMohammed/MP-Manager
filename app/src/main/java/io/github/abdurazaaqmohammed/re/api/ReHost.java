@@ -42,6 +42,15 @@ public interface ReHost {
     void refreshPane(boolean pane1);
 
     /**
+     * Refreshes the visible listing after a change while preserving scroll,
+     * optionally following (highlighting) one item by name. Hosts with a
+     * pane implementation override this; the default keeps pane refresh.
+     */
+    default void refreshPaneAfterChange(boolean pane1, @Nullable String followName) {
+        refreshPane(pane1);
+    }
+
+    /**
      * Host flow for an edited file coming back from a tool: offers the
      * "update the archive?" prompt and refreshes the pane.
      */

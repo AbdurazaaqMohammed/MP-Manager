@@ -682,7 +682,7 @@ public final class PartitionDumperDialog {
             String error = failure;
             AppExecutors.runOnUiIfAlive(activity, () -> {
                 if (!alive(activity)) return;
-                if (activity instanceof MainActivity main) main.refreshPane(true);
+                if (activity instanceof MainActivity main) main.refreshPaneAfterChange(true, null);
                 showDialog(BaseDialog.builder(activity).setTitle(R.string.partition_backup_result_title)
                         .setMessage(activity.getString(R.string.partition_backup_result, count, items.size(), directory.getAbsolutePath())
                                 + (TextUtils.isEmpty(error) ? "" : "\n\n" + error))
