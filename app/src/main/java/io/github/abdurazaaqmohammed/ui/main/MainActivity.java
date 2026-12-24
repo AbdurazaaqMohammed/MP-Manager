@@ -2975,6 +2975,23 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         return sortFilter.filterNotHidden(kept.toArray(new File[0]));
     }
 
+    private boolean folderStillExists(File f) {
+        if (f == null) return false;
+        return f.exists() || (PrivilegeManager.Files.fileOpsOn(this)
+                && PrivilegeManager.Files.exists(this, f.getAbsolutePath()));
+    }
+
+    private File findNearestExistingParent(File start) {
+        File fallback = start;
+        while (fallback != null && !folderStillExists(fallback)) {
+            fallback = fallback.getParentFile();
+        }
+        if (fallback == null || !folderStillExists(fallback)) {
+            fallback = Environment.getExternalStorageDirectory();
+        }
+        return (fallback != null && folderStillExists(fallback)) ? fallback : null;
+    }
+
     private File[] listPlainFolder(File folder, boolean pane1, long generation) {
         if (folder == null) return null;
         String folderPath = folder.getAbsolutePath();
@@ -3044,17 +3061,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 });
             }
             if (files == null) {
-                boolean folderExists = folder.exists() || PrivilegeManager.Files.exists(this, folderPath);
-                if (!folderExists) {
-                    File fallback = folder.getParentFile();
-                    while (fallback != null && !(fallback.exists() || PrivilegeManager.Files.exists(this, fallback.getAbsolutePath()))) {
-                        fallback = fallback.getParentFile();
-                    }
-                    if (fallback == null || !(fallback.exists() || PrivilegeManager.Files.exists(this, fallback.getAbsolutePath()))) {
-                        fallback = Environment.getExternalStorageDirectory();
-                    }
-                    if (fallback != null && (fallback.exists() || PrivilegeManager.Files.exists(this, fallback.getAbsolutePath())) && !fallback.equals(folder)) {
-                        final File validFallback = fallback;
+                if (!folderStillExists(folder)) {
+                    File validFallback = findNearestExistingParent(folder.getParentFile());
+                    if (validFallback != null && !validFallback.equals(folder)) {
                         AppExecutors.runOnUiIfAlive(MainActivity.this, () -> {
                             if (isNetworkPaneLoadCurrent(pane1, generation)) loadFolderInPaneAsync(validFallback, pane1, false);
                         });
@@ -4350,11 +4359,12 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     handler.removeCallbacks(showProgressRunnable);
                     dismissZipPm.run();
                 });
-                File fallback = zipFile != null ? zipFile.getParentFile() : null;
-                while (fallback != null && !fallback.exists()) fallback = fallback.getParentFile();
-                if (fallback == null || !fallback.exists()) fallback = Environment.getExternalStorageDirectory();
-                final File validFallback = fallback;
-                handler.post(() -> loadFolderInPaneAsync(validFallback, pane1, false));
+                File validFallback = findNearestExistingParent(zipFile != null ? zipFile.getParentFile() : null);
+                if (validFallback != null) {
+                    AppExecutors.runOnUiIfAlive(MainActivity.this, () -> {
+                        if (isNetworkPaneLoadCurrent(pane1, gen)) loadFolderInPaneAsync(validFallback, pane1, false);
+                    });
+                }
                 return;
             }
             if (ArchiveBrowseUtil.detectArchiveType(zipFile) == ArchiveBrowseUtil.ArchiveType.NONE) {
@@ -4400,11 +4410,12 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     return;
                 }
                 if (zipFile != null && !zipFile.exists()) {
-                    File fallback = zipFile.getParentFile();
-                    while (fallback != null && !fallback.exists()) fallback = fallback.getParentFile();
-                    if (fallback == null || !fallback.exists()) fallback = Environment.getExternalStorageDirectory();
-                    final File validFallback = fallback;
-                    handler.post(() -> loadFolderInPaneAsync(validFallback, pane1, false));
+                    File validFallback = findNearestExistingParent(zipFile.getParentFile());
+                    if (validFallback != null) {
+                        AppExecutors.runOnUiIfAlive(MainActivity.this, () -> {
+                            if (isNetworkPaneLoadCurrent(pane1, gen)) loadFolderInPaneAsync(validFallback, pane1, false);
+                        });
+                    }
                     return;
                 }
                 handler.post(() -> {
