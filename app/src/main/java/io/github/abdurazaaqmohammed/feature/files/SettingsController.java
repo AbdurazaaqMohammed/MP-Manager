@@ -261,15 +261,21 @@ public class SettingsController {
         // by the theme manager and the accent setting.
         View accentRow = settingsDialog.findViewById(R.id.accentColorRow);
         TextView accentValue = settingsDialog.findViewById(R.id.accentColorValue);
+        boolean pureBlack = ThemeRegistry.isPureBlackTheme(activity);
         View.OnClickListener accentClick = v ->
                 io.github.abdurazaaqmohammed.ui.common.theme.ColorSchemeDialog.show(
                         activity, this::refreshTheme);
-        if (accentRow != null) accentRow.setOnClickListener(accentClick);
+        if (accentRow != null) {
+            accentRow.setEnabled(!pureBlack);
+            accentRow.setClickable(!pureBlack);
+            accentRow.setAlpha(pureBlack ? 0.5f : 1.0f);
+            accentRow.setOnClickListener(pureBlack ? null : accentClick);
+        }
         if (accentValue != null) {
             Runnable refreshAccent = () -> accentValue.setText(
                     ThemeRegistry.currentAccentLabel(activity));
             refreshAccent.run();
-            if (accentRow != null) {
+            if (accentRow != null && !pureBlack) {
                 accentRow.setOnLongClickListener(v -> {
                     refreshAccent.run();
                     return true;

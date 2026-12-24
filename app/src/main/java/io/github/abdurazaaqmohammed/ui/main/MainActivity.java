@@ -1499,6 +1499,8 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     protected void onCreate(Bundle savedInstanceState) {
         upgradeThemePrefsIfNeeded();
         super.onCreate(savedInstanceState);
+        io.github.abdurazaaqmohammed.feature.system.ToolShortcuts.syncPinnedShortcutsWithTheme(
+                this, ThemeRegistry.currentEpoch());
         // BaseActivity applied the ThemeRegistry plugin; sync legacy fields for
         // status-bar tinting, icon colors and intent extras during transition.
         theme = ThemeRegistry.currentStyleRes(this);

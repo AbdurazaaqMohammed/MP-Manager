@@ -19,5 +19,8 @@ final class AccentOverlays {
             {R.style.ThemeOverlay_Accent_Red_Light, R.style.ThemeOverlay_Accent_Red_Dark},
     };
 
+    static final int MONOCHROME_LIGHT = R.style.ThemeOverlay_Accent_Monochrome_Light;
+    static final int MONOCHROME_DARK = R.style.ThemeOverlay_Accent_Monochrome_Dark;
+
     private AccentOverlays() { }
 }

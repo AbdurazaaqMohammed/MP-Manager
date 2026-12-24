@@ -74,6 +74,8 @@ public final class LauncherIconDialog {
             LinearLayout row = iconRow(dialogContext, choice.iconRes, choice.labelRes,
                     radios[i], () -> {
                         if (LauncherIcons.setSelection(activity, choice.id)) {
+                            io.github.abdurazaaqmohammed.feature.system.ToolShortcuts
+                                    .refreshPinnedToolShortcuts(activity);
                             checkOnly(radios, index);
                             MpFeedback.show(activity,
                                     activity.getString(R.string.app_icon_applied), null);
@@ -95,6 +97,8 @@ public final class LauncherIconDialog {
         LinearLayout themeRow = iconRow(dialogContext, R.mipmap.ic_launcher,
                 R.string.app_icon_follow_theme, radios[choices.length], () -> {
                     if (LauncherIcons.setSelection(activity, LauncherIcons.ID_FOLLOW_THEME)) {
+                        io.github.abdurazaaqmohammed.feature.system.ToolShortcuts
+                                .refreshPinnedToolShortcuts(activity);
                         checkOnly(radios, choices.length);
                         MpFeedback.show(activity,
                                 activity.getString(R.string.app_icon_applied), null);

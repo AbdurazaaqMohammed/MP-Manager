@@ -167,7 +167,7 @@ Use the design-system resource files for shared tokens and defaults:
 
 Inherit concrete themes from `Base.Theme.MPManager.Light` or `Base.Theme.MPManager.Dark`.
 These base themes wire the global widget defaults.
-Keep `Theme.MyApp.Black` surfaces pure black.
+Keep `Theme.MyApp.Black` pure AMOLED monochrome and detached from Monet colors.
 Use tonal `colorSurfaceContainer*` tokens for cards and containers.
 Resolve colors with the calling view or activity context.
 Use Material 3 color tokens for chrome text and dividers.
@@ -182,6 +182,9 @@ Do not add a competing palette policy.
 Do not infer colors from theme identifiers.
 Preserve theme-pack precedence.
 Preserve the black-theme dynamic-color restrictions.
+Let `ColorSchemeDialog` offer `System`, `Monochrome`, preset seeds, and custom seeds.
+Use an HCT hue slider and `Soft`, `Tonal`, or `Vibrant` styles for custom Monet seeds.
+Hide custom seeds and Monet style toggles below Android 11 because runtime loaders require API 30.
 Tint status and navigation bars with `colorSurfaceContainer` and decor scrims on Android 15+.
 
 Triage each literal color on its own.

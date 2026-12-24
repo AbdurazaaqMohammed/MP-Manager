@@ -13,10 +13,13 @@ import android.os.Build;
 import androidx.annotation.DrawableRes;
 import androidx.annotation.RequiresApi;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.ColorUtils;
 import androidx.core.graphics.drawable.DrawableCompat;
 import androidx.preference.PreferenceManager;
 
 import com.google.android.material.color.MaterialColors;
+
+import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 
 /**
  * Renders adaptive launcher shortcut icons with the active Material 3 theme colors
@@ -25,6 +28,8 @@ import com.google.android.material.color.MaterialColors;
 public final class ShortcutIcons {
 
     public static final String PREF_APP_BADGE = "shortcut_app_badge";
+    private static final int DEFAULT_BG_COLOR = 0xFF004F56;
+    private static final int DEFAULT_FG_COLOR = 0xFF9DF0FB;
 
     private ShortcutIcons() {}
 
@@ -42,10 +47,49 @@ public final class ShortcutIcons {
                 .putBoolean(PREF_APP_BADGE, enabled).apply();
     }
 
+    /** Resolves the shortcut icon background color from the caller's live theme. */
+    public static int resolveBgColor(Context context) {
+        int primaryBg = MaterialColors.getColor(
+                context, com.google.android.material.R.attr.colorPrimaryContainer, DEFAULT_BG_COLOR);
+        if (shouldUseSecondaryInDark(context, primaryBg)) {
+            return MaterialColors.getColor(
+                    context, com.google.android.material.R.attr.colorSecondaryContainer, primaryBg);
+        }
+        return primaryBg;
+    }
+
+    /** Resolves the shortcut icon foreground color from the caller's live theme. */
+    public static int resolveFgColor(Context context) {
+        int primaryBg = MaterialColors.getColor(
+                context, com.google.android.material.R.attr.colorPrimaryContainer, DEFAULT_BG_COLOR);
+        if (shouldUseSecondaryInDark(context, primaryBg)) {
+            return MaterialColors.getColor(
+                    context, com.google.android.material.R.attr.colorOnSecondaryContainer, DEFAULT_FG_COLOR);
+        }
+        return MaterialColors.getColor(
+                context, com.google.android.material.R.attr.colorOnPrimaryContainer, DEFAULT_FG_COLOR);
+    }
+
+    private static boolean shouldUseSecondaryInDark(Context context, int bgColor) {
+        return ThemeRegistry.isDarkTheme(context) && ColorUtils.calculateLuminance(bgColor) > 0.45;
+    }
+
     @RequiresApi(Build.VERSION_CODES.O)
     public static Icon create(Context context, @DrawableRes int glyphRes, @DrawableRes int appBadgeRes) {
+        return create(context, glyphRes, appBadgeRes,
+                resolveBgColor(context), resolveFgColor(context), showAppBadge(context));
+    }
+
+    @RequiresApi(Build.VERSION_CODES.O)
+    public static Icon create(
+            Context context,
+            @DrawableRes int glyphRes,
+            @DrawableRes int appBadgeRes,
+            int bgColor,
+            int fgColor,
+            boolean withAppBadge) {
         return Icon.createWithAdaptiveBitmap(
-                renderBitmap(context, glyphRes, appBadgeRes, showAppBadge(context)));
+                renderBitmap(context, glyphRes, appBadgeRes, bgColor, fgColor, withAppBadge));
     }
 
     public static Bitmap renderBitmap(
@@ -53,12 +97,18 @@ public final class ShortcutIcons {
             @DrawableRes int glyphRes,
             @DrawableRes int appBadgeRes,
             boolean withAppBadge) {
-        final int size = 324;
-        int bgColor = MaterialColors.getColor(
-                context, com.google.android.material.R.attr.colorPrimaryContainer, 0xFF004F56);
-        int fgColor = MaterialColors.getColor(
-                context, com.google.android.material.R.attr.colorOnPrimaryContainer, 0xFF9DF0FB);
+        return renderBitmap(context, glyphRes, appBadgeRes,
+                resolveBgColor(context), resolveFgColor(context), withAppBadge);
+    }
 
+    public static Bitmap renderBitmap(
+            Context context,
+            @DrawableRes int glyphRes,
+            @DrawableRes int appBadgeRes,
+            int bgColor,
+            int fgColor,
+            boolean withAppBadge) {
+        final int size = 324;
         Bitmap bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
         canvas.drawColor(bgColor);

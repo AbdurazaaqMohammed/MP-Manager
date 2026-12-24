@@ -2400,6 +2400,12 @@
     <string name="arsc_translation_no_strings">لم يتم العثور على موارد نصوص</string>
     <string name="arsc_translation_applied">تم تطبيق %1$d من التعديلات</string>
     <string name="accent_custom_value">مخصص (%1$s)</string>
+    <string name="accent_monochrome">أحادي اللون</string>
+    <string name="accent_disabled_in_black">معطّل في الأسود الخالص</string>
+    <string name="monet_style_soft">هادئ</string>
+    <string name="monet_style_tonal">متوازن</string>
+    <string name="monet_style_vibrant">حيوي</string>
+    <string name="monet_hue_label">درجة اللون</string>
     <string name="shared_entry_no_media">ليس ملف فيديو أو صوت.</string>
     <string name="shared_entry_single_media">يحتاج مشغل الوسائط إلى ملف وسائط واحد.</string>
     <string name="shared_entry_single_file">يحتاج تحرير الهيكس إلى ملف واحد.</string>

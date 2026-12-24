@@ -3,19 +3,21 @@ package io.github.abdurazaaqmohammed.ui.common.theme;
 import android.app.Activity;
 import android.content.Context;
 import android.content.res.Resources;
+import android.content.res.TypedArray;
 import android.content.res.loader.ResourcesLoader;
 import android.os.Build;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import com.google.android.material.color.ThemePackColorLoaderBridge;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.i18n.LocalizedResources;
 
-/** Owns one host-generated exact-color loader per Resources (Android 11+). */
-final class ThemePackPalette {
+/** Owns one host-generated exact-color loader per registered base Resources (Android 11+). */
+public final class ThemePackPalette {
     private record Slot(String token, int color, int style) {}
 
     private static final Slot[] SLOTS = {
@@ -58,15 +60,25 @@ final class ThemePackPalette {
      *  instrumented lifecycle tests can assert loader bookkeeping. */
     static final ThemePackPaletteState STATE = new ThemePackPaletteState();
 
+    /** Bumped whenever a loader is added to or removed from any base Resources. */
+    private static final AtomicInteger LOADER_GENERATION = new AtomicInteger();
+
     private ThemePackPalette() {}
+
+    /** Monotonic revision of installed base {@link ResourcesLoader} instances. */
+    public static int loaderGeneration() {
+        return LOADER_GENERATION.get();
+    }
+
+    /** True when the platform supports runtime ResourcesLoader palettes (Android 11+). */
+    public static boolean supportsDynamicPalette() {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.R;
+    }
 
     /**
      * True when {@code colors} (plus the optional pack {@code accent})
      * would produce at least one slot replacement, i.e. a palette
-     * {@link #apply} would install. Callers use this to fall back to the
-     * user accent path when a pack is active but carries no slot colors
-     * (for example an editor-syntax or chrome-token-only pack) — applying
-     * such a pack must not suppress the user's accent.
+     * {@link #apply} would install.
      */
     static boolean contributes(Map<String, Integer> colors, Integer accent) {
         if (accent != null) return true;
@@ -77,13 +89,11 @@ final class ThemePackPalette {
     }
 
     /**
-     * Installs (or refreshes) the pack color overrides on the context's
+     * Installs (or refreshes) the pack color overrides on the registered base
      * Resources and re-applies the ThemePack* slot styles to its Theme.
      * The same palette on the same Resources re-applies styles WITHOUT
      * creating a new loader; a changed palette replaces the owned loader
      * (previous one uninstalled first); an empty palette uninstalls it.
-     * Returns false when the override cannot be provided (pre-R or factory
-     * failure) — the caller keeps its base theme.
      */
     static boolean apply(Context context, Map<String, Integer> colors, Integer accent) {
         if (context == null) return false;
@@ -94,38 +104,47 @@ final class ThemePackPalette {
                                  Resources.Theme theme, Map<String, Integer> colors,
                                  Integer accent) {
         Map<Integer, Integer> replacements = buildReplacements(colors, accent);
-        resources = unwrapResources(resources);
-        if (STATE.isCurrent(resources, replacements)) {
-            // Same palette: overrides already installed, no new loader.
+        Resources base = unwrapResources(resources);
+        if (STATE.isCurrent(base, replacements)) {
             applySlotStyles(theme, replacements);
-            return true;
+            return themeResolvesColor(theme, replacements);
         }
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+        if (!supportsDynamicPalette()) {
             return replacements.isEmpty();
         }
-        uninstallStale(resources, STATE.previous(resources));
+        if (uninstallStale(base, STATE.previous(base))) {
+            LOADER_GENERATION.incrementAndGet();
+        }
         if (replacements.isEmpty()) return true;
         ResourcesLoader loader = ThemePackColorLoaderBridge.create(loaderContext, replacements);
         if (loader == null) return false;
         try {
-            resources.addLoaders(loader);
+            base.addLoaders(loader);
         } catch (Throwable t) {
             return false;
         }
-        STATE.adopted(resources, loader, replacements);
+        LOADER_GENERATION.incrementAndGet();
+        STATE.adopted(base, loader, replacements);
         applySlotStyles(theme, replacements);
+        if (!themeResolvesColor(theme, replacements)) {
+            if (uninstallStale(base, STATE.previous(base))) {
+                LOADER_GENERATION.incrementAndGet();
+            }
+            return false;
+        }
         return true;
     }
 
     /**
-     * Removes the pack-owned override loader from this activity's resources.
-     * Call when no pack is active (the caller re-applies its base theme
-     * styles afterwards). Loaders owned by anything else are never touched.
+     * Removes the pack-owned override loader from this activity's base resources.
+     * Loaders owned by anything else are never touched.
      */
     public static void clear(Activity activity) {
-        if (activity == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return;
-        Resources resources = unwrapResources(activity.getResources());
-        uninstallStale(resources, STATE.previous(resources));
+        if (activity == null || !supportsDynamicPalette()) return;
+        Resources base = unwrapResources(activity.getResources());
+        if (uninstallStale(base, STATE.previous(base))) {
+            LOADER_GENERATION.incrementAndGet();
+        }
     }
 
     private static Resources unwrapResources(Resources resources) {
@@ -136,9 +155,30 @@ final class ThemePackPalette {
     }
 
     @androidx.annotation.RequiresApi(30)
-    private static void uninstallStale(Resources resources, Object stale) {
+    private static boolean uninstallStale(Resources resources, Object stale) {
         if (stale instanceof ResourcesLoader) {
             Loaders.uninstall(resources, (ResourcesLoader) stale);
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean themeResolvesColor(Resources.Theme theme,
+                                              Map<Integer, Integer> replacements) {
+        if (theme == null || !replacements.containsKey(R.color.theme_pack_primary)) {
+            return true;
+        }
+        Integer expected = replacements.get(R.color.theme_pack_primary);
+        if (expected == null) {
+            return true;
+        }
+        TypedArray ta = theme.obtainStyledAttributes(
+                new int[]{com.google.android.material.R.attr.colorPrimary});
+        try {
+            int resolved = ta.getColor(0, ~expected);
+            return resolved == expected;
+        } finally {
+            ta.recycle();
         }
     }
 
