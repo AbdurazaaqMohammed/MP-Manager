@@ -5178,8 +5178,10 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             if (adapter instanceof MainFilesArrayAdapter filesAdapter) {
                 File targetFolder = paneFolder(pane1);
                 if (filesAdapter.isInZip) loadZipFolderInPane(targetFolder, filesAdapter.currentZipPath, pane1, false);
-                else {
-                    if (targetFolder != null) ShizukuListingCache.invalidatePath(targetFolder.getAbsolutePath());
+                else if (targetFolder != null) {
+                    String targetPath = targetFolder.getAbsolutePath();
+                    ShizukuListingCache.invalidatePath(targetPath);
+                    PrivilegeManager.Root.invalidatePath(this, targetPath);
                     loadFolderInPaneAsync(targetFolder, pane1, false, saved != null ? () -> restorePaneScroll(pane1, saved) : null);
                 }
             } else if (adapter instanceof FtpFilesArrayAdapter ftpAdapter && ftpAdapter.getItemCount() > 0)

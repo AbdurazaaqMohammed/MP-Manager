@@ -1967,6 +1967,40 @@ public class RootManager {
         }
     }
 
+    public synchronized void invalidateTree(String path) {
+        if (path == null || path.isEmpty()) return;
+        try {
+            String norm = trimTrailingSlash(path);
+            String prefix = "/".equals(norm) ? "/" : norm + "/";
+            String parent = parentOfPath(norm);
+            String alias = trimTrailingSlash(emulatedAlias(norm));
+            String aliasPrefix = "/".equals(alias) ? "/" : alias + "/";
+            String aliasParent = parentOfPath(alias);
+            for (String key : listCache.snapshot().keySet()) {
+                if (key == null) continue;
+                String k = trimTrailingSlash(key);
+                if (k.equals(norm) || k.startsWith(prefix) || (parent != null && k.equals(parent))
+                        || k.equals(alias) || k.startsWith(aliasPrefix) || (aliasParent != null && k.equals(aliasParent))) {
+                    listCache.remove(key);
+                }
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private static String trimTrailingSlash(String path) {
+        String p = path;
+        while (p.endsWith("/") && p.length() > 1) p = p.substring(0, p.length() - 1);
+        return p;
+    }
+
+    private static String parentOfPath(String norm) {
+        if (norm == null || norm.isEmpty() || "/".equals(norm)) return null;
+        int last = norm.lastIndexOf('/');
+        if (last <= 0) return "/";
+        return norm.substring(0, last);
+    }
+
     public synchronized void invalidateListCache() {
         try {
             listCache.evictAll();
