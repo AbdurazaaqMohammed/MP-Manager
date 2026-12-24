@@ -1746,8 +1746,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             TextView currentFolderView = findViewById(R.id.currentFolderPath);
             uiHelper.applyFolderPath(currentFolderView, TextUtils.isEmpty(homeDir1Path) ? Environment.getExternalStorageDirectory().getPath() : homeDir1Path);
             currentFolderView.setOnLongClickListener(v -> {
+                Haptics.perform(v, Haptics.Event.LONG_PRESS);
                 CopyUtil.copyToClipboard(this, UIHelper.fullTextOf((TextView) v));
-                return false;
+                return true;
             });
             currentFolderView.setOnClickListener(v -> {
                 File shown = lastPaneSelected == 1 ? pane1Folder : pane2Folder;

@@ -307,6 +307,7 @@ public class RightMenuController {
 
     private void updatePreferencesFooterVisibility(boolean organize) {
         View card = activity.findViewById(R.id.rightMenuPreferencesCard);
+        View divider = activity.findViewById(R.id.rightMenuPreferencesDivider);
         if (card == null) return;
         Set<String> hidden = RightMenuOrder.getHiddenIds(activity);
         boolean isHidden = hidden.contains(RightMenuOrder.PREFERENCES);
@@ -316,6 +317,7 @@ public class RightMenuController {
 
         if (organize) {
             card.setVisibility(View.VISIBLE);
+            if (divider != null) divider.setVisibility(View.VISIBLE);
             card.setAlpha(isHidden ? 0.7f : 1.0f);
             if (hideBtn != null) {
                 hideBtn.setVisibility(View.VISIBLE);
@@ -332,7 +334,9 @@ public class RightMenuController {
                 icon.setAlpha(isHidden ? 0.55f : 1.0f);
             }
         } else {
-            card.setVisibility(isHidden ? View.GONE : View.VISIBLE);
+            int visibility = isHidden ? View.GONE : View.VISIBLE;
+            card.setVisibility(visibility);
+            if (divider != null) divider.setVisibility(visibility);
             card.setAlpha(1.0f);
             if (hideBtn != null) hideBtn.setVisibility(View.GONE);
             if (text != null) {

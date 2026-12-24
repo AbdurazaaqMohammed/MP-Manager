@@ -169,6 +169,8 @@ Inherit concrete themes from `Base.Theme.MPManager.Light` or `Base.Theme.MPManag
 These base themes wire the global widget defaults.
 Keep `Theme.MyApp.Black` pure AMOLED monochrome and detached from Monet colors.
 Use tonal `colorSurfaceContainer*` tokens for cards and containers.
+Use `Widget.MPManager.Card.DialogItem` with `colorSurfaceContainerHighest` for action cards inside dialogs and modal bottom sheets.
+Use `colorSurfaceContainer` with a `colorOutlineVariant` border for informational banners inside dialogs.
 Resolve colors with the calling view or activity context.
 Use Material 3 color tokens for chrome text and dividers.
 Use `colorOnSurface` for primary row text.

@@ -174,8 +174,8 @@ public final class EditorLongPressHints {
         subtitle.setPadding(0, 0, 0, padV);
         container.addView(subtitle);
 
-        int surfaceHigh = MaterialColors.getColor(
-                dialogContext, com.google.android.material.R.attr.colorSurfaceContainerHigh, Color.TRANSPARENT);
+        int surfaceHighest = MaterialColors.getColor(
+                dialogContext, com.google.android.material.R.attr.colorSurfaceContainerHighest, Color.TRANSPARENT);
         int cardRadius = dialogContext.getResources().getDimensionPixelSize(R.dimen.mp_radius_md_sm);
         int cardPad = dp(dialogContext, 12);
         int cardGap = dp(dialogContext, 6);
@@ -183,7 +183,7 @@ public final class EditorLongPressHints {
         for (int i = 0; i < items.size(); i++) {
             HintItem item = items.get(i);
             MaterialCardView card = new MaterialCardView(dialogContext);
-            card.setCardBackgroundColor(surfaceHigh);
+            card.setCardBackgroundColor(surfaceHighest);
             card.setRadius(cardRadius);
             card.setStrokeWidth(0);
             card.setCardElevation(0f);

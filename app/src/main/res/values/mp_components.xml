@@ -98,6 +98,14 @@
         <item name="cardElevation">@dimen/mp_elevation_flat</item>
     </style>
 
+    <!-- Tappable action cards inside dialogs and modal bottom sheets (which already sit on colorSurfaceContainerHigh). -->
+    <style name="Widget.MPManager.Card.DialogItem" parent="Widget.Material3.CardView.Filled">
+        <item name="cardCornerRadius">@dimen/mp_radius_md_sm</item>
+        <item name="cardBackgroundColor">?attr/colorSurfaceContainerHighest</item>
+        <item name="strokeWidth">0dp</item>
+        <item name="cardElevation">@dimen/mp_elevation_flat</item>
+    </style>
+
     <style name="Widget.MPManager.Card.Section" parent="Widget.MPManager.Card.Outlined" />
 
     <style name="Widget.MPManager.Card.Elevated" parent="Widget.Material3.CardView.Elevated">
