@@ -34,4 +34,5 @@
     <item name="settingsBtn" type="id" />
     <item name="minimizeBtn" type="id" />
     <item name="minimizedBubble" type="id" />
+    <item name="paneResizeExitButton" type="id" />
 </resources>

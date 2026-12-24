@@ -230,9 +230,10 @@
                     android:layout_width="@dimen/mp_touch_target"
                     android:layout_height="match_parent"
                     android:background="?attr/selectableItemBackground"
-                    android:clickable="true"
+                    android:clickable="false"
                     android:contentDescription="@string/resize_panes"
-                    android:focusable="true">
+                    android:focusable="false"
+                    android:visibility="gone">
 
                     <View
                         android:id="@+id/panesDivider"
@@ -240,6 +241,16 @@
                         android:layout_height="match_parent"
                         android:layout_gravity="center"
                         android:background="?attr/colorOutlineVariant" />
+
+                    <ImageView
+                        android:id="@+id/panesDividerDragIcon"
+                        android:layout_width="@dimen/mp_icon_md"
+                        android:layout_height="@dimen/mp_icon_md"
+                        android:layout_gravity="center"
+                        android:contentDescription="@null"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_drag_vertical_24"
+                        app:tint="?attr/colorOnSurfaceVariant" />
                 </FrameLayout>
 
                 <androidx.swiperefreshlayout.widget.SwipeRefreshLayout

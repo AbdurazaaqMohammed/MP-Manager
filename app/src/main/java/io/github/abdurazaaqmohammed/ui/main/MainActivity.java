@@ -146,6 +146,7 @@ import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
+import android.widget.RelativeLayout;
 import android.widget.TextView;
 
 import androidx.activity.result.ActivityResult;
@@ -534,6 +535,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     private float paneDividerDragStartX;
     private float paneDividerDragStartRatio;
     private boolean paneDividerDragging;
+    private boolean paneResizeMode;
 
     private void setupPaneDivider(@Nullable Bundle savedInstanceState) {
         LinearLayout panesRow = findViewById(R.id.panesRow);
@@ -546,68 +548,130 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 ? storedRatio
                 : savedInstanceState.getFloat(STATE_PANE_SPLIT_RATIO, storedRatio);
         dividerHandle.setContentDescription(getString(R.string.resize_panes));
-        dividerHandle.setFocusable(true);
-        dividerHandle.setClickable(true);
-        dividerHandle.setOnTouchListener((view, event) -> {
-            switch (event.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                    paneDividerDragStartX = event.getRawX();
-                    paneDividerDragStartRatio = paneSplitRatio;
-                    paneDividerDragging = true;
-                    if (view.getParent() != null) {
-                        view.getParent().requestDisallowInterceptTouchEvent(true);
-                    }
-                    return true;
-                case MotionEvent.ACTION_MOVE:
-                    updatePaneSplitRatioFromTouch(event.getRawX());
-                    return true;
-                case MotionEvent.ACTION_UP:
-                    updatePaneSplitRatioFromTouch(event.getRawX());
-                    paneDividerDragging = false;
-                    persistPaneSplitRatio();
-                    if (view.getParent() != null) {
-                        view.getParent().requestDisallowInterceptTouchEvent(false);
-                    }
-                    return true;
-                case MotionEvent.ACTION_CANCEL:
-                    paneDividerDragging = false;
-                    persistPaneSplitRatio();
-                    if (view.getParent() != null) {
-                        view.getParent().requestDisallowInterceptTouchEvent(false);
-                    }
-                    return true;
-                default:
-                    return true;
-            }
-        });
-        dividerHandle.setOnKeyListener((view, keyCode, event) -> {
-            if (keyCode != KeyEvent.KEYCODE_DPAD_LEFT && keyCode != KeyEvent.KEYCODE_DPAD_RIGHT) {
-                return false;
-            }
-            if (event.getAction() == KeyEvent.ACTION_UP) {
-                persistPaneSplitRatio();
-                return true;
-            }
-            if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
-
-            boolean isRtl = panesRow.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
-            float direction = keyCode == KeyEvent.KEYCODE_DPAD_RIGHT ? 1f : -1f;
-            if (isRtl) direction = -direction;
-            int availableWidth = panesRow.getWidth() - dividerHandle.getWidth();
-            paneSplitRatio = clampPaneSplitRatio(paneSplitRatio + direction * 0.02f, availableWidth);
-            applyPaneSplitRatio();
-            return true;
-        });
+        setupPaneResizeExitButton();
+        setPaneResizeMode(false);
         panesRow.addOnLayoutChangeListener((view, left, top, right, bottom,
                 oldLeft, oldTop, oldRight, oldBottom) -> applyPaneSplitRatio());
         panesRow.post(this::applyPaneSplitRatio);
+    }
+
+    private void setupPaneResizeExitButton() {
+        View main = findViewById(R.id.main);
+        if (!(main instanceof RelativeLayout)) return;
+
+        MaterialButton stopButton = UiButtons.createIcon(
+                this, R.drawable.baseline_check_circle_24, R.string.done_resizing_panes);
+        stopButton.setId(R.id.paneResizeExitButton);
+        stopButton.setElevation(UiButtons.dp(this, 6));
+        RelativeLayout.LayoutParams params = new RelativeLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.addRule(RelativeLayout.CENTER_HORIZONTAL);
+        params.addRule(RelativeLayout.ABOVE, R.id.bottomBarContainer);
+        params.bottomMargin = getResources().getDimensionPixelSize(R.dimen.mp_space_md);
+        ((RelativeLayout) main).addView(stopButton, params);
+        stopButton.setOnClickListener(view -> setPaneResizeMode(false));
+    }
+
+    public void setPaneResizeMode(boolean enabled) {
+        View dividerHandle = findViewById(R.id.panesDividerHandle);
+        if (dividerHandle == null) return;
+
+        paneResizeMode = enabled;
+        dividerHandle.setVisibility(enabled ? View.VISIBLE : View.GONE);
+        dividerHandle.setClickable(enabled);
+        dividerHandle.setFocusable(enabled);
+        if (enabled) {
+            dividerHandle.setOnTouchListener(this::handlePaneDividerTouch);
+            dividerHandle.setOnKeyListener(this::handlePaneDividerKey);
+        } else {
+            dividerHandle.setOnTouchListener(null);
+            dividerHandle.setOnKeyListener(null);
+            paneDividerDragging = false;
+            if (dividerHandle.getParent() != null) {
+                dividerHandle.getParent().requestDisallowInterceptTouchEvent(false);
+            }
+        }
+
+        View stopButton = findViewById(R.id.paneResizeExitButton);
+        if (stopButton != null) {
+            stopButton.setVisibility(enabled ? View.VISIBLE : View.GONE);
+        }
+
+        LinearLayout panesRow = findViewById(R.id.panesRow);
+        if (panesRow != null) {
+            applyPaneSplitRatio();
+            panesRow.post(this::applyPaneSplitRatio);
+        }
+    }
+
+    private boolean handlePaneDividerTouch(View view, MotionEvent event) {
+        if (!paneResizeMode) return false;
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                paneDividerDragStartX = event.getRawX();
+                paneDividerDragStartRatio = paneSplitRatio;
+                paneDividerDragging = true;
+                if (view.getParent() != null) {
+                    view.getParent().requestDisallowInterceptTouchEvent(true);
+                }
+                return true;
+            case MotionEvent.ACTION_MOVE:
+                updatePaneSplitRatioFromTouch(event.getRawX());
+                return true;
+            case MotionEvent.ACTION_UP:
+                updatePaneSplitRatioFromTouch(event.getRawX());
+                paneDividerDragging = false;
+                persistPaneSplitRatio();
+                if (view.getParent() != null) {
+                    view.getParent().requestDisallowInterceptTouchEvent(false);
+                }
+                return true;
+            case MotionEvent.ACTION_CANCEL:
+                paneDividerDragging = false;
+                persistPaneSplitRatio();
+                if (view.getParent() != null) {
+                    view.getParent().requestDisallowInterceptTouchEvent(false);
+                }
+                return true;
+            default:
+                return true;
+        }
+    }
+
+    private boolean handlePaneDividerKey(View view, int keyCode, KeyEvent event) {
+        if (!paneResizeMode) return false;
+        if (keyCode != KeyEvent.KEYCODE_DPAD_LEFT && keyCode != KeyEvent.KEYCODE_DPAD_RIGHT) {
+            return false;
+        }
+        if (event.getAction() == KeyEvent.ACTION_UP) {
+            persistPaneSplitRatio();
+            return true;
+        }
+        if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
+
+        LinearLayout panesRow = findViewById(R.id.panesRow);
+        if (panesRow == null) return false;
+        boolean isRtl = panesRow.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+        float direction = keyCode == KeyEvent.KEYCODE_DPAD_RIGHT ? 1f : -1f;
+        if (isRtl) direction = -direction;
+        int availableWidth = panesRow.getWidth() - paneDividerWidth(view);
+        paneSplitRatio = clampPaneSplitRatio(paneSplitRatio + direction * 0.02f, availableWidth);
+        applyPaneSplitRatio();
+        return true;
+    }
+
+    private int paneDividerWidth(View dividerHandle) {
+        if (dividerHandle.getVisibility() == View.GONE) return 0;
+        ViewGroup.LayoutParams params = dividerHandle.getLayoutParams();
+        if (params != null && params.width >= 0) return params.width;
+        return dividerHandle.getWidth();
     }
 
     private void updatePaneSplitRatioFromTouch(float rawX) {
         LinearLayout panesRow = findViewById(R.id.panesRow);
         View dividerHandle = findViewById(R.id.panesDividerHandle);
         if (!paneDividerDragging || panesRow == null || dividerHandle == null) return;
-        int availableWidth = panesRow.getWidth() - dividerHandle.getWidth();
+        int availableWidth = panesRow.getWidth() - paneDividerWidth(dividerHandle);
         if (availableWidth <= 0) return;
 
         float movement = rawX - paneDividerDragStartX;
@@ -633,7 +697,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         View pane2 = findViewById(R.id.swipeRefreshPane2);
         if (panesRow == null || dividerHandle == null || pane1 == null || pane2 == null) return;
 
-        int availableWidth = panesRow.getWidth() - dividerHandle.getWidth();
+        int availableWidth = panesRow.getWidth() - paneDividerWidth(dividerHandle);
         if (availableWidth <= 0) return;
         paneSplitRatio = clampPaneSplitRatio(paneSplitRatio, availableWidth);
         int requestedMinimum = Math.round(MIN_PANE_WIDTH_DP * getResources().getDisplayMetrics().density);

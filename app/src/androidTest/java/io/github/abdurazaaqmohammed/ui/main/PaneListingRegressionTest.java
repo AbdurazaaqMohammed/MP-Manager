@@ -25,6 +25,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.feature.files.RightMenuOrder;
 import io.github.abdurazaaqmohammed.privilege.internal.ShizukuFile;
 
 /** Exercises the pane with realistic ShizukuFile listing results, without requiring Shizuku. */
@@ -108,14 +109,65 @@ public class PaneListingRegressionTest {
         instrumentation.runOnMainSync(() -> {
             View panesRow = main.findViewById(R.id.panesRow);
             View divider = main.findViewById(R.id.panesDividerHandle);
-            View pane1 = main.findViewById(R.id.swipeRefreshPane1);
+            View exitButton = main.findViewById(R.id.paneResizeExitButton);
             assertNotNull(panesRow);
             assertNotNull(divider);
+            assertNotNull(exitButton);
             assertTrue("pane row must be measured", panesRow.getWidth() > 0);
-            assertTrue("divider must meet the touch-target size",
-                    divider.getWidth() >= main.getResources().getDimensionPixelSize(R.dimen.mp_touch_target));
             assertEquals(main.getString(R.string.resize_panes), divider.getContentDescription());
+            assertEquals("divider must stay hidden by default", View.GONE, divider.getVisibility());
+            assertFalse("divider must not accept touches by default", divider.isClickable());
+            assertEquals("exit control must stay hidden by default", View.GONE, exitButton.getVisibility());
+            assertEquals("drag icon must remain available in resize mode", View.VISIBLE,
+                    divider.findViewById(R.id.panesDividerDragIcon).getVisibility());
 
+            main.getRightMenu().build();
+            RecyclerView rightMenu = main.findViewById(R.id.rightMenuList);
+            assertNotNull("right sidebar list must exist", rightMenu);
+            assertTrue("right sidebar must expose the resize action",
+                    rightMenu.getAdapter() instanceof RightMenuAdapter);
+            RightMenuAdapter menuAdapter = (RightMenuAdapter) rightMenu.getAdapter();
+            boolean hasResizeAction = false;
+            for (int i = 0; i < menuAdapter.getItemCount(); i++) {
+                RightMenuAdapter.RightEntry entry = menuAdapter.getEntry(i);
+                if (entry != null && RightMenuOrder.RESIZE_PANES.equals(entry.id())) {
+                    hasResizeAction = true;
+                    break;
+                }
+            }
+            assertTrue("right sidebar must contain the resize action", hasResizeAction);
+
+            float unchangedRatio = preferences.getFloat(PANE_SPLIT_RATIO_KEY, 0.5f);
+            assertTrue("sidebar action must enable resize mode",
+                    main.getRightMenu().executeAction(RightMenuOrder.RESIZE_PANES));
+            assertEquals(View.VISIBLE, divider.getVisibility());
+            assertTrue(divider.isClickable());
+            assertTrue("exit control must appear in resize mode", exitButton.getVisibility() == View.VISIBLE);
+            assertTrue("exit control must stop resize mode", exitButton.performClick());
+            assertEquals(View.GONE, divider.getVisibility());
+            assertEquals(View.GONE, exitButton.getVisibility());
+
+            long idleDownTime = SystemClock.uptimeMillis();
+            float idleX = divider.getWidth() / 2f;
+            float idleY = divider.getHeight() / 2f;
+            dispatchDividerTouch(divider, idleDownTime, MotionEvent.ACTION_DOWN, idleX, idleY);
+            dispatchDividerTouch(divider, idleDownTime, MotionEvent.ACTION_MOVE, idleX + 60f, idleY);
+            dispatchDividerTouch(divider, idleDownTime, MotionEvent.ACTION_UP, idleX + 60f, idleY);
+            assertEquals("hidden divider must not change the saved ratio", unchangedRatio,
+                    preferences.getFloat(PANE_SPLIT_RATIO_KEY, 0.5f), 0.0001f);
+
+            assertTrue("sidebar action must re-enable resize mode",
+                    main.getRightMenu().executeAction(RightMenuOrder.RESIZE_PANES));
+        });
+        instrumentation.waitForIdleSync();
+
+        instrumentation.runOnMainSync(() -> {
+            View panesRow = main.findViewById(R.id.panesRow);
+            View divider = main.findViewById(R.id.panesDividerHandle);
+            View pane1 = main.findViewById(R.id.swipeRefreshPane1);
+            assertEquals(View.VISIBLE, divider.getVisibility());
+            assertTrue("visible divider must meet the touch-target size",
+                    divider.getWidth() >= main.getResources().getDimensionPixelSize(R.dimen.mp_touch_target));
             int availableWidth = panesRow.getWidth() - divider.getWidth();
             assertTrue("both panes must have available width", availableWidth > 0);
             initialPaneWidth[0] = pane1.getWidth();
@@ -153,9 +205,14 @@ public class PaneListingRegressionTest {
             View panesRow = main.findViewById(R.id.panesRow);
             View divider = main.findViewById(R.id.panesDividerHandle);
             View pane1 = main.findViewById(R.id.swipeRefreshPane1);
-            int availableWidth = panesRow.getWidth() - divider.getWidth();
+            View exitButton = main.findViewById(R.id.paneResizeExitButton);
+            int availableWidth = divider.getVisibility() == View.GONE
+                    ? panesRow.getWidth()
+                    : panesRow.getWidth() - divider.getWidth();
             int expectedWidth = Math.round(savedRatio[0] * availableWidth);
             assertEquals("saved split ratio must restore after recreation", expectedWidth, pane1.getWidth());
+            assertEquals("resize mode must reset after recreation", View.GONE, divider.getVisibility());
+            assertEquals("exit control must reset after recreation", View.GONE, exitButton.getVisibility());
         });
     }
 

@@ -31,6 +31,7 @@ public final class RightMenuOrder {
     public static final String ADD_BOOKMARK = "add_bookmark";
     public static final String SET_AS_HOME = "set_as_home";
     public static final String SWAP_PANES = "swap_panes";
+    public static final String RESIZE_PANES = "resize_panes";
     public static final String COMPARE_FOLDERS = "compare_folders";
     public static final String PREFERENCES = "preferences";
     public static final String EXIT = "exit";
@@ -66,6 +67,7 @@ public final class RightMenuOrder {
             ADD_BOOKMARK,
             SET_AS_HOME,
             SWAP_PANES,
+            RESIZE_PANES,
             PREFERENCES,
             EXIT
     };
@@ -144,6 +146,7 @@ public final class RightMenuOrder {
             case ADD_BOOKMARK:
             case SET_AS_HOME:
             case SWAP_PANES:
+            case RESIZE_PANES:
                 return SECTION_WORKSPACE;
             case PREFERENCES:
             case EXIT:
@@ -249,6 +252,7 @@ public final class RightMenuOrder {
             case ADD_BOOKMARK: return context.getString(R.string.menu_add_bookmark);
             case SET_AS_HOME: return context.getString(R.string.set_as_home);
             case SWAP_PANES: return context.getString(R.string.menu_swap_panes);
+            case RESIZE_PANES: return context.getString(R.string.resize_panes);
             case COMPARE_FOLDERS: return context.getString(R.string.compare_folders);
             case PREFERENCES: return context.getString(R.string.preferences);
             case EXIT: return context.getString(R.string.exit);
@@ -277,6 +281,7 @@ public final class RightMenuOrder {
             case ADD_BOOKMARK: return R.drawable.baseline_bookmark_24;
             case SET_AS_HOME: return R.drawable.baseline_home_24;
             case SWAP_PANES: return R.drawable.baseline_swap_horiz_24;
+            case RESIZE_PANES: return R.drawable.ic_drag_vertical_24;
             case PREFERENCES: return R.drawable.baseline_settings_24;
             case EXIT: return R.drawable.baseline_exit_to_app_24;
             default: return R.drawable.baseline_info_24;

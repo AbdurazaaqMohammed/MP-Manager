@@ -588,6 +588,9 @@ public class RightMenuController {
                 }
                 return true;
             }
+            case RightMenuOrder.RESIZE_PANES:
+                activity.setPaneResizeMode(true);
+                return true;
             case RightMenuOrder.SWAP_PANES: {
                 File temp = activity.pane1Folder;
                 activity.pane1Folder = activity.pane2Folder;
