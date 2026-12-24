@@ -46,6 +46,7 @@ import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ListView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -100,15 +101,14 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Calendar;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.TimeZone;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -122,6 +122,23 @@ import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
  * Matching/scanning math lives in domain.files.FileSearch.
  */
 public class FileSearchController {
+
+    private enum SearchScope { CURRENT_PATH, SELECTED_ITEMS }
+
+    /** Snapshot of the pane's selected items, taken when Search is tapped. */
+    private static final class SelectionSnapshot {
+        final List<File> files;
+        final List<ZipEntryInfo> zipEntries;
+
+        SelectionSnapshot(List<File> files, List<ZipEntryInfo> zipEntries) {
+            this.files = files;
+            this.zipEntries = zipEntries;
+        }
+
+        boolean isEmpty() {
+            return files.isEmpty() && zipEntries.isEmpty();
+        }
+    }
 
     private static final String PREF_SEARCH_MODE = "file_search_mode";
     private static final String PREF_SEARCH_SUBFOLDERS = "file_search_subfolders";
@@ -239,54 +256,87 @@ public class FileSearchController {
         InvalidRegexDialog.show(activity, e);
     }
 
-    /** Where a search runs: the current folder, the selection, or the folder minus the selection. */
-    private enum SearchScope { CURRENT, SELECTED, EXCLUDE_SELECTED }
-
     public void showSearchDialog() {
-        List<File> selected = selectedSearchItems();
-        if (selected.isEmpty()) {
-            showSearchDialogUi(SearchScope.CURRENT, Collections.emptyList());
-            return;
+        SelectionSnapshot selection = snapshotCurrentSelection();
+        if (selection.isEmpty()) {
+            showSearchDialog(SearchScope.CURRENT_PATH, selection);
+        } else {
+            showSearchScopeDialog(selection);
         }
-        CharSequence[] options = {
-                activity.getString(R.string.search_scope_selected),
-                activity.getString(R.string.search_scope_exclude)
+    }
+
+    private void showSearchScopeDialog(SelectionSnapshot selection) {
+        CharSequence[] options = new CharSequence[]{
+                activity.getString(R.string.search_in_current_path),
+                activity.getString(R.string.search_in_selected_items)
         };
-        AlertDialog picker = DialogUtil.showHorizontal(BaseDialog.builder(activity)
-                .setTitle(R.string.search_scope_title)
-                .setSingleChoiceItems(options, 0, (d, which) -> {
+        AlertDialog scopeDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+                .setTitle(R.string.search)
+                .setSingleChoiceItems(options, -1, (d, which) -> {
                     d.dismiss();
-                    showSearchDialogUi(which == 0 ? SearchScope.SELECTED : SearchScope.EXCLUDE_SELECTED,
-                            selected);
-                })
-                .setNegativeButton(android.R.string.cancel, null));
-        applyChrome(picker);
+                    showSearchDialog(which == 0 ? SearchScope.CURRENT_PATH : SearchScope.SELECTED_ITEMS,
+                            selection);
+                }));
+        applyChrome(scopeDialog);
+        applyScopeChoiceFont(scopeDialog);
     }
 
-    /** Selected rows of the current pane, or an empty list when nothing is selected. */
-    private List<File> selectedSearchItems() {
+    private static void applyScopeChoiceFont(AlertDialog dialog) {
+        ListView list = dialog.getListView();
+        if (list == null) return;
+        list.setOnHierarchyChangeListener(new ViewGroup.OnHierarchyChangeListener() {
+            @Override
+            public void onChildViewAdded(View parent, View child) {
+                applyFontToTextViews(child);
+            }
+
+            @Override
+            public void onChildViewRemoved(View parent, View child) {
+            }
+        });
+        for (int i = 0; i < list.getChildCount(); i++) {
+            applyFontToTextViews(list.getChildAt(i));
+        }
+    }
+
+    private static void applyFontToTextViews(View view) {
+        if (view == null) return;
+        if (view instanceof TextView text) AppFont.applyTo(text);
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                applyFontToTextViews(group.getChildAt(i));
+            }
+        }
+    }
+
+    private SelectionSnapshot snapshotCurrentSelection() {
         RecyclerView pane = activity.getCurrentPane();
-        RecyclerView.Adapter<?> rawAdapter = pane == null ? null : pane.getAdapter();
-        if (!(rawAdapter instanceof MainFilesArrayAdapter adapter)
-                || adapter.isInZip || !adapter.isMultiSelectMode()) {
-            return Collections.emptyList();
+        if (pane == null || !(pane.getAdapter() instanceof MainFilesArrayAdapter adapter)
+                || adapter.selectedPositions.isEmpty()) {
+            return new SelectionSnapshot(Collections.emptyList(), Collections.emptyList());
         }
-        List<File> out = new ArrayList<>();
-        for (Object item : adapter.getSelectedFiles()) {
-            if (item instanceof File file) out.add(file);
+        List<Integer> positions = new ArrayList<>(adapter.selectedPositions);
+        Collections.sort(positions);
+        List<File> files = new ArrayList<>();
+        List<ZipEntryInfo> zipEntries = new ArrayList<>();
+        for (int position : positions) {
+            // Row 0 is always the synthetic ".." entry, in archives too.
+            if (position <= 0 || position >= adapter.values.length) continue;
+            Object item = adapter.values[position];
+            if (adapter.isInZip) {
+                if (item instanceof ZipEntryInfo entry && entry.getFullPath() != null
+                        && !entry.getFullPath().isEmpty()) {
+                    zipEntries.add(entry);
+                }
+            } else if (item instanceof File file) {
+                if (!"..".equals(file.getName())) files.add(file);
+            }
         }
-        return out;
+        return new SelectionSnapshot(Collections.unmodifiableList(files),
+                Collections.unmodifiableList(zipEntries));
     }
 
-    private static Set<String> selectedPaths(List<File> selected) {
-        Set<String> paths = new HashSet<>();
-        for (File file : selected) {
-            if (file != null) paths.add(file.getAbsolutePath());
-        }
-        return paths;
-    }
-
-    private void showSearchDialogUi(SearchScope scope, List<File> selected) {
+    private void showSearchDialog(SearchScope scope, SelectionSnapshot selection) {
         View dialogView = LayoutInflater.from(activity).inflate(R.layout.dialog_search_files, null);
         DialogScrollView scrollView = dialogView.findViewById(R.id.searchDialogScroll);
         TextView dialogTitle = dialogView.findViewById(R.id.searchDialogTitle);
@@ -590,7 +640,7 @@ public class FileSearchController {
                 }
                 saveSearchUiPrefs.run();
                 dialog.dismiss();
-                executeSearch(criteria, scope, selected);
+                executeSearch(criteria, scope, selection);
             });
         });
         dialog.show();
@@ -1044,8 +1094,7 @@ public class FileSearchController {
                    ? NameMatchMode.WILDCARD : NameMatchMode.CONTAINS);
         executeSearch(new SearchCriteria(
                 query, mode, subfolders, mCase, textInside, regex,
-                minSize, maxSize, false, -1L, -1L, true, FileSearch.MAX_HITS),
-                SearchScope.CURRENT, Collections.emptyList());
+                minSize, maxSize, false, -1L, -1L, true, FileSearch.MAX_HITS));
     }
 
     private static final class ProgressUi {
@@ -1122,7 +1171,17 @@ public class FileSearchController {
         return String.format(Locale.US, "%02d:%02d", mins, secs);
     }
 
-    private void executeSearch(SearchCriteria criteria, SearchScope scope, List<File> selected) {
+    private void executeSearch(SearchCriteria criteria) {
+        executeSearch(criteria, SearchScope.CURRENT_PATH,
+                new SelectionSnapshot(Collections.emptyList(), Collections.emptyList()));
+    }
+
+    private void executeSearch(SearchCriteria criteria, SearchScope scope,
+            SelectionSnapshot selection) {
+        if (scope == null) scope = SearchScope.CURRENT_PATH;
+        if (selection == null) {
+            selection = new SelectionSnapshot(Collections.emptyList(), Collections.emptyList());
+        }
         boolean isPane1 = activity.lastPaneSelected == 1;
         File startDir = isPane1 ? activity.pane1Folder : activity.pane2Folder;
 
@@ -1140,7 +1199,8 @@ public class FileSearchController {
                 feedback(R.string.search_zip_unsupported);
                 return;
             }
-            executeZipSearch(zipFile, adapter.currentZipPath, criteria, isPane1);
+            executeZipSearch(zipFile, adapter.currentZipPath, criteria, isPane1,
+                    scope, selection.zipEntries);
             return;
         }
         if (criteria.matchMode == NameMatchMode.REGEX && criteria.hasNameQuery()) {
@@ -1159,6 +1219,12 @@ public class FileSearchController {
                 return;
             }
         }
+
+        boolean selectedOnly = scope == SearchScope.SELECTED_ITEMS;
+        List<File> searchRoots = selectedOnly
+                ? selection.files : Collections.singletonList(startDir);
+        Collection<File> excludedPaths = selectedOnly
+                ? Collections.emptyList() : selection.files;
 
         MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
         builder.setTitle(activity.rss.getString(R.string.searching));
@@ -1217,7 +1283,7 @@ public class FileSearchController {
             List<File> results = new ArrayList<>();
             boolean nativeHandled = false;
             String startPath = startDir.getAbsolutePath();
-            boolean canUseNative = scope == SearchScope.CURRENT
+            boolean canUseNative = !selectedOnly && excludedPaths.isEmpty()
                     && !SafFs.isSafPath(startPath)
                     && PrivilegeManager.Native.hasNativeBinary(activity)
                     && FileSearch.canUseNativeSearch(criteria);
@@ -1271,16 +1337,18 @@ public class FileSearchController {
                         throw e;
                     }
                 };
-                java.util.function.Function<File, File[]> lister = dir -> {
-                    try {
-                        if (privOps) {
-                            return PrivilegeManager.Files.listWithStat(activity, dir.getAbsolutePath());
-                        }
-                    } catch (Exception ignored) {
-                    }
-                    return null;
-                };
-                FileSearch.SearchCallback javaCallback = new FileSearch.SearchCallback() {
+                results.addAll(FileSearch.searchByName(searchRoots, criteria, excludedPaths,
+                        dir -> {
+                            try {
+                                if (privOps) {
+                                    return PrivilegeManager.Files.listWithStat(activity, dir.getAbsolutePath());
+                                }
+                            } catch (Exception ignored) {
+                            }
+                            return null;
+                        },
+                        contentOpener,
+                        new FileSearch.SearchCallback() {
                             @Override
                             public void onFolderEntered(File folder) {
                                 long now = System.currentTimeMillis();
@@ -1321,32 +1389,7 @@ public class FileSearchController {
                             public void onLimitReached() {
                                 limitReached[0] = true;
                             }
-                        };
-                if (scope == SearchScope.SELECTED) {
-                    for (File selectedItem : selected) {
-                        if (cancelled[0]) break;
-                        if (selectedItem.isDirectory()) {
-                            results.addAll(FileSearch.searchByName(selectedItem, criteria,
-                                    lister, contentOpener, javaCallback));
-                        } else if (selectedItem.isFile() && selectedItem.getParentFile() != null) {
-                            // A selected file: search its folder but keep that file only.
-                            String wanted = selectedItem.getAbsolutePath();
-                            for (File found : FileSearch.searchByName(selectedItem.getParentFile(),
-                                    criteria, lister, contentOpener, javaCallback)) {
-                                if (found.getAbsolutePath().equals(wanted)) results.add(found);
-                            }
-                        }
-                    }
-                } else {
-                    Set<String> excluded = scope == SearchScope.EXCLUDE_SELECTED
-                            ? selectedPaths(selected) : null;
-                    results.addAll(FileSearch.searchByName(startDir, criteria,
-                            lister, contentOpener, javaCallback, excluded));
-                }
-                if (results.size() > FileSearch.MAX_HITS) {
-                    results.subList(FileSearch.MAX_HITS, results.size()).clear();
-                    limitReached[0] = true;
-                }
+                        }));
             }
 
             activity.handler.post(() -> {
@@ -1996,7 +2039,7 @@ public class FileSearchController {
     }
 
     private void executeZipSearch(File zipFile, String currentSubPath, SearchCriteria criteria,
-            boolean isPane1) {
+            boolean isPane1, SearchScope scope, List<ZipEntryInfo> selectedZipEntries) {
         if (criteria.matchMode == NameMatchMode.REGEX && criteria.hasNameQuery()) {
             try {
                 Pattern.compile(criteria.nameQuery, criteria.matchCase ? 0 : FileSearch.CASE_INSENSITIVE_UNICODE);
@@ -2059,9 +2102,11 @@ public class FileSearchController {
         });
         activity.handler.postDelayed(heartbeat, 500L);
 
+        List<ZipEntryInfo> scopeSelection = selectedZipEntries == null
+                ? Collections.emptyList() : selectedZipEntries;
+        boolean selectedOnly = scope == SearchScope.SELECTED_ITEMS;
         AppExecutors.io().execute(() -> {
-            List<ZipEntryInfo> results = FileSearch.searchZipEntries(zipFile, currentSubPath, criteria,
-                    new FileSearch.SearchCallback() {
+            FileSearch.SearchCallback callback = new FileSearch.SearchCallback() {
                         @Override
                         public void onFolderEntered(File folder) {
                             long now = System.currentTimeMillis();
@@ -2114,7 +2159,10 @@ public class FileSearchController {
                         public void onLimitReached() {
                             limitReached[0] = true;
                         }
-                    });
+            };
+            List<ZipEntryInfo> results = selectedOnly
+                    ? FileSearch.searchZipEntriesInSelection(zipFile, scopeSelection, criteria, callback)
+                    : FileSearch.searchZipEntries(zipFile, currentSubPath, criteria, scopeSelection, callback);
 
             activity.handler.post(() -> {
                 finished[0] = true;
