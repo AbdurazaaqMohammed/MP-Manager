@@ -438,6 +438,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     private MiniPlayerDialog miniPlayerDialog;
 
     private boolean isBackPressedToExit;
+    private boolean needsRefreshOnResume;
     private final Runnable resetExitPrompt = () -> isBackPressedToExit = false;
 
     private GestureDetectorCompat bottomBarGestureDetector;
@@ -796,6 +797,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     @Override
     protected void onStop() {
         super.onStop();
+        needsRefreshOnResume = true;
         persistDirtyPaneState();
         if (sidebar != null) sidebar.setDrawerVisible(false);
         if (rightMenu != null) rightMenu.setDrawerVisible(false);
@@ -916,10 +918,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             MpFeedback.show(this, getString(R.string.storage_perm_needed), findViewById(R.id.bottomBar));
         } else {
             // Editor was closed without returning a modified file (back press /
-            // discard in ARSC, text or dex editors). Refresh the listing in place;
-            // recreate() would drop the user back at the home folder.
+            // discard in ARSC, text or dex editors). Refresh the listing in place
+            // while preserving scroll; recreate() would drop the user back at
+            // the home folder.
             try {
-                refreshPane(lastPaneSelected == 1);
+                refreshPaneAfterChange(lastPaneSelected == 1, null);
             } catch (Exception ignored) {
             }
         }
@@ -5078,7 +5081,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 if (name != null) markGreen(!pane1, name);
             }
         }
-        reloadPane(pane1, false);
+        reloadPane(pane1, true);
         handler.postDelayed(() -> focusFirstItem(pane1, names), 120);
         if (syncOther) {
             handler.postDelayed(() -> focusFirstItem(!pane1, names), 120);
@@ -5763,6 +5766,18 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             int gravity = pendingBackgroundDrawerClose;
             pendingBackgroundDrawerClose = 0;
             closeDrawerByGravity(gravity, true);
+        }
+        // Returning from a stopped state (viewer, editor, external app) may
+        // have changed files on disk or staged archive edits. Reload both
+        // panes (reloadPane covers both) while preserving scroll; transient
+        // pause/resume cycles (dialogs, notification shade) skip disk I/O.
+        try {
+            if (needsRefreshOnResume) {
+                needsRefreshOnResume = false;
+                refreshPaneAfterChange(lastPaneSelected == 1, null);
+                updateArchiveSaveButtons();
+            }
+        } catch (Exception ignored) {
         }
         checkPendingEditorResult(getIntent());
         // Bottom bar button layout may have been edited in Settings.

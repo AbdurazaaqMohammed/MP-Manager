@@ -208,7 +208,7 @@ public final class JadxDecompileHelper {
                 AppExecutors.runOnUiIfAlive(activity, () -> {
                     feedback(activity, activity.getString(R.string.java_saved_to, target.getName()));
                     if (activity instanceof ReHost) {
-                        ((ReHost) activity).refreshPane(true);
+                        ((ReHost) activity).refreshPaneAfterChange(true, null);
                     }
                 });
             } catch (Exception | LinkageError e) {

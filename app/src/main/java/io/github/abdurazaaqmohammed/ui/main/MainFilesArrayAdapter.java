@@ -1843,7 +1843,7 @@ final View.OnClickListener originalClickListener;
                             AppExecutors.runOnUiIfAlive(context, () -> {
                                 context.reloadCurrentFolder();
                                 if (context.isSameLocationInPanes()) {
-                                    context.reloadPane(!pane1, false);
+                                    context.reloadPane(!pane1, true);
                                 }
                             });
                             break;
@@ -1973,8 +1973,8 @@ final View.OnClickListener originalClickListener;
                         case FileMenuOrder.PIN_FOLDER:
                             FolderPins.set(context, s.foldersToPin, !s.removePin);
                             clearSelection();
-                            context.reloadPane(pane1, false);
-                            if (context.isSameLocationInPanes()) context.reloadPane(!pane1, false);
+                            context.reloadPane(pane1, true);
+                            if (context.isSameLocationInPanes()) context.reloadPane(!pane1, true);
                             Haptics.perform(context.getWindow().getDecorView(), Haptics.Event.ACTION);
                             break;
                         case FileMenuOrder.SYMLINK:
@@ -1991,7 +1991,7 @@ final View.OnClickListener originalClickListener;
                                 clearSelection();
                                 context.reloadCurrentFolder();
                                 if (context.isSameLocationInPanes()) {
-                                    context.reloadPane(!pane1, false);
+                                    context.reloadPane(!pane1, true);
                                 }
                             });
                             break;
@@ -2197,7 +2197,7 @@ final View.OnClickListener originalClickListener;
     private void reloadAfterToolChange() {
         AppExecutors.runOnUiIfAlive(context, () -> {
             context.reloadCurrentFolder();
-            if (context.isSameLocationInPanes()) context.reloadPane(!pane1, false);
+            if (context.isSameLocationInPanes()) context.reloadPane(!pane1, true);
         });
     }
 

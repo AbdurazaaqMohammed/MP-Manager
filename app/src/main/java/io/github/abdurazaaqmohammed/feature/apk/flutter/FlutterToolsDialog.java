@@ -591,7 +591,7 @@ public final class FlutterToolsDialog {
     /** Refreshes the host pane when the caller is the file-manager shell. */
     private static void refreshHostPane(Activity context) {
         if (context instanceof io.github.abdurazaaqmohammed.re.api.ReHost) {
-            ((io.github.abdurazaaqmohammed.re.api.ReHost) context).refreshPane(true);
+            ((io.github.abdurazaaqmohammed.re.api.ReHost) context).refreshPaneAfterChange(true, null);
         }
     }
 }
