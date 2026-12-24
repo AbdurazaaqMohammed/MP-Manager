@@ -93,7 +93,11 @@ public final class RemoteFilesArrayAdapter extends RecyclerView.Adapter<RemoteFi
             holder.name.setAlpha(1f);
             holder.icon.setAlpha(1f);
             icons.setupMetadataView("..", true, 0, 0, true, holder.icon, holder.detail);
-            holder.itemView.setOnClickListener(v -> { activity.setCurrentPane(pane1 ? 1 : 2); goUp(); });
+            holder.itemView.setOnClickListener(v -> {
+                int targetPane = pane1 ? 1 : 2;
+                if (activity.shownPane() != targetPane) activity.setCurrentPane(targetPane);
+                goUp();
+            });
             holder.itemView.setOnLongClickListener(null);
             return;
         }
@@ -104,12 +108,14 @@ public final class RemoteFilesArrayAdapter extends RecyclerView.Adapter<RemoteFi
         holder.name.setAlpha(file.isHidden() ? 0.55f : 1f);
         holder.icon.setAlpha(file.isHidden() ? 0.55f : 1f);
         holder.itemView.setOnClickListener(v -> {
-            activity.setCurrentPane(pane1 ? 1 : 2);
+            int targetPane = pane1 ? 1 : 2;
+            if (activity.shownPane() != targetPane) activity.setCurrentPane(targetPane);
             if (file.isDirectory()) activity.loadFolderInPane(file, pane1, true);
             else activity.getNetwork().open(file, opened -> openLocal(opened, file.getName()));
         });
         holder.itemView.setOnLongClickListener(v -> {
-            activity.setCurrentPane(pane1 ? 1 : 2);
+            int targetPane = pane1 ? 1 : 2;
+            if (activity.shownPane() != targetPane) activity.setCurrentPane(targetPane);
             Set<String> disabled = new HashSet<>();
             if (!activity.getNetwork().canCopyOut(file, pane1)) {
                 disabled.add(FileMenuOrder.COPY);

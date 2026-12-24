@@ -1,6 +1,8 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
@@ -16,6 +18,14 @@ public class SwipeTouchListenerTest {
 
     private static final float CONFIRM_PX = 60f;
     private static final float DELTA = 0.001f;
+
+    @Test
+    public void rowTapOnlySwitchesPaneWhenInactive() {
+        assertTrue(SwipeTouchListener.shouldSelectPane(1, 2));
+        assertTrue(SwipeTouchListener.shouldSelectPane(2, 1));
+        assertFalse(SwipeTouchListener.shouldSelectPane(1, 1));
+        assertFalse(SwipeTouchListener.shouldSelectPane(2, 2));
+    }
 
     @Test
     public void wideRowKeepsAbsoluteConfirmDistance() {

@@ -56,6 +56,15 @@ public class SwipeTouchListener implements View.OnTouchListener {
         int currentPosition();
     }
 
+    /**
+     * Selecting the already-active pane re-applies its path to the header.
+     * That restarts the marquee and can flash a compressed/ellipsized form
+     * even though the location did not change, so only switch when needed.
+     */
+    static boolean shouldSelectPane(int activePane, int rowPane) {
+        return activePane != rowPane;
+    }
+
     private final float swipeSlopPx;
     private final float swipeConfirmPx;
     private final float swipeNudgePx;
@@ -116,7 +125,9 @@ public class SwipeTouchListener implements View.OnTouchListener {
 
                     @Override
                     public boolean onSingleTapUp(@NonNull MotionEvent e) {
-                        context.setCurrentPane(pane);
+                        if (shouldSelectPane(context.shownPane(), pane)) {
+                            context.setCurrentPane(pane);
+                        }
                         if (!isSwiping) {
                             MainFilesArrayAdapter live = liveAdapter();
                             int pos = resolvePosition();
@@ -139,7 +150,9 @@ public class SwipeTouchListener implements View.OnTouchListener {
 
                     @Override
                     public void onLongPress(@NonNull MotionEvent e) {
-                        context.setCurrentPane(pane);
+                        if (shouldSelectPane(context.shownPane(), pane)) {
+                            context.setCurrentPane(pane);
+                        }
                         if (!isSwiping) {
                             if (touchView != null) {
                                 Haptics.perform(touchView,
