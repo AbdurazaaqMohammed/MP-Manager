@@ -2547,7 +2547,8 @@ final View.OnClickListener originalClickListener;
     public void handleSwipe(int position) {
         if (position <= 0 || position >= values.length) return;
         Haptics.perform(context.getWindow().getDecorView(), Haptics.Event.SELECTION);
-        context.setCurrentPane(pane1 ? 1 : 2);
+        int targetPane = pane1 ? 1 : 2;
+        if (context.shownPane() != targetPane) context.setCurrentPane(targetPane);
         if (isMultiSelectMode) {
             if (rangeStartPosition != null) {
                 int start = Math.min(rangeStartPosition, position);

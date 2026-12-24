@@ -159,7 +159,8 @@ public class FtpFilesArrayAdapter extends RecyclerView.Adapter<FtpFilesArrayAdap
         holder.fileIconView.setAlpha(alpha);
 
         holder.itemView.setOnClickListener(v -> {
-            context.setCurrentPane(pane1 ? 1 : 2);
+            int targetPane = pane1 ? 1 : 2;
+            if (context.shownPane() != targetPane) context.setCurrentPane(targetPane);
             // A folder navigates like any other pane; a file is downloaded to
             // the app cache and opened through the regular dispatch (editors,
             // viewers, archive browser all work on the downloaded copy).
@@ -168,7 +169,8 @@ public class FtpFilesArrayAdapter extends RecyclerView.Adapter<FtpFilesArrayAdap
         });
 
         holder.itemView.setOnLongClickListener(v -> {
-            context.setCurrentPane(pane1 ? 1 : 2);
+            int targetPane = pane1 ? 1 : 2;
+            if (context.shownPane() != targetPane) context.setCurrentPane(targetPane);
             if (!file.getName().equals("..")) {
                 showContextMenu(holder.itemView, file);
             }
