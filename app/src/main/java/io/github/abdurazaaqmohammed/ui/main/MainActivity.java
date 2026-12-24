@@ -585,7 +585,20 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         if (dividerHandle == null) return;
 
         paneResizeMode = enabled;
-        dividerHandle.setVisibility(enabled ? View.VISIBLE : View.GONE);
+        // Keep the divider line visible while resize mode is off.
+        dividerHandle.setVisibility(View.VISIBLE);
+        ViewGroup.LayoutParams handleLp = dividerHandle.getLayoutParams();
+        if (handleLp != null) {
+            handleLp.width = enabled
+                    ? getResources().getDimensionPixelSize(R.dimen.mp_touch_target)
+                    : Math.max(1, (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 1,
+                            getResources().getDisplayMetrics()));
+            dividerHandle.setLayoutParams(handleLp);
+        }
+        View dragIcon = dividerHandle.findViewById(R.id.panesDividerDragIcon);
+        if (dragIcon != null) {
+            dragIcon.setVisibility(enabled ? View.VISIBLE : View.GONE);
+        }
         dividerHandle.setClickable(enabled);
         dividerHandle.setFocusable(enabled);
         if (enabled) {
