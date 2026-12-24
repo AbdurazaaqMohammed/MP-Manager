@@ -840,13 +840,16 @@ public class SettingsController {
             java.util.ArrayList<PackRow> rows = new java.util.ArrayList<>();
 
             // Tool packs from catalog.
+            java.util.HashSet<String> hiddenToolPacks = new java.util.HashSet<>(
+                    java.util.Arrays.asList("media", "device", "network", "math", "text", "notes", "random"));
             for (io.github.abdurazaaqmohammed.plugins.packs.PackDescriptor pack
                     : io.github.abdurazaaqmohammed.plugins.packs.PackCatalog.load(app)) {
                 if (pack == null || !pack.supportsDevice()) continue;
+                if (pack.id != null && hiddenToolPacks.contains(pack.id)) continue;
                 boolean installed = io.github.abdurazaaqmohammed.plugins.packs.PackManager.isInstalled(app, pack.id);
                 long size = installed ? fileSize(io.github.abdurazaaqmohammed.plugins.packs.PackManager.packFile(app, pack.id)) : 0L;
                 String name = (pack.title != null && !pack.title.isEmpty()) ? pack.title : pack.id;
-                rows.add(new PackRow(name, pack.description, installed, size, () -> {
+                rows.add(new PackRow(name, pack.description, installed, size, -1L, () -> {
                     io.github.abdurazaaqmohammed.plugins.packs.PackDownloadHelper.downloadSingleToolPack(activity, pack, refresh);
                 }, () -> {
                     confirmDeletePack(name, size, () -> {
@@ -861,7 +864,7 @@ public class SettingsController {
             long mupdfSize = mupdfInstalled ? fileSize(io.github.abdurazaaqmohammed.feature.reader.MupdfPack.libraryFile(app)) : 0L;
             rows.add(new PackRow(activity.getString(R.string.packs_item_mupdf),
                     "",
-                    mupdfInstalled, mupdfSize,
+                    mupdfInstalled, mupdfSize, io.github.abdurazaaqmohammed.feature.reader.MupdfPack.AAR_SIZE,
                     () -> io.github.abdurazaaqmohammed.plugins.packs.PackDownloadHelper.downloadSingleMupdf(activity, refresh),
                     () -> confirmDeletePack(activity.getString(R.string.packs_item_mupdf), mupdfSize, () -> {
                         deleteFileOrDir(io.github.abdurazaaqmohammed.feature.reader.MupdfPack.libraryFile(app).getParentFile());
@@ -874,7 +877,7 @@ public class SettingsController {
             long aapt2Size = aapt2File != null ? fileSize(aapt2File) : 0L;
             rows.add(new PackRow(activity.getString(R.string.packs_item_aapt2),
                     activity.getString(R.string.build_res_engine_aapt2),
-                    aapt2Installed, aapt2Size,
+                    aapt2Installed, aapt2Size, -1L,
                     () -> io.github.abdurazaaqmohammed.plugins.packs.PackDownloadHelper.downloadSingleAapt2(activity, refresh),
                     () -> confirmDeletePack(activity.getString(R.string.packs_item_aapt2), aapt2Size, () -> {
                         deleteAapt2(app);
@@ -886,7 +889,7 @@ public class SettingsController {
             long codecSize = codecInstalled ? dirSize(io.github.abdurazaaqmohammed.ui.viewer.CodecPackManager.directory(app)) : 0L;
             rows.add(new PackRow(activity.getString(R.string.packs_item_codec),
                     "",
-                    codecInstalled, codecSize,
+                    codecInstalled, codecSize, io.github.abdurazaaqmohammed.ui.viewer.CodecPackManager.archiveBytes(),
                     () -> io.github.abdurazaaqmohammed.plugins.packs.PackDownloadHelper.downloadSingleCodec(activity, refresh),
                     () -> confirmDeletePack(activity.getString(R.string.packs_item_codec), codecSize, () -> {
                         deleteFileOrDir(io.github.abdurazaaqmohammed.ui.viewer.CodecPackManager.directory(app));
@@ -894,12 +897,13 @@ public class SettingsController {
                     })));
 
             // Language packs.
+            rows.add(PackRow.header(activity.getString(R.string.packs_section_languages)));
             for (String packName : io.github.abdurazaaqmohammed.i18n.LanguagePacks.availablePackNames()) {
                 boolean installed = io.github.abdurazaaqmohammed.i18n.LanguagePacks.isInstalled(app, packName);
                 java.io.File lf = io.github.abdurazaaqmohammed.i18n.LanguagePacks.packFile(app, packName);
                 long size = installed ? fileSize(lf) : 0L;
                 String label = languagePackLabel(packName);
-                rows.add(new PackRow(label, activity.getString(R.string.packs_section_languages), installed, size,
+                rows.add(new PackRow(label, "", installed, size, -1L,
                         () -> io.github.abdurazaaqmohammed.plugins.packs.PackDownloadHelper.downloadSingleLanguage(activity, packName, refresh),
                         () -> confirmDeletePack(label, size, () -> {
                             boolean ok = deleteLanguagePack(app, packName);
@@ -911,15 +915,45 @@ public class SettingsController {
                 container.removeAllViews();
                 int padV = io.github.abdurazaaqmohammed.ui.common.util.UiButtons.dp(activity, 6);
                 for (PackRow row : rows) {
-                    container.addView(buildPackRowView(row, padV));
+                    if (row.isHeader) {
+                        container.addView(buildPackHeaderView(row, padV));
+                    } else {
+                        container.addView(buildPackRowView(row, padV));
+                    }
                 }
                 if (downloadAllButton != null) {
                     boolean anyMissing = false;
-                    for (PackRow row : rows) { if (!row.installed) { anyMissing = true; break; } }
+                    for (PackRow row : rows) { if (!row.isHeader && !row.installed) { anyMissing = true; break; } }
                     downloadAllButton.setEnabled(anyMissing);
                 }
             });
         });
+    }
+
+    private View buildPackHeaderView(PackRow row, int padV) {
+        LinearLayout wrap = new LinearLayout(activity);
+        wrap.setOrientation(LinearLayout.VERTICAL);
+        int topPad = io.github.abdurazaaqmohammed.ui.common.util.UiButtons.dp(activity, 10);
+        wrap.setPadding(0, topPad, 0, padV);
+
+        View divider = new View(activity);
+        LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, io.github.abdurazaaqmohammed.ui.common.util.UiButtons.dp(activity, 1)));
+        divLp.bottomMargin = io.github.abdurazaaqmohammed.ui.common.util.UiButtons.dp(activity, 8);
+        divider.setLayoutParams(divLp);
+        android.util.TypedValue tv = new android.util.TypedValue();
+        int dividerColor = activity.getTheme().resolveAttribute(
+                com.google.android.material.R.attr.colorOutlineVariant, tv, true) ? tv.data : 0x33888888;
+        divider.setBackgroundColor(dividerColor);
+        wrap.addView(divider);
+
+        TextView title = new TextView(activity);
+        title.setText(row.name);
+        title.setTextAppearance(R.style.TextAppearance_MPManager_TitleSmall);
+        title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
+        AppFont.applyTo(title);
+        wrap.addView(title);
+        return wrap;
     }
 
     private View buildPackRowView(PackRow row, int padV) {
@@ -943,9 +977,16 @@ public class SettingsController {
         textCol.addView(name);
 
         TextView status = new TextView(activity);
-        String statusText = row.installed
-                ? activity.getString(R.string.packs_installed_size, android.text.format.Formatter.formatShortFileSize(activity, row.size))
-                : activity.getString(R.string.packs_not_installed);
+        String statusText;
+        if (row.installed) {
+            statusText = activity.getString(R.string.packs_installed_size,
+                    android.text.format.Formatter.formatShortFileSize(activity, row.size));
+        } else if (row.downloadSize > 0L) {
+            statusText = activity.getString(R.string.packs_not_installed_size,
+                    android.text.format.Formatter.formatShortFileSize(activity, row.downloadSize));
+        } else {
+            statusText = activity.getString(R.string.packs_not_installed);
+        }
         if (row.description != null && !row.description.isEmpty()) {
             statusText = statusText + " - " + row.description;
         }
@@ -981,15 +1022,36 @@ public class SettingsController {
         final String description;
         final boolean installed;
         final long size;
+        final long downloadSize;
+        final boolean isHeader;
         final Runnable downloadAction;
         final Runnable deleteAction;
 
-        PackRow(String name, String description, boolean installed, long size,
+        PackRow(String name, String description, boolean installed, long size, long downloadSize,
                 Runnable downloadAction, Runnable deleteAction) {
             this.name = name;
             this.description = description;
             this.installed = installed;
             this.size = size;
+            this.downloadSize = downloadSize;
+            this.isHeader = false;
+            this.downloadAction = downloadAction;
+            this.deleteAction = deleteAction;
+        }
+
+        static PackRow header(String name) {
+            PackRow r = new PackRow(name, "", false, 0L, -1L, null, null);
+            return new PackRow(name, "", false, 0L, -1L, null, null, true);
+        }
+
+        private PackRow(String name, String description, boolean installed, long size, long downloadSize,
+                Runnable downloadAction, Runnable deleteAction, boolean isHeader) {
+            this.name = name;
+            this.description = description;
+            this.installed = installed;
+            this.size = size;
+            this.downloadSize = downloadSize;
+            this.isHeader = isHeader;
             this.downloadAction = downloadAction;
             this.deleteAction = deleteAction;
         }

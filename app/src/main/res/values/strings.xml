@@ -3561,6 +3561,7 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="packs_delete">Delete</string>
     <string name="packs_installed_size">Installed • %1$s</string>
     <string name="packs_not_installed">Not installed</string>
+    <string name="packs_not_installed_size">Not installed ? %1$s</string>
     <string name="packs_nothing_missing">All packages are already installed.</string>
     <string name="packs_delete_confirm">Delete %1$s? This frees %2$s.</string>
     <string name="packs_deleted_name">Deleted %1$s.</string>

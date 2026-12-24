@@ -44,6 +44,8 @@ public final class CodecPackManager {
 
     public static boolean isLoaded() { return loaded; }
 
+    public static long archiveBytes() { return CodecPackFiles.ARCHIVE_BYTES; }
+
     /** Cheap hint only; ensureLoaded always verifies every native library before execution. */
     public static boolean isInstalled(Context context) {
         if (abi() == null) return false;

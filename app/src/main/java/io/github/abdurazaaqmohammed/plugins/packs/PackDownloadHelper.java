@@ -121,8 +121,11 @@ public final class PackDownloadHelper {
 
     private static List<PackDescriptor> missingToolPacks(Context context) {
         List<PackDescriptor> missing = new ArrayList<>();
+        java.util.HashSet<String> hidden = new java.util.HashSet<>(
+                java.util.Arrays.asList("media", "device", "network", "math", "text", "notes", "random"));
         for (PackDescriptor pack : PackCatalog.load(context)) {
             if (pack == null || !pack.supportsDevice() || !pack.hasChecksum()) continue;
+            if (pack.id != null && hidden.contains(pack.id)) continue;
             if (pack.download() == null || pack.download().url().isEmpty()) continue;
             if (PackManager.isInstalled(context, pack.id)) continue;
             if (PackPrompts.isDownloading(pack.id)) continue;
