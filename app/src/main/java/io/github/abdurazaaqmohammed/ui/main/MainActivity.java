@@ -462,6 +462,13 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         ImageViewerActivity.open(this, filePath);
     }
 
+    public void openImageViewer(String filePath, File zipFile, String zipEntryPath) {
+        ArchiveParent parent = zipFile != null ? archiveParentOf(zipFile.getAbsolutePath()) : null;
+        ImageViewerActivity.open(this, filePath, zipFile, zipEntryPath,
+                parent != null && parent.outerZip() != null ? parent.outerZip().getAbsolutePath() : null,
+                parent != null ? parent.entryPath() : null);
+    }
+
     private static String fileExtension(String name) {
         if (name == null) return "";
         int dot = name.lastIndexOf('.');
