@@ -1963,6 +1963,12 @@ public class RootManager {
         if (dirPath == null) return;
         try {
             listCache.remove(dirPath);
+            String target = canonicalCacheKey(dirPath);
+            for (String key : listCache.snapshot().keySet()) {
+                if (key != null && target.equals(canonicalCacheKey(key))) {
+                    listCache.remove(key);
+                }
+            }
         } catch (Exception ignored) {
         }
     }
@@ -1970,22 +1976,26 @@ public class RootManager {
     public synchronized void invalidateTree(String path) {
         if (path == null || path.isEmpty()) return;
         try {
-            String norm = trimTrailingSlash(path);
+            String norm = canonicalCacheKey(path);
             String prefix = "/".equals(norm) ? "/" : norm + "/";
             String parent = parentOfPath(norm);
-            String alias = trimTrailingSlash(emulatedAlias(norm));
-            String aliasPrefix = "/".equals(alias) ? "/" : alias + "/";
-            String aliasParent = parentOfPath(alias);
             for (String key : listCache.snapshot().keySet()) {
                 if (key == null) continue;
-                String k = trimTrailingSlash(key);
-                if (k.equals(norm) || k.startsWith(prefix) || (parent != null && k.equals(parent))
-                        || k.equals(alias) || k.startsWith(aliasPrefix) || (aliasParent != null && k.equals(aliasParent))) {
+                String k = canonicalCacheKey(key);
+                if (k.equals(norm) || k.startsWith(prefix) || (parent != null && k.equals(parent))) {
                     listCache.remove(key);
                 }
             }
         } catch (Exception ignored) {
         }
+    }
+
+    private static String canonicalCacheKey(String path) {
+        String p = trimTrailingSlash(path);
+        if (p.equals("/sdcard") || p.startsWith("/sdcard/")) {
+            p = "/storage/emulated/0" + p.substring("/sdcard".length());
+        }
+        return trimTrailingSlash(emulatedAlias(p));
     }
 
     private static String trimTrailingSlash(String path) {
@@ -2282,6 +2292,7 @@ public class RootManager {
         String listTarget = cleanPath.endsWith("/") ? cleanPath : cleanPath + "/";
         String prefix = "[ -d " + cleanArg + " ] || exit 2; ";
         ShellResult result = executeFs(prefix + "ls -1ALp -- " + ShellQuote.escapeShellArg(listTarget) + " 2>/dev/null", 30);
+        if (result != null && result.exitCode() == 2) return null;
         if (result == null || !result.isSuccess() || result.output() == null || result.output().trim().isEmpty()) {
             result = executeFs(prefix + "ls -1Ap -- " + ShellQuote.escapeShellArg(listTarget) + " 2>/dev/null", 30);
         }
