@@ -900,10 +900,20 @@ public class EntryDialogs {
                 pm.control().checkpoint();
                 if (file instanceof SafFile saf) {
                     SafFs.delete(saf);
-                } else if (!FileUtils.deleteTreeParallel(file, countingDeleter(pm, removed, total))) {
-                    throw new IOException(ctx.getString(R.string.delete_failed, file.getName()));
                 } else {
-                    PrivilegeManager.Staging.purgeForDeletedPath(ctx, file.getAbsolutePath());
+                    String abs = file.getAbsolutePath();
+                    boolean deleted;
+                    try {
+                        deleted = FileUtils.deleteTreeParallel(file, countingDeleter(pm, removed, total));
+                    } finally {
+                        PrivilegeManager.Root.invalidateTree(ctx, abs);
+                        PrivilegeManager.Shizuku.invalidateListingTree(abs);
+                    }
+                    if (!deleted) {
+                        throw new IOException(ctx.getString(R.string.delete_failed, file.getName()));
+                    } else {
+                        PrivilegeManager.Staging.purgeForDeletedPath(ctx, abs);
+                    }
                 }
             }
         }
