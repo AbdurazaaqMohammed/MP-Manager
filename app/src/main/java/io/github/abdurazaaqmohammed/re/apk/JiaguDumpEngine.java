@@ -258,6 +258,10 @@ public final class JiaguDumpEngine {
         }
     }
 
+    // shortcut: dd streams binary memory bytes through stdout, which
+    // PrivilegeManager.Root.execute (text-buffered, in-memory) cannot carry;
+    // keep a streaming root exec until ShellSession exposes a root startProcess.
+    // The su binary itself comes from PrivilegeManager.Root.suBinary(context).
     private static String[] suCmd(String suBinary, String body) {
         return new String[]{suBinary, "-c", body};
     }

@@ -15,6 +15,8 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
+
 import rikka.shizuku.ShizukuProcessFactory;
 
 /**
@@ -169,7 +171,7 @@ public final class LogcatReader {
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     private Process process;
-    private Thread pumpThread;
+    private Runnable pumpTask;
     private long nextId;
 
     public LogcatReader(Context context, Mode mode) {
@@ -187,12 +189,16 @@ public final class LogcatReader {
      * is needed.
      */
     public synchronized void start(Listener listener) throws IOException {
-        if (pumpThread != null) return;
+        if (pumpTask != null) return;
         Process proc;
         try {
             switch (mode) {
                 case ROOT:
-                    proc = Runtime.getRuntime().exec(new String[]{"su", "-c", "logcat -v uid -v epoch"});
+                    // shortcut: logcat is a long-lived binary stream and only the
+                    // Shizuku ShellSession implements startProcess(), so keep a
+                    // streaming root exec until a root process API exists.
+                    proc = Runtime.getRuntime().exec(new String[]{
+                            PrivilegeManager.Root.suBinary(appContext), "-c", "logcat -v uid -v epoch"});
                     break;
                 case SHIZUKU:
                     proc = new ShizukuProcessFactory()
@@ -206,15 +212,14 @@ public final class LogcatReader {
         }
         process = proc;
         final BufferedReader reader = new BufferedReader(new InputStreamReader(proc.getInputStream()), 64 * 1024);
-        pumpThread = new Thread(() -> pump(reader, listener), "logcat-pump");
-        pumpThread.setDaemon(true);
-        pumpThread.start();
+        // The pump runs on the shared IO pool; stop() ends it by destroying the
+        // process, which closes the stream and unblocks readLine().
+        pumpTask = () -> pump(reader, listener);
+        AppExecutors.io().execute(pumpTask);
     }
 
     public synchronized void stop() {
-        Thread t = pumpThread;
-        pumpThread = null;
-        if (t != null) t.interrupt();
+        pumpTask = null;
         Process proc = process;
         process = null;
         if (proc != null) {
@@ -230,7 +235,7 @@ public final class LogcatReader {
         String error = null;
         try {
             String line;
-            while (pumpThread != null && (line = reader.readLine()) != null) {
+            while (pumpTask != null && (line = reader.readLine()) != null) {
                 LogLine parsed = parse(line);
                 if (parsed != null) batch.add(parsed);
                 if (batch.size() >= BATCH_SIZE) {
@@ -245,13 +250,13 @@ public final class LogcatReader {
                 flush(batch, listener);
             }
         } catch (Exception e) {
-            if (pumpThread != null) error = e.getMessage();
+            if (pumpTask != null) error = e.getMessage();
         }
         flush(batch, listener);
         final String finalError = error;
-        if (pumpThread != null) {
+        if (pumpTask != null) {
             mainHandler.post(() -> {
-                if (pumpThread != null) listener.onEof(finalError);
+                if (pumpTask != null) listener.onEof(finalError);
             });
         }
     }

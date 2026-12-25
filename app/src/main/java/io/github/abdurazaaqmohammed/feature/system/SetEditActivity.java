@@ -43,10 +43,7 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.android.material.textfield.TextInputLayout;
 
 import java.io.BufferedReader;
-import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.io.StringReader;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -59,6 +56,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
+import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -410,7 +409,7 @@ public class SetEditActivity extends BaseActivity {
 
             // Fetch all three tables in a single lightning-fast su shell invocation (<100ms)
             String cmd = "echo '===GLOBAL==='; settings list global; echo '===SECURE==='; settings list secure; echo '===SYSTEM==='; settings list system";
-            String output = executeSu(cmd);
+            String output = executeSu(this, cmd);
 
             if (output != null) {
                 String[] sections = output.split("===(GLOBAL|SECURE|SYSTEM)===");
@@ -453,28 +452,16 @@ public class SetEditActivity extends BaseActivity {
     }
 
     public static String executeSu(String cmd) {
-        try {
-            Process p = Runtime.getRuntime().exec(new String[]{"su", "-c", cmd});
-            p.getOutputStream().close();
-            String output = readStream(p.getInputStream());
-            p.waitFor();
-            return output != null ? output : "";
-        } catch (Exception ignored) {
-            return "";
-        }
+        return executeSu(io.github.ratul.topactivity.App.getInstance(), cmd);
     }
 
-    private static String readStream(InputStream is) {
-        if (is == null) return null;
-        try (BufferedReader br = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
-            StringBuilder sb = new StringBuilder();
-            String line;
-            while ((line = br.readLine()) != null) {
-                sb.append(line).append('\n');
-            }
-            return sb.toString();
-        } catch (Exception e) {
-            return null;
+    public static String executeSu(Context context, String cmd) {
+        try {
+            if (context == null) return "";
+            ShellSession.ShellResult res = PrivilegeManager.Root.execute(context, cmd);
+            return res != null ? res.output() : "";
+        } catch (Exception ignored) {
+            return "";
         }
     }
 
@@ -495,7 +482,7 @@ public class SetEditActivity extends BaseActivity {
     }
 
     private void queryProperties(List<SettingEntry> out) {
-        String output = executeSu("getprop");
+        String output = executeSu(this, "getprop");
         if (output != null) {
             BufferedReader reader = new BufferedReader(new StringReader(output));
             String line;
@@ -756,7 +743,7 @@ public class SetEditActivity extends BaseActivity {
             } else {
                 cmd = "settings put " + entry.type.alias + " " + escape(entry.key) + " " + escape(newValue);
             }
-            executeSu(cmd);
+            executeSu(this, cmd);
 
             AppExecutors.runOnUiIfAlive(this, () -> {
                 entry.value = newValue;
@@ -785,7 +772,7 @@ public class SetEditActivity extends BaseActivity {
         progressBar.setVisibility(View.VISIBLE);
         AppExecutors.io().execute(() -> {
             String cmd = "settings delete " + entry.type.alias + " " + escape(entry.key);
-            executeSu(cmd);
+            executeSu(this, cmd);
             AppExecutors.runOnUiIfAlive(this, () -> {
                 allEntries.remove(entry);
                 List<SettingEntry> byType = entriesByType.get(entry.type);

@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.feature.dumper;
 
 import io.github.abdurazaaqmohammed.ui.UiFields;
+import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 
@@ -632,7 +633,7 @@ public final class PartitionDumperDialog {
                         output = FileUtils.getUnusedFile(new File(directory, filename != null ? filename : item.outputFileName));
                         while (!output.createNewFile()) output = FileUtils.getUnusedFile(output);
                         reserved = true;
-                        process = root("cat " + ShellQuote.escapeShellArg(item.blockPath));
+                        process = root(activity, "cat " + ShellQuote.escapeShellArg(item.blockPath));
                         progress.bindProcess(process);
                         StringBuilder errors = new StringBuilder();
                         Thread drain = drainErrors(process, errors);
@@ -814,7 +815,7 @@ public final class PartitionDumperDialog {
                     PartitionItem target = targets.get(i);
                     final int targetIdx = i;
                     progress.setItems(targetIdx, targets.size());
-                    Process process = root("dd of=" + ShellQuote.escapeShellArg(target.blockPath) + " bs=1048576 conv=fsync");
+                    Process process = root(activity, "dd of=" + ShellQuote.escapeShellArg(target.blockPath) + " bs=1048576 conv=fsync");
                     try {
                         StringBuilder errors = new StringBuilder();
                         Thread drain = drainErrors(process, errors);
@@ -866,8 +867,11 @@ public final class PartitionDumperDialog {
         });
     }
 
-    private static Process root(String command) throws IOException {
-        return Runtime.getRuntime().exec(new String[]{"su", "-c", command});
+    // shortcut: PrivilegeManager.Root.execute buffers stdout as in-memory text and
+    // cannot stream gigabyte-size binary partition data; keep a streaming root
+    // process until ShellSession exposes a root startProcess API.
+    private static Process root(AppCompatActivity activity, String command) throws IOException {
+        return Runtime.getRuntime().exec(new String[]{PrivilegeManager.Root.suBinary(activity), "-c", command});
     }
 
     /** Drain stderr concurrently: waiting on dd with a full stderr pipe otherwise hangs. */
