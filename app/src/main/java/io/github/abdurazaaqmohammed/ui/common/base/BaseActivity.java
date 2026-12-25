@@ -145,9 +145,18 @@ public abstract class BaseActivity extends AppCompatActivity {
         View content = getWindow().getDecorView().findViewById(android.R.id.content);
         if (content != null) {
             ViewCompat.setOnApplyWindowInsetsListener(content, (v, insets) -> {
+                Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                        | WindowInsetsCompat.Type.displayCutout());
+                Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
                 Insets sys = insets.getInsets(WindowInsetsCompat.Type.systemBars()
                         | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime());
-                v.setPadding(sys.left, sys.top, sys.right, findViewById(R.id.settingsBottomNav) == null ? sys.bottom : 0);
+                boolean hasSettingsBottomNav = findViewById(R.id.settingsBottomNav) != null;
+                v.setPadding(sys.left, sys.top, sys.right,
+                        hasSettingsBottomNav ? 0 : sys.bottom);
+                if (themeAppliesSystemBars()) {
+                    int bottomScrim = (ime.bottom > 0 || hasSettingsBottomNav) ? 0 : bars.bottom;
+                    ThemeRegistry.updateSystemBarScrimInsets(this, bars.top, bottomScrim);
+                }
                 return insets;
             });
             ViewCompat.requestApplyInsets(content);

@@ -1069,6 +1069,9 @@ public final class ThemeRegistry {
 
     // ---------- system bars ----------
 
+    private static final String TAG_STATUS_BAR_SCRIM = "mp_status_bar_scrim";
+    private static final String TAG_NAV_BAR_SCRIM = "mp_nav_bar_scrim";
+
     /**
      * Tints the status/navigation bars from the active theme (pack tokens
      * {@code status_bar}/{@code nav_bar}, else the resolved Material surface)
@@ -1082,35 +1085,87 @@ public final class ThemeRegistry {
         try {
             String pluginId = appliedBaseId(activity);
             boolean lightBars = isLightBars(activity, pluginId);
-            int surfaceColor = BuiltInThemes.BLACK_ID.equals(pluginId) ? Color.BLACK
-                    : MaterialColors.getColor(activity,
-                        com.google.android.material.R.attr.colorSurface, Color.TRANSPARENT);
-            android.view.Window window = activity.getWindow();
-            window.setStatusBarColor(packColor(activity, "status_bar", surfaceColor));
-            // Light navigation icons are only renderable on API 26+ (flag) and
-            // reliably on 27+; below that a surface-colored bar shows white
-            // icons on white, so use a dark bar to keep the buttons visible.
+            int fallbackSurface = MaterialColors.getColor(activity,
+                    com.google.android.material.R.attr.colorSurface, Color.TRANSPARENT);
+            int barColor = MaterialColors.getColor(activity,
+                    com.google.android.material.R.attr.colorSurfaceContainer, fallbackSurface);
+            int statusBarColor = packColor(activity, "status_bar", barColor);
             boolean lightNavSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1;
-            if (lightBars && !lightNavSupported) {
-                window.setNavigationBarColor(MaterialColors.getColor(activity,
-                        com.google.android.material.R.attr.colorOnSurface, Color.BLACK));
-            } else {
-                window.setNavigationBarColor(packColor(activity, "nav_bar", surfaceColor));
-            }
+            int navBarColor = (lightBars && !lightNavSupported)
+                    ? MaterialColors.getColor(activity,
+                            com.google.android.material.R.attr.colorOnSurface, Color.BLACK)
+                    : packColor(activity, "nav_bar", barColor);
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M && lightBars) {
-                // Old devices can't render dark status bar icons; use a dark
-                // bar so icons stay visible.
                 int darkBar = MaterialColors.getColor(activity,
-                        android.R.attr.colorPrimary, surfaceColor);
-                window.setStatusBarColor(darkBar);
-                window.setNavigationBarColor(darkBar);
+                        android.R.attr.colorPrimary, barColor);
+                statusBarColor = darkBar;
+                navBarColor = darkBar;
             }
+            android.view.Window window = activity.getWindow();
+            window.setStatusBarColor(statusBarColor);
+            window.setNavigationBarColor(navBarColor);
+            applySystemBarScrimColors(window, statusBarColor, navBarColor);
             WindowInsetsControllerCompat controller =
                     WindowCompat.getInsetsController(window, window.getDecorView());
             controller.setAppearanceLightStatusBars(lightBars);
             controller.setAppearanceLightNavigationBars(lightBars && lightNavSupported);
         } catch (Exception ignored) {
         }
+    }
+
+    /** Updates edge-to-edge system bar scrim heights on Android 15+. */
+    public static void updateSystemBarScrimInsets(Activity activity, int topPx, int bottomPx) {
+        if (activity == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            return;
+        }
+        try {
+            android.view.Window window = activity.getWindow();
+            if (window == null) return;
+            android.view.ViewGroup decor = (android.view.ViewGroup) window.getDecorView();
+            setScrimHeight(decor, TAG_STATUS_BAR_SCRIM, topPx);
+            setScrimHeight(decor, TAG_NAV_BAR_SCRIM, bottomPx);
+        } catch (Exception ignored) {
+        }
+    }
+
+    private static void applySystemBarScrimColors(android.view.Window window,
+                                                  int statusBarColor, int navBarColor) {
+        if (window == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            return;
+        }
+        android.view.ViewGroup decor = (android.view.ViewGroup) window.getDecorView();
+        ensureScrim(decor, TAG_STATUS_BAR_SCRIM, Gravity.TOP).setBackgroundColor(statusBarColor);
+        ensureScrim(decor, TAG_NAV_BAR_SCRIM, Gravity.BOTTOM).setBackgroundColor(navBarColor);
+    }
+
+    private static View ensureScrim(android.view.ViewGroup decor, String tag, int gravity) {
+        View existing = decor.findViewWithTag(tag);
+        if (existing != null) return existing;
+        View scrim = new View(decor.getContext());
+        scrim.setTag(tag);
+        scrim.setClickable(false);
+        scrim.setFocusable(false);
+        scrim.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT, 0, gravity);
+        decor.addView(scrim, lp);
+        return scrim;
+    }
+
+    private static void setScrimHeight(android.view.ViewGroup decor, String tag,
+                                       int heightPx) {
+        View scrim = decor.findViewWithTag(tag);
+        if (scrim == null) return;
+        int clamped = Math.max(0, heightPx);
+        android.widget.FrameLayout.LayoutParams lp =
+                scrim.getLayoutParams() instanceof android.widget.FrameLayout.LayoutParams
+                        ? (android.widget.FrameLayout.LayoutParams) scrim.getLayoutParams()
+                        : null;
+        if (lp != null && lp.height != clamped) {
+            lp.height = clamped;
+            scrim.setLayoutParams(lp);
+        }
+        scrim.setVisibility(clamped > 0 ? View.VISIBLE : View.GONE);
     }
 
     /** Light system-bar icons only when the resolved base theme is light. */
