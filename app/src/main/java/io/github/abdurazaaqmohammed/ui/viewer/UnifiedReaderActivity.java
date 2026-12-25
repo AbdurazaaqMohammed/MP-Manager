@@ -216,8 +216,10 @@ public class UnifiedReaderActivity extends BaseActivity {
     private float downY;
     private long downTime;
     private int downPointers;
+    private boolean downInContentArea;
     private boolean brightnessSwipe;
     private int brightnessSwipeStart;
+    private final int[] touchLoc = new int[2];
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -1400,11 +1402,12 @@ public class UnifiedReaderActivity extends BaseActivity {
             downY = ev.getY();
             downTime = ev.getEventTime();
             downPointers = ev.getPointerCount();
+            downInContentArea = isInContentArea(ev.getY());
             brightnessSwipe = false;
             brightnessSwipeStart = settings.brightness();
         } else if (action == MotionEvent.ACTION_MOVE) {
             downPointers = Math.max(downPointers, ev.getPointerCount());
-            if (downPointers <= 1 && engine != null && !selectionActive && !isZoomedFixedPage()) {
+            if (downInContentArea && downPointers <= 1 && engine != null && !selectionActive && !isZoomedFixedPage()) {
                 float dx = ev.getX() - downX;
                 float dy = ev.getY() - downY;
                 if (!brightnessSwipe && downX < dp(56) && Math.abs(dy) > dp(28) && Math.abs(dy) > Math.abs(dx)) {
@@ -1429,23 +1432,43 @@ public class UnifiedReaderActivity extends BaseActivity {
                     && Math.abs(dx) < dp(14) && Math.abs(dy) < dp(14) && dt < 400;
             boolean longPress = !brightnessSwipe && downPointers <= 1
                     && Math.abs(dx) < dp(14) && Math.abs(dy) < dp(14) && dt >= 600;
+            boolean wasInContentArea = downInContentArea;
+            downInContentArea = false;
             brightnessSwipe = false;
-            if (longPress && engine instanceof PdfPageEngine && !selectionActive
+            if (longPress && wasInContentArea && engine instanceof PdfPageEngine && !selectionActive
                     && isInContentArea(ev.getY()) && !isZoomedFixedPage()) {
                 handlePdfLongPress(ev.getX(), ev.getY());
-            } else if (tap && engine != null && !selectionActive && isInContentArea(ev.getY()) && !isZoomedFixedPage()) {
+            } else if (tap && wasInContentArea && engine != null && !selectionActive
+                    && isInContentArea(ev.getY()) && !isZoomedFixedPage()) {
                 handleTap(ev.getX(), ev.getY());
             }
         } else if (action == MotionEvent.ACTION_CANCEL) {
+            downInContentArea = false;
             brightnessSwipe = false;
         }
         return super.dispatchTouchEvent(ev);
     }
 
     private boolean isInContentArea(float y) {
-        int top = chromeVisible ? toolbar.getHeight() + loadingBar.getHeight() : 0;
-        int bottom = rootView.getHeight() - (chromeVisible ? bottomBar.getHeight() : 0);
-        return y >= top && y <= bottom;
+        if (rootView == null) return false;
+        rootView.getLocationInWindow(touchLoc);
+        int top = touchLoc[1];
+        int bottom = touchLoc[1] + rootView.getHeight();
+        if (chromeVisible) {
+            if (toolbar != null && toolbar.getVisibility() == View.VISIBLE) {
+                toolbar.getLocationInWindow(touchLoc);
+                top = Math.max(top, touchLoc[1] + toolbar.getHeight());
+            }
+            if (loadingBar != null && loadingBar.getVisibility() == View.VISIBLE) {
+                loadingBar.getLocationInWindow(touchLoc);
+                top = Math.max(top, touchLoc[1] + loadingBar.getHeight());
+            }
+            if (bottomBar != null && bottomBar.getVisibility() == View.VISIBLE) {
+                bottomBar.getLocationInWindow(touchLoc);
+                bottom = Math.min(bottom, touchLoc[1]);
+            }
+        }
+        return y >= top && y < bottom;
     }
 
     private boolean isZoomedFixedPage() {
