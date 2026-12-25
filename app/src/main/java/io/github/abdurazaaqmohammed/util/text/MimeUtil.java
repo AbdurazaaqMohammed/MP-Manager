@@ -502,7 +502,7 @@ public class MimeUtil {
                 case "odp" -> "application/vnd.oasis.opendocument.presentation";
                 case "epub" -> "application/epub+zip";
                 case "json" -> "application/json";
-                case "md", "markdown" -> "text/markdown";
+                case "md", "markdown", "mdown", "mkd", "mkdn", "mdwn" -> "text/markdown";
                 case "yaml", "yml" -> "text/yaml";
                 case "svg" -> "image/svg+xml";
                 case "riv" -> "application/rive";

@@ -4779,4 +4779,7 @@
     <string name="menu_edit_tip_message">• المس أي عنصر (أو عنوان قسم في القائمة الجانبية) لإخفائه أو إظهاره.\n• اضغط مطولاً واسحب من أي مكان لإعادة الترتيب.\n• تمت إزالة أيقونات العين والمقبض لإتاحة مساحة أكبر للأسماء. يمكنك أيضاً تفعيل \"خط أصغر في الأزرار الضيقة\" من الإعدادات ← المظهر.</string>
     <string name="menu_edit_tip_got_it">فهمت</string>
     <string name="menu_edit_tip_dont_show">لا تُظهر مجددًا</string>
+    <string name="markdown_preview">معاينة Markdown</string>
+    <string name="markdown_preview_desc">عرض العناوين والجداول والروابط والصور بتنسيق واضح</string>
+    <string name="markdown_edit_desc">فتح في محرر النصوص لتعديل المحتوى</string>
 </resources>

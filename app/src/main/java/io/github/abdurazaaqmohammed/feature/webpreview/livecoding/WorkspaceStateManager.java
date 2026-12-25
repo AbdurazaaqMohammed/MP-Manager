@@ -416,7 +416,7 @@ public final class WorkspaceStateManager {
                 || lower.endsWith(".svg")
                 || lower.endsWith(".xml")
                 || lower.endsWith(".txt")
-                || lower.endsWith(".md")
+                || io.github.abdurazaaqmohammed.util.text.MarkdownHtmlRenderer.isMarkdownName(lower)
                 || lower.endsWith(".webmanifest");
     }
 }

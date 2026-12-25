@@ -4449,4 +4449,7 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="menu_edit_tip_message">• Tap any item (or section header in the sidebar) to hide or show it.\n• Long-press and drag from anywhere to reorder.\n• Eye and drag icons were removed to give labels more room. You can also enable \"Smaller font in tight buttons\" under Settings → Appearance.</string>
     <string name="menu_edit_tip_got_it">Got it</string>
     <string name="menu_edit_tip_dont_show">Don\'t show again</string>
+    <string name="markdown_preview">Preview Markdown</string>
+    <string name="markdown_preview_desc">View formatted headings, tables, links, and images</string>
+    <string name="markdown_edit_desc">Open in the text editor to make changes</string>
 </resources>

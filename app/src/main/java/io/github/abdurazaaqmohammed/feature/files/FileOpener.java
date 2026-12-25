@@ -40,6 +40,8 @@ import io.github.abdurazaaqmohammed.ui.editor.ChecksumDialogs;
 import io.github.abdurazaaqmohammed.ui.editor.DrawablePreviewDialog;
 import io.github.abdurazaaqmohammed.ui.editor.HexEditorActivity;
 import io.github.abdurazaaqmohammed.ui.editor.HtmlViewerActivity;
+import io.github.abdurazaaqmohammed.ui.editor.MarkdownOpeningDialog;
+import io.github.abdurazaaqmohammed.ui.editor.MarkdownPreviewActivity;
 import io.github.abdurazaaqmohammed.ui.editor.PagedTextEditorActivity;
 import io.github.abdurazaaqmohammed.ui.editor.StickerPreviewDialog;
 import io.github.abdurazaaqmohammed.ui.editor.TextEditorActivity;
@@ -63,6 +65,7 @@ import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.io.ZipTransferControl;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ColorUtil;
+import io.github.abdurazaaqmohammed.util.text.MarkdownHtmlRenderer;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.util.misc.PackageMetaCache;
 import io.github.abdurazaaqmohammed.util.misc.StickerUtil;
@@ -1551,6 +1554,28 @@ public class FileOpener {
                 .putExtra(HtmlViewerActivity.EXTRA_NAME, fileName));
     }
 
+    private void showMarkdownOpeningDialog(File file, String fileName) {
+        MarkdownOpeningDialog.show(
+                context,
+                file,
+                fileName,
+                () -> withReadableCopy(file, readable -> {
+                    Intent intent = new Intent(context, MarkdownPreviewActivity.class)
+                            .putExtra(MarkdownPreviewActivity.EXTRA_PATH, readable.getAbsolutePath())
+                            .putExtra(MarkdownPreviewActivity.EXTRA_ORIGINAL_PATH, file.getAbsolutePath())
+                            .putExtra(MarkdownPreviewActivity.EXTRA_NAME, fileName)
+                            .putExtra(MarkdownPreviewActivity.EXTRA_FROM_EDITOR, false);
+                    File parent = file.getParentFile();
+                    if (parent != null) {
+                        intent.putExtra(MarkdownPreviewActivity.EXTRA_BASE_DIR, parent.getAbsolutePath());
+                    }
+                    context.startActivity(intent);
+                    notifyFileOpened(readable);
+                }),
+                () -> openTextEditorRootAware(file),
+                () -> showOpenWithDialog(file, fileName));
+    }
+
 
     /** ELF {@code e_machine} half-word of {@code file}, or -1 when not a parseable ELF. */
     public static int elfMachineOf(File file) {
@@ -2252,6 +2277,8 @@ public class FileOpener {
             // Unified reader formats (pdf/epub/fb2/mobi/azw3/djvu/docx/odt/rtf/cbz/cbr).
             // TXT intentionally stays with the text editor above all reader routing.
             showUnifiedReader(file, fileName);
+        } else if (MarkdownHtmlRenderer.isMarkdownName(fileName)) {
+            showMarkdownOpeningDialog(file, fileName);
         } else if (FileUtils.matchExt(ext, FileUtils.TEXT_EXTS)
             || fileName.endsWith(".txt") || fileName.endsWith(".json")
             || fileName.endsWith(".java") || fileName.endsWith(".smali") || fileName.endsWith(".pro")

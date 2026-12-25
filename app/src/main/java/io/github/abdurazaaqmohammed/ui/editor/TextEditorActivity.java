@@ -156,6 +156,22 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
     private final List<EditorTab> tabs = new ArrayList<>();
     private int currentIndex = -1;
 
+    @Nullable
+    public File getCurrentTabFile() {
+        if (currentIndex >= 0 && currentIndex < tabs.size()) {
+            return tabs.get(currentIndex).file;
+        }
+        return currentFile;
+    }
+
+    @Nullable
+    public String getCurrentTabRootOriginalPath() {
+        if (currentIndex >= 0 && currentIndex < tabs.size()) {
+            return tabs.get(currentIndex).rootOriginalPath;
+        }
+        return null;
+    }
+
     /** Folders already scanned for auto-opened sibling text files (once per activity). */
     private final Set<String> siblingScannedFolders = new HashSet<>();
     private static final int MAX_AUTO_SIBLINGS = 50;
