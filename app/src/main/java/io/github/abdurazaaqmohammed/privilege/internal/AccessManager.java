@@ -821,17 +821,33 @@ public final class AccessManager {
                     progress.onProgress((int) Math.min(Integer.MAX_VALUE, itemsDone), 0L, currentItem);
                 }
             }, control);
+            invalidateTreeCaches(context, paths);
             RootStaging.purgeForDeletedPaths(context, paths);
             return;
         } catch (TransferCancelledException | NativeDeleteException failed) {
+            invalidateTreeCaches(context, paths);
             throw failed;
         } catch (IOException ignored) {
             // Native helper could not start locally; fall back to parallel Java deletion.
         }
-        for (String path : paths) {
-            if (!FileUtils.deleteTreeParallel(new File(path), perEntry)) throw new IOException("Cannot delete " + path);
+        try {
+            for (String path : paths) {
+                if (!FileUtils.deleteTreeParallel(new File(path), perEntry)) throw new IOException("Cannot delete " + path);
+            }
+        } finally {
+            invalidateTreeCaches(context, paths);
         }
         RootStaging.purgeForDeletedPaths(context, paths);
+    }
+
+    private static void invalidateTreeCaches(Context context, List<String> paths) {
+        if (paths == null || paths.isEmpty()) return;
+        RootManager root = context != null ? RootManager.getInstance(context) : null;
+        for (String path : paths) {
+            if (path == null || path.isEmpty()) continue;
+            if (root != null) root.invalidateTree(path);
+            ShizukuListingCache.invalidateTree(path);
+        }
     }
 
     /** Directories under {@code paths}; the unit {@link #deleteTree} counts in. */

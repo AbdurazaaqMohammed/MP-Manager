@@ -47,9 +47,9 @@
 
                     <TextView
                         android:id="@+id/currentFolderPath"
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:ellipsize="middle"
+                        android:ellipsize="start"
                         android:maxLines="1"
                         android:textAppearance="@style/TextAppearance.MPManager.TitleMedium"
                         android:textStyle="bold"
@@ -885,7 +885,13 @@
             android:paddingStart="@dimen/mp_space_sm"
             android:paddingEnd="@dimen/mp_space_sm"
             android:paddingTop="0dp"
-            android:paddingBottom="@dimen/mp_space_xs" />
+            android:paddingBottom="@dimen/mp_space_sm" />
+
+        <View
+            android:id="@+id/rightMenuPreferencesDivider"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/mp_stroke_thin"
+            android:background="?attr/colorOutlineVariant" />
 
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/rightMenuPreferencesCard"
@@ -893,8 +899,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/mp_space_sm"
+            android:layout_marginTop="@dimen/mp_space_sm"
             android:layout_marginEnd="@dimen/mp_space_sm"
-            android:layout_marginBottom="@dimen/mp_space_xs"
+            android:layout_marginBottom="@dimen/mp_space_sm"
             app:cardCornerRadius="@dimen/mp_radius_md_sm">
 
             <LinearLayout

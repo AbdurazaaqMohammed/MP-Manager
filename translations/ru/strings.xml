@@ -2398,8 +2398,6 @@
 <string name="protected_banner">⚠️ Защищено: %1$s</string>
 <string name="back_navigates_folders">Навигация по папкам кнопкой «Назад»</string>
 <string name="back_navigates_folders_summary">Отключите, чтобы выходить двойным нажатием «Назад» без повторного прохождения истории папок. Экранные кнопки навигации продолжают работать.</string>
-<string name="compress_path_display">Сжимать отображение пути</string>
-<string name="compress_path_display_summary">Слишком длинные пути сжимаются к виду «начало…/текущая папка» в пределах ширины панели. Если отключено, используется бегущая строка.</string>
 <string name="show_file_permissions">Показывать разрешения вместо дат вне общего хранилища</string>
 <string name="checksum_generate_sfv">Создать .sfv (CRC32)</string>
 <string name="checksum_generate_md5">Создать .md5</string>
@@ -3592,7 +3590,6 @@
     <string name="image_options_message">Тип изображения: %1$s%2$s\n\nХотите просмотреть и изучить содержимое файловой системы или открыть его с помощью внешнего приложения?</string>
     <string name="image_explorer_title">Обозреватель системных образов</string>
     <string name="image_browse_files">Просмотр файлов</string>
-    <string name="use_3d_icons_title">3D-иконки</string>
     <string name="app_icon_title">Значок приложения</string>
     <string name="app_icon_note">Лаунчер обычно обновляет значок в течение минуты; некоторые программы запуска подхватывают его только после перезапуска приложения или устройства.</string>
     <string name="app_icon_theme_note">Плагины темы могут запрашивать только один из этих значков в комплекте. Android не может использовать произвольные изображения плагинов в качестве значка запуска, поэтому неизвестные запросы возвращаются к значку по умолчанию.</string>

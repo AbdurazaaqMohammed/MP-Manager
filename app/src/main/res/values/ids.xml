@@ -8,9 +8,9 @@
     <item name="arsc_menu_more" type="id" />
     <!-- ARSC Plus: fragment container for the Sora text editor -->
     <item name="arsc_text_editor_container" type="id" />
-    <!-- One-shot flag tag for compress_path_display pre-draw retry -->
+    <!-- One-shot flag tag for compressed path pre-draw retry -->
     <item name="compress_path_pending" type="id" />
-    <!-- Canonical un-ellipsized path stored for currentFolderPath when compress_path_display is enabled -->
+    <!-- Canonical un-ellipsized path stored for currentFolderPath -->
     <item name="compress_path_full" type="id" />
     <!-- Settings: dynamically added Plugins section card (made collapsible) -->
     <item name="sectionPluginsCard" type="id" />

@@ -34,6 +34,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.radiobutton.MaterialRadioButton;
@@ -1223,6 +1224,10 @@ public class SidebarController {
             @Override
             public PinVH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
                 View view = activity.getLayoutInflater().inflate(R.layout.item_bookmark, parent, false);
+                if (view instanceof MaterialCardView card) {
+                    card.setCardBackgroundColor(MaterialColors.getColor(
+                            view, com.google.android.material.R.attr.colorSurfaceContainerHighest, Color.TRANSPARENT));
+                }
                 return new PinVH(view);
             }
 

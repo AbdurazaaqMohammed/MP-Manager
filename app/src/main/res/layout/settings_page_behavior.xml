@@ -412,62 +412,6 @@
                         android:layout_height="@dimen/mp_icon_md"
                         android:layout_marginEnd="@dimen/mp_space_md"
                         android:importantForAccessibility="no"
-                        android:src="@drawable/folder_24px"
-                        app:tint="?attr/colorOnSurfaceVariant" />
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:layout_marginEnd="@dimen/mp_space_md"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/compress_path_display"
-                            android:textAppearance="@style/TextAppearance.MPManager.BodyLarge"
-                            android:textColor="?attr/colorOnSurface" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/mp_space_xxs"
-                            android:text="@string/compress_path_display_summary"
-                            android:textAppearance="@style/TextAppearance.MPManager.BodySmall"
-                            android:textColor="?attr/colorOnSurfaceVariant" />
-                    </LinearLayout>
-
-                    <com.google.android.material.materialswitch.MaterialSwitch
-                        android:id="@+id/compressPathToggle"
-                        style="@style/Widget.MPManager.SettingsSwitch.Standalone"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:contentDescription="@string/compress_path_display" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.MPManager.SettingsItem.Middle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:minHeight="@dimen/mp_list_row_min_height"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingStart="@dimen/mp_space_md"
-                    android:paddingEnd="@dimen/mp_space_md"
-                    android:paddingTop="@dimen/mp_space_md_sm"
-                    android:paddingBottom="@dimen/mp_space_md_sm">
-
-                    <ImageView
-                        android:layout_width="@dimen/mp_icon_md"
-                        android:layout_height="@dimen/mp_icon_md"
-                        android:layout_marginEnd="@dimen/mp_space_md"
-                        android:importantForAccessibility="no"
                         android:src="@drawable/baseline_text_snippet_24"
                         app:tint="?attr/colorOnSurfaceVariant" />
 

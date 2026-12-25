@@ -2262,6 +2262,12 @@ Layout Inspector
     <string name="translation_showing_all">显示所有字符串</string>
     <string name="translation_dict_dir_failed">无法创建词典文件夹</string>
     <string name="accent_follow_system">跟随系统</string>
+    <string name="accent_monochrome">单色</string>
+    <string name="accent_disabled_in_black">纯黑模式下已禁用</string>
+    <string name="monet_style_soft">柔和</string>
+    <string name="monet_style_tonal">标准</string>
+    <string name="monet_style_vibrant">鲜艳</string>
+    <string name="monet_hue_label">色相</string>
     <string name="accent_custom">自定义</string>
     <string name="accent_preset_purple">紫色</string>
     <string name="accent_preset_blue">蓝色</string>
@@ -2827,8 +2833,6 @@ Layout Inspector
     <string name="warning_proceed">我已了解，继续</string>
     <string name="back_navigates_folders">返回键浏览文件夹</string>
     <string name="back_navigates_folders_summary">关闭后，无需逐级返回文件夹，连按两次返回键即可退出。屏幕上的导航按钮仍然可用。</string>
-    <string name="compress_path_display">压缩路径显示</string>
-    <string name="compress_path_display_summary">超长路径压缩为 头部…/当前文件夹，尽量占满显示。关闭则保持滚动播放。</string>
     <string name="show_file_permissions">在共享存储以外用权限代替日期显示</string>
     <string name="icon_tap_toggles_selection">点击文件图标可选择/取消选择（点击名称可打开）</string>
     <string name="checksum_generate_sfv">生成 .sfv（CRC32）</string>
@@ -3266,7 +3270,10 @@ Layout Inspector
     <string name="image_options_message">镜像类型：%1$s%2$s\n\n您想浏览文件系统内容，还是使用外部应用打开？</string>
     <string name="image_explorer_title">系统镜像浏览器</string>
     <string name="image_browse_files">浏览文件</string>
-    <string name="use_3d_icons_title">3D 图标</string>
+    <string name="file_icon_style_title">图标样式</string>
+    <string name="icon_style_classic">经典</string>
+    <string name="icon_style_modern">现代</string>
+    <string name="icon_style_3d">3D</string>
     
     <string name="app_icon_title">应用图标</string>
     

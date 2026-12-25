@@ -2459,8 +2459,6 @@ Saplama uygulaması dökümde bulunan gerçek uygulamayla değiştirilir ve ekle
 <string name="protected_banner">⚠️ Korumalı: %1$s</string>
 <string name="back_navigates_folders">Geri düğmesi klasörlerde gezinir</string>
 <string name="back_navigates_folders_summary">Klasör geçmişini geriye doğru izlemeden iki kez Geri\'ye basarak çıkmak için kapatın. Ekrandaki gezinme düğmeleri yine de çalışır.</string>
-<string name="compress_path_display">Yol gösterimini sıkıştır</string>
-<string name="compress_path_display_summary">Aşırı uzun yollar, çubuğa sığan kadarını kullanarak baş…/geçerli klasör olarak sıkıştırılır. Kapalıyken kayan yazı gösterimi korunur.</string>
 <string name="show_file_permissions">Paylaşılan depolama dışında tarihler yerine izinleri göster</string>
 <string name="checksum_generate_sfv">.sfv oluştur (CRC32)</string>
 <string name="checksum_generate_md5">.md5 oluştur</string>
@@ -3656,7 +3654,6 @@ Saplama uygulaması dökümde bulunan gerçek uygulamayla değiştirilir ve ekle
     <string name="image_options_message">Resim Türü: %1$s%2$s\n\nDosya sistemi içeriklerine göz atıp araştırmak mı yoksa harici bir uygulamayla açmak mı istiyorsunuz?</string>
     <string name="image_explorer_title">Sistem Görüntüsü Gezgini</string>
     <string name="image_browse_files">Dosyalara Göz Atın</string>
-    <string name="use_3d_icons_title">3D Simgeler</string>
     <string name="app_icon_title">Uygulama Simgesi</string>
     <string name="app_icon_note">Başlatıcı genellikle simgeyi bir dakika içinde yeniler; bazı başlatıcılar bunu yalnızca uygulamayı veya cihazı yeniden başlattıktan sonra alır.</string>
     <string name="app_icon_theme_note">Tema eklentileri yalnızca bu paketlenmiş simgelerden birini isteyebilir. Android, başlatıcı simgesi olarak rastgele eklenti resimlerini kullanamaz, bu nedenle bilinmeyen istekler varsayılan simgeye geri döner.</string>

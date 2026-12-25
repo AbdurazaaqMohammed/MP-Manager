@@ -41,14 +41,14 @@
         android:layout_marginStart="10dp"
         android:layout_marginEnd="6dp">
 
-        <TextView
+        <io.github.abdurazaaqmohammed.ui.common.views.FileNameTextView
             android:id="@+id/fileName"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:textSize="14sp"
             android:textStyle="bold"
             android:singleLine="true"
-            android:ellipsize="middle"/>
+            android:ellipsize="end"/>
 
         <TextView
             android:id="@+id/fileDate"

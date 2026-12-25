@@ -82,7 +82,9 @@ public final class Extensions {
      * {@code seconds} and offers an undo action. Reaching zero dismisses the
      * bar and runs {@code onExpire}; tapping the action cancels the timer and
      * runs {@code onUndo}. A swipe/manual dismiss is treated as expiry so a
-     * pending deletion is never left hidden without a decision.
+     * pending deletion is never left hidden without a decision, except when
+     * the host activity is tearing down: the hidden paths are in-memory only
+     * and vanish with it, so no files are deleted without a chance to undo.
      */
     public static void showUndoCountdown(@NonNull Activity activity,
                                          @NonNull CharSequence message,
@@ -93,7 +95,12 @@ public final class Extensions {
         View bottomBar = activity.findViewById(R.id.bottomBar);
         boolean anchored = bottomBar != null && bottomBar.getVisibility() == View.VISIBLE;
         View anchor = anchored ? bottomBar : activity.findViewById(android.R.id.content);
-        if (anchor == null) return;
+        // The caller already hid these paths from listings. If no anchor exists,
+        // run expiry now so files never stay hidden without a decision.
+        if (anchor == null) {
+            onExpire.run();
+            return;
+        }
 
         final boolean[] settled = {false};
         final CountDownTimer[] timer = new CountDownTimer[1];
@@ -120,6 +127,9 @@ public final class Extensions {
                 if (settled[0]) return;
                 settled[0] = true;
                 if (timer[0] != null) timer[0].cancel();
+                // Activity teardown or configuration change clears the in-memory
+                // hidden paths. Do not delete files the user had no chance to undo.
+                if (activity.isFinishing() || activity.isDestroyed()) return;
                 onExpire.run();
             }
         });
@@ -127,6 +137,7 @@ public final class Extensions {
         timer[0] = new CountDownTimer(seconds * 1000L, 1000L) {
             @Override
             public void onTick(long millisUntilFinished) {
+                if (settled[0]) return;
                 int left = (int) Math.ceil(millisUntilFinished / 1000.0);
                 snackbar.setText(countdownText(prefix, Math.max(0, left)));
             }
@@ -136,6 +147,9 @@ public final class Extensions {
                 if (settled[0]) return;
                 settled[0] = true;
                 snackbar.dismiss();
+                // Activity teardown or configuration change clears the in-memory
+                // hidden paths. Do not delete files the user had no chance to undo.
+                if (activity.isFinishing() || activity.isDestroyed()) return;
                 onExpire.run();
             }
         };

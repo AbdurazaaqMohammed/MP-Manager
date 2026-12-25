@@ -1596,6 +1596,12 @@ Strings are sent to the external service you configured.</string>
     <string name="arsc_translation_no_strings">No string resources found</string>
     <string name="arsc_translation_applied">Applied %1$d string change(s)</string>
     <string name="accent_follow_system">System</string>
+    <string name="accent_monochrome">Monochrome</string>
+    <string name="accent_disabled_in_black">Disabled in Pure Black</string>
+    <string name="monet_style_soft">Soft</string>
+    <string name="monet_style_tonal">Tonal</string>
+    <string name="monet_style_vibrant">Vibrant</string>
+    <string name="monet_hue_label">Hue</string>
     <string name="accent_custom">Custom</string>
     <string name="accent_preset_purple">Purple</string>
     <string name="accent_preset_blue">Blue</string>
@@ -3587,8 +3593,6 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="protected_banner">⚠️ Protected: %1$s</string>
     <string name="back_navigates_folders">Back button navigates folders</string>
     <string name="back_navigates_folders_summary">Turn off to exit with two Back presses without retracing folder history. The on-screen navigation buttons still work.</string>
-    <string name="compress_path_display">Compress path display</string>
-    <string name="compress_path_display_summary">Overlong paths compress to head…/current folder, using as much of the bar as fits. Off keeps the scrolling marquee.</string>
     <string name="show_file_permissions">Show permissions instead of dates outside shared storage</string>
     <string name="icon_tap_toggles_selection">Tap file icon to select/deselect (tap name to open)</string>
     <string name="checksum_generate_sfv">Generate .sfv (CRC32)</string>
@@ -3627,7 +3631,10 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="image_options_message">Image Type: %1$s%2$s\n\nWould you like to browse and explore the filesystem contents or open with an external app?</string>
     <string name="image_explorer_title">System Image Explorer</string>
     <string name="image_browse_files">Browse Files</string>
-    <string name="use_3d_icons_title">3D Icons</string>
+    <string name="file_icon_style_title">Icon style</string>
+    <string name="icon_style_classic">Classic</string>
+    <string name="icon_style_modern">Modern</string>
+    <string name="icon_style_3d">3D</string>
     
     <!-- Launcher icon customization (activity-alias based; see LauncherIconHelper). -->
     <string name="app_icon_title">App Icon</string>

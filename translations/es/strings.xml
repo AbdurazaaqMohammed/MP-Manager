@@ -2406,8 +2406,6 @@ Layout Inspector
 <string name="protected_banner">⚠️ Protegido: %1$s</string>
 <string name="back_navigates_folders">El botón atrás navega entre carpetas</string>
 <string name="back_navigates_folders_summary">Desactívalo para salir con dos pulsaciones de Atrás sin recorrer de nuevo el historial de carpetas. Los botones de navegación en pantalla siguen funcionando.</string>
-<string name="compress_path_display">Comprimir la visualización de la ruta</string>
-<string name="compress_path_display_summary">Las rutas demasiado largas se comprimen a inicio…/carpeta actual, usando todo el espacio de la barra que puedan ocupar. Si se desactiva, se mantiene la marquesina de desplazamiento.</string>
 <string name="show_file_permissions">Mostrar permisos en lugar de fechas fuera del almacenamiento compartido</string>
 <string name="checksum_generate_sfv">Generar .sfv (CRC32)</string>
 <string name="checksum_generate_md5">Generar .md5</string>
@@ -3603,7 +3601,6 @@ Layout Inspector
     <string name="image_options_message">Tipo de imagen: %1$s%2$s\n\n¿Le gustaría navegar y explorar el contenido del sistema de archivos o abrirlo con una aplicación externa?</string>
     <string name="image_explorer_title">Explorador de imágenes del sistema</string>
     <string name="image_browse_files">Explorar archivos</string>
-    <string name="use_3d_icons_title">Iconos 3D</string>
     <string name="app_icon_title">Icono de aplicación</string>
     <string name="app_icon_note">El iniciador suele actualizar el icono en un minuto; algunos lanzadores solo lo detectan después de reiniciar la aplicación o el dispositivo.</string>
     <string name="app_icon_theme_note">Los complementos de temas solo pueden solicitar uno de estos íconos incluidos. Android no puede usar imágenes de complementos arbitrarios como ícono de inicio, por lo que las solicitudes desconocidas recurren al ícono predeterminado.</string>

@@ -2400,6 +2400,12 @@
     <string name="arsc_translation_no_strings">لم يتم العثور على موارد نصوص</string>
     <string name="arsc_translation_applied">تم تطبيق %1$d من التعديلات</string>
     <string name="accent_custom_value">مخصص (%1$s)</string>
+    <string name="accent_monochrome">أحادي اللون</string>
+    <string name="accent_disabled_in_black">معطّل في الأسود الخالص</string>
+    <string name="monet_style_soft">هادئ</string>
+    <string name="monet_style_tonal">متوازن</string>
+    <string name="monet_style_vibrant">حيوي</string>
+    <string name="monet_hue_label">درجة اللون</string>
     <string name="shared_entry_no_media">ليس ملف فيديو أو صوت.</string>
     <string name="shared_entry_single_media">يحتاج مشغل الوسائط إلى ملف وسائط واحد.</string>
     <string name="shared_entry_single_file">يحتاج تحرير الهيكس إلى ملف واحد.</string>
@@ -2740,8 +2746,6 @@
 
 <string name="back_navigates_folders">زر الرجوع يتنقل بين المجلدات</string>
 <string name="back_navigates_folders_summary">أوقف هذا الخيار للخروج بضغطتين على زر الرجوع دون المرور بسجل المجلدات. تستمر أزرار التنقل على الشاشة في العمل.</string>
-<string name="compress_path_display">اختصار عرض المسار</string>
-<string name="compress_path_display_summary">تُختصر المسارات الطويلة جداً إلى البداية…/المجلد الحالي، وتشغل أكبر قدر يتسع في الشريط. عند الإيقاف يبقى النص المتحرك.</string>
 <string name="show_file_permissions">إظهار الأذونات بدلاً من التواريخ خارج التخزين المشترك</string>
 <string name="checksum_generate_sfv">إنشاء ملف .sfv (CRC32)</string>
 <string name="checksum_generate_md5">إنشاء ملف .md5</string>
@@ -2779,7 +2783,10 @@
 <string name="image_options_message">نوع الصورة: %1$s%2$s\n\nهل ترغب في استعراض وتصفح محتويات النظام، أو فتحها بتطبيق خارجي؟</string>
 <string name="image_explorer_title">استعراض صورة النظام</string>
 <string name="image_browse_files">استعراض وتصفح</string>
-<string name="use_3d_icons_title">أيقونات ثلاثية الأبعاد (3D)</string>
+<string name="file_icon_style_title">نمط الأيقونات</string>
+<string name="icon_style_classic">كلاسيك</string>
+<string name="icon_style_modern">حديث</string>
+<string name="icon_style_3d">3D</string>
 
 <string name="app_icon_title">أيقونة التطبيق</string>
 

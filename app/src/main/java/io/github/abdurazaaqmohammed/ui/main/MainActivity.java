@@ -299,6 +299,28 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         return f != null && pendingDeletes.contains(f.getAbsolutePath());
     }
 
+    private boolean isPendingDeleteOrDescendant(File f) {
+        if (f == null || pendingDeletes.isEmpty()) return false;
+        String target = canonicalPendingKey(f.getAbsolutePath());
+        for (String pending : pendingDeletes) {
+            if (pending == null || pending.isEmpty()) continue;
+            String p = canonicalPendingKey(pending);
+            if (target.equals(p) || target.startsWith("/".equals(p) ? "/" : p + "/")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static String canonicalPendingKey(String path) {
+        String p = path;
+        if (p.equals("/sdcard") || p.startsWith("/sdcard/")) {
+            p = "/storage/emulated/0" + p.substring("/sdcard".length());
+        }
+        while (p.endsWith("/") && p.length() > 1) p = p.substring(0, p.length() - 1);
+        return p;
+    }
+
     private final FileSearchController fileSearch = new FileSearchController(this);
     /** Right (more-options) drawer content; see RightMenuController. */
     private final RightMenuController rightMenu = new RightMenuController(this, fileSearch, sortFilter);
@@ -1499,6 +1521,8 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     protected void onCreate(Bundle savedInstanceState) {
         upgradeThemePrefsIfNeeded();
         super.onCreate(savedInstanceState);
+        io.github.abdurazaaqmohammed.feature.system.ToolShortcuts.syncPinnedShortcutsWithTheme(
+                this, ThemeRegistry.currentEpoch());
         // BaseActivity applied the ThemeRegistry plugin; sync legacy fields for
         // status-bar tinting, icon colors and intent extras during transition.
         theme = ThemeRegistry.currentStyleRes(this);
@@ -1744,8 +1768,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             TextView currentFolderView = findViewById(R.id.currentFolderPath);
             uiHelper.applyFolderPath(currentFolderView, TextUtils.isEmpty(homeDir1Path) ? Environment.getExternalStorageDirectory().getPath() : homeDir1Path);
             currentFolderView.setOnLongClickListener(v -> {
+                Haptics.perform(v, Haptics.Event.LONG_PRESS);
                 CopyUtil.copyToClipboard(this, UIHelper.fullTextOf((TextView) v));
-                return false;
+                return true;
             });
             currentFolderView.setOnClickListener(v -> {
                 File shown = lastPaneSelected == 1 ? pane1Folder : pane2Folder;
@@ -1753,45 +1778,71 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     MpFeedback.show(this, getString(R.string.network_browse_hint), findViewById(R.id.bottomBar));
                     return;
                 }
-                View textInputLayout = LayoutInflater.from(this).inflate(R.layout.material_edittext, null);
+                AlertDialog.Builder builder = dialogUtil.getDialogBuilder();
+                Context dialogCtx = builder.getContext();
+                View textInputLayout = LayoutInflater.from(dialogCtx).inflate(R.layout.material_edittext, null);
                 EditText input = textInputLayout.findViewById(R.id.m_et_edittext);
+                // Wrap long paths across lines here without altering shared material_edittext.xml.
+                input.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                        | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                        | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+                input.setHorizontallyScrolling(false);
+                input.setMinLines(1);
+                input.setMaxLines(6);
+                AlertDialog[] dialogRef = new AlertDialog[1];
+                input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+                input.setOnEditorActionListener((tv, actionId, event) -> {
+                    boolean done = actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE
+                            || (event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER
+                                    && event.getAction() == KeyEvent.ACTION_DOWN);
+                    if (done && dialogRef[0] != null) {
+                        Button okBtn = dialogRef[0].getButton(DialogInterface.BUTTON_POSITIVE);
+                        if (okBtn != null) okBtn.performClick();
+                        return true;
+                    }
+                    return false;
+                });
                 String currentPathText = UIHelper.fullTextOf((TextView) v);
                 input.setText(currentPathText);
-                LinearLayout container = new LinearLayout(this);
+                LinearLayout container = new LinearLayout(dialogCtx);
                 container.setOrientation(LinearLayout.VERTICAL);
                 container.addView(textInputLayout);
-                AlertDialog[] dialogRef = new AlertDialog[1];
                 boolean inZip = getCurrentPane() != null
                         && getCurrentPane().getAdapter() instanceof MainFilesArrayAdapter a && a.isInZip;
                 if (!inZip && currentPathText.startsWith("/")) {
-                    android.widget.HorizontalScrollView hsv = new android.widget.HorizontalScrollView(this);
+                    android.widget.HorizontalScrollView hsv = new android.widget.HorizontalScrollView(dialogCtx);
                     hsv.setHorizontalScrollBarEnabled(false);
-                    int padH = io.github.codehasan.colorpicker.extensions.Extensions.dp2px(this, 16);
-                    int padTop = io.github.codehasan.colorpicker.extensions.Extensions.dp2px(this, 8);
-                    hsv.setPadding(padH, padTop, padH, 0);
-                    com.google.android.material.chip.ChipGroup chips = new com.google.android.material.chip.ChipGroup(this);
-                    chips.setSingleLine(true);
-                    chips.setChipSpacingHorizontal(io.github.codehasan.colorpicker.extensions.Extensions.dp2px(this, 6));
+                    hsv.setClipToPadding(false);
+                    int padH = io.github.codehasan.colorpicker.extensions.Extensions.dp2px(dialogCtx, 20);
+                    int padTop = io.github.codehasan.colorpicker.extensions.Extensions.dp2px(dialogCtx, 6);
+                    int padBottom = io.github.codehasan.colorpicker.extensions.Extensions.dp2px(dialogCtx, 10);
+                    hsv.setPadding(padH, padTop, padH, padBottom);
+                    java.util.List<io.github.abdurazaaqmohammed.ui.common.views.PathBreadcrumbBar.Segment> segments =
+                            new java.util.ArrayList<>();
                     String[] parts = currentPathText.split("/");
                     StringBuilder acc = new StringBuilder();
-                    addBreadcrumbChip(chips, "/", "/", input, dialogRef);
+                    segments.add(new io.github.abdurazaaqmohammed.ui.common.views.PathBreadcrumbBar.Segment("/", "/"));
                     for (String part : parts) {
                         if (part.isEmpty()) continue;
                         acc.append('/').append(part);
-                        addBreadcrumbChip(chips, part, acc.toString(), input, dialogRef);
+                        segments.add(new io.github.abdurazaaqmohammed.ui.common.views.PathBreadcrumbBar.Segment(part, acc.toString()));
                     }
+                    io.github.abdurazaaqmohammed.ui.common.views.PathBreadcrumbBar breadcrumbBar =
+                            new io.github.abdurazaaqmohammed.ui.common.views.PathBreadcrumbBar(dialogCtx);
+                    breadcrumbBar.setSegments(segments, segments.size() - 1,
+                            segment -> navigatePathBreadcrumb(segment.fullPath(), input, dialogRef));
                     hsv.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-                    hsv.addView(chips);
+                    hsv.addView(breadcrumbBar);
                     hsv.post(() -> hsv.fullScroll(View.FOCUS_RIGHT));
                     container.addView(hsv, 0);
                 }
-                AlertDialog ad = dialogUtil.getDialogBuilder()
+                AlertDialog ad = builder
                         .setTitle(R.string.path)
                         .setView(container)
                         .setNegativeButton(android.R.string.cancel, null)
                         .setNeutralButton(android.R.string.paste, null) // Note: Need to set it after otherwise the dialog auto close
                         .setPositiveButton(android.R.string.ok, (dialog, which) -> {
-                            File inputPath = new File(input.getText().toString());
+                            File inputPath = new File(input.getText().toString().replace("\r", "").replace("\n", "").trim());
                             boolean canOpen = inputPath.exists() && inputPath.isDirectory() || (!inputPath.exists() && inputPath.mkdirs());
                             if (!canOpen) {
                                 try {
@@ -2660,13 +2711,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         return UIHelper.fullTextOf(this.<TextView>findViewById(R.id.currentFolderPath));
     }
 
-    public void refreshFolderPathDisplay() {
-        TextView currentFolderPath = findViewById(R.id.currentFolderPath);
-        if (currentFolderPath != null && uiHelper != null) {
-            uiHelper.applyFolderPath(currentFolderPath, UIHelper.fullTextOf(currentFolderPath));
-        }
-    }
-
     @Override
     public int shownPane() {
         return lastPaneSelected;
@@ -2963,8 +3007,34 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         return sortFilter.filterNotHidden(kept.toArray(new File[0]));
     }
 
+    private boolean folderStillExists(File f) {
+        if (f == null || isPendingDeleteOrDescendant(f)) return false;
+        return f.exists() || (PrivilegeManager.Files.fileOpsOn(this)
+                && PrivilegeManager.Files.exists(this, f.getAbsolutePath()));
+    }
+
+    private File findNearestExistingParent(File start) {
+        File fallback = start;
+        while (fallback != null && !folderStillExists(fallback)) {
+            fallback = fallback.getParentFile();
+        }
+        if (fallback == null || !folderStillExists(fallback)) {
+            fallback = Environment.getExternalStorageDirectory();
+        }
+        return (fallback != null && folderStillExists(fallback)) ? fallback : null;
+    }
+
     private File[] listPlainFolder(File folder, boolean pane1, long generation) {
         if (folder == null) return null;
+        if (!pendingDeletes.isEmpty() && isPendingDeleteOrDescendant(folder)) {
+            File validFallback = findNearestExistingParent(folder.getParentFile());
+            if (validFallback != null && !validFallback.equals(folder)) {
+                AppExecutors.runOnUiIfAlive(MainActivity.this, () -> {
+                    if (isNetworkPaneLoadCurrent(pane1, generation)) loadFolderInPaneAsync(validFallback, pane1, false);
+                });
+                return null;
+            }
+        }
         String folderPath = folder.getAbsolutePath();
         boolean restrictedAppData = PrivilegeManager.Shizuku.isRestrictedAndroidDataPath(folderPath);
         boolean nonLocalPath = !isDirectLocalPath(folder, folderPath);
@@ -3032,17 +3102,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 });
             }
             if (files == null) {
-                boolean folderExists = folder.exists() || PrivilegeManager.Files.exists(this, folderPath);
-                if (!folderExists) {
-                    File fallback = folder.getParentFile();
-                    while (fallback != null && !(fallback.exists() || PrivilegeManager.Files.exists(this, fallback.getAbsolutePath()))) {
-                        fallback = fallback.getParentFile();
-                    }
-                    if (fallback == null || !(fallback.exists() || PrivilegeManager.Files.exists(this, fallback.getAbsolutePath()))) {
-                        fallback = Environment.getExternalStorageDirectory();
-                    }
-                    if (fallback != null && (fallback.exists() || PrivilegeManager.Files.exists(this, fallback.getAbsolutePath())) && !fallback.equals(folder)) {
-                        final File validFallback = fallback;
+                if (!folderStillExists(folder)) {
+                    File validFallback = findNearestExistingParent(folder.getParentFile());
+                    if (validFallback != null && !validFallback.equals(folder)) {
                         AppExecutors.runOnUiIfAlive(MainActivity.this, () -> {
                             if (isNetworkPaneLoadCurrent(pane1, generation)) loadFolderInPaneAsync(validFallback, pane1, false);
                         });
@@ -4332,17 +4394,19 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             handler.postDelayed(showProgressRunnable, 120);
         }
         loadFuture[0] = listingExecutor.submit(() -> {
-            if (zipFile == null || !zipFile.exists()) {
+            if (zipFile == null || !zipFile.exists()
+                    || (!pendingDeletes.isEmpty() && isPendingDeleteOrDescendant(zipFile))) {
                 handler.post(() -> {
                     loadFinished[0] = true;
                     handler.removeCallbacks(showProgressRunnable);
                     dismissZipPm.run();
                 });
-                File fallback = zipFile != null ? zipFile.getParentFile() : null;
-                while (fallback != null && !fallback.exists()) fallback = fallback.getParentFile();
-                if (fallback == null || !fallback.exists()) fallback = Environment.getExternalStorageDirectory();
-                final File validFallback = fallback;
-                handler.post(() -> loadFolderInPaneAsync(validFallback, pane1, false));
+                File validFallback = findNearestExistingParent(zipFile != null ? zipFile.getParentFile() : null);
+                if (validFallback != null) {
+                    AppExecutors.runOnUiIfAlive(MainActivity.this, () -> {
+                        if (isNetworkPaneLoadCurrent(pane1, gen)) loadFolderInPaneAsync(validFallback, pane1, false);
+                    });
+                }
                 return;
             }
             if (ArchiveBrowseUtil.detectArchiveType(zipFile) == ArchiveBrowseUtil.ArchiveType.NONE) {
@@ -4388,11 +4452,12 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     return;
                 }
                 if (zipFile != null && !zipFile.exists()) {
-                    File fallback = zipFile.getParentFile();
-                    while (fallback != null && !fallback.exists()) fallback = fallback.getParentFile();
-                    if (fallback == null || !fallback.exists()) fallback = Environment.getExternalStorageDirectory();
-                    final File validFallback = fallback;
-                    handler.post(() -> loadFolderInPaneAsync(validFallback, pane1, false));
+                    File validFallback = findNearestExistingParent(zipFile.getParentFile());
+                    if (validFallback != null) {
+                        AppExecutors.runOnUiIfAlive(MainActivity.this, () -> {
+                            if (isNetworkPaneLoadCurrent(pane1, gen)) loadFolderInPaneAsync(validFallback, pane1, false);
+                        });
+                    }
                     return;
                 }
                 handler.post(() -> {
@@ -5166,8 +5231,10 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             if (adapter instanceof MainFilesArrayAdapter filesAdapter) {
                 File targetFolder = paneFolder(pane1);
                 if (filesAdapter.isInZip) loadZipFolderInPane(targetFolder, filesAdapter.currentZipPath, pane1, false);
-                else {
-                    if (targetFolder != null) ShizukuListingCache.invalidatePath(targetFolder.getAbsolutePath());
+                else if (targetFolder != null) {
+                    String targetPath = targetFolder.getAbsolutePath();
+                    ShizukuListingCache.invalidatePath(targetPath);
+                    PrivilegeManager.Root.invalidatePath(this, targetPath);
                     loadFolderInPaneAsync(targetFolder, pane1, false, saved != null ? () -> restorePaneScroll(pane1, saved) : null);
                 }
             } else if (adapter instanceof FtpFilesArrayAdapter ftpAdapter && ftpAdapter.getItemCount() > 0)
@@ -5821,34 +5888,24 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         });
     }
 
-    private void addBreadcrumbChip(com.google.android.material.chip.ChipGroup chips,
-                                   String label,
-                                   String fullPath,
-                                   EditText input,
-                                   AlertDialog[] dialogRef) {
-        com.google.android.material.chip.Chip chip = new com.google.android.material.chip.Chip(this);
-        chip.setText(label);
-        chip.setEnsureMinTouchTargetSize(false);
-        chip.setOnClickListener(v -> {
-            File target = new File(fullPath);
-            boolean accessible = target.exists() && target.isDirectory();
-            if (!accessible) {
-                try {
-                    accessible = PrivilegeManager.Files.exists(this, fullPath)
-                            && PrivilegeManager.Files.isDirectory(this, fullPath);
-                } catch (Exception ignored) {
-                }
+    private void navigatePathBreadcrumb(String fullPath, EditText input, AlertDialog[] dialogRef) {
+        File target = new File(fullPath);
+        boolean accessible = target.exists() && target.isDirectory();
+        if (!accessible) {
+            try {
+                accessible = PrivilegeManager.Files.exists(this, fullPath)
+                        && PrivilegeManager.Files.isDirectory(this, fullPath);
+            } catch (Exception ignored) {
             }
-            if (!accessible) {
-                input.setText(fullPath);
-                input.setSelection(fullPath.length());
-                return;
-            }
-            boolean isPane1 = lastPaneSelected == 1;
-            if (dialogRef[0] != null) dialogRef[0].dismiss();
-            loadFolderInPane(target, isPane1);
-        });
-        chips.addView(chip);
+        }
+        if (!accessible) {
+            input.setText(fullPath);
+            input.setSelection(fullPath.length());
+            return;
+        }
+        boolean isPane1 = lastPaneSelected == 1;
+        if (dialogRef[0] != null) dialogRef[0].dismiss();
+        loadFolderInPane(target, isPane1);
     }
 
     public void setCurrentPane(int pane) {
@@ -5943,18 +6000,31 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             int req = intent.getIntExtra("pending_editor_request", -1);
             int code = intent.getIntExtra("pending_editor_code", RESULT_CANCELED);
             Intent data = intent.getParcelableExtra("pending_editor_data");
+            long seq = intent.getLongExtra("pending_editor_seq", -1L);
             intent.removeExtra("pending_editor_request");
             intent.removeExtra("pending_editor_code");
             intent.removeExtra("pending_editor_data");
-            if (req >= 0) {
-                EditorTasks.getAndClearPendingResult();
+            intent.removeExtra("pending_editor_seq");
+            // Only dispatch the forwarded result if this call actually claimed
+            // it from the queue. EditorTasks.finished may have already removed
+            // and dispatched the same result via its DecorView post callback;
+            // dispatching unconditionally here would deliver it twice.
+            // A negative seq falls back to the oldest queued result.
+            EditorTasks.Result claimed = seq >= 0
+                    ? EditorTasks.getAndClearPendingResult(seq)
+                    : (req >= 0 ? EditorTasks.getAndClearPendingResult() : null);
+            if (claimed != null && req >= 0) {
                 handler.post(() -> dispatchEditorResult(req, code, data));
-                return;
             }
         }
-        EditorTasks.Result res = EditorTasks.getAndClearPendingResult();
-        if (res != null && res.request >= 0) {
-            handler.post(() -> dispatchEditorResult(res.request, res.code, res.data));
+        // Drain every queued result: independent windows can finish several
+        // editors with the same requestCode before this activity resumes.
+        EditorTasks.Result res;
+        while ((res = EditorTasks.getAndClearPendingResult()) != null) {
+            if (res.request >= 0) {
+                EditorTasks.Result pending = res;
+                handler.post(() -> dispatchEditorResult(pending.request, pending.code, pending.data));
+            }
         }
     }
 

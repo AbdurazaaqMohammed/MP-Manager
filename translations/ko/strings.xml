@@ -2388,8 +2388,6 @@
 <string name="protected_banner">⚠️ 보호됨: %1$s</string>
 <string name="back_navigates_folders">뒤로 버튼으로 폴더 탐색</string>
 <string name="back_navigates_folders_summary">끄면 폴더 기록을 다시 거치지 않고 뒤로 버튼 두 번으로 종료합니다. 화면 내 탐색 버튼은 계속 작동합니다.</string>
-<string name="compress_path_display">경로 표시 압축</string>
-<string name="compress_path_display_summary">지나치게 긴 경로는 머리…/현재 폴더 형태로 압축되어 막대 공간을 최대한 사용합니다. 끄면 스크롤되는 흐름 텍스트를 유지합니다.</string>
 <string name="show_file_permissions">공유 저장공간 외부에서는 날짜 대신 권한 표시</string>
 <string name="checksum_generate_sfv">.sfv 생성(CRC32)</string>
 <string name="checksum_generate_md5">.md5 생성</string>
@@ -3588,7 +3586,6 @@
     <string name="image_options_message">이미지 유형: %1$s%2$s\n\n파일 시스템 콘텐츠를 찾아보시겠습니까, 아니면 외부 앱으로 열시겠습니까?</string>
     <string name="image_explorer_title">시스템 이미지 탐색기</string>
     <string name="image_browse_files">파일 찾아보기</string>
-    <string name="use_3d_icons_title">3D 아이콘</string>
     <string name="app_icon_title">앱 아이콘</string>
     <string name="app_icon_note">런처는 일반적으로 1분 내에 아이콘을 새로 고칩니다. 일부 런처는 앱이나 장치를 다시 시작한 후에만 이를 선택합니다.</string>
     <string name="app_icon_theme_note">테마 플러그인은 이러한 번들 아이콘 중 하나만 요청할 수 있습니다. Android는 임의의 플러그인 이미지를 실행기 아이콘으로 사용할 수 없으므로 알 수 없는 요청은 기본 아이콘으로 대체됩니다.</string>

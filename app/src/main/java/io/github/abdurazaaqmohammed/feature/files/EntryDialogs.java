@@ -405,35 +405,37 @@ public class EntryDialogs {
             SignWrapper[] wrapper = new SignWrapper[1];
             final boolean targetInsideBin = isTargetInsideBin;
             Runnable doDelete = () -> {
+                // Recycle bin covers plain-file deletes (root/Shizuku
+                // paths included - the bin stages them through the
+                // elevated backend). In-archive deletes are permanent.
+                boolean toBin;
+                if (isInZip || targetInsideBin) toBin = false;
+                else if (RecycleBin.MODE_ALWAYS.equals(binMode)) toBin = true;
+                else if (RecycleBin.MODE_NEVER.equals(binMode)) toBin = false;
+                else {
+                    toBin = recycleCb != null && recycleCb.isChecked();
+                    RecycleBin.setLastChoice(context, toBin);
+                }
+                // With delete confirmation off, a plain-file permanent delete gets a
+                // reversible 5-second window. The files stay on disk during the window;
+                // their absolute paths are hidden from listings instead. Undo just stops
+                // hiding them; expiry performs the real delete. No bin round-trip.
+                boolean undoMode = !UiPrefs.confirmDelete(context) && !isInZip
+                        && !targetInsideBin && !toBin;
                 ProgressManager pm = new ProgressManager(context, false);
                 pm.showCount(true);
                 pm.setShowItemCounterInTitle(true);
                 pm.setControllable(true);
                 pm.setOperation(R.string.op_deleting);
-                pm.show();
+                // Undo mode deletes nothing yet, so showing a progress dialog
+                // here would only flash before the undo bar appears.
+                if (!undoMode) pm.show();
                 Future<?> future = AppExecutors.io().submit(() -> {
                     try {
                         if (isInZip && !deferStage) {
                             if (UiPrefs.genBackup(context)) FileUtils.backupOnce(zipFile);
                         }
                         boolean useElevatedForDelete = PrivilegeManager.Files.fileOpsOn(context);
-                        // Recycle bin covers plain-file deletes (root/Shizuku
-                        // paths included - the bin stages them through the
-                        // elevated backend). In-archive deletes are permanent.
-                        boolean toBin;
-                        if (isInZip || targetInsideBin) toBin = false;
-                        else if (RecycleBin.MODE_ALWAYS.equals(binMode)) toBin = true;
-                        else if (RecycleBin.MODE_NEVER.equals(binMode)) toBin = false;
-                        else {
-                            toBin = recycleCb != null && recycleCb.isChecked();
-                            RecycleBin.setLastChoice(context, toBin);
-                        }
-                        // With delete confirmation off, a plain-file permanent delete gets a
-                        // reversible 5-second window. The files stay on disk during the window;
-                        // their absolute paths are hidden from listings instead. Undo just stops
-                        // hiding them; expiry performs the real delete. No bin round-trip.
-                        boolean undoMode = !UiPrefs.confirmDelete(context) && !isInZip
-                                && !targetInsideBin && !toBin;
                         long binStartMs = System.currentTimeMillis() - 1000L;
                         List<String> binnedOrigins = new ArrayList<>();
                         List<File> delayedDeleteFiles = new ArrayList<>();
@@ -527,10 +529,16 @@ public class EntryDialogs {
                                             deletePlainFiles(deletePm, filesToDelete, false,
                                                     useElevatedForDelete, filesToDisplay);
                                         } catch (Exception e) {
-                                            context.handler.post(() ->
-                                                    new ErrorUtil(context).showError(e));
+                                            context.removePendingDeletes(pendingPaths);
+                                            AppExecutors.runOnUiIfAlive(context, () -> {
+                                                new ErrorUtil(context).showError(e);
+                                                // Deletion failed, so the hidden paths must
+                                                // reappear once pendingDeletes is cleared.
+                                                context.refreshPaneAfterChange(pane1, null);
+                                            });
                                         } finally {
                                             context.removePendingDeletes(pendingPaths);
+                                            deletePm.dismiss();
                                         }
                                     })));
                         } else if (toBin && !binnedOrigins.isEmpty()) {
@@ -892,10 +900,20 @@ public class EntryDialogs {
                 pm.control().checkpoint();
                 if (file instanceof SafFile saf) {
                     SafFs.delete(saf);
-                } else if (!FileUtils.deleteTreeParallel(file, countingDeleter(pm, removed, total))) {
-                    throw new IOException(ctx.getString(R.string.delete_failed, file.getName()));
                 } else {
-                    PrivilegeManager.Staging.purgeForDeletedPath(ctx, file.getAbsolutePath());
+                    String abs = file.getAbsolutePath();
+                    boolean deleted;
+                    try {
+                        deleted = FileUtils.deleteTreeParallel(file, countingDeleter(pm, removed, total));
+                    } finally {
+                        PrivilegeManager.Root.invalidateTree(ctx, abs);
+                        PrivilegeManager.Shizuku.invalidateListingTree(abs);
+                    }
+                    if (!deleted) {
+                        throw new IOException(ctx.getString(R.string.delete_failed, file.getName()));
+                    } else {
+                        PrivilegeManager.Staging.purgeForDeletedPath(ctx, abs);
+                    }
                 }
             }
         }
