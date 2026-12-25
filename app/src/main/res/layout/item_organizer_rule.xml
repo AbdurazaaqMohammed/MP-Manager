@@ -81,7 +81,8 @@
                     android:layout_marginTop="4dp"
                     android:textSize="12sp"
                     android:maxLines="1"
-                    android:ellipsize="middle"
+                    android:ellipsize="start"
+                    android:textDirection="ltr"
                     android:textColor="?attr/colorOnSurfaceVariant" />
             </LinearLayout>
 

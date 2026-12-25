@@ -2174,9 +2174,11 @@ public class SettingsController {
         // Middle ellipsize keeps the head and the current folder tail visible
         // in the same style as the path rows below, and keeps the text clear
         // of the embedded pick-folder button on long paths.
-        startup1.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+        startup1.setEllipsize(TextUtils.TruncateAt.START);
+        startup1.setTextDirection(android.view.View.TEXT_DIRECTION_LTR);
         startup2.setSingleLine(true);
-        startup2.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+        startup2.setEllipsize(TextUtils.TruncateAt.START);
+        startup2.setTextDirection(android.view.View.TEXT_DIRECTION_LTR);
         // Option 0 is the pane home folder path; option 1 is last-opened.
         refreshStartupOptions(startup1, 1);
         refreshStartupOptions(startup2, 2);

@@ -125,7 +125,8 @@ final class RecycleBinEntryAdapter extends RecyclerView.Adapter<RecycleBinEntryA
         TextView origin = new TextView(context);
         TextViewCompat.setTextAppearance(origin, R.style.TextAppearance_MPManager_BodySmall);
         origin.setSingleLine(true);
-        origin.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+        origin.setEllipsize(TextUtils.TruncateAt.START);
+        origin.setTextDirection(android.view.View.TEXT_DIRECTION_LTR);
         LinearLayout.LayoutParams originLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         originLp.topMargin = UiButtons.dp(context, 2);

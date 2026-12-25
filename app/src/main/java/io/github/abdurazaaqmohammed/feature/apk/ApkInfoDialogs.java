@@ -2266,7 +2266,7 @@ public class ApkInfoDialogs {
                     descView.setMaxLines(expanded[0] ? Integer.MAX_VALUE : 2);
                     descView.setEllipsize(expanded[0] ? null : TextUtils.TruncateAt.END);
                     fullNameView.setMaxLines(expanded[0] ? Integer.MAX_VALUE : 1);
-                    fullNameView.setEllipsize(expanded[0] ? null : TextUtils.TruncateAt.MIDDLE);
+                    fullNameView.setEllipsize(expanded[0] ? null : TextUtils.TruncateAt.START);
                     metaView.setVisibility(expanded[0] ? View.VISIBLE : View.GONE);
                 });
                 card.setOnLongClickListener(cv -> {

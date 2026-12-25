@@ -95,7 +95,7 @@ public class ApkBatchTools {
         pairHeader.setTextSize(12.5f);
         pairHeader.setTypeface(null, Typeface.BOLD);
         pairHeader.setSingleLine(true);
-        pairHeader.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+        pairHeader.setEllipsize(TextUtils.TruncateAt.START);
         pairHeader.setTextColor(MaterialColors.getColor(
                 dlgCtx, com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF888888));
         pairHeader.setPadding(0, 0, 0, dp(8));

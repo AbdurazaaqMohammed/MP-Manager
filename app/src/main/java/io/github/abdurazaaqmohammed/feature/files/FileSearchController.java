@@ -1089,7 +1089,8 @@ public class FileSearchController {
 
         TextView checkingView = new TextView(dialogContext);
         AppFont.applyTo(checkingView);
-        checkingView.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+        checkingView.setEllipsize(TextUtils.TruncateAt.START);
+        checkingView.setTextDirection(android.view.View.TEXT_DIRECTION_LTR);
         checkingView.setSingleLine(true);
         checkingView.setText(activity.getString(R.string.search_elapsed_scanning, formatElapsedMs(0L)));
         checkingView.setTextSize(12);
@@ -2278,7 +2279,7 @@ public class FileSearchController {
                 title.setTypeface(null, Typeface.BOLD);
                 AppFont.applyTo(title);
                 title.setSingleLine(true);
-                title.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+                title.setEllipsize(TextUtils.TruncateAt.START);
                 textCol.addView(title);
 
                 TextView sub = new TextView(dialogContext);
@@ -2912,7 +2913,7 @@ public class FileSearchController {
                 title.setTypeface(null, Typeface.BOLD);
                 AppFont.applyTo(title);
                 title.setSingleLine(true);
-                title.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+                title.setEllipsize(TextUtils.TruncateAt.START);
 
                 TextView sub = new TextView(dialogContext);
                 sub.setTextSize(12);

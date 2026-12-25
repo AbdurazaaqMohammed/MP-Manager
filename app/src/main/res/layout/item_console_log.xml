@@ -51,7 +51,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
                 android:layout_weight="1"
-                android:ellipsize="middle"
+                android:ellipsize="start"
                 android:fontFamily="monospace"
                 android:gravity="end"
                 android:singleLine="true"

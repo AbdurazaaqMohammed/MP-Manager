@@ -487,7 +487,7 @@ public class FileOpener {
         titleView.setTypeface(titleView.getTypeface(), Typeface.BOLD);
         AppFont.applyTo(titleView);
         titleView.setSingleLine(true);
-        titleView.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+        titleView.setEllipsize(TextUtils.TruncateAt.START);
         titleView.setTextColor(onSurfaceColor);
         header.addView(titleView);
 

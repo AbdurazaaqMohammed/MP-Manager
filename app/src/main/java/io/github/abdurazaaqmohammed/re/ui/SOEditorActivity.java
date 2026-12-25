@@ -2758,7 +2758,7 @@ public class SOEditorActivity extends BaseActivity {
         subTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         subTv.setTextColor(onSurfaceVariant);
         subTv.setSingleLine(true);
-        subTv.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+        subTv.setEllipsize(TextUtils.TruncateAt.START);
         AppFont.applyTo(subTv);
 
         titleBlock.addView(titleTv);
@@ -4965,7 +4965,7 @@ public class SOEditorActivity extends BaseActivity {
             nameView.setTypeface(null, Typeface.BOLD);
             nameView.setTextColor(onSurface);
             nameView.setSingleLine(true);
-            nameView.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+            nameView.setEllipsize(TextUtils.TruncateAt.START);
             AppFont.applyTo(nameView);
 
             TextView subView = new TextView(SOEditorActivity.this);

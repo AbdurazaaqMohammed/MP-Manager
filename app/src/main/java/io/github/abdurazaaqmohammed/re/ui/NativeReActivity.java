@@ -375,7 +375,7 @@ public class NativeReActivity extends BaseActivity {
         // Programmatic views aren't reached by the inflater factory.
         AppFont.applyTo(fileLabel);
         fileLabel.setSingleLine(true);
-        fileLabel.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+        fileLabel.setEllipsize(TextUtils.TruncateAt.START);
         int dim = MaterialColors.getColor(fileLabel, android.R.attr.textColorSecondary, 0xFF9E9E9E);
         fileLabel.setTextColor(dim);
         fileBar.addView(fileLabel, new LinearLayout.LayoutParams(0,
