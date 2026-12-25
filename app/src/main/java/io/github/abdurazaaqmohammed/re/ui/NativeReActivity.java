@@ -1347,7 +1347,7 @@ public class NativeReActivity extends BaseActivity {
                 .putExtra(SOEditorActivity.EXTRA_SO_PATH, workFile.getAbsolutePath())
                 .putExtra(SOEditorActivity.EXTRA_ORIGINAL_PATH,
                         originalPath != null ? originalPath : workFile.getAbsolutePath())
-                .putExtra("re_function_address", address);
+                .putExtra(SOEditorActivity.EXTRA_FUNCTION_ADDRESS, address);
         putWritebackMetadata(intent);
         startActivityForResult(intent, REQ_EDIT_FILE);
     }

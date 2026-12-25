@@ -14,7 +14,6 @@ import io.github.abdurazaaqmohammed.feature.database.DatabaseOpen;
 import io.github.abdurazaaqmohammed.feature.payload.PayloadDialog;
 import io.github.abdurazaaqmohammed.feature.payload.PayloadParser;
 import io.github.abdurazaaqmohammed.feature.rive.RiveSupport;
-import io.github.abdurazaaqmohammed.feature.sqlite.SqliteViewerActivity;
 import io.github.abdurazaaqmohammed.feature.system.SystemImageEngine;
 import io.github.abdurazaaqmohammed.feature.system.SystemImageMountManager;
 import io.github.abdurazaaqmohammed.feature.system.shell.CommandShellActivity;
@@ -48,7 +47,6 @@ import io.github.abdurazaaqmohammed.ui.main.ApkToolsHandler;
 import io.github.abdurazaaqmohammed.ui.main.FileOperationsHelper;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
-import io.github.abdurazaaqmohammed.ui.viewer.ApkDrawableRenderer;
 import io.github.abdurazaaqmohammed.ui.viewer.RiveViewerActivity;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingSession;
@@ -100,7 +98,6 @@ import android.widget.ArrayAdapter;
 import com.google.android.material.textfield.TextInputEditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.Toast;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
@@ -141,7 +138,6 @@ import java.io.InputStream;
 import java.util.ArrayDeque;
 import java.io.RandomAccessFile;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -932,6 +928,8 @@ public class FileOpener {
             case BUILTIN_SIG:
             case BUILTIN_DRAWABLE:
             case BUILTIN_SQLITE:
+            case BUILTIN_NATIVE_RE:
+            case BUILTIN_SO_EDITOR:
             case BUILTIN_BOOT:
             case BUILTIN_DEX_COMPARE:
                 confirmThenRun(def, file, fileName, zipFile, zipEntryPath);

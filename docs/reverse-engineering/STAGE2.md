@@ -64,8 +64,7 @@ path without a synthetic target.
 
 `CfgView` renders nodes on a Canvas with pan/zoom; `CfgDialog` hosts the view
 and exposes DOT export. The graph is bounded to 800 blocks and marks truncation
-in the summary. Both `NativeReActivity` and `Arm64DisassemblerActivity` use the
-same engine.
+in the summary. `NativeReActivity` uses this engine (legacy `Arm64DisassemblerActivity` has been removed in favor of `SOEditorActivity`).
 
 ## 3. ELF comparison
 

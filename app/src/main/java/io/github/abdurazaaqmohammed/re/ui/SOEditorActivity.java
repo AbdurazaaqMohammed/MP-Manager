@@ -24,8 +24,6 @@ import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.ArrayAdapter;
 import android.widget.AutoCompleteTextView;
-import android.widget.Button;
-import android.widget.CheckedTextView;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -41,7 +39,6 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.view.ContextThemeWrapper;
 import androidx.appcompat.widget.AppCompatEditText;
@@ -59,7 +56,6 @@ import com.google.android.material.textfield.TextInputLayout;
 import java.io.File;
 import java.io.IOException;
 import java.io.RandomAccessFile;
-import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -82,7 +78,6 @@ import io.github.abdurazaaqmohammed.re.dart.DartAotParser;
 import io.github.abdurazaaqmohammed.re.dart.DartObjectPool;
 import io.github.abdurazaaqmohammed.re.strings.MultiEncodingStringScanner;
 import io.github.abdurazaaqmohammed.re.dart.DartFunctionInfo;
-import io.github.abdurazaaqmohammed.re.elf.ElfAnalysis;
 import io.github.abdurazaaqmohammed.re.elf.ElfCacheStore;
 import io.github.abdurazaaqmohammed.re.elf.ElfPatch;
 import io.github.abdurazaaqmohammed.re.elf.ElfPatchQueue;
@@ -97,7 +92,6 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
-import io.github.abdurazaaqmohammed.ui.editor.HexEditorActivity;
 import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -113,8 +107,11 @@ public class SOEditorActivity extends BaseActivity {
     public static final String EXTRA_ORIGINAL_PATH = "extra_original_path";
     public static final String EXTRA_ZIP_PATH = "zipFilePath";
     public static final String EXTRA_ZIP_ENTRY = "zipEntryPath";
+    public static final String EXTRA_FUNCTION_ADDRESS = "re_function_address";
     private static final String KEY_EDIT_RESULT = "so_editor_edit_result";
+    private static final String KEY_PENDING_FUNCTION_ADDRESS = "pending_function_address";
     private Intent pendingEditResult;
+    private long pendingFunctionAddress = -1L;
 
     private static final int TAB_STRUCTURE = 0;
     private static final int TAB_FUNCTIONS = 1;
@@ -216,11 +213,14 @@ public class SOEditorActivity extends BaseActivity {
         originalPath = getIntent().getStringExtra(EXTRA_ORIGINAL_PATH);
         zipFilePath = getIntent().getStringExtra(EXTRA_ZIP_PATH);
         zipEntryPath = getIntent().getStringExtra(EXTRA_ZIP_ENTRY);
+        pendingFunctionAddress = getIntent().getLongExtra(EXTRA_FUNCTION_ADDRESS, -1L);
         if (savedInstanceState != null) {
             soPath = savedInstanceState.getString("so_path", soPath);
             originalPath = savedInstanceState.getString("original_path", originalPath);
             zipFilePath = savedInstanceState.getString("zip_path", zipFilePath);
             zipEntryPath = savedInstanceState.getString("zip_entry", zipEntryPath);
+            pendingFunctionAddress = savedInstanceState.getLong(
+                    KEY_PENDING_FUNCTION_ADDRESS, pendingFunctionAddress);
             pendingEditResult = savedInstanceState.getParcelable(KEY_EDIT_RESULT);
             if (pendingEditResult != null) {
                 setEditorResult(757, pendingEditResult);
@@ -241,6 +241,7 @@ public class SOEditorActivity extends BaseActivity {
         outState.putString("original_path", originalPath);
         outState.putString("zip_path", zipFilePath);
         outState.putString("zip_entry", zipEntryPath);
+        outState.putLong(KEY_PENDING_FUNCTION_ADDRESS, pendingFunctionAddress);
         outState.putParcelable(KEY_EDIT_RESULT, pendingEditResult);
     }
 
@@ -4740,6 +4741,34 @@ public class SOEditorActivity extends BaseActivity {
             rebuildFunctionList();
         }
         updateSaveButtonState();
+        if (pendingFunctionAddress >= 0L) {
+            long targetVa = pendingFunctionAddress;
+            pendingFunctionAddress = -1L;
+            TabLayout.Tab fnTab = tabLayout != null ? tabLayout.getTabAt(TAB_FUNCTIONS) : null;
+            if (fnTab != null) fnTab.select();
+            FunctionEntry match = findFunctionByAddress(targetVa);
+            if (match != null) {
+                openFunctionDetail(match, FunctionDetailActivity.TAB_DISASSEMBLY, false);
+            }
+        }
+    }
+
+    @Nullable
+    private FunctionEntry findFunctionByAddress(long targetVa) {
+        if (allFunctions == null || allFunctions.isEmpty()) return null;
+        long normalized = targetVa & ~1L;
+        FunctionEntry containing = null;
+        for (FunctionEntry fe : allFunctions) {
+            if (fe == null) continue;
+            if (fe.va == targetVa || (fe.isThumb && fe.va == normalized)) {
+                return fe;
+            }
+            if (containing == null && fe.size > 0
+                    && targetVa >= fe.va && targetVa < fe.va + fe.size) {
+                containing = fe;
+            }
+        }
+        return containing;
     }
 
     private void buildMetadataBar() {
