@@ -556,12 +556,23 @@ public class UnifiedReaderActivity extends BaseActivity {
             @Override public void onPageSelected(int position) {
                 currentUnit = position;
                 currentFraction = 0f;
+                if (viewPager != null) {
+                    viewPager.setUserInputEnabled(!isZoomedFixedPage());
+                }
                 updateProgressUi();
                 savePosition();
             }
         });
 
-        pageList = new RecyclerView(this);
+        pageList = new RecyclerView(this) {
+            @Override
+            public boolean onInterceptTouchEvent(MotionEvent e) {
+                if (e.getPointerCount() > 1 || isZoomedPageUnder(this, e.getX(), e.getY())) {
+                    return false;
+                }
+                return super.onInterceptTouchEvent(e);
+            }
+        };
         pageList.setId(View.generateViewId());
         listManager = new LinearLayoutManager(this, LinearLayoutManager.VERTICAL, false);
         pageList.setLayoutManager(listManager);
@@ -1250,7 +1261,6 @@ public class UnifiedReaderActivity extends BaseActivity {
         public Holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
             FrameLayout wrapper = new FrameLayout(parent.getContext());
             PdfZoomImageView image = new PdfZoomImageView(parent.getContext());
-            image.setAdjustViewBounds(true);
             wrapper.addView(image, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             PdfHighlightOverlay overlay = new PdfHighlightOverlay(parent.getContext(), image);
@@ -1289,10 +1299,12 @@ public class UnifiedReaderActivity extends BaseActivity {
         holder.image.setNightMode(dark);
         holder.image.setContrast(settings.contrast() / 100f);
         holder.image.setFitPage(settings.fitMode() == ReaderSettings.FitMode.PAGE);
+        holder.image.setAllowUnzoomedVerticalScroll(pagerMode);
         holder.overlay.setBitmapRects(Collections.emptyList());
         holder.image.setScaleChangeListener(scale -> {
             holder.overlay.invalidate();
-            if (pagerMode && viewPager != null) {
+            if (pagerMode && viewPager != null
+                    && holder.getBindingAdapterPosition() == viewPager.getCurrentItem()) {
                 viewPager.setUserInputEnabled(scale <= 1.05f);
             }
         });
@@ -1440,6 +1452,15 @@ public class UnifiedReaderActivity extends BaseActivity {
         return y >= top && y < bottom;
     }
 
+    private static boolean isZoomedPageUnder(RecyclerView rv, float x, float y) {
+        if (rv == null) return false;
+        View child = rv.findChildViewUnder(x, y);
+        if (child == null) return false;
+        RecyclerView.ViewHolder holder = rv.getChildViewHolder(child);
+        return holder instanceof PageAdapter.Holder
+                && ((PageAdapter.Holder) holder).image.getCurrentScale() > 1.05f;
+    }
+
     private boolean isZoomedFixedPage() {
         ReaderEngine session = engine;
         if (session == null || !session.isFixedPage()) return false;
@@ -1449,6 +1470,14 @@ public class UnifiedReaderActivity extends BaseActivity {
                 RecyclerView.ViewHolder holder = rv.findViewHolderForAdapterPosition(viewPager.getCurrentItem());
                 if (holder instanceof PageAdapter.Holder) {
                     return ((PageAdapter.Holder) holder).image.getCurrentScale() > 1.05f;
+                }
+            }
+        } else if (pageList != null) {
+            for (int i = 0; i < pageList.getChildCount(); i++) {
+                RecyclerView.ViewHolder holder = pageList.getChildViewHolder(pageList.getChildAt(i));
+                if (holder instanceof PageAdapter.Holder
+                        && ((PageAdapter.Holder) holder).image.getCurrentScale() > 1.05f) {
+                    return true;
                 }
             }
         }
@@ -2726,7 +2755,7 @@ public class UnifiedReaderActivity extends BaseActivity {
     /**
      * Draws MuPDF search-match rectangles over a rendered PDF page.
      * Rectangles are stored in bitmap pixels and mapped through the page
-     * image's own matrix, so they track pinch zoom and pan exactly.
+     * image's own matrix, so they track zoom and pan exactly.
      */
     static final class PdfHighlightOverlay extends View {
         private final PdfZoomImageView image;
