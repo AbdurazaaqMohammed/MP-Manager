@@ -303,9 +303,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     private String tempSmaliPath;
 
     private static boolean tmRegistered = false;
-    private static Language cachedSmaliLanguage;
-    private static TextMateColorScheme cachedColorScheme;
-    private static String[] cachedInstructions;
+    private static volatile String[] cachedInstructions;
     private static String cachedThemeName;
 
     /** Signature of the editor theme state this fragment last applied (epoch diff). */
@@ -1066,8 +1064,9 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                     Language language = customLang != null ? customLang : (editorRegistry == null
                             ? TextMateLanguage.create(targetScope, GrammarRegistry.getInstance(), true)
                             : TextMateLanguage.create(targetScope, GrammarRegistry.getInstance(), editorRegistry, true));
-                    Language innerLang = cachedInstructions != null
-                            ? new CustomAutoComplete(editor, cachedInstructions, language)
+                    String[] smaliInstr = targetScope.contains("smali") ? getSmaliInstructions() : null;
+                    Language innerLang = smaliInstr != null
+                            ? new CustomAutoComplete(editor, smaliInstr, language)
                             : language;
                     ColorPreviewLanguageWrapper wrapper = new ColorPreviewLanguageWrapper(
                             innerLang, editor, io.github.abdurazaaqmohammed.feature.editor.StructuredCodeFormatter.forScope(targetScope))
@@ -2945,10 +2944,6 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     private static synchronized LoadedSyntax loadSyntaxLanguage(Context context, String scope) {
         try {
             ensureLanguageInitialized(context);
-            if (!syntaxGrammarsLoaded) {
-                GrammarRegistry.getInstance().loadGrammars("languages.json");
-                syntaxGrammarsLoaded = true;
-            }
             // Grammars are cached by GrammarRegistry; languages own mutable analyzers
             // and must never be shared between editor instances. When the pack
             // ships syntax categories the language reads colors from a
@@ -2973,8 +2968,9 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     private void setTextMateLanguage(TextMateLanguage language, ThemeRegistry sourceRegistry, int generation) {
         if (editor == null || language == null) return;
         String reqScope = syntaxPolicy.requestedScope();
-        Language langToWrap = (isSmali && cachedInstructions != null)
-                ? new CustomAutoComplete(editor, cachedInstructions, language)
+        String[] smaliInstr = isSmali ? getSmaliInstructions() : null;
+        Language langToWrap = smaliInstr != null
+                ? new CustomAutoComplete(editor, smaliInstr, language)
                 : language;
         ColorPreviewLanguageWrapper wrapper = new ColorPreviewLanguageWrapper(
                 langToWrap, editor, io.github.abdurazaaqmohammed.feature.editor.StructuredCodeFormatter.forScope(reqScope));
@@ -3586,15 +3582,20 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     }
 
     public static void clearCache() {
-        cachedSmaliLanguage = null;
-        cachedColorScheme = null;
         cachedInstructions = null;
         cachedThemeName = null;
     }
 
+    private static synchronized String[] getSmaliInstructions() {
+        if (cachedInstructions == null) {
+            cachedInstructions = SmaliInstructionHelper.getAllSmaliInstructions();
+        }
+        return cachedInstructions;
+    }
+
     public static synchronized void ensureLanguageInitialized(Context context) {
         String themeName = currentEditorThemeName(context);
-        if (cachedSmaliLanguage != null && themeName.equals(cachedThemeName)) return;
+        if (syntaxGrammarsLoaded && themeName.equals(cachedThemeName)) return;
         try {
             initTMStatic(context);
             if (!syntaxGrammarsLoaded) {
@@ -3603,7 +3604,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             }
             ThemeRegistry registry = ThemeRegistry.getInstance();
             cachedThemeName = themeName;
-            IThemeSource themeSource = null;
+            IThemeSource themeSource;
             try {
                 themeSource = IThemeSource.fromInputStream(context.getAssets().open("themes/" + themeName), themeName, null);
                 io.github.rosemoe.sora.langs.textmate.registry.model.ThemeModel model =
@@ -3613,16 +3614,6 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 registry.loadTheme(model);
                 registry.setTheme(model);
             } catch (Exception e) { Log.e("UnifiedEditor", "Theme load error", e); }
-            try {
-                cachedSmaliLanguage = TextMateLanguage.create(
-                        IGrammarSource.fromInputStream(context.getAssets().open("smali/syntaxes/smali.tmLanguage.json"), "smali.tmLanguage.json", null),
-                        new InputStreamReader(context.getAssets().open("smali/language-configuration.json")),
-                        themeSource);
-            } catch (Exception e) { Log.e("UnifiedEditor", "Smali language load error", e); }
-            // Note: the shared cached TextMate scheme is intentionally no
-            // longer built here. Every editor now gets a fresh per-editor
-            // scheme so pack colors never mutate shared instances.
-            cachedInstructions = SmaliInstructionHelper.getAllSmaliInstructions();
         } catch (Exception e) { Log.e("UnifiedEditor", "Static init error", e); }
     }
 
