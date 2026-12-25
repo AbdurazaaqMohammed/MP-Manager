@@ -2161,14 +2161,23 @@ public class UnifiedReaderActivity extends BaseActivity {
             option.setId(View.generateViewId());
             option.setText(options[i]);
             option.setMinimumHeight(dp(48));
-            option.setSingleLine(vertical);
-            if (vertical) option.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            option.setSingleLine(true);
+            option.setEllipsize(android.text.TextUtils.TruncateAt.END);
             AppFont.applyTo(option);
-            group.addView(option, vertical
-                    ? new RadioGroup.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                    : new RadioGroup.LayoutParams(
-                            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            RadioGroup.LayoutParams lp;
+            if (vertical) {
+                lp = new RadioGroup.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            } else if (options.length == 2) {
+                lp = new RadioGroup.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            } else {
+                option.setPaddingRelative(option.getPaddingStart(), 0, dp(4), 0);
+                lp = new RadioGroup.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                if (i < options.length - 1) lp.setMarginEnd(dp(4));
+            }
+            group.addView(option, lp);
             if (i == current) checkedId = option.getId();
         }
         if (checkedId != View.NO_ID) group.check(checkedId);
