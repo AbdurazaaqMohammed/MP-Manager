@@ -15,28 +15,34 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 
 public class RunUtil {
 
     private final Handler handler;
-    private final MainActivity context;
+    private final Activity context;
     private final CharSequence msg;
     private final boolean reloadFolder;
+    private final Runnable reloadAction;
 
-    public RunUtil(Handler handler, MainActivity context, CharSequence msg) {
+    public RunUtil(Handler handler, Activity context, CharSequence msg) {
         this(handler, context, msg, false);
     }
 
-    public RunUtil(MainActivity context) {
+    public RunUtil(Activity context) {
         this(null, context, null, false);
     }
 
-    public RunUtil(Handler handler, MainActivity context, CharSequence msg, boolean reloadFolder) {
+    public RunUtil(Handler handler, Activity context, CharSequence msg, boolean reloadFolder) {
+        this(handler, context, msg, reloadFolder, null);
+    }
+
+    /** Runs reloadAction on the UI thread after success when reloadFolder is true. */
+    public RunUtil(Handler handler, Activity context, CharSequence msg, boolean reloadFolder, Runnable reloadAction) {
         this.handler = handler;
         this.context = context;
         this.msg = msg;
         this.reloadFolder = reloadFolder;
+        this.reloadAction = reloadAction;
     }
 
     public static Future<?> runInBg(Callable<Boolean> callable, Handler handler, Runnable runnable, Activity context) {
@@ -71,7 +77,7 @@ public class RunUtil {
                     Runnable notifyUi = () -> {
                         if (!AppExecutors.isActivityAlive(context)) return;
                         feedback(msg);
-                        if (reloadFolder) context.reloadCurrentFolder();
+                        if (reloadFolder && reloadAction != null) reloadAction.run();
                     };
                     if (handler != null) handler.post(notifyUi);
                     else AppExecutors.runOnUiIfAlive(context, notifyUi);

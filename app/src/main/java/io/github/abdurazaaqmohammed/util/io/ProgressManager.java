@@ -41,7 +41,6 @@ import androidx.preference.PreferenceManager;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.reandroid.apk.APKLogger;
 
-import java.io.Closeable;
 import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
@@ -119,8 +118,6 @@ public class ProgressManager {
     private volatile ControlMode controlMode = ControlMode.NONE;
     /** Whether the dialog shows the Hide-to-background button. */
     private volatile boolean hideable = true;
-    /** Optional documented reason when explicitly marked non-cancellable. */
-    private volatile String nonCancellableReason;
     /** Whether clicking Cancel asks for confirmation first (default true). */
     private volatile boolean confirmCancel = true;
     /** Set while a cancel has been requested but the worker has not stopped yet. */
@@ -546,7 +543,6 @@ public class ProgressManager {
     /** Explicitly documents why an operation cannot safely offer cancellation. */
     public ProgressManager setNonCancellable(String reason) {
         this.controlMode = ControlMode.NONE;
-        this.nonCancellableReason = reason;
         return this;
     }
 
@@ -560,14 +556,6 @@ public class ProgressManager {
     public ProgressManager setConfirmCancel(boolean confirmCancel) {
         this.confirmCancel = confirmCancel;
         return this;
-    }
-
-    public ControlMode getControlMode() {
-        return controlMode;
-    }
-
-    public String getNonCancellableReason() {
-        return nonCancellableReason;
     }
 
     public boolean isCancellable() {
@@ -612,18 +600,6 @@ public class ProgressManager {
     public ProgressManager bindProcess(Process process) {
         return onCancel(() -> {
             if (process != null) process.destroyForcibly();
-        });
-    }
-
-    /** Closes the given {@link Closeable} (stream/socket) when this operation is cancelled. */
-    public ProgressManager bindCloseable(Closeable closeable) {
-        return onCancel(() -> {
-            if (closeable != null) {
-                try {
-                    closeable.close();
-                } catch (Exception ignored) {
-                }
-            }
         });
     }
 

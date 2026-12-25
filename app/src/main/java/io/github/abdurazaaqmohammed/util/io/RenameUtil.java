@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.util.io;
 
+import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.feature.apk.ApkIconHelper;
@@ -811,6 +812,91 @@ public class RenameUtil {
         if (imm != null) {
             imm.showSoftInput(editText, InputMethodManager.SHOW_IMPLICIT);
         }
+    }
+
+    // ------------------------------------------------------------------
+    // Methods merged verbatim from util/io/RenameHelper.java (deleted).
+    // ------------------------------------------------------------------
+
+    public static void selectBaseName(EditText input, boolean isFile) {
+        try {
+            String text = input.getText() == null ? "" : input.getText().toString();
+            int len = input.length();
+            int end = len;
+            if (isFile) {
+                int dot = text.lastIndexOf('.');
+                if (dot > 0 && dot < len) end = dot;
+            }
+            if (end < 0) end = 0;
+            if (end > len) end = len;
+            input.setSelection(0, end);
+        } catch (Exception ignored) {
+            try {
+                input.setSelection(input.length());
+            } catch (Exception ignored2) {}
+        }
+    }
+
+    public static boolean sameFile(File a, File b) {
+        return FileUtils.sameFile(a, b);
+    }
+
+    public static boolean renameFile(Context context, File from, File to) {
+        try {
+            if (from.renameTo(to)) return true;
+        } catch (Exception ignored) {}
+        if (PrivilegeManager.Files.fileOpsOn(context)) {
+            try {
+                PrivilegeManager.Files.rename(context, from.getAbsolutePath(), to.getAbsolutePath(), true);
+                return true;
+            } catch (Exception ignored) {}
+        }
+        return false;
+    }
+
+    public static void askSwapName(MainActivity activity, DialogUtil dialogUtil,
+                                   File src, File dest, String newName, boolean pane1,
+                                   Runnable onDone) {
+        dialogUtil.styleAlertDialog(dialogUtil.getDialogBuilder()
+                .setTitle(activity.rss.getString(R.string.rename_taken_title))
+                .setMessage(activity.rss.getString(R.string.rename_taken_msg, dest.getName()))
+                .setPositiveButton(activity.rss.getString(R.string.swap_names), (d, w) -> {
+                    AppExecutors.io().execute(() -> {
+                        String err = swapNames(activity, src, dest);
+                        activity.handler.post(() -> {
+                            if (err == null) {
+                                activity.refreshPaneAfterChange(pane1, newName);
+                                activity.flashPaneItem(pane1, newName);
+                                if (onDone != null) onDone.run();
+                            } else {
+                                new ErrorUtil(activity).showError(new Exception(err));
+                            }
+                        });
+                    });
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .create());
+    }
+
+    private static String swapNames(Context context, File a, File b) {
+        File parent = a.getParentFile();
+        if (parent == null) return "no parent";
+        File tmp = new File(parent, ".swap_" + System.currentTimeMillis());
+        if (tmp.exists())
+            tmp = new File(parent, ".swap_" + System.currentTimeMillis() + "_" + (int) (Math.random() * 100000));
+        String aName = a.getName();
+        String bName = b.getName();
+        if (!renameFile(context, a, tmp)) return "swap failed at first move";
+        if (!renameFile(context, b, new File(parent, aName))) {
+            renameFile(context, tmp, a);
+            return "swap failed at second move";
+        }
+        if (!renameFile(context, tmp, new File(parent, bName))) {
+            renameFile(context, new File(parent, aName), b);
+            renameFile(context, tmp, a);
+            return "swap failed at third move";
+        }
+        return null;
     }
 
     private static class OrderAdapter extends RecyclerView.Adapter<OrderAdapter.Holder> {

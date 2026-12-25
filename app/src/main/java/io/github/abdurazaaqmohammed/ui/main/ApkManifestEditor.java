@@ -628,7 +628,8 @@ public class ApkManifestEditor {
                                 .setHideable(false)
                                 .show();
 
-                        Future<?> future = new RunUtil(context.handler, context, sb, true)
+                        Future<?> future = new RunUtil(context.handler, context, sb, true,
+                                () -> context.reloadCurrentFolder())
                                 .runInBackground(() -> {
                                     try {
                                         pm.control().checkpoint();

@@ -25,7 +25,6 @@ import java.io.File;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -76,7 +75,7 @@ public class StickerPreviewDialog {
                 .setView(rootLayout)
                 .setPositiveButton(android.R.string.ok, null)
                 .setNeutralButton(R.string.open_as_archive, (d, which) -> {
-                    if (activity instanceof MainActivity main) {
+                    if (activity instanceof io.github.abdurazaaqmohammed.ui.main.MainActivity main) {
                         main.loadZipFolderInPane(stickerFile, "", main.lastPaneSelected == 1, true);
                     }
                 })

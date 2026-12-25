@@ -16,7 +16,6 @@ import android.os.PowerManager;
 
 import androidx.core.app.NotificationCompat;
 
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
 
 /** Keeps hidden file-operation workers eligible to run when the UI goes into the background. */
@@ -30,7 +29,8 @@ public final class BackgroundOperationService extends Service {
         if (Build.VERSION.SDK_INT >= 26 && manager != null)
             manager.createNotificationChannel(new NotificationChannel(CHANNEL,
                     getString(R.string.notif_channel_progress), NotificationManager.IMPORTANCE_LOW));
-        Intent restore = new Intent(this, MainActivity.class).putExtra("restore_progress", true)
+        Intent restore = new Intent().setClassName(this, "io.github.abdurazaaqmohammed.ui.main.MainActivity")
+                .putExtra("restore_progress", true)
                 .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
         PendingIntent pending = PendingIntent.getActivity(this, ID, restore,
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);

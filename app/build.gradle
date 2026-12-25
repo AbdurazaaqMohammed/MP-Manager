@@ -137,6 +137,13 @@ android {
     packaging {
         resources.excludes.add("META-INF/DEPENDENCIES")
         resources.excludes.add("META-INF/versions/9/OSGI-INF/MANIFEST.MF")
+        resources.excludes.add("tables/Transcoder_*")
+        resources.excludes.add("google/protobuf/**")
+        resources.excludes.add("com/android/aapt/*.proto")
+        resources.excludes.add("Configuration.proto")
+        resources.excludes.add("Resources.proto")
+        resources.excludes.add("ResourcesInternal.proto")
+        resources.excludes.add("export/**")
         resources.excludes.add("META-INF/versions/9/OSGI-INF/LICENSES/**")
         // SQLCipher's native library is provisioned at runtime by
         // SqlCipherLibraries; only its Java API stays in the APK. Realm and
