@@ -2749,7 +2749,7 @@ public class SettingsController {
                                   int selected, MpFields.ValueListener<Integer> onPick) {
         int safe = selected >= 0 && selected < options.length ? selected : 0;
         row.valueView.setText(options[safe]);
-        row.root.setOnClickListener(v -> new AlertDialog.Builder(activity)
+        row.root.setOnClickListener(v -> BaseDialog.builder(activity)
                 .setSingleChoiceItems(options, safe, (dialog, which) -> {
                     onPick.onChanged(which);
                     row.valueView.setText(options[which]);
