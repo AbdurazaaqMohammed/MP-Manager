@@ -3404,8 +3404,9 @@ public class SettingsController {
         String name = file.getName();
         if ("apk_icon_cache".equals(name) || "extractor_icons".equals(name) || "apk_icon_tmp".equals(name)) return true;
         if ("oat_primary".equals(name) || "code_cache".equals(name)) return true;
-        if (name.startsWith("text_editor_session_") && name.endsWith(".json")) return true;
-        if (name.endsWith(".jks") || name.endsWith(".bks") || name.endsWith(".keystore")) return true;
+        String lower = name.toLowerCase(Locale.ROOT);
+        if (name.startsWith("text_editor_session_") && lower.endsWith(".json")) return true;
+        if (lower.endsWith(".jks") || lower.endsWith(".bks") || lower.endsWith(".keystore")) return true;
         return false;
     }
 

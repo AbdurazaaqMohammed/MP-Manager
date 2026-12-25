@@ -313,7 +313,8 @@ public class MimeUtil {
                 if (name.startsWith("word/")) return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
                 if (name.startsWith("xl/")) return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
                 if (name.startsWith("ppt/")) return "application/vnd.openxmlformats-officedocument.presentationml.presentation";
-                if (name.equals("base.apk") || name.endsWith("/base.apk") || name.endsWith(".apk")) hasApkEntry = true;
+                String lower = name.toLowerCase(Locale.ROOT);
+                if (lower.equals("base.apk") || lower.endsWith("/base.apk") || lower.endsWith(".apk")) hasApkEntry = true;
                 if (name.startsWith("Payload/") && name.contains(".app/")) hasPayloadApp = true;
             }
             if (hasApkEntry) return "application/vnd.android.package-archive";

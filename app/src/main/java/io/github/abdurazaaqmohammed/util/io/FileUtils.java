@@ -167,8 +167,10 @@ public class FileUtils {
 
 
     public static boolean matchExt(String ext, String[] extensions) {
-        for (String e : extensions) if (e.equals(ext)) return true;
-        if (extensions == ARCHIVE_EXTS && ext != null && (ext.equals(".win") || ext.matches("\\.win\\d+$"))) return true;
+        if (ext == null) return false;
+        String lower = ext.toLowerCase(Locale.ROOT);
+        for (String e : extensions) if (e.equals(lower)) return true;
+        if (extensions == ARCHIVE_EXTS && (lower.equals(".win") || lower.matches("\\.win\\d+$"))) return true;
         return false;
     }
 

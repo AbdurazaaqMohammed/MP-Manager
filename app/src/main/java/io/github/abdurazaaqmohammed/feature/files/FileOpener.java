@@ -267,7 +267,8 @@ public class FileOpener {
                     showElfOptionsDialog(readable, fileName, file, zipFile, zipEntryPath));
             return;
         }
-        if (("payload.bin".equalsIgnoreCase(fileName) || (fileName != null && (fileName.endsWith(".bin") || fileName.endsWith(".payload")))) && io.github.abdurazaaqmohammed.feature.payload.PayloadParser.isPayload(file)) {
+        String lowerCheck = fileName != null ? fileName.toLowerCase(Locale.ROOT) : "";
+        if (("payload.bin".equals(lowerCheck) || lowerCheck.endsWith(".bin") || lowerCheck.endsWith(".payload")) && io.github.abdurazaaqmohammed.feature.payload.PayloadParser.isPayload(file)) {
             io.github.abdurazaaqmohammed.feature.payload.PayloadDialog.showForPayload(context, file, pane1);
             return;
         }
@@ -2268,7 +2269,8 @@ public class FileOpener {
 
     /** Ordinary dispatch after explicit defaults and backup routing have been resolved. */
     private void dispatchFileClick(File file, String fileName) {
-        String ext = '.' + FilenameUtils.getExtension(fileName).toLowerCase();
+        String lowerName = fileName == null ? "" : fileName.toLowerCase(Locale.ROOT);
+        String ext = '.' + FilenameUtils.getExtension(fileName).toLowerCase(Locale.ROOT);
         if (isOfficePreviewName(fileName)) {
             // First-party office preview: straight to the dedicated activity,
             // ahead of every legacy gate; saved defaults already ran earlier.
@@ -2280,13 +2282,13 @@ public class FileOpener {
         } else if (MarkdownHtmlRenderer.isMarkdownName(fileName)) {
             showMarkdownOpeningDialog(file, fileName);
         } else if (FileUtils.matchExt(ext, FileUtils.TEXT_EXTS)
-            || fileName.endsWith(".txt") || fileName.endsWith(".json")
-            || fileName.endsWith(".java") || fileName.endsWith(".smali") || fileName.endsWith(".pro")
-            || fileName.endsWith(".gradle") || fileName.endsWith(".properties") || fileName.endsWith(".prop")
-            || fileName.endsWith(".conf") || fileName.endsWith(".cfg") || fileName.endsWith(".ini")
-            || fileName.endsWith(".log") || fileName.endsWith(".md") || fileName.endsWith(".csv")
-            || fileName.endsWith(".yaml") || fileName.endsWith(".yml") || fileName.endsWith(".toml")
-            || fileName.endsWith(".rc")) {
+            || lowerName.endsWith(".txt") || lowerName.endsWith(".json")
+            || lowerName.endsWith(".java") || lowerName.endsWith(".smali") || lowerName.endsWith(".pro")
+            || lowerName.endsWith(".gradle") || lowerName.endsWith(".properties") || lowerName.endsWith(".prop")
+            || lowerName.endsWith(".conf") || lowerName.endsWith(".cfg") || lowerName.endsWith(".ini")
+            || lowerName.endsWith(".log") || lowerName.endsWith(".csv")
+            || lowerName.endsWith(".yaml") || lowerName.endsWith(".yml") || lowerName.endsWith(".toml")
+            || lowerName.endsWith(".rc")) {
             openTextEditorRootAware(file);
         } else if (FileUtils.isElf(fileName) || FileUtils.isElfFile(file)) {
             withReadableCopy(file, readable -> openElfFileDefault(readable, fileName, file));
@@ -2294,7 +2296,7 @@ public class FileOpener {
             openClassViewer(file, fileName);
         } else if (isKernelFile(file, fileName)) {
             withReadableCopy(file, readable -> showKernelOptionsDialog(readable, fileName, file));
-        } else if (fileName.endsWith(".img") || fileName.endsWith(".iso") || file.getAbsolutePath().startsWith("/dev/block/")) {
+        } else if (lowerName.endsWith(".img") || lowerName.endsWith(".iso") || file.getAbsolutePath().startsWith("/dev/block/")) {
             if (BootImageEngine.isBootImage(file)) {
                 BootInspectManager.openBootImage(context, file, pane1);
             } else if (SystemImageEngine.isSparseImage(file)) {
@@ -2304,7 +2306,7 @@ public class FileOpener {
             } else {
                 openWithDefaultOrDialog(file, fileName);
             }
-        } else if (("payload.bin".equalsIgnoreCase(fileName) || fileName.endsWith(".bin") || fileName.endsWith(".payload")) && PayloadParser.isPayload(file)) {
+        } else if (("payload.bin".equals(lowerName) || lowerName.endsWith(".bin") || lowerName.endsWith(".payload")) && PayloadParser.isPayload(file)) {
             openArchiveOrDefault(file, fileName);
         } else if(HashUtil.isChecksumFile(fileName)) {
             // Entry names resolve next to the manifest: when the manifest was
@@ -2314,7 +2316,7 @@ public class FileOpener {
                 if (checksumDialogs != null) checksumDialogs.showHashVerifyDialog(readable, file.getParentFile());
                 else openWithDefaultOrDialog(readable, fileName);
             });
-        } else if (fileName.endsWith(".xml") || fileName.endsWith(".axml")
+        } else if (lowerName.endsWith(".xml") || lowerName.endsWith(".axml")
             || FileUtils.isAxml(file) || FileUtils.isAbx(file)) {
             withReadableCopy(file, readable -> {
                 try {
@@ -2360,18 +2362,18 @@ public class FileOpener {
                 // expected to open in a reader or the user's office app, not
                 // the archive browser listing word/document.xml.
                 openWithDefaultOrDialog(file, fileName);
-            } else if (fileName.endsWith(".arsc")) {
+            } else if (lowerName.endsWith(".arsc")) {
                 withReadableCopy(file, readable -> showArscOpenWith(readable, null, "resources.arsc", file.getAbsolutePath()));
             } else if (ArchiveUtil.isSupportedArchive(fileName)) {
                 // Extension says archive: honor the user's default app first,
                 // then the bytes-check, then the archive viewer.
                 openArchiveOrDefault(file, fileName);
-            } else if (fileName.endsWith(".apks") || fileName.endsWith(".xapk") || fileName.endsWith(".aspk") || fileName.endsWith(".apkm")) {
+            } else if (lowerName.endsWith(".apks") || lowerName.endsWith(".xapk") || lowerName.endsWith(".aspk") || lowerName.endsWith(".apkm")) {
                 withReadableCopy(file, readable -> showSplitApkMenu(readable, fileName));
-            } else if (fileName.endsWith(".dex")) {
+            } else if (lowerName.endsWith(".dex")) {
                 if (fileOps != null) fileOps.showDexOptionsDialog(file, null, null, fileName);
                 else openWithDefaultOrDialog(file, fileName);
-            } else if (fileName.endsWith(".sh")) {
+            } else if (lowerName.endsWith(".sh")) {
                 withReadableCopy(file, readable -> showShellScriptDialog(readable, file, fileName));
             } else if (FileUtils.matchExt(ext, FileUtils.FONT_EXTS)) {
                 withReadableCopy(file, readable -> showFontPreview(readable, fileName));
@@ -2381,11 +2383,11 @@ public class FileOpener {
                 withReadableCopy(file, readable -> showHtmlViewer(readable, fileName));
             } else if (isCompareDiffName(fileName)) {
                 openCompareDex(file);
-            } else if (fileName.equals("libapp.so") || fileName.equals("libflutter.so")) {
+            } else if (lowerName.equals("libapp.so") || lowerName.equals("libflutter.so")) {
                 withReadableCopy(file, readable -> ReGatewayHolder.gateway()
                         .showFlutterToolsDialog(context, readable, fileName));
             } else if (ext.equals(".db") || ext.equals(".sqlite") || ext.equals(".sqlite3") || ext.equals(".db3")
-                    || fileName.endsWith(".realm")
+                    || lowerName.endsWith(".realm")
                     || isDatabaseFile(file, fileName)) {
                 openSqliteViewer(file);
             } else if (DatabaseOpen.isSqliteSidecarName(fileName)) {
@@ -3517,7 +3519,7 @@ public class FileOpener {
                                             //noinspection ResultOfMethodCallIgnored
                                             tmpDir.mkdirs();
                                             for (FileHeader fh : zf.getFileHeaders()) {
-                                                if (fh.getFileName().endsWith(".apk")) {
+                                                if (fh.getFileName().toLowerCase(Locale.ROOT).endsWith(".apk")) {
                                                     File tmpApk = new File(tmpDir, new File(fh.getFileName()).getName());
                                                     try (InputStream is = zf.getInputStream(fh);
                                                          FileOutputStream fos = new FileOutputStream(tmpApk)) {

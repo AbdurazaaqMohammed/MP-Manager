@@ -153,8 +153,8 @@ public final class ArchiveEntryCreation {
     }
 
     private static File signatureFile(File archive) {
-        if (!archive.getName().endsWith(".apk")) return null;
-        return new File(archive.getParentFile(), archive.getName().replaceFirst("\\.(xapk|aspk|apk[sm]|apk)$", ".idsig"));
+        if (!archive.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".apk")) return null;
+        return new File(archive.getParentFile(), archive.getName().replaceFirst("(?i)\\.(xapk|aspk|apk[sm]|apk)$", ".idsig"));
     }
 
     private static void requireUnchanged(File archive, long size, long modified) throws IOException {
