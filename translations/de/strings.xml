@@ -2388,8 +2388,6 @@ Die Stub-Anwendung wird durch die im Dump gefundene echte ersetzt und alle injiz
 <string name="protected_banner">⚠️ Geschützt: %1$s</string>
 <string name="back_navigates_folders">Zurück-Taste navigiert durch Ordner</string>
 <string name="back_navigates_folders_summary">Ausschalten, um mit zweimal „Zurück“ zu beenden, ohne die Ordnerhistorie zurückzuverfolgen. Die Navigationsschaltflächen auf dem Bildschirm funktionieren weiterhin.</string>
-<string name="compress_path_display">Pfadanzeige komprimieren</string>
-<string name="compress_path_display_summary">Überlange Pfade werden zu Anfang…/aktueller Ordner komprimiert und nutzen die Leiste so weit wie möglich. Aus lässt die scrollende Laufschrift.</string>
 <string name="show_file_permissions">Außerhalb des gemeinsamen Speichers Berechtigungen statt Daten anzeigen</string>
 <string name="checksum_generate_sfv">.sfv generieren (CRC32)</string>
 <string name="checksum_generate_md5">.md5 generieren</string>

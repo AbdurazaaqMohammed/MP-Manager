@@ -656,6 +656,10 @@ public final class PrivilegeManager {
 
         public static File[] listRootFilesWithStat(Context context, String dirPath) { return RootManager.getInstance(context).listRootFilesWithStat(dirPath); }
 
+        public static void invalidatePath(Context context, String dirPath) { RootManager.getInstance(context).invalidatePath(dirPath); }
+
+        public static void invalidateTree(Context context, String path) { RootManager.getInstance(context).invalidateTree(path); }
+
         public static void invalidateListCache(Context context) { RootManager.getInstance(context).invalidateListCache(); }
 
         public static void refreshRootCache(Context context) { RootManager.getInstance(context).refreshRootCache(); }

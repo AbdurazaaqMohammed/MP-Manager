@@ -47,9 +47,9 @@
 
                     <TextView
                         android:id="@+id/currentFolderPath"
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:ellipsize="middle"
+                        android:ellipsize="start"
                         android:maxLines="1"
                         android:textAppearance="@style/TextAppearance.MPManager.TitleMedium"
                         android:textStyle="bold"

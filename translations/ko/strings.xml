@@ -2388,8 +2388,6 @@
 <string name="protected_banner">⚠️ 보호됨: %1$s</string>
 <string name="back_navigates_folders">뒤로 버튼으로 폴더 탐색</string>
 <string name="back_navigates_folders_summary">끄면 폴더 기록을 다시 거치지 않고 뒤로 버튼 두 번으로 종료합니다. 화면 내 탐색 버튼은 계속 작동합니다.</string>
-<string name="compress_path_display">경로 표시 압축</string>
-<string name="compress_path_display_summary">지나치게 긴 경로는 머리…/현재 폴더 형태로 압축되어 막대 공간을 최대한 사용합니다. 끄면 스크롤되는 흐름 텍스트를 유지합니다.</string>
 <string name="show_file_permissions">공유 저장공간 외부에서는 날짜 대신 권한 표시</string>
 <string name="checksum_generate_sfv">.sfv 생성(CRC32)</string>
 <string name="checksum_generate_md5">.md5 생성</string>

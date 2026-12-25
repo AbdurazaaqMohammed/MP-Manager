@@ -2746,8 +2746,6 @@
 
 <string name="back_navigates_folders">زر الرجوع يتنقل بين المجلدات</string>
 <string name="back_navigates_folders_summary">أوقف هذا الخيار للخروج بضغطتين على زر الرجوع دون المرور بسجل المجلدات. تستمر أزرار التنقل على الشاشة في العمل.</string>
-<string name="compress_path_display">اختصار عرض المسار</string>
-<string name="compress_path_display_summary">تُختصر المسارات الطويلة جداً إلى البداية…/المجلد الحالي، وتشغل أكبر قدر يتسع في الشريط. عند الإيقاف يبقى النص المتحرك.</string>
 <string name="show_file_permissions">إظهار الأذونات بدلاً من التواريخ خارج التخزين المشترك</string>
 <string name="checksum_generate_sfv">إنشاء ملف .sfv (CRC32)</string>
 <string name="checksum_generate_md5">إنشاء ملف .md5</string>

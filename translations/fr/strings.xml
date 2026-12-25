@@ -2388,8 +2388,6 @@ L’application stub est remplacée par la vraie application trouvée dans le du
 <string name="protected_banner">⚠️ Protégée : %1$s</string>
 <string name="back_navigates_folders">Le bouton Retour navigue dans les dossiers</string>
 <string name="back_navigates_folders_summary">Désactivez pour quitter avec deux pressions sur Retour sans reprendre l’historique des dossiers. Les boutons de navigation à l’écran continuent de fonctionner.</string>
-<string name="compress_path_display">Compression de l’affichage du chemin</string>
-<string name="compress_path_display_summary">Les chemins trop longs sont comprimés en début…/dossier actuel, en utilisant autant de la barre que possible. Désactivé, le défilement continu est conservé.</string>
 <string name="show_file_permissions">Afficher les autorisations au lieu des dates hors du stockage partagé</string>
 <string name="checksum_generate_sfv">Générer un .sfv (CRC32)</string>
 <string name="checksum_generate_md5">Générer un .md5</string>
