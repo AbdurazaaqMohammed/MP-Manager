@@ -61,7 +61,6 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
-import android.os.Looper;
 import androidx.annotation.NonNull;
 import androidx.core.content.FileProvider;
 import androidx.core.view.WindowCompat;
@@ -298,7 +297,7 @@ public class APKExtractorActivity extends BaseActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), true);
-        handler = new Handler(Looper.getMainLooper());
+        handler = AppExecutors.mainHandler();
         setContentView(R.layout.activity_extractor);
         MaterialToolbar toolbar = findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
@@ -2018,6 +2017,8 @@ public class APKExtractorActivity extends BaseActivity {
         FileUtils.TransferListener listener = batch.listener();
         final int workers = Math.min(4, Math.max(1, Runtime.getRuntime().availableProcessors()));
         final java.util.concurrent.atomic.AtomicInteger workerSeq = new java.util.concurrent.atomic.AtomicInteger();
+        // shortcut: private pool, not AppExecutors.io(): batch.onCancel calls
+        // shutdownNow to interrupt in-flight extractions, which must never hit a shared pool.
         final ExecutorService batchPool = Executors.newFixedThreadPool(workers, r -> {
             Thread t = new Thread(r, "apk-extract-batch-" + workerSeq.incrementAndGet());
             t.setDaemon(true);
@@ -2086,7 +2087,7 @@ public class APKExtractorActivity extends BaseActivity {
         }
         final String batchPath = path;
         final boolean batchSingle = singleItem;
-        new Thread(() -> {
+        AppExecutors.io().execute(() -> {
             try {
                 latch.await();
             } catch (InterruptedException e) {
@@ -2146,7 +2147,7 @@ public class APKExtractorActivity extends BaseActivity {
                             });
                 }
             });
-        }, "apk-extract-batch-tail").start();
+        });
     }
 
     private void signBatchOutputs(List<File> signTargets, SignWrapper sw, Runnable report) {

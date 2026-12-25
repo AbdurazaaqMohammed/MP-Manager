@@ -14,7 +14,6 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
-import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 
@@ -552,7 +551,7 @@ public class LogcatService extends Service implements LogcatReader.Listener, Cra
         if (Looper.myLooper() == Looper.getMainLooper()) {
             task.run();
         } else {
-            new Handler(Looper.getMainLooper()).post(task);
+            AppExecutors.mainHandler().post(task);
         }
     }
 

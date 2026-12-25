@@ -36,8 +36,6 @@ import com.google.android.material.textfield.TextInputLayout;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
@@ -75,8 +73,6 @@ public class KeyValueViewerActivity extends BaseActivity {
     private static final String STATE_HSCROLL = "kv:hscroll";
     private static final String STATE_VSCROLL = "kv:vscroll";
     private static final String WORK_DIR = "kv_editor";
-
-    private final ExecutorService dbExecutor = Executors.newSingleThreadExecutor();
 
     private String dbPath;
     private String originalPath;
@@ -320,7 +316,7 @@ public class KeyValueViewerActivity extends BaseActivity {
         final File source = new File(dbPath);
         final boolean reuse = workingDir != null && workingDir.isDirectory();
         setBusy(true);
-        dbExecutor.execute(() -> {
+        AppExecutors.io().execute(() -> {
             try {
                 DatabaseFormat format = DatabaseFormat.detect(source);
                 Engine engine = format.kind == DatabaseFormat.Kind.ROCKSDB
@@ -381,7 +377,7 @@ public class KeyValueViewerActivity extends BaseActivity {
         if (active == null) return;
         final long token = ++loadToken;
         setBusy(true);
-        dbExecutor.execute(() -> {
+        AppExecutors.io().execute(() -> {
             try {
                 Page loaded = active.loadPage(prefix, pageIndex * KeyValueEditor.PAGE_SIZE);
                 AppExecutors.runOnUiIfAlive(this, () -> {
@@ -590,7 +586,7 @@ public class KeyValueViewerActivity extends BaseActivity {
         KeyValueEditor active = editor;
         if (active == null) return;
         setBusy(true);
-        dbExecutor.execute(() -> {
+        AppExecutors.io().execute(() -> {
             try {
                 if (active.has(key)) {
                     throw new IllegalArgumentException(getString(R.string.database_key_exists));
@@ -616,7 +612,7 @@ public class KeyValueViewerActivity extends BaseActivity {
         KeyValueEditor active = editor;
         if (active == null) return;
         setBusy(true);
-        dbExecutor.execute(() -> {
+        AppExecutors.io().execute(() -> {
             try {
                 boolean renamed = !java.util.Arrays.equals(oldKey, newKey);
                 if (renamed && active.has(newKey)) {
@@ -651,7 +647,7 @@ public class KeyValueViewerActivity extends BaseActivity {
                         + (label == null ? "" : "\n\n" + label))
                 .setPositiveButton(R.string.database_delete_entry, (d, w) -> {
                     setBusy(true);
-                    dbExecutor.execute(() -> {
+                    AppExecutors.io().execute(() -> {
                         try {
                             active.delete(key);
                             AppExecutors.runOnUiIfAlive(this, () -> {
@@ -695,7 +691,7 @@ public class KeyValueViewerActivity extends BaseActivity {
         saving.show();
         KeyValueEditor active = editor;
         Engine engine = active.engine();
-        Future<?> future = dbExecutor.submit(() -> {
+        Future<?> future = AppExecutors.io().submit(() -> {
             String failure = null;
             DatabaseFiles.SaveResult result = null;
             boolean cancelled = false;
@@ -786,14 +782,14 @@ public class KeyValueViewerActivity extends BaseActivity {
     private void closeAndFinish() {
         KeyValueEditor active = editor;
         editor = null;
-        if (active != null) dbExecutor.execute(active::close);
+        if (active != null) AppExecutors.io().execute(active::close);
         finish();
     }
 
     private void discardWorking() {
         KeyValueEditor active = editor;
         editor = null;
-        dbExecutor.execute(() -> {
+        AppExecutors.io().execute(() -> {
             if (active != null) active.close();
             if (workingDir != null) DatabaseFiles.deleteTree(workingDir.getParentFile());
         });
@@ -808,7 +804,6 @@ public class KeyValueViewerActivity extends BaseActivity {
         KeyValueEditor active = editor;
         editor = null;
         if (active != null) active.close();
-        dbExecutor.shutdown();
         super.onDestroy();
     }
 

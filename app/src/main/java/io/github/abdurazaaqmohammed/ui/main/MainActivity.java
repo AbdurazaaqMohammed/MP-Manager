@@ -211,7 +211,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
@@ -356,10 +355,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
     /**
      * Cold-start listing worker: listFiles/filter/sort run here so first paint
-     * never waits on storage I/O. Single thread keeps ordering predictable.
+     * never waits on storage I/O. Shared io pool: the per-pane generation
+     * guards drop stale results, so concurrent loads stay safe.
      */
-    private final ExecutorService listingExecutor = Executors.newSingleThreadExecutor();
-    private final ExecutorService statsExecutor = Executors.newSingleThreadExecutor();
+    private final ExecutorService listingExecutor = AppExecutors.io();
+    private final ExecutorService statsExecutor = AppExecutors.io();
     /** Generation per pane: a stale background listing never overwrites a newer pane. */
     private volatile long paneLoadGen1;
     private volatile long paneLoadGen2;
@@ -1580,7 +1580,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
         requestPermissionLauncher = registerForActivityResult(new ActivityResultContracts.RequestPermission(), isGranted -> { });
 
-        handler = new Handler(Looper.getMainLooper());
+        handler = AppExecutors.mainHandler();
         navigation.restore(this);
         drawerLayout = findViewById(R.id.drawer_layout);
         batteryMonitorText = findViewById(R.id.batteryMonitorText);
@@ -6344,11 +6344,8 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         invalidatePaneLoad(false);
         network.close();
         ftp.close();
-        try {
-            listingExecutor.shutdownNow();
-            statsExecutor.shutdownNow();
-        } catch (Exception ignored) {
-        }
+        // Shared pools must never be shut down. The invalidatePaneLoad calls
+        // above regenerate the generation tokens, so late results drop on arrival.
         try {
             File cache = getCacheDir();
             File[] kids = cache.listFiles();

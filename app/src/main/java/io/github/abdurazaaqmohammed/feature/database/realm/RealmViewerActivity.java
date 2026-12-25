@@ -89,6 +89,9 @@ public class RealmViewerActivity extends BaseActivity {
     private static final String STATE_VSCROLL = "realm:vscroll";
     private static final String WORK_DIR = "realm_editor";
 
+    // shortcut: DynamicRealm is thread-confined to its opening thread, so all
+    // db work for one editor must run on this single dedicated thread; revisit
+    // only if the Realm editor is replaced with a thread-safe engine.
     private final ExecutorService dbExecutor = Executors.newSingleThreadExecutor();
 
     private String dbPath;

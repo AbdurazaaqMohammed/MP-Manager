@@ -56,7 +56,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -224,14 +223,6 @@ public class SharedEntryActivity extends BaseActivity {
             if (resolveJob != null) resolveJob.cancel(true);
         } catch (Exception ignored) {
         }
-        try {
-            if (executor != null) executor.shutdownNow();
-        } catch (Exception ignored) {
-        }
-        try {
-            if (webPreviewExecutor != null) webPreviewExecutor.shutdownNow();
-        } catch (Exception ignored) {
-        }
         items.clear();
         selected = 0;
         sourcePackage = null;
@@ -265,14 +256,14 @@ public class SharedEntryActivity extends BaseActivity {
             items.add(item);
         }
 
-        webPreviewExecutor = Executors.newSingleThreadExecutor();
+        webPreviewExecutor = AppExecutors.io();
         updateCapabilities();
         renderSelection();
 
         final int generation = loadGeneration;
         final List<ItemState> snapshot = new ArrayList<>(items);
         final String source = sourcePackage;
-        executor = Executors.newSingleThreadExecutor();
+        executor = AppExecutors.io();
         resolveJob = executor.submit(() -> resolveAll(generation, snapshot, source));
     }
 
@@ -286,14 +277,6 @@ public class SharedEntryActivity extends BaseActivity {
         loadGeneration++;
         try {
             if (resolveJob != null) resolveJob.cancel(true);
-        } catch (Exception ignored) {
-        }
-        try {
-            if (executor != null) executor.shutdownNow();
-        } catch (Exception ignored) {
-        }
-        try {
-            if (webPreviewExecutor != null) webPreviewExecutor.shutdownNow();
         } catch (Exception ignored) {
         }
         super.onDestroy();
@@ -1098,7 +1081,7 @@ public class SharedEntryActivity extends BaseActivity {
 
     private void inspectItemForWebPreview(ItemState item, SharedWebPreviewHelper.CandidateKind kind) {
         ExecutorService worker = webPreviewExecutor;
-        if (worker == null || worker.isShutdown() || cancelled) return;
+        if (worker == null || cancelled) return;
         final int generation = loadGeneration;
         item.webPreviewInspecting = true;
         worker.execute(() -> {

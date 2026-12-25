@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.util.io;
 
 import io.github.abdurazaaqmohammed.util.misc.AppLogs;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.BackgroundOperationService;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
@@ -47,7 +48,6 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.Executors;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -233,11 +233,7 @@ public class ProgressManager {
     private static final String CHANNEL_ID = "progress_channel";
     private static final AtomicInteger NEXT_NOTIFICATION_ID = new AtomicInteger(2000);
     private final int notificationId = NEXT_NOTIFICATION_ID.getAndIncrement();
-    private final ExecutorService notificationWorker = Executors.newSingleThreadExecutor(r -> {
-        Thread thread = new Thread(r, "operation-notification");
-        thread.setDaemon(true);
-        return thread;
-    });
+    private final ExecutorService notificationWorker = AppExecutors.io();
     private final AtomicBoolean notificationQueued = new AtomicBoolean();
 
     private static final List<ProgressManager> activeInstances = new CopyOnWriteArrayList<>();
@@ -397,7 +393,7 @@ public class ProgressManager {
             }
         };
         if (Looper.myLooper() == Looper.getMainLooper()) action.run();
-        else new Handler(Looper.getMainLooper()).post(action);
+        else AppExecutors.mainHandler().post(action);
     }
 
     public Activity getHostActivity() {
@@ -465,7 +461,7 @@ public class ProgressManager {
      */
     private void cancelForExit() {
         cancelling = true;
-        if (!notificationWorker.isShutdown()) notificationWorker.execute(control::cancel);
+        notificationWorker.execute(control::cancel);
         dismiss();
     }
 
@@ -479,7 +475,7 @@ public class ProgressManager {
 
     public ProgressManager(Activity activity, boolean indeterminate) {
         this.activity = activity;
-        this.handler = new Handler(Looper.getMainLooper());
+        this.handler = AppExecutors.mainHandler();
         this.indeterminate = indeterminate;
         initChannel();
     }
@@ -1038,7 +1034,6 @@ public class ProgressManager {
             }
             cancelNotification();
             stopBackgroundServiceIfIdle();
-            notificationWorker.shutdown();
             contentView = null;
             dialogViews = null;
         });
@@ -1552,7 +1547,7 @@ public class ProgressManager {
     private void updateNotification() {
         if (nm == null) return;
         var notification = buildNotif().build();
-        if (!notificationWorker.isShutdown() && notificationQueued.compareAndSet(false, true)) notificationWorker.execute(() -> {
+        if (notificationQueued.compareAndSet(false, true)) notificationWorker.execute(() -> {
             try {
                 if (hidden && !dismissed) nm.notify(notificationId, notification);
             } catch (SecurityException ignored) {
@@ -1633,7 +1628,7 @@ public class ProgressManager {
 
     private void cancelNotification() {
         if (nm != null) {
-            if (!notificationWorker.isShutdown()) notificationWorker.execute(() -> {
+            notificationWorker.execute(() -> {
                 try { nm.cancel(notificationId); } catch (Exception ignored) {}
             });
         }

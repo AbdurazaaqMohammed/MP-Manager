@@ -39,8 +39,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
@@ -80,8 +78,6 @@ public class H2ViewerActivity extends BaseActivity {
     private static final String STATE_HSCROLL = "h2:hscroll";
     private static final String STATE_VSCROLL = "h2:vscroll";
     private static final String WORK_DIR = "h2_editor";
-
-    private final ExecutorService dbExecutor = Executors.newSingleThreadExecutor();
 
     private String dbPath;
     private String originalPath;
@@ -355,7 +351,7 @@ public class H2ViewerActivity extends BaseActivity {
         final File source = new File(dbPath);
         final boolean reuse = workingFile != null && workingFile.isFile();
         setBusy(true);
-        dbExecutor.execute(() -> {
+        AppExecutors.io().execute(() -> {
             try {
                 if (!reuse) workingFile = prepareWorkingCopy(source);
                 H2Editor opened = new H2Editor(this, workingFile);
@@ -449,7 +445,7 @@ public class H2ViewerActivity extends BaseActivity {
         if (active == null || selected == null) return;
         final long token = ++loadToken;
         setBusy(true);
-        dbExecutor.execute(() -> {
+        AppExecutors.io().execute(() -> {
             try {
                 Page loaded = active.loadPage(selected, filter, null, true, pageIndex);
                 AppExecutors.runOnUiIfAlive(this, () -> {
@@ -680,7 +676,7 @@ public class H2ViewerActivity extends BaseActivity {
         H2Editor active = editor;
         if (active == null || table == null) return;
         setBusy(true);
-        dbExecutor.execute(() -> {
+        AppExecutors.io().execute(() -> {
             try {
                 active.insertRow(table, values);
                 AppExecutors.runOnUiIfAlive(this, () -> {
@@ -703,7 +699,7 @@ public class H2ViewerActivity extends BaseActivity {
         H2Editor active = editor;
         if (active == null || table == null) return;
         setBusy(true);
-        dbExecutor.execute(() -> {
+        AppExecutors.io().execute(() -> {
             try {
                 active.updateRow(table, key, values);
                 AppExecutors.runOnUiIfAlive(this, () -> {
@@ -743,7 +739,7 @@ public class H2ViewerActivity extends BaseActivity {
                 .setMessage(R.string.database_delete_row_message)
                 .setPositiveButton(R.string.database_delete_row, (d, w) -> {
                     setBusy(true);
-                    dbExecutor.execute(() -> {
+                    AppExecutors.io().execute(() -> {
                         try {
                             active.deleteRow(table, key);
                             AppExecutors.runOnUiIfAlive(this, () -> {
@@ -796,7 +792,7 @@ public class H2ViewerActivity extends BaseActivity {
             return;
         }
         setBusy(true);
-        dbExecutor.execute(() -> {
+        AppExecutors.io().execute(() -> {
             try {
                 SqlResult result = active.executeSql(sql);
                 AppExecutors.runOnUiIfAlive(this, () -> {
@@ -878,7 +874,7 @@ public class H2ViewerActivity extends BaseActivity {
         if (active == null) return;
         final String current = table == null ? null : table.label();
         setBusy(true);
-        dbExecutor.execute(() -> {
+        AppExecutors.io().execute(() -> {
             try {
                 List<Table> loaded = active.loadTables();
                 Table chosen = loaded.isEmpty() ? null : loaded.get(0);
@@ -928,7 +924,7 @@ public class H2ViewerActivity extends BaseActivity {
                 .setHideable(false);
         saving.show();
         H2Editor active = editor;
-        Future<?> future = dbExecutor.submit(() -> {
+        Future<?> future = AppExecutors.io().submit(() -> {
             String failure = null;
             DatabaseFiles.SaveResult result = null;
             boolean cancelled = false;
@@ -1022,7 +1018,7 @@ public class H2ViewerActivity extends BaseActivity {
         H2Editor active = editor;
         editor = null;
         if (active != null) {
-            dbExecutor.execute(active::close);
+            AppExecutors.io().execute(active::close);
         }
         finish();
     }
@@ -1030,7 +1026,7 @@ public class H2ViewerActivity extends BaseActivity {
     private void discardWorking() {
         H2Editor active = editor;
         editor = null;
-        dbExecutor.execute(() -> {
+        AppExecutors.io().execute(() -> {
             if (active != null) active.close();
             if (workingFile != null) DatabaseFiles.deleteTree(workingFile);
         });
@@ -1045,7 +1041,6 @@ public class H2ViewerActivity extends BaseActivity {
         H2Editor active = editor;
         editor = null;
         if (active != null) active.close();
-        dbExecutor.shutdown();
         super.onDestroy();
     }
 
