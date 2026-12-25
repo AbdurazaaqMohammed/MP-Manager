@@ -497,7 +497,6 @@ public class DexTools {
                     i++;
                 }
                 session.total = session.dexNames.size();
-                byte[] buf = new byte[65536];
                 for (int j = 0; j < session.dexNames.size(); j++) {
                     String name = session.dexNames.get(j);
                     ZipEntry entry = zf.getEntry(name);
@@ -506,8 +505,7 @@ public class DexTools {
                     long expected = entry.getSize();
                     try (InputStream is = zf.getInputStream(entry);
                          FileOutputStream fos = new FileOutputStream(out)) {
-                        int read;
-                        while ((read = is.read(buf)) != -1) fos.write(buf, 0, read);
+                        FileUtils.copyFile(is, fos);
                     }
                     if (!out.isFile() || (expected > 0 && out.length() != expected)) {
                         throw new IOException("Extract failed: " + out.getAbsolutePath());

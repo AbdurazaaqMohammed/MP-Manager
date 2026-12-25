@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
 
 /**
  * Pack catalog: bundled assets/packs.json, optionally refreshed from the
@@ -109,9 +110,7 @@ public final class PackCatalog {
             if (conn.getResponseCode() != 200) return null;
             try (InputStream is = conn.getInputStream();
                  ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-                byte[] buf = new byte[8192];
-                int n;
-                while ((n = is.read(buf)) != -1) out.write(buf, 0, n);
+                FileUtils.copyFile(is, out);
                 return out.toByteArray();
             }
         } catch (Exception ignored) {

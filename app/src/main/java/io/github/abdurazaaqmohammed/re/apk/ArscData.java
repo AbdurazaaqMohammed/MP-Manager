@@ -43,6 +43,8 @@ import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.ParserConfigurationException;
 
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
+
 public class ArscData {
 
     public TableBlock table;
@@ -1724,9 +1726,7 @@ public class ArscData {
 
     private static void copyFile(File src, File dst) throws IOException {
         try (InputStream in = new FileInputStream(src); OutputStream out = new FileOutputStream(dst)) {
-            byte[] buf = new byte[65536];
-            int n;
-            while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
+            FileUtils.copyFile(in, out);
         }
     }
 

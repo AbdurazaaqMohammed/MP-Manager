@@ -104,6 +104,8 @@ import java.util.regex.Pattern;
 
 import modder.hub.dexeditor.smali.SharedSmaliUtils;
 
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
+
 /**
  * Loads the smali of every class declared in a set of dex files (directly or
  * inside APKs) and reports the classes that were added, removed or changed
@@ -458,9 +460,7 @@ public final class DexCompareEngine {
                 if (!isCached(target, header.getUncompressedSize())) {
                     try (InputStream in = zip.getInputStream(header);
                          OutputStream os = new FileOutputStream(target)) {
-                        byte[] buffer = new byte[65536];
-                        int read;
-                        while ((read = in.read(buffer)) != -1) os.write(buffer, 0, read);
+                        FileUtils.copyFile(in, os);
                     }
                 }
                 out.add(target);
