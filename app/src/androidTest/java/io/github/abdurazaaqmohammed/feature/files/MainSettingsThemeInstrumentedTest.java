@@ -52,7 +52,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;
 import io.github.abdurazaaqmohammed.util.misc.SettingsAutoBackupManager;
-import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 
@@ -233,9 +232,8 @@ public class MainSettingsThemeInstrumentedTest {
         selectTab(3);
         instrumentation.runOnMainSync(() -> {
             ((EditText) activity.findViewById(R.id.searchHistoryLimitEt)).setText("137");
-            View dateFormatSelect = activity.findViewById(R.id.dateFormatSelect);
-            MpFields.resolveSelect(dateFormatSelect).input
-                    .setText("yyyy/MM/dd", false);
+            // The date-format dialog persists this pref at pick time; seed it directly.
+            prefs().edit().putString("date_format", "yyyy/MM/dd").apply();
             ((EditText) activity.findViewById(R.id.suCommandEt)).setText("su");
             activity.findViewById(R.id.playerModeToggle).performClick();
         });
@@ -357,9 +355,8 @@ public class MainSettingsThemeInstrumentedTest {
                 assertTrue(prefs().getBoolean("right_menu_hide_section_headers", false));
 
                 ((EditText) activity.findViewById(R.id.searchHistoryLimitEt)).setText("137");
-                View dateFormatSelect = activity.findViewById(R.id.dateFormatSelect);
-                MpFields.resolveSelect(dateFormatSelect).input
-                        .setText("yyyy/MM/dd", false);
+                // The date-format dialog persists this pref at pick time; seed it directly.
+                prefs().edit().putString("date_format", "yyyy/MM/dd").apply();
                 ((EditText) activity.findViewById(R.id.suCommandEt)).setText("su");
                 ((CompoundButton) activity.findViewById(R.id.playerModeToggle)).performClick();
             });

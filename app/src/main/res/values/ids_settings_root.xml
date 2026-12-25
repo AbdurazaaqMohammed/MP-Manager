@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stable ids for the code-built root settings page rows and groups. The
+     old page layout declared these with @+id. The rows and groups attach to
+     the section containers in code now, so the ids live here. ids.xml stays
+     unchanged. -->
+<resources>
+    <item name="groupRootChannel" type="id" />
+    <item name="groupDhizukuChannel" type="id" />
+    <item name="groupShizukuChannel" type="id" />
+    <item name="groupInstall" type="id" />
+    <item name="rootChannelToggleRow" type="id" />
+    <item name="dhizukuChannelRow" type="id" />
+    <item name="shizukuChannelRow" type="id" />
+    <item name="grantShizukuRow" type="id" />
+    <item name="grantDhizukuRow" type="id" />
+    <item name="silentInstallRow" type="id" />
+    <item name="shizukuSilentRow" type="id" />
+    <item name="rootFileOpsRow" type="id" />
+    <item name="shizukuFileOpsRow" type="id" />
+    <item name="rootExtractorRow" type="id" />
+    <item name="rebootMenuRow" type="id" />
+    <item name="installerSourceSelect" type="id" />
+    <item name="installerCustomPkgLayout" type="id" />
+    <item name="installerCustomPkgEt" type="id" />
+    <item name="suCommandEt" type="id" />
+    <item name="rootStatusTv" type="id" />
+    <item name="dhizukuStatusTv" type="id" />
+    <item name="shizukuStatusTv" type="id" />
+    <item name="dhizukuHintTv" type="id" />
+    <item name="deadManDescTv" type="id" />
+    <item name="deadManStatusTv" type="id" />
+    <item name="deadManProtectionRow" type="id" />
+    <item name="deadManScriptAuditRow" type="id" />
+    <item name="deadManRulesRow" type="id" />
+</resources>

@@ -772,6 +772,8 @@
     <string name="confirm_delete_dialog_desc">When enabled, deleting files asks for confirmation first. Turn off to delete immediately; Dead Man safety warnings for protected system paths still appear.</string>
     <string name="show_restore_dialog">Show restore dialog for .bak files</string>
     <string name="show_restore_dialog_desc">When enabled, tapping an editor backup asks to restore it. Turn off to open the backup with the original file type instead. MIUI and Android backup archives still open normally.</string>
+    <string name="show_explanation">Show explanation</string>
+    <string name="hide_explanation">Hide explanation</string>
 
     <string name="restore_invalid_name">Invalid name for the restored file</string>
     <string name="image_properties">Image Properties</string>

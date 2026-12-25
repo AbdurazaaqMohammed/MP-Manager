@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Collapsible settings section, attached by MpFields.attachSection from an
+     <include> tag. The card owns all padding; rows inside stay plain list
+     lines. The header row toggles mp_section_content and rotates the
+     chevron: expanded points down (rotation 90f), collapsed points right
+     (rotation 0f), matching the packs section pattern. -->
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/Widget.MPManager.SettingsContainer"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:id="@+id/mp_section_header"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/mp_list_row_compact_height"
+            android:gravity="center_vertical"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackground">
+
+            <TextView
+                android:id="@+id/mp_section_title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textAppearance="@style/TextAppearance.MPManager.TitleMedium"
+                android:textColor="?attr/colorOnSurface" />
+
+            <ImageView
+                android:id="@+id/mp_section_chevron"
+                android:layout_width="@dimen/mp_icon_sm"
+                android:layout_height="@dimen/mp_icon_sm"
+                android:layout_marginStart="@dimen/mp_space_sm"
+                android:src="@drawable/ic_chevron_right"
+                android:importantForAccessibility="no"
+                app:tint="?attr/colorOnSurfaceVariant" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/mp_section_content"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="visible" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stable ids for the code-built general settings page rows. The old page
+     layout declared these with @+id on row includes. The rows attach to the
+     section containers in code now, so the ids live here. ids.xml stays
+     unchanged. -->
+<resources>
+    <item name="accentColorRow" type="id" />
+    <item name="installedThemesButton" type="id" />
+    <item name="myThemesButton" type="id" />
+    <item name="appIconButton" type="id" />
+    <item name="fontSelect" type="id" />
+    <item name="dateFormatSelect" type="id" />
+    <item name="languageSelect" type="id" />
+    <item name="paneHighlightSelect" type="id" />
+    <item name="folderAnimSelect" type="id" />
+</resources>

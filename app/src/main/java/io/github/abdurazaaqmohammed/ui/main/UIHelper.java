@@ -8,12 +8,11 @@ import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
-import android.text.TextPaint;
+import android.os.Environment;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewTreeObserver;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.RadioButton;
@@ -308,7 +307,6 @@ new AboutLibrary("Apache Log4j 2", "Apache Software Foundation", "https://loggin
     }
 
     public void scrollTextView(TextView textView) {
-        clearPendingCompressListener(textView);
         textView.setSingleLine(true);
 
         textView.setEllipsize(TextUtils.TruncateAt.MARQUEE);
@@ -318,83 +316,30 @@ new AboutLibrary("Apache Log4j 2", "Apache Software Foundation", "https://loggin
     }
 
     public void applyFolderPath(TextView textView, String fullPath) {
-        String resolved = fullPath != null ? fullPath : "";
-        textView.setTag(R.id.compress_path_full, resolved);
-        clearPendingCompressListener(textView);
-        compressPath(textView, resolved);
+        textView.setTag(R.id.compress_path_full, fullPath);
+        compressPath(textView, fullPath);
     }
 
-    private static void clearPendingCompressListener(TextView textView) {
-        Object prev = textView.getTag(R.id.compress_path_pending);
-        if (prev instanceof ViewTreeObserver.OnPreDrawListener listener) {
-            ViewTreeObserver vto = textView.getViewTreeObserver();
-            if (vto.isAlive()) vto.removeOnPreDrawListener(listener);
-        }
-        textView.setTag(R.id.compress_path_pending, null);
-    }
-
-    // Trims from the start to fill the full bar while keeping the last folder
-    // and its parents visible. If the last folder alone exceeds the bar width,
-    // trims the end of that folder name so its beginning stays readable.
-    private void compressPath(TextView textView, String fullPath) {
+    private static void compressPath(TextView textView, String fullPath) {
+        // One home per behavior: the platform START ellipsize fills the bar
+        // and keeps the tail (current folder) readable. No manual measuring.
         textView.setSingleLine(true);
         textView.setHorizontallyScrolling(false);
         textView.setSelected(false);
-
-        String full = fullPath != null ? fullPath : "";
-        int available = textView.getWidth() - textView.getCompoundPaddingLeft() - textView.getCompoundPaddingRight();
-        if (available <= 0) {
-            textView.setEllipsize(TextUtils.TruncateAt.START);
-            textView.setText(full);
-            // View not laid out yet (first draw); retry once right before draw.
-            if (textView.getTag(R.id.compress_path_pending) == null) {
-                ViewTreeObserver vto = textView.getViewTreeObserver();
-                if (vto.isAlive()) {
-                    ViewTreeObserver.OnPreDrawListener listener = new ViewTreeObserver.OnPreDrawListener() {
-                        @Override
-                        public boolean onPreDraw() {
-                            ViewTreeObserver currentVto = textView.getViewTreeObserver();
-                            if (currentVto.isAlive()) currentVto.removeOnPreDrawListener(this);
-                            if (textView.getTag(R.id.compress_path_pending) == this) {
-                                textView.setTag(R.id.compress_path_pending, null);
-                            }
-                            compressPath(textView, fullTextOf(textView));
-                            return true;
-                        }
-                    };
-                    textView.setTag(R.id.compress_path_pending, listener);
-                    vto.addOnPreDrawListener(listener);
-                }
-            }
-            return;
-        }
-
-        TextPaint paint = textView.getPaint();
-        if (paint.measureText(full) <= available) {
-            textView.setEllipsize(TextUtils.TruncateAt.START);
-            textView.setText(full);
-            return;
-        }
-
-        String last = lastSegmentOf(full);
-        if (!last.isEmpty() && paint.measureText("\u2026" + last) > available) {
-            textView.setEllipsize(TextUtils.TruncateAt.END);
-            textView.setText(last);
-            return;
-        }
         textView.setEllipsize(TextUtils.TruncateAt.START);
-        textView.setText(TextUtils.ellipsize(full, paint, available, TextUtils.TruncateAt.START));
+        textView.setText(fullPath);
     }
 
-    private static String lastSegmentOf(String path) {
-        int end = path.length();
-        while (end > 1 && (path.charAt(end - 1) == '/' || path.charAt(end - 1) == '!')) {
-            end--;
+    /** Shows the primary storage prefix as ~; dropdowns show the real path. */
+    public static String shortenHome(String path) {
+        if (path == null) return "";
+        String home = Environment.getExternalStorageDirectory().getPath();
+        if (path.equals(home)) return "~";
+        if (path.startsWith(home) && path.length() > home.length()
+                && path.charAt(home.length()) == '/') {
+            return "~" + path.substring(home.length());
         }
-        if (end <= 1) return path.substring(0, end);
-        int sep = Math.max(path.lastIndexOf('/', end - 1), path.lastIndexOf('!', end - 1));
-        if (sep < 0 || sep + 1 >= end) return path.substring(0, end);
-        return path.substring(sep + 1, end);
+        return path;
     }
 
     public LinearLayout getProperties() {

@@ -23,12 +23,15 @@ import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.components.MpInfoExpand;
 import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
+import io.github.abdurazaaqmohammed.ui.main.UIHelper;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.common.util.DeadManWarningDialog;
 import androidx.appcompat.app.AlertDialog;
+import androidx.annotation.Nullable;
 import io.github.abdurazaaqmohammed.ui.common.util.ConfirmingSwitch;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
@@ -79,10 +82,12 @@ import android.widget.AutoCompleteTextView;
 import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.Filter;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.RadioGroup;
 import android.widget.SeekBar;
+import android.widget.Space;
 import android.widget.TextView;
 
 import androidx.activity.result.ActivityResult;
@@ -97,6 +102,7 @@ import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 
 
 import java.io.File;
@@ -155,8 +161,10 @@ public class SettingsController {
         ThemeRegistry.reload(activity);
     }
 
-    private void updateInstalledThemeButton(MaterialButton button, ThemePacks.Snapshot pack) {
-        button.setText(pack == null ? activity.getString(R.string.installed_themes)
+    private void updateInstalledThemeButton(TextView valueView, ThemePacks.Snapshot pack) {
+        // The row title carries the base label. The body shows only an
+        // active theme pack name.
+        valueView.setText(pack == null ? ""
                 : activity.getString(R.string.installed_theme_current, pack.name));
     }
 
@@ -166,7 +174,8 @@ public class SettingsController {
         DialogUtil.applyAppFont(dialog);
     }
 
-    private void showInstalledThemes(MaterialButton button, MaterialButtonToggleGroup builtIns) {
+    private void showInstalledThemes(View button, TextView valueView,
+                                     MaterialButtonToggleGroup builtIns) {
         button.setEnabled(false);
         Context app = activity.getApplicationContext();
         AppExecutors.io().execute(() -> {
@@ -218,7 +227,7 @@ public class SettingsController {
                                 return;
                             }
                             builtIns.clearChecked();
-                            updateInstalledThemeButton(button, ThemePacks.active(activity));
+                            updateInstalledThemeButton(valueView, ThemePacks.active(activity));
                             refreshTheme();
                         });
                     });
@@ -247,8 +256,12 @@ public class SettingsController {
     }
 
     private void bindFilesPage(ViewFinder root, SharedPreferences settings) {
-        setupFolderSettings(root, settings);
-        setupFileOpsSettings(root, settings);
+        MpFields.SettingsSection folders = attachFilesSection(
+                root, R.id.sectionFoldersCard, R.string.folders, 0, settings);
+        MpFields.SettingsSection fileOps = attachFilesSection(
+                root, R.id.sectionFileOpsCard, R.string.file_operations, 1, settings);
+        setupFolderSettings(folders, settings);
+        setupFileOpsSettings(fileOps, settings);
     }
 
     private void bindRootPage(ViewFinder root, SharedPreferences settings) {
@@ -256,15 +269,31 @@ public class SettingsController {
     }
 
     private void bindGeneralPage(ViewFinder settingsDialog, SharedPreferences settings) {
-        // Choose the color scheme: Automatic or one of five fixed M3 seeds.
-        // The scheme marker is applied through one static overlay path, shared
-        // by the theme manager and the accent setting.
-        View accentRow = settingsDialog.findViewById(R.id.accentColorRow);
-        TextView accentValue = settingsDialog.findViewById(R.id.accentColorValue);
+        MpFields.SettingsSection themeSection = attachGeneralSection(
+                settingsDialog, R.id.sectionThemeCard, R.string.theme, 0, settings);
+        // The theme header shows the theme pack label, like the old header.
+        themeSection.titleView.setText(ThemeRegistry.packLabel(activity, "settings.theme",
+                activity.getString(R.string.theme)));
+        MpFields.SettingsSection appearanceSection = attachGeneralSection(
+                settingsDialog, R.id.sectionAppearanceCard, R.string.appearance, 1, settings);
+        MpFields.SettingsSection layoutSection = attachGeneralSection(
+                settingsDialog, R.id.sectionLayoutCard, R.string.settings_layout, 2, settings);
+
+        // Theme composites and rows, in display order. The accent row opens
+        // the color scheme dialog; the value line lives in the row body.
+        moveToSection(themeSection, settingsDialog.findViewById(R.id.themeToggleGroup));
+        MaterialButtonToggleGroup themeButtons = settingsDialog.findViewById(R.id.themeToggleGroup);
+        String currentThemeId = ThemeRegistry.getCurrentId(activity);
+        ThemePacks.Snapshot activePack = ThemePacks.active(activity);
+        MpFields.SettingsRow accentHolder = newRow(themeSection, R.id.accentColorRow,
+                R.string.accent_color, R.drawable.ic_palette_wand);
+        accentHolder.tailGroup.addView(mpChevron(accentHolder.root));
+        TextView accentValue = mpPathText(accentHolder, R.id.accentColorValue);
         boolean pureBlack = ThemeRegistry.isPureBlackTheme(activity);
         View.OnClickListener accentClick = v ->
                 io.github.abdurazaaqmohammed.ui.common.theme.ColorSchemeDialog.show(
                         activity, this::refreshTheme);
+        View accentRow = accentHolder.root;
         if (accentRow != null) {
             accentRow.setEnabled(!pureBlack);
             accentRow.setClickable(!pureBlack);
@@ -283,14 +312,62 @@ public class SettingsController {
             }
         }
 
-        MaterialButtonToggleGroup themeButtons = settingsDialog.findViewById(R.id.themeToggleGroup);
-        String currentThemeId = ThemeRegistry.getCurrentId(activity);
-        MaterialButton installedThemes = settingsDialog.findViewById(R.id.installedThemesButton);
-        TextView themeTitle = settingsDialog.findViewById(R.id.themeCardTitle);
-        themeTitle.setText(ThemeRegistry.packLabel(activity, "settings.theme", themeTitle.getText()));
-        ThemePacks.Snapshot activePack = ThemePacks.active(activity);
-        updateInstalledThemeButton(installedThemes, activePack);
-        installedThemes.setOnClickListener(v -> showInstalledThemes(installedThemes, themeButtons));
+        // Theme rows: the value line moves into the row body container.
+        MpFields.SettingsRow installedRow = newRow(themeSection, R.id.installedThemesButton,
+                R.string.installed_themes, R.drawable.ic_palette_wand);
+        TextView installedValue = mpPathText(installedRow, R.id.installedThemesValue);
+        installedRow.tailGroup.addView(mpChevron(installedRow.root));
+        updateInstalledThemeButton(installedValue, activePack);
+        installedRow.root.setOnClickListener(v ->
+                showInstalledThemes(installedRow.root, installedValue, themeButtons));
+
+        MpFields.SettingsRow myThemesRow = newRow(themeSection, R.id.myThemesButton,
+                R.string.my_themes, R.drawable.edit_24px);
+        myThemesRow.tailGroup.addView(mpChevron(myThemesRow.root));
+
+        MpFields.SettingsRow appIconRow = newRow(themeSection, R.id.appIconButton,
+                R.string.app_icon_title, R.drawable.ic_android_24);
+        appIconRow.tailGroup.addView(mpChevron(appIconRow.root));
+
+        MpFields.SettingsRow badgeRow = newRow(themeSection, R.id.shortcutAppBadgeRow,
+                R.string.shortcut_app_badge, R.drawable.baseline_open_in_new_24);
+        mpStaticBody(badgeRow, R.string.shortcut_app_badge_desc);
+        MaterialSwitch shortcutAppBadgeToggle = mpSwitch(badgeRow,
+                R.id.shortcutAppBadgeToggle, R.string.shortcut_app_badge);
+        shortcutAppBadgeToggle.setChecked(
+                io.github.abdurazaaqmohammed.ui.common.util.ShortcutIcons.showAppBadge(activity));
+        shortcutAppBadgeToggle.setOnCheckedChangeListener((v, checked) -> {
+            io.github.abdurazaaqmohammed.ui.common.util.ShortcutIcons.setShowAppBadge(activity, checked);
+            io.github.abdurazaaqmohammed.feature.system.ToolShortcuts.refreshPinnedToolShortcuts(activity);
+        });
+
+        // Appearance composites and rows, in display order. The setup
+        // methods below wire the rows by their stable ids.
+        moveToSection(appearanceSection, settingsDialog.findViewById(R.id.fileSizeCard));
+        moveToSection(appearanceSection, settingsDialog.findViewById(R.id.iconStyleCard));
+        moveToSection(appearanceSection, settingsDialog.findViewById(R.id.fileLinesCard));
+        newSelectRow(appearanceSection, R.id.fontSelect, R.string.app_font,
+                R.drawable.ic_font_aa_24px);
+        newSelectRow(appearanceSection, R.id.dateFormatSelect, R.string.date_format,
+                R.drawable.ic_calendar_today_24);
+        newSelectRow(appearanceSection, R.id.languageSelect, R.string.language,
+                R.drawable.language_24px);
+        moveToSection(appearanceSection, settingsDialog.findViewById(R.id.languagePackImportHint));
+        moveToSection(appearanceSection, settingsDialog.findViewById(R.id.removeLanguagePackBtn));
+        newSelectRow(appearanceSection, R.id.paneHighlightSelect, R.string.pane_highlight_style,
+                R.drawable.ic_preview_monitor_24);
+        MpFields.SettingsRow animateRow = newRow(appearanceSection, R.id.paneHighlightAnimateRow,
+                R.string.pane_highlight_animate, R.drawable.ic_flash_on_24px);
+        mpSwitch(animateRow, R.id.paneHighlightAnimateSwitch, R.string.pane_highlight_animate);
+        newSelectRow(appearanceSection, R.id.folderAnimSelect, R.string.folder_transition,
+                R.drawable.folder_24px);
+
+        MpFields.SettingsRow unifiedRow = newRow(layoutSection, R.id.settingsLayoutUnifiedRow,
+                R.string.settings_layout_unified, R.drawable.stacks_24px);
+        mpInfoBody(unifiedRow, R.id.settingsLayoutUnifiedInfo,
+                R.string.settings_layout_unified_summary);
+        mpSwitch(unifiedRow, R.id.settingsLayoutToggle, R.string.settings_layout_unified);
+
         View myThemes = settingsDialog.findViewById(R.id.myThemesButton);
         if (myThemes != null) myThemes.setOnClickListener(v ->
                 io.github.abdurazaaqmohammed.ui.common.theme.ThemeEditorDialog.show(
@@ -298,21 +375,12 @@ public class SettingsController {
                             ThemePacks.Snapshot selectedPack = ThemePacks.active(activity);
                             themeButtons.setSelectionRequired(selectedPack == null);
                             if (selectedPack != null) themeButtons.clearChecked();
-                            updateInstalledThemeButton(installedThemes, selectedPack);
+                            updateInstalledThemeButton(installedValue, selectedPack);
                             refreshTheme();
                         }));
         View appIcon = settingsDialog.findViewById(R.id.appIconButton);
         if (appIcon != null) appIcon.setOnClickListener(v ->
                 io.github.abdurazaaqmohammed.ui.main.LauncherIconDialog.show(activity));
-        CompoundButton shortcutAppBadgeToggle = settingsDialog.findViewById(R.id.shortcutAppBadgeToggle);
-        if (shortcutAppBadgeToggle != null) {
-            shortcutAppBadgeToggle.setChecked(
-                    io.github.abdurazaaqmohammed.ui.common.util.ShortcutIcons.showAppBadge(activity));
-            shortcutAppBadgeToggle.setOnCheckedChangeListener((v, checked) -> {
-                io.github.abdurazaaqmohammed.ui.common.util.ShortcutIcons.setShowAppBadge(activity, checked);
-                io.github.abdurazaaqmohammed.feature.system.ToolShortcuts.refreshPinnedToolShortcuts(activity);
-            });
-        }
         themeButtons.setSelectionRequired(activePack == null);
         if (activePack != null) {
             themeButtons.clearChecked();
@@ -364,7 +432,7 @@ public class SettingsController {
                 }
                 ThemePacks.deactivate(activity);
                 group.setSelectionRequired(true);
-                updateInstalledThemeButton(installedThemes, null);
+                updateInstalledThemeButton(installedValue, null);
                 applySystemThemeFlag(system);
                 ThemeRegistry.setCurrentId(activity, pluginId);
                 settings.edit().putInt("theme", ThemeRegistry.currentStyleRes(activity)).apply();
@@ -378,7 +446,96 @@ public class SettingsController {
         setupLanguageSettings(settingsDialog);
     }
 
+    /** Fold bitset for the general page sections: bit set = folded. */
+    private static final String GENERAL_FOLD_KEY = "settings_fold_general";
+
+    /**
+     * Attaches one general-page section include, restores the stable section
+     * id, and wires the header fold toggle to the page fold bitset. The
+     * section index is the declaration order: 0 theme, 1 appearance,
+     * 2 settings layout.
+     */
+    private MpFields.SettingsSection attachGeneralSection(ViewFinder root, int sectionId,
+                                                          int titleRes, int index,
+                                                          SharedPreferences settings) {
+        MpFields.SettingsSection section = MpFields.attachSection(
+                root.findViewById(sectionId), activity.getString(titleRes));
+        // attachSection uniquifies the template ids; restore the include id
+        // so findViewById(R.id.<sectionId>) keeps resolving.
+        section.root.setId(sectionId);
+        int bits = settings.getInt(GENERAL_FOLD_KEY, 0);
+        section.setExpanded((bits >> index & 1) == 0);
+        section.headerView.setOnClickListener(v -> {
+            section.setExpanded(!section.isExpanded());
+            int current = settings.getInt(GENERAL_FOLD_KEY, 0);
+            current = section.isExpanded() ? current & ~(1 << index) : current | (1 << index);
+            settings.edit().putInt(GENERAL_FOLD_KEY, current).apply();
+        });
+        return section;
+    }
+
+    /** Moves one XML-declared composite into its section content group. */
+    private static void moveToSection(MpFields.SettingsSection section, View child) {
+        if (section == null || child == null) return;
+        detachFromParent(child);
+        section.contentGroup.addView(child);
+    }
+
+    /**
+     * Resolves one code-attached single-line select row by its stable root
+     * id. attachSelectRow keeps the holder on the root tag.
+     */
+    private static MpFields.SettingsSelectRow selectRowOf(ViewFinder root, int rowId) {
+        View rowRoot = root.findViewById(rowId);
+        Object holder = rowRoot != null ? rowRoot.getTag(R.id.mp_settings_select_row_holder) : null;
+        return holder instanceof MpFields.SettingsSelectRow
+                ? (MpFields.SettingsSelectRow) holder : null;
+    }
+
+    /**
+     * Wires one general-page single-line select row. The value line shows
+     * the current option. The row click lists the options in a
+     * single-choice dialog built through BaseDialog. The pick callback
+     * writes the preference; the value text follows the picked option.
+     */
+    private void wireGeneralSelect(MpFields.SettingsSelectRow row, CharSequence[] options,
+                                   int selected, MpFields.ValueListener<Integer> onPick) {
+        int[] current = {selected >= 0 && selected < options.length ? selected : 0};
+        row.valueView.setText(options[current[0]]);
+        row.root.setOnClickListener(v -> BaseDialog.builder(activity)
+                .setSingleChoiceItems(options, current[0], (dialog, which) -> {
+                    current[0] = which;
+                    onPick.onChanged(which);
+                    row.valueView.setText(options[which]);
+                    dialog.dismiss();
+                })
+                .show());
+    }
+
+    /**
+     * Opens the custom date pattern dialog. The presets list covers the
+     * common shapes; this keeps the free-form entry the old editable
+     * dropdown had.
+     */
+    private void showDatePatternDialog(MpFields.SettingsSelectRow dateRow, Runnable onSaved) {
+        EditText input = new EditText(activity);
+        input.setSingleLine(true);
+        input.setText(UiPrefs.getDatePattern(activity));
+        AppFont.applyTo(input);
+        BaseDialog.builder(activity)
+                .setTitle(R.string.date_format)
+                .setView(input)
+                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
+                    saveDateFormat(input.getText() != null ? input.getText().toString() : "");
+                    dateRow.valueView.setText(UiPrefs.getDatePattern(activity));
+                    onSaved.run();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
     private void bindBehaviorPage(ViewFinder settingsDialog, SharedPreferences settings) {
+        wireBehaviorRows(settingsDialog);
         setupHaptics(settingsDialog, settings);
 
         CompoundButton logSwitch = settingsDialog.findViewById(R.id.logToggle);
@@ -460,47 +617,11 @@ public class SettingsController {
             });
         }
 
-        View minimizedMenuRoot = settingsDialog.findViewById(R.id.minimizedProcessesMenuSelect);
-        if (minimizedMenuRoot != null) {
-            String[] menuSides = {
-                    activity.getString(R.string.shortcut_cat_right),
-                    activity.getString(R.string.shortcut_cat_left)
-            };
-            AutoCompleteTextView minimizedMenuTv = MpFields.attachSelect(minimizedMenuRoot,
-                    activity.getString(R.string.minimized_processes_menu_side)).input;
-            minimizedMenuTv.setAdapter(dropdownAdapter(menuSides));
-            minimizedMenuTv.setText(menuSides[UiPrefs.isMinimizedProcessesInLeftMenu(activity) ? 1 : 0], false);
-            minimizedMenuTv.setOnItemClickListener((p, v, pos, id) -> {
-                UiPrefs.setMinimizedProcessesMenuSide(activity,
-                        pos == 1 ? UiPrefs.MINIMIZED_MENU_LEFT : UiPrefs.MINIMIZED_MENU_RIGHT);
-                if (host != null) host.refreshMinimizedProcessesUi();
-            });
-        }
-
-        View minimizedDisplayRoot = settingsDialog.findViewById(R.id.minimizedProcessesDisplaySelect);
-        if (minimizedDisplayRoot != null) {
-            String[] displayModes = {
-                    activity.getString(R.string.minimized_display_grouped),
-                    activity.getString(R.string.minimized_display_individual)
-            };
-            AutoCompleteTextView minimizedDisplayTv = MpFields.attachSelect(minimizedDisplayRoot,
-                    activity.getString(R.string.minimized_processes_display_mode)).input;
-            minimizedDisplayTv.setAdapter(dropdownAdapter(displayModes));
-            minimizedDisplayTv.setText(displayModes[UiPrefs.isMinimizedProcessesIndividual(activity) ? 1 : 0], false);
-            minimizedDisplayTv.setOnItemClickListener((p, v, pos, id) -> {
-                UiPrefs.setMinimizedProcessesDisplayMode(activity,
-                        pos == 1 ? UiPrefs.MINIMIZED_DISPLAY_INDIVIDUAL : UiPrefs.MINIMIZED_DISPLAY_GROUPED);
-                if (host != null) host.refreshMinimizedProcessesUi();
-            });
-        }
-
         EditText searchHistoryLimitEt = settingsDialog.findViewById(R.id.searchHistoryLimitEt);
         if (searchHistoryLimitEt != null) {
             int limit = settings.getInt("search_history_limit", 50);
             searchHistoryLimitEt.setText(String.valueOf(limit));
         }
-
-        setupInstallInfoSetting(settingsDialog);
 
         CompoundButton autosign = settingsDialog.findViewById(R.id.autosign);
         autosign.setChecked(settings.getBoolean("autosign", true));
@@ -511,9 +632,300 @@ public class SettingsController {
         if (signingCard != null) SignatureKeyDialog.bindLive(activity, signingCard);
     }
 
+    /**
+     * Fold persistence for the behavior page sections. Bit i follows the
+     * section declaration order; a set bit means the section is collapsed.
+     * The default of 0 keeps every section expanded.
+     */
+    private static final String PREF_BEHAVIOR_FOLD = "settings_fold_behavior";
+
+    /**
+     * Builds the behavior page on the section-container architecture. Each
+     * section include attaches once and keeps its stable root id; rows
+     * inflate into the section content group and take the pre-existing row
+     * or select id. The two composite widgets that cannot inflate from a
+     * row template (the signature form and the search-history field) stay
+     * declared in the page and reparent into their hosts. Call before the
+     * switches bind; the moved views keep their ids, so later lookups still
+     * resolve.
+     */
+    private void wireBehaviorRows(ViewFinder root) {
+        MpFields.SettingsSection behavior = attachBehaviorSection(root,
+                R.id.sectionHapticCard, R.string.behavior, 0);
+        MpFields.SettingsSection signing = attachBehaviorSection(root,
+                R.id.sectionSigningCard, R.string.signing_card, 1);
+        if (signing != null) {
+            wireSwitchRow(root, signing.contentGroup, R.id.autosignRow,
+                    R.string.auto_sign, R.drawable.ic_certificate_seal_24px, R.id.autosign, 0, 0);
+            // The signature form is a composite include, not a settings row:
+            // it moves whole into the Signing section content, ids intact.
+            View form = root.findViewById(R.id.signatureFieldsForm);
+            if (form != null) {
+                form.setVisibility(View.VISIBLE);
+                detachFromParent(form);
+                signing.contentGroup.addView(form);
+            }
+        }
+        if (behavior == null) return;
+        // The old behavior-group container id moves to the content group.
+        behavior.contentGroup.setId(R.id.sectionBehaviorCard);
+        ViewGroup content = behavior.contentGroup;
+
+        // Pure-choice selects: single-line rows with an options dialog.
+        String[] menuSides = {
+                activity.getString(R.string.shortcut_cat_right),
+                activity.getString(R.string.shortcut_cat_left)
+        };
+        wireSelectRow(root, content, R.id.minimizedProcessesMenuSelect,
+                R.string.minimized_processes_menu_side, R.drawable.horizontal_align_right_24px,
+                menuSides, UiPrefs.isMinimizedProcessesInLeftMenu(activity) ? 1 : 0,
+                pos -> {
+                    UiPrefs.setMinimizedProcessesMenuSide(activity,
+                            pos == 1 ? UiPrefs.MINIMIZED_MENU_LEFT : UiPrefs.MINIMIZED_MENU_RIGHT);
+                    if (host != null) host.refreshMinimizedProcessesUi();
+                });
+
+        String[] displayModes = {
+                activity.getString(R.string.minimized_display_grouped),
+                activity.getString(R.string.minimized_display_individual)
+        };
+        wireSelectRow(root, content, R.id.minimizedProcessesDisplaySelect,
+                R.string.minimized_processes_display_mode, R.drawable.tab_inactive_24px,
+                displayModes, UiPrefs.isMinimizedProcessesIndividual(activity) ? 1 : 0,
+                pos -> {
+                    UiPrefs.setMinimizedProcessesDisplayMode(activity,
+                            pos == 1 ? UiPrefs.MINIMIZED_DISPLAY_INDIVIDUAL
+                                    : UiPrefs.MINIMIZED_DISPLAY_GROUPED);
+                    if (host != null) host.refreshMinimizedProcessesUi();
+                });
+
+        String[] installInfoOptions = {
+                activity.getString(R.string.install_info_when_differs),
+                activity.getString(R.string.install_info_always),
+                activity.getString(R.string.install_info_never)
+        };
+        String infoMode = InstallerConfig.getInstallInfoMode(activity);
+        wireSelectRow(root, content, R.id.installInfoSelect, R.string.install_info_mode,
+                R.drawable.apk_document_24px, installInfoOptions,
+                InstallerConfig.INFO_MODE_ALWAYS.equals(infoMode) ? 1
+                        : InstallerConfig.INFO_MODE_NEVER.equals(infoMode) ? 2 : 0,
+                pos -> {
+                    if (pos == 1) {
+                        InstallerConfig.setInstallInfoMode(activity, InstallerConfig.INFO_MODE_ALWAYS);
+                    } else if (pos == 2) {
+                        InstallerConfig.setInstallInfoMode(activity, InstallerConfig.INFO_MODE_NEVER);
+                    } else {
+                        InstallerConfig.setInstallInfoMode(activity,
+                                InstallerConfig.INFO_MODE_WHEN_SIGNATURE_DIFFERS);
+                    }
+                });
+
+        // Search history limit: stacked row hosts the declared text field.
+        MpFields.SettingsRow historyRow = inflateRow(root, content, R.id.searchHistoryLimitRow,
+                R.string.search_history_limit, R.drawable.ic_history,
+                R.layout.view_settings_row_stacked);
+        if (historyRow != null) {
+            View field = root.findViewById(R.id.searchHistoryLimitField);
+            if (field != null) {
+                field.setVisibility(View.VISIBLE);
+                field.setLayoutParams(new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT));
+                detachFromParent(field);
+                historyRow.bottomContainer.addView(field);
+            }
+        }
+
+        // Switch rows; the two navigation rows carry a collapsible info body.
+        wireSwitchRow(root, content, R.id.hapticsEnabledRow, R.string.haptics_enabled,
+                R.drawable.ic_tune_24, R.id.hapticsEnabled, 0, 0);
+        wireSwitchRow(root, content, R.id.hapticsSelectionRow, R.string.haptics_selection,
+                R.drawable.baseline_select_all_24, R.id.hapticsSelection, 0, 0);
+        wireSwitchRow(root, content, R.id.hapticsActionsRow, R.string.haptics_actions,
+                R.drawable.ic_flash_on_24px, R.id.hapticsActions, 0, 0);
+        wireSwitchRow(root, content, R.id.hapticsNavigationRow, R.string.haptics_navigation,
+                R.drawable.ic_back, R.id.hapticsNavigation, 0, 0);
+        wireSwitchRow(root, content, R.id.hapticsCompletionRow, R.string.haptics_completion,
+                R.drawable.baseline_check_circle_24, R.id.hapticsCompletion, 0, 0);
+        wireSwitchRow(root, content, R.id.backNavigatesFoldersRow, R.string.back_navigates_folders,
+                R.drawable.ic_back, R.id.backNavigatesFoldersToggle, R.id.backNavigatesFoldersInfo,
+                R.string.back_navigates_folders_summary);
+        wireSwitchRow(root, content, R.id.independentWindowsRow, R.string.independent_windows,
+                R.drawable.baseline_open_in_new_24, R.id.independentWindowsToggle,
+                R.id.independentWindowsInfo, R.string.independent_windows_summary);
+        wireSwitchRow(root, content, R.id.logToggleRow, R.string.enable_logs,
+                R.drawable.baseline_text_snippet_24, R.id.logToggle, 0, 0);
+        wireSwitchRow(root, content, R.id.playerModeToggleRow, R.string.open_player_as_act,
+                R.drawable.play_24px, R.id.playerModeToggle, 0, 0);
+        wireSwitchRow(root, content, R.id.askBookmarkTabRow, R.string.ask_bookmark_tab,
+                R.drawable.baseline_bookmark_24, R.id.askBookmarkTabToggle, 0, 0);
+        wireSwitchRow(root, content, R.id.sidebarBookmarksRow, R.string.show_bookmarks_sidebar,
+                R.drawable.ic_bookmarks, R.id.sidebarBookmarksToggle, 0, 0);
+        wireSwitchRow(root, content, R.id.sidebarBookmarkGroupsRow,
+                R.string.include_bookmark_groups_sidebar,
+                R.drawable.stacks_24px, R.id.sidebarBookmarkGroupsToggle, 0, 0);
+        wireSwitchRow(root, content, R.id.sidebarPluginsRow, R.string.show_plugin_groups_sidebar,
+                R.drawable.tools_24px, R.id.sidebarPluginsToggle, 0, 0);
+        wireSwitchRow(root, content, R.id.sidebarHideHeadersRow, R.string.left_menu_hide_headers,
+                R.drawable.visibility_off_24px, R.id.sidebarHideHeadersToggle, 0, 0);
+        wireSwitchRow(root, content, R.id.rightMenuHideHeadersRow, R.string.right_menu_hide_headers,
+                R.drawable.visibility_off_24px, R.id.rightMenuHideHeadersToggle, 0, 0);
+    }
+
+    /**
+     * Attaches one behavior-page section include and restores its stable
+     * root id. The header toggles the section and saves a fold bit: the bit
+     * index is the section declaration order and a set bit means collapsed.
+     * Returns null on re-bind, when the section holder is already attached.
+     */
+    @Nullable
+    private MpFields.SettingsSection attachBehaviorSection(ViewFinder root, int sectionId,
+                                                           int titleRes, int foldIndex) {
+        View includeTag = root.findViewById(sectionId);
+        if (includeTag == null
+                || includeTag.getTag(R.id.mp_settings_section_holder) != null) return null;
+        MpFields.SettingsSection section = MpFields.attachSection(
+                includeTag, activity.getString(titleRes));
+        section.root.setId(sectionId);
+        SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(activity);
+        boolean folded = (settings.getInt(PREF_BEHAVIOR_FOLD, 0) & (1 << foldIndex)) != 0;
+        section.setExpanded(!folded);
+        section.headerView.setOnClickListener(v -> {
+            section.setExpanded(!section.isExpanded());
+            int bits = settings.getInt(PREF_BEHAVIOR_FOLD, 0);
+            bits = section.isExpanded() ? bits & ~(1 << foldIndex) : bits | (1 << foldIndex);
+            settings.edit().putInt(PREF_BEHAVIOR_FOLD, bits).apply();
+        });
+        return section;
+    }
+
+    /**
+     * Inflates one settings row into a section content group and restores
+     * the stable row id. Returns null on re-bind, when the row id already
+     * resolves.
+     */
+    @Nullable
+    private MpFields.SettingsRow inflateRow(ViewFinder root, ViewGroup content, int rowId,
+                                            int titleRes, int iconRes, int rowLayout) {
+        if (content == null || root.findViewById(rowId) != null) return null;
+        View r = LayoutInflater.from(activity).inflate(rowLayout, content, false);
+                content.addView(r);
+        MpFields.SettingsRow row = MpFields.attachSettingsRow(r, activity.getString(titleRes));
+        r.setId(rowId);
+        row.iconView.setImageResource(iconRes);
+        return row;
+    }
+
+    /**
+     * Wires one inline switch row. An infoId of 0 means the row has no
+     * collapsible explanation; otherwise the explanation takes the first
+     * tail position with an 8dp gap before the switch.
+     */
+    private void wireSwitchRow(ViewFinder root, ViewGroup content, int rowId, int titleRes,
+                               int iconRes, int switchId, int infoId, int infoTextRes) {
+        MpFields.SettingsRow row = inflateRow(root, content, rowId, titleRes, iconRes,
+                R.layout.view_settings_row);
+        if (row == null) return;
+        if (infoId != 0) mpInfoBody(row, infoId, infoTextRes);
+        mpSwitch(row, switchId, titleRes);
+    }
+
+    /**
+     * Wires one single-line select row. The value text shows the current
+     * choice; the row click opens an options dialog whose pick callback
+     * writes the pref and refreshes the value. The row root keeps the
+     * stable select id, so findViewById keeps resolving.
+     */
+    private void wireSelectRow(ViewFinder root, ViewGroup content, int rowId, int titleRes,
+                               int iconRes, String[] options, int selectedIndex,
+                               Consumer<Integer> onPick) {
+        if (content == null || root.findViewById(rowId) != null) return;
+        View r = LayoutInflater.from(activity).inflate(R.layout.view_settings_row_select, content, false);
+                content.addView(r);
+        MpFields.SettingsSelectRow row = MpFields.attachSelectRow(r, activity.getString(titleRes));
+        r.setId(rowId);
+        row.iconView.setImageResource(iconRes);
+        row.valueView.setText(options[selectedIndex]);
+        row.root.setOnClickListener(v -> BaseDialog.builder(activity)
+                .setTitle(titleRes)
+                .setItems(options, (dialog, which) -> {
+                    onPick.accept(which);
+                    row.valueView.setText(options[which]);
+                })
+                .show());
+    }
+
+    /** Reparenting an inflated view requires leaving its XML parent first. */
+    private static void detachFromParent(View child) {
+        if (child.getParent() instanceof ViewGroup parent) {
+            parent.removeView(child);
+        }
+    }
+
+    /**
+     * Fold persistence for the Other page sections. Bit i follows the
+     * section declaration order; a set bit means the section is expanded.
+     */
+    private static final String PREF_FOLD_OTHER = "settings_fold_other";
+    private static final int[] OTHER_SECTION_IDS = {
+            R.id.sectionBottomBarCard, R.id.sectionSelectionBarCard, R.id.sectionUpdateCard,
+            R.id.sectionPacksCard, R.id.sectionBackupCard, R.id.sectionSoEditorCard,
+            R.id.sectionStorageCard};
+    private static final int[] OTHER_SECTION_TITLES = {
+            R.string.bottom_bar_buttons_title, R.string.selection_bar_buttons_title,
+            R.string.update, R.string.packs_settings_title, R.string.backup_restore_settings,
+            R.string.so_editor_settings_title, R.string.other};
+
+    /**
+     * Attaches the seven collapsible Other page sections and moves each
+     * staged content group into its section content group. The section
+     * include keeps its stable id, and the header click toggles the fold
+     * bit in {@code settings_fold_other}.
+     */
+    private void attachOtherSections(ViewFinder root, SharedPreferences settings) {
+        ViewGroup staging = (ViewGroup) LayoutInflater.from(activity)
+                .inflate(R.layout.settings_other_section_content, null, false);
+        int[] foldBits = {settings.getInt(PREF_FOLD_OTHER, -1)};
+        for (int i = 0; i < OTHER_SECTION_IDS.length; i++) {
+            View tag = root.findViewById(OTHER_SECTION_IDS[i]);
+            if (tag == null || staging.getChildCount() == 0) continue;
+            MpFields.SettingsSection section = MpFields.attachSection(
+                    tag, activity.getString(OTHER_SECTION_TITLES[i]));
+            // attachSection uniquifies the template ids; restore the
+            // include id so findViewById keeps resolving.
+            section.root.setId(OTHER_SECTION_IDS[i]);
+            ViewGroup block = (ViewGroup) staging.getChildAt(0);
+            staging.removeView(block);
+            while (block.getChildCount() > 0) {
+                View child = block.getChildAt(0);
+                block.removeView(child);
+                section.contentGroup.addView(child);
+            }
+            section.setExpanded((foldBits[0] & (1 << i)) != 0);
+            int index = i;
+            section.headerView.setOnClickListener(v -> {
+                boolean expanded = !section.isExpanded();
+                section.setExpanded(expanded);
+                foldBits[0] = expanded ? foldBits[0] | (1 << index)
+                        : foldBits[0] & ~(1 << index);
+                settings.edit().putInt(PREF_FOLD_OTHER, foldBits[0]).apply();
+            });
+        }
+    }
+
     private void bindOtherPage(ViewFinder settingsDialog, SharedPreferences settings) {
+        attachOtherSections(settingsDialog, settings);
+        // check for updates: switch row
+        MpFields.SettingsRow updatesRow = mpRow(settingsDialog, R.id.checkUpdatesRow,
+                R.string.check_for_updates, R.drawable.baseline_refresh_24);
+        CompoundButton updateSwitch = mpSwitch(updatesRow, R.id.checkUpdatesToggle,
+                R.string.check_for_updates);
+        // check now: chevron row; the card keeps the stable id, the click,
+        // and the update-switch visibility contract.
+        MpFields.SettingsRow checkNowRow = mpRow(settingsDialog, R.id.checkUpdateNowRow,
+                R.string.check_update_now, R.drawable.cloud_download_24px);
+        checkNowRow.tailGroup.addView(mpChevron(checkNowRow.root));
         View checkUpdateNow = settingsDialog.findViewById(R.id.checkUpdateNow);
-        CompoundButton updateSwitch = settingsDialog.findViewById(R.id.checkUpdatesToggle);
         boolean checkForUpdates = isCheckForUpdates();
         updateSwitch.setChecked(checkForUpdates);
         updateSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
@@ -523,6 +935,8 @@ public class SettingsController {
         checkUpdateNow.setVisibility(checkForUpdates ? View.GONE : View.VISIBLE);
         checkUpdateNow.setOnClickListener(v1 -> UpdateUtil.checkForUpdates(true, activity));
 
+        // The auto backup row stays unmigrated: an instrumented test asserts
+        // its summary id, text, and color role directly.
         CompoundButton autoBackupSwitch = settingsDialog.findViewById(R.id.autoBackupSettingsSwitch);
         autoBackupPathText = settingsDialog.findViewById(R.id.autoBackupPathText);
         updateAutoBackupPathText();
@@ -533,28 +947,46 @@ public class SettingsController {
                     SettingsAutoBackupManager.setAutoBackupEnabled(activity, isChecked));
         }
 
-        CompoundButton soEditorExtraSwitch = settingsDialog.findViewById(R.id.soEditorShowExtraSwitch);
-        if (soEditorExtraSwitch != null) {
-            soEditorExtraSwitch.setOnCheckedChangeListener(null);
-            soEditorExtraSwitch.setChecked(UiPrefs.soEditorShowExtra(activity));
-            soEditorExtraSwitch.setOnCheckedChangeListener((buttonView, isChecked) ->
-                    UiPrefs.setSoEditorShowExtra(activity, isChecked));
-        }
+        // show extra SO editor columns: switch row with a static summary
+        MpFields.SettingsRow soEditorRow = mpRow(settingsDialog, R.id.soEditorShowExtraRow,
+                R.string.so_editor_show_extra, R.drawable.ic_tune_24);
+        mpStaticBody(soEditorRow, R.string.so_editor_show_extra_summary,
+                R.id.soEditorShowExtraSummary);
+        CompoundButton soEditorExtraSwitch = mpSwitch(soEditorRow,
+                R.id.soEditorShowExtraSwitch, R.string.so_editor_show_extra);
+        soEditorExtraSwitch.setOnCheckedChangeListener(null);
+        soEditorExtraSwitch.setChecked(UiPrefs.soEditorShowExtra(activity));
+        soEditorExtraSwitch.setOnCheckedChangeListener((buttonView, isChecked) ->
+                UiPrefs.setSoEditorShowExtra(activity, isChecked));
 
-        View btnCloudBackupNow = settingsDialog.findViewById(R.id.btn_cloud_backup_now);
-        if (btnCloudBackupNow != null) {
-            btnCloudBackupNow.setOnClickListener(v -> performCloudBackupNow(v));
-        }
+        // cloud backup now: chevron row with a static summary
+        MpFields.SettingsRow cloudBackupRow = mpRow(settingsDialog, R.id.btn_cloud_backup_now,
+                R.string.cloud_backup_now, R.drawable.cloud_upload_24px);
+        mpStaticBody(cloudBackupRow, R.string.cloud_backup_now_summary,
+                R.id.cloudBackupNowSummary);
+        cloudBackupRow.tailGroup.addView(mpChevron(cloudBackupRow.root));
+        cloudBackupRow.root.setOnClickListener(v -> performCloudBackupNow(v));
 
-        View btnExport = settingsDialog.findViewById(R.id.btn_export_settings);
-        if (btnExport != null) btnExport.setOnClickListener(v -> performExportSettings());
-        View btnImport = settingsDialog.findViewById(R.id.btn_import_settings);
-        if (btnImport != null) btnImport.setOnClickListener(v -> performImportSettings());
+        // export settings: chevron row
+        MpFields.SettingsRow exportRow = mpRow(settingsDialog, R.id.btn_export_settings,
+                R.string.export_settings, R.drawable.baseline_share_24);
+        exportRow.tailGroup.addView(mpChevron(exportRow.root));
+        exportRow.root.setOnClickListener(v -> performExportSettings());
+
+        // import settings: chevron row
+        MpFields.SettingsRow importRow = mpRow(settingsDialog, R.id.btn_import_settings,
+                R.string.import_settings, R.drawable.cloud_download_24px);
+        importRow.tailGroup.addView(mpChevron(importRow.root));
+        importRow.root.setOnClickListener(v -> performImportSettings());
 
         setupBottomAndSelectionBarSettings(settingsDialog);
         setupClearCache(settingsDialog);
 
-        settingsDialog.findViewById(R.id.about).setOnClickListener(v -> new UIHelper(activity).showAboutDialog());
+        // about: chevron row
+        MpFields.SettingsRow aboutRow = mpRow(settingsDialog, R.id.about,
+                R.string.about, R.drawable.baseline_info_24);
+        aboutRow.tailGroup.addView(mpChevron(aboutRow.root));
+        aboutRow.root.setOnClickListener(v -> new UIHelper(activity).showAboutDialog());
         setupPacksSection(settingsDialog);
         setupPluginSettings(settingsDialog, settings);
     }
@@ -777,10 +1209,7 @@ public class SettingsController {
 
     public void persist(ViewFinder root) {
         saveSuCommand(root);
-        View dateSelect = root.findViewById(R.id.dateFormatSelect);
-        if (dateSelect != null) {
-            saveDateFormat(MpFields.resolveSelect(dateSelect).input);
-        }
+        // The date format row writes the pref at pick time, so no flush here.
         saveSearchHistoryLimit(root);
         refreshFileLists();
     }
@@ -804,12 +1233,12 @@ public class SettingsController {
     }
 
     private void setupPacksSection(ViewFinder root) {
-        View headerRow = root.findViewById(R.id.packsHeaderRow);
+        // The section header owns the collapse toggle now. The content ids
+        // stay stable inside the section content group.
         View content = root.findViewById(R.id.packsContent);
-        ImageView expandIcon = (ImageView) root.findViewById(R.id.packsExpandIcon);
         LinearLayout list = (LinearLayout) root.findViewById(R.id.packsListContainer);
         View downloadAll = root.findViewById(R.id.btnDownloadAllMissingPacks);
-        if (headerRow == null || content == null || list == null) return;
+        if (content == null || list == null) return;
 
         Runnable refresh = new Runnable() {
             @Override
@@ -817,17 +1246,6 @@ public class SettingsController {
                 renderPacksList(list, downloadAll, this);
             }
         };
-
-        headerRow.setOnClickListener(v -> {
-            boolean expanded = content.getVisibility() == View.VISIBLE;
-            content.setVisibility(expanded ? View.GONE : View.VISIBLE);
-            if (expandIcon != null) {
-                expandIcon.setRotation(expanded ? 0f : 90f);
-            }
-            if (!expanded) {
-                refresh.run();
-            }
-        });
 
         if (downloadAll != null) {
             downloadAll.setOnClickListener(v -> {
@@ -1382,47 +1800,58 @@ public class SettingsController {
     }
 
     private void setupLanguageSettings(ViewFinder root) {
-        MpFields.ActionSelect languageSelect = MpFields.attachActionSelect(
-                root.findViewById(R.id.languageSelect),
-                activity.getString(R.string.language),
-                activity.getString(R.string.language_pack_import));
-        AutoCompleteTextView languageTv = languageSelect.input;
         String[] langTags = {"", "ar", "en", "es", "fa", "id", "ru", "th", "tr", "vi", "zh-CN",
                 "de", "fr", "it", "pt", "ja", "ko", "hi"};
         String[] langLabels = {activity.getString(R.string.language_system), "العربية", "English",
                 "Español", "فارسی", "Bahasa Indonesia", "Русский", "ภาษาไทย", "Türkçe",
                 "Tiếng Việt", "中文 (简体)", "Deutsch", "Français", "Italiano", "Português",
                 "日本語", "한국어", "हिन्दी"};
-        languageTv.setAdapter(dropdownAdapter(langLabels));
         String current = AppCompatDelegate.getApplicationLocales().toLanguageTags();
         int selected = matchLocaleTagIndex(langTags, current);
-        languageTv.setText(langLabels[selected], false);
+        MpFields.SettingsSelectRow languageRow = selectRowOf(root, R.id.languageSelect);
+        if (languageRow != null) {
+            CharSequence[] options = Arrays.copyOf(langLabels, langLabels.length + 1);
+            options[langLabels.length] = activity.getString(R.string.language_pack_import);
+            int[] currentIndex = {selected >= 0 ? selected : 0};
+            languageRow.valueView.setText(langLabels[currentIndex[0]]);
+            languageRow.root.setOnClickListener(v -> BaseDialog.builder(activity)
+                    .setItems(options, (dialog, which) -> {
+                        if (which == langLabels.length) {
+                            pickLanguagePack(root);
+                        } else {
+                            currentIndex[0] = which;
+                            languageRow.valueView.setText(langLabels[which]);
+                            handleLanguageTagChoice(langTags[which]);
+                        }
+                        dialog.dismiss();
+                    })
+                    .show());
+        }
         updateImportedPackControls(root);
-        View importPackBtn = languageSelect.actionButton;
-        importPackBtn.setOnClickListener(v -> pickLanguagePack(root));
         View removePackBtn = root.findViewById(R.id.removeLanguagePackBtn);
         if (removePackBtn != null) {
             removePackBtn.setOnClickListener(v -> confirmRemoveImportedPack(root));
         }
-        languageTv.setOnItemClickListener((p, v, pos, id) -> {
-            String targetTag = langTags[pos];
-            LocaleListCompat targetLocales = targetTag.isEmpty()
-                    ? LocaleListCompat.getEmptyLocaleList()
-                    : LocaleListCompat.forLanguageTags(targetTag);
-            String packTag = targetTag.isEmpty() ? LanguagePacks.systemLocaleTag() : targetTag;
-            String packName = LanguagePacks.packNameForTag(packTag);
-            boolean packMissing = packName != null && !LanguagePacks.isPackReady(activity, packName);
-            if (targetLocales.equals(AppCompatDelegate.getApplicationLocales())
-                    && !packMissing
-                    && (packName == null || LanguagePacks.activePack() != null)) {
-                return;
-            }
-            if (packMissing) {
-                downloadLanguagePackAndApply(targetTag, packTag);
-                return;
-            }
-            applyLanguageChoice(targetTag, false);
-        });
+    }
+
+    /** Applies the picked language tag, downloading its pack when missing. */
+    private void handleLanguageTagChoice(String targetTag) {
+        LocaleListCompat targetLocales = targetTag.isEmpty()
+                ? LocaleListCompat.getEmptyLocaleList()
+                : LocaleListCompat.forLanguageTags(targetTag);
+        String packTag = targetTag.isEmpty() ? LanguagePacks.systemLocaleTag() : targetTag;
+        String packName = LanguagePacks.packNameForTag(packTag);
+        boolean packMissing = packName != null && !LanguagePacks.isPackReady(activity, packName);
+        if (targetLocales.equals(AppCompatDelegate.getApplicationLocales())
+                && !packMissing
+                && (packName == null || LanguagePacks.activePack() != null)) {
+            return;
+        }
+        if (packMissing) {
+            downloadLanguagePackAndApply(targetTag, packTag);
+            return;
+        }
+        applyLanguageChoice(targetTag, false);
     }
 
     private void updateImportedPackControls(ViewFinder root) {
@@ -1637,9 +2066,7 @@ public class SettingsController {
         SeekBar sizeSeek = root.findViewById(R.id.fileSizeSeek);
         TextView linesLabel = root.findViewById(R.id.fileLinesLabel);
         SeekBar linesSeek = root.findViewById(R.id.fileLinesSeek);
-        AutoCompleteTextView dateTv = MpFields.attachSelect(
-                root.findViewById(R.id.dateFormatSelect),
-                activity.getString(R.string.date_format)).input;
+        MpFields.SettingsSelectRow dateRow = selectRowOf(root, R.id.dateFormatSelect);
         LinearLayout previewHolder = root.findViewById(R.id.fileSizePreview);
         View previewRow = LayoutInflater.from(activity).inflate(R.layout.list_file, previewHolder, false);
         TextView pvName = previewRow.findViewById(R.id.fileName);
@@ -1769,7 +2196,8 @@ public class SettingsController {
             pvName.setMaxLines(ln);
             pvName.setEllipsize(TextUtils.TruncateAt.END);
             pvDate.setTextSize(UiPrefs.dateSize(sc));
-            String pattern = dateTv.getText() != null ? dateTv.getText().toString() : "";
+            String pattern = dateRow != null && dateRow.valueView.getText() != null
+                    ? dateRow.valueView.getText().toString() : "";
             String dateText;
             try {
                 dateText = new SimpleDateFormat(
@@ -1892,10 +2320,8 @@ public class SettingsController {
             }
         });
 
-        View folderAnimRoot = root.findViewById(R.id.folderAnimSelect);
-        if (folderAnimRoot != null) {
-            AutoCompleteTextView folderAnimTv = MpFields.attachSelect(folderAnimRoot,
-                    activity.getString(R.string.folder_transition)).input;
+        MpFields.SettingsSelectRow folderAnimRow = selectRowOf(root, R.id.folderAnimSelect);
+        if (folderAnimRow != null) {
             String[] animValues = {UiPrefs.FOLDER_ANIM_OFF, UiPrefs.FOLDER_ANIM_SLIDE, UiPrefs.FOLDER_ANIM_SLIDE_UP, UiPrefs.FOLDER_ANIM_FADE, UiPrefs.FOLDER_ANIM_SLIDE_FADE};
             String[] animLabels = {
                     activity.getString(R.string.folder_anim_off),
@@ -1903,43 +2329,40 @@ public class SettingsController {
                     activity.getString(R.string.folder_anim_slide_up),
                     activity.getString(R.string.folder_anim_fade),
                     activity.getString(R.string.folder_anim_slide_fade)};
-            folderAnimTv.setAdapter(dropdownAdapter(animLabels));
             String currentAnim = UiPrefs.folderAnim(activity);
+            int selected = 0;
             for (int i = 0; i < animValues.length; i++) {
                 if (animValues[i].equals(currentAnim)) {
-                    folderAnimTv.setText(animLabels[i], false);
+                    selected = i;
                     break;
                 }
             }
-            folderAnimTv.setOnItemClickListener((p, v, pos, id) ->
-                    settings.edit().putString(UiPrefs.FOLDER_ANIM_KEY, animValues[pos]).apply());
+            wireGeneralSelect(folderAnimRow, animLabels, selected, which ->
+                    settings.edit().putString(UiPrefs.FOLDER_ANIM_KEY, animValues[which]).apply());
         }
 
-        ArrayAdapter<String> dateAdapter = dropdownAdapter(UiPrefs.DATE_PRESETS);
-        dateTv.setAdapter(dateAdapter);
-        dateTv.setText(UiPrefs.getDatePattern(activity), false);
-        dateTv.setOnItemClickListener((p, v, pos, id) -> saveDateFormat(dateTv));
-        dateTv.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int a, int b, int c) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int a, int b, int c) {
-                updatePreview.run();
-            }
-
-            @Override
-            public void afterTextChanged(Editable s) {
-            }
-        });
+        if (dateRow != null) {
+            String[] presets = UiPrefs.DATE_PRESETS;
+            dateRow.valueView.setText(UiPrefs.getDatePattern(activity));
+            CharSequence[] options = Arrays.copyOf(presets, presets.length + 1);
+            options[presets.length] = activity.getString(R.string.custom);
+            dateRow.root.setOnClickListener(v -> BaseDialog.builder(activity)
+                    .setItems(options, (dialog, which) -> {
+                        if (which == presets.length) {
+                            showDatePatternDialog(dateRow, updatePreview);
+                        } else {
+                            saveDateFormat(presets[which]);
+                            dateRow.valueView.setText(UiPrefs.getDatePattern(activity));
+                            updatePreview.run();
+                        }
+                        dialog.dismiss();
+                    })
+                    .show());
+        }
         updatePreview.run();
     }
 
     private void setupPaneHighlightSettings(ViewFinder root, SharedPreferences settings) {
-        AutoCompleteTextView highlightTv = MpFields.attachSelect(
-                root.findViewById(R.id.paneHighlightSelect),
-                activity.getString(R.string.pane_highlight_style)).input;
         String[] values = {"none", "background", "underline", "border", "background_underline"};
         String[] labels = {
                 activity.getString(R.string.highlight_none),
@@ -1947,18 +2370,21 @@ public class SettingsController {
                 activity.getString(R.string.highlight_underline),
                 activity.getString(R.string.highlight_border),
                 activity.getString(R.string.highlight_background_underline)};
-        highlightTv.setAdapter(dropdownAdapter(labels));
-        String current = settings.getString(PaneHighlightView.PREF_KEY, PaneHighlightView.DEFAULT_STYLE);
-        for (int i = 0; i < values.length; i++) {
-            if (values[i].equals(current)) {
-                highlightTv.setText(labels[i], false);
-                break;
+        MpFields.SettingsSelectRow highlightRow = selectRowOf(root, R.id.paneHighlightSelect);
+        if (highlightRow != null) {
+            String current = settings.getString(PaneHighlightView.PREF_KEY, PaneHighlightView.DEFAULT_STYLE);
+            int selected = 0;
+            for (int i = 0; i < values.length; i++) {
+                if (values[i].equals(current)) {
+                    selected = i;
+                    break;
+                }
             }
+            wireGeneralSelect(highlightRow, labels, selected, which -> {
+                settings.edit().putString(PaneHighlightView.PREF_KEY, values[which]).apply();
+                if (host != null) host.reloadPaneHighlight();
+            });
         }
-        highlightTv.setOnItemClickListener((p, v, pos, id) -> {
-            settings.edit().putString(PaneHighlightView.PREF_KEY, values[pos]).apply();
-            if (host != null) host.reloadPaneHighlight();
-        });
 
         MaterialSwitch animateSwitch = root.findViewById(R.id.paneHighlightAnimateSwitch);
         animateSwitch.setChecked(settings.getBoolean(PaneHighlightController.ANIMATE_PREF_KEY, true));
@@ -1969,11 +2395,7 @@ public class SettingsController {
     }
 
     private void setupFontSettings(ViewFinder root, SharedPreferences settings) {
-        MpFields.ActionSelect fontSelect = MpFields.attachActionSelect(
-                root.findViewById(R.id.fontSelect),
-                activity.getString(R.string.app_font),
-                activity.getString(R.string.font_pick));
-        AutoCompleteTextView fontTv = fontSelect.input;
+        MpFields.SettingsSelectRow fontRow = selectRowOf(root, R.id.fontSelect);
         List<String> values = new ArrayList<>();
         List<String> labels = new ArrayList<>();
         final String defaultLabel = activity.getString(R.string.font_default_label);
@@ -1988,82 +2410,28 @@ public class SettingsController {
             }
         }
 
-        // Each entry previews in its own font (loaded asynchronously on cache miss).
-        // Like every dropdown here, the adapter must not filter: see dropdownAdapter().
-        final List<String> fontLabels = new ArrayList<>(labels);
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(activity,
-                R.layout.dropdownitem, new ArrayList<>(labels)) {
-            @Override
-            public View getView(int position, View convertView, ViewGroup parent) {
-                View v = super.getView(position, convertView, parent);
-                TextView tv = (TextView) v;
-                String path = position >= 0 && position < values.size() ? values.get(position) : "";
-                if (path == null || path.isEmpty()) {
-                    tv.setTag(null);
-                    tv.setTypeface(null);
-                } else {
-                    Typeface cached = AppFont.peekPreviewTypeface(path);
-                    if (cached != null) {
-                        tv.setTag(null);
-                        tv.setTypeface(cached);
-                    } else {
-                        tv.setTag(path);
-                        tv.setTypeface(null);
-                        AppExecutors.io().execute(() -> {
-                            Typeface loaded = AppFont.previewTypefaceCached(path);
-                            if (loaded != null) {
-                                AppExecutors.runOnUiIfAlive(activity, () -> {
-                                    if (path.equals(tv.getTag())) {
-                                        tv.setTypeface(loaded);
-                                    }
-                                });
+        // The option list builds at click time so the async system-font load
+        // below is visible on the next row tap.
+        if (fontRow != null) {
+            setFontRowValue(fontRow, values, labels, settings);
+            fontRow.root.setOnClickListener(v -> {
+                CharSequence[] options = new CharSequence[labels.size() + 1];
+                for (int i = 0; i < labels.size(); i++) options[i] = labels.get(i);
+                options[labels.size()] = activity.getString(R.string.font_pick);
+                BaseDialog.builder(activity)
+                        .setItems(options, (dialog, which) -> {
+                            if (which == labels.size()) {
+                                pickCustomFont(settings);
+                            } else if (which >= 0 && which < values.size()) {
+                                settings.edit().putString(AppFont.PREF_KEY, values.get(which)).apply();
+                                AppFont.invalidate();
+                                activity.recreate();
                             }
-                        });
-                    }
-                }
-                return v;
-            }
-
-            @Override
-            public Filter getFilter() {
-                return new Filter() {
-                    @Override
-                    protected FilterResults performFiltering(CharSequence constraint) {
-                        FilterResults r = new FilterResults();
-                        synchronized (fontLabels) {
-                            r.values = new ArrayList<>(fontLabels);
-                            r.count = fontLabels.size();
-                        }
-                        return r;
-                    }
-
-                    @Override
-                    protected void publishResults(CharSequence constraint, FilterResults results) {
-                        clear();
-                        if (results != null && results.values instanceof List) {
-                            for (Object o : (List<?>) results.values) add((String) o);
-                        }
-                        notifyDataSetChanged();
-                    }
-                };
-            }
-        };
-        fontTv.setAdapter(adapter);
-
-        String current = settings.getString(AppFont.PREF_KEY, "");
-        int currentIdx = values.indexOf(current);
-        if (currentIdx >= 0) fontTv.setText(labels.get(currentIdx), false);
-        else if (!current.isEmpty()) fontTv.setText(new File(current).getName(), false);
-        else fontTv.setText(labels.get(0), false);
-
-        fontTv.setOnItemClickListener((p, v, pos, id) -> {
-            if (pos < 0 || pos >= values.size()) return;
-            settings.edit().putString(AppFont.PREF_KEY, values.get(pos)).apply();
-            AppFont.invalidate();
-            activity.recreate();
-        });
-
-        fontSelect.actionButton.setOnClickListener(v -> pickCustomFont(settings));
+                            dialog.dismiss();
+                        })
+                        .show();
+            });
+        }
 
         if (cachedFonts == null) {
             AppExecutors.io().execute(() -> {
@@ -2081,19 +2449,20 @@ public class SettingsController {
                     values.addAll(freshValues);
                     labels.clear();
                     labels.addAll(freshLabels);
-                    synchronized (fontLabels) {
-                        fontLabels.clear();
-                        fontLabels.addAll(freshLabels);
-                    }
-                    adapter.clear();
-                    adapter.addAll(freshLabels);
-                    adapter.notifyDataSetChanged();
-                    String cur = settings.getString(AppFont.PREF_KEY, "");
-                    int idx = values.indexOf(cur);
-                    if (idx >= 0) fontTv.setText(labels.get(idx), false);
+                    if (fontRow != null) setFontRowValue(fontRow, values, labels, settings);
                 });
             });
         }
+    }
+
+    /** Shows the current font name on the font select row. */
+    private void setFontRowValue(MpFields.SettingsSelectRow fontRow, List<String> values,
+                                 List<String> labels, SharedPreferences settings) {
+        String current = settings.getString(AppFont.PREF_KEY, "");
+        int idx = values.indexOf(current);
+        if (idx >= 0) fontRow.valueView.setText(labels.get(idx));
+        else if (!current.isEmpty()) fontRow.valueView.setText(new File(current).getName());
+        else fontRow.valueView.setText(labels.get(0));
     }
 
     private void pickCustomFont(SharedPreferences settings) {
@@ -2126,10 +2495,11 @@ public class SettingsController {
         picker.show();
     }
 
-    private void saveDateFormat(AutoCompleteTextView dateTv) {
+    /** Validates and stores one date pattern; ignores invalid input. */
+    private void saveDateFormat(String pattern) {
         try {
-            if (dateTv == null) return;
-            String pattern = dateTv.getText() != null ? dateTv.getText().toString().trim() : "";
+            if (pattern == null) return;
+            pattern = pattern.trim();
             if (pattern.isEmpty()) return;
             new SimpleDateFormat(pattern, Locale.getDefault());
             PreferenceManager.getDefaultSharedPreferences(activity).edit()
@@ -2152,25 +2522,349 @@ public class SettingsController {
         }
     }
 
-    private void setupFolderSettings(ViewFinder root, SharedPreferences settings) {
-        MpFields.ActionSelect startupSelect1 = MpFields.attachActionSelect(
-                root.findViewById(R.id.startupSelect1),
-                activity.getString(R.string.startup_pane_1),
-                activity.getString(R.string.pick_folder));
-        MpFields.ActionSelect startupSelect2 = MpFields.attachActionSelect(
-                root.findViewById(R.id.startupSelect2),
-                activity.getString(R.string.startup_pane_2),
-                activity.getString(R.string.pick_folder));
+    /**
+     * Resolves one files-page settings-row include and attaches the
+     * standard title and icon. The include tag keeps the row id, so
+     * {@code findViewById} and tests keep working.
+     */
+    private MpFields.SettingsRow mpRow(ViewFinder root, int includeId,
+                                       int titleRes, int iconRes) {
+        MpFields.SettingsRow row = MpFields.attachSettingsRow(
+                root.findViewById(includeId), activity.getString(titleRes));
+        // attachSettingsRow uniquifies the template ids; restore the
+        // include tag id so findViewById(R.id.<rowId>) keeps resolving.
+        row.root.setId(includeId);
+        row.iconView.setImageResource(iconRes);
+        return row;
+    }
+
+    /**
+     * Adds a trailing switch to a row tail with the Standalone switch
+     * style (48dp minimum target) and restores the stable id.
+     */
+    private MaterialSwitch mpSwitch(MpFields.SettingsRow row, int switchId, int labelRes) {
+        MaterialSwitch switchView = new MaterialSwitch(activity);
+        switchView.setId(switchId);
+        switchView.setContentDescription(activity.getString(labelRes));
+        switchView.setMinimumWidth(UiButtons.dimen(activity, R.dimen.mp_touch_target));
+        switchView.setMinimumHeight(UiButtons.dimen(activity, R.dimen.mp_touch_target));
+        row.tailGroup.addView(switchView);
+        // Keep the legacy full-row click target: the pre-template rows were
+        // wholly clickable. wireSwitchRowClicks only reaches the tail now.
+        if (!row.root.hasOnClickListeners()) {
+            row.root.setFocusable(true);
+            row.root.setOnClickListener(v -> {
+                if (switchView.isEnabled()) switchView.toggle();
+            });
+        }
+        return switchView;
+    }
+
+    /**
+     * Adds a trailing tonal button to a row tail and restores the stable
+     * id. The tail holds the label, so the button keeps no own text.
+     */
+    private MaterialButton mpButton(MpFields.SettingsRow row, int buttonId, int labelRes) {
+        MaterialButton button = UiButtons.create(activity, labelRes, UiButtons.Variant.TONAL);
+        button.setId(buttonId);
+        button.setContentDescription(activity.getString(labelRes));
+        row.tailGroup.addView(button);
+        return button;
+    }
+
+    /** Adds the 18dp chevron to a row tail. */
+    private ImageView mpChevron(View anchor) {
+        Context context = anchor.getContext();
+        ImageView chevron = new ImageView(context);
+        chevron.setImageResource(R.drawable.ic_chevron_right);
+        chevron.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        chevron.setColorFilter(MaterialColors.getColor(chevron,
+                com.google.android.material.R.attr.colorOnSurfaceVariant, 0));
+        int size = UiButtons.dimen(context, R.dimen.mp_icon_sm);
+        chevron.setLayoutParams(new LinearLayout.LayoutParams(size, size));
+        return chevron;
+    }
+
+    /** Adds a middle-ellipsized path value text to a row body. */
+    private TextView mpPathText(MpFields.SettingsRow row, int pathId) {
+        TextView path = new TextView(row.root.getContext());
+        path.setId(pathId);
+        path.setSingleLine(true);
+        path.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+        androidx.core.widget.TextViewCompat.setTextAppearance(
+                path, R.style.TextAppearance_MPManager_BodySmall);
+        path.setTextColor(MaterialColors.getColor(path,
+                com.google.android.material.R.attr.colorOnSurfaceVariant, 0));
+        AppFont.applyTo(path);
+        row.bodyContainer.addView(path);
+        row.bodyContainer.setVisibility(View.VISIBLE);
+        return path;
+    }
+
+    /**
+     * Hosts an MpInfoExpand explanation on a row: the body view moves to
+     * the body container, and the component keeps only its toggle at the
+     * tail front, per the documented tail order.
+     */
+    private void mpInfoBody(MpFields.SettingsRow row, int infoId, int textRes) {
+        MpInfoExpand info = new MpInfoExpand(row.root.getContext());
+        info.setId(infoId);
+        info.setText(activity.getString(textRes));
+        ViewGroup infoLayout = (ViewGroup) info.bodyView().getParent();
+        infoLayout.removeView(info.bodyView());
+        row.bodyContainer.addView(info.bodyView());
+        row.bodyContainer.setVisibility(View.VISIBLE);
+        row.tailGroup.addView(info, 0);
+        row.tailGroup.addView(mpTailGap(row.root.getContext()), 1);
+    }
+
+    /** Adds a static BodySmall explanation line to a row body. */
+    private void mpStaticBody(MpFields.SettingsRow row, int textRes) {
+        mpStaticBody(row, textRes, 0);
+    }
+
+    /**
+     * Adds a static BodySmall explanation line to a row body and restores
+     * a stable id when one is given, so findViewById keeps resolving.
+     */
+    private void mpStaticBody(MpFields.SettingsRow row, int textRes, int bodyId) {
+        TextView body = new TextView(row.root.getContext());
+        if (bodyId != 0) body.setId(bodyId);
+        body.setText(activity.getString(textRes));
+        androidx.core.widget.TextViewCompat.setTextAppearance(
+                body, R.style.TextAppearance_MPManager_BodySmall);
+        body.setTextColor(MaterialColors.getColor(body,
+                com.google.android.material.R.attr.colorOnSurfaceVariant, 0));
+        AppFont.applyTo(body);
+        row.bodyContainer.addView(body);
+        row.bodyContainer.setVisibility(View.VISIBLE);
+    }
+
+    /** 8dp spacer between the info toggle and the switch in a tail. */
+    private View mpTailGap(Context context) {
+        Space gap = new Space(context);
+        gap.setLayoutParams(new LinearLayout.LayoutParams(
+                UiButtons.dimen(context, R.dimen.mp_space_sm), 0));
+        return gap;
+    }
+
+    /**
+     * Inflates the exposed-select template into a row bottom container
+     * and attaches a plain dropdown (no embedded action).
+     */
+    private MpFields.ActionSelect mpBottomSelect(MpFields.SettingsRow row) {
+        View tag = LayoutInflater.from(activity).inflate(R.layout.view_field_exposed_select_action, row.bottomContainer, false);
+                row.bottomContainer.addView(tag);
+        return MpFields.attachSelect(tag, null);
+    }
+
+    /**
+     * Inflates the exposed-select template into a row bottom container
+     * and attaches a dropdown with one embedded pick action.
+     */
+    private MpFields.ActionSelect mpBottomActionSelect(MpFields.SettingsRow row, int actionRes) {
+        View tag = LayoutInflater.from(activity).inflate(R.layout.view_field_exposed_select_action, row.bottomContainer, false);
+                row.bottomContainer.addView(tag);
+        return MpFields.attachActionSelect(tag, null, activity.getString(actionRes));
+    }
+
+    /** Fold bitset for the files page sections: bit set = folded. */
+    private static final String FILES_FOLD_KEY = "settings_fold_files";
+
+    /**
+     * Attaches one files-page section include, restores the stable section
+     * id, and wires the header fold toggle to the page fold bitset. The
+     * section index is the declaration order: 0 folders, 1 file operations.
+     */
+    private MpFields.SettingsSection attachFilesSection(ViewFinder root, int sectionId,
+                                                        int titleRes, int index,
+                                                        SharedPreferences settings) {
+        MpFields.SettingsSection section = MpFields.attachSection(
+                root.findViewById(sectionId), activity.getString(titleRes));
+        // attachSection uniquifies the template ids; restore the include id
+        // so findViewById(R.id.<sectionId>) keeps resolving.
+        section.root.setId(sectionId);
+        int bits = settings.getInt(FILES_FOLD_KEY, 0);
+        section.setExpanded((bits >> index & 1) == 0);
+        section.headerView.setOnClickListener(v -> {
+            section.setExpanded(!section.isExpanded());
+            int current = settings.getInt(FILES_FOLD_KEY, 0);
+            current = section.isExpanded() ? current & ~(1 << index) : current | (1 << index);
+            settings.edit().putInt(FILES_FOLD_KEY, current).apply();
+        });
+        return section;
+    }
+
+    /** Inflates one inline settings row into a section content group. */
+    private MpFields.SettingsRow newRow(MpFields.SettingsSection section, int rowId,
+                                        int titleRes, int iconRes) {
+        return inflateFilesRow(section, rowId, titleRes, iconRes, R.layout.view_settings_row);
+    }
+
+    /** Inflates one stacked settings row into a section content group. */
+    private MpFields.SettingsRow newStackedRow(MpFields.SettingsSection section, int rowId,
+                                               int titleRes, int iconRes) {
+        return inflateFilesRow(section, rowId, titleRes, iconRes, R.layout.view_settings_row_stacked);
+    }
+
+    /**
+     * Inflates one settings row into a section content group and attaches
+     * the standard title and icon. The row root keeps the stable id, so
+     * findViewById keeps resolving after the template ids are uniquified.
+     */
+    private MpFields.SettingsRow inflateFilesRow(MpFields.SettingsSection section, int rowId,
+                                                 int titleRes, int iconRes, int layoutRes) {
+        View rowRoot = LayoutInflater.from(activity).inflate(layoutRes, section.contentGroup, false);
+                section.contentGroup.addView(rowRoot);
+        MpFields.SettingsRow row = MpFields.attachSettingsRow(
+                rowRoot, activity.getString(titleRes));
+        if (rowId != 0) rowRoot.setId(rowId);
+        row.iconView.setImageResource(iconRes);
+        return row;
+    }
+
+    /**
+     * Inflates one single-line select row into a section content group and
+     * restores the stable row id. Callers set the value text and the row
+     * click action.
+     */
+    private MpFields.SettingsSelectRow newSelectRow(MpFields.SettingsSection section,
+                                                    int rowId, int titleRes, int iconRes) {
+        View rowRoot = LayoutInflater.from(activity).inflate(R.layout.view_settings_row_select, section.contentGroup, false);
+                section.contentGroup.addView(rowRoot);
+        MpFields.SettingsSelectRow row = MpFields.attachSelectRow(
+                rowRoot, activity.getString(titleRes));
+        rowRoot.setId(rowId);
+        row.iconView.setImageResource(iconRes);
+        return row;
+    }
+
+    /**
+     * Wires one single-line select row: the value line shows the current
+     * option, and the row click lists the options in a single-choice
+     * dialog. The pick callback writes the preference. The value text
+     * follows the picked option.
+     */
+    private void wireSingleSelect(MpFields.SettingsSelectRow row, CharSequence[] options,
+                                  int selected, MpFields.ValueListener<Integer> onPick) {
+        int safe = selected >= 0 && selected < options.length ? selected : 0;
+        row.valueView.setText(options[safe]);
+        row.root.setOnClickListener(v -> new AlertDialog.Builder(activity)
+                .setSingleChoiceItems(options, safe, (dialog, which) -> {
+                    onPick.onChanged(which);
+                    row.valueView.setText(options[which]);
+                    dialog.dismiss();
+                })
+                .show());
+    }
+
+    /** Fold bitset for the root page sections: bit set = folded. */
+    private static final String ROOT_FOLD_KEY = "settings_fold_root";
+
+    /**
+     * Attaches one root-page section include, restores the stable section
+     * id, and wires the header fold toggle to the page fold bitset. The
+     * section index is the declaration order: 0 root, 1 dead man protection.
+     */
+    private MpFields.SettingsSection attachRootSection(ViewFinder root, int sectionId,
+                                                       int titleRes, int index,
+                                                       SharedPreferences settings) {
+        MpFields.SettingsSection section = MpFields.attachSection(
+                root.findViewById(sectionId), activity.getString(titleRes));
+        // attachSection uniquifies the template ids; restore the include id
+        // so findViewById(R.id.<sectionId>) keeps resolving.
+        section.root.setId(sectionId);
+        section.setExpanded((settings.getInt(ROOT_FOLD_KEY, 0) >> index & 1) == 0);
+        section.headerView.setOnClickListener(v -> {
+            section.setExpanded(!section.isExpanded());
+            int current = settings.getInt(ROOT_FOLD_KEY, 0);
+            current = section.isExpanded() ? current & ~(1 << index) : current | (1 << index);
+            settings.edit().putInt(ROOT_FOLD_KEY, current).apply();
+        });
+        return section;
+    }
+
+    /**
+     * Inflates one inline settings row into a root-page group container and
+     * attaches the standard title and icon. The row root keeps the stable
+     * id, so findViewById keeps resolving after the template ids are
+     * uniquified.
+     */
+    private MpFields.SettingsRow inflateRootRow(ViewGroup parent, int rowId,
+                                                int titleRes, int iconRes) {
+        View rowRoot = LayoutInflater.from(activity).inflate(R.layout.view_settings_row, parent, false);
+                parent.addView(rowRoot);
+        MpFields.SettingsRow row = MpFields.attachSettingsRow(
+                rowRoot, activity.getString(titleRes));
+        rowRoot.setId(rowId);
+        row.iconView.setImageResource(iconRes);
+        return row;
+    }
+
+    /**
+     * Inflates one single-line select row into a root-page group container
+     * and restores the stable row id. Callers set the value text and the row
+     * click action.
+     */
+    private MpFields.SettingsSelectRow inflateSelectRow(ViewGroup parent, int rowId,
+                                                        int titleRes, int iconRes) {
+        View rowRoot = LayoutInflater.from(activity).inflate(R.layout.view_settings_row_select, parent, false);
+                parent.addView(rowRoot);
+        MpFields.SettingsSelectRow row = MpFields.attachSelectRow(
+                rowRoot, activity.getString(titleRes));
+        rowRoot.setId(rowId);
+        row.iconView.setImageResource(iconRes);
+        return row;
+    }
+
+    /** Adds a hidden vertical group container with the stable id to a parent. */
+    private LinearLayout rootGroup(ViewGroup parent, int id) {
+        LinearLayout group = new LinearLayout(activity);
+        group.setId(id);
+        group.setOrientation(LinearLayout.VERTICAL);
+        group.setVisibility(View.GONE);
+        parent.addView(group);
+        return group;
+    }
+
+    /** Adds a BodySmall on-surface-variant status line with the stable id. */
+    private TextView rootStatusLine(ViewGroup parent, int id) {
+        TextView status = new TextView(activity);
+        status.setId(id);
+        androidx.core.widget.TextViewCompat.setTextAppearance(
+                status, R.style.TextAppearance_MPManager_BodySmall);
+        status.setTextColor(MaterialColors.getColor(status,
+                com.google.android.material.R.attr.colorOnSurfaceVariant, 0));
+        AppFont.applyTo(status);
+        parent.addView(status);
+        return status;
+    }
+
+    private void setupFolderSettings(MpFields.SettingsSection section, SharedPreferences settings) {
+        // Startup panes keep the stacked form: the wide dropdown carries
+        // the pick-folder action button, so folder picking keeps working.
+        MpFields.SettingsRow startupRow1 = newStackedRow(section, R.id.startupSelect1,
+                R.string.startup_pane_1, R.drawable.baseline_home_24);
+        MpFields.SettingsRow startupRow2 = newStackedRow(section, R.id.startupSelect2,
+                R.string.startup_pane_2, R.drawable.baseline_home_24);
+        MpFields.ActionSelect startupSelect1 = mpBottomActionSelect(
+                startupRow1, R.string.pick_folder);
+        MpFields.ActionSelect startupSelect2 = mpBottomActionSelect(
+                startupRow2, R.string.pick_folder);
         AutoCompleteTextView startup1 = startupSelect1.input;
         AutoCompleteTextView startup2 = startupSelect2.input;
+        // Popup geometry depends on laid-out widths: set it on every layout.
+        startup1.getViewTreeObserver().addOnGlobalLayoutListener(
+                () -> alignStartupDropdownPopup(startupSelect1));
+        startup2.getViewTreeObserver().addOnGlobalLayoutListener(
+                () -> alignStartupDropdownPopup(startupSelect2));
         startup1.setSingleLine(true);
-        // Middle ellipsize keeps the head and the current folder tail visible
-        // in the same style as the path rows below, and keeps the text clear
-        // of the embedded pick-folder button on long paths.
+        // Middle ellipsize keeps the head and the current folder tail visible.
         startup1.setEllipsize(TextUtils.TruncateAt.MIDDLE);
         startup2.setSingleLine(true);
         startup2.setEllipsize(TextUtils.TruncateAt.MIDDLE);
         // Option 0 is the pane home folder path; option 1 is last-opened.
+        // The dropdown menu itself always shows the full real path.
         refreshStartupOptions(startup1, 1);
         refreshStartupOptions(startup2, 2);
         startup1.setOnItemClickListener((p, v, pos, id) ->
@@ -2190,29 +2884,70 @@ public class SettingsController {
                     if (host != null) host.setHomeDir2(new File(chosen));
                     refreshStartupOptions(startup2, 2);
                 }));
-        TextView appPathTv = root.findViewById(R.id.appPathTv);
+        MpFields.SettingsRow appPathRow = newRow(section, R.id.pickAppPathBtn,
+                R.string.app_path_dir, R.drawable.folder_24px);
+        TextView appPathTv = mpPathText(appPathRow, R.id.appPathTv);
         appPathTv.setText(UiPrefs.appPathDir(activity, UiPrefs.defaultAppDir()));
-        root.findViewById(R.id.pickAppPathBtn).setOnClickListener(v ->
+        appPathRow.tailGroup.addView(mpChevron(appPathRow.root));
+        appPathRow.root.setOnClickListener(v ->
                 pickDirInto(appPathTv, "settings_app_path", chosen -> {
                     settings.edit().putString("app_path_dir", chosen).apply();
                     updateAutoBackupPathText();
                     SettingsAutoBackupManager.onAppPathDirChanged(activity);
                 }));
 
-        TextView apkExtractPathTv = root.findViewById(R.id.apkExtractPathTv);
+        MpFields.SettingsRow apkExtractRow = newRow(section, R.id.pickApkExtractPathBtn,
+                R.string.apk_extract_dir, R.drawable.apk_document_24px);
+        TextView apkExtractPathTv = mpPathText(apkExtractRow, R.id.apkExtractPathTv);
         apkExtractPathTv.setText(UiPrefs.apkExtractDir(activity, UiPrefs.defaultApkExtractDir(activity)));
-        root.findViewById(R.id.pickApkExtractPathBtn).setOnClickListener(v ->
+        apkExtractRow.tailGroup.addView(mpChevron(apkExtractRow.root));
+        apkExtractRow.root.setOnClickListener(v ->
                 pickDirInto(apkExtractPathTv, "settings_apk_extract", chosen -> {
                     settings.edit().putString("apk_extract_dir", chosen).apply();
                 }));
 
-        TextView logsPathTv = root.findViewById(R.id.logsPathTv);
+        MpFields.SettingsRow logsRow = newRow(section, R.id.pickLogsPathBtn,
+                R.string.logs_dir, R.drawable.baseline_text_snippet_24);
+        TextView logsPathTv = mpPathText(logsRow, R.id.logsPathTv);
         logsPathTv.setText(UiPrefs.logsDir(activity, new File(
                 UiPrefs.appPathDir(activity, UiPrefs.defaultAppDir()), "logs").getPath()));
-        root.findViewById(R.id.pickLogsPathBtn).setOnClickListener(v ->
+        logsRow.tailGroup.addView(mpChevron(logsRow.root));
+        logsRow.root.setOnClickListener(v ->
                 pickDirInto(logsPathTv, "settings_logs_dir", chosen -> {
                     settings.edit().putString("logs_dir", chosen).apply();
                 }));
+
+        MpFields.SettingsRow recycleBinRow = newRow(section, R.id.pickRecycleBinBtn,
+                R.string.recycle_bin_location, R.drawable.ic_dustbin);
+        TextView recycleBinPathTv = mpPathText(recycleBinRow, R.id.recycleBinPathTv);
+        recycleBinRow.tailGroup.addView(mpChevron(recycleBinRow.root));
+        recycleBinPathTv.setText(RecycleBin.binDir(activity).getPath());
+        recycleBinRow.root.setOnClickListener(v ->
+                pickDirInto(recycleBinPathTv, "settings_recycle_bin", chosen -> {
+                    RecycleBin.setBinDir(activity, chosen);
+                    recycleBinPathTv.setText(RecycleBin.binDir(activity).getPath());
+                }));
+    }
+
+    /**
+     * Aligns the startup-folder dropdown popup with the field text and the
+     * embedded action button. The popup left edge meets the path text start
+     * inside the field, and the right edge reaches the action button end,
+     * so long paths fit without truncation.
+     */
+    private void alignStartupDropdownPopup(MpFields.ActionSelect select) {
+        AutoCompleteTextView tv = select.input;
+        View root = select.root;
+        if (tv.getWidth() == 0 || root.getWidth() == 0) return;
+        int[] tvLoc = new int[2];
+        int[] rootLoc = new int[2];
+        tv.getLocationOnScreen(tvLoc);
+        root.getLocationOnScreen(rootLoc);
+        int textStart = tv.getTotalPaddingLeft();
+        int popupLeft = tvLoc[0] + textStart;
+        int popupRight = rootLoc[0] + root.getWidth();
+        tv.setDropDownHorizontalOffset(textStart);
+        tv.setDropDownWidth(Math.max(0, popupRight - popupLeft));
     }
 
     /**
@@ -2226,8 +2961,13 @@ public class SettingsController {
         options.add(homeDirPath(pane));
         options.add(activity.getString(R.string.opt_last_opened));
         tv.setAdapter(dropdownAdapter(options));
-        tv.setText("last".equals(UiPrefs.startupMode(activity, pane == 1))
-                ? options.get(1) : options.get(0), false);
+        // Displayed value only: shorten the primary storage prefix to ~.
+        // The dropdown menu lists the full real path from the adapter.
+        // Popup geometry (alignment + width) comes from
+        // alignStartupDropdownPopup, wired where the field is created.
+        String shown = "last".equals(UiPrefs.startupMode(activity, pane == 1))
+                ? options.get(1) : UIHelper.shortenHome(options.get(0));
+        tv.setText(shown, false);
     }
 
     public interface DirPicked {
@@ -2251,8 +2991,10 @@ public class SettingsController {
         picker.show();
     }
 
-    private void setupFileOpsSettings(ViewFinder root, SharedPreferences settings) {
-        CompoundButton backupSwitch = root.findViewById(R.id.backupSwitch);
+    private void setupFileOpsSettings(MpFields.SettingsSection section, SharedPreferences settings) {
+        MpFields.SettingsRow backupRow = newRow(section, 0,
+                R.string.gen_backup, R.drawable.save_24px);
+        MaterialSwitch backupSwitch = mpSwitch(backupRow, R.id.backupSwitch, R.string.gen_backup);
         backupSwitch.setChecked(settings.getBoolean("gen_backup", true));
         backupSwitch.setOnCheckedChangeListener((v, checked) ->
                 settings.edit().putBoolean("gen_backup", checked).apply());
@@ -2260,174 +3002,224 @@ public class SettingsController {
         // Sits right under the .bak-backup switch: the restore dialog is the
         // companion behavior for editor .bak files (moved from the behavior
         // page; same id and pref key, so behavior is unchanged).
-        CompoundButton showRestoreDialogToggle = root.findViewById(R.id.showRestoreDialogToggle);
+        MpFields.SettingsRow restoreRow = newRow(section, 0,
+                R.string.show_restore_dialog, R.drawable.undo_24px);
+        MaterialSwitch showRestoreDialogToggle = mpSwitch(restoreRow,
+                R.id.showRestoreDialogToggle, R.string.show_restore_dialog);
+        mpInfoBody(restoreRow, R.id.showRestoreDialogInfo, R.string.show_restore_dialog_desc);
         showRestoreDialogToggle.setChecked(UiPrefs.showRestoreDialog(activity));
         showRestoreDialogToggle.setOnCheckedChangeListener((v, checked) ->
                 settings.edit().putBoolean(UiPrefs.SHOW_RESTORE_DIALOG_KEY, checked).apply());
 
-        CompoundButton deferredArchiveSaveToggle = root.findViewById(R.id.deferredArchiveSaveToggle);
-        if (deferredArchiveSaveToggle != null) {
-            deferredArchiveSaveToggle.setChecked(UiPrefs.deferredArchiveSave(activity));
-            deferredArchiveSaveToggle.setOnCheckedChangeListener((v, checked) -> {
-                settings.edit().putBoolean(UiPrefs.DEFERRED_ARCHIVE_SAVE_KEY, checked).apply();
-                if (activity instanceof MainActivity ma) {
-                    ma.updateArchiveSaveButtons();
-                }
-            });
-        }
+        MpFields.SettingsRow deferredRow = newRow(section, 0,
+                R.string.deferred_archive_save, R.drawable.archive_24px);
+        MaterialSwitch deferredArchiveSaveToggle = mpSwitch(deferredRow,
+                R.id.deferredArchiveSaveToggle, R.string.deferred_archive_save);
+        mpStaticBody(deferredRow, R.string.deferred_archive_save_desc);
+        deferredArchiveSaveToggle.setChecked(UiPrefs.deferredArchiveSave(activity));
+        deferredArchiveSaveToggle.setOnCheckedChangeListener((v, checked) -> {
+            settings.edit().putBoolean(UiPrefs.DEFERRED_ARCHIVE_SAVE_KEY, checked).apply();
+            if (activity instanceof MainActivity ma) {
+                ma.updateArchiveSaveButtons();
+            }
+        });
 
-        CompoundButton confirmDeleteToggle = root.findViewById(R.id.confirmDeleteToggle);
-        if (confirmDeleteToggle != null) {
-            confirmDeleteToggle.setChecked(UiPrefs.confirmDelete(activity));
-            confirmDeleteToggle.setOnCheckedChangeListener((v, checked) ->
-                    settings.edit().putBoolean(UiPrefs.CONFIRM_DELETE_KEY, checked).apply());
-        }
+        MpFields.SettingsRow confirmDeleteRow = newRow(section, 0,
+                R.string.confirm_delete_dialog, R.drawable.baseline_delete_24);
+        MaterialSwitch confirmDeleteToggle = mpSwitch(confirmDeleteRow,
+                R.id.confirmDeleteToggle, R.string.confirm_delete_dialog);
+        mpInfoBody(confirmDeleteRow, R.id.confirmDeleteDialogInfo, R.string.confirm_delete_dialog_desc);
+        confirmDeleteToggle.setChecked(UiPrefs.confirmDelete(activity));
+        confirmDeleteToggle.setOnCheckedChangeListener((v, checked) ->
+                settings.edit().putBoolean(UiPrefs.CONFIRM_DELETE_KEY, checked).apply());
 
-        AutoCompleteTextView recycleBinModeTv = MpFields.attachSelect(
-                root.findViewById(R.id.recycleBinModeSelect),
-                activity.getString(R.string.recycle_bin)).input;
-        List<String> binModes = new ArrayList<>();
-        binModes.add(activity.getString(R.string.ask));
-        binModes.add(activity.getString(R.string.always));
-        binModes.add(activity.getString(R.string.never));
-        recycleBinModeTv.setAdapter(dropdownAdapter(binModes));
+        MpFields.SettingsSelectRow binModeRow = newSelectRow(section, R.id.recycleBinModeSelect,
+                R.string.recycle_bin, R.drawable.ic_dustbin);
+        CharSequence[] binModes = {activity.getString(R.string.ask),
+                activity.getString(R.string.always), activity.getString(R.string.never)};
         String savedBinMode = RecycleBin.mode(activity);
         int binModeIdx = RecycleBin.MODE_ALWAYS.equals(savedBinMode) ? 1
                 : RecycleBin.MODE_NEVER.equals(savedBinMode) ? 2 : 0;
-        recycleBinModeTv.setText(binModes.get(binModeIdx), false);
-        recycleBinModeTv.setOnItemClickListener((p, v, pos, id) ->
-                RecycleBin.setMode(activity, pos == 1 ? RecycleBin.MODE_ALWAYS
+        wireSingleSelect(binModeRow, binModes, binModeIdx,
+                pos -> RecycleBin.setMode(activity, pos == 1 ? RecycleBin.MODE_ALWAYS
                         : pos == 2 ? RecycleBin.MODE_NEVER : RecycleBin.MODE_ASK));
 
-        AutoCompleteTextView retentionTv = MpFields.attachSelect(
-                root.findViewById(R.id.recycleBinRetentionSelect),
-                activity.getString(R.string.recycle_bin_retention)).input;
+        MpFields.SettingsSelectRow retentionRow = newSelectRow(section, R.id.recycleBinRetentionSelect,
+                R.string.recycle_bin_retention, R.drawable.ic_history);
         int[] retentionChoices = {1, 7, 30, 0};
-        List<String> retentionLabels = new ArrayList<>();
-        for (int d : retentionChoices) {
-            retentionLabels.add(d == 0 ? activity.getString(R.string.forever)
-                    : activity.getString(R.string.days_x, d));
+        CharSequence[] retentionLabels = new CharSequence[retentionChoices.length];
+        for (int i = 0; i < retentionChoices.length; i++) {
+            retentionLabels[i] = retentionChoices[i] == 0 ? activity.getString(R.string.forever)
+                    : activity.getString(R.string.days_x, retentionChoices[i]);
         }
-        retentionTv.setAdapter(dropdownAdapter(retentionLabels));
         int savedDays = RecycleBin.retentionDays(activity);
         int selected = 2;
         for (int i = 0; i < retentionChoices.length; i++) {
             if (retentionChoices[i] == savedDays) selected = i;
         }
-        retentionTv.setText(retentionLabels.get(selected), false);
-        retentionTv.setOnItemClickListener((p, v, pos, id) ->
-                RecycleBin.setRetentionDays(activity, retentionChoices[pos]));
+        wireSingleSelect(retentionRow, retentionLabels, selected,
+                pos -> RecycleBin.setRetentionDays(activity, retentionChoices[pos]));
 
-        CompoundButton recycleBinFloatingToggle = root.findViewById(R.id.recycleBinFloatingToggle);
-        if (recycleBinFloatingToggle != null) {
-            recycleBinFloatingToggle.setChecked(RecycleBin.isFloating(activity));
-            recycleBinFloatingToggle.setOnCheckedChangeListener((v, checked) ->
-                    RecycleBin.setFloating(activity, checked));
-        }
+        MpFields.SettingsRow floatingRow = newRow(section, 0,
+                R.string.recycle_bin_floating, R.drawable.tab_inactive_24px);
+        mpStaticBody(floatingRow, R.string.recycle_bin_floating_desc);
+        MaterialSwitch recycleBinFloatingToggle = mpSwitch(floatingRow,
+                R.id.recycleBinFloatingToggle, R.string.recycle_bin_floating);
+        recycleBinFloatingToggle.setChecked(RecycleBin.isFloating(activity));
+        recycleBinFloatingToggle.setOnCheckedChangeListener((v, checked) ->
+                RecycleBin.setFloating(activity, checked));
 
-        AutoCompleteTextView conflictNamingTv = MpFields.attachSelect(
-                root.findViewById(R.id.conflictNamingStyleSelect),
-                activity.getString(R.string.conflict_naming_style)).input;
-        List<String> conflictNamingLabels = new ArrayList<>();
-        conflictNamingLabels.add(activity.getString(R.string.conflict_naming_underscore));
-        conflictNamingLabels.add(activity.getString(R.string.conflict_naming_paren));
-        conflictNamingLabels.add(activity.getString(R.string.conflict_naming_timestamp));
-        conflictNamingTv.setAdapter(dropdownAdapter(conflictNamingLabels));
+        MpFields.SettingsSelectRow conflictRow = newSelectRow(section, R.id.conflictNamingStyleSelect,
+                R.string.conflict_naming_style, R.drawable.baseline_drive_file_rename_outline_24);
+        CharSequence[] conflictNamingLabels = {activity.getString(R.string.conflict_naming_underscore),
+                activity.getString(R.string.conflict_naming_paren),
+                activity.getString(R.string.conflict_naming_timestamp)};
         String savedNaming = settings.getString(
                 UiPrefs.CONFLICT_NAMING_KEY, UiPrefs.CONFLICT_NAMING_DEFAULT);
         int namingIdx = UiPrefs.CONFLICT_NAMING_PAREN.equals(savedNaming) ? 1
                 : UiPrefs.CONFLICT_NAMING_TIMESTAMP.equals(savedNaming) ? 2 : 0;
-        conflictNamingTv.setText(conflictNamingLabels.get(namingIdx), false);
-        conflictNamingTv.setOnItemClickListener((p, v, pos, id) ->
-                settings.edit().putString(UiPrefs.CONFLICT_NAMING_KEY,
+        wireSingleSelect(conflictRow, conflictNamingLabels, namingIdx,
+                pos -> settings.edit().putString(UiPrefs.CONFLICT_NAMING_KEY,
                         pos == 1 ? UiPrefs.CONFLICT_NAMING_PAREN
                                 : pos == 2 ? UiPrefs.CONFLICT_NAMING_TIMESTAMP
                                 : UiPrefs.CONFLICT_NAMING_UNDERSCORE).apply());
 
-        TextView recycleBinPathTv = root.findViewById(R.id.recycleBinPathTv);
-        recycleBinPathTv.setText(RecycleBin.binDir(activity).getPath());
-        root.findViewById(R.id.pickRecycleBinBtn).setOnClickListener(v ->
-                pickDirInto(recycleBinPathTv, "settings_recycle_bin", chosen -> {
-                    RecycleBin.setBinDir(activity, chosen);
-                    recycleBinPathTv.setText(RecycleBin.binDir(activity).getPath());
-                }));
-
-        CompoundButton preserveSwitch = root.findViewById(R.id.preserveSwitch);
+        MpFields.SettingsRow preserveRow = newRow(section, 0,
+                R.string.preserve_mtime, R.drawable.ic_calendar_today_24);
+        MaterialSwitch preserveSwitch = mpSwitch(preserveRow,
+                R.id.preserveSwitch, R.string.preserve_mtime);
         preserveSwitch.setChecked(settings.getBoolean("preserve_mtime", true));
         preserveSwitch.setOnCheckedChangeListener((v, checked) ->
                 settings.edit().putBoolean("preserve_mtime", checked).apply());
 
-        View customizeMenuBtn = root.findViewById(R.id.customizeMenuBtn);
-        customizeMenuBtn.setOnClickListener(v -> FileMenuCustomizer.show(activity));
+        MpFields.SettingsRow customizeRow = newRow(section, R.id.customizeMenuBtn,
+                R.string.customize_file_menu, R.drawable.baseline_menu_24);
+        customizeRow.tailGroup.addView(mpChevron(customizeRow.root));
+        customizeRow.root.setOnClickListener(v -> FileMenuCustomizer.show(activity));
 
-        CompoundButton fileMenuTwoColumnSwitch = root.findViewById(R.id.fileMenuTwoColumnSwitch);
+        MpFields.SettingsRow twoColumnRow = newRow(section, 0,
+                R.string.two_column_file_menu, R.drawable.ic_grid);
+        MaterialSwitch fileMenuTwoColumnSwitch = mpSwitch(twoColumnRow,
+                R.id.fileMenuTwoColumnSwitch, R.string.two_column_file_menu);
         fileMenuTwoColumnSwitch.setChecked(FileMenuOrder.isTwoColumn(activity));
         fileMenuTwoColumnSwitch.setOnCheckedChangeListener((v, checked) ->
                 FileMenuOrder.setTwoColumn(activity, checked));
 
-        CompoundButton filePermsSwitch = root.findViewById(R.id.filePermsSwitch);
+        MpFields.SettingsRow permsRow = newRow(section, 0,
+                R.string.show_file_permissions, R.drawable.lock_24px);
+        MaterialSwitch filePermsSwitch = mpSwitch(permsRow,
+                R.id.filePermsSwitch, R.string.show_file_permissions);
         filePermsSwitch.setChecked(UiPrefs.showFilePermissions(activity));
         filePermsSwitch.setOnCheckedChangeListener((v, checked) -> {
             UiPrefs.setShowFilePermissions(activity, checked);
             refreshFileLists();
         });
 
-        CompoundButton iconTapToggle = root.findViewById(R.id.iconTapToggle);
+        MpFields.SettingsRow iconTapRow = newRow(section, 0,
+                R.string.icon_tap_toggles_selection, R.drawable.baseline_select_all_24);
+        MaterialSwitch iconTapToggle = mpSwitch(iconTapRow,
+                R.id.iconTapToggle, R.string.icon_tap_toggles_selection);
         iconTapToggle.setChecked(UiPrefs.iconTapTogglesSelection(activity));
         iconTapToggle.setOnCheckedChangeListener((v, checked) ->
                 UiPrefs.setIconTapTogglesSelection(activity, checked));
 
-        AutoCompleteTextView compressTv = MpFields.attachSelect(
-                root.findViewById(R.id.compressLevelSelect),
-                activity.getString(R.string.compression_level)).input;
+        MpFields.SettingsSelectRow compressRow = newSelectRow(section, R.id.compressLevelSelect,
+                R.string.compression_level, R.drawable.baseline_compress_24);
         List<String> levels = new ArrayList<>();
         for (CompressionLevel cl : CompressionLevel.values()) {
             levels.add(cl.name());
         }
-        List<String> labels = new ArrayList<>();
-        for (String level : levels) {
-            labels.add(CompressionLevelLabels.label(activity, level));
+        CharSequence[] labels = new CharSequence[levels.size()];
+        for (int i = 0; i < levels.size(); i++) {
+            labels[i] = CompressionLevelLabels.label(activity, levels.get(i));
         }
-        compressTv.setAdapter(dropdownAdapter(labels));
         String storedLevel = settings.getString("compressLevel",
                 CompressionLevel.NO_COMPRESSION.name());
         int storedIndex = levels.indexOf(storedLevel);
-        compressTv.setText(labels.get(storedIndex >= 0 ? storedIndex
-                : levels.indexOf(CompressionLevel.NO_COMPRESSION.name())), false);
-        compressTv.setOnItemClickListener((p, v, pos, id) ->
-                settings.edit().putString("compressLevel", levels.get(pos)).apply());
+        wireSingleSelect(compressRow, labels,
+                storedIndex >= 0 ? storedIndex
+                        : levels.indexOf(CompressionLevel.NO_COMPRESSION.name()),
+                pos -> settings.edit().putString("compressLevel", levels.get(pos)).apply());
     }
 
     private void setupAccessSettings(ViewFinder root, SharedPreferences settings) {
+        // Root section: three privilege channels plus the shared elevated
+        // install options. Rows and groups attach to the section content at
+        // bind time; the section card owns all padding.
+        MpFields.SettingsSection rootSection = attachRootSection(
+                root, R.id.sectionRootCard, R.string.root, 0, settings);
         // Three privilege channels (Root > Dhizuku > Shizuku), each an
         // independent switch: off = everything below collapses (the
         // long-standing switch-then-features pattern), on = status line,
         // grant button when needed, then the channel's features. Channels
         // coexist; routing priority lives in the privilege layer.
-        MaterialSwitch rootChannelToggle = root.findViewById(R.id.rootChannelToggle);
-        MaterialSwitch dhizukuChannelToggle = root.findViewById(R.id.dhizukuChannelToggle);
-        MaterialSwitch shizukuChannelToggle = root.findViewById(R.id.shizukuChannelToggle);
-        View groupRootChannel = root.findViewById(R.id.groupRootChannel);
-        View groupDhizukuChannel = root.findViewById(R.id.groupDhizukuChannel);
-        View groupShizukuChannel = root.findViewById(R.id.groupShizukuChannel);
-        View groupInstall = root.findViewById(R.id.groupInstall);
-        TextView rootStatusTv = root.findViewById(R.id.rootStatusTv);
-        TextView dhizukuStatusTv = root.findViewById(R.id.dhizukuStatusTv);
-        TextView shizukuStatusTv = root.findViewById(R.id.shizukuStatusTv);
-        MaterialButton grantShizukuBtn = root.findViewById(R.id.grantShizukuBtn);
-        MaterialButton grantDhizukuBtn = root.findViewById(R.id.grantDhizukuBtn);
-        MaterialSwitch silentInstallToggle = root.findViewById(R.id.silentInstallToggle);
-        MaterialSwitch shizukuSilentToggle = root.findViewById(R.id.shizukuSilentToggle);
-        AutoCompleteTextView installerSourceTv = MpFields.attachSelect(
-                root.findViewById(R.id.installerSourceSelect),
-                activity.getString(R.string.installer_source)).input;
-        View installerCustomPkgLayout = root.findViewById(R.id.installerCustomPkgLayout);
-        TextInputEditText installerCustomPkgEt = root.findViewById(R.id.installerCustomPkgEt);
-        MaterialSwitch rootFileOpsToggle = root.findViewById(R.id.rootFileOpsToggle);
-        MaterialSwitch shizukuFileOpsToggle = root.findViewById(R.id.shizukuFileOpsToggle);
-        MaterialSwitch rootExtractorToggle = root.findViewById(R.id.rootExtractorToggle);
-        MaterialButton rebootMenuBtn = root.findViewById(R.id.rebootMenuBtn);
-        TextInputEditText suCommandEt = root.findViewById(R.id.suCommandEt);
+        MaterialSwitch rootChannelToggle = mpSwitch(
+                newRow(rootSection, R.id.rootChannelToggleRow,
+                        R.string.root_channel, R.drawable.terminal_24px),
+                R.id.rootChannelToggle, R.string.root_channel);
+        MaterialSwitch dhizukuChannelToggle = mpSwitch(
+                newRow(rootSection, R.id.dhizukuChannelRow,
+                        R.string.dhizuku_mode, R.drawable.ic_shield_24),
+                R.id.dhizukuChannelToggle, R.string.dhizuku_mode);
+        MaterialSwitch shizukuChannelToggle = mpSwitch(
+                newRow(rootSection, R.id.shizukuChannelRow,
+                        R.string.shizuku_mode, R.drawable.ic_shell),
+                R.id.shizukuChannelToggle, R.string.shizuku_mode);
+        LinearLayout groupRootChannel = rootGroup(rootSection.contentGroup, R.id.groupRootChannel);
+        LinearLayout groupDhizukuChannel = rootGroup(rootSection.contentGroup, R.id.groupDhizukuChannel);
+        LinearLayout groupShizukuChannel = rootGroup(rootSection.contentGroup, R.id.groupShizukuChannel);
+        LinearLayout groupInstall = rootGroup(rootSection.contentGroup, R.id.groupInstall);
+        TextView rootStatusTv = rootStatusLine(groupRootChannel, R.id.rootStatusTv);
+        TextView dhizukuStatusTv = rootStatusLine(groupDhizukuChannel, R.id.dhizukuStatusTv);
+        TextView shizukuStatusTv = rootStatusLine(groupShizukuChannel, R.id.shizukuStatusTv);
+        MaterialButton grantShizukuBtn = mpButton(
+                inflateRootRow(groupShizukuChannel, R.id.grantShizukuRow,
+                        R.string.grant_shizuku, R.drawable.ic_shell),
+                R.id.grantShizukuBtn, R.string.grant_shizuku);
+        MpFields.SettingsRow grantDhizukuRow = inflateRootRow(groupDhizukuChannel,
+                R.id.grantDhizukuRow, R.string.grant_dhizuku, R.drawable.ic_shield_24);
+        MaterialButton grantDhizukuBtn = mpButton(grantDhizukuRow,
+                R.id.grantDhizukuBtn, R.string.grant_dhizuku);
+        // Static hint under the grant row; visible whenever the channel is on.
+        mpStaticBody(grantDhizukuRow, R.string.dhizuku_channel_hint, R.id.dhizukuHintTv);
+        TextInputLayout suCommandLayout = MpFields.outlinedText(activity,
+                activity.getString(R.string.su_command), null, false);
+        TextInputEditText suCommandEt = (TextInputEditText) suCommandLayout.getEditText();
+        suCommandEt.setId(R.id.suCommandEt);
+        groupRootChannel.addView(suCommandLayout);
+        MaterialSwitch silentInstallToggle = mpSwitch(
+                inflateRootRow(groupRootChannel, R.id.silentInstallRow,
+                        R.string.root_install, R.drawable.apk_document_24px),
+                R.id.silentInstallToggle, R.string.root_install);
+        MaterialSwitch shizukuSilentToggle = mpSwitch(
+                inflateRootRow(groupShizukuChannel, R.id.shizukuSilentRow,
+                        R.string.shizuku_silent_install, R.drawable.apk_document_24px),
+                R.id.shizukuSilentToggle, R.string.shizuku_silent_install);
+        MpFields.SettingsSelectRow installerSourceRow = inflateSelectRow(groupInstall,
+                R.id.installerSourceSelect, R.string.installer_source, R.drawable.ic_package);
+        TextInputLayout installerCustomPkgLayout = MpFields.outlinedText(activity,
+                activity.getString(R.string.installer_custom_pkg), null, false);
+        installerCustomPkgLayout.setId(R.id.installerCustomPkgLayout);
+        TextInputEditText installerCustomPkgEt =
+                (TextInputEditText) installerCustomPkgLayout.getEditText();
+        installerCustomPkgEt.setId(R.id.installerCustomPkgEt);
+        groupInstall.addView(installerCustomPkgLayout);
+        MaterialSwitch rootFileOpsToggle = mpSwitch(
+                inflateRootRow(groupRootChannel, R.id.rootFileOpsRow,
+                        R.string.root_file_operations, R.drawable.folder_24px),
+                R.id.rootFileOpsToggle, R.string.root_file_operations);
+        MaterialSwitch shizukuFileOpsToggle = mpSwitch(
+                inflateRootRow(groupShizukuChannel, R.id.shizukuFileOpsRow,
+                        R.string.shizuku_file_operations, R.drawable.folder_24px),
+                R.id.shizukuFileOpsToggle, R.string.shizuku_file_operations);
+        MaterialSwitch rootExtractorToggle = mpSwitch(
+                inflateRootRow(groupRootChannel, R.id.rootExtractorRow,
+                        R.string.root_extractor_features, R.drawable.archive_24px),
+                R.id.rootExtractorToggle, R.string.root_extractor_features);
+        MpFields.SettingsRow rebootMenuRow = inflateRootRow(groupRootChannel, R.id.rebootMenuRow,
+                R.string.reboot_options, R.drawable.baseline_refresh_24);
+        MaterialButton rebootMenuBtn = mpButton(rebootMenuRow,
+                R.id.rebootMenuBtn, R.string.reboot_options);
         suCommandEt.setText(settings.getString("su_command", ""));
         // The listener feedback guard is the suppressChannelListeners field
         // (shared with revertChannel).
@@ -2474,32 +3266,28 @@ public class SettingsController {
         String labelPlay = activity.getString(R.string.installer_source_play);
         String labelShell = activity.getString(R.string.installer_source_shell);
         String labelCustom = activity.getString(R.string.installer_source_custom);
-        List<String> sourceLabels = new ArrayList<>();
-        sourceLabels.add(labelSelf);
-        sourceLabels.add(labelInitiator);
-        sourceLabels.add(labelPlay);
-        sourceLabels.add(labelShell);
-        sourceLabels.add(labelCustom);
-        installerSourceTv.setAdapter(dropdownAdapter(sourceLabels));
-        String currentSource = InstallerConfig.getMode(activity);
-        if (InstallerConfig.MODE_PLAY.equals(currentSource)) installerSourceTv.setText(labelPlay, false);
-        else if (InstallerConfig.MODE_SHELL.equals(currentSource)) installerSourceTv.setText(labelShell, false);
-        else if (InstallerConfig.MODE_CUSTOM.equals(currentSource)) installerSourceTv.setText(labelCustom, false);
-        else if (InstallerConfig.MODE_INITIATOR.equals(currentSource)) installerSourceTv.setText(labelInitiator, false);
-        else installerSourceTv.setText(labelSelf, false);
         Runnable refreshCustomPkg = () -> installerCustomPkgLayout.setVisibility(
                 InstallerConfig.MODE_CUSTOM.equals(InstallerConfig.getMode(activity))
                         ? View.VISIBLE : View.GONE);
         refreshCustomPkg.run();
-        installerSourceTv.setOnItemClickListener((parent, view, position, id) -> {
-            String picked = sourceLabels.get(position);
-            if (picked.equals(labelPlay)) InstallerConfig.setMode(activity, InstallerConfig.MODE_PLAY);
-            else if (picked.equals(labelShell)) InstallerConfig.setMode(activity, InstallerConfig.MODE_SHELL);
-            else if (picked.equals(labelCustom)) InstallerConfig.setMode(activity, InstallerConfig.MODE_CUSTOM);
-            else if (picked.equals(labelInitiator)) InstallerConfig.setMode(activity, InstallerConfig.MODE_INITIATOR);
-            else InstallerConfig.setMode(activity, InstallerConfig.MODE_SELF);
-            refreshCustomPkg.run();
-        });
+        String currentSource = InstallerConfig.getMode(activity);
+        int sourceIndex = InstallerConfig.MODE_PLAY.equals(currentSource) ? 2
+                : InstallerConfig.MODE_SHELL.equals(currentSource) ? 3
+                : InstallerConfig.MODE_CUSTOM.equals(currentSource) ? 4
+                : InstallerConfig.MODE_INITIATOR.equals(currentSource) ? 1
+                : 0;
+        // Pure-choice select: the value line shows the current mode, and the
+        // row click lists the five source options in a single-choice dialog.
+        wireSingleSelect(installerSourceRow,
+                new CharSequence[]{labelSelf, labelInitiator, labelPlay, labelShell, labelCustom},
+                sourceIndex, position -> {
+                    if (position == 2) InstallerConfig.setMode(activity, InstallerConfig.MODE_PLAY);
+                    else if (position == 3) InstallerConfig.setMode(activity, InstallerConfig.MODE_SHELL);
+                    else if (position == 4) InstallerConfig.setMode(activity, InstallerConfig.MODE_CUSTOM);
+                    else if (position == 1) InstallerConfig.setMode(activity, InstallerConfig.MODE_INITIATOR);
+                    else InstallerConfig.setMode(activity, InstallerConfig.MODE_SELF);
+                    refreshCustomPkg.run();
+                });
         installerCustomPkgEt.setText(InstallerConfig.getCustomPackage(activity));
         installerCustomPkgEt.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int st, int c, int a) {}
@@ -2622,7 +3410,9 @@ public class SettingsController {
             silentInstallToggle.setEnabled(rootReady);
             rootFileOpsToggle.setEnabled(rootReady);
             rootExtractorToggle.setEnabled(rootReady);
-            rebootMenuBtn.setVisibility(rootReady ? View.VISIBLE : View.GONE);
+            // The whole reboot row carries the include's gone state; showing
+            // only the tail button would leave it inside a hidden row.
+            rebootMenuRow.root.setVisibility(rootReady ? View.VISIBLE : View.GONE);
             shizukuFileOpsToggle.setEnabled(shizukuReady);
             shizukuSilentToggle.setEnabled(shizukuReady);
             grantShizukuBtn.setVisibility(shizukuOn && PrivilegeManager.Shizuku.peekRunningCached() == Boolean.TRUE
@@ -2787,10 +3577,37 @@ public class SettingsController {
     }
 
     private void setupDeadManProtectionCard(ViewFinder root) {
-        TextView statusTv = root.findViewById(R.id.deadManStatusTv);
-        MaterialSwitch guardToggle = root.findViewById(R.id.deadManProtectionToggle);
-        MaterialSwitch scriptAuditToggle = root.findViewById(R.id.deadManScriptAuditToggle);
-        MaterialButton rulesBtn = root.findViewById(R.id.deadManRulesBtn);
+        // Safety copy stays a plain always-visible TextView directly in the
+        // section content: the section fold hides it behind one header tap,
+        // never behind a per-row info toggle.
+        MpFields.SettingsSection deadManSection = attachRootSection(
+                root, R.id.cardDeadManProtection, R.string.dead_man_protection_title, 1,
+                PreferenceManager.getDefaultSharedPreferences(activity));
+        TextView descTv = rootStatusLine(deadManSection.contentGroup, R.id.deadManDescTv);
+        descTv.setText(R.string.dead_man_protection_desc);
+        ((LinearLayout.LayoutParams) descTv.getLayoutParams()).bottomMargin =
+                UiButtons.dimen(activity, R.dimen.mp_space_sm);
+        TextView statusTv = new TextView(activity);
+        statusTv.setId(R.id.deadManStatusTv);
+        androidx.core.widget.TextViewCompat.setTextAppearance(
+                statusTv, R.style.TextAppearance_MPManager_LabelMedium);
+        AppFont.applyTo(statusTv);
+        deadManSection.contentGroup.addView(statusTv);
+        statusTv.setTypeface(statusTv.getTypeface(), Typeface.BOLD);
+        ((LinearLayout.LayoutParams) statusTv.getLayoutParams()).bottomMargin =
+                UiButtons.dimen(activity, R.dimen.mp_space_xs);
+        MaterialSwitch guardToggle = mpSwitch(
+                newRow(deadManSection, R.id.deadManProtectionRow,
+                        R.string.dead_man_protection_toggle, R.drawable.ic_shield_24),
+                R.id.deadManProtectionToggle, R.string.dead_man_protection_toggle);
+        MaterialSwitch scriptAuditToggle = mpSwitch(
+                newRow(deadManSection, R.id.deadManScriptAuditRow,
+                        R.string.dead_man_script_audit_toggle, R.drawable.terminal_24px),
+                R.id.deadManScriptAuditToggle, R.string.dead_man_script_audit_toggle);
+        MaterialButton rulesBtn = mpButton(
+                newRow(deadManSection, R.id.deadManRulesRow,
+                        R.string.dead_man_rules_button, R.drawable.ic_shield_24),
+                R.id.deadManRulesBtn, R.string.dead_man_rules_button);
         if (guardToggle == null) return;
 
         Runnable refreshStatus = () -> {
@@ -2863,31 +3680,6 @@ public class SettingsController {
         }
 
         refreshStatus.run();
-    }
-
-    private void setupInstallInfoSetting(ViewFinder root) {
-        View installInfoRoot = root.findViewById(R.id.installInfoSelect);
-        if (installInfoRoot == null) return;
-        AutoCompleteTextView installInfoTv = MpFields.attachSelect(installInfoRoot,
-                activity.getString(R.string.install_info_mode)).input;
-        String labelNever = activity.getString(R.string.install_info_never);
-        String labelWhenDiffers = activity.getString(R.string.install_info_when_differs);
-        String labelAlways = activity.getString(R.string.install_info_always);
-        List<String> installInfoLabels = new ArrayList<>();
-        installInfoLabels.add(labelWhenDiffers);
-        installInfoLabels.add(labelAlways);
-        installInfoLabels.add(labelNever);
-        installInfoTv.setAdapter(dropdownAdapter(installInfoLabels));
-        String infoMode = InstallerConfig.getInstallInfoMode(activity);
-        if (InstallerConfig.INFO_MODE_ALWAYS.equals(infoMode)) installInfoTv.setText(labelAlways, false);
-        else if (InstallerConfig.INFO_MODE_NEVER.equals(infoMode)) installInfoTv.setText(labelNever, false);
-        else installInfoTv.setText(labelWhenDiffers, false);
-        installInfoTv.setOnItemClickListener((parent, view, position, id) -> {
-            String picked = installInfoLabels.get(position);
-            if (picked.equals(labelAlways)) InstallerConfig.setInstallInfoMode(activity, InstallerConfig.INFO_MODE_ALWAYS);
-            else if (picked.equals(labelNever)) InstallerConfig.setInstallInfoMode(activity, InstallerConfig.INFO_MODE_NEVER);
-            else InstallerConfig.setInstallInfoMode(activity, InstallerConfig.INFO_MODE_WHEN_SIGNATURE_DIFFERS);
-        });
     }
 
     private void requestShizukuPerm(Runnable onResult) {
