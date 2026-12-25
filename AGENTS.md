@@ -153,3 +153,17 @@ Follow the commands in `docs/UI_STANDARD.md` §14.
 Follow the checklist in `docs/UI_STANDARD.md` §15.
 Record the exact command, the exit status, and the test count.
 Record material scope limits in the pull request text.
+
+## 7. Compliance Scan
+
+Run this scan before you open a pull request:
+
+```powershell
+./gradlew :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest'
+```
+
+Run it again after you merge a feature branch.
+The scan enforces section 3 and section 5 mechanically.
+Do not add code that the scan forbids.
+If a real need breaks a rule, add a `// shortcut:` comment.
+State the limit in that comment and state when to upgrade.
