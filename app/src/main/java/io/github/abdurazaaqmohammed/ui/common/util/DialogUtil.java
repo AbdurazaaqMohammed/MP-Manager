@@ -21,6 +21,7 @@ import androidx.appcompat.widget.ButtonBarLayout;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -35,7 +36,8 @@ public class DialogUtil {
     }
 
     public MaterialAlertDialogBuilder getDialogBuilder() {
-        return new MaterialAlertDialogBuilder(context) {
+        Context dialogContext = BaseDialog.builder(context).getContext();
+        return new MaterialAlertDialogBuilder(dialogContext) {
             @NonNull
             @Override
             public AlertDialog show() {
