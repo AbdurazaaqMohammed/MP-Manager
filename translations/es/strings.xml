@@ -4709,4 +4709,8 @@ Layout Inspector
         <item quantity="one">%1$d archivo seleccionado</item>
         <item quantity="other">%1$d archivos seleccionados</item>
     </plurals>
+    <string name="menu_edit_tip_title">Nueva edición de menús</string>
+    <string name="menu_edit_tip_message">• Toca cualquier elemento (o encabezado de sección en la barra lateral) para ocultarlo o mostrarlo.\n• Mantén pulsado y arrastra desde cualquier lugar para reordenar.\n• Se quitaron los iconos de ojo y arrastre para dar más espacio a los nombres. También puedes activar \"Fuente más pequeña en botones estrechos\" en Ajustes → Apariencia.</string>
+    <string name="menu_edit_tip_got_it">Entendido</string>
+    <string name="menu_edit_tip_dont_show">No volver a mostrar</string>
 </resources>

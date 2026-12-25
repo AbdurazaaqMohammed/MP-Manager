@@ -4775,4 +4775,8 @@
     <string name="ui_analysis_activity_recording_title">تسجيل النشاط</string>
     <string name="ui_analysis_activity_recording_hint">اضغط على الزر الموجود على اليمين لفحص التخطيط</string>
     <string name="ui_analysis_minimized_bubble">استعادة تسجيل النشاط</string>
+    <string name="menu_edit_tip_title">تحديث طريقة ترتيب القوائم</string>
+    <string name="menu_edit_tip_message">• المس أي عنصر (أو عنوان قسم في القائمة الجانبية) لإخفائه أو إظهاره.\n• اضغط مطولاً واسحب من أي مكان لإعادة الترتيب.\n• تمت إزالة أيقونات العين والمقبض لإتاحة مساحة أكبر للأسماء. يمكنك أيضاً تفعيل \"خط أصغر في الأزرار الضيقة\" من الإعدادات ← المظهر.</string>
+    <string name="menu_edit_tip_got_it">فهمت</string>
+    <string name="menu_edit_tip_dont_show">لا تُظهر مجددًا</string>
 </resources>

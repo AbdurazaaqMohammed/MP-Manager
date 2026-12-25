@@ -4740,4 +4740,8 @@
         <item quantity="one">Đã chọn tệp %1$d</item>
         <item quantity="other">Đã chọn %1$d tệp</item>
     </plurals>
+    <string name="menu_edit_tip_title">Cách chỉnh sửa menu mới</string>
+    <string name="menu_edit_tip_message">• Chạm vào bất kỳ mục nào (hoặc tiêu đề nhóm ở thanh bên) để ẩn hoặc hiện.\n• Nhấn giữ và kéo từ bất kỳ đâu để sắp xếp lại.\n• Biểu tượng mắt và tay nắm đã được gỡ để tăng không gian cho tên. Bạn cũng có thể bật \"Cỡ chữ nhỏ hơn trong nút hẹp\" trong Cài đặt → Giao diện.</string>
+    <string name="menu_edit_tip_got_it">Đã hiểu</string>
+    <string name="menu_edit_tip_dont_show">Không hiện lại</string>
 </resources>

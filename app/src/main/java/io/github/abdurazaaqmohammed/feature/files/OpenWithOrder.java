@@ -31,6 +31,7 @@ import java.util.Set;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.MarqueeTextHelper;
+import io.github.abdurazaaqmohammed.ui.common.util.MenuEditTipDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.ProgressiveEdgeScroller;
 
@@ -298,6 +299,7 @@ public final class OpenWithOrder {
             DisplayMetrics dm = context.getResources().getDisplayMetrics();
             window.setLayout((int) (dm.widthPixels * 0.95f), (int) (dm.heightPixels * 0.8f));
         }
+        MenuEditTipDialog.show(context, MenuEditTipDialog.SURFACE_OPEN_WITH);
     }
 
     private static final class OrderAdapter extends RecyclerView.Adapter<OrderAdapter.Holder> {

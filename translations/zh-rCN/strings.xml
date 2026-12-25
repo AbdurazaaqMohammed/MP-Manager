@@ -4574,4 +4574,8 @@ Layout Inspector
     <string name="org_edit_keyword_exclude_hint">排除关键词</string>
     <string name="organizer_batch_summary_trash">%1$d. %2$s — %3$s\n   来自 %4$s\n   （文件移至回收站）</string>
     <string name="organizer_log_trash">正在移动 %1$s 到回收站</string>
+    <string name="menu_edit_tip_title">菜单编辑方式已更新</string>
+    <string name="menu_edit_tip_message">• 点按任意项（或侧边栏中的分组标题）即可隐藏或显示。\n• 在任意位置长按并拖动即可重新排序。\n• 已移除眼睛和拖动图标以留出更多文字空间。也可以在 设置 → 外观 中开启“紧凑按钮使用较小字体”。</string>
+    <string name="menu_edit_tip_got_it">知道了</string>
+    <string name="menu_edit_tip_dont_show">不再提示</string>
 </resources>

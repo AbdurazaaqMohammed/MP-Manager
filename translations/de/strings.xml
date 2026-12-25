@@ -4694,4 +4694,8 @@ Die Stub-Anwendung wird durch die im Dump gefundene echte ersetzt und alle injiz
     <string name="xml_search_id2name">ID2Name</string>
     <string name="wp_ri_landscape">Landschaft</string>
     <string name="wp_lc_saved_toast">%1$s gespeichert</string>
+    <string name="menu_edit_tip_title">Neue Menübearbeitung</string>
+    <string name="menu_edit_tip_message">• Tippe auf ein Element (oder eine Abschnittsüberschrift in der Seitenleiste), um es ein- oder auszublenden.\n• Lange drücken und von überall ziehen, um neu anzuordnen.\n• Augen- und Zieh-Symbole wurden entfernt, um mehr Platz für Namen zu schaffen. Du kannst außerdem unter Einstellungen → Darstellung „Kleinere Schrift in engen Schaltflächen“ aktivieren.</string>
+    <string name="menu_edit_tip_got_it">Verstanden</string>
+    <string name="menu_edit_tip_dont_show">Nicht mehr anzeigen</string>
 </resources>

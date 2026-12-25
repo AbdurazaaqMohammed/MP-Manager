@@ -4698,4 +4698,8 @@
         <item quantity="one">Выбран %1$d файл</item>
         <item quantity="other">Выбрано %1$d файлов</item>
     </plurals>
+    <string name="menu_edit_tip_title">Новое редактирование меню</string>
+    <string name="menu_edit_tip_message">• Нажмите на любой пункт (или заголовок раздела в боковой панели), чтобы скрыть или показать его.\n• Удерживайте и перетаскивайте из любого места для изменения порядка.\n• Значки глаза и ручки убраны, чтобы освободить место для названий. Также можно включить «Меньший шрифт в узких кнопках» в Настройки → Внешний вид.</string>
+    <string name="menu_edit_tip_got_it">Понятно</string>
+    <string name="menu_edit_tip_dont_show">Больше не показывать</string>
 </resources>

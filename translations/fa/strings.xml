@@ -5040,4 +5040,8 @@
         <item quantity="other">%1$d فایل انتخاب شد</item>
     </plurals>
     <string name="il2cpp_output_hint">پس از نصب برنامه وصله‌شده و یک بار راه‌اندازی آن، dump.cs در /data/data/&lt;package&gt;/files/il2cpp_dump/ ظاهر می‌شود (بازگشت: Android/data/&lt;package&gt;/files/il2cpp_dump/، سپس /sdcard/il2cpp_dump/). با روشن بودن گزینه ارائه دهنده، بدون روت از طریق ارائه دهندگان اسناد به آن دسترسی پیدا کنید.</string>
+    <string name="menu_edit_tip_title">تغییر روش مرتب‌سازی منوها</string>
+    <string name="menu_edit_tip_message">• برای پنهان یا نمایش هر مورد (یا عنوان بخش در نوار کناری)، روی آن ضربه بزنید.\n• برای جابه‌جایی، از هر نقطه لمس طولانی کرده و بکشید.\n• آیکون‌های چشم و دستگیره برای فضای بیشتر حذف شدند. همچنین می‌توانید از تنظیمات ← ظاهر گزینه «فونت کوچک‌تر در دکمه‌های تنگ» را فعال کنید.</string>
+    <string name="menu_edit_tip_got_it">متوجه شدم</string>
+    <string name="menu_edit_tip_dont_show">دیگر نشان نده</string>
 </resources>

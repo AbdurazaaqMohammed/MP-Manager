@@ -4445,4 +4445,8 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="so_editor_settings_title">SO editor</string>
     <string name="so_editor_show_extra">Show Extra section</string>
     <string name="so_editor_show_extra_summary">Show dynamic tags, notes, unwind, security, Flutter and patch tools below Structure.</string>
+    <string name="menu_edit_tip_title">Updated menu editing</string>
+    <string name="menu_edit_tip_message">• Tap any item (or section header in the sidebar) to hide or show it.\n• Long-press and drag from anywhere to reorder.\n• Eye and drag icons were removed to give labels more room. You can also enable \"Smaller font in tight buttons\" under Settings → Appearance.</string>
+    <string name="menu_edit_tip_got_it">Got it</string>
+    <string name="menu_edit_tip_dont_show">Don\'t show again</string>
 </resources>

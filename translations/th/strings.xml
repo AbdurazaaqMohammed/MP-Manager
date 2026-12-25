@@ -4729,4 +4729,8 @@ androidx/
         <item quantity="one">เลือก %1$d ไฟล์แล้ว</item>
         <item quantity="other">เลือก %1$d ไฟล์แล้ว</item>
     </plurals>
+    <string name="menu_edit_tip_title">วิธีใหม่ในการแก้ไขเมนู</string>
+    <string name="menu_edit_tip_message">• แตะรายการใดก็ได้ (หรือหัวข้อหมวดในแถบด้านข้าง) เพื่อซ่อนหรือแสดง\n• กดค้างและลากจากจุดใดก็ได้เพื่อจัดลำดับใหม่\n• นำไอคอนรูปตาและที่จับลากออกเพื่อเพิ่มพื้นที่ให้ข้อความ และสามารถเปิดใช้ \"ฟอนต์เล็กลงในปุ่มแคบ\" ได้ที่ การตั้งค่า → รูปลักษณ์</string>
+    <string name="menu_edit_tip_got_it">เข้าใจแล้ว</string>
+    <string name="menu_edit_tip_dont_show">ไม่ต้องแสดงอีก</string>
 </resources>

@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.ui.main;
 
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.MarqueeTextHelper;
+import io.github.abdurazaaqmohammed.ui.common.util.MenuEditTipDialog;
 
 import android.app.Activity;
 import android.util.DisplayMetrics;
@@ -153,6 +154,7 @@ public final class FileMenuCustomizer {
             DisplayMetrics dm = context.getResources().getDisplayMetrics();
             window.setLayout((int) (dm.widthPixels * 0.95f), (int) (dm.heightPixels * 0.8f));
         }
+        MenuEditTipDialog.show(context, MenuEditTipDialog.SURFACE_FILE_MENU);
     }
 
     private static class OrderAdapter extends RecyclerView.Adapter<OrderAdapter.Holder> {

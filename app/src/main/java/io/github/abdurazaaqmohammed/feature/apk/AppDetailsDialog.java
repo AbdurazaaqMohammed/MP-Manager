@@ -11,6 +11,7 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.MarqueeTextHelper;
+import io.github.abdurazaaqmohammed.ui.common.util.MenuEditTipDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.main.AppRecyclerViewAdapter;
 import io.github.abdurazaaqmohammed.util.io.CopyUtil;
@@ -177,6 +178,9 @@ public final class AppDetailsDialog {
         editBtn.setOnClickListener(v -> {
             isEditMode = !isEditMode;
             renderContent[0].run();
+            if (isEditMode) {
+                MenuEditTipDialog.show(act, MenuEditTipDialog.SURFACE_APP_DETAILS);
+            }
         });
 
         // Initialize view

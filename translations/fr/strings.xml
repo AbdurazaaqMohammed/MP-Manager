@@ -4694,4 +4694,8 @@ L’application stub est remplacée par la vraie application trouvée dans le du
         <item quantity="one">%1$d fichier sélectionné</item>
         <item quantity="other">%1$d fichiers sélectionnés</item>
     </plurals>
+    <string name="menu_edit_tip_title">Nouvelle édition des menus</string>
+    <string name="menu_edit_tip_message">• Appuyez sur un élément (ou un en-tête de section dans le panneau latéral) pour le masquer ou l\'afficher.\n• Appuyez longuement et faites glisser depuis n\'importe où pour réorganiser.\n• Les icônes œil et poignée ont été retirées pour laisser plus d\'espace aux libellés. Vous pouvez aussi activer « Police plus petite dans les boutons étroits » dans Paramètres → Apparence.</string>
+    <string name="menu_edit_tip_got_it">Compris</string>
+    <string name="menu_edit_tip_dont_show">Ne plus afficher</string>
 </resources>

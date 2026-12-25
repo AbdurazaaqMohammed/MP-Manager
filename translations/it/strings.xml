@@ -4694,4 +4694,8 @@ L\'applicazione stub viene sostituita con quella reale trovata nel dump e tutte 
         <item quantity="one">%1$d file selezionato</item>
         <item quantity="other">%1$d file selezionati</item>
     </plurals>
+    <string name="menu_edit_tip_title">Nuova modifica dei menu</string>
+    <string name="menu_edit_tip_message">• Tocca una voce (o l\'intestazione di sezione nella barra laterale) per nasconderla o mostrarla.\n• Tieni premuto e trascina da qualsiasi punto per riordinare.\n• Le icone occhio e maniglia sono state rimosse per lasciare più spazio ai nomi. Puoi anche attivare \"Carattere più piccolo nei pulsanti stretti\" in Impostazioni → Aspetto.</string>
+    <string name="menu_edit_tip_got_it">Ho capito</string>
+    <string name="menu_edit_tip_dont_show">Non mostrare più</string>
 </resources>

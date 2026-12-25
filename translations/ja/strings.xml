@@ -4682,4 +4682,8 @@
         <item quantity="one">%1$d ファイルが選択されました</item>
         <item quantity="other">%1$d ファイルが選択されました</item>
     </plurals>
+    <string name="menu_edit_tip_title">メニュー編集の新しい操作</string>
+    <string name="menu_edit_tip_message">• 項目（サイドバーのセクション見出しも含む）をタップして表示/非表示を切り替えます。\n• どこからでも長押ししてドラッグすると並べ替えできます。\n• ラベルを広く表示するため目とハンドルアイコンを削除しました。設定 → 外観で「狭いボタンで小さいフォント」も有効にできます。</string>
+    <string name="menu_edit_tip_got_it">わかりました</string>
+    <string name="menu_edit_tip_dont_show">次回から表示しない</string>
 </resources>

@@ -4694,4 +4694,8 @@
         <item quantity="one">%1$d फ़ाइल चयनित</item>
         <item quantity="other">%1$d फ़ाइलें चयनित</item>
     </plurals>
+    <string name="menu_edit_tip_title">मेनू संपादन का नया तरीका</string>
+    <string name="menu_edit_tip_message">• किसी भी आइटम (या साइडबार में सेक्शन हेडर) को छुपाने या दिखाने के लिए टैप करें।\n• क्रम बदलने के लिए कहीं से भी देर तक दबाएँ और खींचें।\n• नामों के लिए अधिक जगह देने हेतु आंख और ड्रैग आइकन हटा दिए गए हैं। आप सेटिंग्स → दिखावट में \"छोटे बटन में छोटा फ़ॉन्ट\" भी चालू कर सकते हैं।</string>
+    <string name="menu_edit_tip_got_it">समझ गया</string>
+    <string name="menu_edit_tip_dont_show">फिर न दिखाएँ</string>
 </resources>

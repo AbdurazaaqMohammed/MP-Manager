@@ -53,6 +53,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 import io.github.abdurazaaqmohammed.ui.common.util.MarqueeTextHelper;
+import io.github.abdurazaaqmohammed.ui.common.util.MenuEditTipDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.common.util.ProgressiveEdgeScroller;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
@@ -662,6 +663,9 @@ public class SidebarController {
         updateSettingsFooterVisibility(enabled);
         if (drawerVisible && sidebarAdapter != null) {
             sidebarAdapter.setMarqueeActive(true, sidebarList);
+        }
+        if (enabled) {
+            MenuEditTipDialog.show(activity, MenuEditTipDialog.SURFACE_SIDEBAR);
         }
     }
 

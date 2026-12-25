@@ -4,6 +4,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.apk.ApkMoreMenuOrder;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.MarqueeTextHelper;
+import io.github.abdurazaaqmohammed.ui.common.util.MenuEditTipDialog;
 
 
 import android.app.Activity;
@@ -130,6 +131,7 @@ public final class ApkMoreMenuCustomizer {
             DisplayMetrics dm = context.getResources().getDisplayMetrics();
             window.setLayout((int) (dm.widthPixels * 0.95f), (int) (dm.heightPixels * 0.8f));
         }
+        MenuEditTipDialog.show(context, MenuEditTipDialog.SURFACE_APK_MORE);
     }
 
     private static class OrderAdapter extends RecyclerView.Adapter<OrderAdapter.Holder> {

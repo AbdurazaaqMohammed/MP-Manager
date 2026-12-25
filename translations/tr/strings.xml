@@ -4762,4 +4762,8 @@ Saplama uygulaması dökümde bulunan gerçek uygulamayla değiştirilir ve ekle
         <item quantity="one">%1$d dosya seçildi</item>
         <item quantity="other">%1$d dosya seçildi</item>
     </plurals>
+    <string name="menu_edit_tip_title">Menü düzenleme güncellendi</string>
+    <string name="menu_edit_tip_message">• Herhangi bir öğeyi (veya yan menüdeki bölüm başlığını) gizlemek veya göstermek için dokunun.\n• Sıralamak için herhangi bir yerden uzun basıp sürükleyin.\n• Etiketlere daha fazla yer açmak için göz ve tutamaç simgeleri kaldırıldı. Ayrıca Ayarlar → Görünüm altında \"Dar düğmelerde daha küçük yazı tipi\" seçeneğini açabilirsiniz.</string>
+    <string name="menu_edit_tip_got_it">Anladım</string>
+    <string name="menu_edit_tip_dont_show">Bir daha gösterme</string>
 </resources>

@@ -4690,4 +4690,8 @@
         <item quantity="one">%1$d berkas dipilih</item>
         <item quantity="other">%1$d file dipilih</item>
     </plurals>
+    <string name="menu_edit_tip_title">Cara baru mengatur menu</string>
+    <string name="menu_edit_tip_message">• Ketuk item mana saja (atau judul bagian di bilah samping) untuk menyembunyikan atau menampilkannya.\n• Tekan lama dan seret dari mana saja untuk mengurutkan ulang.\n• Ikon mata dan gagang seret dihapus agar teks punya lebih banyak ruang. Anda juga dapat mengaktifkan \"Font lebih kecil di tombol sempit\" di Setelan → Tampilan.</string>
+    <string name="menu_edit_tip_got_it">Mengerti</string>
+    <string name="menu_edit_tip_dont_show">Jangan tampilkan lagi</string>
 </resources>

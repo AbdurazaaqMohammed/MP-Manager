@@ -4682,4 +4682,8 @@
         <item quantity="one">%1$d arquivo selecionado</item>
         <item quantity="other">%1$d arquivos selecionados</item>
     </plurals>
+    <string name="menu_edit_tip_title">Nova edição de menus</string>
+    <string name="menu_edit_tip_message">• Toque em qualquer item (ou cabeçalho de seção na barra lateral) para ocultar ou mostrar.\n• Pressione e arraste de qualquer lugar para reordenar.\n• Os ícones de olho e alça foram removidos para dar mais espaço aos nomes. Você também pode ativar \"Fonte menor em botões estreitos\" em Configurações → Aparência.</string>
+    <string name="menu_edit_tip_got_it">Entendi</string>
+    <string name="menu_edit_tip_dont_show">Não mostrar novamente</string>
 </resources>
