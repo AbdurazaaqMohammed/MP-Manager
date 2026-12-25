@@ -1,11 +1,11 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.data.model.AppInfo;
 import io.github.abdurazaaqmohammed.data.prefs.ExtractorCache;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 import io.github.abdurazaaqmohammed.feature.apk.AppDetailsConfig;
 import io.github.abdurazaaqmohammed.feature.apk.AppDetailsDialog;
-import io.github.abdurazaaqmohammed.feature.apk.AppInfo;
 import io.github.abdurazaaqmohammed.feature.apk.ExtractedApksIndex;
 import io.github.abdurazaaqmohammed.feature.apk.ExtractorIconCache;
 import io.github.abdurazaaqmohammed.feature.apk.InstallPackage;
@@ -16,6 +16,7 @@ import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 import io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo;
 import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
+import io.github.abdurazaaqmohammed.util.text.DateFormatUtil;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -184,15 +185,7 @@ public class APKExtractorActivity extends BaseActivity {
     }
 
     public static String formatDate(long millis, String pattern) {
-        if (pattern == null || pattern.isEmpty() || pattern.equals("default")) {
-            return new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(new Date(millis));
-        }
-        if (pattern.equals("locale")) return DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(new Date(millis));
-        try {
-            return new SimpleDateFormat(pattern, Locale.getDefault()).format(new Date(millis));
-        } catch (Exception e) {
-            return new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(new Date(millis));
-        }
+        return DateFormatUtil.formatDate(millis, pattern);
     }
 
     private static final Map<String, String> sigTypeCache = new ConcurrentHashMap<>();

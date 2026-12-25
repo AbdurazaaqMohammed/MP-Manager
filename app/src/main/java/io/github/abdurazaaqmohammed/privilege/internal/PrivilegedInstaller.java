@@ -3,7 +3,7 @@ package io.github.abdurazaaqmohammed.privilege.internal;
 import io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs;
 import io.github.abdurazaaqmohammed.data.prefs.WorkingModePrefs;
 import io.github.abdurazaaqmohammed.feature.apk.ApkInstallAnalysis;
-import io.github.abdurazaaqmohammed.feature.apk.InstallerConfig;
+import io.github.abdurazaaqmohammed.privilege.internal.InstallerConfig;
 import io.github.abdurazaaqmohammed.privilege.internal.RootManager;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.privilege.internal.ShizukuShell;

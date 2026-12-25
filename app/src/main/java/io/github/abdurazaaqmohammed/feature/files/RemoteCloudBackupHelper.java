@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.util.misc;
+package io.github.abdurazaaqmohammed.feature.files;
 
 import android.content.Context;
 
@@ -18,6 +18,7 @@ import io.github.abdurazaaqmohammed.feature.files.network.NetworkProfileStore;
 import io.github.abdurazaaqmohammed.feature.files.network.NetworkProtocolRegistry;
 import io.github.abdurazaaqmohammed.feature.files.network.RemoteClient;
 import io.github.abdurazaaqmohammed.feature.files.network.RemoteEntry;
+import io.github.abdurazaaqmohammed.util.misc.SettingsBackupHelper;
 
 /**
  * Uploads and restores {@link SettingsBackupHelper} user-data archives (settings,

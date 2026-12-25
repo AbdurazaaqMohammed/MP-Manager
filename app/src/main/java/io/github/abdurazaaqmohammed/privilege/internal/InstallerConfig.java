@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.feature.apk;
+package io.github.abdurazaaqmohammed.privilege.internal;
 
 import io.github.abdurazaaqmohammed.util.text.PackageGuards;
 

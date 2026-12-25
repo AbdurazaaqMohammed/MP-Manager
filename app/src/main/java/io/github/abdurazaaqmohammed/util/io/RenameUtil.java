@@ -3,7 +3,6 @@ package io.github.abdurazaaqmohammed.util.io;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
-import io.github.abdurazaaqmohammed.feature.apk.ApkIconHelper;
 import io.github.abdurazaaqmohammed.feature.files.BatchRenameNaturalSorter;
 import io.github.abdurazaaqmohammed.feature.files.BatchTextReplaceEngine;
 import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
@@ -204,7 +203,7 @@ public class RenameUtil {
         final File zipFile = isInZip && !items.isEmpty() && items.get(0) instanceof ZipEntryInfo
                 ? ((ZipEntryInfo) items.get(0)).getZipFile() : null;
         final boolean deferStage = isInZip && ArchiveStagingStore.shouldStage(context, zipFile);
-        final boolean zipIsApk = zipFile != null && !deferStage && ApkIconHelper.isApkArchiveName(zipFile.getName());
+        final boolean zipIsApk = zipFile != null && !deferStage && StoragePathChecks.isApkArchiveName(zipFile.getName());
         final SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
         final boolean[] sign = {zipIsApk && settings.getBoolean("autosign", true)};
         if (zipIsApk && view instanceof ViewGroup
@@ -506,7 +505,7 @@ public class RenameUtil {
             return;
         }
         final Runnable afterRename = () -> context.offerOuterUpdate(zipFile, pane1);
-        if (!sign || zipFile == null || !ApkIconHelper.isApkArchiveName(zipFile.getName())) {
+        if (!sign || zipFile == null || !StoragePathChecks.isApkArchiveName(zipFile.getName())) {
             executeRenameZip(context, plans, currentZipPath, pane1, afterRename);
             return;
         }

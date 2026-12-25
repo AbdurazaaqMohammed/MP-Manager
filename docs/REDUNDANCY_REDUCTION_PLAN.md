@@ -137,6 +137,16 @@ Estimated saving: about 1.6 MiB compressed. Risk: low.
   `io/github/abdurazaaqmohammed/ui/main/UIHelper.java`.
 - Migrate `modder/hub/dexeditor/utils/FileUtil.java` consumers (3 files)
   to `util/io/FileUtils`.
+- Done: moved `AppInfo` to `data/model` and `InstallerConfig` to
+  `privilege/internal`. Fixed every import.
+- Done: extracted `util/text/DateFormatUtil` and
+  `util/io/StoragePathChecks`. Callers now use the util classes.
+- Done: `MinimizedEditors` and `EditorTasks` now use the MainActivity
+  class-name string and launcher alias strings. No `ui.main` imports.
+- Deferred: `PrivilegedInstaller` still imports `ApkInstallAnalysis`.
+  Inversion needs a signature-compare split of more than 40 lines.
+- Deferred: `FolderPins.key` calls `displayPath` on `RemoteFile` and
+  `FTPFileWrapper` with no shared supertype. Needs a decided shape.
 
 Risk: low.
 

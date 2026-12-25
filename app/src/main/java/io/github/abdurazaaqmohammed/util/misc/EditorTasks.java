@@ -20,8 +20,6 @@ import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
-import io.github.abdurazaaqmohammed.ui.main.LauncherIcons;
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 
 /** Gives each editor its own task without breaking activity-result callers. */
 public final class EditorTasks {
@@ -30,6 +28,27 @@ public final class EditorTasks {
     public static final String EXTRA_MINIMIZE_TOKEN = "mp.editor.minimize_token";
     private static final String OWNER = "mp.editor.owner";
     private static final String RESULT = "mp.editor.result";
+    private static final String MAIN_ACTIVITY_CLASS = "io.github.abdurazaaqmohammed.ui.main.MainActivity";
+
+    /**
+     * Alias simple names from the manifest, duplicated from
+     * {@code LauncherIcons.ICONS}.
+     * shortcut: the two lists must stay in sync; merge into one data home
+     * when util may depend on a non-UI constants layer for them.
+     */
+    private static final Set<String> LAUNCHER_ALIAS_SIMPLE_NAMES = Set.of(
+            "LauncherDefault", "LauncherCrimson", "LauncherEmerald",
+            "LauncherAmber", "LauncherViolet", "LauncherMono");
+
+    /**
+     * True when {@code className} is one of the launcher alias components.
+     * Moved from ui.main's LauncherIcons, which now delegates here.
+     */
+    public static boolean isLauncherAliasClassName(String className) {
+        if (className == null) return false;
+        String simple = className.substring(className.lastIndexOf('.') + 1);
+        return LAUNCHER_ALIAS_SIMPLE_NAMES.contains(simple);
+    }
     private static final int MAX_TRACKED_RESULTS = 256;
     private static final int MAX_PENDING_RESULTS = 64;
     private static final Map<String, WeakReference<BaseActivity>> owners =
@@ -114,11 +133,11 @@ public final class EditorTasks {
     }
 
     private static boolean isExcludedTransient(String cls) {
-        return MainActivity.class.getName().equals(cls)
+        return MAIN_ACTIVITY_CLASS.equals(cls)
                 // Tasks started from the launcher record the activity-ALIAS
                 // component in baseIntent (icon switching aliases, see
                 // LauncherIcons), not MainActivity itself.
-                || LauncherIcons.isLauncherAliasClassName(cls)
+                || isLauncherAliasClassName(cls)
                 || "io.github.abdurazaaqmohammed.ui.editor.PickFileActivity".equals(cls)
                 || "io.github.abdurazaaqmohammed.ui.viewer.SharedEntryActivity".equals(cls)
                 || "io.github.abdurazaaqmohammed.feature.system.ToolShortcutActivity".equals(cls)
@@ -153,6 +172,10 @@ public final class EditorTasks {
         return activity != null && isEditorClassName(activity.getClass().getName());
     }
 
+    private static boolean isMainActivity(Activity activity) {
+        return MAIN_ACTIVITY_CLASS.equals(activity.getClass().getName());
+    }
+
     public static boolean isEditor(Intent intent) {
         return intent != null && intent.getComponent() != null
                 && isEditorClassName(intent.getComponent().getClassName());
@@ -167,7 +190,7 @@ public final class EditorTasks {
 
     /**
      * True only when {@code activity} is actually the root of a standalone task
-     * outside {@link MainActivity}'s back stack (e.g. multi-task mode enabled or
+     * outside MainActivity's back stack (e.g. multi-task mode enabled or
      * launched standalone from a notification/shortcut), excluding transient
      * entry/picker helpers and activities pushed onto an existing task.
      */
@@ -225,7 +248,7 @@ public final class EditorTasks {
     }
 
     public static void syncActivityTaskRecents(Activity activity) {
-        if (activity == null || activity instanceof MainActivity) return;
+        if (activity == null || isMainActivity(activity)) return;
         boolean showInRecents = showEditorTasksInRecents(activity);
         int taskId = activity.getTaskId();
         synchronized (recentsSyncLock) {
@@ -389,7 +412,7 @@ public final class EditorTasks {
                         String cls = info.baseIntent.getComponent().getClassName();
                         // Launcher-tapped tasks carry the icon alias, not MainActivity.
                         if (cls.contains("MainActivity")
-                                || LauncherIcons.isLauncherAliasClassName(cls)) {
+                                || isLauncherAliasClassName(cls)) {
                             task.moveToFront();
                             return;
                         }
@@ -402,7 +425,7 @@ public final class EditorTasks {
         // MainActivity via the intent; the receiver removes it by sequence so
         // a failed launch leaves the result queued for the next resume.
         try {
-            Intent main = new Intent(activity, MainActivity.class);
+            Intent main = new Intent().setClassName(activity, MAIN_ACTIVITY_CLASS);
             main.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_SINGLE_TOP);
             Result res = peekLatestPendingResult();
             if (res != null && res.data != null) {

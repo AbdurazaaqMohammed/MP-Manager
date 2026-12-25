@@ -27,14 +27,12 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.DexWorkspaceStore;
-import io.github.abdurazaaqmohammed.feature.apk.ApkEditorSwitcher;
 import io.github.abdurazaaqmohammed.re.apk.ArscTextActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.util.misc.EditorTasks;
 
 import java.io.File;
@@ -52,7 +50,7 @@ import java.util.concurrent.TimeUnit;
  * "Minimize" (or silently on abnormal leave of standalone secondary tasks).
  *
  * In single-task mode (default), minimizing captures live in-process state
- * ({@link ParkedState}) and pops cleanly back down to {@link MainActivity};
+ * ({@link ParkedState}) and pops cleanly back down to MainActivity;
  * in multi-task mode (or notification-launched standalone tasks), live tasks stay
  * parked and remain recoverable via {@link Item#reopenIntent} even if OS destroys
  * the backgrounded excluded activity.
@@ -73,6 +71,11 @@ public final class MinimizedEditors {
     public static final String EXTRA_SWITCH_SCOPE_KEY = "mp.editor.switch_scope_key";
     private static final String EXTRA_DEX_WORKSPACE = "dexEditorWorkspace";
     private static final String EXTRA_RESTORE_PROGRESS = "restore_progress";
+    private static final String MAIN_ACTIVITY_CLASS = "io.github.abdurazaaqmohammed.ui.main.MainActivity";
+
+    private static boolean isMainActivity(Activity activity) {
+        return MAIN_ACTIVITY_CLASS.equals(activity.getClass().getName());
+    }
 
     /** One parked editor or standalone secondary task session. */
     public static class Item {
@@ -201,18 +204,18 @@ public final class MinimizedEditors {
     }
 
     /**
-     * Parks {@code activity}: when running inside {@link MainActivity}'s single task,
-     * saves live state and returns directly down to {@link MainActivity}; when running in
-     * an independent task, keeps the task in background and brings {@link MainActivity} forward.
+     * Parks {@code activity}: when running inside MainActivity's single task,
+     * saves live state and returns directly down to MainActivity; when running in
+     * an independent task, keeps the task in background and brings MainActivity forward.
      */
     public static void minimize(Activity activity, String title) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()
-                || activity instanceof MainActivity) {
+                || isMainActivity(activity)) {
             return;
         }
         if (EditorTasks.isSecondaryTaskRoot(activity)) {
             if (register(activity, title, false, null) == null) return;
-            Intent main = new Intent(activity, MainActivity.class);
+            Intent main = new Intent().setClassName(activity, MAIN_ACTIVITY_CLASS);
             main.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
                     | Intent.FLAG_ACTIVITY_SINGLE_TOP);
             try {
@@ -247,7 +250,7 @@ public final class MinimizedEditors {
     private static Item register(Activity activity, String title,
                                  boolean singleTaskMode, ParkedState parkedState) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()
-                || activity instanceof MainActivity) {
+                || isMainActivity(activity)) {
             return null;
         }
         long now = System.currentTimeMillis();
@@ -278,7 +281,7 @@ public final class MinimizedEditors {
 
     private static void unregisterMatching(Activity activity, boolean discardReplaced,
                                            ParkedState incomingState) {
-        if (activity == null || activity instanceof MainActivity) return;
+        if (activity == null || isMainActivity(activity)) return;
         int taskId = activity.getTaskId();
         ComponentName component = activity.getComponentName();
         Intent intent = activity.getIntent();
@@ -309,7 +312,7 @@ public final class MinimizedEditors {
 
     /** Keep a multi-task item associated with its replacement after in-place recreation. */
     public static void rebind(Activity activity) {
-        if (activity == null || activity instanceof MainActivity) return;
+        if (activity == null || isMainActivity(activity)) return;
         ComponentName component = activity.getComponentName();
         int taskId = activity.getTaskId();
         for (Item item : ITEMS) {
@@ -330,10 +333,65 @@ public final class MinimizedEditors {
         return PENDING_RESTORE.remove(token);
     }
 
+    /**
+     * Resolves a canonical switch scope key for matching minimized companion editors.
+     * Moved verbatim from ApkEditorSwitcher, whose copy is now unused; remove it
+     * there when the integration lane allows feature-side edits.
+     */
+    private static String resolveScopeKeyFromIntent(Intent intent) {
+        if (intent == null) return null;
+        String explicit = intent.getStringExtra(EXTRA_SWITCH_SCOPE_KEY);
+        if (!TextUtils.isEmpty(explicit)) return explicit;
+
+        String apk = intent.getStringExtra("apkPath");
+        if (TextUtils.isEmpty(apk)) apk = intent.getStringExtra("zipFilePath");
+        if (!TextUtils.isEmpty(apk)) {
+            return "apk:" + canonicalPath(new File(apk));
+        }
+
+        ArrayList<String> dexList = intent.getStringArrayListExtra("SelectedDexFiles");
+        String firstDex = (dexList != null && !dexList.isEmpty()) ? dexList.get(0) : null;
+        if (!TextUtils.isEmpty(firstDex)) {
+            File stagedArchive = io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway()
+                    .archiveForStagedFile(firstDex);
+            if (stagedArchive != null) {
+                return "apk:" + canonicalPath(stagedArchive);
+            }
+        }
+
+        String singlePath = intent.getStringExtra("path");
+        if (TextUtils.isEmpty(singlePath)) singlePath = firstDex;
+        if (!TextUtils.isEmpty(singlePath)) {
+            File parent = new File(singlePath).getParentFile();
+            if (parent != null) {
+                if ("dex".equals(parent.getName()) && parent.getParentFile() != null
+                        && findLocalArscCandidate(parent.getParentFile()) != null) {
+                    parent = parent.getParentFile();
+                }
+                return "dir:" + canonicalPath(parent);
+            }
+        }
+        return null;
+    }
+
+    private static File findLocalArscCandidate(File dir) {
+        if (dir == null || !dir.isDirectory()) return null;
+        File arsc = new File(dir, "resources.arsc");
+        return arsc.isFile() && arsc.canRead() ? arsc : null;
+    }
+
+    private static String canonicalPath(File file) {
+        try {
+            return file.getCanonicalPath();
+        } catch (Exception e) {
+            return file.getAbsolutePath();
+        }
+    }
+
     /** Parks the current editor in memory before switching to a companion editor. */
     public static Item parkForCompanionSwitch(BaseActivity activity, String title, String scopeKey) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()
-                || activity instanceof MainActivity) {
+                || isMainActivity(activity)) {
             return null;
         }
         ParkedState state = activity.createParkedStateForMinimize();
@@ -379,7 +437,7 @@ public final class MinimizedEditors {
             Item item = ITEMS.get(i);
             if (item.reopenIntent == null || item.reopenIntent.getComponent() == null) continue;
             if (!targetClassName.equals(item.reopenIntent.getComponent().getClassName())) continue;
-            if (!scopeKey.equals(ApkEditorSwitcher.resolveScopeKeyFromIntent(item.reopenIntent))) continue;
+            if (!scopeKey.equals(resolveScopeKeyFromIntent(item.reopenIntent))) continue;
 
             Intent launch = new Intent(item.reopenIntent);
             launch.putExtra(EditorTasks.EXTRA_MINIMIZE_TOKEN, item.token);
@@ -612,8 +670,15 @@ public final class MinimizedEditors {
     }
 
     private static void refreshMainDrawer(Activity activity) {
-        if (activity instanceof MainActivity main) {
-            main.refreshMinimizedProcessesUi();
+        // shortcut: reflection avoids the data→ui.main import; MainActivity is
+        // the only implementor. Replace with a callback interface when the
+        // registry moves up a layer.
+        if (!MAIN_ACTIVITY_CLASS.equals(activity.getClass().getName())) return;
+        try {
+            activity.getClass()
+                    .getMethod("refreshMinimizedProcessesUi")
+                    .invoke(activity);
+        } catch (Exception ignored) {
         }
     }
 

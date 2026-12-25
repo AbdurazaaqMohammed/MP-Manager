@@ -4524,16 +4524,16 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         if (nested != null) {
             String payloadZipPath = nested[0];
             String cacheKey = zipFile.getAbsolutePath() + "!" + payloadZipPath + ":" + zipFile.lastModified() + ":" + zipFile.length();
-            io.github.abdurazaaqmohammed.feature.payload.PayloadParser.PayloadInfo info =
-                    io.github.abdurazaaqmohammed.feature.payload.PayloadParser.getCached(cacheKey);
+            io.github.abdurazaaqmohammed.util.archive.payload.PayloadParser.PayloadInfo info =
+                    io.github.abdurazaaqmohammed.util.archive.payload.PayloadParser.getCached(cacheKey);
             if (info == null) {
                 try (InputStream raw = ZipCompat.openEntry(zipFile, payloadZipPath, password);
                      java.io.BufferedInputStream bis = new java.io.BufferedInputStream(raw)) {
                     bis.mark(16);
-                    if (io.github.abdurazaaqmohammed.feature.payload.PayloadParser.isPayload(bis)) {
+                    if (io.github.abdurazaaqmohammed.util.archive.payload.PayloadParser.isPayload(bis)) {
                         bis.reset();
-                        info = io.github.abdurazaaqmohammed.feature.payload.PayloadParser.parse(bis, zipFile);
-                        io.github.abdurazaaqmohammed.feature.payload.PayloadParser.putCached(cacheKey, info);
+                        info = io.github.abdurazaaqmohammed.util.archive.payload.PayloadParser.parse(bis, zipFile);
+                        io.github.abdurazaaqmohammed.util.archive.payload.PayloadParser.putCached(cacheKey, info);
                     }
                 } catch (Exception ignored) {
                 }
@@ -4543,7 +4543,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 String parentFull = lastSlash != -1 ? payloadZipPath.substring(0, lastSlash + 1) : "";
                 parent = new ZipEntryInfo("..", parentFull, true, 0L, 0L, zipFile);
                 entries.add(parent);
-                for (io.github.abdurazaaqmohammed.feature.payload.PayloadEntry pe : info.partitions) {
+                for (io.github.abdurazaaqmohammed.util.archive.payload.PayloadEntry pe : info.partitions) {
                     String pName = pe.getFileName();
                     String fullEntryPath = payloadZipPath + "/" + pName;
                     ZipEntryInfo infoEntry = new ZipEntryInfo(pName, fullEntryPath, false, pe.size, zipFile.lastModified(), zipFile);

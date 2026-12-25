@@ -123,43 +123,6 @@ public final class ApkEditorSwitcher {
         return new DrawerSwitchRow(row, icon, title);
     }
 
-    /** Resolves a canonical switch scope key for matching minimized companion editors. */
-    public static String resolveScopeKeyFromIntent(Intent intent) {
-        if (intent == null) return null;
-        String explicit = intent.getStringExtra(MinimizedEditors.EXTRA_SWITCH_SCOPE_KEY);
-        if (!TextUtils.isEmpty(explicit)) return explicit;
-
-        String apk = intent.getStringExtra("apkPath");
-        if (TextUtils.isEmpty(apk)) apk = intent.getStringExtra("zipFilePath");
-        if (!TextUtils.isEmpty(apk)) {
-            return "apk:" + canonicalPath(new File(apk));
-        }
-
-        ArrayList<String> dexList = intent.getStringArrayListExtra("SelectedDexFiles");
-        String firstDex = (dexList != null && !dexList.isEmpty()) ? dexList.get(0) : null;
-        if (!TextUtils.isEmpty(firstDex)) {
-            File stagedArchive = io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway()
-                    .archiveForStagedFile(firstDex);
-            if (stagedArchive != null) {
-                return "apk:" + canonicalPath(stagedArchive);
-            }
-        }
-
-        String singlePath = intent.getStringExtra("path");
-        if (TextUtils.isEmpty(singlePath)) singlePath = firstDex;
-        if (!TextUtils.isEmpty(singlePath)) {
-            File parent = new File(singlePath).getParentFile();
-            if (parent != null) {
-                if ("dex".equals(parent.getName()) && parent.getParentFile() != null
-                        && findLocalArscCandidate(parent.getParentFile()) != null) {
-                    parent = parent.getParentFile();
-                }
-                return "dir:" + canonicalPath(parent);
-            }
-        }
-        return null;
-    }
-
     public static final class Target {
         public final File archiveFile;
         public final File directSiblingFile;

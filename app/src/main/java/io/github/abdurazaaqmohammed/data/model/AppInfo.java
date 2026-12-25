@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.feature.apk;
+package io.github.abdurazaaqmohammed.data.model;
 
 import android.content.pm.ApplicationInfo;
 import android.graphics.drawable.Drawable;

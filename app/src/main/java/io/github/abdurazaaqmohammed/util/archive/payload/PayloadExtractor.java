@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.feature.payload;
+package io.github.abdurazaaqmohammed.util.archive.payload;
 
 import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream;
 import org.tukaani.xz.XZInputStream;

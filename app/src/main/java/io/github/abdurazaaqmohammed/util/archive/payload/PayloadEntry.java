@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.feature.payload;
+package io.github.abdurazaaqmohammed.util.archive.payload;
 
 import io.github.abdurazaaqmohammed.util.text.FileSize;
 

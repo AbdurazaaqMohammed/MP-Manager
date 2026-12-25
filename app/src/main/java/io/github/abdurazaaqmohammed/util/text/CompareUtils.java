@@ -3,7 +3,7 @@ package io.github.abdurazaaqmohammed.util.text;
 
 import java.util.Locale;
 
-import io.github.abdurazaaqmohammed.feature.apk.AppInfo;
+import io.github.abdurazaaqmohammed.data.model.AppInfo;
 
 public class CompareUtils {
     public static int compareAppInfoByName(AppInfo p1, AppInfo p2) {

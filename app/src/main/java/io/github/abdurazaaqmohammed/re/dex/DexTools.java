@@ -1062,7 +1062,7 @@ public class DexTools {
                     if (ArchiveBrowseUtil.isZipLike(zipFile) && ArchiveBrowseUtil.isPayloadFileName(name)) {
                         boolean isPayload = false;
                         try (InputStream in = io.github.abdurazaaqmohammed.util.archive.ZipCompat.openEntry(zipFile, fullPath)) {
-                            isPayload = io.github.abdurazaaqmohammed.feature.payload.PayloadParser.isPayload(in);
+                            isPayload = io.github.abdurazaaqmohammed.util.archive.payload.PayloadParser.isPayload(in);
                         } catch (Exception ignored) {
                         }
                         if (isPayload) {
