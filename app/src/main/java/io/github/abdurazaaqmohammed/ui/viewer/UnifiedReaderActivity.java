@@ -201,7 +201,6 @@ public class UnifiedReaderActivity extends BaseActivity {
     private PageAdapter pagerAdapter;
     private PageAdapter listAdapter;
     private LinearLayoutManager listManager;
-    private View brightnessOverlay;
     private View eyeOverlay;
     private boolean scrubbing;
 
@@ -211,14 +210,12 @@ public class UnifiedReaderActivity extends BaseActivity {
     private final LruCache<Integer, Bitmap> bitmapCache = new LruCache<>(BITMAP_CACHE_CAPACITY);
     private final Handler handler = new Handler(Looper.getMainLooper());
 
-    // Touch observation for tap zones / edge brightness swipe.
+    // Touch observation for tap zones and PDF long-press.
     private float downX;
     private float downY;
     private long downTime;
     private int downPointers;
     private boolean downInContentArea;
-    private boolean brightnessSwipe;
-    private int brightnessSwipeStart;
     private final int[] touchLoc = new int[2];
 
     @Override
@@ -297,17 +294,10 @@ public class UnifiedReaderActivity extends BaseActivity {
         rootColumn.addView(bottomBar, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        brightnessOverlay = new View(this);
-        brightnessOverlay.setBackgroundColor(Color.BLACK);
-        brightnessOverlay.setVisibility(View.GONE);
-        rootView.addView(brightnessOverlay, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-
         eyeOverlay = new View(this);
         eyeOverlay.setVisibility(View.GONE);
         rootView.addView(eyeOverlay, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        applyBrightnessOverlay();
         applyEyeOverlay();
     }
 
@@ -1403,38 +1393,18 @@ public class UnifiedReaderActivity extends BaseActivity {
             downTime = ev.getEventTime();
             downPointers = ev.getPointerCount();
             downInContentArea = isInContentArea(ev.getY());
-            brightnessSwipe = false;
-            brightnessSwipeStart = settings.brightness();
-        } else if (action == MotionEvent.ACTION_MOVE) {
+        } else if (action == MotionEvent.ACTION_POINTER_DOWN || action == MotionEvent.ACTION_MOVE) {
             downPointers = Math.max(downPointers, ev.getPointerCount());
-            if (downInContentArea && downPointers <= 1 && engine != null && !selectionActive && !isZoomedFixedPage()) {
-                float dx = ev.getX() - downX;
-                float dy = ev.getY() - downY;
-                if (!brightnessSwipe && downX < dp(56) && Math.abs(dy) > dp(28) && Math.abs(dy) > Math.abs(dx)) {
-                    brightnessSwipe = true;
-                }
-                if (brightnessSwipe) {
-                    int next = ReaderSettings.clamp(
-                            brightnessSwipeStart - Math.round(dy / dp(6)), ReaderSettings.BRIGHTNESS_MIN, 100);
-                    if (next != settings.brightness()) {
-                        settings.setBrightness(next);
-                        applyBrightnessOverlay();
-                        applyWindowBrightness();
-                    }
-                    return true;
-                }
-            }
         } else if (action == MotionEvent.ACTION_UP) {
             float dx = ev.getX() - downX;
             float dy = ev.getY() - downY;
             long dt = ev.getEventTime() - downTime;
-            boolean tap = !brightnessSwipe && downPointers <= 1
+            boolean tap = downPointers <= 1
                     && Math.abs(dx) < dp(14) && Math.abs(dy) < dp(14) && dt < 400;
-            boolean longPress = !brightnessSwipe && downPointers <= 1
+            boolean longPress = downPointers <= 1
                     && Math.abs(dx) < dp(14) && Math.abs(dy) < dp(14) && dt >= 600;
             boolean wasInContentArea = downInContentArea;
             downInContentArea = false;
-            brightnessSwipe = false;
             if (longPress && wasInContentArea && engine instanceof PdfPageEngine && !selectionActive
                     && isInContentArea(ev.getY()) && !isZoomedFixedPage()) {
                 handlePdfLongPress(ev.getX(), ev.getY());
@@ -1444,7 +1414,6 @@ public class UnifiedReaderActivity extends BaseActivity {
             }
         } else if (action == MotionEvent.ACTION_CANCEL) {
             downInContentArea = false;
-            brightnessSwipe = false;
         }
         return super.dispatchTouchEvent(ev);
     }
@@ -2056,12 +2025,6 @@ public class UnifiedReaderActivity extends BaseActivity {
             }));
         }
 
-        addSliderRow(box, ctx, R.string.pdf_settings_brightness, ReaderSettings.BRIGHTNESS_MIN, 100,
-                settings.brightness(), v -> v + "%", value -> {
-                    settings.setBrightness(value);
-                    applyBrightnessOverlay();
-                    applyWindowBrightness();
-                });
         if (fixed) {
             addSliderRow(box, ctx, R.string.pdf_settings_contrast, ReaderSettings.CONTRAST_MIN,
                     ReaderSettings.CONTRAST_MAX, settings.contrast(), v -> v + "%", value -> {
@@ -2125,7 +2088,6 @@ public class UnifiedReaderActivity extends BaseActivity {
                 .setNeutralButton(R.string.pdf_settings_reset, (d, which) -> {
                     settings.resetAll();
                     applyWindowSettings();
-                    applyBrightnessOverlay();
                     applyEyeOverlay();
                     applyTheme(true);
                     if (fixed) refreshFixedPages();
@@ -2288,7 +2250,6 @@ public class UnifiedReaderActivity extends BaseActivity {
             if (unitLabel != null && packOnSurface != null) unitLabel.setTextColor(packOnSurface);
             if (percentLabel != null && packMuted != null) percentLabel.setTextColor(packMuted);
         }
-        if (brightnessOverlay != null) applyBrightnessOverlay();
     }
 
     private void applyWindowSettings() {
@@ -2306,28 +2267,6 @@ public class UnifiedReaderActivity extends BaseActivity {
                 setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
                 break;
         }
-        applyWindowBrightness();
-    }
-
-    private void applyWindowBrightness() {
-        WindowManager.LayoutParams params = getWindow().getAttributes();
-        int brightness = settings.brightness();
-        params.screenBrightness = brightness >= 100
-                ? WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
-                : Math.max(0.02f, brightness / 100f);
-        getWindow().setAttributes(params);
-    }
-
-    private void applyBrightnessOverlay() {
-        if (brightnessOverlay == null) return;
-        int brightness = settings.brightness();
-        if (brightness >= 100) {
-            brightnessOverlay.setVisibility(View.GONE);
-            return;
-        }
-        int alpha = Math.round((100 - brightness) * 2.55f);
-        brightnessOverlay.setBackgroundColor(Color.argb(alpha, 0, 0, 0));
-        brightnessOverlay.setVisibility(View.VISIBLE);
     }
 
     private void applyEyeOverlay() {
