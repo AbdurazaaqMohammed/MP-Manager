@@ -33,7 +33,6 @@ import android.util.TypedValue;
 import android.view.DragEvent;
 import android.view.Gravity;
 import android.view.LayoutInflater;
-import android.view.MotionEvent;
 import android.view.View;
 import android.widget.ImageButton;
 import android.widget.ImageView;
@@ -550,25 +549,25 @@ public final class AppDetailsDialog {
             rowText.setAlpha(isHidden ? 0.45f : 1f);
             row.setAlpha(isHidden ? 0.6f : 1f);
 
-            hideBtn.setVisibility(View.VISIBLE);
-            hideBtn.setImageResource(isHidden ? R.drawable.visibility_off_24px : R.drawable.ic_eye_mt);
-            hideBtn.setOnClickListener(v -> {
+            hideBtn.setVisibility(View.GONE);
+            hideBtn.setOnClickListener(null);
+            dragHandle.setVisibility(View.GONE);
+            dragHandle.setOnTouchListener(null);
+
+            row.setContentDescription(act.getString(
+                    isHidden ? R.string.restore_sidebar_item : R.string.hide) + ": " + act.getString(item.labelResId));
+            row.setOnClickListener(v -> {
                 AppDetailsConfig.toggleHidden(act, id);
                 refreshCallback.run();
             });
 
-            dragHandle.setVisibility(View.VISIBLE);
-
-            // Drag and drop setup for reordering
+            // Long-press drag and drop anywhere on the row for reordering
             row.setTag(id);
-            dragHandle.setOnTouchListener((v, event) -> {
-                if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
-                    ClipData data = ClipData.newPlainText("id", id);
-                    View.DragShadowBuilder shadow = new View.DragShadowBuilder(row);
-                    row.startDragAndDrop(data, shadow, id, 0);
-                    return true;
-                }
-                return false;
+            row.setOnLongClickListener(v -> {
+                ClipData data = ClipData.newPlainText("id", id);
+                View.DragShadowBuilder shadow = new View.DragShadowBuilder(row);
+                row.startDragAndDrop(data, shadow, id, 0);
+                return true;
             });
 
             row.setOnDragListener((v, event) -> {

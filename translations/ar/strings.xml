@@ -897,6 +897,8 @@
     <string name="appearance">المظهر</string>
     <string name="pane_highlight_style">تمييز الجزء النشط</string>
     <string name="pane_highlight_animate">تحريك تمييز الجزء</string>
+    <string name="smaller_font_tight_buttons">خط أصغر في الأزرار الضيقة</string>
+    <string name="smaller_font_tight_buttons_summary">تصغير النصوص الأكبر من الزر لتناسب سطراً واحداً وإيقاف التمرير الأفقي</string>
     <string name="app_font">الخط</string>
     <string name="font_pick">اختيار الخط</string>
     <string name="font_load_failed">تعذر تحميل الخط المحدد</string>
@@ -933,7 +935,7 @@
     <string name="gen_backup">إنشاء نسخة احتياطية .bak قبل التعديل</string>
     <string name="preserve_mtime">الاحتفاظ بالتاريخ الأصلي عند النسخ</string>
     <string name="customize_file_menu">ترتيب قائمة الملف</string>
-    <string name="customize_file_menu_hint">الضغط مطولاً لسحب العناصر إلى أي مكان</string>
+    <string name="customize_file_menu_hint">المس للإخفاء أو الإظهار؛ واضغط مطولاً للسحب إلى أي مكان</string>
     <string name="two_column_file_menu">قائمة الملف في عمودين</string>
     <string name="root_denied_msg">الروت غير متوفر باستخدام أمر su هذا</string>
     <string name="preview_sample_name">example_document.pdf</string>
@@ -2133,10 +2135,10 @@
     <string name="special_permissions">أذونات خاصة</string>
     <string name="mime">MIME</string>
     <string name="customize_apk_more">ترتيب خيارات المزيد</string>
-    <string name="customize_apk_more_hint">الضغط مطولاً لسحب العناصر إلى أي مكان</string>
+    <string name="customize_apk_more_hint">المس للإخفاء أو الإظهار؛ واضغط مطولاً للسحب إلى أي مكان</string>
     <string name="menu_refresh">تحديث</string>
     <string name="customize_right_menu">ترتيب القائمة الجانبية</string>
-    <string name="customize_right_menu_hint">الضغط مطولاً لسحب العناصر إلى أي مكان</string>
+    <string name="customize_right_menu_hint">المس للإخفاء أو الإظهار؛ واضغط مطولاً للسحب إلى أي مكان</string>
     <string name="signature_key_reset">تمت استعادة مفتاح التوقيع الافتراضي</string>
     <string name="backup_restore_settings">النسخ الاحتياطي والاستعادة</string>
     <string name="export_settings">تصدير الإعدادات</string>
@@ -2775,7 +2777,7 @@
 <string name="boot_image_inspector">فاحص صور البوت</string>
     <string name="boot_repacked_successfully">تمت إعادة تجميع صورة البوت وتحديثها بنجاح!</string>
 <string name="customize_open_with">ترتيب قائمة فتح بواسطة</string>
-<string name="customize_open_with_hint">اضغط مطولاً للسحب وإعادة الترتيب، أو المس العين للإخفاء والإظهار</string>
+<string name="customize_open_with_hint">المس للإخفاء أو الإظهار؛ واضغط مطولاً للسحب إلى أي مكان</string>
 <string name="empty_folder">المجلد فارغ</string>
 <string name="mount_invalid_filesystem">الملف ليس نظام ملفات صالحاً للتصفح</string>
 <string name="mounting_image">جاري فتح وتثبيت صورة %s…</string>

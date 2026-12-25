@@ -8,10 +8,10 @@
     style="@style/Widget.MPManager.Card.DialogItem"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginStart="4dp"
-    android:layout_marginTop="4dp"
-    android:layout_marginEnd="4dp"
-    android:layout_marginBottom="4dp"
+    android:layout_marginStart="2dp"
+    android:layout_marginTop="2dp"
+    android:layout_marginEnd="2dp"
+    android:layout_marginBottom="2dp"
     android:foreground="?attr/selectableItemBackground">
 
     <LinearLayout
@@ -20,16 +20,16 @@
         android:gravity="center_vertical"
         android:minHeight="@dimen/mp_touch_target"
         android:orientation="horizontal"
-        android:paddingStart="8dp"
+        android:paddingStart="6dp"
         android:paddingTop="0dp"
-        android:paddingEnd="0dp"
+        android:paddingEnd="6dp"
         android:paddingBottom="0dp">
 
         <ImageView
             android:id="@+id/optionIcon"
-            android:layout_width="20dp"
-            android:layout_height="20dp"
-            android:layout_marginEnd="6dp"
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:layout_marginEnd="4dp"
             android:contentDescription="@string/option_icon_cd"
             app:tint="?attr/colorPrimary" />
 
@@ -37,7 +37,7 @@
             android:id="@+id/optionText"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="4dp"
+            android:layout_marginEnd="0dp"
             android:layout_weight="1"
             android:ellipsize="end"
             android:maxLines="1"
@@ -50,7 +50,7 @@
             android:layout_width="@dimen/mp_touch_target"
             android:layout_height="@dimen/mp_touch_target"
             android:contentDescription="@string/hide"
-            android:visibility="invisible"
+            android:visibility="gone"
             android:src="@drawable/visibility_off_24px"
             app:tint="?attr/colorOnSurfaceVariant" />
 
@@ -59,7 +59,7 @@
             android:layout_width="24dp"
             android:layout_height="24dp"
             android:contentDescription="@string/drag_to_reorder"
-            android:visibility="invisible"
+            android:visibility="gone"
             android:src="@drawable/drag_handle_24px"
             app:tint="?attr/colorOnSurfaceVariant" />
     </LinearLayout>

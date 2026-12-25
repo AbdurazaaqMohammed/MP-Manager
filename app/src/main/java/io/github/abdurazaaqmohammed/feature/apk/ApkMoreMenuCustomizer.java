@@ -9,7 +9,6 @@ import io.github.abdurazaaqmohammed.ui.common.util.MarqueeTextHelper;
 import android.app.Activity;
 import android.util.DisplayMetrics;
 import android.view.LayoutInflater;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -178,10 +177,13 @@ public final class ApkMoreMenuCustomizer {
             holder.text.setAlpha(isHidden ? 0.45f : 1f);
             holder.itemView.setAlpha(isHidden ? 0.6f : 1f);
 
-            holder.hideButton.setVisibility(View.VISIBLE);
-            holder.hideButton.setImageResource(isHidden ? R.drawable.visibility_off_24px : R.drawable.ic_eye_mt);
-            holder.hideButton.setContentDescription(context.getString(isHidden ? R.string.restore_sidebar_item : R.string.hide));
-            holder.hideButton.setOnClickListener(v -> {
+            holder.hideButton.setVisibility(View.GONE);
+            holder.hideButton.setOnClickListener(null);
+            holder.dragHandle.setVisibility(View.GONE);
+            holder.dragHandle.setOnTouchListener(null);
+            holder.itemView.setContentDescription(context.getString(
+                    isHidden ? R.string.restore_sidebar_item : R.string.hide) + ": " + item.label());
+            holder.itemView.setOnClickListener(v -> {
                 int pos = holder.getBindingAdapterPosition();
                 if (pos < 0) return;
                 ApkMoreMenuOrder.MenuItem cur = items.get(pos);
@@ -189,14 +191,6 @@ public final class ApkMoreMenuCustomizer {
                 else hidden.add(cur.id());
                 ApkMoreMenuOrder.setHiddenIds(context, hidden);
                 notifyItemChanged(pos);
-            });
-
-            holder.dragHandle.setVisibility(View.VISIBLE);
-            holder.dragHandle.setOnTouchListener((v, event) -> {
-                if (event.getActionMasked() == MotionEvent.ACTION_DOWN && touchHelper != null) {
-                    touchHelper.startDrag(holder);
-                }
-                return false;
             });
         }
 

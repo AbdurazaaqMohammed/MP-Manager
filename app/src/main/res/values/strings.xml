@@ -1228,6 +1228,8 @@ Layout Inspector
     <string name="appearance">Appearance</string>
     <string name="pane_highlight_style">Active pane highlight</string>
     <string name="pane_highlight_animate">Animate pane highlight</string>
+    <string name="smaller_font_tight_buttons">Smaller font in tight buttons</string>
+    <string name="smaller_font_tight_buttons_summary">Shrink overflowing button labels to fit on one line and stop horizontal scrolling</string>
     <string name="app_font">Font</string>
     <string name="font_pick">Pick font</string>
     <string name="font_load_failed">Could not load the selected font</string>
@@ -1270,7 +1272,7 @@ Layout Inspector
     <string name="gen_backup">Create .bak backup before editing</string>
     <string name="preserve_mtime">Keep original date when copying</string>
     <string name="customize_file_menu">File menu order</string>
-    <string name="customize_file_menu_hint">Long-press to drag items anywhere</string>
+    <string name="customize_file_menu_hint">Tap to hide or show; long-press to drag anywhere</string>
     <string name="two_column_file_menu">2 column file menu</string>
     <string name="root_denied_msg">Root not available with this su command</string>
     <string name="preview_sample_name">example_document.pdf</string>
@@ -2831,10 +2833,10 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="mcp_auto_start_switch">Start when MP opens</string>
     <string name="mcp_auto_start_hint">Start the MCP service automatically when MP opens.</string>
     <string name="customize_apk_more">More options order</string>
-    <string name="customize_apk_more_hint">Long-press to drag items anywhere</string>
+    <string name="customize_apk_more_hint">Tap to hide or show; long-press to drag anywhere</string>
     <string name="menu_refresh">Refresh</string>
     <string name="customize_right_menu">Right menu order</string>
-    <string name="customize_right_menu_hint">Long-press to drag items anywhere</string>
+    <string name="customize_right_menu_hint">Tap to hide or show; long-press to drag anywhere</string>
     <string name="signature_key_reset">Signature key reset to default</string>
     <string name="backup_restore_settings">Backup &amp; Restore</string>
     <string name="export_settings">Export settings</string>
@@ -3595,7 +3597,7 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="boot_image_inspector">Boot image inspector</string>
     <string name="boot_repacked_successfully">Boot image repacked and updated successfully!</string>
     <string name="customize_open_with">Open with order</string>
-    <string name="customize_open_with_hint">Long-press to drag items; tap eye icon to hide or show</string>
+    <string name="customize_open_with_hint">Tap to hide or show; long-press to drag anywhere</string>
     <string name="empty_folder">Empty folder</string>
     <string name="mount_invalid_filesystem">File is not a valid filesystem image</string>
     <string name="mounting_image">Mounting %s…</string>

@@ -1966,6 +1966,13 @@ public class SettingsController {
             settings.edit().putBoolean(PaneHighlightController.ANIMATE_PREF_KEY, checked).apply();
             if (host != null) host.reloadPaneHighlight();
         });
+
+        MaterialSwitch tightFontSwitch = root.findViewById(R.id.smallerFontTightButtonsSwitch);
+        if (tightFontSwitch != null) {
+            tightFontSwitch.setChecked(UiPrefs.smallerFontInTightButtons(activity));
+            tightFontSwitch.setOnCheckedChangeListener((v, checked) ->
+                    UiPrefs.setSmallerFontInTightButtons(activity, checked));
+        }
     }
 
     private void setupFontSettings(ViewFinder root, SharedPreferences settings) {

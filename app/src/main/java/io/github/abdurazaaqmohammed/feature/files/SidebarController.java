@@ -143,12 +143,22 @@ public class SidebarController {
         sidebarAdapter = new SidebarAdapter(activity, new SidebarAdapter.Callbacks() {
             @Override
             public void onEntryClicked(SidebarAdapter.SidebarEntry entry, View view) {
-                if (sidebarOrganizeMode) return;
+                if (sidebarOrganizeMode) {
+                    if (entry != null && entry.type() != SidebarAdapter.EntryType.STORAGE
+                            && entry.type() != SidebarAdapter.EntryType.HEADER) {
+                        onEntryHideRequested(entry);
+                    }
+                    return;
+                }
                 openSidebarEntry(entry);
             }
 
             @Override
             public void onHeaderToggle(SidebarAdapter.SidebarEntry entry) {
+                if (sidebarOrganizeMode) {
+                    onEntryHideRequested(entry);
+                    return;
+                }
                 boolean collapsed = !sidebarAdapter.isCollapsed(entry.section());
                 sidebarAdapter.setCollapsed(entry.section(), collapsed);
                 SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
@@ -212,10 +222,6 @@ public class SidebarController {
 
             @Override
             public void onEntryHideRequested(SidebarAdapter.SidebarEntry entry) {
-                if (entry.type() == SidebarAdapter.EntryType.HEADER) {
-                    sidebarAdapter.setCollapsed(entry.section(), true);
-                    return;
-                }
                 if (sidebarAdapter.isHidden(entry)) sidebarAdapter.unhideEntry(entry);
                 else sidebarAdapter.hideEntry(entry);
                 PreferenceManager.getDefaultSharedPreferences(activity).edit()
