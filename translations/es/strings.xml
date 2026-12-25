@@ -1675,7 +1675,6 @@ Layout Inspector
     <string name="folder_size_user_space">Solo espacio del usuario</string>
     <string name="folder_size_all">Sistema completo</string>
     <string name="folder_size_none">Nunca</string>
-    <string name="elevated_install">Instalación</string>
 
     <string name="elevated_status_available">disponible</string>
     

@@ -1278,7 +1278,6 @@ Layout Inspector
     <string name="folder_size_all">Whole system</string>
     <string name="folder_size_none">Never</string>
     <string name="file_operations">File operations</string>
-    <string name="elevated_install">Installing</string>
 
     <string name="elevated_status_available">available</string>
     

@@ -1957,7 +1957,6 @@ Layout Inspector
     <string name="folder_size_user_space">仅用户空间</string>
     <string name="folder_size_all">整个系统</string>
     <string name="folder_size_none">从不</string>
-    <string name="elevated_install">安装</string>
 
     <string name="elevated_status_available">可用</string>
     

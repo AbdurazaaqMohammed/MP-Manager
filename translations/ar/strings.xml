@@ -1974,7 +1974,6 @@
     <string name="install_info_never">أبدًا</string>
     <string name="install_info_when_differs">عند اختلاف التوقيع فقط</string>
     <string name="install_info_always">دائمًا</string>
-    <string name="elevated_install">جارٍ التثبيت</string>
 
     <string name="elevated_status_available">متاح</string>
     
