@@ -76,7 +76,6 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 import io.github.abdurazaaqmohammed.feature.apk.nativelib.ElfParser;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
-import io.github.abdurazaaqmohammed.re.arm64.Arm64DisassemblerActivity;
 import io.github.abdurazaaqmohammed.re.arm64.Arm64Function;
 import io.github.abdurazaaqmohammed.re.arm64.ArmFunctionDiscovery;
 import io.github.abdurazaaqmohammed.re.dart.DartAotParser;
@@ -114,6 +113,8 @@ public class SOEditorActivity extends BaseActivity {
     public static final String EXTRA_ORIGINAL_PATH = "extra_original_path";
     public static final String EXTRA_ZIP_PATH = "zipFilePath";
     public static final String EXTRA_ZIP_ENTRY = "zipEntryPath";
+    private static final String KEY_EDIT_RESULT = "so_editor_edit_result";
+    private Intent pendingEditResult;
 
     private static final int TAB_STRUCTURE = 0;
     private static final int TAB_FUNCTIONS = 1;
@@ -220,6 +221,10 @@ public class SOEditorActivity extends BaseActivity {
             originalPath = savedInstanceState.getString("original_path", originalPath);
             zipFilePath = savedInstanceState.getString("zip_path", zipFilePath);
             zipEntryPath = savedInstanceState.getString("zip_entry", zipEntryPath);
+            pendingEditResult = savedInstanceState.getParcelable(KEY_EDIT_RESULT);
+            if (pendingEditResult != null) {
+                setEditorResult(757, pendingEditResult);
+            }
         }
         fileName = soPath != null ? new File(soPath).getName() : "";
 
@@ -236,6 +241,7 @@ public class SOEditorActivity extends BaseActivity {
         outState.putString("original_path", originalPath);
         outState.putString("zip_path", zipFilePath);
         outState.putString("zip_entry", zipEntryPath);
+        outState.putParcelable(KEY_EDIT_RESULT, pendingEditResult);
     }
 
     @Override
@@ -3714,6 +3720,7 @@ public class SOEditorActivity extends BaseActivity {
         AppExecutors.io().execute(() -> {
             String backupPath = null;
             String error = null;
+            boolean localSaved = false;
             try {
                 boolean rootDifferent = rootOriginal != null
                         && !rootOriginal.equals(target.getAbsolutePath());
@@ -3728,7 +3735,6 @@ public class SOEditorActivity extends BaseActivity {
                 }
                 File backupDir = target.getParentFile();
                 if (backupDir == null) throw new IOException("Target directory is not available");
-                boolean localSaved = false;
                 try {
                     ElfSavePipeline.Result result =
                             ElfSavePipeline.saveWithBackup(target, patches, backupDir);
@@ -3761,6 +3767,7 @@ public class SOEditorActivity extends BaseActivity {
             }
             final String resultError = error;
             final String resultBackup = backupPath;
+            final boolean resultLocalSaved = localSaved;
             AppExecutors.runOnUiIfAlive(this, () -> {
                 savingPatches = false;
                 if (resultError != null) {
@@ -3771,6 +3778,14 @@ public class SOEditorActivity extends BaseActivity {
                     patchQueue.clear();
                     extraExpanded[ElfStructureData.EXTRA_PATCH] = false;
                     updateSaveButtonState();
+                    if (resultLocalSaved) {
+                        Intent resultData = new Intent().setData(android.net.Uri.fromFile(target));
+                        if (originalPath != null) resultData.putExtra(EXTRA_ORIGINAL_PATH, originalPath);
+                        if (zipFilePath != null) resultData.putExtra(EXTRA_ZIP_PATH, zipFilePath);
+                        if (zipEntryPath != null) resultData.putExtra(EXTRA_ZIP_ENTRY, zipEntryPath);
+                        pendingEditResult = resultData;
+                        setEditorResult(757, resultData);
+                    }
                     MpFeedback.show(this, getString(R.string.so_editor_saved_with_backup,
                             resultBackup == null ? "-" : resultBackup), bottomBar);
                     reloadFromDiskInternal(false);

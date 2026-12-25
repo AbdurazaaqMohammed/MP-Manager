@@ -36,7 +36,6 @@ import com.google.android.material.textfield.TextInputLayout;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.apk.nativelib.ElfParser;
 import io.github.abdurazaaqmohammed.re.NativeReLibraries;
-import io.github.abdurazaaqmohammed.re.arm64.Arm64DisassemblerActivity;
 import io.github.abdurazaaqmohammed.re.arm64.util.CppDemangler;
 import io.github.abdurazaaqmohammed.re.disasm.NativeAnalyzer;
 import io.github.abdurazaaqmohammed.re.disasm.NativeDisassembler;
@@ -78,7 +77,7 @@ import java.util.Set;
 public class NativeReActivity extends BaseActivity {
 
     public static final String EXTRA_PATH = "re_path";
-    public static final String EXTRA_ORIGINAL_PATH = Arm64DisassemblerActivity.EXTRA_ORIGINAL_PATH;
+    public static final String EXTRA_ORIGINAL_PATH = "extra_original_path";
     private static final int REQ_OPEN_FILE = 4101;
     private static final int REQ_SAVE_REPORT = 4102;
     private static final int REQ_EDIT_FILE = 757;
@@ -1344,9 +1343,9 @@ public class NativeReActivity extends BaseActivity {
 
     private void openFunction(long address) {
         if (workFile == null) return;
-        Intent intent = new Intent(this, Arm64DisassemblerActivity.class)
-                .putExtra(Arm64DisassemblerActivity.EXTRA_SO_PATH, workFile.getAbsolutePath())
-                .putExtra(Arm64DisassemblerActivity.EXTRA_ORIGINAL_PATH,
+        Intent intent = new Intent(this, SOEditorActivity.class)
+                .putExtra(SOEditorActivity.EXTRA_SO_PATH, workFile.getAbsolutePath())
+                .putExtra(SOEditorActivity.EXTRA_ORIGINAL_PATH,
                         originalPath != null ? originalPath : workFile.getAbsolutePath())
                 .putExtra("re_function_address", address);
         putWritebackMetadata(intent);

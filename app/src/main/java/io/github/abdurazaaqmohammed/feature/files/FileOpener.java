@@ -583,7 +583,6 @@ public class FileOpener {
     private static final String BUILTIN_SIG = OpenWithOrder.BUILTIN_SIG;
     private static final String BUILTIN_DRAWABLE = OpenWithOrder.BUILTIN_DRAWABLE;
     private static final String BUILTIN_SQLITE = OpenWithOrder.BUILTIN_SQLITE;
-    private static final String BUILTIN_ARM64 = OpenWithOrder.BUILTIN_ARM64;
     private static final String BUILTIN_NATIVE_RE = OpenWithOrder.BUILTIN_NATIVE_RE;
     private static final String BUILTIN_SO_EDITOR = OpenWithOrder.BUILTIN_SO_EDITOR;
     private static final String BUILTIN_BOOT = OpenWithOrder.BUILTIN_BOOT;
@@ -831,17 +830,6 @@ public class FileOpener {
                 openSqliteViewer(file);
                 notifyFileOpened(file);
                 return;
-            case BUILTIN_ARM64:
-                if (file == null) return;
-                withReadableCopy(file, readable -> {
-                    if (isValidElfFile(readable)) {
-                        openArm64Disassembler(readable, originalFile != null ? originalFile : file,
-                                zipFile, zipEntryPath);
-                    } else {
-                        feedback(R.string.cannot_open_item);
-                    }
-                });
-                return;
             case BUILTIN_NATIVE_RE:
                 if (file == null) return;
                 withReadableCopy(file, readable -> {
@@ -944,7 +932,6 @@ public class FileOpener {
             case BUILTIN_SIG:
             case BUILTIN_DRAWABLE:
             case BUILTIN_SQLITE:
-            case BUILTIN_ARM64:
             case BUILTIN_BOOT:
             case BUILTIN_DEX_COMPARE:
                 confirmThenRun(def, file, fileName, zipFile, zipEntryPath);
@@ -1593,7 +1580,6 @@ public class FileOpener {
         CharSequence[] tools = {
                 context.getString(R.string.so_editor_open),
                 "Native",
-                "Disassembler",
                 context.getString(R.string.hex_editor)
         };
         AlertDialog dialog = dialogUtil.getDialogBuilder()
@@ -1609,9 +1595,6 @@ public class FileOpener {
                             openNativeRe(file, originalFile);
                             break;
                         case 2:
-                            openArm64Disassembler(file, originalFile);
-                            break;
-                        case 3:
                             openHexEditorWithOriginal(file, originalFile);
                             break;
                         default:
@@ -1694,11 +1677,6 @@ public class FileOpener {
                     optionActions.add(() -> openNativeRe(file, originalFile, zipFile, zipEntryPath));
                     optionsList.add(context.getString(R.string.so_editor_open));
                     optionActions.add(() -> openSoEditor(file, originalFile, zipFile, zipEntryPath));
-                    String altLabel = machine == 0x28
-                            ? "ARM32 Disassembler"
-                            : (machine == 0xB7 ? "ARM64 Disassembler" : "Native Disassembler");
-                    optionsList.add(altLabel);
-                    optionActions.add(() -> openArm64Disassembler(file, originalFile, zipFile, zipEntryPath));
                 }
                 appendBuiltinElfOptions(optionsList, optionActions, file, fileName, originalFile,
                         zipFile, zipEntryPath);
@@ -1865,27 +1843,15 @@ public class FileOpener {
         notifyFileOpened(file);
     }
 
-    private void openArm64Disassembler(File file, File originalFile) {
-        openArm64Disassembler(file, originalFile, null, null);
-    }
-
-    private void openArm64Disassembler(File file, File originalFile, File archive, String entry) {
+    private void openSoEditor(File file, File originalFile, File archive, String entry) {
         Intent intent = ReGatewayHolder.gateway()
-                .arm64DisassemblerIntent(context, file, originalFile, archive, entry);
+                .soEditorIntent(context, file, originalFile, archive, entry);
         if (intent == null) return;
         if (context instanceof ReHost) {
             ((ReHost) context).startActivityForResult(intent, ReContract.REQUEST_CODE_MODIFIED_FILE);
         } else {
             context.startActivity(intent);
         }
-        notifyFileOpened(file);
-    }
-
-    private void openSoEditor(File file, File originalFile, File archive, String entry) {
-        Intent intent = ReGatewayHolder.gateway()
-                .soEditorIntent(context, file, originalFile, archive, entry);
-        if (intent == null) return;
-        context.startActivity(intent);
         notifyFileOpened(file);
     }
 
