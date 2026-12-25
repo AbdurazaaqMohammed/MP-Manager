@@ -8,8 +8,6 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextUtils;
@@ -63,8 +61,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
@@ -112,9 +108,6 @@ public class SqliteViewerActivity extends BaseActivity {
     private static final String WORK_DIR = "sqlite_editor";
     private static final long STALE_COPY_MS = 2L * 24L * 60L * 60L * 1000L;
     private static final Object INVALID = new Object();
-
-    private final ExecutorService dbExecutor = Executors.newSingleThreadExecutor();
-    private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     private String dbPath;
     private String originalPath;
@@ -694,7 +687,7 @@ public class SqliteViewerActivity extends BaseActivity {
         }
 
         final long token = ++infoToken;
-        dbExecutor.execute(() -> {
+        AppExecutors.io().execute(() -> {
             Map<String, String> values;
             try {
                 values = active.databaseInfo();
@@ -830,7 +823,7 @@ public class SqliteViewerActivity extends BaseActivity {
         final File source = new File(dbPath);
         final boolean restored = workingFile != null && workingFile.isFile();
         setBusy(true);
-        dbExecutor.execute(() -> {
+        AppExecutors.io().execute(() -> {
             try {
                 if (!restored) workingFile = prepareWorkingCopy(source);
                 boolean plain = SqliteFormat.isPlain(workingFile);
@@ -1183,7 +1176,7 @@ public class SqliteViewerActivity extends BaseActivity {
         final int requested = pageIndex;
         final int size = pageSize;
         setBusy(true);
-        dbExecutor.execute(() -> {
+        AppExecutors.io().execute(() -> {
             try {
                 Page loaded = active.loadPage(target, search, sort, asc, requested, size);
                 AppExecutors.runOnUiIfAlive(this, () -> {
@@ -1614,7 +1607,7 @@ public class SqliteViewerActivity extends BaseActivity {
         if (active == null || table == null || reference.key == null) return;
         final TableInfo target = table;
         setBusy(true);
-        dbExecutor.execute(() -> {
+        AppExecutors.io().execute(() -> {
             try {
                 active.updateCell(target, reference.key, column.name, value);
                 dirty = true;
@@ -1646,7 +1639,7 @@ public class SqliteViewerActivity extends BaseActivity {
         if (active == null || table == null || reference.key == null) return;
         final TableInfo target = table;
         setBusy(true);
-        dbExecutor.execute(() -> {
+        AppExecutors.io().execute(() -> {
             try {
                 byte[] bytes = active.readBlob(target, reference.key, column.name);
                 AppExecutors.runOnUiIfAlive(this, () -> {
@@ -1746,7 +1739,7 @@ public class SqliteViewerActivity extends BaseActivity {
         SqliteEditor active = editor;
         if (active == null) return;
         setBusy(true);
-        dbExecutor.execute(() -> {
+        AppExecutors.io().execute(() -> {
             try {
                 List<String> problems = new ArrayList<>(active.integrityProblemsFull());
                 problems.addAll(active.foreignKeyProblems());
@@ -1825,7 +1818,7 @@ public class SqliteViewerActivity extends BaseActivity {
         final int format = pendingExport;
         if (active == null || target == null) return;
         setBusy(true);
-        dbExecutor.execute(() -> {
+        AppExecutors.io().execute(() -> {
             String failure = null;
             int rows = 0;
             try (java.io.OutputStream raw = getContentResolver().openOutputStream(uri, "w")) {
@@ -1874,7 +1867,7 @@ public class SqliteViewerActivity extends BaseActivity {
         final char separator = delimiter;
         if (active == null || target == null) return;
         setBusy(true);
-        dbExecutor.execute(() -> {
+        AppExecutors.io().execute(() -> {
             String failure = null;
             int imported = 0;
             try (java.io.InputStream raw = getContentResolver().openInputStream(uri)) {
@@ -1938,7 +1931,7 @@ public class SqliteViewerActivity extends BaseActivity {
                 .setMessage(getString(R.string.sqlite_restore_message, backup.getName()))
                 .setPositiveButton(R.string.sqlite_restore_backup, (d, w) -> {
                     setBusy(true);
-                    dbExecutor.execute(() -> {
+                    AppExecutors.io().execute(() -> {
                         String failure = null;
                         try {
                             SqliteEditor active = editor;
@@ -2115,7 +2108,7 @@ public class SqliteViewerActivity extends BaseActivity {
         if (active == null || table == null || reference.key == null) return;
         final TableInfo target = table;
         setBusy(true);
-        dbExecutor.execute(() -> {
+        AppExecutors.io().execute(() -> {
             try {
                 active.duplicateRow(target, reference.key);
                 dirty = true;
@@ -2149,7 +2142,7 @@ public class SqliteViewerActivity extends BaseActivity {
         if (active == null || table == null || reference.key == null) return;
         final TableInfo target = table;
         setBusy(true);
-        dbExecutor.execute(() -> {
+        AppExecutors.io().execute(() -> {
             try {
                 active.deleteRow(target, reference.key);
                 dirty = true;
@@ -2274,7 +2267,7 @@ public class SqliteViewerActivity extends BaseActivity {
         if (active == null || table == null) return;
         final TableInfo target = table;
         setBusy(true);
-        dbExecutor.execute(() -> {
+        AppExecutors.io().execute(() -> {
             try {
                 active.insertRowTyped(target, values);
                 dirty = true;
@@ -2299,7 +2292,7 @@ public class SqliteViewerActivity extends BaseActivity {
         if (active == null || table == null) return;
         final TableInfo target = table;
         setBusy(true);
-        dbExecutor.execute(() -> {
+        AppExecutors.io().execute(() -> {
             try {
                 active.updateRow(target, key, values);
                 dirty = true;
@@ -2391,7 +2384,7 @@ public class SqliteViewerActivity extends BaseActivity {
         SqliteEditor active = editor;
         if (active == null || busy) return;
         setBusy(true);
-        dbExecutor.execute(() -> {
+        AppExecutors.io().execute(() -> {
             TableInfo selected = null;
             String failure = null;
             try {
@@ -2438,7 +2431,7 @@ public class SqliteViewerActivity extends BaseActivity {
         if (active == null) return;
         final String current = table == null ? null : table.name;
         setBusy(true);
-        dbExecutor.execute(() -> {
+        AppExecutors.io().execute(() -> {
             try {
                 List<TableInfo> loaded = active.loadTables();
                 AppExecutors.runOnUiIfAlive(this, () -> {
@@ -2496,7 +2489,7 @@ public class SqliteViewerActivity extends BaseActivity {
         applyDialogChrome(saving);
 
         final boolean backup = UiPrefs.genBackup(this);
-        dbExecutor.execute(() -> {
+        AppExecutors.io().execute(() -> {
             String failure = null;
             SqliteSave.SaveResult result = null;
             try {
@@ -2605,7 +2598,7 @@ public class SqliteViewerActivity extends BaseActivity {
     // ---------------------------------------------------------------- helpers
 
     private void scheduleSearch(String value) {
-        if (pendingSearch != null) mainHandler.removeCallbacks(pendingSearch);
+        if (pendingSearch != null) AppExecutors.mainHandler().removeCallbacks(pendingSearch);
         String next = value == null ? "" : value.trim();
         if (next.equals(filter)) return;
         pendingSearch = () -> {
@@ -2614,7 +2607,7 @@ public class SqliteViewerActivity extends BaseActivity {
             pageIndex = 0;
             loadPage();
         };
-        mainHandler.postDelayed(pendingSearch, 320);
+        AppExecutors.mainHandler().postDelayed(pendingSearch, 320);
     }
 
     private Field field(Context context, String hint, String value, boolean multiline) {
@@ -2773,18 +2766,17 @@ public class SqliteViewerActivity extends BaseActivity {
         activeCipherControl = null;
         if (ctrl != null) ctrl.cancel();
         hideDependencyProgress();
-        mainHandler.removeCallbacksAndMessages(null);
+        AppExecutors.mainHandler().removeCallbacksAndMessages(null);
         final SqliteEditor active = editor;
         editor = null;
         final File working = workingFile;
         final boolean finishing = isFinishing();
-        dbExecutor.execute(() -> {
+        AppExecutors.io().execute(() -> {
             if (active != null) active.close();
             if (finishing && working != null && !SqliteSave.isSameFile(working, new File(originalPath))) {
                 SqliteSave.deleteWorkingCopy(working);
             }
         });
-        dbExecutor.shutdown();
         super.onDestroy();
     }
 }

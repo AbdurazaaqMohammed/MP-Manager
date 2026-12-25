@@ -34,8 +34,6 @@ import org.json.JSONArray;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
@@ -61,8 +59,6 @@ public class SqliteQueryActivity extends BaseActivity {
     private static final String KEY_QUERY_DRAFT = "sqlite_query_draft";
     private static final int MAX_HISTORY = 40;
     private static final int MAX_CELL_WIDTH_DP = 220;
-
-    private final ExecutorService dbExecutor = Executors.newSingleThreadExecutor();
 
     private File dbFile;
     private String pendingQueryDraft;
@@ -104,7 +100,7 @@ public class SqliteQueryActivity extends BaseActivity {
             }
         });
 
-        dbExecutor.execute(() -> {
+        AppExecutors.io().execute(() -> {
             try {
                 SqliteEditor opened = new SqliteEditor(SqliteQueryActivity.this, dbFile,
                         getIntent().getStringExtra(EXTRA_PASSPHRASE), null);
@@ -268,7 +264,7 @@ public class SqliteQueryActivity extends BaseActivity {
             return;
         }
         setBusy(true);
-        dbExecutor.execute(() -> {
+        AppExecutors.io().execute(() -> {
             try {
                 SqliteEditor.SqlResult result = active.executeSql(sql);
                 if (result.changed) changed = true;
@@ -482,10 +478,9 @@ public class SqliteQueryActivity extends BaseActivity {
     protected void onDestroy() {
         final SqliteEditor active = editor;
         editor = null;
-        dbExecutor.execute(() -> {
+        AppExecutors.io().execute(() -> {
             if (active != null) active.close();
         });
-        dbExecutor.shutdown();
         super.onDestroy();
     }
 }
