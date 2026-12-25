@@ -167,3 +167,13 @@ The scan enforces section 3 and section 5 mechanically.
 Do not add code that the scan forbids.
 If a real need breaks a rule, add a `// shortcut:` comment.
 State the limit in that comment and state when to upgrade.
+
+## 8. Agent Collaboration
+
+Follow these rules when several agents work on the repository at once.
+
+1. **Delegation scope.** Assign each delegated agent exactly one file or one bounded concern. Do not let two agents edit the same file. Do not touch a file that another lane owns.
+2. **Verification duty.** The integrating agent runs the final build and the final checks. Treat a delegated result as unverified until the integrating agent confirms it. Record only executed checks as evidence.
+3. **User-request handling.** Carry each user request verbatim into the delegated task. Do not paraphrase a request in a way that changes its scope.
+4. **Evidence discipline.** Cite paths and line numbers in reports, not file contents. Keep project documents as a factual record of results. Record agent-process narration in these rules, not in project documents.
+5. **Change discipline.** Keep move diffs honestly mechanical. Land refactors as their own commits. Update the import; never lengthen call-site class names to survive a move.
