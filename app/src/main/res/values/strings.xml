@@ -998,6 +998,53 @@ Layout Inspector
     <string name="notification_channel_description">Shows current activity info</string>
     <string name="restart_required">Restart Required</string>
     <string name="restart">Restart</string>
+    <string name="topactivity_category_service">Service</string>
+    <string name="topactivity_service_mode">Display mode</string>
+    <string name="topactivity_service_mode_summary">Choose the overlay, the notification, or both</string>
+    <string name="topactivity_use_accessibility">Use accessibility service</string>
+    <string name="topactivity_use_accessibility_summary">Track the foreground app with accessibility events</string>
+    <string name="topactivity_scan_speed">Scan interval</string>
+    <string name="topactivity_scan_speed_summary">How often the service polls the foreground app</string>
+    <string name="topactivity_window_size">Overlay width</string>
+    <string name="topactivity_window_size_summary">Width of the overlay as a fraction of the screen</string>
+    <string name="topactivity_category_general">General</string>
+    <string name="topactivity_autostart">Autostart</string>
+    <string name="topactivity_autostart_summary">Open the vendor autostart settings page</string>
+    <string name="topactivity_auto_update">Auto update</string>
+    <string name="topactivity_auto_update_summary">Check for updates in the background</string>
+    <string name="topactivity_system_font">System font</string>
+    <string name="topactivity_system_font_summary">Use the device font instead of the app font. Restart to apply</string>
+    <string name="topactivity_check_update_summary">Check GitHub for a newer release</string>
+    <string-array name="topactivity_service_mode_entries" translatable="false">
+        <item>Overlay and notification</item>
+        <item>Notification only</item>
+    </string-array>
+    <string-array name="topactivity_service_mode_values" translatable="false">
+        <item>0</item>
+        <item>1</item>
+    </string-array>
+    <string-array name="topactivity_scan_speed_entries" translatable="false">
+        <item>50 ms</item>
+        <item>100 ms</item>
+        <item>200 ms</item>
+        <item>500 ms</item>
+    </string-array>
+    <string-array name="topactivity_scan_speed_values" translatable="false">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+    </string-array>
+    <string-array name="topactivity_window_size_entries" translatable="false">
+        <item>80%</item>
+        <item>65%</item>
+        <item>50%</item>
+    </string-array>
+    <string-array name="topactivity_window_size_values" translatable="false">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+    </string-array>
     <string name="activity_history">Activity History</string>
     <string name="color_picker_active">Color picker running</string>
     <string name="color">Color\n</string>

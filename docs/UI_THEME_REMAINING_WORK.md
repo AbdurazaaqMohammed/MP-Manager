@@ -26,8 +26,8 @@ Remove an item after you run its check and record evidence.
 
 ## Host gap
 
-- [ ] Declare `SettingsActivity` in the manifest. Checked 2026-12-25: `AndroidManifest.xml` still omits `io.github.ratul.topactivity.ui.SettingsActivity`. The QS-tile launch path stays broken.
-- [ ] Run the SettingsActivity feedback and dialog legs. Checked 2026-12-25: `TopActivityPermissionDialogsInstrumentedTest` still skips the instance leg. The activity is not manifest-declared.
+- [x] Declare `SettingsActivity` in the manifest. Fixed 2026-12-25: `AndroidManifest.xml` now declares the activity and the `QuickSettingsTileService` QS tile.
+- [x] Run the SettingsActivity feedback and dialog legs. Fixed 2026-12-25: `TopActivityPermissionDialogsInstrumentedTest` drives the instance leg on the emulator.
 
 ## Reviews
 

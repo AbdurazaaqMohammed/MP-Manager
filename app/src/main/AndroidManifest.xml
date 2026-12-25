@@ -498,6 +498,10 @@
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity
+            android:name="io.github.ratul.topactivity.ui.SettingsActivity"
+            android:exported="false"
+            android:excludeFromRecents="true" />
+        <activity
             android:name="io.github.abdurazaaqmohammed.feature.files.RecycleBinActivity"
             android:exported="false"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
@@ -818,6 +822,17 @@
             <service
                 android:name="io.github.ratul.topactivity.services.PackageMonitoringService"
                 android:exported="false" />
+            <service
+                android:name="io.github.ratul.topactivity.services.QuickSettingsTileService"
+                android:label="@string/settings"
+                android:icon="@drawable/baseline_settings_24"
+                android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+                android:exported="true">
+                <intent-filter>
+                    <action android:name="android.service.quicksettings.action.QS_TILE" />
+                </intent-filter>
+            </service>
+
             <service
                 android:name="io.github.ratul.topactivity.services.AccessibilityMonitoringService"
                android:description="@string/accessibility_service_description"
