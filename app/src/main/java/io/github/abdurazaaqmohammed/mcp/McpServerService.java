@@ -12,13 +12,13 @@ import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
 import android.os.IBinder;
-import android.widget.Toast;
 
 import androidx.core.app.NotificationCompat;
 
 import java.io.File;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 
 /**
  * Foreground service hosting the MCP HTTP server (mirrors the FTP server
@@ -90,8 +90,8 @@ public class McpServerService extends Service {
         if (previous != null) previous.stop();
         File home = McpPrefs.getHome(this);
         if (!home.isDirectory() && !home.mkdirs() && !home.isDirectory()) {
-            Toast.makeText(this,
-                    getString(R.string.mcp_home_create_failed, home.getPath()), Toast.LENGTH_LONG).show();
+            MpFeedback.show(this,
+                    getString(R.string.mcp_home_create_failed, home.getPath()), null);
         }
         McpPathPolicy policy = new McpPathPolicy(home, McpPrefs.getRulesJson(this));
         toolContext = new McpToolContext(this, policy);
@@ -110,8 +110,8 @@ public class McpServerService extends Service {
         try {
             httpServer.start();
         } catch (Exception e) {
-            Toast.makeText(this,
-                    getString(R.string.mcp_start_failed, String.valueOf(e.getMessage())), Toast.LENGTH_LONG).show();
+            MpFeedback.show(this,
+                    getString(R.string.mcp_start_failed, String.valueOf(e.getMessage())), null);
             stopSelf();
             return;
         }

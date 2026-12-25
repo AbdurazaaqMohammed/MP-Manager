@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.common.components;
 
 import android.app.Activity;
+import android.content.Context;
 import android.view.View;
 import android.widget.Toast;
 
@@ -66,6 +67,19 @@ public final class MpFeedback {
         // inset is applied a second time and lifts the message far above the
         // keyboard.
         Snackbar.make(decor, message, Snackbar.LENGTH_SHORT).show();
+    }
+
+    /**
+     * Shows {@code message} as a short Toast when the caller has no activity window.
+     */
+    public static void show(@NonNull Context context,
+                            @NonNull CharSequence message,
+                            @Nullable View anchor) {
+        if (context instanceof Activity) {
+            show((Activity) context, message, anchor);
+            return;
+        }
+        Toast.makeText(context, message, Toast.LENGTH_SHORT).show();
     }
 
     /**
