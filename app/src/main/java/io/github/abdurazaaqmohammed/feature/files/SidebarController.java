@@ -293,8 +293,18 @@ public class SidebarController {
             return false;
         });
         organizeButton.setOnClickListener(v -> setSidebarOrganizeMode(!sidebarOrganizeMode));
-        View.OnClickListener onClickListener = v ->
+        View.OnClickListener onClickListener = v -> {
+            if (sidebarOrganizeMode) {
+                SharedPreferences p = PreferenceManager.getDefaultSharedPreferences(activity);
+                Set<String> hidden = new HashSet<>(p.getStringSet("sidebar_hidden_items", Collections.emptySet()));
+                if (hidden.contains("settings")) hidden.remove("settings");
+                else hidden.add("settings");
+                p.edit().putStringSet("sidebar_hidden_items", hidden).apply();
+                updateSettingsFooterVisibility(true);
+            } else {
                 activity.runFromDrawer(GravityCompat.START, activity::showSettingsDialog);
+            }
+        };
         // Fixed Settings entry at the very bottom of the drawer (footer row).
         View settingsFooter = activity.findViewById(R.id.sidebarSettingsFooter);
         if (settingsFooter != null) settingsFooter.setOnClickListener(onClickListener);
@@ -507,8 +517,7 @@ public class SidebarController {
             card.setAlpha(isHidden ? 0.7f : 1.0f);
             ImageButton hideBtn = activity.findViewById(R.id.sidebarSettingsHideButton);
             if (hideBtn != null) {
-                hideBtn.setVisibility(View.VISIBLE);
-                hideBtn.setContentDescription(activity.getString(isHidden ? R.string.restore_sidebar_item : R.string.hide));
+                hideBtn.setVisibility(View.GONE);
             }
             TextView text = activity.findViewById(R.id.sidebarSettingsText);
             if (text != null) {

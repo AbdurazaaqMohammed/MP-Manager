@@ -22,6 +22,7 @@ public final class MenuEditTipDialog {
     public static final String SURFACE_FILE_MENU = "file_menu";
     public static final String SURFACE_APK_MORE = "apk_more";
     public static final String SURFACE_RIGHT_MENU = "right_menu";
+    public static final String SURFACE_RIGHT_DRAWER = "right_drawer";
     public static final String SURFACE_OPEN_WITH = "open_with";
     public static final String SURFACE_APP_DETAILS = "app_details";
     public static final String SURFACE_SIDEBAR = "sidebar";
