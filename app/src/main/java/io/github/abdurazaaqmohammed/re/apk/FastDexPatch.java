@@ -44,13 +44,11 @@ import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
  * Fast dex patching in the style of DexPatcher: work on the binary dex model,
@@ -157,24 +155,29 @@ public final class FastDexPatch {
                 }
             }
         } else {
-            ExecutorService pool = Executors.newFixedThreadPool(threads);
-            List<Future<?>> futures = new ArrayList<>(total);
-            for (Callable<Void> task : tasks) futures.add(pool.submit(task));
+            List<Future<?>> futures = new ArrayList<>(threads);
+            int chunkSize = (total + threads - 1) / threads;
+            for (int start = 0; start < total; start += chunkSize) {
+                final int from = start;
+                final int to = Math.min(total, start + chunkSize);
+                futures.add(AppExecutors.io().submit(() -> {
+                    for (int i = from; i < to; i++) tasks.get(i).call();
+                    return null;
+                }));
+            }
             for (Future<?> future : futures) {
                 try {
                     future.get();
                 } catch (ExecutionException e) {
                     if (failure == null) failure = e.getCause();
-                    pool.shutdownNow();
+                    cancelAll(futures);
                 } catch (CancellationException e) {
                     if (failure == null) failure = e;
                 } catch (InterruptedException e) {
                     if (failure == null) failure = e;
-                    pool.shutdownNow();
+                    cancelAll(futures);
                 }
             }
-            pool.shutdownNow();
-            awaitTermination(pool);
         }
         if (failure != null) throw propagateFailure(failure);
 
@@ -226,18 +229,8 @@ public final class FastDexPatch {
         return copy;
     }
 
-    private static void awaitTermination(ExecutorService pool) {
-        boolean interrupted = false;
-        while (true) {
-            try {
-                pool.awaitTermination(Long.MAX_VALUE, TimeUnit.NANOSECONDS);
-                break;
-            } catch (InterruptedException e) {
-                interrupted = true;
-                pool.shutdownNow();
-            }
-        }
-        if (interrupted) Thread.currentThread().interrupt();
+    private static void cancelAll(List<? extends Future<?>> futures) {
+        for (Future<?> future : futures) future.cancel(true);
     }
 
     private static IOException propagateFailure(Throwable failure) throws IOException {

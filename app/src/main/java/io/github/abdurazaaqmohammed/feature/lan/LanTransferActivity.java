@@ -8,7 +8,6 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
-import android.os.Looper;
 import android.provider.OpenableColumns;
 import android.view.Gravity;
 import android.view.ViewGroup;
@@ -71,7 +70,7 @@ public class LanTransferActivity extends BaseActivity {
     }
 
     private final SecureRandom random = new SecureRandom();
-    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Handler handler = AppExecutors.mainHandler();
     private final List<File> sharedFiles = new ArrayList<>();
     private final Map<String, Peer> peers = new LinkedHashMap<>();
     private final LanTransferClient client = new LanTransferClient();

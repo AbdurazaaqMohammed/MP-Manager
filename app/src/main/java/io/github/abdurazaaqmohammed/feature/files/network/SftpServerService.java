@@ -12,16 +12,14 @@ import android.os.Build;
 import android.os.Environment;
 import android.os.IBinder;
 import android.os.Handler;
-import android.os.Looper;
 
 import androidx.core.app.NotificationCompat;
 
 import java.io.File;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.util.Exceptions;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /** User-controlled foreground service that keeps the SFTP listener alive while the app is backgrounded. */
 public final class SftpServerService extends Service {
@@ -36,12 +34,18 @@ public final class SftpServerService extends Service {
     private static final String PREFS = "sftp_server_settings";
     private static final String PREF_CONFIRMED_SHARED_ROOT = "confirmed_shared_root";
     private static final Object SERVER_LOCK = new Object();
-    private static final Handler MAIN = new Handler(Looper.getMainLooper());
-    private static final ExecutorService STARTER = Executors.newSingleThreadExecutor(r -> {
-        Thread thread = new Thread(r, "SFTP-server-start");
-        thread.setDaemon(true);
-        return thread;
-    });
+    private static final Handler MAIN = AppExecutors.mainHandler();
+    // Serializes server lifecycle: the single-thread executor this replaced
+    // guaranteed start/stop operations never overlapped.
+    private static final Object SERIAL_LOCK = new Object();
+
+    private static void executeSerial(Runnable task) {
+        AppExecutors.io().execute(() -> {
+            synchronized (SERIAL_LOCK) {
+                task.run();
+            }
+        });
+    }
 
     private static volatile SftpServerService owner;
     private SftpServer activeServer; // All server lifecycle work runs on STARTER.
@@ -152,7 +156,7 @@ public final class SftpServerService extends Service {
             return START_NOT_STICKY;
         }
 
-        STARTER.execute(() -> startServer(config));
+        executeSerial(() -> startServer(config));
         return START_NOT_STICKY;
     }
 
@@ -199,7 +203,7 @@ public final class SftpServerService extends Service {
             stopRequested = true;
             if (owner == this && !"error".equals(state)) state = "stopping";
         }
-        STARTER.execute(() -> {
+        executeSerial(() -> {
             SftpServer server = activeServer;
             activeServer = null;
             if (server != null) {

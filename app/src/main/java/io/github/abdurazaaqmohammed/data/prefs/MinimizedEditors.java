@@ -17,7 +17,6 @@ import android.widget.ArrayAdapter;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -438,14 +437,14 @@ public final class MinimizedEditors {
     }
 
     // Restore callers pass an Activity; route through MpFeedback anchored
-    // at its bottom bar when present, keeping the Toast fallback for
-    // non-activity contexts.
+    // at its bottom bar when present, and through its Context overload
+    // otherwise.
     private static void feedback(Context context, CharSequence message) {
         Activity activity = asActivity(context);
         if (activity != null && !activity.isFinishing() && !activity.isDestroyed()) {
             MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
         } else {
-            Toast.makeText(context, message, Toast.LENGTH_SHORT).show();
+            MpFeedback.show(context, message, null);
         }
     }
 

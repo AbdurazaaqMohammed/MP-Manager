@@ -8,7 +8,6 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.FileObserver;
 import android.os.Handler;
-import android.os.Looper;
 import android.util.Log;
 
 import androidx.preference.PreferenceManager;
@@ -51,7 +50,7 @@ public final class SettingsAutoBackupManager {
     private static SharedPreferences.OnSharedPreferenceChangeListener prefListener;
     private static FileObserver sharedPrefsObserver;
 
-    private static final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private static final Handler mainHandler = AppExecutors.mainHandler();
     private static final Runnable debouncedWrite = () -> AppExecutors.io().execute(SettingsAutoBackupManager::performWriteInternal);
 
     private static String lastWrittenTargetPath;

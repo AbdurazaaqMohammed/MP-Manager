@@ -15,7 +15,6 @@ import android.graphics.Rect;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
-import android.os.Looper;
 import android.text.format.DateFormat;
 import android.util.Log;
 import android.util.LruCache;
@@ -1581,7 +1580,7 @@ public class ImageViewerActivity extends BaseActivity {
         private final AtomicInteger epoch;
         private final PagePreparer preparer;
         private final PageDecodedListener decodedListener;
-        private final Handler mainHandler = new Handler(Looper.getMainLooper());
+        private final Handler mainHandler = AppExecutors.mainHandler();
         private final LruCache<String, Bitmap> bitmapCache;
         private final Set<String> inFlight = new HashSet<>();
         private final Map<String, ViewHolder> waiting = new java.util.HashMap<>();

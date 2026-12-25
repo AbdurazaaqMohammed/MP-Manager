@@ -11,7 +11,6 @@ import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
 import android.os.Handler;
-import android.os.Looper;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
@@ -5527,7 +5526,7 @@ public class SOEditorActivity extends BaseActivity {
     private List<StringEntry> allStrings = new ArrayList<>();
     private List<StringEntry> filteredStrings = new ArrayList<>();
     private volatile List<DartObjectPool.DartStringEntry> cachedDartStrings = null;
-    private final Handler stringUiHandler = new Handler(Looper.getMainLooper());
+    private final Handler stringUiHandler = AppExecutors.mainHandler();
     private final AtomicInteger stringQueryGen = new AtomicInteger(0);
     private Runnable pendingStringSearch;
     private int sstrSortMode = SSTR_SORT_ADDRESS;

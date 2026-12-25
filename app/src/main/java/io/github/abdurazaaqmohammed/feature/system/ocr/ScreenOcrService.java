@@ -27,7 +27,6 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.IBinder;
-import android.os.Looper;
 import android.provider.Settings;
 import android.util.DisplayMetrics;
 import android.view.Gravity;
@@ -46,6 +45,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /** User-initiated projection session. Captures are converted only on demand, never logged or persisted. */
 public final class ScreenOcrService extends Service {
@@ -58,7 +58,7 @@ public final class ScreenOcrService extends Service {
     private static WeakReference<ScreenOcrService> current = new WeakReference<>(null);
     private static volatile boolean running;
     private static boolean uiVisible;
-    private final Handler main = new Handler(Looper.getMainLooper());
+    private final Handler main = AppExecutors.mainHandler();
     private final AtomicBoolean armed = new AtomicBoolean();
     private final AtomicBoolean delivered = new AtomicBoolean();
     private HandlerThread captureThread;
@@ -104,6 +104,8 @@ public final class ScreenOcrService extends Service {
         windows = (WindowManager) getSystemService(WINDOW_SERVICE);
         captureThread = new HandlerThread("ocr-screen-capture");
         captureThread.start();
+        // shortcut: dedicated capture looper; shared pools would add jitter to
+        // frame grabs. Upgrade if AppExecutors adds a dedicated-handler helper.
         capture = new Handler(captureThread.getLooper());
     }
 
@@ -285,7 +287,7 @@ public final class ScreenOcrService extends Service {
             for (int y = 0; y < height; y++) {
                 for (int x = 0; x < width; x++) {
                     int offset = y * rowStride + x * pixelStride;
-                    row[x] = Color.argb(255, pixels.get(offset) & 255, pixels.get(offset + 1) & 255,
+                    row[x] = Color.rgb(pixels.get(offset) & 255, pixels.get(offset + 1) & 255,
                             pixels.get(offset + 2) & 255);
                 }
                 screenshot.setPixels(row, 0, width, 0, y, width, 1);

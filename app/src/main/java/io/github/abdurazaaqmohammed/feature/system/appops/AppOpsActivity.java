@@ -5,7 +5,6 @@ import android.content.pm.PackageManager;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.os.Handler;
-import android.os.Looper;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
@@ -28,16 +27,14 @@ import com.google.android.material.chip.ChipGroup;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 public class AppOpsActivity extends BaseActivity {
 
-    private final ExecutorService executor = Executors.newFixedThreadPool(3);
-    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final Handler mainHandler = AppExecutors.mainHandler();
 
     private MaterialToolbar toolbar;
     private ChipGroup chipGroup;
@@ -125,7 +122,7 @@ public class AppOpsActivity extends BaseActivity {
         }
 
         progressBar.setVisibility(View.VISIBLE);
-        executor.execute(() -> {
+        AppExecutors.io().execute(() -> {
             List<AppItem> apps = AppOpsEngine.loadInstalledApps(this);
             mainHandler.post(() -> {
                 masterList.clear();
@@ -216,7 +213,6 @@ public class AppOpsActivity extends BaseActivity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        executor.shutdown();
     }
 
     private class AppAdapter extends RecyclerView.Adapter<AppAdapter.ViewHolder> {
@@ -244,7 +240,7 @@ public class AppOpsActivity extends BaseActivity {
                 holder.iconView.setImageDrawable(cached);
             } else {
                 holder.iconView.setImageResource(R.drawable.ic_android_24);
-                executor.execute(() -> {
+                AppExecutors.io().execute(() -> {
                     try {
                         PackageManager pm = getPackageManager();
                         Drawable icon = pm.getApplicationIcon(item.packageName);

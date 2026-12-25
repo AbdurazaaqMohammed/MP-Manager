@@ -30,6 +30,7 @@ import java.util.Locale;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
  * MP Manager as a {@link DocumentsProvider}.
@@ -137,13 +138,13 @@ public class StorageDocumentsProvider extends DocumentsProvider {
                 || PrivilegeManager.Root.isRootAvailableCached(context)
                 || !checkingRoot.compareAndSet(false, true)) return;
         // Never block DocumentsUI's shared roots cache on a su process.
-        new Thread(() -> {
+        AppExecutors.io().execute(() -> {
             try {
                 PrivilegeManager.Root.isRootAvailable(context);
             } finally {
                 checkingRoot.set(false);
             }
-        }, "document-roots").start();
+        });
     }
 
     // ======== roots ========

@@ -14,7 +14,6 @@ import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Environment;
 import android.os.Handler;
-import android.os.Looper;
 import android.os.SystemClock;
 import android.text.ClipboardManager;
 import android.text.format.Formatter;
@@ -180,7 +179,7 @@ public class FtpController {
             pl.setEnabled(!running);
         };
         securityInput.setOnItemClickListener((parent, itemView, position, id) -> refresh.run());
-        Handler refreshHandler = new Handler(Looper.getMainLooper());
+        Handler refreshHandler = AppExecutors.mainHandler();
         Runnable refreshPoll = new Runnable() {
             @Override public void run() {
                 refresh.run();

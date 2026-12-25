@@ -16,7 +16,6 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.SystemClock;
-import android.os.Looper;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.util.LruCache;
@@ -73,8 +72,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
@@ -205,11 +202,9 @@ public class UnifiedReaderActivity extends BaseActivity {
     private View eyeOverlay;
     private boolean scrubbing;
 
-    private final ExecutorService renderExecutor = Executors.newFixedThreadPool(2);
-    private final ExecutorService packExecutor = Executors.newSingleThreadExecutor();
     private Future<?> packFuture;
     private final LruCache<Integer, Bitmap> bitmapCache = new LruCache<>(BITMAP_CACHE_CAPACITY);
-    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Handler handler = AppExecutors.mainHandler();
 
     // Touch observation for tap zones / edge brightness swipe.
     private float downX;
@@ -1315,7 +1310,7 @@ public class UnifiedReaderActivity extends BaseActivity {
             return;
         }
         holder.image.setImageBitmap(null);
-        renderExecutor.execute(() -> {
+        AppExecutors.io().execute(() -> {
             Bitmap bitmap;
             try {
                 int target = getResources().getDisplayMetrics().widthPixels;
@@ -2546,7 +2541,7 @@ public class UnifiedReaderActivity extends BaseActivity {
                 .setOperation(R.string.reader_pack_title)
                 .setText(getString(R.string.reader_pack_downloading))
                 .show();
-        Future<?> future = packExecutor.submit(() -> {
+        Future<?> future = AppExecutors.io().submit(() -> {
             boolean ok;
             try {
                 ReaderPackDownloader.Progress progress = (done, total) -> {
@@ -2848,8 +2843,6 @@ public class UnifiedReaderActivity extends BaseActivity {
         }
         Future<?> future = packFuture;
         if (future != null) future.cancel(true);
-        packExecutor.shutdownNow();
-        renderExecutor.shutdown();
         bitmapCache.evictAll();
         ReaderEngine closing = engine;
         engine = null;

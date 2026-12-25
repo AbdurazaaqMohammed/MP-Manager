@@ -33,6 +33,8 @@ import androidx.preference.PreferenceManager;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+
 import com.google.android.material.color.MaterialColors;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
@@ -75,7 +77,7 @@ public final class ThemeRegistry {
     /** Per-activity listeners, weakly held; activities unregister at destroy. */
     private static final List<WeakReference<Runnable>> ACTIVITY_LISTENERS =
             new ArrayList<>();
-    private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
+    private static final Handler MAIN_HANDLER = AppExecutors.mainHandler();
 
     /**
      * Effective theme state this registry last saw: the active pack snapshot

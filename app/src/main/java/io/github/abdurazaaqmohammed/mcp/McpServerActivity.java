@@ -4,7 +4,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
-import android.os.Looper;
 import android.text.ClipboardManager;
 import android.view.Gravity;
 import android.view.LayoutInflater;
@@ -35,6 +34,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
  * Settings + control panel for the MCP service: start/stop, connect URL,
@@ -59,7 +59,7 @@ public class McpServerActivity extends BaseActivity {
     private ScrollView pageScroll;
     private int pendingScrollY = -1;
 
-    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Handler handler = AppExecutors.mainHandler();
     private final Runnable refresh = new Runnable() {
         @Override
         public void run() {

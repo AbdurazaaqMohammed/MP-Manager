@@ -7,7 +7,6 @@ import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.os.Build;
 import android.os.Handler;
-import android.os.Looper;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -64,7 +63,7 @@ public final class ApkEditorSwitcher {
     private static final long ARSC_CACHE_TTL_MS = TimeUnit.HOURS.toMillis(2);
     private static final Pattern DEX_ENTRY_PATTERN = Pattern.compile("^classes(\\d*)\\.dex$");
     private static final AtomicBoolean SWITCH_IN_FLIGHT = new AtomicBoolean(false);
-    private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
+    private static final Handler MAIN_HANDLER = AppExecutors.mainHandler();
 
     private ApkEditorSwitcher() {
     }

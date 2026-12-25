@@ -192,15 +192,15 @@ public final class NativeReRowAdapter extends RecyclerView.Adapter<NativeReRowAd
     }
 
     // Hosts pass their activity as the adapter context; route through
-    // MpFeedback anchored at its bottom bar when present, keeping the
-    // Toast fallback for non-activity contexts.
+    // MpFeedback anchored at its bottom bar when present, and through its
+    // Context overload otherwise.
     private void feedback(@androidx.annotation.StringRes int messageRes) {
         Activity activity = asActivity(context);
         if (activity != null && !activity.isFinishing() && !activity.isDestroyed()) {
             MpFeedback.show(activity, activity.getString(messageRes),
                     activity.findViewById(R.id.bottomBar));
         } else {
-            android.widget.Toast.makeText(context, messageRes, android.widget.Toast.LENGTH_SHORT).show();
+            MpFeedback.show(context, context.getString(messageRes), null);
         }
     }
 

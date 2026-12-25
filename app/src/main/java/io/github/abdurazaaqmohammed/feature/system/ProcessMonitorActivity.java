@@ -11,7 +11,6 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Debug;
 import android.os.Handler;
-import android.os.Looper;
 import android.provider.Settings;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -67,7 +66,7 @@ public class ProcessMonitorActivity extends BaseActivity {
     private static final String KEY_SCROLL_POS = "process_monitor_scroll_pos";
     private static final String KEY_QUERY = "process_monitor_query";
 
-    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Handler handler = AppExecutors.mainHandler();
     private final List<ProcessMetricsReader.ProcessEntry> allEntries = new ArrayList<>();
     private final List<ProcessMetricsReader.ProcessEntry> displayedEntries = new ArrayList<>();
 

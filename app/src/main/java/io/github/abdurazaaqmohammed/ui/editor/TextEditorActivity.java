@@ -161,6 +161,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
     private static final int MAX_AUTO_SIBLINGS = 50;
 
     private UnifiedEditorFragment editorFragment;
+    // shortcut: session snapshot writes need single-thread FIFO order; upgrade when AppExecutors adds a serial executor.
     private final ExecutorService sessionWriter = Executors.newSingleThreadExecutor();
 
     @Override
@@ -2471,7 +2472,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             btnWebPreview.setVisibility(loaded && hasUriFallback ? View.VISIBLE : View.GONE);
             return;
         }
-        new Thread(() -> {
+        AppExecutors.io().execute(() -> {
             boolean eligible = GlobalEditorPreviewHelper.isTabPreviewEligibleSync(
                     effectiveName,
                     targetFile,
@@ -2486,7 +2487,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                 if (previewCheckToken != token || getCurrentTab() != tab) return;
                 btnWebPreview.setVisibility(eligible ? View.VISIBLE : View.GONE);
             });
-        }, "web-preview-eye-check").start();
+        });
     }
 
     private void previewCurrentHtmlTab() {
@@ -2526,7 +2527,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         final String zipEntry = tab.zipEntryPath;
         final boolean archiveEdited = tab.pendingArchiveUpdate || tab.modified;
 
-        new Thread(() -> {
+        AppExecutors.io().execute(() -> {
             GlobalEditorPreviewHelper.PreviewLaunchSpec spec =
                     GlobalEditorPreviewHelper.resolveLaunchSpec(
                             this,
@@ -2545,6 +2546,6 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                 }
                 GlobalEditorPreviewHelper.launchPreview(this, spec);
             });
-        }, "web-preview-eye-launch").start();
+        });
     }
 }

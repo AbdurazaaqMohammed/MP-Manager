@@ -3,7 +3,6 @@ package io.github.abdurazaaqmohammed.ui.common.util;
 import android.app.Activity;
 import android.app.Application;
 import android.os.Bundle;
-import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 
@@ -52,7 +51,7 @@ public final class SafetyConfirmation implements Application.ActivityLifecycleCa
             }
         };
         if (Looper.myLooper() == Looper.getMainLooper()) guarded.run();
-        else if (!new Handler(Looper.getMainLooper()).post(guarded)) cancel();
+        else if (!AppExecutors.mainHandler().post(guarded)) cancel();
     }
 
     public void bindDialog(AlertDialog dialog, Runnable onDismiss) {

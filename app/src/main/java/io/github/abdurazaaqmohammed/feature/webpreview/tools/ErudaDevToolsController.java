@@ -19,6 +19,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.webpreview.engine.WebViewEngine;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
  * Shared controller managing a single lazy-loaded, locally bundled official Eruda instance
@@ -46,7 +47,7 @@ public final class ErudaDevToolsController {
 
     private final WebViewEngine engine;
     private final LayoutMode layoutMode;
-    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final Handler mainHandler = AppExecutors.mainHandler();
 
     private StateListener stateListener;
     private boolean open = false;

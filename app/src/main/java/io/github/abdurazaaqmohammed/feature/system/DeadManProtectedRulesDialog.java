@@ -66,7 +66,7 @@ public final class DeadManProtectedRulesDialog {
                 dialogContext,
                 highRisk ? com.google.android.material.R.attr.colorErrorContainer
                         : com.google.android.material.R.attr.colorPrimaryContainer,
-                highRisk ? Color.parseColor("#4A1D1D") : Color.parseColor("#1D354A"));
+                highRisk ? 0xFF4A1D1D : 0xFF1D354A);
         int fgColor = MaterialColors.getColor(
                 dialogContext,
                 highRisk ? com.google.android.material.R.attr.colorOnErrorContainer

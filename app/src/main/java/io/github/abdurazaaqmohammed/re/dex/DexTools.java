@@ -97,10 +97,9 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.LinkedBlockingQueue;
-import java.util.concurrent.TimeUnit;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -918,17 +917,17 @@ public class DexTools {
                 .setCancellable(true)
                 .setHideable(false)
                 .show();
-        final java.util.concurrent.atomic.AtomicReference<ExecutorService> execRef = new java.util.concurrent.atomic.AtomicReference<>();
-        final java.util.concurrent.atomic.AtomicReference<Thread> writerRef = new java.util.concurrent.atomic.AtomicReference<>();
+        final java.util.concurrent.atomic.AtomicReference<List<Future<?>>> execRef = new java.util.concurrent.atomic.AtomicReference<>();
+        final java.util.concurrent.atomic.AtomicReference<Future<?>> writerRef = new java.util.concurrent.atomic.AtomicReference<>();
         pm.onCancel(() -> {
-            ExecutorService ex = execRef.get();
-            if (ex != null) ex.shutdownNow();
-            Thread wt = writerRef.get();
-            if (wt != null) wt.interrupt();
+            List<Future<?>> futures = execRef.get();
+            if (futures != null) for (Future<?> f : futures) f.cancel(true);
+            Future<?> wf = writerRef.get();
+            if (wf != null) wf.cancel(true);
         });
         Future<?> future = AppExecutors.io().submit(() -> {
-            ExecutorService executor = null;
-            Thread writerThread = null;
+            List<Future<?>> classFutures = new CopyOnWriteArrayList<>();
+            Future<?> writerFuture = null;
             try {
                 pm.control().checkpoint();
                 byte[] bytes = java.nio.file.Files.readAllBytes(dexFile.toPath());
@@ -944,12 +943,11 @@ public class DexTools {
                 pm.setProgress(0, total);
                 pm.setItems(0, totalClasses);
                 AtomicInteger written = new AtomicInteger(0);
-                int jobs = Math.max(1, Runtime.getRuntime().availableProcessors());
-                executor = Executors.newFixedThreadPool(jobs);
-                execRef.set(executor);
+                ExecutorService executor = AppExecutors.cpu();
+                execRef.set(classFutures);
                 BlockingQueue<FastSmaliEntry> queue = new LinkedBlockingQueue<>(512);
 
-                writerThread = new Thread(() -> {
+                writerFuture = AppExecutors.io().submit(() -> {
                     try (ZipOutputStream zos = new ZipOutputStream(
                             new BufferedOutputStream(new FileOutputStream(outZip), 131072))) {
                         zos.setLevel(1);
@@ -975,12 +973,11 @@ public class DexTools {
                         }
                     }
                 });
-                writerRef.set(writerThread);
-                writerThread.start();
+                writerRef.set(writerFuture);
 
                 for (ClassDef cd : classDefs) {
                     if (pm.isCancelling() || Thread.currentThread().isInterrupted()) break;
-                    executor.submit(() -> {
+                    classFutures.add(executor.submit(() -> {
                         if (pm.isCancelling() || Thread.currentThread().isInterrupted()) return;
                         try {
                             String desc = cd.getType();
@@ -997,21 +994,22 @@ public class DexTools {
                             }
                         } catch (Exception ignored) {
                         }
-                    });
+                    }));
                 }
 
-                executor.shutdown();
-                if (!pm.isCancelling()) {
-                    executor.awaitTermination(1, TimeUnit.HOURS);
-                    if (!pm.isCancelling()) {
-                        queue.put(FastSmaliEntry.POISON);
-                        writerThread.join();
+                for (Future<?> classFuture : classFutures) {
+                    try {
+                        classFuture.get();
+                    } catch (Exception ignored) {
                     }
                 }
+                if (!pm.isCancelling()) {
+                    queue.put(FastSmaliEntry.POISON);
+                    writerFuture.get();
+                }
                 if (pm.isCancelling() || Thread.currentThread().isInterrupted()) {
-                    executor.shutdownNow();
-                    writerThread.interrupt();
-                    writerThread.join(2000);
+                    for (Future<?> classFuture : classFutures) classFuture.cancel(true);
+                    writerFuture.cancel(true);
                     outZip.delete();
                     context.uiHandler().post(() -> feedback(context.context().getString(R.string.op_cancelled)));
                     return;
@@ -1034,8 +1032,8 @@ public class DexTools {
                     new ErrorUtil((android.app.Activity) context.context()).showError(e);
                 }
             } finally {
-                if (executor != null && !executor.isShutdown()) executor.shutdownNow();
-                if (writerThread != null && writerThread.isAlive()) writerThread.interrupt();
+                for (Future<?> classFuture : classFutures) classFuture.cancel(true);
+                if (writerFuture != null) writerFuture.cancel(true);
                 pm.onFinished();
                 pm.dismiss();
             }

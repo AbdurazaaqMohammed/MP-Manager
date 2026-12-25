@@ -16,6 +16,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public final class PluginEvents {
     private static final int MAX_RECEIVERS = 64;
     private static final AtomicBoolean LAUNCHED = new AtomicBoolean();
+    // shortcut: ordered single-thread dispatch with a 16-entry drop-on-full
+    // queue needs its own executor; upgrade when AppExecutors supports
+    // bounded queues with a discard policy.
     private static final ThreadPoolExecutor DISPATCH = new ThreadPoolExecutor(
             1, 1, 30, TimeUnit.SECONDS, new ArrayBlockingQueue<>(16), runnable -> {
                 Thread thread = new Thread(runnable, "plugin-events");

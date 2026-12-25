@@ -4,8 +4,6 @@ import android.annotation.SuppressLint;
 import android.content.ComponentName;
 import android.content.Context;
 import android.os.Build;
-import android.os.Handler;
-import android.os.Looper;
 import android.service.quicksettings.Tile;
 import android.service.quicksettings.TileService;
 
@@ -48,7 +46,7 @@ public class PrivateDnsTileService extends TileService {
                 applied = null;
             }
             final DnsManager.DnsProfile result = applied;
-            new Handler(Looper.getMainLooper()).post(() -> {
+            AppExecutors.mainHandler().post(() -> {
                 if (result != null) {
                     MpFeedback.show(this, getString(R.string.dns_applied, result.name), null);
                 } else {

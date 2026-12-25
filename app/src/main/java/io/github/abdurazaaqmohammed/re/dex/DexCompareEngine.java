@@ -96,7 +96,6 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.Collections;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -105,6 +104,7 @@ import java.util.regex.Pattern;
 import modder.hub.dexeditor.smali.SharedSmaliUtils;
 
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
  * Loads the smali of every class declared in a set of dex files (directly or
@@ -541,10 +541,10 @@ public final class DexCompareEngine {
     private void compareParallel(String[] types, int total, ComparedClass[] results,
                                         Progress progress, AtomicInteger done, int cores) throws Exception {
         int threads = Math.min(cores, 8);
-        ExecutorService pool = Executors.newFixedThreadPool(threads);
+        ExecutorService pool = AppExecutors.cpu();
         AtomicReference<Exception> failure = new AtomicReference<>();
+        List<Future<?>> futures = new ArrayList<>();
         try {
-            List<Future<?>> futures = new ArrayList<>();
             int chunks = threads * 4;
             int chunkSize = (total + chunks - 1) / chunks;
             for (int start = 0; start < total; start += chunkSize) {
@@ -560,7 +560,7 @@ public final class DexCompareEngine {
             }
             for (Future<?> future : futures) future.get();
         } finally {
-            pool.shutdownNow();
+            for (Future<?> future : futures) future.cancel(true);
         }
         if (failure.get() != null) throw failure.get();
     }

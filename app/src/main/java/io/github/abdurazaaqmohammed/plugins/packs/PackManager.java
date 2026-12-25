@@ -5,8 +5,6 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Environment;
-import android.os.Handler;
-import android.os.Looper;
 import android.os.Build;
 import android.os.Process;
 import android.system.Os;
@@ -22,6 +20,7 @@ import io.github.abdurazaaqmohammed.plugins.ext.ExtensionRegistry;
 import io.github.abdurazaaqmohammed.plugins.res.PackRes;
 import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -117,8 +116,7 @@ public final class PackManager {
 
     /** Ask the foreground activity to rebuild the sidebar with loaded packs. */
     public static void notifySidebar() {
-        Handler handler = new Handler(Looper.getMainLooper());
-        handler.postDelayed(() -> {
+        AppExecutors.mainHandler().postDelayed(() -> {
             try {
                 MainActivity activity =
                         MainActivity.current();

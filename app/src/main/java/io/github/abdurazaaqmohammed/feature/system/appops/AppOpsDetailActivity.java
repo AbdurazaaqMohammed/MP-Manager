@@ -6,7 +6,6 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
-import android.os.Looper;
 import android.provider.Settings;
 import android.text.Editable;
 import android.text.TextUtils;
@@ -32,8 +31,6 @@ import com.google.android.material.textfield.TextInputEditText;
 import java.text.DateFormat;
 import java.util.Date;
 import java.util.concurrent.Callable;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
@@ -41,6 +38,7 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 public class AppOpsDetailActivity extends BaseActivity {
 
@@ -57,8 +55,7 @@ public class AppOpsDetailActivity extends BaseActivity {
         return secondaryLabelColorCache;
     }
 
-    private final ExecutorService executor = Executors.newSingleThreadExecutor();
-    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final Handler mainHandler = AppExecutors.mainHandler();
 
     private String packageName;
     private AppOpsDetailData data;
@@ -204,7 +201,7 @@ public class AppOpsDetailActivity extends BaseActivity {
 
         switchBatteryOpt.setOnCheckedChangeListener((btn, isChecked) -> {
             if (!btn.isPressed()) return;
-            executor.execute(() -> {
+            AppExecutors.io().execute(() -> {
                 boolean ok = AppOpsEngine.setIgnoreBatteryOptimization(this, packageName, isChecked);
                 mainHandler.post(() -> {
                     if (ok) {
@@ -219,7 +216,7 @@ public class AppOpsDetailActivity extends BaseActivity {
         switchBlockNet.setOnCheckedChangeListener((btn, isChecked) -> {
             if (!btn.isPressed()) return;
             if (data == null) return;
-            executor.execute(() -> {
+            AppExecutors.io().execute(() -> {
                 boolean ok = AppOpsEngine.setNetworkBlocked(this, data.uid, isChecked);
                 mainHandler.post(() -> {
                     if (ok) {
@@ -231,7 +228,7 @@ public class AppOpsDetailActivity extends BaseActivity {
             });
         });
 
-        btnForceStop.setOnClickListener(v -> executor.execute(() -> {
+        btnForceStop.setOnClickListener(v -> AppExecutors.io().execute(() -> {
             CommandOutcome ok = runChecked(() -> AppOpsEngine.forceStopApp(this, packageName));
             mainHandler.post(() -> {
                 if (ok.success) {
@@ -246,7 +243,7 @@ public class AppOpsDetailActivity extends BaseActivity {
         // unsuspend based on the package's current state.
         btnSuspend.setOnClickListener(v -> {
             boolean suspend = data == null || !data.isSuspended;
-            executor.execute(() -> {
+            AppExecutors.io().execute(() -> {
                 CommandOutcome ok = runChecked(() -> AppOpsEngine.suspendApp(this, packageName, suspend));
                 if (ok.success) AppOpsCache.invalidateAppList();
                 mainHandler.post(() -> {
@@ -280,7 +277,7 @@ public class AppOpsDetailActivity extends BaseActivity {
                     DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.app_ops_action_clear_data)
                 .setMessage(getString(R.string.app_ops_clear_data_confirm, packageName))
-                .setPositiveButton(android.R.string.ok, (d, w) -> executor.execute(() -> {
+                .setPositiveButton(android.R.string.ok, (d, w) -> AppExecutors.io().execute(() -> {
                     CommandOutcome ok = runChecked(() -> AppOpsEngine.clearAppData(this, packageName));
                     if (ok.success) AppOpsCache.invalidateAppList();
                     mainHandler.post(() -> {
@@ -301,7 +298,7 @@ public class AppOpsDetailActivity extends BaseActivity {
                     DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.app_ops_action_uninstall)
                 .setMessage(getString(R.string.app_ops_uninstall_confirm, packageName))
-                .setPositiveButton(android.R.string.ok, (d, w) -> executor.execute(() -> {
+                .setPositiveButton(android.R.string.ok, (d, w) -> AppExecutors.io().execute(() -> {
                     CommandOutcome ok = runChecked(() -> AppOpsEngine.uninstallApp(this, packageName));
                     if (ok.success) AppOpsCache.invalidateAppList();
                     mainHandler.post(() -> {
@@ -319,7 +316,7 @@ public class AppOpsDetailActivity extends BaseActivity {
     }
 
     private void runEnableDisable(boolean enable) {
-        executor.execute(() -> {
+        AppExecutors.io().execute(() -> {
             CommandOutcome ok = runChecked(() -> AppOpsEngine.enableDisableApp(this, packageName, enable));
             if (ok.success) AppOpsCache.invalidateAppList();
             mainHandler.post(() -> {
@@ -413,7 +410,7 @@ public class AppOpsDetailActivity extends BaseActivity {
 
     private void loadData() {
         progressBar.setVisibility(View.VISIBLE);
-        executor.execute(() -> {
+        AppExecutors.io().execute(() -> {
             data = AppOpsEngine.loadAppDetails(this, packageName);
             mainHandler.post(() -> {
                 progressBar.setVisibility(View.GONE);
@@ -554,7 +551,7 @@ public class AppOpsDetailActivity extends BaseActivity {
         sw.setEnabled(data.elevatedAvailable);
         sw.setOnCheckedChangeListener((btn, isChecked) -> {
             if (!btn.isPressed()) return;
-            executor.execute(() -> {
+            AppExecutors.io().execute(() -> {
                 boolean ok;
                 if (isSpecialSystem) {
                     // These are AppOps-controlled special access entries; the
@@ -623,7 +620,7 @@ public class AppOpsDetailActivity extends BaseActivity {
                 .setSingleChoiceItems(modes, checked, (dialog, which) -> selected[0] = which)
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> {
                     String newMode = cmdModes[selected[0]];
-                    executor.execute(() -> {
+                    AppExecutors.io().execute(() -> {
                         // Explicit kernel-level control chosen by the user: apply
                         // to the UID layer and package layer, and verify.
                         CommandOutcome ok = runChecked(() ->
@@ -731,7 +728,7 @@ public class AppOpsDetailActivity extends BaseActivity {
                 .setSingleChoiceItems(modes, checked, (dialog, which) -> selected[0] = which)
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> {
                     String newMode = cmdModes[selected[0]];
-                    executor.execute(() -> {
+                    AppExecutors.io().execute(() -> {
                         CommandOutcome ok = runChecked(() ->
                                 AppOpsEngine.setAppOpMode(this, packageName, op.opName, newMode));
                         mainHandler.post(() -> {
@@ -768,7 +765,7 @@ public class AppOpsDetailActivity extends BaseActivity {
                 .setSingleChoiceItems(buckets, checked, (dialog, which) -> selected[0] = which)
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> {
                     String chosen = bucketCmds[selected[0]];
-                    executor.execute(() -> {
+                    AppExecutors.io().execute(() -> {
                         CommandOutcome ok = runChecked(() ->
                                 AppOpsEngine.setStandbyBucket(this, packageName, chosen));
                         mainHandler.post(() -> {
@@ -848,6 +845,5 @@ public class AppOpsDetailActivity extends BaseActivity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        executor.shutdown();
     }
 }

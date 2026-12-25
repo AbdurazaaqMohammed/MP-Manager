@@ -16,7 +16,6 @@ import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.os.Environment;
 import android.os.Handler;
-import android.os.Looper;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
@@ -32,7 +31,6 @@ import android.widget.LinearLayout;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -104,7 +102,7 @@ public class FilePickerDialog {
 
     private final Context context;
     private final Properties props;
-    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final Handler mainHandler = AppExecutors.mainHandler();
     private final AtomicInteger loadGeneration = new AtomicInteger(0);
     private SharedPreferences settings;
     private OnFileSelectedListener listener;
@@ -539,7 +537,7 @@ public class FilePickerDialog {
     }
 
     // The picker is not always hosted by an Activity (e.g. a stored context);
-    // MpFeedback needs one, so non-Activity hosts keep the plain Toast shape.
+    // MpFeedback's Context overload keeps the plain Toast shape for those.
     private void feedback(@androidx.annotation.StringRes int resId) {
         feedback(context.getString(resId));
     }
@@ -548,7 +546,7 @@ public class FilePickerDialog {
         if (context instanceof Activity activity) {
             MpFeedback.show(activity, message, null);
         } else {
-            Toast.makeText(context, message, Toast.LENGTH_SHORT).show();
+            MpFeedback.show(context, message, null);
         }
     }
 

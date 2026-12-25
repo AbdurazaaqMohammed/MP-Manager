@@ -16,6 +16,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 import rikka.shizuku.ShizukuProcessFactory;
 
@@ -168,7 +169,7 @@ public final class LogcatReader {
     private final Context appContext;
     private final Mode mode;
     private final LruCache<String, String> uidsCache = new LruCache<>(CACHE_SIZE);
-    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final Handler mainHandler = AppExecutors.mainHandler();
 
     private Process process;
     private Runnable pumpTask;

@@ -37,15 +37,7 @@ public class DialogUtil {
 
     public MaterialAlertDialogBuilder getDialogBuilder() {
         Context dialogContext = BaseDialog.builder(context).getContext();
-        return new MaterialAlertDialogBuilder(dialogContext) {
-            @NonNull
-            @Override
-            public AlertDialog show() {
-                AlertDialog dialog = super.show();
-                keepButtonsHorizontal(dialog);
-                return dialog;
-            }
-        };
+        return BaseDialog.pinnedButtonBarBuilder(dialogContext);
     }
 
     public static AlertDialog showHorizontal(MaterialAlertDialogBuilder builder) {

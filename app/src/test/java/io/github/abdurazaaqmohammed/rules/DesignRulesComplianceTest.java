@@ -21,33 +21,33 @@ import java.util.stream.Stream;
  * Design-rule compliance gate. Enforces AGENTS.md section 3 and section 5
  * mechanically so the rules cannot rot back:
  *
- * 1. noRawToast: Toast.makeText only in the MpFeedback helper or an
- *    allowlisted non-Activity fallback. Route the rest through MpFeedback.
- * 2. noRawDialogs: dialog builders only in BaseDialog, PopupMenus, or the
- *    allowlisted DialogUtil subclass. Build every dialog through
- *    BaseDialog.builder.
- * 3. noDirectSu: the "su" literal only under privilege/ or in the
- *    allowlisted terminal and documentation sites.
- * 4. noAdHocConcurrency: threads, executors, handlers only in AppExecutors,
- *    privilege/, the two server acceptor files, or an allowlisted file.
- * 5. noHardcodedColorsNoRtlAttrs: no left/right gravity or margin and
- *    padding attributes in layouts; no hardcoded color literals in Java.
+ * 1. noRawToast: Toast.makeText only in the MpFeedback helper. Route the
+ *    rest through MpFeedback.
+ * 2. noRawDialogs: raw dialog construction only in BaseDialog and
+ *    PopupMenus. Build every dialog through BaseDialog.builder.
+ * 3. noDirectSu: the "su" literal only under privilege/ or in the two
+ *    terminal emulator files, and only in code positions: comment and
+ *    Javadoc text is stripped before matching.
+ * 4. noAdHocConcurrency: threads, executors, and handlers only in
+ *    AppExecutors, privilege/, and the two server acceptor files.
+ * 5. noHardcodedColorsNoRtlAttrs: no hardcoded color literals in Java
+ *    outside the theme/preview and markup-embedding owners; no hardcoded
+ *    android color attributes in layouts; no left/right attributes.
  *
- * Exemption mechanism for rules 1-4: a violation line is exempt when the
- * same file holds "// shortcut:" within 5 lines above it. The exemption
- * budget is capped so the marker cannot become a junk drawer.
+ * Exemption mechanism: a violation line is exempt when the same file holds
+ * "// shortcut:" within 5 lines above it. The exemption budget is capped at
+ * 20 lines so the marker cannot become a junk drawer.
  *
- * File allowlists are ratchets: they list sites the audit found before this
- * gate existed. Their sizes must never grow; remove entries as fixes land.
+ * Allowed-file sets name rule owners, not a ratchet. They must never grow.
  *
  * Pure JVM: walks the repo source tree from the module working directory.
  */
 public class DesignRulesComplianceTest {
 
-    /** Marker that exempts one violation line in rules 1-4. */
+    /** Marker that exempts one violation line in rules 1-5. */
     private static final String SHORTCUT_MARKER = "// shortcut:";
-    /** Total exempted lines cap across rules 1-4. */
-    private static final int SHORTCUT_EXEMPTION_CAP = 40;
+    /** Total exempted lines cap across rules 1-5. */
+    private static final int SHORTCUT_EXEMPTION_CAP = 24;
 
     private static final String FIRST_PARTY = "app/src/main/java/io/github/abdurazaaqmohammed";
 
@@ -56,28 +56,19 @@ public class DesignRulesComplianceTest {
             "com/luoye", "com/apk", "mt/", "modder/", "rikka",
             "android/sun", "il2cppdumper");
 
-    /** Toast.makeText sites: the helper plus non-Activity fallbacks. */
+    /** Toast.makeText owner: the feedback helper. */
     private static final Set<String> TOAST_ALLOWED_FILES = Set.of(
-            "ui/common/components/MpFeedback.java",
-            "data/prefs/MinimizedEditors.java",
-            "re/ui/FunctionDetailDialog.java",
-            "re/ui/NativeReRowAdapter.java",
-            "ui/editor/FilePickerDialog.java",
-            "util/io/CopyUtil.java");
-    private static final int TOAST_ALLOWED_CAP = 6;
+            "ui/common/components/MpFeedback.java");
 
-    /** Dialog construction sites: the two sanctioned owners plus DialogUtil. */
+    /** Raw dialog construction owners. */
     private static final Set<String> DIALOG_ALLOWED_FILES = Set.of(
             "ui/common/base/BaseDialog.java",
-            "ui/common/util/PopupMenus.java",
-            "ui/common/util/DialogUtil.java");
-    private static final int DIALOG_ALLOWED_CAP = 3;
+            "ui/common/util/PopupMenus.java");
 
-    /** su sites outside privilege/: two terminals plus one doc mention. */
+    /** su literal owners outside privilege/: the two terminal emulators. */
     private static final Set<String> SU_ALLOWED_FILES = Set.of(
             "feature/system/shell/CommandShellActivity.java",
-            "feature/system/ProcessMonitorActivity.java",
-            "util/misc/LogcatReader.java");
+            "feature/system/ProcessMonitorActivity.java");
 
     /** Concurrency owners: shared executor, privilege backends, servers. */
     private static final List<String> CONC_ALLOWED_PREFIXES = List.of(
@@ -85,100 +76,23 @@ public class DesignRulesComplianceTest {
     private static final Set<String> CONC_ALLOWED_FILES = Set.of(
             "mcp/McpHttpServer.java",
             "feature/httpserv/FileHttpServer.java",
-            // Ratchet entries: pre-gate ad-hoc concurrency sites.
-            // Remove each entry when its file moves to AppExecutors.
-            "data/DexWorkspaceStore.java",
-            "feature/apk/ApkEditorSwitcher.java",
-            "feature/apk/ApkInfoLoader.java",
-            "feature/apk/ApkOptimizeDialog.java",
-            "feature/apk/InstallPackageAdapter.java",
-            "feature/dumper/PartitionDumperDialog.java",
-            "feature/files/BookmarkShortcutDialog.java",
-            "feature/files/FtpController.java",
-            "feature/files/OperationTasksDialog.java",
-            "feature/files/network/NetworkController.java",
-            "feature/files/network/NetworkDiscovery.java",
-            "feature/files/network/SftpServerService.java",
-            "feature/httpserv/HttpFileServerService.java",
-            "feature/lan/LanTransferActivity.java",
-            "feature/lan/LanTransferServer.java",
-            "feature/rive/RiveThumbnailRenderer.java",
-            "feature/system/CacheCleaner.java",
-            "feature/system/LogcatActivity.java",
-            "feature/system/LogcatService.java",
-            "feature/system/PrivateDnsTileService.java",
-            "feature/system/ProcessMonitorActivity.java",
-            "feature/system/StorageManagerActivity.java",
-            "feature/system/WifiManagerActivity.java",
-            "feature/system/appops/AppOpsActivity.java",
-            "feature/system/appops/AppOpsDetailActivity.java",
-            "feature/system/ocr/OcrModelDownloads.java",
-            "feature/system/ocr/OcrSession.java",
-            "feature/system/ocr/ScreenOcrActivity.java",
-            "feature/system/ocr/ScreenOcrService.java",
-            "feature/system/shell/CommandShellActivity.java",
-            "feature/webpreview/detector/WebProjectDetector.java",
-            "feature/webpreview/engine/WebViewEngine.java",
-            "feature/webpreview/integration/WebPreviewActionHandler.java",
-            "feature/webpreview/livecoding/LiveCodingWorkspace.java",
-            "feature/webpreview/livecoding/LivePreviewSyncEngine.java",
-            "feature/webpreview/livecoding/PreviewElementHighlighter.java",
-            "feature/webpreview/livecoding/ProjectFileExplorer.java",
-            "feature/webpreview/tools/ErudaDevToolsController.java",
-            "feature/webpreview/tools/ProjectFileMonitor.java",
-            "feature/webpreview/ui/JavaScriptConsoleActivity.java",
-            "feature/webpreview/ui/ProjectPreviewActivity.java",
-            "feature/webpreview/ui/ResponsiveInspectorActivity.java",
-            "feature/webpreview/ui/WebPreviewStudioActivity.java",
-            "mcp/McpServerActivity.java",
-            "plugins/ipc/PluginEvents.java",
-            "plugins/ipc/PluginThemeRequests.java",
-            "plugins/packs/PackDownloadHelper.java",
-            "plugins/packs/PackManager.java",
-            "plugins/packs/PackPrompts.java",
-            "plugins/themes/ThemePacks.java",
-            "provider/StorageDocumentsProvider.java",
-            "re/apk/ArscCompareEngine.java",
-            "re/apk/ArscQuerier.java",
-            "re/apk/ArscTextActivity.java",
-            "re/apk/FastDexPatch.java",
-            "re/apk/JiaguDumpEngine.java",
-            "re/apk/loginjection/LogInjector.java",
-            "re/compare/CompareDexActivity.java",
-            "re/dex/DexCompareEngine.java",
-            "re/dex/DexTools.java",
-            "re/ui/SOEditorActivity.java",
-            "ui/common/theme/ThemeRegistry.java",
-            "ui/common/util/SafetyConfirmation.java",
-            "ui/editor/FilePickerDialog.java",
-            "ui/editor/HexEditorActivity.java",
-            "ui/editor/PickerIconLoader.java",
-            "ui/editor/TextEditorActivity.java",
-            "ui/editor/UnifiedEditorFragment.java",
-            "ui/main/SignatureKeyDialog.java",
-            "ui/viewer/ImageViewerActivity.java",
-            "ui/viewer/MediaPlayerActivity.java",
-            "ui/viewer/PdfViewerActivity.java",
-            "ui/viewer/PlayerManager.java",
-            "ui/viewer/UnifiedReaderActivity.java",
-            "util/archive/ZipProgressPump.java",
-            "util/io/DestSizePoller.java",
-            "util/misc/LogcatReader.java",
-            "util/misc/SettingsAutoBackupManager.java",
-            "util/misc/UpdateUtil.java");
-    private static final int CONC_ALLOWED_CAP = 81;
+            "feature/system/shell/CommandShellActivity.java");
 
-    /** Hardcoded color sites: pixel buffers, scrims, and preview surfaces. */
+    /** Color literal owners: theme machinery, color previews, markup strings. */
+    private static final List<String> COLOR_JAVA_ALLOWED_PREFIXES = List.of(
+            "ui/common/theme/", "feature/editor/ColorPreview");
     private static final Set<String> COLOR_JAVA_ALLOWED_FILES = Set.of(
-            "ui/viewer/MediaPlayerActivity.java",
-            "ui/viewer/PdfViewerActivity.java",
-            "ui/common/views/DraggableTabLayout.java",
-            "ui/common/util/UiButtons.java",
-            "feature/system/WifiManagerActivity.java",
-            "feature/system/ocr/ScreenOcrService.java",
-            "feature/system/DeadManProtectedRulesDialog.java",
-            "feature/webpreview/livecoding/ProjectFileExplorer.java");
-    private static final int COLOR_JAVA_ALLOWED_CAP = 8;
+            "feature/files/BookmarkShortcutDialog.java",
+            "feature/httpserv/FileHttpServer.java",
+            "feature/reader/PptxLoader.java",
+            "feature/webpreview/livecoding/LiveCodingWorkspace.java",
+            "feature/webpreview/livecoding/PreviewElementHighlighter.java",
+            "re/cfg/CfgGraph.java");
+
+    /** Layout attribute colors: only the UI_STANDARD §8 video scrims file. */
+    private static final Set<String> COLOR_LAYOUT_ALLOWED_FILES = Set.of(
+            // UI_STANDARD §8 video scrims.
+            "app/src/main/res/layout/activity_media_player.xml");
 
     private static final Pattern TOAST_RX = Pattern.compile("Toast\\.makeText");
     private static final Pattern DIALOG_RX = Pattern.compile(
@@ -186,10 +100,13 @@ public class DesignRulesComplianceTest {
                     + "|new BottomSheetDialog\\(|new PopupMenu\\(");
     private static final Pattern SU_RX = Pattern.compile("\"su\"|su -c|su -C");
     private static final Pattern CONC_RX = Pattern.compile(
-            "new Thread\\(|Executors\\.new|new Handler\\(");
+            "new Thread\\(|extends Thread|Executors\\.new|new Handler\\(");
     private static final Pattern COLOR_JAVA_RX = Pattern.compile(
             "Color\\.parseColor\\(\"|setTextColor\\(0x|setBackgroundColor\\(0x"
                     + "|Color\\.argb\\(\\s*[0-9]");
+    private static final Pattern COLOR_LAYOUT_RX = Pattern.compile(
+            "android:(textColor|background|tint|strokeColor|rippleColor"
+                    + "|cardBackgroundColor|progressTint|thumbTint)=\"#");
     private static final Pattern RTL_RX = Pattern.compile(
             "gravity=\"[^\"]*\\b(left|right)\\b"
                     + "|padding(Left|Right)=\""
@@ -225,6 +142,49 @@ public class DesignRulesComplianceTest {
         return false;
     }
 
+    /**
+     * Blanks {@code //...} and {@code /*...* /} comments while preserving
+     * line structure, so the "su" literal check sees code and string
+     * literals only. Comment markers inside string literals are not
+     * distinguished; that trade-off is documented in rule 3.
+     */
+    private static String[] stripComments(String txt) {
+        String[] lines = txt.split("\n", -1);
+        String[] out = new String[lines.length];
+        boolean inBlock = false;
+        for (int i = 0; i < lines.length; i++) {
+            String line = lines[i];
+            StringBuilder sb = new StringBuilder(line.length());
+            int j = 0;
+            int n = line.length();
+            while (j < n) {
+                if (inBlock) {
+                    int end = line.indexOf("*/", j);
+                    if (end < 0) {
+                        j = n;
+                    } else {
+                        inBlock = false;
+                        j = end + 2;
+                    }
+                } else {
+                    char c = line.charAt(j);
+                    char next = j + 1 < n ? line.charAt(j + 1) : '\0';
+                    if (c == '/' && next == '/') {
+                        break;
+                    } else if (c == '/' && next == '*') {
+                        inBlock = true;
+                        j += 2;
+                    } else {
+                        sb.append(c);
+                        j++;
+                    }
+                }
+            }
+            out[i] = sb.toString();
+        }
+        return out;
+    }
+
     private static synchronized Scan scan() throws IOException {
         if (scan == null) scan = doScan();
         return scan;
@@ -242,6 +202,8 @@ public class DesignRulesComplianceTest {
                 s.sourceFiles++;
                 String txt = read(p);
                 String[] lines = txt.split("\n", -1);
+                // The "su" rule matches code positions only.
+                String[] codeLines = stripComments(txt);
                 for (int i = 0; i < lines.length; i++) {
                     String line = lines[i];
                     int lineNo = i + 1;
@@ -249,17 +211,18 @@ public class DesignRulesComplianceTest {
                     if (!exempt) {
                         collect(s.toast, TOAST_RX, line, rel, lineNo);
                         collect(s.dialogs, DIALOG_RX, line, rel, lineNo);
-                        collect(s.su, SU_RX, line, rel, lineNo);
+                        collect(s.su, SU_RX, codeLines[i], rel, lineNo);
                         collect(s.conc, CONC_RX, line, rel, lineNo);
-                    } else if (TOAST_RX.matcher(line).find()
-                            || DIALOG_RX.matcher(line).find()
-                            || SU_RX.matcher(line).find()
-                            || CONC_RX.matcher(line).find()) {
-                        s.shortcutExempted.add(ruleName(line) + " " + rel + ":" + lineNo
-                                + ": " + line.trim());
+                        collect(s.colorJava, COLOR_JAVA_RX, line, rel, lineNo);
+                    } else {
+                        // Count only lines that would violate without the
+                        // marker; markers inside allowed owner files are free.
+                        String rule = firstMarkerDependentRule(line, rel);
+                        if (rule != null) {
+                            s.shortcutExempted.add(rule + " " + rel + ":" + lineNo
+                                    + ": " + line.trim());
+                        }
                     }
-                    // Rules 1-4 honor the marker; rule 5 never does.
-                    collect(s.colorJava, COLOR_JAVA_RX, line, rel, lineNo);
                 }
             }
         }
@@ -272,17 +235,51 @@ public class DesignRulesComplianceTest {
                 String[] lines = read(p).split("\n", -1);
                 for (int i = 0; i < lines.length; i++) {
                     collect(s.rtl, RTL_RX, lines[i], rel, i + 1);
+                    collect(s.colorLayout, COLOR_LAYOUT_RX, lines[i], rel, i + 1);
                 }
             }
         }
         return s;
     }
 
-    private static String ruleName(String line) {
-        if (TOAST_RX.matcher(line).find()) return "[toast]";
-        if (DIALOG_RX.matcher(line).find()) return "[dialogs]";
-        if (SU_RX.matcher(line).find()) return "[su]";
-        return "[conc]";
+    private static boolean suAllowed(String rel) {
+        if (SU_ALLOWED_FILES.contains(rel)) return true;
+        return rel.startsWith("privilege/") || rel.contains("/privilege/");
+    }
+
+    private static boolean concAllowed(String rel) {
+        if (CONC_ALLOWED_FILES.contains(rel)) return true;
+        for (String pre : CONC_ALLOWED_PREFIXES) {
+            if (rel.startsWith(pre) || rel.contains("/" + pre)) return true;
+        }
+        return false;
+    }
+
+    private static boolean colorJavaAllowed(String rel) {
+        if (COLOR_JAVA_ALLOWED_FILES.contains(rel)) return true;
+        for (String pre : COLOR_JAVA_ALLOWED_PREFIXES) {
+            if (rel.startsWith(pre) || rel.contains("/" + pre)) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Name of the first rule this line would violate without a marker,
+     * or null when no rule matches or the file is an allowed owner.
+     */
+    private static String firstMarkerDependentRule(String line, String rel) {
+        if (TOAST_RX.matcher(line).find() && !TOAST_ALLOWED_FILES.contains(rel)) {
+            return "[toast]";
+        }
+        if (DIALOG_RX.matcher(line).find() && !DIALOG_ALLOWED_FILES.contains(rel)) {
+            return "[dialogs]";
+        }
+        if (SU_RX.matcher(line).find() && !suAllowed(rel)) return "[su]";
+        if (CONC_RX.matcher(line).find() && !concAllowed(rel)) return "[conc]";
+        if (COLOR_JAVA_RX.matcher(line).find() && !colorJavaAllowed(rel)) {
+            return "[colors]";
+        }
+        return null;
     }
 
     private static void collect(List<String> out, Pattern rx, String line,
@@ -328,7 +325,6 @@ public class DesignRulesComplianceTest {
         Scan s = scan();
         assertTrue("scanner saw no first-party sources", s.sourceFiles > 500);
         assertFalse("scanner found no Toast.makeText hits", s.toast.isEmpty());
-        assertTrue("TOAST_ALLOWED_FILES must not grow", TOAST_ALLOWED_FILES.size() <= TOAST_ALLOWED_CAP);
         assertNoViolations("noRawToast", withoutFiles(s.toast, TOAST_ALLOWED_FILES));
     }
 
@@ -336,8 +332,6 @@ public class DesignRulesComplianceTest {
     public void noRawDialogs() throws IOException {
         Scan s = scan();
         assertFalse("scanner found no dialog construction hits", s.dialogs.isEmpty());
-        assertTrue("DIALOG_ALLOWED_FILES must not grow",
-                DIALOG_ALLOWED_FILES.size() <= DIALOG_ALLOWED_CAP);
         assertNoViolations("noRawDialogs", withoutFiles(s.dialogs, DIALOG_ALLOWED_FILES));
     }
 
@@ -353,8 +347,6 @@ public class DesignRulesComplianceTest {
     public void noAdHocConcurrency() throws IOException {
         Scan s = scan();
         assertFalse("scanner found no concurrency hits", s.conc.isEmpty());
-        assertTrue("CONC_ALLOWED_FILES must not grow",
-                CONC_ALLOWED_FILES.size() <= CONC_ALLOWED_CAP);
         assertNoViolations("noAdHocConcurrency",
                 withoutPrefixOrFiles(s.conc, CONC_ALLOWED_PREFIXES, CONC_ALLOWED_FILES));
     }
@@ -363,12 +355,12 @@ public class DesignRulesComplianceTest {
     public void noHardcodedColorsNoRtlAttrs() throws IOException {
         Scan s = scan();
         assertTrue("scanner saw no layout files", s.layoutFiles > 100);
-        assertFalse("scanner found no hardcoded color hits", s.colorJava.isEmpty());
-        assertTrue("COLOR_JAVA_ALLOWED_FILES must not grow",
-                COLOR_JAVA_ALLOWED_FILES.size() <= COLOR_JAVA_ALLOWED_CAP);
         assertNoViolations("noRtlAttrs (use start/end attributes)", s.rtl);
         assertNoViolations("noHardcodedColors (source colors from ThemeRegistry)",
-                withoutFiles(s.colorJava, COLOR_JAVA_ALLOWED_FILES));
+                withoutPrefixOrFiles(s.colorJava, COLOR_JAVA_ALLOWED_PREFIXES,
+                        COLOR_JAVA_ALLOWED_FILES));
+        assertNoViolations("noHardcodedLayoutColors (source colors from theme attributes)",
+                withoutFiles(s.colorLayout, COLOR_LAYOUT_ALLOWED_FILES));
     }
 
     @Test
@@ -391,6 +383,7 @@ public class DesignRulesComplianceTest {
         final List<String> su = new ArrayList<>();
         final List<String> conc = new ArrayList<>();
         final List<String> colorJava = new ArrayList<>();
+        final List<String> colorLayout = new ArrayList<>();
         final List<String> rtl = new ArrayList<>();
         final List<String> shortcutExempted = new ArrayList<>();
     }

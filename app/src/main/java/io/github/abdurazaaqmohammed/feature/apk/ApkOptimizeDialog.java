@@ -37,6 +37,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.Future;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
@@ -444,7 +445,7 @@ public final class ApkOptimizeDialog {
         APKLogger logger = pm.getLogger();
         TransferControl control = pm.control();
         Set<String> filesToDelete = delFiles ? ApkOptimizer.resolveFilesToDelete(settings) : null;
-        Thread worker = new Thread(() -> {
+        Future<?> worker = AppExecutors.io().submit(() -> {
             Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND);
             int failed = 0;
             int fellBack = 0;
@@ -539,9 +540,7 @@ public final class ApkOptimizeDialog {
                 }
                 if (host instanceof MainActivity main) main.refreshAllPanes();
             });
-        }, "apk-optimize");
-        worker.setDaemon(true);
-        pm.bindThread(worker);
-        worker.start();
+        });
+        pm.bindFuture(worker);
     }
 }

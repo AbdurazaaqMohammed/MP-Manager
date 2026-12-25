@@ -61,6 +61,9 @@ public final class ThemePacks {
     private static volatile Discovery discovered;
 
     /** Single-thread worker for background package-update refreshes. */
+    // shortcut: strict single-thread ordering for refreshes cannot be
+    // expressed on the shared pools; upgrade when AppExecutors adds a
+    // serialized dispatcher with a daemon factory.
     private static final java.util.concurrent.ExecutorService REFRESH_EXECUTOR =
             java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
                 Thread thread = new Thread(r, "theme-pack-refresh");

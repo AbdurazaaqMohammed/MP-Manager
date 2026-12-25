@@ -9,8 +9,6 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.database.Cursor;
 import android.os.Build;
-import android.os.Handler;
-import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
@@ -198,7 +196,7 @@ public final class PackPrompts {
                 AppExecutors.io().execute(() -> {
                     String error = PackManager.installDownloadedPack(appContext, pack, downloaded);
                     synchronized (PackPrompts.class) { DOWNLOADING.remove(pack.id); }
-                    new Handler(Looper.getMainLooper()).post(() -> {
+                    AppExecutors.mainHandler().post(() -> {
                         if (error == null) {
                             Activity live = owner.get();
                             if (live != null) MpFeedback.show(live, pack.title + " installed", null);

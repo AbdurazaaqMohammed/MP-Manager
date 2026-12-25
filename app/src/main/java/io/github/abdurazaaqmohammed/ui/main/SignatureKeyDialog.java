@@ -30,7 +30,6 @@ import android.content.DialogInterface;
 import android.content.SharedPreferences;
 import android.os.Build;
 import android.os.Handler;
-import android.os.Looper;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.text.TextUtils;
@@ -83,6 +82,7 @@ public class SignatureKeyDialog {
     // Password saves must stay in keystroke order: the shared io pool runs
     // tasks concurrently, so an earlier keystroke could finish last and
     // overwrite the final password with a prefix.
+    // shortcut: needs single-thread FIFO order; upgrade when AppExecutors adds a serial executor.
     private static final ExecutorService PASSWORD_SAVE_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "password-save");
         t.setDaemon(true);
@@ -838,7 +838,7 @@ public class SignatureKeyDialog {
                 android.R.layout.simple_dropdown_item_1line, new ArrayList<>());
         profileActv.setAdapter(profileAdapter);
 
-        final Handler handler = new Handler(Looper.getMainLooper());
+        final Handler handler = AppExecutors.mainHandler();
         final Runnable aliasProbe = () ->
                 probeAliases(activity, pathActv, passwordEt, aliasActv, aliasLayout);
         TextWatcher aliasScheduler = new TextWatcher() {

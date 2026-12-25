@@ -56,6 +56,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
 import java.util.function.Consumer;
 
@@ -636,7 +637,7 @@ public final class PartitionDumperDialog {
                         process = root(activity, "cat " + ShellQuote.escapeShellArg(item.blockPath));
                         progress.bindProcess(process);
                         StringBuilder errors = new StringBuilder();
-                        Thread drain = drainErrors(process, errors);
+                        Future<?> drain = drainErrors(process, errors);
                         long copied = 0;
                         long lastUpdate = 0;
                         try (InputStream input = new BufferedInputStream(process.getInputStream(), 1024 * 1024);
@@ -660,7 +661,7 @@ public final class PartitionDumperDialog {
                             }
                         }
                         int code = process.waitFor();
-                        drain.join();
+                        try { drain.get(); } catch (ExecutionException ignored) {}
                         if (code != 0 || copied == 0 || (item.sizeBytes > 0 && copied != item.sizeBytes))
                             throw new IOException(activity.getString(R.string.partition_incomplete_dump, item.rawName, errors.toString()));
                         completed++;
@@ -818,7 +819,7 @@ public final class PartitionDumperDialog {
                     Process process = root(activity, "dd of=" + ShellQuote.escapeShellArg(target.blockPath) + " bs=1048576 conv=fsync");
                     try {
                         StringBuilder errors = new StringBuilder();
-                        Thread drain = drainErrors(process, errors);
+                        Future<?> drain = drainErrors(process, errors);
                         try (OutputStream out = new BufferedOutputStream(process.getOutputStream(), 1024 * 1024)) {
                             if (sparse) SystemImageEngine.unsparseToStream(image, out, new SystemImageEngine.ProgressCallback() {
                                 @Override public void onProgress(String message, int percent) {
@@ -841,7 +842,7 @@ public final class PartitionDumperDialog {
                             }
                         }
                         int code = process.waitFor();
-                        drain.join();
+                        try { drain.get(); } catch (ExecutionException ignored) {}
                         if (code != 0) throw new IOException(activity.getString(R.string.partition_write_failed, target.rawName, errors.toString()));
                         completed++;
                         bytesBefore += length;
@@ -875,8 +876,8 @@ public final class PartitionDumperDialog {
     }
 
     /** Drain stderr concurrently: waiting on dd with a full stderr pipe otherwise hangs. */
-    private static Thread drainErrors(Process process, StringBuilder errors) {
-        Thread thread = new Thread(() -> {
+    private static Future<?> drainErrors(Process process, StringBuilder errors) {
+        return AppExecutors.io().submit(() -> {
             try (InputStream stream = process.getErrorStream()) {
                 byte[] buffer = new byte[4096];
                 int count;
@@ -884,9 +885,7 @@ public final class PartitionDumperDialog {
                     if (errors.length() < 8192) errors.append(new String(buffer, 0, count, StandardCharsets.UTF_8));
                 }
             } catch (IOException ignored) {}
-        }, "partition-stderr");
-        thread.start();
-        return thread;
+        });
     }
 
     private static void unsparse(AppCompatActivity activity, File image) {

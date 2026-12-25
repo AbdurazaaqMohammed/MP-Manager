@@ -49,6 +49,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
  * Tool C: JavaScript Console — independent developer console capturing console.log/warn/error,
@@ -382,7 +383,7 @@ public class JavaScriptConsoleActivity extends BaseActivity {
         WebPreviewManager.library(this).markPreviewed(project.id);
         console.clear();
 
-        new Thread(() -> {
+        AppExecutors.io().execute(() -> {
             try {
                 File root = WebPreviewManager.prepareWorkspaceRoot(this, project);
                 runOnUiThread(() -> {
@@ -393,7 +394,7 @@ public class JavaScriptConsoleActivity extends BaseActivity {
             } catch (Exception e) {
                 runOnUiThread(() -> feedback(e.getMessage()));
             }
-        }).start();
+        });
     }
 
     // This layout has no bottom bar, so feedback is unanchored. A null

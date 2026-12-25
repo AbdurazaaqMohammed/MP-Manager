@@ -45,6 +45,11 @@ public final class MpFeedback {
         // A hidden (GONE/INVISIBLE) or detached bar is not a usable anchor;
         // treat it the same as "no bottom bar" and fall through to the
         // keyboard check instead of pinning feedback to an invisible view.
+        // A dead window cannot host a Snackbar; keep the message as a Toast.
+        if (activity.isFinishing() || activity.isDestroyed()) {
+            Toast.makeText(activity, message, Toast.LENGTH_SHORT).show();
+            return;
+        }
         View anchor = bottomBarAnchor != null && bottomBarAnchor.isShown() ? bottomBarAnchor : null;
         if (anchor == null && !imeVisible(activity)) {
             Toast.makeText(activity, message, Toast.LENGTH_SHORT).show();

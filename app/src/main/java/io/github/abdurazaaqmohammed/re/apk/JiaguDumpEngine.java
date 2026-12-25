@@ -26,11 +26,14 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
  * Core of the root Jiagu Dumper: launch a protected app, let its stub unpack the
@@ -286,13 +289,12 @@ public final class JiaguDumpEngine {
         Process process = Runtime.getRuntime().exec(suCmd(suBinary,
                 "dd if=/proc/" + pid + "/mem skip=" + offset + " count=" + size
                         + " iflag=skip_bytes,count_bytes 2>/dev/null"));
-        Thread drain = new Thread(() -> {
+        Future<?> drain = AppExecutors.io().submit(() -> {
             try (InputStream err = process.getErrorStream()) {
                 byte[] buf = new byte[4096];
                 while (err.read(buf) != -1) { /* discard */ }
             } catch (IOException ignored) {}
         });
-        drain.start();
         long total = 0;
         try (InputStream in = new BufferedInputStream(process.getInputStream(), 1024 * 1024);
              OutputStream os = new BufferedOutputStream(new FileOutputStream(out), 1024 * 1024)) {
@@ -304,7 +306,8 @@ public final class JiaguDumpEngine {
             }
         } finally {
             process.destroy();
-            try { drain.join(2000); } catch (InterruptedException ignored) {}
+            try { drain.get(2, TimeUnit.SECONDS); } catch (Exception ignored) {}
+            drain.cancel(true);
         }
         return total;
     }
@@ -361,13 +364,12 @@ public final class JiaguDumpEngine {
         Process process = Runtime.getRuntime().exec(suCmd(suBinary,
                 "dd if=" + escapePath(path) + " skip=" + offset + " count=" + size
                         + " iflag=skip_bytes,count_bytes 2>/dev/null"));
-        Thread drain = new Thread(() -> {
+        Future<?> drain = AppExecutors.io().submit(() -> {
             try (InputStream err = process.getErrorStream()) {
                 byte[] buf = new byte[4096];
                 while (err.read(buf) != -1) { /* discard */ }
             } catch (IOException ignored) {}
         });
-        drain.start();
         long total = 0;
         try (InputStream in = new BufferedInputStream(process.getInputStream(), 1024 * 1024);
              OutputStream os = new BufferedOutputStream(new FileOutputStream(out), 1024 * 1024)) {
@@ -379,7 +381,8 @@ public final class JiaguDumpEngine {
             }
         } finally {
             process.destroy();
-            try { drain.join(2000); } catch (InterruptedException ignored) {}
+            try { drain.get(2, TimeUnit.SECONDS); } catch (Exception ignored) {}
+            drain.cancel(true);
         }
         return total;
     }

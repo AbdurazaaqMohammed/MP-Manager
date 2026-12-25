@@ -21,6 +21,9 @@ import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /** An action result may request its own installed theme, never silently select one. */
 public final class PluginThemeRequests {
+    // shortcut: ordered single-thread imports with a 4-entry abort-on-full
+    // queue need its own executor; upgrade when AppExecutors supports
+    // bounded queues with an abort policy.
     private static final ThreadPoolExecutor IMPORTS = new ThreadPoolExecutor(
             1, 1, 30, TimeUnit.SECONDS, new ArrayBlockingQueue<>(4), runnable -> {
                 Thread thread = new Thread(runnable, "plugin-theme-request");
