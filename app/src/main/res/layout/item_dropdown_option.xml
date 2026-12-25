@@ -1,16 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/Widget.MPManager.Card.DialogItem"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginStart="@dimen/mp_space_xs"
     android:layout_marginEnd="@dimen/mp_space_xs"
     android:layout_marginTop="@dimen/mp_space_xxs"
-    android:layout_marginBottom="@dimen/mp_space_xxs"
-    app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
-    app:cardCornerRadius="@dimen/mp_radius_md_sm"
-    app:cardElevation="@dimen/mp_elevation_flat"
-    app:strokeWidth="0dp">
+    android:layout_marginBottom="@dimen/mp_space_xxs">
 
     <LinearLayout
         android:layout_width="match_parent"

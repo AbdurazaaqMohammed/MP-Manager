@@ -3623,7 +3623,6 @@ androidx/
     <string name="image_options_message">ประเภทรูปภาพ: %1$s%2$s\n\nคุณต้องการเรียกดูและสำรวจเนื้อหาระบบไฟล์หรือเปิดด้วยแอปภายนอกหรือไม่</string>
     <string name="image_explorer_title">ตัวสำรวจอิมเมจระบบ</string>
     <string name="image_browse_files">เรียกดูไฟล์</string>
-    <string name="use_3d_icons_title">ไอคอน 3 มิติ</string>
     <string name="app_icon_title">ไอคอนแอพ</string>
     <string name="app_icon_note">ตัวเรียกใช้งานมักจะรีเฟรชไอคอนภายในหนึ่งนาที ตัวเรียกใช้งานบางตัวจะรับมันหลังจากรีสตาร์ทแอพหรืออุปกรณ์เท่านั้น</string>
     <string name="app_icon_theme_note">ปลั๊กอินของธีมสามารถขอไอคอนที่รวมมาอย่างใดอย่างหนึ่งเหล่านี้เท่านั้น Android ไม่สามารถใช้อิมเมจปลั๊กอินที่กำหนดเองเป็นไอคอน Launcher ได้ ดังนั้นคำขอที่ไม่รู้จักจึงกลับไปเป็นไอคอนเริ่มต้น</string>

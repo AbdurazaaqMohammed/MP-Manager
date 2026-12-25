@@ -215,7 +215,7 @@ public class BookmarksAdapter extends RecyclerView.Adapter<BookmarksAdapter.View
         }
         iconView.setColorFilter(null);
         iconView.setImageDrawable(
-                FileIconSpec.forPath(file.getPath(), !file.isFile(), activity.theme).drawable(activity));
+                FileIconSpec.drawableForPath(activity, file.getPath(), !file.isFile(), activity.theme));
     }
 
     public static final class ViewHolder extends RecyclerView.ViewHolder {

@@ -49,10 +49,13 @@
     <color name="theme_pack_surface">#FFFBFE</color>
     <style name="ThemePackSurface">
         <item name="colorSurface">@color/theme_pack_surface</item>
+        <item name="android:colorBackground">@color/theme_pack_surface</item>
+        <item name="android:windowBackground">@color/theme_pack_surface</item>
     </style>
     <color name="theme_pack_on_surface">#1D1B20</color>
     <style name="ThemePackOnSurface">
         <item name="colorOnSurface">@color/theme_pack_on_surface</item>
+        <item name="colorOnBackground">@color/theme_pack_on_surface</item>
     </style>
     <color name="theme_pack_surface_variant">#E7E0EC</color>
     <style name="ThemePackSurfaceVariant">

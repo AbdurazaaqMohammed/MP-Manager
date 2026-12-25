@@ -29,6 +29,7 @@ import io.github.abdurazaaqmohammed.i18n.LocalizedResources;
 import io.github.abdurazaaqmohammed.i18n.LocalizingLayoutInflater;
 import io.github.abdurazaaqmohammed.i18n.LocalizingMenuInflater;
 import io.github.abdurazaaqmohammed.i18n.TranslationViews;
+import io.github.abdurazaaqmohammed.ui.common.theme.ThemePackPalette;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
@@ -51,6 +52,9 @@ public abstract class BaseActivity extends AppCompatActivity {
     private boolean minimizedFinish;
     private MinimizedEditors.ParkedState pendingParkedState;
     private volatile Resources localizedResources;
+    private volatile int localizedLoaderGen = -1;
+    private Resources.Theme baseTheme;
+    private int baseThemeResId;
     private volatile LayoutInflater localizedInflater;
     private MenuInflater localizedMenuInflater;
 
@@ -58,14 +62,56 @@ public abstract class BaseActivity extends AppCompatActivity {
     public Resources getResources() {
         Resources base = super.getResources();
         if (base instanceof LocalizedResources) return base;
+        int gen = ThemePackPalette.loaderGeneration();
         Resources wrapped = localizedResources;
-        if (wrapped instanceof LocalizedResources lr && lr.getBase() == base) return wrapped;
+        if (wrapped instanceof LocalizedResources lr
+                && lr.getBase() == base
+                && lr.getAssets() == base.getAssets()
+                && localizedLoaderGen == gen) {
+            return wrapped;
+        }
         synchronized (this) {
-            if (!(localizedResources instanceof LocalizedResources lr) || lr.getBase() != base) {
+            gen = ThemePackPalette.loaderGeneration();
+            if (!(localizedResources instanceof LocalizedResources lr)
+                    || lr.getBase() != base
+                    || lr.getAssets() != base.getAssets()
+                    || localizedLoaderGen != gen) {
                 localizedResources = new LocalizedResources(base);
+                localizedLoaderGen = gen;
             }
             return localizedResources;
         }
+    }
+
+    @Override
+    public void setTheme(int resid) {
+        baseThemeResId = resid;
+        super.setTheme(resid);
+        if (baseTheme != null) {
+            Resources base = super.getResources();
+            if (!(base instanceof LocalizedResources)) {
+                baseTheme = base.newTheme();
+                baseTheme.applyStyle(resid, true);
+            }
+        }
+    }
+
+    @Override
+    public Resources.Theme getTheme() {
+        Resources base = super.getResources();
+        if (base instanceof LocalizedResources) {
+            return super.getTheme();
+        }
+        if (baseTheme == null) {
+            baseTheme = base.newTheme();
+            if (baseThemeResId != 0) {
+                baseTheme.applyStyle(baseThemeResId, true);
+            } else {
+                Resources.Theme fallback = super.getTheme();
+                if (fallback != null) baseTheme.setTo(fallback);
+            }
+        }
+        return baseTheme;
     }
 
     @Override
@@ -145,9 +191,17 @@ public abstract class BaseActivity extends AppCompatActivity {
         View content = getWindow().getDecorView().findViewById(android.R.id.content);
         if (content != null) {
             ViewCompat.setOnApplyWindowInsetsListener(content, (v, insets) -> {
+                Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                        | WindowInsetsCompat.Type.displayCutout());
+                Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
                 Insets sys = insets.getInsets(WindowInsetsCompat.Type.systemBars()
                         | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime());
-                v.setPadding(sys.left, sys.top, sys.right, findViewById(R.id.settingsBottomNav) == null ? sys.bottom : 0);
+                boolean hasSettingsBottomNav = findViewById(R.id.settingsBottomNav) != null;
+                v.setPadding(sys.left, sys.top, sys.right, hasSettingsBottomNav ? 0 : sys.bottom);
+                if (themeAppliesSystemBars()) {
+                    int bottomScrim = (ime.bottom > 0 || hasSettingsBottomNav) ? 0 : bars.bottom;
+                    ThemeRegistry.updateSystemBarScrimInsets(this, bars.top, bottomScrim);
+                }
                 return insets;
             });
             ViewCompat.requestApplyInsets(content);
@@ -157,6 +211,7 @@ public abstract class BaseActivity extends AppCompatActivity {
         // themeAppliesSystemBars() (MainActivity keeps its wrapper).
         if (themeAppliesSystemBars()) {
             ThemeRegistry.applySystemBars(this);
+            ThemeRegistry.applyWindowBackground(this);
         }
         ThemeRegistry.applyActivityBackgroundSmart(this);
     }

@@ -67,6 +67,7 @@ import java.util.Collections;
 import java.util.Locale;
 import java.util.IdentityHashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
@@ -144,7 +145,7 @@ public class FileIconLoader {
     private static int cachedIconTheme = -1;
     private static int cachedIconEpoch = -1;
     private static boolean cachedIconDark;
-    private static boolean cachedIcon3d;
+    private static String cachedIconStyle;
     private static int cachedIconBucket = -1;
     /**
      * Bumped whenever {@link #ensureCachedIcons} rebuilds the shared theme
@@ -1723,8 +1724,48 @@ public class FileIconLoader {
                 resolved = cachedFileIcon;
             }
         }
+        if (UiPrefs.ICON_STYLE_MODERN.equals(cachedIconStyle) && ext.length() > 1) {
+            resolved = modernDrawableForResolved(resolved, ext);
+        }
         iconMemo.put(path, resolved);
         return resolved;
+    }
+
+    private Drawable modernDrawableForResolved(Drawable resolved, String ext) {
+        FileIconSpec spec = null;
+        if (resolved == cachedFileIcon) spec = FileIconSpec.FILE;
+        else if (resolved == cachedTextIcon) spec = FileIconSpec.TEXT;
+        else if (resolved == cachedArchiveIcon) spec = FileIconSpec.ARCHIVE;
+        else if (resolved == cachedScriptIcon) spec = FileIconSpec.SCRIPT;
+        else if (resolved == cachedDbIcon) spec = FileIconSpec.DATABASE;
+        else if (resolved == cachedBinaryIcon) spec = FileIconSpec.BINARY;
+        else if (resolved == cachedDocIcon) spec = FileIconSpec.DOCUMENT;
+        else if (resolved == cachedSheetIcon) spec = FileIconSpec.SHEET;
+        else if (resolved == cachedSlideIcon) spec = FileIconSpec.SLIDE;
+        else if (resolved == cachedFontIcon) spec = FileIconSpec.FONT;
+        else if (resolved == cachedBackupIcon) spec = FileIconSpec.BACKUP;
+        else if (resolved == cachedCertIcon) spec = FileIconSpec.CERTIFICATE;
+        else if (resolved == cachedImgIcon) spec = FileIconSpec.DISK;
+        else if (resolved == cachedMusicIcon) spec = FileIconSpec.AUDIO;
+        else if (resolved == cachedImageIcon) spec = FileIconSpec.IMAGE;
+        else if (resolved == cachedVideoIcon) spec = FileIconSpec.VIDEO;
+        else if (resolved == cachedApkIcon) spec = FileIconSpec.APK;
+        else if (resolved == cachedRiveIcon) spec = FileIconSpec.RIVE;
+        else if (resolved == cachedPdfIcon) spec = FileIconSpec.PDF;
+        else if (resolved == cachedDexIcon) spec = FileIconSpec.DEX;
+        else if (resolved == cachedArscIcon) spec = FileIconSpec.ARSC;
+        else if (resolved == cachedElfIcon) spec = FileIconSpec.ELF;
+        else if (resolved == cachedProtoIcon) spec = FileIconSpec.PROTO;
+        else if (resolved == cachedStickerIcon) spec = FileIconSpec.STICKER;
+        else {
+            for (Map.Entry<FileIconSpec, Drawable> e : cachedCodeIcons.entrySet()) {
+                if (e.getValue() == resolved) {
+                    spec = e.getKey();
+                    break;
+                }
+            }
+        }
+        return spec != null ? spec.drawable(context, ext) : resolved;
     }
 
     private void loadMagicOrElfIconAsync(String path, ImageView fileIconView) {
@@ -1963,14 +2004,14 @@ public class FileIconLoader {
         int bucket = (int) (density * 4);
         int epoch = ThemeRegistry.currentEpoch();
         boolean dark = ThemeRegistry.isDarkTheme(context);
-        boolean use3d = UiPrefs.use3dIcons(context);
+        String iconStyle = UiPrefs.fileIconStyle(context);
         if (cachedIconTheme == theme && cachedIconEpoch == epoch
-                && cachedIconDark == dark && cachedIcon3d == use3d
+                && cachedIconDark == dark && Objects.equals(cachedIconStyle, iconStyle)
                 && cachedIconBucket == bucket) return;
         cachedIconTheme = theme;
         cachedIconEpoch = epoch;
         cachedIconDark = dark;
-        cachedIcon3d = use3d;
+        cachedIconStyle = iconStyle;
         cachedIconBucket = bucket;
         // iconCache (magic probe, sticker/zip tiles) and zipThumbCache (image
         // fallback tile) can hold theme art; drop it so a theme switch never

@@ -48,9 +48,9 @@
         android:orientation="vertical"
         android:layout_marginStart="10dp">
 
-        <TextView
+        <io.github.abdurazaaqmohammed.ui.common.views.FileNameTextView
             android:id="@+id/fileName"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:textColor="?attr/colorOnSurface"
             android:textSize="14sp"

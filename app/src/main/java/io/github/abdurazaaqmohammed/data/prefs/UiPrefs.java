@@ -361,24 +361,48 @@ public final class UiPrefs {
     }
 
     public static final String USE_3D_ICONS_KEY = "use_3d_icons";
+    public static final String FILE_ICON_STYLE_KEY = "file_icon_style";
+    public static final String ICON_STYLE_CLASSIC = "classic";
+    public static final String ICON_STYLE_MODERN = "modern";
+    public static final String ICON_STYLE_3D = "3d";
 
-    public static boolean use3dIcons(Context context) {
-        if (context == null) return false;
+    public static String fileIconStyle(Context context) {
+        if (context == null) return ICON_STYLE_CLASSIC;
         try {
-            return PreferenceManager.getDefaultSharedPreferences(context)
-                    .getBoolean(USE_3D_ICONS_KEY, false);
+            SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+            String saved = prefs.getString(FILE_ICON_STYLE_KEY, null);
+            if (ICON_STYLE_CLASSIC.equals(saved)
+                    || ICON_STYLE_MODERN.equals(saved)
+                    || ICON_STYLE_3D.equals(saved)) {
+                return saved;
+            }
+            return prefs.getBoolean(USE_3D_ICONS_KEY, false) ? ICON_STYLE_3D : ICON_STYLE_CLASSIC;
         } catch (Exception ignored) {
-            return false;
+            return ICON_STYLE_CLASSIC;
         }
     }
 
-    public static void setUse3dIcons(Context context, boolean value) {
+    public static void setFileIconStyle(Context context, String style) {
         if (context == null) return;
+        String normalized = (ICON_STYLE_MODERN.equals(style) || ICON_STYLE_3D.equals(style))
+                ? style
+                : ICON_STYLE_CLASSIC;
         try {
             PreferenceManager.getDefaultSharedPreferences(context)
-                    .edit().putBoolean(USE_3D_ICONS_KEY, value).apply();
+                    .edit()
+                    .putString(FILE_ICON_STYLE_KEY, normalized)
+                    .putBoolean(USE_3D_ICONS_KEY, ICON_STYLE_3D.equals(normalized))
+                    .apply();
         } catch (Exception ignored) {
         }
+    }
+
+    public static boolean use3dIcons(Context context) {
+        return ICON_STYLE_3D.equals(fileIconStyle(context));
+    }
+
+    public static void setUse3dIcons(Context context, boolean value) {
+        setFileIconStyle(context, value ? ICON_STYLE_3D : ICON_STYLE_CLASSIC);
     }
 
     public static int folderSizeMode(Context context) {
