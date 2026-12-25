@@ -113,12 +113,15 @@ public final class KeyboardUtil {
         if (windowHeight > 0) {
             maxHeight = Math.min(maxHeight,
                     Math.max(0, windowHeight - chromeHeight(scroll)));
-        } else if (View.MeasureSpec.getMode(heightMeasureSpec) != View.MeasureSpec.UNSPECIFIED) {
+        }
+        if (View.MeasureSpec.getMode(heightMeasureSpec) != View.MeasureSpec.UNSPECIFIED) {
             int available = View.MeasureSpec.getSize(heightMeasureSpec);
-            View buttons = scroll.getRootView().findViewById(androidx.appcompat.R.id.buttonPanel);
-            if (buttons != null && buttons.getVisibility() != View.GONE) {
-                // AlertDialogLayout initially reserves only the footer minimum.
-                available -= Math.max(0, buttons.getMeasuredHeight() - minimumHeight(buttons));
+            if (windowHeight <= 0) {
+                View buttons = scroll.getRootView().findViewById(androidx.appcompat.R.id.buttonPanel);
+                if (buttons != null && buttons.getVisibility() != View.GONE) {
+                    // AlertDialogLayout initially reserves only the footer minimum.
+                    available -= Math.max(0, buttons.getMeasuredHeight() - minimumHeight(buttons));
+                }
             }
             maxHeight = Math.min(maxHeight, Math.max(0, available));
         }

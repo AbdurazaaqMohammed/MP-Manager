@@ -1741,7 +1741,8 @@ public class ApkInfoDialogs {
     @SuppressLint("RequestInstallPackagesPolicy")
     public void showApkInfoDialog(File file, String fileName, boolean isApksSplit) {
         String filePath = file.getPath();
-        View display = LayoutInflater.from(context).inflate(R.layout.dialog_apk_info, null, false);
+        MaterialAlertDialogBuilder adBuilder = dialogUtil.getDialogBuilder();
+        View display = LayoutInflater.from(adBuilder.getContext()).inflate(R.layout.dialog_apk_info, null, false);
         ImageView apkIcon = display.findViewById(R.id.apkIcon);
         TextView apkTitle = display.findViewById(R.id.apkTitle);
         TextView apkVersionName = display.findViewById(R.id.apkVersionName);
@@ -1762,8 +1763,7 @@ public class ApkInfoDialogs {
         protectedDisplay.setText(R.string.loading);
 
 
-        MaterialAlertDialogBuilder adBuilder = dialogUtil.getDialogBuilder()
-                .setView(display);
+        adBuilder.setView(display);
 
         AlertDialog ad = adBuilder.create();
         setupPermissionsSection(display, ad, filePath);
@@ -1958,7 +1958,6 @@ public class ApkInfoDialogs {
                     apkVersionName.setText(finalVerName);
                     verCode.setText(basic.versionCode > 0 ? String.valueOf(basic.versionCode) : "—");
                     pkgName.setText(basic.packageName);
-                    uiHelper.scrollTextView(pkgName);
                     // Entry count arrives separately; show only the size until
                     // onEntries supplies the real count (avoid a misleading 0).
                     fileSize.setText(Formatter.formatFileSize(context, file.length()));
@@ -1969,7 +1968,6 @@ public class ApkInfoDialogs {
                     apkMinSdk.setText(min < 0 ? context.getString(R.string.unknown_sdk)
                             : ApkInfoUtil.getAndroidVersionName(min));
                     apkInstalled.setText(finalComparison);
-                    uiHelper.scrollTextView(apkInstalled);
                 });
             }
 
