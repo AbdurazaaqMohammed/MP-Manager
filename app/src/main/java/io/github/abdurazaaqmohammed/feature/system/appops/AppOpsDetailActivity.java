@@ -541,7 +541,8 @@ public class AppOpsDetailActivity extends BaseActivity {
             TextView tvFake = new TextView(this);
             tvFake.setText(getString(R.string.app_ops_tag_fake_granted));
             tvFake.setTextSize(11f);
-            tvFake.setTextColor(Color.parseColor("#FF5722"));
+            tvFake.setTextColor(MaterialColors.getColor(this,
+                    com.google.android.material.R.attr.colorError, 0xFFFF5722));
             tvFake.setPadding(0, 4, 0, 0);
             textCol.addView(tvFake);
         }
@@ -677,7 +678,8 @@ public class AppOpsDetailActivity extends BaseActivity {
                     : getString(R.string.app_ops_rejected, op.rejectTime);
             tvTime.setText(t);
             tvTime.setTextSize(11f);
-            tvTime.setTextColor(Color.parseColor("#4CAF50"));
+            tvTime.setTextColor(MaterialColors.getColor(this,
+                    com.google.android.material.R.attr.colorPrimary, 0xFF4CAF50));
             textCol.addView(tvTime);
         }
 
@@ -835,9 +837,11 @@ public class AppOpsDetailActivity extends BaseActivity {
     }
 
     private int getModeColor(String mode) {
-        if ("allow".equalsIgnoreCase(mode)) return Color.parseColor("#4CAF50");
-        if ("ignore".equalsIgnoreCase(mode)) return Color.parseColor("#FF9800");
-        if ("deny".equalsIgnoreCase(mode)) return Color.parseColor("#F44336");
+        if ("allow".equalsIgnoreCase(mode)) return MaterialColors.getColor(this,
+                com.google.android.material.R.attr.colorPrimary, 0xFF4CAF50);
+        if ("ignore".equalsIgnoreCase(mode)) return secondaryLabelColor();
+        if ("deny".equalsIgnoreCase(mode)) return MaterialColors.getColor(this,
+                com.google.android.material.R.attr.colorError, 0xFFF44336);
         return secondaryLabelColor();
     }
 

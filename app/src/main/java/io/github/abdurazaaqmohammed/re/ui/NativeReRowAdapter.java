@@ -15,6 +15,8 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.color.MaterialColors;
+
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -127,7 +129,8 @@ public final class NativeReRowAdapter extends RecyclerView.Adapter<NativeReRowAd
         TextView tag = new TextView(context);
         tag.setId(android.R.id.text2);
         tag.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
-        tag.setTextColor(0xFFFFFFFF);
+        tag.setTextColor(MaterialColors.getColor(context,
+                com.google.android.material.R.attr.colorOnPrimary, 0xFFFFFFFF));
         tag.setPadding(dp(7), dp(2), dp(7), dp(2));
         tag.setVisibility(View.GONE);
         LinearLayout.LayoutParams tagLp = new LinearLayout.LayoutParams(

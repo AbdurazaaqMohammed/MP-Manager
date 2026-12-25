@@ -259,14 +259,15 @@ public final class DeadManWarningDialog {
         container.setOrientation(LinearLayout.VERTICAL);
         container.setPadding(pad, dp(dialogContext, 10), pad, dp(dialogContext, 6));
 
-        int errorBg = MaterialColors.getColor(
-                dialogContext, com.google.android.material.R.attr.colorErrorContainer, Color.parseColor("#541D1D"));
-        int errorFg = MaterialColors.getColor(
-                dialogContext, com.google.android.material.R.attr.colorOnErrorContainer, Color.WHITE);
         int surfaceBg = MaterialColors.getColor(
-                dialogContext, com.google.android.material.R.attr.colorSurfaceVariant, Color.parseColor("#2A2D32"));
+                dialogContext, com.google.android.material.R.attr.colorSurfaceVariant,
+                MaterialColors.getColor(dialogContext, com.google.android.material.R.attr.colorSurface, Color.TRANSPARENT));
+        int errorBg = MaterialColors.getColor(
+                dialogContext, com.google.android.material.R.attr.colorErrorContainer, surfaceBg);
         int onSurface = MaterialColors.getColor(
                 dialogContext, com.google.android.material.R.attr.colorOnSurface, Color.WHITE);
+        int errorFg = MaterialColors.getColor(
+                dialogContext, com.google.android.material.R.attr.colorOnErrorContainer, onSurface);
         int onSurfaceVar = MaterialColors.getColor(
                 dialogContext, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.LTGRAY);
 
@@ -394,7 +395,7 @@ public final class DeadManWarningDialog {
             pos.setEnabled(false);
             pos.setAlpha(0.55f);
             int errorText = MaterialColors.getColor(
-                    dialogContext, com.google.android.material.R.attr.colorError, Color.parseColor("#FF5252"));
+                    dialogContext, com.google.android.material.R.attr.colorError, onSurface);
             pos.setTextColor(errorText);
 
             long millis = Math.max(1, report.countdownSeconds) * 1000L;

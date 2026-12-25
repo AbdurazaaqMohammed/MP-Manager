@@ -419,6 +419,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
     }
 
     private void initUi() {
+        initPalette();
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setLayoutParams(new ViewGroup.LayoutParams(
@@ -483,8 +484,8 @@ public class Arm64DisassemblerActivity extends BaseActivity {
 
         btnSave = UiButtons.create(this, "Save", UiButtons.Variant.PRIMARY);
         UiButtons.configureCompactPill(btnSave);
-        btnSave.setBackgroundTintList(ColorStateList.valueOf(0xFF22C55E));
-        btnSave.setTextColor(0xFFFFFFFF);
+        btnSave.setBackgroundTintList(ColorStateList.valueOf(palPrimary));
+        btnSave.setTextColor(palOnPrimary);
         btnSave.setVisibility(View.GONE);
         btnSave.setOnClickListener(v -> saveAllPatches());
         btnSave.setOnLongClickListener(v -> {
@@ -558,8 +559,8 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         tabLayout.addTab(tabLayout.newTab().setText("HexView"));
         tabLayout.addTab(tabLayout.newTab().setText("ELF Tree"));
         tabLayout.setTabMode(TabLayout.MODE_FIXED);
-        tabLayout.setSelectedTabIndicatorColor(0xFF22C55E);
-        tabLayout.setTabTextColors(secondaryLabelColor(), 0xFF22C55E);
+        tabLayout.setSelectedTabIndicatorColor(palPrimary);
+        tabLayout.setTabTextColors(secondaryLabelColor(), palPrimary);
 
         tabLayout.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
             @Override
@@ -735,7 +736,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         });
         stringsTopBar.addView(etStringsSearch, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
 
-        tvStringsCount = createBadgeChip("0", 0xFF22C55E);
+        tvStringsCount = createBadgeChip("0", palPrimary);
         LinearLayout.LayoutParams pStrCount = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         pStrCount.leftMargin = dp(8);
@@ -839,7 +840,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         btnPatchModeToggle.setOnClickListener(v -> {
             isPatchMode = !isPatchMode;
             btnPatchModeToggle.setText(isPatchMode ? "PATCH: ON" : "PATCH: OFF");
-            btnPatchModeToggle.setTextColor(isPatchMode ? 0xFF22C55E
+            btnPatchModeToggle.setTextColor(isPatchMode ? palPrimary
                     : MaterialColors.getColor(btnPatchModeToggle, com.google.android.material.R.attr.colorOnSurface, 0xFF888888));
             feedback(getString(isPatchMode ? R.string.arm64_patch_mode_enabled : R.string.arm64_patch_mode_disabled));
         });
@@ -934,11 +935,11 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         statsBar.setGravity(Gravity.CENTER_VERTICAL);
         statsBar.setPadding(dp(10), dp(8), dp(10), dp(4));
 
-        tvTreeProgramme = createBadgeChip("Programme 0", 0xFF22C55E);
+        tvTreeProgramme = createBadgeChip("Programme 0", palPrimary);
         tvTreeProgramme.setOnClickListener(v -> toggleTreeCategory("Programme"));
         statsBar.addView(tvTreeProgramme);
 
-        tvTreeImports = createBadgeChip("Imports 0", 0xFF3B82F6);
+        tvTreeImports = createBadgeChip("Imports 0", palSecondary);
         tvTreeImports.setOnClickListener(v -> toggleTreeCategory("Imports"));
         LinearLayout.LayoutParams pImp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -946,7 +947,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         tvTreeImports.setLayoutParams(pImp);
         statsBar.addView(tvTreeImports);
 
-        tvTreeExports = createBadgeChip("Exports 0", 0xFFA855F7);
+        tvTreeExports = createBadgeChip("Exports 0", palTertiary);
         tvTreeExports.setOnClickListener(v -> toggleTreeCategory("Exports"));
         LinearLayout.LayoutParams pExp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -1852,7 +1853,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         TextView tvHexPreview = new TextView(this);
         tvHexPreview.setTypeface(Typeface.MONOSPACE);
         tvHexPreview.setTextSize(12);
-        tvHexPreview.setTextColor(0xFF4FC3F7);
+        tvHexPreview.setTextColor(palSecondary);
         tvHexPreview.setPadding(0, dp(4), 0, dp(8));
         tvHexPreview.setText("Decoded: " + inst.fullAsm);
         layout.addView(tvHexPreview);
@@ -1867,10 +1868,10 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                     byte[] parsed = Elf32DisasmSupport.parseHexInput(clean, slotBytes);
                     String decoded = decodeAsmString(inst.address, parsed, thumb);
                     if (decoded.toLowerCase(Locale.ROOT).startsWith(".inst")) {
-                        tvHexPreview.setTextColor(0xFFFFA726); // Orange warning for raw opcode
+                        tvHexPreview.setTextColor(palTertiary); // Warning for raw opcode
                         tvHexPreview.setText("Decoded: " + decoded + " (Raw/Unallocated opcode)");
                     } else {
-                        tvHexPreview.setTextColor(0xFF4FC3F7); // Cyan
+                        tvHexPreview.setTextColor(palSecondary);
                         tvHexPreview.setText("Decoded: " + decoded);
                     }
                 } else {
@@ -2098,7 +2099,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
             TextView tvTitle = new TextView(this);
             tvTitle.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
             tvTitle.setTextSize(13);
-            tvTitle.setTextColor(0xFF4FC3F7);
+            tvTitle.setTextColor(palSecondary);
             tvTitle.setText(String.format(Locale.ROOT, "Offset: 0x%08X  |  Addr: 0x%08X", fileOff, addr));
             item.addView(tvTitle);
 
@@ -2459,6 +2460,36 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         return (secondaryLabelColor() & 0xFFFFFF) | (alpha << 24);
     }
 
+    // Themed palette for the disassembly views (AGENTS.md §3.8). Resolved once
+    // per activity; syntax hue families map to semantic theme roles:
+    // green->primary, blue->secondary, purple/amber->tertiary, red->error,
+    // grey->onSurfaceVariant, light text->onSurface, selection->primary.
+    private int palPrimary, palSecondary, palTertiary, palError,
+            palOnSurface, palOnSurfaceVariant, palOnPrimary,
+            palSurfaceContainerLow, palOutlineVariant;
+
+    private void initPalette() {
+        palPrimary = resolveColor(com.google.android.material.R.attr.colorPrimary);
+        palSecondary = resolveColor(com.google.android.material.R.attr.colorSecondary);
+        palTertiary = resolveColor(com.google.android.material.R.attr.colorTertiary);
+        palError = resolveColor(com.google.android.material.R.attr.colorError);
+        palOnSurface = resolveColor(com.google.android.material.R.attr.colorOnSurface);
+        palOnSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
+        palOnPrimary = resolveColor(com.google.android.material.R.attr.colorOnPrimary);
+        palSurfaceContainerLow = resolveColor(com.google.android.material.R.attr.colorSurfaceContainerLow);
+        palOutlineVariant = resolveColor(com.google.android.material.R.attr.colorOutlineVariant);
+    }
+
+    private int resolveColor(int attr) {
+        TypedValue tv = new TypedValue();
+        getTheme().resolveAttribute(attr, tv, true);
+        return tv.data;
+    }
+
+    private static int withAlpha(int color, int alpha) {
+        return (color & 0xFFFFFF) | (alpha << 24);
+    }
+
     private void feedback(CharSequence message) {
         if (isFinishing() || isDestroyed()) return;
         MpFeedback.show(this, message, findViewById(R.id.bottomBar));
@@ -2528,11 +2559,11 @@ public class Arm64DisassemblerActivity extends BaseActivity {
 
             String fName = f.name != null ? f.name : "";
             if (fName.startsWith("Java_") || fName.contains("JNI_")) {
-                holder.tvName.setTextColor(0xFF4FC3F7); // JNI blue
+                holder.tvName.setTextColor(palSecondary); // JNI blue
             } else if (f.demangledName != null && !f.demangledName.equals(f.name)) {
-                holder.tvName.setTextColor(0xFF80CBC4); // Demangled teal
+                holder.tvName.setTextColor(palTertiary); // Demangled teal
             } else if (f.isExported) {
-                holder.tvName.setTextColor(0xFF81C784); // Exported green
+                holder.tvName.setTextColor(palPrimary); // Exported green
             } else {
                 holder.tvName.setTextColor(MaterialColors.getColor(holder.tvName, android.R.attr.textColorPrimary, 0xFFFFFFFF));
             }
@@ -2582,7 +2613,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
             TextView tvAddr = new TextView(parent.getContext());
             tvAddr.setTextSize(12);
             tvAddr.setTypeface(Typeface.MONOSPACE);
-            tvAddr.setTextColor(0xFF80CBC4);
+            tvAddr.setTextColor(palSecondary);
             tvAddr.setSingleLine(true);
             tvAddr.setLayoutParams(new LinearLayout.LayoutParams(dp(85), ViewGroup.LayoutParams.WRAP_CONTENT));
             row.addView(tvAddr);
@@ -2626,18 +2657,18 @@ public class Arm64DisassemblerActivity extends BaseActivity {
             // Mnemonic coloring based on ARM64 / ARM32 instruction semantics
             String m = inst.mnemonic;
             if (Elf32DisasmSupport.isBranchMnemonic(m)) {
-                holder.tvMnemonic.setTextColor(0xFFFFA726); // Branch orange
+                holder.tvMnemonic.setTextColor(palPrimary); // Branch
             } else if (Elf32DisasmSupport.isReturnMnemonic(m, inst.fullAsm)) {
-                holder.tvMnemonic.setTextColor(0xFFEF5350); // Return red
+                holder.tvMnemonic.setTextColor(palError); // Return
             } else if (m.startsWith("LDR") || m.startsWith("STR") || m.startsWith("STP") || m.startsWith("LDP")
                     || m.startsWith("PUSH") || m.startsWith("LDM") || m.startsWith("STM")) {
-                holder.tvMnemonic.setTextColor(0xFF42A5F5); // Load/store blue
+                holder.tvMnemonic.setTextColor(palSecondary); // Load/store
             } else if (m.startsWith("MOV") || m.startsWith("MVN") || m.startsWith("NOP")) {
-                holder.tvMnemonic.setTextColor(0xFF66BB6A); // Mov/Nop green
+                holder.tvMnemonic.setTextColor(palOnSurfaceVariant); // Mov/Nop
             } else if (m.startsWith("ADD") || m.startsWith("SUB") || m.startsWith("CMP") || m.startsWith("AND")
                     || m.startsWith("ORR") || m.startsWith("EOR") || m.startsWith("LSL") || m.startsWith("LSR")
                     || m.startsWith("MUL") || m.startsWith("TST")) {
-                holder.tvMnemonic.setTextColor(0xFFBA68C8); // Arithmetic purple
+                holder.tvMnemonic.setTextColor(palTertiary); // Arithmetic
             } else {
                 holder.tvMnemonic.setTextColor(MaterialColors.getColor(holder.tvMnemonic, android.R.attr.textColorPrimary, 0xFFFFFFFF));
             }
@@ -2657,8 +2688,8 @@ public class Arm64DisassemblerActivity extends BaseActivity {
 
             // Highlight modified instructions
             if (inst.isModified) {
-                holder.itemView.setBackgroundColor(0x304CAF50); // Translucent green
-                holder.tvHex.setTextColor(0xFF81C784);
+                holder.itemView.setBackgroundColor(withAlpha(palPrimary, 0x30)); // Translucent accent
+                holder.tvHex.setTextColor(palPrimary);
             } else {
                 holder.itemView.setBackgroundColor(Color.TRANSPARENT);
                 holder.tvHex.setTextColor(secondaryLabelColor());
@@ -2708,9 +2739,9 @@ public class Arm64DisassemblerActivity extends BaseActivity {
             tvTag.setText("str");
             tvTag.setTextSize(10);
             tvTag.setTypeface(Typeface.DEFAULT_BOLD);
-            tvTag.setTextColor(0xFF22C55E);
+            tvTag.setTextColor(palPrimary);
             GradientDrawable tagBg = new GradientDrawable();
-            tagBg.setColor(0x2222C55E);
+            tagBg.setColor(withAlpha(palPrimary, 0x22));
             tagBg.setCornerRadius(dp(4));
             tvTag.setBackground(tagBg);
             tvTag.setPadding(dp(6), dp(2), dp(6), dp(2));
@@ -2822,7 +2853,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
             SpannableStringBuilder ssb = new SpannableStringBuilder();
             String offStr = String.format(Locale.ROOT, "%08X: ", rowOffset);
             ssb.append(offStr);
-            ssb.setSpan(new ForegroundColorSpan(0xFF5B6070), 0, offStr.length(), SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE);
+            ssb.setSpan(new ForegroundColorSpan(palOnSurfaceVariant), 0, offStr.length(), SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE);
 
             long currentMatchOffset = -1;
             synchronized (hexMatchOffsets) {
@@ -2846,16 +2877,16 @@ public class Arm64DisassemblerActivity extends BaseActivity {
 
                     if (isMatchByte) {
                         rowHasActiveMatch = true;
-                        ssb.setSpan(new BackgroundColorSpan(0xFFFBBF24), startSpan, startSpan + 2, SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE);
-                        ssb.setSpan(new ForegroundColorSpan(0xFF000000), startSpan, startSpan + 2, SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE);
+                        ssb.setSpan(new BackgroundColorSpan(palPrimary), startSpan, startSpan + 2, SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE);
+                        ssb.setSpan(new ForegroundColorSpan(palOnPrimary), startSpan, startSpan + 2, SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE);
                         ssb.setSpan(new StyleSpan(Typeface.BOLD), startSpan, startSpan + 2, SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE);
                     } else if (pendingPatches.containsKey(bOff)) {
-                        ssb.setSpan(new ForegroundColorSpan(0xFF81C784), startSpan, startSpan + 2, SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE);
+                        ssb.setSpan(new ForegroundColorSpan(palPrimary), startSpan, startSpan + 2, SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE);
                         ssb.setSpan(new StyleSpan(Typeface.BOLD), startSpan, startSpan + 2, SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE);
                     } else if (bVal == 0) {
-                        ssb.setSpan(new ForegroundColorSpan(0xFF3F3F52), startSpan, startSpan + 2, SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE);
+                        ssb.setSpan(new ForegroundColorSpan(palOnSurfaceVariant), startSpan, startSpan + 2, SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE);
                     } else {
-                        ssb.setSpan(new ForegroundColorSpan(0xFFE0E0E0), startSpan, startSpan + 2, SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE);
+                        ssb.setSpan(new ForegroundColorSpan(palOnSurface), startSpan, startSpan + 2, SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE);
                     }
                     ssb.append(' ');
                 } else {
@@ -2869,7 +2900,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
             // ASCII column
             int asciiBarStart = ssb.length();
             ssb.append(" |");
-            ssb.setSpan(new ForegroundColorSpan(0xFF5B6070), asciiBarStart, asciiBarStart + 2, SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE);
+            ssb.setSpan(new ForegroundColorSpan(palOnSurfaceVariant), asciiBarStart, asciiBarStart + 2, SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE);
 
             for (int i = 0; i < countToRead; i++) {
                 int bVal = rowData[i] & 0xFF;
@@ -2883,28 +2914,28 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                         && bOff < currentMatchOffset + Math.max(1, lastHexSearchLength));
 
                 if (isMatchByte) {
-                    ssb.setSpan(new BackgroundColorSpan(0xFFFBBF24), startChar, startChar + 1, SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE);
-                    ssb.setSpan(new ForegroundColorSpan(0xFF000000), startChar, startChar + 1, SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    ssb.setSpan(new BackgroundColorSpan(palPrimary), startChar, startChar + 1, SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    ssb.setSpan(new ForegroundColorSpan(palOnPrimary), startChar, startChar + 1, SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE);
                     ssb.setSpan(new StyleSpan(Typeface.BOLD), startChar, startChar + 1, SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE);
                 } else if (pendingPatches.containsKey(bOff)) {
-                    ssb.setSpan(new ForegroundColorSpan(0xFF81C784), startChar, startChar + 1, SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    ssb.setSpan(new ForegroundColorSpan(palPrimary), startChar, startChar + 1, SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE);
                     ssb.setSpan(new StyleSpan(Typeface.BOLD), startChar, startChar + 1, SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE);
                 } else if (bVal == 0) {
-                    ssb.setSpan(new ForegroundColorSpan(0xFF3F3F52), startChar, startChar + 1, SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    ssb.setSpan(new ForegroundColorSpan(palOnSurfaceVariant), startChar, startChar + 1, SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE);
                 } else {
-                    ssb.setSpan(new ForegroundColorSpan(0xFF85A0B0), startChar, startChar + 1, SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    ssb.setSpan(new ForegroundColorSpan(palOnSurfaceVariant), startChar, startChar + 1, SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE);
                 }
             }
 
             int asciiEndBar = ssb.length();
             ssb.append('|');
-            ssb.setSpan(new ForegroundColorSpan(0xFF5B6070), asciiEndBar, asciiEndBar + 1, SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE);
+            ssb.setSpan(new ForegroundColorSpan(palOnSurfaceVariant), asciiEndBar, asciiEndBar + 1, SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE);
 
             holder.textView.setText(ssb);
             if (rowHasActiveMatch) {
-                holder.textView.setBackgroundColor(0x25FBBF24);
+                holder.textView.setBackgroundColor(withAlpha(palPrimary, 0x25));
             } else if (hasPatch) {
-                holder.textView.setBackgroundColor(0x3022C55E);
+                holder.textView.setBackgroundColor(withAlpha(palPrimary, 0x30));
             } else {
                 holder.textView.setBackgroundColor(Color.TRANSPARENT);
             }
@@ -3032,11 +3063,11 @@ public class Arm64DisassemblerActivity extends BaseActivity {
             tagBg.setCornerRadius(dp(4));
 
             if (item.itemType == ElfTreeItem.ItemType.HEADER) {
-                holder.itemView.setBackgroundColor(0x14FFFFFF);
+                holder.itemView.setBackgroundColor(withAlpha(palOnSurface, 0x14));
                 String root = (originalPath != null) ? new File(originalPath).getName() : "";
                 boolean isRoot = item.title != null && item.title.equals(root);
                 holder.itemView.setClickable(!isRoot);
-                holder.tvTitle.setTextColor(0xFF22C55E);
+                holder.tvTitle.setTextColor(palPrimary);
                 holder.tvTitle.setText(item.title);
                 holder.tvPerm.setVisibility(View.GONE);
                 holder.tvAddr.setVisibility(View.GONE);
@@ -3067,32 +3098,32 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                 holder.tvTag.setVisibility(View.VISIBLE);
                 if (item.title.contains("Segment")) {
                     holder.tvTag.setText("S");
-                    holder.tvTag.setTextColor(0xFFA855F7);
-                    tagBg.setColor(0x22A855F7);
+                    holder.tvTag.setTextColor(palTertiary);
+                    tagBg.setColor(withAlpha(palTertiary, 0x22));
                 } else if (item.title.contains("Code")) {
                     holder.tvTag.setText("C");
-                    holder.tvTag.setTextColor(0xFF22C55E);
-                    tagBg.setColor(0x2222C55E);
+                    holder.tvTag.setTextColor(palPrimary);
+                    tagBg.setColor(withAlpha(palPrimary, 0x22));
                 } else if (item.title.contains("Read-only") || item.title.contains("Read-Only")) {
                     holder.tvTag.setText("R");
-                    holder.tvTag.setTextColor(0xFF38BDF8);
-                    tagBg.setColor(0x2238BDF8);
+                    holder.tvTag.setTextColor(palSecondary);
+                    tagBg.setColor(withAlpha(palSecondary, 0x22));
                 } else if (item.title.contains("Data")) {
                     holder.tvTag.setText("D");
-                    holder.tvTag.setTextColor(0xFFFB923C);
-                    tagBg.setColor(0x22FB923C);
+                    holder.tvTag.setTextColor(palTertiary);
+                    tagBg.setColor(withAlpha(palTertiary, 0x22));
                 } else if (item.title.contains("Export")) {
                     holder.tvTag.setText("E");
-                    holder.tvTag.setTextColor(0xFF22C55E);
-                    tagBg.setColor(0x2222C55E);
+                    holder.tvTag.setTextColor(palPrimary);
+                    tagBg.setColor(withAlpha(palPrimary, 0x22));
                 } else if (item.title.contains("Import")) {
                     holder.tvTag.setText("I");
-                    holder.tvTag.setTextColor(0xFF38BDF8);
-                    tagBg.setColor(0x2238BDF8);
+                    holder.tvTag.setTextColor(palSecondary);
+                    tagBg.setColor(withAlpha(palSecondary, 0x22));
                 } else {
                     holder.tvTag.setText("◈");
-                    holder.tvTag.setTextColor(0xFF22C55E);
-                    tagBg.setColor(0x2222C55E);
+                    holder.tvTag.setTextColor(palPrimary);
+                    tagBg.setColor(withAlpha(palPrimary, 0x22));
                 }
                 holder.tvTag.setBackground(tagBg);
                 return;
@@ -3112,26 +3143,26 @@ public class Arm64DisassemblerActivity extends BaseActivity {
 
             if (item.itemType == ElfTreeItem.ItemType.SEGMENT) {
                 holder.tvTag.setText("▪");
-                holder.tvTag.setTextColor(0xFFA855F7);
-                tagBg.setColor(0x22A855F7);
+                holder.tvTag.setTextColor(palTertiary);
+                tagBg.setColor(withAlpha(palTertiary, 0x22));
             } else if (item.itemType == ElfTreeItem.ItemType.SECTION) {
                 if (item.title.contains("text") || item.title.contains("plt")) {
                     holder.tvTag.setText("C");
-                    holder.tvTag.setTextColor(0xFF22C55E);
-                    tagBg.setColor(0x2222C55E);
+                    holder.tvTag.setTextColor(palPrimary);
+                    tagBg.setColor(withAlpha(palPrimary, 0x22));
                 } else if (item.title.contains("rodata")) {
                     holder.tvTag.setText("R");
-                    holder.tvTag.setTextColor(0xFF38BDF8);
-                    tagBg.setColor(0x2238BDF8);
+                    holder.tvTag.setTextColor(palSecondary);
+                    tagBg.setColor(withAlpha(palSecondary, 0x22));
                 } else {
                     holder.tvTag.setText("D");
-                    holder.tvTag.setTextColor(0xFFFB923C);
-                    tagBg.setColor(0x22FB923C);
+                    holder.tvTag.setTextColor(palTertiary);
+                    tagBg.setColor(withAlpha(palTertiary, 0x22));
                 }
             } else {
                 holder.tvTag.setText("ƒ");
-                holder.tvTag.setTextColor(0xFFFBBF24);
-                tagBg.setColor(0x22FBBF24);
+                holder.tvTag.setTextColor(palTertiary);
+                tagBg.setColor(withAlpha(palTertiary, 0x22));
             }
             holder.tvTag.setBackground(tagBg);
 
@@ -3139,9 +3170,9 @@ public class Arm64DisassemblerActivity extends BaseActivity {
                 holder.tvPerm.setVisibility(View.VISIBLE);
                 holder.tvPerm.setText(item.permissions);
                 if (item.permissions.contains("X")) {
-                    holder.tvPerm.setTextColor(0xFF22C55E);
+                    holder.tvPerm.setTextColor(palPrimary);
                 } else if (item.permissions.contains("W") || item.permissions.contains("Export")) {
-                    holder.tvPerm.setTextColor(0xFFFB923C);
+                    holder.tvPerm.setTextColor(palTertiary);
                 } else {
                     holder.tvPerm.setTextColor(secondaryLabelColor());
                 }
@@ -3214,9 +3245,9 @@ public class Arm64DisassemblerActivity extends BaseActivity {
     }
 
     private void updateTreeChipsUI() {
-        updateTreeChipState(tvTreeProgramme, "Programme".equals(selectedTreeCategory), 0xFF22C55E);
-        updateTreeChipState(tvTreeImports, "Imports".equals(selectedTreeCategory), 0xFF3B82F6);
-        updateTreeChipState(tvTreeExports, "Exports".equals(selectedTreeCategory), 0xFFA855F7);
+        updateTreeChipState(tvTreeProgramme, "Programme".equals(selectedTreeCategory), palPrimary);
+        updateTreeChipState(tvTreeImports, "Imports".equals(selectedTreeCategory), palSecondary);
+        updateTreeChipState(tvTreeExports, "Exports".equals(selectedTreeCategory), palTertiary);
     }
 
     private void updateTreeChipState(TextView tv, boolean selected, int color) {
@@ -3225,7 +3256,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         bg.setCornerRadius(dp(14));
         if (selected) {
             bg.setColor(color);
-            tv.setTextColor(0xFF000000);
+            tv.setTextColor(palOnPrimary);
         } else {
             bg.setColor((color & 0x00FFFFFF) | 0x22000000);
             tv.setTextColor(color);
@@ -3277,8 +3308,8 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         GradientDrawable bg = new GradientDrawable();
         bg.setCornerRadius(dp(10));
         if (active) {
-            bg.setColor(0x3322C55E);
-            tv.setTextColor(0xFF22C55E);
+            bg.setColor(withAlpha(palPrimary, 0x33));
+            tv.setTextColor(palPrimary);
         } else {
             bg.setColor(secondaryLabelColorWithAlpha(0x18));
             tv.setTextColor(secondaryLabelColor());
@@ -3530,15 +3561,15 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         EditText etEditor = new EditText(this);
         etEditor.setTypeface(Typeface.MONOSPACE);
         etEditor.setTextSize(13);
-        etEditor.setTextColor(0xFFE0E0E0);
+        etEditor.setTextColor(palOnSurface);
         etEditor.setPadding(dp(12), dp(10), dp(12), dp(10));
         etEditor.setMinLines(3);
         etEditor.setMaxLines(5);
         etEditor.setGravity(Gravity.TOP | Gravity.START);
         GradientDrawable editorBg = new GradientDrawable();
-        editorBg.setColor(0xFF1E1E1E);
+        editorBg.setColor(palSurfaceContainerLow);
         editorBg.setCornerRadius(dp(8));
-        editorBg.setStroke(dp(1), 0x33888888);
+        editorBg.setStroke(dp(1), withAlpha(palOnSurfaceVariant, 0x33));
         etEditor.setBackground(editorBg);
 
         int activeBg = MaterialColors.getColor(toggleBar, com.google.android.material.R.attr.colorPrimary, 0xFF22C55E);
@@ -3851,13 +3882,13 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         TextView tv = new TextView(this);
         tv.setText(text);
         tv.setTextSize(13.0f);
-        tv.setTextColor(0xFFE6E6EB);
+        tv.setTextColor(palOnSurface);
         tv.setGravity(Gravity.CENTER);
         tv.setClickable(true);
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xFF202029);
+        bg.setColor(palSurfaceContainerLow);
         bg.setCornerRadius(dp(8));
-        bg.setStroke(dp(1), 0xFF2B2B36);
+        bg.setStroke(dp(1), palOutlineVariant);
         tv.setBackground(bg);
         return tv;
     }
@@ -3872,9 +3903,9 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(16), dp(16), dp(16), dp(16));
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xFF16161D);
+        bg.setColor(palSurfaceContainerLow);
         bg.setCornerRadius(dp(22));
-        bg.setStroke(dp(1), 0xFF2D2D3B);
+        bg.setStroke(dp(1), palOutlineVariant);
         root.setBackground(bg);
 
         LinearLayout header = new LinearLayout(this);
@@ -3885,7 +3916,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         TextView tvIcon = new TextView(this);
         tvIcon.setText("⋮");
         tvIcon.setTextSize(22);
-        tvIcon.setTextColor(0xFF22C55E);
+        tvIcon.setTextColor(palPrimary);
         tvIcon.setTypeface(Typeface.DEFAULT_BOLD);
         tvIcon.setPadding(0, 0, dp(10), 0);
         header.addView(tvIcon);
@@ -3895,7 +3926,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
 
         TextView tvTitle = new TextView(this);
         tvTitle.setText("Function tools");
-        tvTitle.setTextColor(0xFFFFFFFF);
+        tvTitle.setTextColor(palOnSurface);
         tvTitle.setTextSize(17);
         tvTitle.setTypeface(Typeface.DEFAULT_BOLD);
         headerText.addView(tvTitle);
@@ -3911,7 +3942,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         root.addView(header);
 
         View divider = new View(this);
-        divider.setBackgroundColor(0xFF2D2D3B);
+        divider.setBackgroundColor(palOutlineVariant);
         root.addView(divider, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
 
         ScrollView sv = new ScrollView(this);
@@ -3954,7 +3985,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
             isPatchMode = !isPatchMode;
             if (btnPatchModeToggle != null) {
                 btnPatchModeToggle.setText(isPatchMode ? "PATCH: ON" : "PATCH: OFF");
-                btnPatchModeToggle.setTextColor(isPatchMode ? 0xFF22C55E : secondaryLabelColor());
+                btnPatchModeToggle.setTextColor(isPatchMode ? palPrimary : secondaryLabelColor());
             }
             feedback(getString(isPatchMode ? R.string.arm64_patch_mode_on : R.string.arm64_patch_mode_off));
             if (instructionsAdapter != null) instructionsAdapter.notifyDataSetChanged();
@@ -3996,7 +4027,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         TextView tvIcon = new TextView(this);
         tvIcon.setText(icon);
         tvIcon.setTextSize(16);
-        tvIcon.setTextColor(0xFF22C55E);
+        tvIcon.setTextColor(palPrimary);
         tvIcon.setGravity(Gravity.CENTER);
         row.addView(tvIcon, new LinearLayout.LayoutParams(dp(36), ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -4006,7 +4037,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         TextView tvTitle = new TextView(this);
         tvTitle.setText(title);
         tvTitle.setTextSize(14);
-        tvTitle.setTextColor(0xFFFFFFFF);
+        tvTitle.setTextColor(palOnSurface);
         tvTitle.setTypeface(Typeface.DEFAULT_BOLD);
         textLayout.addView(tvTitle);
 
@@ -4310,7 +4341,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         tvHashHeader.setText("Hashes");
         tvHashHeader.setTextSize(14);
         tvHashHeader.setTypeface(Typeface.DEFAULT_BOLD);
-        tvHashHeader.setTextColor(0xFF22C55E);
+        tvHashHeader.setTextColor(palPrimary);
         tvHashHeader.setPadding(0, dp(10), 0, dp(4));
         layout.addView(tvHashHeader);
 
@@ -4607,7 +4638,7 @@ public class Arm64DisassemblerActivity extends BaseActivity {
         tv.setText(text);
         tv.setTextSize(12);
         tv.setTypeface(Typeface.DEFAULT_BOLD);
-        tv.setTextColor(0xFF22C55E);
+        tv.setTextColor(palPrimary);
         tv.setPadding(0, dp(6), 0, dp(2));
         return tv;
     }

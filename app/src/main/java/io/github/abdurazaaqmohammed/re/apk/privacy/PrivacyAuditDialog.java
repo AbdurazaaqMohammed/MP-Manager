@@ -126,10 +126,14 @@ public final class PrivacyAuditDialog {
         scoreBox.setPadding(padSmall, padSmall, padSmall, padSmall);
 
         int riskColor = switch (report.getRiskLevel()) {
-            case CRITICAL -> Color.parseColor("#D32F2F"); // Red
-            case HIGH -> Color.parseColor("#F57C00");     // Orange
-            case MODERATE -> Color.parseColor("#FBC02D"); // Yellow
-            case LOW -> Color.parseColor("#388E3C");      // Green
+            case CRITICAL -> MaterialColors.getColor(dialogContext,
+                    com.google.android.material.R.attr.colorError, 0xFFD32F2F);
+            case HIGH -> MaterialColors.getColor(dialogContext,
+                    com.google.android.material.R.attr.colorError, 0xFFF57C00);
+            case MODERATE -> MaterialColors.getColor(dialogContext,
+                    com.google.android.material.R.attr.colorTertiary, 0xFFFBC02D);
+            case LOW -> MaterialColors.getColor(dialogContext,
+                    com.google.android.material.R.attr.colorPrimary, 0xFF388E3C);
         };
 
         TextView scoreTitle = new TextView(dialogContext);

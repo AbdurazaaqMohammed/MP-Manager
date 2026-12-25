@@ -977,6 +977,8 @@ Layout Inspector
     <string name="view_class">Class</string>
     <string name="view_text">Text</string>
     <string name="view_content_desc">Content Description</string>
+    <string name="cd_edit_bytes">Edit bytes</string>
+    <string name="cd_search">Search</string>
     <string name="view_bounds">Bounds</string>
     <string name="view_location">Location on Screen</string>
     <string name="view_size">Size</string>

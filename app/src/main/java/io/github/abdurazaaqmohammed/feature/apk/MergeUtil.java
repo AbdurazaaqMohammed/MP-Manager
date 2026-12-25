@@ -329,7 +329,8 @@ public class MergeUtil {
         if (protectionSummary != null) {
             TextView warningView = new TextView(dialogContext);
             warningView.setText(context.getString(R.string.protected_banner, protectionSummary));
-            warningView.setTextColor(0xFFFF9800);
+            warningView.setTextColor(com.google.android.material.color.MaterialColors.getColor(
+                    dialogContext, com.google.android.material.R.attr.colorTertiary, 0xFFFF9800));
             warningView.setTypeface(null, Typeface.BOLD);
             AppFont.applyTo(warningView);
             warningView.setPadding(0, 0, 0, (int) (8 * density));

@@ -79,7 +79,7 @@
                         android:background="@android:color/transparent"
                         android:focusable="false"
                         android:gravity="center"
-                        android:textColor="#ffffffff"
+                        android:textColor="?attr/colorOnSurface"
                         android:textSize="12sp"
                         android:visibility="gone" />
                 </FrameLayout>

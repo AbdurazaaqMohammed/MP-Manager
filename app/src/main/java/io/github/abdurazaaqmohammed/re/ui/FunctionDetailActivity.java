@@ -34,6 +34,7 @@ import androidx.core.graphics.drawable.DrawableCompat;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.checkbox.MaterialCheckBox;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
@@ -1243,7 +1244,7 @@ public class FunctionDetailActivity extends BaseActivity {
         TextView codeView = new TextView(this);
         codeView.setText(res.fallback && res.instructionCount == 0
                 ? getString(R.string.so_editor_decompile_placeholder)
-                : highlightCode(res.code));
+                : highlightCode(this, res.code));
         codeView.setTextIsSelectable(true);
         codeView.setTypeface(android.graphics.Typeface.MONOSPACE);
         codeView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
@@ -1253,14 +1254,14 @@ public class FunctionDetailActivity extends BaseActivity {
         contentContainer.addView(codeView);
     }
 
-    private static CharSequence highlightCode(String code) {
+    private static CharSequence highlightCode(Context ctx, String code) {
         SpannableStringBuilder ssb = new SpannableStringBuilder(code);
-        int colorComment = 0xFF7C8B99;
-        int colorKeyword = 0xFF66B2FF;
-        int colorAbi = 0xFF4DD0E1;
-        int colorNumber = 0xFFFFB74D;
-        int colorString = 0xFF81C784;
-        int colorLabel = 0xFFCE93D8;
+        int colorComment = MaterialColors.getColor(ctx, com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF7C8B99);
+        int colorKeyword = MaterialColors.getColor(ctx, com.google.android.material.R.attr.colorSecondary, 0xFF66B2FF);
+        int colorAbi = MaterialColors.getColor(ctx, com.google.android.material.R.attr.colorSecondary, 0xFF4DD0E1);
+        int colorNumber = MaterialColors.getColor(ctx, com.google.android.material.R.attr.colorTertiary, 0xFFFFB74D);
+        int colorString = MaterialColors.getColor(ctx, com.google.android.material.R.attr.colorPrimary, 0xFF81C784);
+        int colorLabel = MaterialColors.getColor(ctx, com.google.android.material.R.attr.colorTertiary, 0xFFCE93D8);
 
         // Strings.
         applySpan(ssb, Pattern.compile("\"[^\"\\n]*\""), colorString);
@@ -1331,6 +1332,11 @@ public class FunctionDetailActivity extends BaseActivity {
 
         int surface = resolveColor(com.google.android.material.R.attr.colorSurface);
         int dividerCol = resolveColor(com.google.android.material.R.attr.colorOutlineVariant);
+        int secondary = resolveColor(com.google.android.material.R.attr.colorSecondary);
+        int onSecondary = resolveColor(com.google.android.material.R.attr.colorOnSecondary);
+        int gutterCol = withAlpha(resolveColor(com.google.android.material.R.attr.colorOnSurface), 0x28);
+        int dimCol = withAlpha(resolveColor(com.google.android.material.R.attr.colorOnSurface), 0x33);
+        int selBg = withAlpha(secondary, 0x99);
 
         // Status bar text showing currently selected byte offset (e.g. "OFF 00AD435C").
         TextView offStatus = new TextView(this);
@@ -1345,7 +1351,7 @@ public class FunctionDetailActivity extends BaseActivity {
 
         // 16-byte-per-row Canvas Hex + ASCII grid (matches MT Manager layout).
         MtHexGridView grid = new MtHexGridView(this, buf, read, baseAligned, fnStart, fnEnd,
-                onSurface, onSurfaceVariant, dividerCol);
+                onSurface, onSurfaceVariant, dividerCol, gutterCol, dimCol, selBg, onSecondary);
         grid.setOnOffsetSelected(selOff -> {
             offStatus.setText(String.format(Locale.US, "OFF %08X", selOff & 0xFFFFFFFFL));
         });
@@ -1385,7 +1391,7 @@ public class FunctionDetailActivity extends BaseActivity {
 
         ImageButton editHexBtn = new ImageButton(this);
         editHexBtn.setImageResource(R.drawable.hex_keyboard_24px);
-        editHexBtn.setContentDescription("Edit bytes");
+        editHexBtn.setContentDescription(getString(R.string.cd_edit_bytes));
         editHexBtn.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
         editHexBtn.setLayoutParams(new LinearLayout.LayoutParams(dp(44), dp(38)));
         DrawableCompat.setTint(editHexBtn.getDrawable(), onSurfaceVariant);
@@ -1462,6 +1468,10 @@ public class FunctionDetailActivity extends BaseActivity {
         private final int onSurface;
         private final int onSurfaceVariant;
         private final int divColor;
+        private final int gutterColor;
+        private final int dimColor;
+        private final int selBgColor;
+        private final int selTextColor;
         private long selectedOff;
         private OnHexOffsetSelected listener;
 
@@ -1472,7 +1482,8 @@ public class FunctionDetailActivity extends BaseActivity {
         private static final char[] HEX = "0123456789ABCDEF".toCharArray();
 
         MtHexGridView(Context ctx, byte[] data, int length, long baseOff, long fnStart, long fnEnd,
-                      int onSurface, int onSurfaceVariant, int divColor) {
+                      int onSurface, int onSurfaceVariant, int divColor,
+                      int gutterColor, int dimColor, int selBgColor, int selTextColor) {
             super(ctx);
             this.data = data;
             this.length = length;
@@ -1485,6 +1496,10 @@ public class FunctionDetailActivity extends BaseActivity {
             this.onSurface = onSurface;
             this.onSurfaceVariant = onSurfaceVariant;
             this.divColor = divColor;
+            this.gutterColor = gutterColor;
+            this.dimColor = dimColor;
+            this.selBgColor = selBgColor;
+            this.selTextColor = selTextColor;
             this.selectedOff = fnStart;
 
             textPaint.setTypeface(Typeface.MONOSPACE);
@@ -1522,8 +1537,8 @@ public class FunctionDetailActivity extends BaseActivity {
             float addrTextSize = Math.min(rowH * 0.58f, addrW * 0.245f);
             float asciiTextSize = Math.min(rowH * 0.64f, asciiCellW * 1.15f);
 
-            // Subtle dark gutter behind address column
-            fillPaint.setColor(0x28000000);
+            // Subtle gutter behind address column
+            fillPaint.setColor(gutterColor);
             c.drawRect(0, 0, addrW, h, fillPaint);
 
             for (int r = 0; r < rows; r++) {
@@ -1551,13 +1566,13 @@ public class FunctionDetailActivity extends BaseActivity {
 
                     // Dim out-of-function context bytes (MT Manager style)
                     if (!inFn) {
-                        fillPaint.setColor(0x33000000);
+                        fillPaint.setColor(dimColor);
                         c.drawRect(hx, yTop, hx + cellW, yTop + rowH, fillPaint);
                         c.drawRect(ax, yTop, ax + asciiCellW, yTop + rowH, fillPaint);
                     }
                     // Highlight selected byte in both Hex and ASCII columns
                     if (isSel) {
-                        fillPaint.setColor(0x9938BDF8);
+                        fillPaint.setColor(selBgColor);
                         c.drawRect(hx, yTop + 1f, hx + cellW, yTop + rowH - 1f, fillPaint);
                         c.drawRect(ax, yTop + 1f, ax + asciiCellW, yTop + rowH - 1f, fillPaint);
                     }
@@ -1565,7 +1580,7 @@ public class FunctionDetailActivity extends BaseActivity {
                     // Hex byte
                     textPaint.setTextSize(hexTextSize);
                     textPaint.setTextAlign(android.graphics.Paint.Align.CENTER);
-                    textPaint.setColor(isSel ? 0xFFFFFFFF : (inFn ? onSurface : onSurfaceVariant));
+                    textPaint.setColor(isSel ? selTextColor : (inFn ? onSurface : onSurfaceVariant));
                     String pair = "" + HEX[(val >> 4) & 0xF] + HEX[val & 0xF];
                     c.drawText(pair, hx + cellW * 0.5f, baseY, textPaint);
 
@@ -1680,8 +1695,15 @@ public class FunctionDetailActivity extends BaseActivity {
 
     private void addBoundaryHeaderRow(LinearLayout parent, String name, String lib,
                                       long sizeBytes, boolean active, View.OnClickListener onClick) {
+        int outline = resolveColor(com.google.android.material.R.attr.colorOutline);
+        int outlineVariant = resolveColor(com.google.android.material.R.attr.colorOutlineVariant);
+        int containerHigh = resolveColor(com.google.android.material.R.attr.colorSurfaceContainerHigh);
+        int containerLow = resolveColor(com.google.android.material.R.attr.colorSurfaceContainerLow);
+        int secondary = resolveColor(com.google.android.material.R.attr.colorSecondary);
+        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
+
         View topRule = new View(this);
-        topRule.setBackgroundColor(active ? 0xFF2E4B6A : 0xFF26303D);
+        topRule.setBackgroundColor(active ? outline : outlineVariant);
         topRule.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 1));
         parent.addView(topRule);
@@ -1689,7 +1711,7 @@ public class FunctionDetailActivity extends BaseActivity {
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setBackgroundColor(active ? 0xFF162230 : 0xFF121820);
+        bar.setBackgroundColor(active ? containerHigh : containerLow);
         bar.setPadding(dp(10), dp(7), dp(10), dp(7));
         if (onClick != null) {
             bar.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
@@ -1706,7 +1728,7 @@ public class FunctionDetailActivity extends BaseActivity {
         left.setText(title);
         left.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         left.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-        left.setTextColor(active ? 0xFF4DD0E1 : 0xFF9FB0C0);
+        left.setTextColor(active ? secondary : onSurfaceVariant);
         left.setSingleLine(true);
         left.setEllipsize(TextUtils.TruncateAt.MIDDLE);
         left.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -1716,10 +1738,10 @@ public class FunctionDetailActivity extends BaseActivity {
         right.setText(sizeBytes > 0 ? (sizeBytes + " B") : "jump");
         right.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         right.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-        right.setTextColor(active ? 0xFF7DD3FC : 0xFF94A3B8);
+        right.setTextColor(active ? secondary : onSurfaceVariant);
         android.graphics.drawable.GradientDrawable pill = new android.graphics.drawable.GradientDrawable();
         pill.setCornerRadius(dp(8));
-        pill.setColor(active ? 0xFF1F354D : 0xFF1B222C);
+        pill.setColor(active ? containerHigh : containerLow);
         right.setBackground(pill);
         right.setPadding(dp(7), dp(2), dp(7), dp(2));
         bar.addView(right);
@@ -1727,7 +1749,7 @@ public class FunctionDetailActivity extends BaseActivity {
         parent.addView(bar);
 
         View botRule = new View(this);
-        botRule.setBackgroundColor(active ? 0xFF2E4B6A : 0xFF26303D);
+        botRule.setBackgroundColor(active ? outline : outlineVariant);
         botRule.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 1));
         parent.addView(botRule);
@@ -1922,7 +1944,7 @@ public class FunctionDetailActivity extends BaseActivity {
         addr.setText(formatHex(inst.address));
         addr.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         addr.setTypeface(Typeface.MONOSPACE);
-        addr.setTextColor(0xFF7E9BB5);
+        addr.setTextColor(palette.addr);
         addr.setWidth(dp(76));
         AppFont.applyTo(addr);
 
@@ -2023,7 +2045,7 @@ public class FunctionDetailActivity extends BaseActivity {
             chevron.setText(">");
             chevron.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
             chevron.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-            chevron.setTextColor(0xFF4DD0E1);
+            chevron.setTextColor(palette.branch);
             chevron.setPadding(dp(12), dp(8), dp(8), dp(8));
             chevron.setGravity(Gravity.CENTER_VERTICAL);
             chevron.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
@@ -2069,7 +2091,8 @@ public class FunctionDetailActivity extends BaseActivity {
 
     private void applyInsnRowSelectionBg(View row, boolean selected) {
         if (selected) {
-            row.setBackgroundColor(0xFF1E3A5F);
+            row.setBackgroundColor(resolveColor(
+                    com.google.android.material.R.attr.colorSecondaryContainer));
         } else {
             row.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
         }
@@ -2132,11 +2155,11 @@ public class FunctionDetailActivity extends BaseActivity {
     private SpannableStringBuilder highlightAsmSyntax(String text) {
         SpannableStringBuilder sb = new SpannableStringBuilder(text);
         if (text == null || text.isEmpty()) return sb;
-        int colorOpcode = 0xFF4DD0E1;    // cyan / light blue
-        int colorReg = 0xFFE6EDF3;       // light grey / white
-        int colorHex = 0xFFCE93D8;       // purple / lavender
-        int colorAnnot = 0xFF81C784;     // green
-        int colorComment = 0xFF7C8B99;   // muted grey
+        int colorOpcode = resolveColor(com.google.android.material.R.attr.colorSecondary);  // cyan / light blue
+        int colorReg = resolveColor(com.google.android.material.R.attr.colorOnSurface);     // light grey / white
+        int colorHex = resolveColor(com.google.android.material.R.attr.colorTertiary);      // purple / lavender
+        int colorAnnot = resolveColor(com.google.android.material.R.attr.colorPrimary);     // green
+        int colorComment = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant); // muted grey
 
         // Opcode (first token)
         int endOp = text.indexOf(' ');
@@ -2207,8 +2230,9 @@ public class FunctionDetailActivity extends BaseActivity {
         FrameLayout graphCard = new FrameLayout(this);
         android.graphics.drawable.GradientDrawable cardBg = new android.graphics.drawable.GradientDrawable();
         cardBg.setCornerRadius(dp(12));
-        cardBg.setColor(0xFF0F1117);
-        cardBg.setStroke(dp(1), 0x3338BDF8);
+        cardBg.setColor(resolveColor(com.google.android.material.R.attr.colorSurfaceContainerLow));
+        cardBg.setStroke(dp(1), withAlpha(resolveColor(
+                com.google.android.material.R.attr.colorSecondary), 0x33));
         graphCard.setBackground(cardBg);
         graphCard.setClipToOutline(true);
         LinearLayout.LayoutParams gcLp = new LinearLayout.LayoutParams(
@@ -2227,10 +2251,11 @@ public class FunctionDetailActivity extends BaseActivity {
         expandBadge.setText("Tap for full screen ⤢");
         expandBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         expandBadge.setTypeface(null, Typeface.BOLD);
-        expandBadge.setTextColor(0xFFE2E8F0);
+        expandBadge.setTextColor(resolveColor(com.google.android.material.R.attr.colorOnSurface));
         android.graphics.drawable.GradientDrawable badgeBg = new android.graphics.drawable.GradientDrawable();
         badgeBg.setCornerRadius(dp(14));
-        badgeBg.setColor(0xB81A1D26);
+        badgeBg.setColor(withAlpha(resolveColor(
+                com.google.android.material.R.attr.colorSurfaceContainerHigh), 0xB8));
         expandBadge.setBackground(badgeBg);
         expandBadge.setPadding(dp(10), dp(4), dp(10), dp(4));
         AppFont.applyTo(expandBadge);
@@ -2378,7 +2403,7 @@ public class FunctionDetailActivity extends BaseActivity {
                 noteTv.setText(semNote);
                 noteTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
                 noteTv.setTypeface(Typeface.MONOSPACE);
-                noteTv.setTextColor(0xFF22C55E);
+                noteTv.setTextColor(palette.branch);
                 AppFont.applyTo(noteTv);
                 rightCol.addView(noteTv);
             }
@@ -2398,17 +2423,17 @@ public class FunctionDetailActivity extends BaseActivity {
                 int edgeColor;
                 if (edge.back) {
                     edgeLabel = "Jump → " + formatHex(edge.to.start) + " (loop)";
-                    edgeColor = 0xFFA855F7;
+                    edgeColor = resolveColor(com.google.android.material.R.attr.colorTertiary);
                 } else if (edge.kind == CfgGraph.EdgeKind.TRUE) {
                     edgeLabel = "Condition true → " + formatHex(edge.to.start);
-                    edgeColor = 0xFF22C55E;
+                    edgeColor = palette.branch;
                 } else if (edge.kind == CfgGraph.EdgeKind.FALSE
                         || edge.kind == CfgGraph.EdgeKind.FALLTHROUGH) {
                     edgeLabel = "Fall through → " + formatHex(edge.to.start);
-                    edgeColor = 0xFF38BDF8;
+                    edgeColor = palette.load;
                 } else {
                     edgeLabel = "Jump → " + formatHex(edge.to.start);
-                    edgeColor = 0xFF38BDF8;
+                    edgeColor = palette.load;
                 }
                 TextView eTv = new TextView(this);
                 eTv.setText(edgeLabel);
@@ -2434,7 +2459,7 @@ public class FunctionDetailActivity extends BaseActivity {
             retTv.setText("Return / Exit");
             retTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
             retTv.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-            retTv.setTextColor(0xFFF59E0B);
+            retTv.setTextColor(resolveColor(com.google.android.material.R.attr.colorTertiary));
             retTv.setPadding(dp(2), dp(6), dp(2), dp(2));
             AppFont.applyTo(retTv);
             card.addView(retTv);
@@ -2512,7 +2537,7 @@ public class FunctionDetailActivity extends BaseActivity {
         if (currentFunction == null) return;
         List<XrefItem> allXrefs = collectXrefs();
 
-        BottomSheetDialog sheet = new BottomSheetDialog(this);
+        BottomSheetDialog sheet = BaseDialog.bottomSheet(this);
         LinearLayout container = new LinearLayout(this);
         container.setOrientation(LinearLayout.VERTICAL);
         container.setPadding(dp(16), dp(16), dp(16), dp(16));
@@ -2715,8 +2740,8 @@ public class FunctionDetailActivity extends BaseActivity {
 
         final int normalHelpColor = resolveColor(
                 com.google.android.material.R.attr.colorOnSurfaceVariant);
-        final int errorColor = 0xFFEF5350;
-        final int okColor = 0xFF4DD0E1;
+        final int errorColor = resolveColor(com.google.android.material.R.attr.colorError);
+        final int okColor = resolveColor(com.google.android.material.R.attr.colorPrimary);
 
         // Plain-language semantic description, or a validation error.
         TextView helperTv = new TextView(dialogContext);
@@ -3473,6 +3498,10 @@ public class FunctionDetailActivity extends BaseActivity {
         TypedValue tv = new TypedValue();
         getTheme().resolveAttribute(attr, tv, true);
         return tv.data;
+    }
+
+    private static int withAlpha(int color, int alpha) {
+        return (color & 0xFFFFFF) | (alpha << 24);
     }
 
     private int dp(int d) {

@@ -810,7 +810,7 @@ public class SOEditorActivity extends BaseActivity {
 
         ImageButton searchIcon = new ImageButton(this);
         searchIcon.setImageResource(R.drawable.baseline_search_24);
-        searchIcon.setContentDescription("Search");
+        searchIcon.setContentDescription(getString(R.string.cd_search));
         searchIcon.setBackground(null);
         LinearLayout.LayoutParams siLp = new LinearLayout.LayoutParams(dp(40), dp(40));
         siLp.gravity = Gravity.CENTER_VERTICAL;
