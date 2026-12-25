@@ -104,7 +104,7 @@ Move them into `feature.reader/ui` (and `feature.epub` merges in).
 Engines and screens then share one home.
 The 28 measured viewer→reader+media edges die by ownership, not by interfaces.
 
-Measured basis, 25 import lines today (28 in the brief; 25 on this checkout):
+Measured basis, 25 import lines today (28 in the earlier draft; 25 on this checkout):
 
 - `ui/viewer` → `feature.reader`: 21 lines in 3 files.
 - `ui/viewer` → `feature.epub`: 2 lines in 2 files.
@@ -328,8 +328,8 @@ grep -n 'ApkZipAlignUtil' app/src/main/java/.../re/apk/SignWrapper.java   # line
 | upward lines | 68 | util+utils+data+privilege → re/feature/ui |
 | upward files | 22 | distinct files |
 
-NOTE: the brief's "viewer→reader+media 28" measures 25 lines on this checkout (reader 21 + epub 2 + domain.files 2). The plan target is unchanged.
-NOTE: the brief's "re→files 12" maps to re→ui.main = 12 on this checkout. The brief's "re→apk-mgmt 12 (7 nativelib + 5 riders)" reproduces exactly.
+NOTE: the earlier draft recorded "viewer→reader+media 28". This checkout measures 25 lines (reader 21 + epub 2 + domain.files 2). The plan target is unchanged.
+NOTE: the earlier draft's "re→files 12" maps to re→ui.main = 12 on this checkout. The earlier draft's "re→apk-mgmt 12 (7 nativelib + 5 riders)" reproduces exactly.
 NOTE: util fan-in counts distinct files excluding the util domain itself. Data (101) and privilege (74) fan-ins use the same convention.
 
 ### 9.5 Enforcement today

@@ -2,7 +2,7 @@
 
 Status: **plan only, not an active change.** No extraction starts from this
 file alone. Each slice lands as its own feature PR with tests, like every
-other change (see `agent.md` §0).
+other change (see AGENTS.md §4).
 
 Related plans: [`plugin_plan.md`](plugin_plan.md) for the plugin SDK tracks.
 The UI standard lives in

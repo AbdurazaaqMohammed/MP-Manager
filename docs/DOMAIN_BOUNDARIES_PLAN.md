@@ -10,7 +10,7 @@ It does not add new Gradle modules.
 
 UI relocation during domain moves obeys the freeze rule. See the
 [UI consistency plan](UI_THEME_CONSISTENCY_PLAN.md) ("Module split
-interaction"). See also `agent.md` §0 rule 12.
+interaction"). See also AGENTS.md §4.12.
 
 Updated: 2026-12-22.
 
@@ -150,7 +150,7 @@ The remediation plan and the resequenced order live in
 2. **Move, don't rewrite.** Do a `git mv` (rename detection keeps history),
    the package declaration, intra-family imports, manifest entries, facade
    call-sites. Under the UI freeze that is the entire diff. Do not edit
-   rendering or interaction. See `agent.md` §0 rule 12.
+   rendering or interaction. See AGENTS.md §4.12.
 3. **Consumers.** Outside call-sites flip to `re.api`. The preferred path
    grows `DefaultReGateway`. Otherwise take a ratchet entry. The entry names
    the resolving batch.

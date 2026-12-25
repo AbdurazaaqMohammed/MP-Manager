@@ -1,6 +1,6 @@
 # Plugin smoke tests
 
-Use a debug host built with `-PeditorRegressionBuild` so it installs as
+Use a debug host built with `-PeditorRegressionBuild`. It installs as
 `io.github.abdurazaaqmohammed.MPManager.editorregression`, not over a release or its
 user data. Use the normally installed plugin and theme samples with their own
 package IDs. This is a checklist, not a claim that every check has been executed.
@@ -22,12 +22,12 @@ just to make a test pass.
 
 ## Native actions and trust
 
-1. Enable plugin rows in sidebar settings if disabled. Open the sample row;
-   decline the first-seen certificate prompt and verify no activity starts.
-2. Retry and allow the displayed certificate. Check the sample screen receives
-   host capabilities, light/dark mode, and palette values.
-3. Open the main toolbar's plugin-actions button. Verify only native host menu
-   rows appear; click the sample action.
+1. Enable plugin rows in sidebar settings if disabled. Open the sample row; decline
+   the first-seen certificate prompt and verify no activity starts.
+2. Retry and allow the displayed certificate. Check the sample screen receives host
+   capabilities, light/dark mode, and palette values.
+3. Open the main toolbar's plugin-actions button. Verify only native host menu rows
+   appear; click the sample action.
 4. Open a text file's context menu. Verify `filemenu.extra` respects MIME/pattern
    filters and receives a read-only content URI, not a filesystem path.
 5. Open an ELF file's options. Verify the extra action receives read-only data.
@@ -47,27 +47,27 @@ just to make a test pass.
 1. Trust the action plugin but do **not** grant automatic events. Verify its
    receiver sees no host events.
 2. Allow automatic events in Tools Hub and reopen a file. Inspect only the sample's
-   receiver output/log: `file_name` + `mime`, palette/common metadata, no raw path,
-   content, editor text, or URI grant.
+   receiver output/log: `file_name` + `mime`, palette/common metadata. Verify no raw
+   path, content, editor text, or URI grant appears.
 3. Start a fresh host process; verify one `app.launch` notification. Excess events
    may be dropped; this is not an ordered/durable stream.
 4. Disable events or the package; no further notifications arrive.
-5. From a result-capable action with a provider in its own package, request a
-   theme ID. Cancel host confirmation and verify no change; confirm and verify
-   the provider's **matching** ID imports. Different IDs/packages/URIs must not
-   bypass validation.
+5. From a result-capable action with a provider in its own package, request a theme
+   ID. Cancel host confirmation and verify no change; confirm and verify the
+   provider's **matching** ID imports. Different IDs/packages/URIs must not bypass
+   validation.
 
 ## Theme v1/v2 and live editor state
 
 1. Import a provider serving contract 1 with the original columns; verify its
    palette/labels/file-pane wallpaper still apply.
 2. Import the v2 theme sample. Verify Material surface/accent colors on API 30+
-   where supported, editor gutter/line numbers/selection/current line/matches,
-   and canonical syntax category colors for text/Smali.
-3. Open two unsaved text-editor tabs. Record text, selected range, scroll,
-   undo/redo availability, and modified markers. Minimize the editor.
-4. Change themes in Settings and resume the minimized editor. Verify buffers,
-   tabs, selection, scroll and undo history survive; colors update in place.
+   where supported. Verify editor gutter/line numbers/selection/current line/matches.
+   Verify canonical syntax category colors for text/Smali.
+3. Open two unsaved text-editor tabs. Record text, selected range, scroll, undo/redo
+   availability, and modified markers. Minimize the editor.
+4. Change themes in Settings and resume the minimized editor. Verify buffers, tabs,
+   selection, scroll and undo history survive; colors update in place.
 5. Repeat with a DEX/Smali editor and an unsaved ARSC text edit.
 6. Check `wallpaper_scope=files/all/none`. `all` covers host activity backgrounds,
    not opaque controls or Android-owned permission prompts/keyboards.
@@ -78,49 +78,41 @@ just to make a test pass.
    refresh must not reactivate the old selection.
 9. Uninstall/change the theme signer; verify deactivation and safe built-in
    fallback. Preserve action-plugin trust separately.
-10. On API 23–29 verify the documented closest-accent Material fallback, direct
-    app/editor colors, readable system-bar icons, and no resource-loader crash.
+10. On API 23–29 verify the documented closest-accent Material fallback. Verify
+    direct app/editor colors, readable system-bar icons, and no resource-loader
+    crash.
 
 ## Theme pack icon overrides
 
-1. With the v2 theme sample installed, verify its `icons` column imports: file
+1. With the v2 theme sample installed, verify its `icons` column imports. File
    panes, pickers, bookmarks and the parent (`..`) row show the pack's folder/APK
-   PNGs (light and dark variants where provided), while types without a key keep
-   the built-in icon.
-2. Verify precedence: pack icons win over the built-in rendering; with no pack
-   selected, the Appearance 3D toggle and flat fallback behave exactly as before
-   (toggle off = flat Material, toggle on = 3D artwork).
+   PNGs (light and dark variants where provided). Types without a key keep the
+   built-in icon.
+2. Verify precedence: pack icons win over the built-in rendering. With no pack
+   selected, the Appearance 3D toggle and flat fallback behave exactly as before.
 3. Update the pack so one icon's PNG bytes change. Verify the new art appears
-   without restarting (epoch-bump cache invalidation) and unchanged icons are
-   not re-staged.
+   without restarting (epoch-bump cache invalidation) and unchanged icons are not
+   re-staged.
 4. Serve a rejected icon (oversized, non-PNG, wrong key, cross-authority URI,
-   query/fragment) and verify the whole import is rejected atomically: the
-   previous snapshot, including previously imported icons, stays intact.
+   query/fragment) and verify the whole import is rejected atomically. The previous
+   snapshot stays intact.
 5. Deselect/uninstall the pack and verify every icon returns to the built-in
    rendering immediately.
 6. Local snapshots (in-app editor): save without apply leaves the current theme
-   untouched; selecting a saved local snapshot applies its colors, wallpaper,
-   icons and launcher icon ID; deleting it falls back safely.
-7. In My themes, open File type icons and assign distinct images to APK, archive,
-   PDF and generic file entries. Save/apply and check matching files in the panes.
-   Replace one image, clear another, then save again and verify the changes persist.
+   untouched. Selecting a saved local snapshot applies its colors, wallpaper, icons
+   and launcher icon ID. Deleting it falls back safely.
+7. In My themes, assign distinct file-type icons to APK, archive, PDF and generic
+   entries. Save/apply and check matching files in the panes. Replace one image,
+   clear another, save again, and verify the changes persist.
 8. Duplicate and export/import that local theme. Verify every configured file-type
    icon is preserved, including light/dark variants inherited from a plugin.
 
 ## Automated device checks
 
-With the sample installed and the isolated host:
-
 ```sh
 ./gradlew :app:connectedFullDebugAndroidTest -PeditorRegressionBuild \
   -Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.plugins.ipc.PluginHooksInstrumentedTest
 ```
-
-The automated plugin suites verified native discovery/consent, package-scoped
-settings migration, primitive palette extras, live editor buffer/selection/undo
-preservation, identical theme re-imports, and separate-process metadata event
-delivery on an API 31 emulator. The manual per-surface and older-API checks above
-are still a release checklist, not all automated or executed.
 
 Theme parser/snapshot/update-selection tests run in `testFullDebugUnitTest`.
 Additional live-editor instrumentation tests exercise content preservation without
