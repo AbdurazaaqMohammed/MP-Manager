@@ -44,7 +44,7 @@ import io.github.abdurazaaqmohammed.ui.editor.HtmlViewerActivity;
 import io.github.abdurazaaqmohammed.ui.editor.PagedTextEditorActivity;
 import io.github.abdurazaaqmohammed.ui.editor.StickerPreviewDialog;
 import io.github.abdurazaaqmohammed.ui.editor.TextEditorActivity;
-import io.github.abdurazaaqmohammed.ui.main.ApkToolsHandler;
+import io.github.abdurazaaqmohammed.ui.apk.ApkToolsHandler;
 import io.github.abdurazaaqmohammed.ui.main.FileOperationsHelper;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;

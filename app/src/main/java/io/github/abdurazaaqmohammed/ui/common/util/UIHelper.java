@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.common.util;
 
-import io.github.abdurazaaqmohammed.ui.main.SignatureKeyDialog;
+import io.github.abdurazaaqmohammed.ui.signing.SignatureKeyDialog;
 
 import android.content.Context;
 import android.content.Intent;

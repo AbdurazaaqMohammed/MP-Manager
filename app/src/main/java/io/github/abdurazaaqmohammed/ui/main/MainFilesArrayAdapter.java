@@ -3,6 +3,9 @@ package io.github.abdurazaaqmohammed.ui.main;
 import androidx.appcompat.app.AlertDialog;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.apk.ApkManifestEditor;
+import io.github.abdurazaaqmohammed.ui.apk.ApkToolsHandler;
+import io.github.abdurazaaqmohammed.ui.signing.SignatureKeyDialog;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.data.prefs.FolderPins;
 import io.github.abdurazaaqmohammed.data.prefs.ListPrefs;

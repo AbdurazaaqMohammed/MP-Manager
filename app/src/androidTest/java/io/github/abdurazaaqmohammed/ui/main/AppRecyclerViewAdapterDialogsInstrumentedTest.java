@@ -37,6 +37,7 @@ import java.util.Map;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.apk.AppRecyclerViewAdapter;
 import io.github.abdurazaaqmohammed.feature.apk.APKExtractorActivity;
 import io.github.abdurazaaqmohammed.data.model.AppInfo;
 import io.github.abdurazaaqmohammed.feature.apk.ExtractedApksIndex;

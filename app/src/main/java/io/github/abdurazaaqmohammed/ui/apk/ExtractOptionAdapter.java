@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.ui.main;
+package io.github.abdurazaaqmohammed.ui.apk;
 
 import android.content.Context;
 import android.view.LayoutInflater;

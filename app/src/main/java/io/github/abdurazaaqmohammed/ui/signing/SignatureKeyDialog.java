@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.ui.main;
+package io.github.abdurazaaqmohammed.ui.signing;
 
 
 import io.github.abdurazaaqmohammed.MPManager.R;
