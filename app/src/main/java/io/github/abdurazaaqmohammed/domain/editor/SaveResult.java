@@ -5,7 +5,7 @@ package io.github.abdurazaaqmohammed.domain.editor;
  * The session holder compares submittedRevision with the current document
  * revision on completion, then calls markSaved with persistedRevision.
  */
-public final class SaveResult {
+public class SaveResult {
 
     public enum Status { SAVED, NOT_MODIFIED, FAILED, CANCELLED }
 

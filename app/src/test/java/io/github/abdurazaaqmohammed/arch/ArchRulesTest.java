@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.arch;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -57,6 +58,15 @@ import java.util.stream.Stream;
  * {@code ui.main} imports of those trees, and the upward leaks of
  * {@code ui/common}. Entries go stale as the cleanup lanes land; the
  * integrator prunes them.</p>
+ *
+ * <p>Gates D1 to D4 (docs/THREE_LAYER_ARCHITECTURE.md section 18 and the
+ * frozen contracts section 6): the editor business packages stay
+ * independent, the editor storage adapters stay UI-free, the migrated UI
+ * packages stay data-free, and enrolled feature/re packages keep out of
+ * {@code ui.editor.dex}. Each scope list grows as its slices migrate.
+ * Each gate carries no allow-list. Each gate proves its firing behavior
+ * against temp-dir fixtures; violating sources exist only inside those
+ * fixtures, never in the committed source trees.</p>
  */
 public class ArchRulesTest {
 
@@ -543,6 +553,45 @@ public class ArchRulesTest {
             "io.github.abdurazaaqmohammed.mcp.",
             "io.github.abdurazaaqmohammed.ui.main.");
 
+    // ------------------------------------------------------------------
+    // Three-layer gates D1 to D4. Standard: docs/THREE_LAYER_ARCHITECTURE.md
+    // section 18. Design: frozen-contracts.md section 6. Each rule has an
+    // empty violation list and no allow-list. Scope lists grow as slices
+    // migrate.
+
+    /** Source path prefix of the editor business packages (D1 scope). */
+    private static final String DOMAIN_EDITOR_PATH =
+            "io/github/abdurazaaqmohammed/domain/editor/";
+
+    /** Source path prefix of the editor storage adapters (D2 scope). */
+    private static final String DATA_EDITOR_PATH =
+            "io/github/abdurazaaqmohammed/data/editor/";
+
+    /**
+     * Android and androidx UI type references. D1 and D2 ban every match.
+     * The families mirror {@link #UI_IMPORT}.
+     */
+    private static final Pattern ANDROID_UI_TYPE = Pattern.compile(
+            "(?<![\\w.])(?:android\\.app|android\\.view|androidx\\.appcompat"
+                    + "|androidx\\.fragment\\.app|com\\.google\\.android\\.material)"
+                    + "\\.[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)*"
+                    + "|(?<![\\w.])android\\.content\\.Context"
+                    + "(?:\\.[A-Za-z_][A-Za-z0-9_]*)?");
+
+    /**
+     * D3 scope: migrated ui packages, dot form. Empty until a slice
+     * migrates. D3 expansion point: next is "ui.editor.dex" once
+     * DexEditorSession resolves its data.DexWorkspaceStore import.
+     */
+    private static final List<String> D3_IN_SCOPE_UI_PACKAGES = List.of();
+
+    /**
+     * D4 scope: feature and re packages, dot form. Empty because 18 live
+     * shared-layer edges to ui.editor.dex exist today. D4 expansion point:
+     * enroll one package as its ui.editor.dex edges resolve.
+     */
+    private static final List<String> D4_IN_SCOPE_SCREENS = List.of();
+
     /**
      * Matches an inline fully qualified {@code io.github.abdurazaaqmohammed.*}
      * reference on a word boundary. Matches imports and inline or string
@@ -756,6 +805,298 @@ public class ArchRulesTest {
                 || rel.startsWith("io/github/abdurazaaqmohammed/re/");
     }
 
+    /**
+     * Gate D1: the editor business packages stay independent. A file under
+     * {@code domain/editor/**} violates when it references {@code ui.**},
+     * {@code data.editor.**} or an Android UI type. No allow-list.
+     */
+    @Test
+    public void domainEditorStaysIndependent() throws IOException {
+        List<String> violations = scanDomainIndependence(SRC.resolve(DOMAIN_EDITOR_PATH));
+        assertTrue("domain/editor must not reference UI or data.editor:\n  "
+                + String.join("\n  ", violations), violations.isEmpty());
+    }
+
+    /**
+     * Gate D2: the editor storage adapters stay UI-free. A file under
+     * {@code data/editor/**} violates when it references {@code ui.**} or
+     * an Android UI type. No allow-list.
+     */
+    @Test
+    public void dataEditorStaysUiFree() throws IOException {
+        List<String> violations = scanDataUiFree(SRC.resolve(DATA_EDITOR_PATH));
+        assertTrue("data/editor must not reference UI:\n  "
+                + String.join("\n  ", violations), violations.isEmpty());
+    }
+
+    /**
+     * Gate D3: migrated ui packages stay data-free. Only the packages in
+     * {@link #D3_IN_SCOPE_UI_PACKAGES} are checked; the list starts empty
+     * and grows as slices migrate. No allow-list.
+     */
+    @Test
+    public void enrolledUiPackagesStayDataFree() throws IOException {
+        List<String> violations = new ArrayList<>();
+        for (String pkg : D3_IN_SCOPE_UI_PACKAGES) {
+            violations.addAll(scanUiDataFree(packageRoot(pkg)));
+        }
+        assertTrue("Enrolled ui packages must not reference data.*:\n  "
+                + String.join("\n  ", violations), violations.isEmpty());
+    }
+
+    /**
+     * Gate D4: enrolled feature/re packages keep out of
+     * {@code ui.editor.dex}. The scope list starts empty because live
+     * shared-layer edges exist today. No allow-list.
+     */
+    @Test
+    public void enrolledScreensOwnTheirUiEditorDexEdges() throws IOException {
+        List<String> violations = new ArrayList<>();
+        for (String pkg : D4_IN_SCOPE_SCREENS) {
+            violations.addAll(scanScreenOwnership(packageRoot(pkg)));
+        }
+        assertTrue("Enrolled screens must not reference ui.editor.dex:\n  "
+                + String.join("\n  ", violations), violations.isEmpty());
+    }
+
+    /** Source root of one dot-form package under the main source tree. */
+    private static Path packageRoot(String pkg) {
+        return SRC.resolve("io/github/abdurazaaqmohammed/"
+                + pkg.replace('.', '/') + "/");
+    }
+
+    /**
+     * Walks one root (real tree package or fixture dir) and reports every
+     * masked FQN and Android UI type reference as {@code rel -> target}.
+     * The relative path is relative to the scanned root.
+     */
+    private static void scanDir(Path root, EdgeVisitor visitor) throws IOException {
+        walk(root, path -> {
+            String rel = root.relativize(path).toString().replace('\\', '/');
+            String masked = maskComments(read(path));
+            Set<String> seen = new TreeSet<>();
+            Matcher fqn = FQN.matcher(masked);
+            while (fqn.find()) seen.add(fqn.group());
+            Matcher android = ANDROID_UI_TYPE.matcher(masked);
+            while (android.find()) seen.add(android.group());
+            for (String target : seen) visitor.accept(rel, target);
+        });
+    }
+
+    /** D1 predicate over an arbitrary root; shared by the gate and fixture. */
+    private static List<String> scanDomainIndependence(Path root) throws IOException {
+        List<String> violations = new ArrayList<>();
+        scanDir(root, (rel, target) -> {
+            if (target.startsWith("io.github.abdurazaaqmohammed.ui.")
+                    || target.startsWith("io.github.abdurazaaqmohammed.data.editor.")
+                    || ANDROID_UI_TYPE.matcher(target).matches()) {
+                violations.add(pair(rel, target));
+            }
+        });
+        return violations;
+    }
+
+    /** D2 predicate over an arbitrary root; shared by the gate and fixture. */
+    private static List<String> scanDataUiFree(Path root) throws IOException {
+        List<String> violations = new ArrayList<>();
+        scanDir(root, (rel, target) -> {
+            if (target.startsWith("io.github.abdurazaaqmohammed.ui.")
+                    || ANDROID_UI_TYPE.matcher(target).matches()) {
+                violations.add(pair(rel, target));
+            }
+        });
+        return violations;
+    }
+
+    /** D3 predicate over an arbitrary root; shared by the gate and fixture. */
+    private static List<String> scanUiDataFree(Path root) throws IOException {
+        List<String> violations = new ArrayList<>();
+        scanDir(root, (rel, target) -> {
+            if (target.startsWith("io.github.abdurazaaqmohammed.data.")) {
+                violations.add(pair(rel, target));
+            }
+        });
+        return violations;
+    }
+
+    /** D4 predicate over an arbitrary root; shared by the gate and fixture. */
+    private static List<String> scanScreenOwnership(Path root) throws IOException {
+        List<String> violations = new ArrayList<>();
+        scanDir(root, (rel, target) -> {
+            if (target.startsWith("io.github.abdurazaaqmohammed.ui.editor.dex.")) {
+                violations.add(pair(rel, target));
+            }
+        });
+        return violations;
+    }
+
+    // ------------------------------------------------------------------
+    // Fixture proofs (frozen-contracts.md section 6). Each gate must fire
+    // on a violating temp-dir source and stay silent on a clean one.
+    // Violating sources exist only inside these fixtures, never in the
+    // committed source trees. Fixture tests point the shared scanners at
+    // fixture roots; they never mutate the in-scope lists.
+
+    /** Fired and not-fired proof for gate D1. */
+    @Test
+    public void domainIndependenceFixtureFires() throws IOException {
+        Path root = Files.createTempDirectory("archgate-d1");
+        try {
+            writeFixture(root, "Clean.java",
+                    "package io.github.abdurazaaqmohammed.domain.editor;",
+                    "import java.util.List;",
+                    "class Clean {",
+                    "    List<DocumentId> ids;",
+                    "}");
+            assertTrue(scanDomainIndependence(root).isEmpty());
+
+            writeFixture(root, "Dirty.java",
+                    "package io.github.abdurazaaqmohammed.domain.editor;",
+                    "import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;",
+                    "import android.app.Activity;",
+                    "class Dirty {",
+                    "    Activity activity;",
+                    "    String store ="
+                            + " \"io.github.abdurazaaqmohammed.data.editor.dex.Workspace\";",
+                    "}");
+            List<String> violations = scanDomainIndependence(root);
+            assertEquals(3, violations.size());
+            assertTrue(violations.contains(
+                    "Dirty.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity"));
+            assertTrue(violations.contains("Dirty.java -> android.app.Activity"));
+            assertTrue(violations.contains(
+                    "Dirty.java -> io.github.abdurazaaqmohammed.data.editor.dex.Workspace"));
+        } finally {
+            deleteRecursively(root);
+        }
+    }
+
+    /** Fired and not-fired proof for gate D2. */
+    @Test
+    public void dataUiFixtureFires() throws IOException {
+        Path root = Files.createTempDirectory("archgate-d2");
+        try {
+            writeFixture(root, "Clean.java",
+                    "package io.github.abdurazaaqmohammed.data.editor.dex;",
+                    "import java.io.File;",
+                    "class Clean { File f; }");
+            assertTrue(scanDataUiFree(root).isEmpty());
+
+            writeFixture(root, "Dirty.java",
+                    "package io.github.abdurazaaqmohammed.data.editor.dex;",
+                    "import androidx.appcompat.app.AlertDialog;",
+                    "import io.github.abdurazaaqmohammed.ui.editor.core.UnifiedEditorFragment;",
+                    "class Dirty {",
+                    "    AlertDialog dialog;",
+                    "    String fragmentName ="
+                            + " \"io.github.abdurazaaqmohammed.ui.editor.core.UnifiedEditorFragment\";",
+                    "}");
+            List<String> violations = scanDataUiFree(root);
+            assertEquals(2, violations.size());
+            assertTrue(violations.contains("Dirty.java -> androidx.appcompat.app.AlertDialog"));
+            assertTrue(violations.contains(
+                    "Dirty.java -> io.github.abdurazaaqmohammed.ui.editor.core.UnifiedEditorFragment"));
+        } finally {
+            deleteRecursively(root);
+        }
+    }
+
+    /**
+     * Fired and not-fired proof for gate D3. The temp dir stands in for an
+     * enrolled ui package; the in-scope list stays untouched.
+     */
+    @Test
+    public void uiDataFixtureFires() throws IOException {
+        Path root = Files.createTempDirectory("archgate-d3");
+        try {
+            writeFixture(root, "Clean.java",
+                    "package io.github.abdurazaaqmohammed.ui.editor.text;",
+                    "import io.github.abdurazaaqmohammed.domain.editor.EditorSession;",
+                    "class Clean { EditorSession session; }");
+            assertTrue(scanUiDataFree(root).isEmpty());
+
+            writeFixture(root, "Dirty.java",
+                    "package io.github.abdurazaaqmohammed.ui.editor.text;",
+                    "import io.github.abdurazaaqmohammed.data.DexWorkspaceStore;",
+                    "class Dirty { DexWorkspaceStore store; }");
+            List<String> violations = scanUiDataFree(root);
+            assertEquals(1, violations.size());
+            assertEquals(
+                    "Dirty.java -> io.github.abdurazaaqmohammed.data.DexWorkspaceStore",
+                    violations.get(0));
+        } finally {
+            deleteRecursively(root);
+        }
+    }
+
+    /**
+     * Fired and not-fired proof for gate D4. The temp dir stands in for an
+     * enrolled feature/re package; the in-scope list stays untouched.
+     */
+    @Test
+    public void screenOwnershipFixtureFires() throws IOException {
+        Path root = Files.createTempDirectory("archgate-d4");
+        try {
+            writeFixture(root, "Clean.java",
+                    "package io.github.abdurazaaqmohammed.feature.apk;",
+                    "import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;",
+                    "class Clean { MpFeedback feedback; }");
+            assertTrue(scanScreenOwnership(root).isEmpty());
+
+            writeFixture(root, "Dirty.java",
+                    "package io.github.abdurazaaqmohammed.feature.apk;",
+                    "import io.github.abdurazaaqmohammed.ui.editor.dex.utils.DexBatchExporter;",
+                    "class Dirty { DexBatchExporter exporter; }");
+            List<String> violations = scanScreenOwnership(root);
+            assertEquals(1, violations.size());
+            assertEquals(
+                    "Dirty.java -> io.github.abdurazaaqmohammed.ui.editor.dex.utils.DexBatchExporter",
+                    violations.get(0));
+        } finally {
+            deleteRecursively(root);
+        }
+    }
+
+    /** Kotlin sources are scanned: a .kt fixture fires gate D2. */
+    @Test
+    public void kotlinSourcesAreScanned() throws IOException {
+        Path root = Files.createTempDirectory("archgate-kt");
+        try {
+            writeFixture(root, "Clean.kt",
+                    "package io.github.abdurazaaqmohammed.data.editor.dex",
+                    "import java.io.File",
+                    "class Clean(val file: File)");
+            assertTrue(scanDataUiFree(root).isEmpty());
+
+            writeFixture(root, "Dirty.kt",
+                    "package io.github.abdurazaaqmohammed.data.editor.dex",
+                    "import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity",
+                    "class Dirty : BaseActivity()");
+            List<String> violations = scanDataUiFree(root);
+            assertEquals(1, violations.size());
+            assertEquals(
+                    "Dirty.kt -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity",
+                    violations.get(0));
+        } finally {
+            deleteRecursively(root);
+        }
+    }
+
+    private static void writeFixture(Path root, String name, String... lines)
+            throws IOException {
+        Files.writeString(root.resolve(name), String.join("\n", lines) + "\n",
+                StandardCharsets.UTF_8);
+    }
+
+    private static void deleteRecursively(Path root) throws IOException {
+        try (Stream<Path> stream = Files.walk(root)) {
+            stream.sorted(Comparator.comparing(
+                    (Path p) -> p.getNameCount()).reversed())
+                    .forEach(p -> p.toFile().delete());
+        }
+    }
+
+
     private static Map<String, String> mapDeclaredExtends() {
         try {
             List<Path> paths = new ArrayList<>();
@@ -765,7 +1106,7 @@ public class ArchRulesTest {
             for (Path path : paths) {
                 String rel = relPath(path);
                 if (rel.endsWith("/package-info.java")) continue;
-                String fqn = rel.replace('/', '.').replaceAll("\\.java$", "");
+                String fqn = rel.replace('/', '.').replaceAll("\\.(java|kt)$", "");
                 Matcher m = DECLARED_EXTENDS_CLAUSE.matcher(maskComments(read(path)));
                 map.put(fqn, m.find() ? m.group(2) : null);
             }
@@ -915,7 +1256,7 @@ public class ArchRulesTest {
         try {
             List<String> declared = new ArrayList<>();
             walk(SRC, path -> declared.add(
-                    relPath(path).replace('/', '.').replaceAll("\\.java$", "")));
+                    relPath(path).replace('/', '.').replaceAll("\\.(java|kt)$", "")));
             return List.copyOf(declared);
         } catch (IOException e) {
             throw new RuntimeException(e);
@@ -1009,7 +1350,10 @@ public class ArchRulesTest {
         if (!Files.isDirectory(root)) return;
         try (Stream<Path> stream = Files.walk(root)) {
             for (Path p : stream.filter(Files::isRegularFile)
-                    .filter(n -> n.toString().endsWith(".java")).toList()) {
+                    .filter(n -> {
+                        String s = n.toString();
+                        return s.endsWith(".java") || s.endsWith(".kt");
+                    }).toList()) {
                 visitor.accept(p);
             }
         }

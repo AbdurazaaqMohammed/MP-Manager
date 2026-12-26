@@ -122,7 +122,7 @@ import io.github.abdurazaaqmohammed.ui.editor.dex.utils.Notify_MT;
 import io.github.abdurazaaqmohammed.ui.editor.dex.smali.SmaliHelper;
 import io.github.abdurazaaqmohammed.ui.editor.dex.utils.DexUsageHelper;
 import io.github.abdurazaaqmohammed.ui.editor.dex.utils.ViewAnimationHelper;
-import io.github.abdurazaaqmohammed.ui.editor.dex.utils.SmaliMethodBlockReplacer;
+import io.github.abdurazaaqmohammed.domain.editor.dex.SmaliMethodBlockReplacer;
 import io.github.abdurazaaqmohammed.ui.editor.dex.views.FastScrollerRecyclerView;
 import io.github.abdurazaaqmohammed.ui.editor.core.UnifiedEditorFragment;
 

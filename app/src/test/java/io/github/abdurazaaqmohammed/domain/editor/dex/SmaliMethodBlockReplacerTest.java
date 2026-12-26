@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.ui.editor.dex.utils;
+package io.github.abdurazaaqmohammed.domain.editor.dex;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;

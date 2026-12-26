@@ -20,4 +20,12 @@ public interface EditorDocument {
     TextBuffer text();
 
     DocumentSnapshot snapshot();
+
+    /**
+     * Records a change that landed outside apply, undo, and redo, such as
+     * a projection, a reload, or a source replacement. Bumps the revision
+     * and clears the forward history of every attached session.
+     * Call this once per out-of-history change, after the text is in place.
+     */
+    void noteOutOfHistoryChange();
 }
