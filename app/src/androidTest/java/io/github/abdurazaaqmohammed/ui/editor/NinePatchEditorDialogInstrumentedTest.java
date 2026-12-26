@@ -32,6 +32,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.components.gallery.ComponentGalleryActivity;
+import io.github.abdurazaaqmohammed.ui.viewer.image.NinePatchEditorDialog;
 import io.github.abdurazaaqmohammed.util.ninepatch.NinePatchChunk;
 import io.github.abdurazaaqmohammed.util.ninepatch.NinePatchPng;
 

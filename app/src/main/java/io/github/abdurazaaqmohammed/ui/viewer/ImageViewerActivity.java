@@ -78,7 +78,7 @@ import io.github.abdurazaaqmohammed.util.svg.SvgVectorConverter;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
-import io.github.abdurazaaqmohammed.ui.editor.NinePatchEditorDialog;
+import io.github.abdurazaaqmohammed.ui.viewer.image.NinePatchEditorDialog;
 import io.github.abdurazaaqmohammed.util.image.LivePhotoDetector;
 import io.github.abdurazaaqmohammed.util.ninepatch.NinePatchPng;
 
