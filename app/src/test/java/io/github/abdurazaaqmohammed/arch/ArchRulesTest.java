@@ -141,8 +141,8 @@ public class ArchRulesTest {
             "io/github/abdurazaaqmohammed/ui/editor/TextEditorActivity.java -> io.github.abdurazaaqmohammed.re.apk.ManifestPermissionCommenter",
             "io/github/abdurazaaqmohammed/ui/editor/UnifiedEditorFragment.java -> io.github.abdurazaaqmohammed.re.apk.ArscTextActivity",
             "io/github/abdurazaaqmohammed/ui/editor/UnifiedEditorFragment.java -> io.github.abdurazaaqmohammed.re.dex.DexControlFlowCleaner",
-            "io/github/abdurazaaqmohammed/ui/main/ApkManifestEditor.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
-            "io/github/abdurazaaqmohammed/ui/main/ApkToolsHandler.java -> io.github.abdurazaaqmohammed.re.apk.ApkSignatureTools",
+            "io/github/abdurazaaqmohammed/ui/apk/ApkManifestEditor.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
+            "io/github/abdurazaaqmohammed/ui/apk/ApkToolsHandler.java -> io.github.abdurazaaqmohammed.re.apk.ApkSignatureTools",
             "io/github/abdurazaaqmohammed/ui/main/FileOperationsHelper.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
             "io/github/abdurazaaqmohammed/ui/main/MainFilesArrayAdapter.java -> io.github.abdurazaaqmohammed.re.compare.CompareArscDialog",
             "io/github/abdurazaaqmohammed/ui/main/MainFilesArrayAdapter.java -> io.github.abdurazaaqmohammed.re.compare.CompareAxmlActivity",
@@ -150,8 +150,8 @@ public class ArchRulesTest {
             "io/github/abdurazaaqmohammed/ui/main/MainFilesArrayAdapter.java -> io.github.abdurazaaqmohammed.re.compare.CompareHexActivity",
             "io/github/abdurazaaqmohammed/ui/main/MainFilesArrayAdapter.java -> io.github.abdurazaaqmohammed.re.compare.CompareTextActivity",
             "io/github/abdurazaaqmohammed/ui/main/MainFilesArrayAdapter.java -> io.github.abdurazaaqmohammed.re.compare.CompareZipDialog",
-            "io/github/abdurazaaqmohammed/ui/main/SignatureKeyDialog.java -> io.github.abdurazaaqmohammed.re.apk.KeystoreInspector",
-            "io/github/abdurazaaqmohammed/ui/main/SignatureKeyDialog.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
+            "io/github/abdurazaaqmohammed/ui/signing/SignatureKeyDialog.java -> io.github.abdurazaaqmohammed.re.apk.KeystoreInspector",
+            "io/github/abdurazaaqmohammed/ui/signing/SignatureKeyDialog.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
             // ---- W5 gateway flip (files / viewer / mcp / modder flip to
             // re.api.ReGateway) ----
             "io/github/abdurazaaqmohammed/feature/files/EntryDialogs.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
@@ -188,7 +188,6 @@ public class ArchRulesTest {
             // ---- W2/D6 (renderer import) ----
             "io/github/abdurazaaqmohammed/re/dex/DexTools.java -> io.github.abdurazaaqmohammed.ui.viewer.ApkDrawableRenderer",
             // ---- W3 D3 (SignatureKeyDialog) ----
-            "io/github/abdurazaaqmohammed/re/apk/ApkSignatureTools.java -> io.github.abdurazaaqmohammed.ui.main.SignatureKeyDialog",
             // ---- W3 riders (move into the domain or reroute) ----
             "io/github/abdurazaaqmohammed/re/apk/ArscEditorPlusActivity.java -> io.github.abdurazaaqmohammed.feature.apk.ApkEditorSwitcher",
             "io/github/abdurazaaqmohammed/re/apk/Il2CppDumperUtil.java -> io.github.abdurazaaqmohammed.feature.apk.DocumentsProviderInjector",
@@ -197,7 +196,10 @@ public class ArchRulesTest {
             "io/github/abdurazaaqmohammed/re/impl/DefaultReGateway.java -> io.github.abdurazaaqmohammed.feature.apk.flutter.FlutterToolsDialog",
             // ---- W5 re-to-files flip (flip to re.api or a port) ----
             "io/github/abdurazaaqmohammed/re/dex/DexCompareEngine.java -> io.github.abdurazaaqmohammed.feature.files.BackupOpenPolicy",
-            "io/github/abdurazaaqmohammed/re/dex/DexTools.java -> io.github.abdurazaaqmohammed.feature.files.FileOpener");
+            "io/github/abdurazaaqmohammed/re/dex/DexTools.java -> io.github.abdurazaaqmohammed.feature.files.FileOpener",
+            // ---- surfaced 2026-12-26 by ui/viewer/image move (E2);
+            // resolved by the DexTools renderer port slice ----
+            "io/github/abdurazaaqmohammed/re/dex/DexTools.java -> io.github.abdurazaaqmohammed.ui.viewer.image.DrawablePreviewDialog");
 
     /**
      * Rule 2 bans, in {@code startsWith} form. The trailing dot keeps
@@ -248,12 +250,6 @@ public class ArchRulesTest {
             "io/github/abdurazaaqmohammed/feature/boot/BootInspectManager.java -> androidx.appcompat.app.AlertDialog",
             "io/github/abdurazaaqmohammed/feature/crypto/FileCryptoActivity.java -> androidx.appcompat.app.AlertDialog",
             "io/github/abdurazaaqmohammed/feature/crypto/FileCryptoActivity.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity",
-            "io/github/abdurazaaqmohammed/feature/database/h2/H2ViewerActivity.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/feature/database/h2/H2ViewerActivity.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity",
-            "io/github/abdurazaaqmohammed/feature/database/kv/KeyValueViewerActivity.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/feature/database/kv/KeyValueViewerActivity.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity",
-            "io/github/abdurazaaqmohammed/feature/database/realm/RealmViewerActivity.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/feature/database/realm/RealmViewerActivity.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity",
             "io/github/abdurazaaqmohammed/feature/dumper/PartitionDumperDialog.java -> androidx.appcompat.app.AlertDialog",
             "io/github/abdurazaaqmohammed/feature/dumper/PartitionDumperDialog.java -> androidx.appcompat.app.AppCompatActivity",
             "io/github/abdurazaaqmohammed/feature/dumper/PartitionSafetyGuard.java -> android.app.Activity",
@@ -306,21 +302,8 @@ public class ArchRulesTest {
             "io/github/abdurazaaqmohammed/feature/httpserv/HttpFileServerActivity.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity",
             "io/github/abdurazaaqmohammed/feature/lan/LanTransferActivity.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity",
             "io/github/abdurazaaqmohammed/feature/lan/QuickTransferDialog.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/feature/organizer/OrganizerActivity.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/feature/organizer/OrganizerActivity.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity",
-            "io/github/abdurazaaqmohammed/feature/organizer/OrganizerBatchDialog.java -> android.app.Activity",
-            "io/github/abdurazaaqmohammed/feature/organizer/OrganizerBatchDialog.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/feature/organizer/OrganizerRunDialog.java -> android.app.Activity",
-            "io/github/abdurazaaqmohammed/feature/organizer/OrganizerRunDialog.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/feature/organizer/RuleEditorActivity.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity",
             "io/github/abdurazaaqmohammed/feature/payload/PayloadDialog.java -> androidx.appcompat.app.AlertDialog",
             "io/github/abdurazaaqmohammed/feature/rive/RiveThumbnailRenderer.java -> android.app.Activity",
-            "io/github/abdurazaaqmohammed/feature/sqlite/SqliteQueryActivity.java -> android.app.Activity",
-            "io/github/abdurazaaqmohammed/feature/sqlite/SqliteQueryActivity.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity",
-            "io/github/abdurazaaqmohammed/feature/sqlite/SqliteSchemaActivity.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity",
-            "io/github/abdurazaaqmohammed/feature/sqlite/SqliteViewerActivity.java -> android.app.Activity",
-            "io/github/abdurazaaqmohammed/feature/sqlite/SqliteViewerActivity.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/feature/sqlite/SqliteViewerActivity.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity",
             "io/github/abdurazaaqmohammed/feature/system/CacheCleaner.java -> android.app.Activity",
             "io/github/abdurazaaqmohammed/feature/system/DeadManProtectedRulesDialog.java -> android.app.Activity",
             "io/github/abdurazaaqmohammed/feature/system/DeadManProtectedRulesDialog.java -> androidx.appcompat.app.AlertDialog",
@@ -452,24 +435,20 @@ public class ArchRulesTest {
      * Seeded from a fresh scan of the tree at a60e679ea.
      */
     private static final List<String> RULE_B_ALLOWED = List.of(
-            "io/github/abdurazaaqmohammed/feature/apk/APKExtractorActivity.java -> io.github.abdurazaaqmohammed.ui.main.AppRecyclerViewAdapter",
-            "io/github/abdurazaaqmohammed/feature/apk/APKExtractorActivity.java -> io.github.abdurazaaqmohammed.ui.main.ExtractOptionAdapter",
+            // ---- surfaced 2026-12-26 by ui.common callback wiring (Lane B);
+            // resolved when LauncherIcons moves out of ui.main ----
+            "io/github/abdurazaaqmohammed/feature/files/SettingsController.java -> io.github.abdurazaaqmohammed.ui.main.LauncherIcons",
             "io/github/abdurazaaqmohammed/feature/apk/APKExtractorActivity.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
-            "io/github/abdurazaaqmohammed/feature/apk/APKExtractorActivity.java -> io.github.abdurazaaqmohammed.ui.main.SignatureKeyDialog",
             "io/github/abdurazaaqmohammed/feature/apk/Aapt2DecompileDialog.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
             "io/github/abdurazaaqmohammed/feature/apk/Aapt2OptimizeDialog.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
             "io/github/abdurazaaqmohammed/feature/apk/ApkBatchTools.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
-            "io/github/abdurazaaqmohammed/feature/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.ui.main.ApkManifestEditor",
             "io/github/abdurazaaqmohammed/feature/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.ui.main.FileIconLoader",
             "io/github/abdurazaaqmohammed/feature/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
-            "io/github/abdurazaaqmohammed/feature/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.ui.main.SignatureKeyDialog",
             "io/github/abdurazaaqmohammed/feature/apk/ApkOptimizeDialog.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
-            "io/github/abdurazaaqmohammed/feature/apk/ApkOverlayTools.java -> io.github.abdurazaaqmohammed.ui.main.ColorWheelView",
             "io/github/abdurazaaqmohammed/feature/apk/ApkOverlayTools.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
             "io/github/abdurazaaqmohammed/feature/apk/ApkProtectDialog.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
             "io/github/abdurazaaqmohammed/feature/apk/ApkResultHandler.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
             "io/github/abdurazaaqmohammed/feature/apk/ApkResultHandler.java -> io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter",
-            "io/github/abdurazaaqmohammed/feature/apk/AppDetailsDialog.java -> io.github.abdurazaaqmohammed.ui.main.AppRecyclerViewAdapter",
             "io/github/abdurazaaqmohammed/feature/apk/MergeUtil.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
             "io/github/abdurazaaqmohammed/feature/boot/BootInspectManager.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
             "io/github/abdurazaaqmohammed/feature/dumper/PartitionDumperDialog.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
@@ -477,10 +456,8 @@ public class ArchRulesTest {
             "io/github/abdurazaaqmohammed/feature/files/AxmlBulkReplaceDialog.java -> io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter",
             "io/github/abdurazaaqmohammed/feature/files/BatchTextReplaceDialog.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
             "io/github/abdurazaaqmohammed/feature/files/BatchTextReplaceDialog.java -> io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter",
-            "io/github/abdurazaaqmohammed/feature/files/BookmarkShortcutDialog.java -> io.github.abdurazaaqmohammed.ui.main.ColorWheelView",
             "io/github/abdurazaaqmohammed/feature/files/BookmarkShortcutDialog.java -> io.github.abdurazaaqmohammed.ui.main.FileIconLoader",
             "io/github/abdurazaaqmohammed/feature/files/BookmarkShortcutDialog.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
-            "io/github/abdurazaaqmohammed/feature/files/BookmarkShortcuts.java -> io.github.abdurazaaqmohammed.ui.main.FileIconArt",
             "io/github/abdurazaaqmohammed/feature/files/BookmarkShortcuts.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
             "io/github/abdurazaaqmohammed/feature/files/BookmarksController.java -> io.github.abdurazaaqmohammed.ui.main.BookmarksAdapter",
             "io/github/abdurazaaqmohammed/feature/files/BookmarksController.java -> io.github.abdurazaaqmohammed.ui.main.HistoryAdapter",
@@ -494,7 +471,6 @@ public class ArchRulesTest {
             "io/github/abdurazaaqmohammed/feature/files/EntryDialogs.java -> io.github.abdurazaaqmohammed.ui.main.FileOperationsHelper",
             "io/github/abdurazaaqmohammed/feature/files/EntryDialogs.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
             "io/github/abdurazaaqmohammed/feature/files/FileEncryptionDialog.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
-            "io/github/abdurazaaqmohammed/feature/files/FileOpener.java -> io.github.abdurazaaqmohammed.ui.main.ApkToolsHandler",
             "io/github/abdurazaaqmohammed/feature/files/FileOpener.java -> io.github.abdurazaaqmohammed.ui.main.FileOperationsHelper",
             "io/github/abdurazaaqmohammed/feature/files/FileOpener.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
             "io/github/abdurazaaqmohammed/feature/files/FileOpener.java -> io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter",
@@ -512,13 +488,11 @@ public class ArchRulesTest {
             "io/github/abdurazaaqmohammed/feature/files/RightMenuController.java -> io.github.abdurazaaqmohammed.ui.main.RightMenuAdapter",
             "io/github/abdurazaaqmohammed/feature/files/SamePanePasteController.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
             "io/github/abdurazaaqmohammed/feature/files/SamePanePasteController.java -> io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter",
-            "io/github/abdurazaaqmohammed/feature/files/SettingsController.java -> io.github.abdurazaaqmohammed.ui.main.FileIconArt",
             "io/github/abdurazaaqmohammed/feature/files/SettingsController.java -> io.github.abdurazaaqmohammed.ui.main.FileMenuCustomizer",
             "io/github/abdurazaaqmohammed/feature/files/SettingsController.java -> io.github.abdurazaaqmohammed.ui.main.FileMenuOrder",
             "io/github/abdurazaaqmohammed/feature/files/SettingsController.java -> io.github.abdurazaaqmohammed.ui.main.LauncherIconDialog",
             "io/github/abdurazaaqmohammed/feature/files/SettingsController.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
             "io/github/abdurazaaqmohammed/feature/files/SettingsController.java -> io.github.abdurazaaqmohammed.ui.main.PaneHighlightView",
-            "io/github/abdurazaaqmohammed/feature/files/SettingsController.java -> io.github.abdurazaaqmohammed.ui.main.SignatureKeyDialog",
             "io/github/abdurazaaqmohammed/feature/files/SidebarController.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
             "io/github/abdurazaaqmohammed/feature/files/SidebarController.java -> io.github.abdurazaaqmohammed.ui.main.SidebarAdapter",
             "io/github/abdurazaaqmohammed/feature/files/SortFilterController.java -> io.github.abdurazaaqmohammed.ui.main.FtpFilesArrayAdapter",
@@ -537,8 +511,6 @@ public class ArchRulesTest {
             "io/github/abdurazaaqmohammed/feature/ftp/FtpForegroundService.java -> io.github.abdurazaaqmohammed.ui.main.CopyReceiver",
             "io/github/abdurazaaqmohammed/feature/ftp/FtpForegroundService.java -> io.github.abdurazaaqmohammed.ui.main.StopReceiver",
             "io/github/abdurazaaqmohammed/feature/ftp/ProfileHelper.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
-            "io/github/abdurazaaqmohammed/feature/ftp/ProfileHelper.java -> io.github.abdurazaaqmohammed.ui.main.ProfileAdapter",
-            "io/github/abdurazaaqmohammed/feature/hardening/HardeningDialog.java -> io.github.abdurazaaqmohammed.ui.main.SignatureKeyDialog",
             "io/github/abdurazaaqmohammed/feature/lan/QuickTransferDialog.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
             "io/github/abdurazaaqmohammed/feature/media/BatchImageTools.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
             "io/github/abdurazaaqmohammed/feature/payload/PayloadDialog.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
@@ -548,23 +520,10 @@ public class ArchRulesTest {
             "io/github/abdurazaaqmohammed/feature/system/ToolShortcutActivity.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
             "io/github/abdurazaaqmohammed/feature/system/ToolShortcuts.java -> io.github.abdurazaaqmohammed.ui.main.LauncherIcons",
             "io/github/abdurazaaqmohammed/feature/system/ToolsHubActivity.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
-            "io/github/abdurazaaqmohammed/feature/system/ToolsHubActivity.java -> io.github.abdurazaaqmohammed.ui.main.SidebarAdapter",
-            "io/github/abdurazaaqmohammed/re/apk/ApkSignatureTools.java -> io.github.abdurazaaqmohammed.ui.main.SignatureKeyDialog"
+            "io/github/abdurazaaqmohammed/feature/system/ToolsHubActivity.java -> io.github.abdurazaaqmohammed.ui.main.SidebarAdapter"
     );
 
     private static final List<String> RULE_C_ALLOWED = List.of(
-            "io/github/abdurazaaqmohammed/ui/common/theme/ThemeEditorDialog.java -> io.github.abdurazaaqmohammed.feature.files.SettingsController",
-            "io/github/abdurazaaqmohammed/ui/common/theme/ThemeEditorDialog.java -> io.github.abdurazaaqmohammed.ui.main.ColorWheelView",
-            "io/github/abdurazaaqmohammed/ui/common/theme/ThemeEditorDialog.java -> io.github.abdurazaaqmohammed.ui.main.FileIconArt",
-            "io/github/abdurazaaqmohammed/ui/common/theme/ThemeEditorDialog.java -> io.github.abdurazaaqmohammed.ui.main.LauncherIcons",
-            "io/github/abdurazaaqmohammed/ui/common/theme/ThemeRegistry.java -> io.github.abdurazaaqmohammed.ui.main.LauncherIcons",
-            "io/github/abdurazaaqmohammed/ui/common/util/DeadManWarningDialog.java -> io.github.abdurazaaqmohammed.feature.system.DeadManProtectedRulesDialog",
-            "io/github/abdurazaaqmohammed/ui/common/util/FileIconSpec.java -> io.github.abdurazaaqmohammed.feature.apk.ApkIconHelper",
-            "io/github/abdurazaaqmohammed/ui/common/util/FileIconSpec.java -> io.github.abdurazaaqmohammed.ui.main.FileIconArt",
-            "io/github/abdurazaaqmohammed/ui/common/util/FileIconSpec.java -> io.github.abdurazaaqmohammed.ui.main.FileIconModernArt",
-            "io/github/abdurazaaqmohammed/ui/common/util/ThemeDialogs.java -> io.github.abdurazaaqmohammed.ui.main.ColorWheelView",
-            "io/github/abdurazaaqmohammed/ui/common/util/UIHelper.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
-            "io/github/abdurazaaqmohammed/ui/common/util/UIHelper.java -> io.github.abdurazaaqmohammed.ui.main.SignatureKeyDialog"
     );
 
 
