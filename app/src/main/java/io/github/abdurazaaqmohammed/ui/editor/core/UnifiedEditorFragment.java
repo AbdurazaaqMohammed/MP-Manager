@@ -1387,17 +1387,19 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             soraBinding = null;
         }
         businessSession = session;
-        if (session != null && editor != null && isSmali) {
+        if (session != null && editor != null && type == TYPE_SMALI && isSmali) {
             soraBinding = SoraEditorBinding.attach(editor, session);
         }
     }
 
     /**
      * Obtains the DEX business session for this tab and binds it. DEX smali
-     * tabs only; every other editor family keeps the legacy Sora undo path.
+     * source tabs (type 0) only; Java, read-only, and non-DEX editors keep
+     * the legacy Sora undo path.
      */
     private void bindDexBusinessSession(String text) {
-        if (!isSmali || editor == null || !(getActivity() instanceof DexEditorActivity)) return;
+        if (type != TYPE_SMALI || !isSmali || editor == null
+                || !(getActivity() instanceof DexEditorActivity)) return;
         bindEditorSession(((DexEditorActivity) getActivity())
                 .obtainEditorSession(className, text != null ? text : ""));
     }
@@ -1407,8 +1409,8 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     }
 
     /**
-     * Undoes through the session and projects the result into the view.
-     * The ContentChangeEvent path updates activity and callback state.
+     * Undoes through the session, projects the result into the view, and
+     * refreshes activity and callback state through the projection path.
      */
     public boolean undoFromBusiness() {
         if (businessSession == null) return false;
@@ -1418,8 +1420,8 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     }
 
     /**
-     * Redoes through the session and projects the result into the view.
-     * The ContentChangeEvent path updates activity and callback state.
+     * Redoes through the session, projects the result into the view, and
+     * refreshes activity and callback state through the projection path.
      */
     public boolean redoFromBusiness() {
         if (businessSession == null) return false;
@@ -1444,15 +1446,35 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
      * Projects the business snapshot into the view. After binding, the
      * projection goes through {@link SoraEditorBinding#project}; a raw
      * {@code editor.setText} would leave the binding on a dead Content.
+     * The projection suppresses the legacy ContentChangeEvent path, then
+     * this method refreshes undo, redo, and save state explicitly.
      */
     public void projectFromDocument() {
         if (businessSession == null || editor == null) return;
         DocumentSnapshot snapshot = businessSession.document().snapshot();
         CharSequence text = snapshot.region(0, snapshot.length());
-        if (soraBinding != null) {
-            soraBinding.project(text instanceof Content ? (Content) text : new Content(text), true);
-        } else {
+        if (soraBinding == null) {
             editor.setText(text);
+            return;
+        }
+        isInitializing = true;
+        try {
+            soraBinding.project(text instanceof Content ? (Content) text : new Content(text), true);
+        } finally {
+            isInitializing = false;
+        }
+        refreshBusinessState();
+    }
+
+    /** Refreshes undo, redo, and save state after a business projection. */
+    private void refreshBusinessState() {
+        updateInteractiveStatusStrip();
+        Activity act = getActivity();
+        if (act instanceof DexEditorActivity) {
+            ((DexEditorActivity) act).handleUndoRedo();
+        }
+        if (callback != null) {
+            callback.onUndoRedoChanged(canUndoFromBusiness(), canRedoFromBusiness());
         }
     }
 
