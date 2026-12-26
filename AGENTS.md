@@ -92,6 +92,7 @@ Follow these rules for every change.
 3. Preserve strings, result codes, and storage formats.
 4. Preserve edit and restoration behavior.
 5. Search for an existing helper before you write new code.
+   Check `docs/PUBLIC_APIS.md` before you add a cross-domain capability or UI.
 6. Extend a shared helper. Do not copy a shared helper.
 7. Build new UI to `docs/UI_STANDARD.md` from the first change.
 8. A feature merge does not complete theme migration.

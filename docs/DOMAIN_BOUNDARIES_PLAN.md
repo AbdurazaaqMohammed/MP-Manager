@@ -45,9 +45,19 @@ gateway flip.
 
 ## The rule (two sentences)
 
-1. A domain is a vertical slice. Its engines **and** its screens live
-   together. Code outside the domain may only touch it through its `api`
-   package.
+> **Amendment 2026-12-26 (central UI).** This amendment supersedes the
+> vertical-slice UI placement. A domain owns its engines and supplies
+> capability through its `api` package. All screens — Activities,
+> Fragments, Dialogs and screen interaction — live under `ui/`. Features
+> and domains do not own main UI. See `docs/UI_STANDARD.md` §17 and
+> `docs/PUBLIC_APIS.md`. The historical wording below stays for the
+> record; the screen clause is superseded.
+
+1. A domain is a vertical slice of capability. Its engines live in the
+   domain. Its screens live under `ui/` per the central-UI rule. Code
+   outside the domain may only touch it through its `api`
+   package. (The earlier wording "engines **and** screens live together"
+   is superseded 2026-12-26.)
 2. Dependencies point downward only. Every domain may use the shared layer:
    `ui/common`, the generic editors in `ui/editor`, `util`, `data`,
    `privilege`, `plugins`. Nothing may reach *up* or *sideways* into another
@@ -70,7 +80,7 @@ gateway flip.
 | `re/diff` | 9 | Hex/Axml diff engines + text-source abstraction |
 | `re/translation` | 9 | Arsc translation activity/engine, dictionary UI, JSON engine |
 | `re/cfg` / `re/decompile` / `re/disasm` / `re/elf` / `re/pseudocode` | 12 | NativeRe engine family: control-flow graph, Ghidra decompiler, Capstone bridge/analyzer, ELF analysis, pseudocode |
-| `re/ui` | 6 | NativeRe screens: NativeReActivity, CfgDialog/CfgView, ElfCompareActivity chrome, FunctionDetailDialog |
+| `re/ui` | 6 | NativeRe screens: NativeReActivity, CfgDialog/CfgView, ElfCompareActivity chrome, FunctionDetailDialog — **placement superseded 2026-12-26**: screens centralize under `ui/`; the engines stay in the domain |
 
 Outside the domain, the RE half of the old `feature/apk` tree is gone. The
 file-management half stays: `APKExtractorActivity`, `ApkInfoDialogs`,
@@ -146,9 +156,10 @@ The remediation plan and the resequenced order live in
 
 ### Adding a capability to re/
 
-1. **Affinity check.** Do the candidate's engines, screens and tests form one
-   family? Do its only outside consumers belong to the same feature? Then it
-   belongs in the domain.
+1. **Affinity check.** Do the candidate's engines and tests form one
+   family? Do its only outside consumers belong to the same feature? Then
+   it belongs in the domain. Its screens move to `ui/` per the central-UI
+   rule; they do not enter the domain.
 2. **Move, don't rewrite.** Do a `git mv` (rename detection keeps history),
    the package declaration, intra-family imports, manifest entries, facade
    call-sites. Under the UI freeze that is the entire diff. Do not edit

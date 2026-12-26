@@ -4,6 +4,7 @@ Persistent recovery reference for every active ticket. Update this file at the e
 of every work session and after every shipped stage.
 
 Last updated: 2026-12-26. Decoupling batch 1 shipped in the work tree.
+UI-centralization batch 1 (W1) started 2026-12-26.
 All CI-equivalent checks green.
 Upstream: https://github.com/Abdurazaaqmohammed/MP-Manager
 Fork remote: `fork`
@@ -162,7 +163,28 @@ no behavior changes.
 - Known drift fix: `TextActionWindowThemeTest` source path updated after the
   UIHelper move. Plan docs now point at `nativelib`, not `native/`.
 
-## 9. Resume checklist
+## 9. UI-centralization batch — started 2026-12-26
+
+Scope: architecture rules and gate only. No screens moved. No code changed.
+
+- **Rule.** `ui/` owns all main UI. `feature/`, `re/` and `mcp/` supply
+  capability through public APIs. Pages compose standard `ui/common`
+  components. See `docs/UI_STANDARD.md` §17. See also the amendment in
+  `docs/DOMAIN_BOUNDARIES_PLAN.md` and the superseded notes in
+  `docs/MODULE_SPLIT_PLAN.md`.
+- **Catalog.** New `docs/PUBLIC_APIS.md` lists the existing public
+  entry points and the PLANNED surface. New public APIs register there.
+- **Gate.** `ArchRulesTest` gained three ratchets seeded at `a60e679ea`.
+  `featureDomainsDeclareNoMainUi` froze 225 pairs across 139 files.
+  `featureDomainsDoNotImportUiMain` froze 98 pairs across 53 files.
+  `uiCommonStaysIndependent` froze 12 pairs across 6 files.
+  Those pairs are the common-boundary cleanup. Entries go stale as
+  lanes B/C land; the integrator prunes.
+- **Evidence pointer.** `app/src/test/java/io/github/abdurazaaqmohammed/arch/ArchRulesTest.java`;
+  run log in this lane's shell history. Verify with the arch test filter,
+  `compileFullDebugJavaWithJavac` and the compliance scan.
+
+## 10. Resume checklist
 
 1. Read this file top to bottom.
 2. `git status --short` + `git log --oneline -5` on the current branch.
