@@ -56,7 +56,7 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
+            android:orientation="vertical"
             android:paddingTop="6dp"
             android:paddingBottom="6dp">
 
@@ -65,14 +65,15 @@
                 android:layout_height="wrap_content"
                 android:text="@string/p_package"
                 android:textColor="?attr/colorOnSurfaceVariant"
-                android:textSize="14sp" />
+                android:textSize="12sp" />
 
             <TextView
                 android:id="@+id/pkgName"
-                android:layout_width="0dp"
-                android:layout_weight="1"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
+                android:layout_marginTop="2dp"
+                android:ellipsize="middle"
+                android:maxLines="2"
                 android:textColor="?attr/colorOnSurface"
                 android:textSize="14sp" />
         </LinearLayout>
@@ -87,6 +88,7 @@
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
                 android:layout_weight="1"
                 android:text="@string/version_code"
                 android:textColor="?attr/colorOnSurfaceVariant"
@@ -110,6 +112,7 @@
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
                 android:layout_weight="1"
                 android:text="@string/file_size"
                 android:textColor="?attr/colorOnSurfaceVariant"
@@ -133,6 +136,7 @@
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
                 android:layout_weight="1"
                 android:text="@string/target_sdk"
                 android:textColor="?attr/colorOnSurfaceVariant"
@@ -156,6 +160,7 @@
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
                 android:layout_weight="1"
                 android:text="@string/min_sdk"
                 android:textColor="?attr/colorOnSurfaceVariant"
@@ -179,6 +184,7 @@
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
                 android:layout_weight="1"
                 android:text="@string/p_signatures"
                 android:textColor="?attr/colorOnSurfaceVariant"
@@ -214,7 +220,9 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
                 android:layout_weight="1"
+                android:ellipsize="end"
                 android:gravity="end"
+                android:maxLines="2"
                 android:textAlignment="viewEnd"
                 android:textColor="?attr/colorOnSurface"
                 android:textSize="14sp" />
@@ -230,6 +238,7 @@
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
                 android:layout_weight="1"
                 android:text="@string/p_protected"
                 android:textColor="?attr/colorOnSurfaceVariant"

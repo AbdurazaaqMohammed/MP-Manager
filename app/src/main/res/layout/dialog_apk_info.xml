@@ -1,33 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content">
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
 
-    <!-- Bottom padding leaves room for the pinned action row while scrolling. -->
-    <ScrollView
+    <io.github.abdurazaaqmohammed.ui.common.views.DialogScrollView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:clipToPadding="false"
-        android:paddingBottom="76dp">
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false">
 
         <include layout="@layout/apk_display" />
-    </ScrollView>
+    </io.github.abdurazaaqmohammed.ui.common.views.DialogScrollView>
+
+    <com.google.android.material.divider.MaterialDivider
+        style="@style/Widget.MPManager.Divider"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
 
     <io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="bottom"
-        android:background="?attr/colorSurfaceContainerHigh"
-        android:paddingStart="12dp"
-        android:paddingTop="8dp"
-        android:paddingEnd="12dp"
-        android:paddingBottom="8dp">
+        android:paddingStart="@dimen/mp_space_md_sm"
+        android:paddingTop="@dimen/mp_space_sm"
+        android:paddingEnd="@dimen/mp_space_md_sm"
+        android:paddingBottom="@dimen/mp_space_md_sm">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/apkDialogMore"
             style="@style/Widget.MPManager.Button.Tonal"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:minWidth="0dp"
+            android:paddingStart="@dimen/mp_space_md_sm"
+            android:paddingEnd="@dimen/mp_space_md_sm"
             android:text="@string/more" />
 
         <com.google.android.material.button.MaterialButton
@@ -35,6 +41,9 @@
             style="@style/Widget.MPManager.Button.Tonal"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:minWidth="0dp"
+            android:paddingStart="@dimen/mp_space_md_sm"
+            android:paddingEnd="@dimen/mp_space_md_sm"
             android:text="@string/view" />
 
         <com.google.android.material.button.MaterialButton
@@ -42,6 +51,9 @@
             style="@style/Widget.MPManager.Button"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:minWidth="0dp"
+            android:paddingStart="@dimen/mp_space_md_sm"
+            android:paddingEnd="@dimen/mp_space_md_sm"
             android:text="@string/install" />
     </io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar>
-</FrameLayout>
+</LinearLayout>
