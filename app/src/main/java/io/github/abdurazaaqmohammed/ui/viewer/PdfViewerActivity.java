@@ -14,7 +14,6 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
-import android.os.Looper;
 import android.os.ParcelFileDescriptor;
 import android.util.LruCache;
 import android.view.LayoutInflater;
@@ -59,8 +58,6 @@ import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
 
 import java.io.File;
 import java.io.FileInputStream;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
@@ -93,7 +90,6 @@ public class PdfViewerActivity extends BaseActivity {
     private PdfRenderer renderer;
     private int pageCount = 0;
     private final Object rendererLock = new Object();
-    private final ExecutorService renderExecutor = Executors.newFixedThreadPool(2);
     private final LruCache<Integer, Bitmap> bitmapCache = new LruCache<>(BITMAP_CACHE_CAPACITY);
 
     private Toolbar toolbar;
@@ -128,7 +124,7 @@ public class PdfViewerActivity extends BaseActivity {
     private boolean fitPage = false;
     private boolean isFullscreen = false;
 
-    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Handler handler = AppExecutors.mainHandler();
     private final Runnable hideEyeComfortBarRunnable = this::hideEyeComfortBar;
     private final Runnable hidePillRunnable = this::hideEyePill;
 
@@ -455,7 +451,8 @@ public class PdfViewerActivity extends BaseActivity {
         if (night) {
             contentArea.setBackgroundColor(Color.BLACK);
             viewPager.setBackgroundColor(Color.BLACK);
-            btnNightMode.setColorFilter(Color.parseColor("#FFD54F"));
+            btnNightMode.setColorFilter(com.google.android.material.color.MaterialColors.getColor(
+                    btnNightMode, com.google.android.material.R.attr.colorTertiary, 0xFFFFD54F));
         } else {
             contentArea.setBackgroundColor(Color.WHITE);
             viewPager.setBackgroundColor(Color.WHITE);
@@ -690,7 +687,7 @@ public class PdfViewerActivity extends BaseActivity {
             holder.pageLoading.setVisibility(View.VISIBLE);
             holder.pageImageView.setImageBitmap(null);
 
-            renderExecutor.execute(() -> {
+            AppExecutors.io().execute(() -> {
                 Bitmap bitmap = null;
                 synchronized (rendererLock) {
                     if (renderer == null || isFinishing() || isDestroyed()) return;
@@ -796,7 +793,6 @@ public class PdfViewerActivity extends BaseActivity {
     protected void onDestroy() {
         handler.removeCallbacks(hideEyeComfortBarRunnable);
         handler.removeCallbacks(hidePillRunnable);
-        renderExecutor.shutdown();
         bitmapCache.evictAll();
         cleanupRenderer();
         super.onDestroy();

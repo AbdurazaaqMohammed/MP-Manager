@@ -28,7 +28,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.ui.main.SignatureKeyDialog;
+import io.github.abdurazaaqmohammed.ui.signing.SignatureKeyDialog;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;

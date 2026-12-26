@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.re.arm64;
 
-import io.github.abdurazaaqmohammed.feature.apk.nativelib.ElfParser;
+import io.github.abdurazaaqmohammed.nativelib.ElfParser;
 import io.github.abdurazaaqmohammed.re.arm64.decoder.Arm32DisasmDecoder;
 import io.github.abdurazaaqmohammed.re.arm64.util.CppDemangler;
 

@@ -8,6 +8,7 @@ import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -17,7 +18,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.data.prefs.DirSizeCache;
@@ -202,9 +202,7 @@ public final class FileSorting {
 
     private static final ConcurrentHashMap<String, Long> DIR_SIZE_CACHE =
             new ConcurrentHashMap<>();
-    private static final ExecutorService SIZE_POOL =
-            Executors.newFixedThreadPool(
-                    Math.max(2, Math.min(4, Runtime.getRuntime().availableProcessors())));
+    private static final ExecutorService SIZE_POOL = AppExecutors.cpu();
 
     private static boolean isVirtualOrSpecialFs(String path) {
         if (path == null || path.isEmpty()) return false;

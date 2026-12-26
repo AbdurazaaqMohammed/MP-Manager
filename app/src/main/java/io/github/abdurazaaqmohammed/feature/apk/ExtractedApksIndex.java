@@ -1,5 +1,7 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
+import io.github.abdurazaaqmohammed.data.model.AppInfo;
+
 import android.content.Context;
 import java.io.File;
 import java.util.ArrayList;

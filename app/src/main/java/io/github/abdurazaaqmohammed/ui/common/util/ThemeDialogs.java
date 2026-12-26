@@ -27,7 +27,7 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemePlugin;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
-import io.github.abdurazaaqmohammed.ui.main.ColorWheelView;
+import io.github.abdurazaaqmohammed.ui.common.views.ColorWheelView;
 
 import java.util.List;
 import java.util.Locale;

@@ -129,7 +129,7 @@ public class TextActionWindowThemeTest {
         String trans = readRepoText("app/src/main/java/modder/hub/dexeditor/activity/TranslationModeActivity.java");
         assertTrue("TranslationModeActivity must tint menu icons", trans.contains("ThemeRegistry.tintMenuIcons(this, menu)"));
 
-        String uiHelper = readRepoText("app/src/main/java/io/github/abdurazaaqmohammed/ui/main/UIHelper.java");
+        String uiHelper = readRepoText("app/src/main/java/io/github/abdurazaaqmohammed/ui/common/util/UIHelper.java");
         assertFalse("UIHelper.styleEditText must not hardcode Color.WHITE", uiHelper.contains("editText.setTextColor(Color.WHITE)"));
         assertTrue("UIHelper should use ThemeRegistry.onSurfaceColor", uiHelper.contains("ThemeRegistry.onSurfaceColor"));
     }

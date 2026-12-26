@@ -1,7 +1,7 @@
 """Loopback-only SMB2 fixture for SmbClientIntegrationTest (requires impacket).
 
 Uses a temporary, empty share and disposable credentials; never exports user files.
-Stop with Ctrl+C. MP_TEST_SMB_* values are documented in docs/NETWORK_STORAGE.md.
+Stop with Ctrl+C. MP_TEST_SMB_* values are documented in docs/network/NETWORK.md.
 """
 
 import argparse

@@ -16,7 +16,7 @@ import java.nio.charset.StandardCharsets;
  * copy is written: the contents only ever reach the encrypted NetworkProfileStore via the form.
  * Callers run this off the UI thread.
  */
-final class PrivateKeyImporter {
+public final class PrivateKeyImporter {
     /** Large enough for any OpenSSH/PEM key, small enough to reject an arbitrary document. */
     static final int MAX_BYTES = 1024 * 1024;
 
@@ -59,9 +59,9 @@ final class PrivateKeyImporter {
         return name;
     }
 
-    static final class Result {
-        final String name;
-        final String contents;
+    public static final class Result {
+        public final String name;
+        public final String contents;
         Result(String name, String contents) { this.name = name; this.contents = contents; }
     }
 

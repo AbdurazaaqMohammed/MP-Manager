@@ -50,6 +50,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
  * Project-scoped hierarchical file explorer panel inside Live Reload.
@@ -184,7 +185,7 @@ public final class ProjectFileExplorer {
             rebuildVisibleRows();
             return;
         }
-        new Thread(() -> {
+        AppExecutors.io().execute(() -> {
             List<String> files = WebPreviewManager.listProjectFiles(activity, project);
             List<String> scoped = filterToActiveWebProject(project, files);
             activity.runOnUiThread(() -> {
@@ -197,7 +198,7 @@ public final class ProjectFileExplorer {
                 }
                 rebuildVisibleRows();
             });
-        }).start();
+        });
     }
 
     public List<String> getProjectFilesSnapshot() {
@@ -439,7 +440,7 @@ public final class ProjectFileExplorer {
                 holder.typeBadge.setVisibility(View.GONE);
                 holder.entryBadge.setVisibility(View.GONE);
                 holder.dirtyDot.setVisibility(View.GONE);
-                holder.root.setBackgroundColor(0x00000000);
+                holder.root.setBackgroundColor(android.graphics.Color.TRANSPARENT);
                 holder.name.setText(row.name);
                 holder.root.setOnClickListener(v -> {
                     if (row.depth == 0) return;
@@ -474,7 +475,7 @@ public final class ProjectFileExplorer {
                         holder.root.setBackgroundColor(ColorStateList.valueOf(tv.data).withAlpha(110).getDefaultColor());
                     }
                 } else {
-                    holder.root.setBackgroundColor(0x00000000);
+                    holder.root.setBackgroundColor(android.graphics.Color.TRANSPARENT);
                 }
 
                 holder.root.setOnClickListener(v -> {

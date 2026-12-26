@@ -179,9 +179,7 @@ public final class JiaguUnpackEngine {
 
     private static byte[] readAll(InputStream in) throws IOException {
         ByteArrayOutputStream bos = new ByteArrayOutputStream();
-        byte[] buf = new byte[65536];
-        int n;
-        while ((n = in.read(buf)) != -1) bos.write(buf, 0, n);
+        FileUtils.copyFile(in, bos);
         return bos.toByteArray();
     }
 

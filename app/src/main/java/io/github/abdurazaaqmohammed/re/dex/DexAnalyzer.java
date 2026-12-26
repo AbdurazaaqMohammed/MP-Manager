@@ -22,6 +22,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 import io.github.abdurazaaqmohammed.util.Exceptions;
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
 
 /**
  * Multi-dex indexer used by the DEX browser.
@@ -198,15 +199,13 @@ public final class DexAnalyzer {
                 if (name.matches("classes(\\d*)\\.dex")) entries.add(entry);
             }
             entries.sort((a, b) -> Integer.compare(dexNumber(a.getName()), dexNumber(b.getName())));
-            byte[] buffer = new byte[65536];
             for (ZipEntry entry : entries) {
                 File target = new File(cache, apk.getName() + "_" + apk.length() + "_"
                         + entry.getName().replace('/', '_'));
                 if (!target.isFile() || target.length() == 0) {
                     try (InputStream in = zip.getInputStream(entry);
                          OutputStream os = new FileOutputStream(target)) {
-                        int read;
-                        while ((read = in.read(buffer)) != -1) os.write(buffer, 0, read);
+                        FileUtils.copyFile(in, os);
                     }
                 }
                 out.add(target);

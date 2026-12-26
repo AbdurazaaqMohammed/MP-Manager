@@ -6,14 +6,15 @@ import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.feature.apk.ApkIconHelper;
 import io.github.abdurazaaqmohammed.feature.apk.InstallUtil;
 import io.github.abdurazaaqmohammed.feature.apk.MergeUtil;
-import io.github.abdurazaaqmohammed.feature.apk.nativelib.ElfParser;
+import io.github.abdurazaaqmohammed.nativelib.ElfParser;
 import io.github.abdurazaaqmohammed.feature.boot.BootImageEngine;
 import io.github.abdurazaaqmohammed.feature.boot.BootInspectManager;
 import io.github.abdurazaaqmohammed.feature.reader.OfficeDiagnosticLog;
 import io.github.abdurazaaqmohammed.feature.database.DatabaseOpen;
 import io.github.abdurazaaqmohammed.feature.payload.PayloadDialog;
-import io.github.abdurazaaqmohammed.feature.payload.PayloadParser;
+import io.github.abdurazaaqmohammed.util.archive.payload.PayloadParser;
 import io.github.abdurazaaqmohammed.feature.rive.RiveSupport;
+import io.github.abdurazaaqmohammed.ui.database.SqliteViewerActivity;
 import io.github.abdurazaaqmohammed.feature.system.SystemImageEngine;
 import io.github.abdurazaaqmohammed.feature.system.SystemImageMountManager;
 import io.github.abdurazaaqmohammed.feature.system.shell.CommandShellActivity;
@@ -36,16 +37,16 @@ import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
-import io.github.abdurazaaqmohammed.ui.editor.ChecksumDialogs;
-import io.github.abdurazaaqmohammed.ui.editor.DrawablePreviewDialog;
+import io.github.abdurazaaqmohammed.ui.files.ChecksumDialogs;
+import io.github.abdurazaaqmohammed.ui.viewer.image.DrawablePreviewDialog;
 import io.github.abdurazaaqmohammed.ui.editor.HexEditorActivity;
 import io.github.abdurazaaqmohammed.ui.editor.HtmlViewerActivity;
 import io.github.abdurazaaqmohammed.ui.editor.MarkdownOpeningDialog;
 import io.github.abdurazaaqmohammed.ui.editor.MarkdownPreviewActivity;
 import io.github.abdurazaaqmohammed.ui.editor.PagedTextEditorActivity;
-import io.github.abdurazaaqmohammed.ui.editor.StickerPreviewDialog;
+import io.github.abdurazaaqmohammed.ui.viewer.image.StickerPreviewDialog;
 import io.github.abdurazaaqmohammed.ui.editor.TextEditorActivity;
-import io.github.abdurazaaqmohammed.ui.main.ApkToolsHandler;
+import io.github.abdurazaaqmohammed.ui.apk.ApkToolsHandler;
 import io.github.abdurazaaqmohammed.ui.main.FileOperationsHelper;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
@@ -268,7 +269,7 @@ public class FileOpener {
             return;
         }
         String lowerCheck = fileName != null ? fileName.toLowerCase(Locale.ROOT) : "";
-        if (("payload.bin".equals(lowerCheck) || lowerCheck.endsWith(".bin") || lowerCheck.endsWith(".payload")) && io.github.abdurazaaqmohammed.feature.payload.PayloadParser.isPayload(file)) {
+        if (("payload.bin".equals(lowerCheck) || lowerCheck.endsWith(".bin") || lowerCheck.endsWith(".payload")) && PayloadParser.isPayload(file)) {
             io.github.abdurazaaqmohammed.feature.payload.PayloadDialog.showForPayload(context, file, pane1);
             return;
         }

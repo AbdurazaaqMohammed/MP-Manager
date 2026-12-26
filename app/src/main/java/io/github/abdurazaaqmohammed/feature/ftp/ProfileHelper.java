@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.ftp;
 
-import io.github.abdurazaaqmohammed.ui.main.ProfileAdapter;
+import io.github.abdurazaaqmohammed.ui.network.ftp.ProfileAdapter;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.SharedPreferences;

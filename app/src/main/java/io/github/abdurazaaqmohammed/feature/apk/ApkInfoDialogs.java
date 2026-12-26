@@ -46,11 +46,11 @@ import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.MarqueeTextHelper;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
-import io.github.abdurazaaqmohammed.ui.main.ApkManifestEditor;
+import io.github.abdurazaaqmohammed.ui.apk.ApkManifestEditor;
 import io.github.abdurazaaqmohammed.ui.main.FileIconLoader;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
-import io.github.abdurazaaqmohammed.ui.main.SignatureKeyDialog;
-import io.github.abdurazaaqmohammed.ui.main.UIHelper;
+import io.github.abdurazaaqmohammed.ui.signing.SignatureKeyDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.UIHelper;
 import io.github.abdurazaaqmohammed.util.io.CopyUtil;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
@@ -241,7 +241,7 @@ public class ApkInfoDialogs {
             AppExecutors.runOnUiIfAlive(context, () -> onDone.accept(cached));
             return;
         }
-        new Thread(() -> {
+        AppExecutors.io().execute(() -> {
             boolean[] r = new boolean[3];
             try {
                 ApkInfoLoader.ArchiveFacts facts = ApkInfoLoader.scanArchive(file);
@@ -253,7 +253,7 @@ public class ApkInfoDialogs {
             }
             setNativeScan(file, r);
             AppExecutors.runOnUiIfAlive(context, () -> onDone.accept(r));
-        }, "apk-more-native-scan").start();
+        });
     }
 
     /**
@@ -263,7 +263,8 @@ public class ApkInfoDialogs {
      * per il2cppdumper-main/README.md.
      */
     private void showIl2CppDumpDialog(File file, String fileName) {
-        View ll = LayoutInflater.from(context).inflate(R.layout.dialog_il2cpp_dump, null);
+        MaterialAlertDialogBuilder builder = dialogUtil.getDialogBuilder();
+        View ll = BaseDialog.inflate(builder.getContext(), R.layout.dialog_il2cpp_dump);
         MaterialAutoCompleteTextView targetView = ll.findViewById(R.id.il2cpp_target);
         TextInputLayout targetLayout = ll.findViewById(R.id.il2cpp_target_layout);
         LinearLayout abiBox = ll.findViewById(R.id.il2cpp_abis);
@@ -338,7 +339,7 @@ public class ApkInfoDialogs {
             settings.edit().putString("il2cpp_target", target[0]).apply();
         });
 
-        AlertDialog il2cppDialog = dialogUtil.getDialogBuilder()
+        AlertDialog il2cppDialog = builder
                 .setTitle(R.string.il2cpp_dump_title)
                 .setView(ll)
                 .setPositiveButton(R.string.patch_apk, (d, w) -> {
@@ -445,7 +446,8 @@ public class ApkInfoDialogs {
      * native library of the APK (ported from the LibPatcher python tool).
      */
     private void showLibPatcherDialog(File file, String fileName) {
-        View ll = LayoutInflater.from(context).inflate(R.layout.dialog_lib_patcher, null);
+        MaterialAlertDialogBuilder builder = dialogUtil.getDialogBuilder();
+        View ll = BaseDialog.inflate(builder.getContext(), R.layout.dialog_lib_patcher);
         MaterialAutoCompleteTextView libInput = ll.findViewById(R.id.lp_lib);
         TextView archView = ll.findViewById(R.id.lp_arch);
         LinearLayout fieldsBox = ll.findViewById(R.id.lp_fields);
@@ -503,7 +505,7 @@ public class ApkInfoDialogs {
             }
         });
 
-        AlertDialog libPatcherDialog = dialogUtil.getDialogBuilder()
+        AlertDialog libPatcherDialog = builder
                 .setTitle(R.string.libpatcher_title)
                 .setView(ll)
                 .setPositiveButton(R.string.patch_apk, (d, w) -> {
@@ -756,7 +758,8 @@ public class ApkInfoDialogs {
     }
 
     private void showApkMoreDialog(File file, String fileName, String filePath, boolean pane1) {
-        View dialogView = LayoutInflater.from(context).inflate(R.layout.dialog_apk_more_menu, null);
+        MaterialAlertDialogBuilder builder = dialogUtil.getDialogBuilder();
+        View dialogView = BaseDialog.inflate(builder.getContext(), R.layout.dialog_apk_more_menu);
         RecyclerView recyclerView = dialogView.findViewById(R.id.apkMoreMenuList);
         ImageButton editButton = dialogView.findViewById(R.id.apkMoreMenuEditButton);
 
@@ -832,7 +835,7 @@ public class ApkInfoDialogs {
         };
         recyclerView.setAdapter(menuAdapter);
 
-        AlertDialog dialog = dialogUtil.getDialogBuilder()
+        AlertDialog dialog = builder
                 .setView(dialogView)
                 .create();
         dialogHolder[0] = dialog;
@@ -1397,7 +1400,8 @@ public class ApkInfoDialogs {
     public void showDecompileOptionsDialog(File file, String fileName) {
         SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
 
-        View dialogView = LayoutInflater.from(context).inflate(R.layout.dialog_decompile_options, null);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
+        View dialogView = BaseDialog.inflate(builder.getContext(), R.layout.dialog_decompile_options);
         MaterialAutoCompleteTextView frameworkVersion = dialogView.findViewById(R.id.frameworkVersion);
         MaterialAutoCompleteTextView decodeTypes = dialogView.findViewById(R.id.decodeTypes);
         MaterialAutoCompleteTextView dexLibrary = dialogView.findViewById(R.id.dexLibrary);
@@ -1481,7 +1485,6 @@ public class ApkInfoDialogs {
         vrd.setChecked(settings.getBoolean("vrd", true));
         vrd.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("vrd", isChecked).apply());
 
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
         builder.setTitle(R.string.decompile_options)
                 .setView(dialogView)
                 .setPositiveButton(R.string.decompile, null)
@@ -1746,7 +1749,7 @@ public class ApkInfoDialogs {
     public void showApkInfoDialog(File file, String fileName, boolean isApksSplit) {
         String filePath = file.getPath();
         MaterialAlertDialogBuilder adBuilder = dialogUtil.getDialogBuilder();
-        View display = LayoutInflater.from(adBuilder.getContext()).inflate(R.layout.dialog_apk_info, null, false);
+        View display = BaseDialog.inflate(adBuilder.getContext(), R.layout.dialog_apk_info);
         ImageView apkIcon = display.findViewById(R.id.apkIcon);
         TextView apkTitle = display.findViewById(R.id.apkTitle);
         TextView apkVersionName = display.findViewById(R.id.apkVersionName);
@@ -2234,7 +2237,7 @@ public class ApkInfoDialogs {
         final boolean[] loading = {false};
         final ApkPermissionAnalyzer.Risk[] activeRisk = {null};
         final String[] queryHolder = {""};
-        final LayoutInflater inflater = LayoutInflater.from(context);
+        final LayoutInflater inflater = LayoutInflater.from(ad.getContext());
 
         Runnable renderList = () -> {
             listContainer.removeAllViews();

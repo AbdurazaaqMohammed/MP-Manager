@@ -34,9 +34,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Future;
 
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.re.api.ReHost;
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.ui.main.UIHelper;
+import io.github.abdurazaaqmohammed.ui.common.util.UIHelper;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
@@ -53,22 +53,24 @@ public final class FridaGadgetDialog {
     private FridaGadgetDialog() {
     }
 
-    private static void feedback(MainActivity activity, CharSequence message) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    private static void feedback(ReHost activity, CharSequence message) {
+        if (activity == null) return;
+        android.app.Activity host = (android.app.Activity) activity.context();
+        if (host.isFinishing() || host.isDestroyed()) return;
+        MpFeedback.show(host, message, host.findViewById(R.id.bottomBar));
     }
 
-    private static void feedback(MainActivity activity, @androidx.annotation.StringRes int resId) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        feedback(activity, activity.getString(resId));
+    private static void feedback(ReHost activity, @androidx.annotation.StringRes int resId) {
+        if (activity == null) return;
+        feedback(activity, activity.context().getString(resId));
     }
 
-    public static void showForApk(MainActivity context, File apkFile, String fileName) {
+    public static void showForApk(ReHost context, File apkFile, String fileName) {
         if (apkFile == null || !apkFile.isFile()) return;
 
-        ProgressManager pm = new ProgressManager(context, true)
+        ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), true)
                 .setCancellable(true)
-                .setOperation(context.getString(R.string.loading))
+                .setOperation(context.context().getString(R.string.loading))
                 .setFile(apkFile.getName())
                 .show();
         pm.setText("Analyzing APK…");
@@ -78,7 +80,7 @@ public final class FridaGadgetDialog {
             try {
                 abis = FridaGadgetPatcher.gadgetAbis(apkFile);
                 if (pm.isCancelling() || Thread.currentThread().isInterrupted()) return;
-                targets = Il2CppDumperUtil.listTargets(context, apkFile);
+                targets = Il2CppDumperUtil.listTargets(context.context(), apkFile);
             } catch (Exception ignored) {
             } finally {
                 pm.onFinished();
@@ -87,7 +89,7 @@ public final class FridaGadgetDialog {
             if (pm.isCancelling() || Thread.currentThread().isInterrupted()) return;
             List<String> fAbis = abis;
             List<Il2CppDumperUtil.Target> fTargets = targets;
-            AppExecutors.runOnUiIfAlive(context, () -> {
+            AppExecutors.runOnUiIfAlive((android.app.Activity) context.context(), () -> {
                 if (pm.isCancelling()) return;
                 if (fAbis.isEmpty()) {
                     feedback(context, R.string.frida_no_abi);
@@ -99,9 +101,9 @@ public final class FridaGadgetDialog {
         pm.bindFuture(future);
     }
 
-    private static void displayDialog(MainActivity context, File apkFile,
+    private static void displayDialog(ReHost context, File apkFile,
                                       List<String> abis, List<Il2CppDumperUtil.Target> targets) {
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(context.context());
         Context dialogContext = builder.getContext();
         View ll = BaseDialog.inflate(dialogContext, R.layout.dialog_frida_gadget);
         applyFontToDialogText(ll);
@@ -114,34 +116,34 @@ public final class FridaGadgetDialog {
         MaterialCheckBox autosign = ll.findViewById(R.id.autosign);
 
         SharedPreferences settings =
-                PreferenceManager.getDefaultSharedPreferences(context);
-        FridaConfig config = FridaConfig.load(context);
+                PreferenceManager.getDefaultSharedPreferences(context.context());
+        FridaConfig config = FridaConfig.load(context.context());
         final boolean[] sign = new boolean[1];
         autosign.setChecked(sign[0] = settings.getBoolean("autosign", true));
         autosign.setOnCheckedChangeListener((buttonView, isChecked) ->
                 settings.edit().putBoolean("autosign", sign[0] = isChecked).apply());
         ll.findViewById(R.id.sign_settings).setOnClickListener(v -> {
             // Reuse the shared signing settings entry point.
-            new UIHelper(context).showSignSettingsDialog().onClick(v);
+            new UIHelper((androidx.appcompat.app.AppCompatActivity) context.context()).showSignSettingsDialog().onClick(v);
         });
 
-        Runnable updateSummary = () -> modulesSummary.setText(context.getString(
+        Runnable updateSummary = () -> modulesSummary.setText(context.context().getString(
                 R.string.frida_modules_summary, config.enabledModuleCount(),
                 FridaConfig.MODULES.length));
         updateSummary.run();
         modulesRow.setFocusable(true);
-        modulesRow.setOnClickListener(v -> FridaModuleDialog.show(context, config, updateSummary));
+        modulesRow.setOnClickListener(v -> FridaModuleDialog.show((android.app.Activity) context.context(), config, updateSummary));
 
         debugLog.setChecked(config.getBoolean(FridaConfig.DEBUG_LOG_KEY, true));
         debugLog.setOnCheckedChangeListener((bv, checked) -> {
             config.putBoolean(FridaConfig.DEBUG_LOG_KEY, checked);
-            config.save(context);
+            config.save(context.context());
         });
 
         final List<Il2CppDumperUtil.Target> finalTargets = targets;
         final String[] target = {null};
         if (finalTargets.isEmpty()) {
-            targetView.setText(context.getString(R.string.frida_target_none), false);
+            targetView.setText(context.context().getString(R.string.frida_target_none), false);
             targetLayout.setEnabled(false);
         } else {
             List<String> labels = new ArrayList<>();
@@ -201,7 +203,7 @@ public final class FridaGadgetDialog {
                         feedback(context, R.string.frida_pick_target);
                         return;
                     }
-                    config.save(context);
+                    config.save(context.context());
                     patch(context, apkFile, chosen, target[0], config, sign[0]);
                 })
                 .setNegativeButton(android.R.string.cancel, null));
@@ -225,21 +227,21 @@ public final class FridaGadgetDialog {
         return dialog;
     }
 
-    private static String targetLabel(MainActivity context, Il2CppDumperUtil.Target t) {
+    private static String targetLabel(ReHost context, Il2CppDumperUtil.Target t) {
         String label = t.className;
         if (t.kind == Il2CppDumperUtil.Target.APPLICATION) {
-            label += " (" + context.getString(R.string.frida_target_application) + ")";
+            label += " (" + context.context().getString(R.string.frida_target_application) + ")";
         } else if (t.kind == Il2CppDumperUtil.Target.LAUNCHER) {
-            label += " (" + context.getString(R.string.frida_target_launcher) + ")";
+            label += " (" + context.context().getString(R.string.frida_target_launcher) + ")";
         }
         return label;
     }
 
-    private static void patch(MainActivity context, File apkFile, List<String> abis,
+    private static void patch(ReHost context, File apkFile, List<String> abis,
                               String targetClass, FridaConfig config, boolean doSign) {
         SignWrapper[] wrapper = new SignWrapper[1];
-        Runnable doPatch = () -> FridaGadgetPatcher.ensureBundle(context, () -> {
-            ProgressManager pm = new ProgressManager(context, false)
+        Runnable doPatch = () -> FridaGadgetPatcher.ensureBundle((android.app.Activity) context.context(), () -> {
+            ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), false)
                     .setCancellable(true)
                     .setHideable(true)
                     .setProgress(0, 100)
@@ -251,18 +253,18 @@ public final class FridaGadgetDialog {
                 try {
                     pm.control().checkpoint();
                     pm.setProgress(15, 100);
-                    out = FridaGadgetPatcher.patchApk(context, apkFile, abis,
+                    out = FridaGadgetPatcher.patchApk(context.context(), apkFile, abis,
                             targetClass, config, logger);
                     pm.control().checkpoint();
                     boolean willSign = doSign && wrapper[0] != null;
                     pm.setProgress(willSign ? 65 : 100, 100);
                     if (willSign) {
-                        pm.setText(context.getString(R.string.signing, out.getName()));
+                        pm.setText(context.context().getString(R.string.signing, out.getName()));
                         wrapper[0].signApk(out, pm, 65, 100);
                     }
                     File finalOut = out;
-                    AppExecutors.runOnUiIfAlive(context, () -> {
-                        feedback(context, context.getString(
+                    AppExecutors.runOnUiIfAlive((android.app.Activity) context.context(), () -> {
+                        feedback(context, context.context().getString(
                                 R.string.frida_done, finalOut.getName()));
                         context.refreshAllPanes();
                     });
@@ -270,16 +272,16 @@ public final class FridaGadgetDialog {
                     if (out != null) //noinspection ResultOfMethodCallIgnored
                         out.delete();
                     System.gc();
-                    AppExecutors.runOnUiIfAlive(context, () -> new ErrorUtil(context).showError(
-                            new OutOfMemoryError(context.getString(R.string.out_of_memory_operation))));
+                    AppExecutors.runOnUiIfAlive((android.app.Activity) context.context(), () -> new ErrorUtil((android.app.Activity) context.context()).showError(
+                            new OutOfMemoryError(context.context().getString(R.string.out_of_memory_operation))));
                 } catch (Exception e) {
                     if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
                         if (out != null) //noinspection ResultOfMethodCallIgnored
                             out.delete();
-                        AppExecutors.runOnUiIfAlive(context, () -> feedback(context, R.string.cancelled));
+                        AppExecutors.runOnUiIfAlive((android.app.Activity) context.context(), () -> feedback(context, R.string.cancelled));
                         return;
                     }
-                    new ErrorUtil(context).showError(e);
+                    new ErrorUtil((android.app.Activity) context.context()).showError(e);
                 } finally {
                     try {
                         logger.close();
@@ -291,7 +293,7 @@ public final class FridaGadgetDialog {
             });
             pm.bindFuture(future);
         });
-        if (doSign) SignWrapper.requireAuth(context, sw -> {
+        if (doSign) SignWrapper.requireAuth((androidx.appcompat.app.AppCompatActivity) context.context(), sw -> {
             wrapper[0] = sw;
             doPatch.run();
         });

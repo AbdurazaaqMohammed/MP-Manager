@@ -45,7 +45,7 @@ public class UpdateUtil {
 
     public static final String PREF_LAST_VER_CHECKED = "lastVerChecked";
     public static final String PREF_DOWNLOAD_ID = "downloadId";
-    private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
+    private static final Handler MAIN_HANDLER = AppExecutors.mainHandler();
 
     /** Tag that names an app version: "1.0.9" or "v1.0.9". */
     private static final Pattern VERSION_TAG =

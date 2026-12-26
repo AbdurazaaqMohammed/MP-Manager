@@ -16,7 +16,6 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
-import android.os.Looper;
 import android.util.Rational;
 import android.util.TypedValue;
 import android.util.Log;
@@ -128,7 +127,7 @@ public class MediaPlayerActivity extends BaseActivity implements
     private float temporarySpeedOriginal;
     private final float[] temporarySpeeds = {0.25f, 0.5f, 0.75f, 1f, 1.5f, 2f, 2.5f, 3f};
     private VelocityTracker velocityTracker;
-    private final Handler autoHideHandler = new Handler(Looper.getMainLooper());
+    private final Handler autoHideHandler = AppExecutors.mainHandler();
     private final Runnable autoHideRunnable = this::hideControls;
     private final Runnable autoHideUnlockRunnable = this::hideUnlock;
 
@@ -1052,6 +1051,7 @@ public class MediaPlayerActivity extends BaseActivity implements
         subtitleView.setShadowLayer(3f, 1f, 1f, Color.BLACK);
         switch (bgMode) {
             case 1:
+                // shortcut: subtitle background scrims, exempt by UI_STANDARD §8 (video scrims).
                 subtitleView.setBackgroundColor(0x99000000);
                 break;
             case 2:

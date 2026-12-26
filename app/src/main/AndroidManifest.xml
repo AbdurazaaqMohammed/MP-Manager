@@ -193,21 +193,21 @@
         </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.feature.sqlite.SqliteViewerActivity"
+            android:name="io.github.abdurazaaqmohammed.ui.database.SqliteViewerActivity"
             android:exported="false"
             android:label="@string/sqlite_viewer"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode">
         </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.feature.sqlite.SqliteSchemaActivity"
+            android:name="io.github.abdurazaaqmohammed.ui.database.SqliteSchemaActivity"
             android:exported="false"
             android:label="@string/sqlite_schema_title"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode">
         </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.feature.sqlite.SqliteQueryActivity"
+            android:name="io.github.abdurazaaqmohammed.ui.database.SqliteQueryActivity"
             android:exported="false"
             android:label="@string/sqlite_query_title"
             android:windowSoftInputMode="adjustResize"
@@ -215,21 +215,21 @@
         </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.feature.database.h2.H2ViewerActivity"
+            android:name="io.github.abdurazaaqmohammed.ui.database.H2ViewerActivity"
             android:exported="false"
             android:label="@string/database_h2_title"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode">
         </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.feature.database.realm.RealmViewerActivity"
+            android:name="io.github.abdurazaaqmohammed.ui.database.RealmViewerActivity"
             android:exported="false"
             android:label="@string/database_realm_title"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode">
         </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.feature.database.kv.KeyValueViewerActivity"
+            android:name="io.github.abdurazaaqmohammed.ui.database.KeyValueViewerActivity"
             android:exported="false"
             android:label="@string/database_kv_title"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode">
@@ -343,21 +343,21 @@
         </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.mcp.McpServerActivity"
+            android:name="io.github.abdurazaaqmohammed.ui.mcp.McpServerActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density"
             android:exported="false">
         </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.feature.files.network.SftpServerActivity"
+            android:name="io.github.abdurazaaqmohammed.ui.network.sftp.SftpServerActivity"
             android:exported="false" />
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.feature.httpserv.HttpFileServerActivity"
+            android:name="io.github.abdurazaaqmohammed.ui.network.http.HttpFileServerActivity"
             android:exported="false" />
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.feature.lan.LanTransferActivity"
+            android:name="io.github.abdurazaaqmohammed.ui.network.lan.LanTransferActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density"
             android:exported="false" />
         <activity
@@ -441,13 +441,13 @@
         </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.feature.organizer.OrganizerActivity"
+            android:name="io.github.abdurazaaqmohammed.ui.organizer.OrganizerActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density"
             android:exported="false">
         </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.feature.organizer.RuleEditorActivity"
+            android:name="io.github.abdurazaaqmohammed.ui.organizer.RuleEditorActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density"
             android:exported="false">
         </activity>
@@ -490,6 +490,10 @@
             android:exported="false"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:configChanges="orientation|screenSize|keyboardHidden" />
+        <activity
+            android:name="io.github.ratul.topactivity.ui.SettingsActivity"
+            android:exported="false"
+            android:excludeFromRecents="true" />
         <activity
             android:name="io.github.abdurazaaqmohammed.feature.files.RecycleBinActivity"
             android:exported="false"
@@ -816,6 +820,17 @@
             <service
                 android:name="io.github.ratul.topactivity.services.PackageMonitoringService"
                 android:exported="false" />
+            <service
+                android:name="io.github.ratul.topactivity.services.QuickSettingsTileService"
+                android:label="@string/settings"
+                android:icon="@drawable/baseline_settings_24"
+                android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+                android:exported="true">
+                <intent-filter>
+                    <action android:name="android.service.quicksettings.action.QS_TILE" />
+                </intent-filter>
+            </service>
+
             <service
                 android:name="io.github.ratul.topactivity.services.AccessibilityMonitoringService"
                android:description="@string/accessibility_service_description"

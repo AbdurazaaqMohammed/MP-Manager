@@ -17,7 +17,6 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
-import android.os.Looper;
 import android.text.SpannableString;
 import android.text.TextUtils;
 import android.text.style.BackgroundColorSpan;
@@ -192,7 +191,7 @@ public class HexEditorActivity extends BaseActivity {
     /** Byte the current cell menu was opened on, so Copy works on the pressed cell. */
     private long menuAnchorByte = -1;
     private float lastDragX, lastDragY;
-    private final Handler dragHandler = new Handler(Looper.getMainLooper());
+    private final Handler dragHandler = AppExecutors.mainHandler();
 
     private View lastTouchedCell;
     private GestureDetector tapDetector;

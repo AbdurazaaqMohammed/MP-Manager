@@ -13,7 +13,6 @@ import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 
@@ -302,15 +301,15 @@ public final class FunctionDetailDialog {
     }
 
     // Copy callers pass the hosting activity; route through MpFeedback
-    // anchored at its bottom bar when present, keeping the Toast
-    // fallback for non-activity contexts.
+    // anchored at its bottom bar when present, and through its Context
+    // overload otherwise.
     private static void feedback(Context context, @androidx.annotation.StringRes int messageRes) {
         Activity activity = asActivity(context);
         if (activity != null && !activity.isFinishing() && !activity.isDestroyed()) {
             MpFeedback.show(activity, activity.getString(messageRes),
                     activity.findViewById(R.id.bottomBar));
         } else {
-            Toast.makeText(context, messageRes, Toast.LENGTH_SHORT).show();
+            MpFeedback.show(context, context.getString(messageRes), null);
         }
     }
 

@@ -30,7 +30,7 @@ import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.mcp.McpPrefs;
-import io.github.abdurazaaqmohammed.mcp.McpServerActivity;
+import io.github.abdurazaaqmohammed.ui.mcp.McpServerActivity;
 
 /**
  * TalkBack/RTL gate (Wave A): accessibility-node semantics TalkBack

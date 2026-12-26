@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
-import io.github.abdurazaaqmohammed.ui.editor.ChecksumDialogs;
+import io.github.abdurazaaqmohammed.ui.common.util.FileIconSpec;
+import io.github.abdurazaaqmohammed.ui.files.ChecksumDialogs;
 import io.github.abdurazaaqmohammed.feature.system.SystemImageEngine;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 
@@ -72,6 +73,7 @@ import java.util.Set;
 
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.apk.PermissionsEditorHelper;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.data.prefs.DirSizeCache;
 import io.github.abdurazaaqmohammed.feature.files.network.RemoteFile;
@@ -80,8 +82,8 @@ import io.github.abdurazaaqmohammed.util.io.CopyUtil;
 import io.github.abdurazaaqmohammed.util.text.FileSize;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.PathGuards;
+import io.github.abdurazaaqmohammed.util.io.RenameUtil;
 import io.github.abdurazaaqmohammed.util.text.MimeUtil;
-import io.github.abdurazaaqmohammed.util.io.RenameHelper;
 import io.github.abdurazaaqmohammed.util.io.SafFile;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
 import io.github.abdurazaaqmohammed.util.io.DirectoryStats;
@@ -1142,9 +1144,9 @@ public class FilePropertiesDialog {
         renameInput.setLayoutParams(inputLayoutParams);
         renameInput.setText(fileName);
         boolean isFile = !file.isDirectory();
-        RenameHelper.selectBaseName(renameInput, isFile);
+        RenameUtil.selectBaseName(renameInput, isFile);
         renameInput.setOnLongClickListener(v -> {
-            RenameHelper.selectBaseName(renameInput, isFile);
+            RenameUtil.selectBaseName(renameInput, isFile);
             return true;
         });
         // AppCompat forces a bare setView() child to MATCH_PARENT x
@@ -1188,11 +1190,11 @@ public class FilePropertiesDialog {
                         } catch (Exception ignored) {
                         }
                     };
-                    if (dest.exists() && !RenameHelper.sameFile(file, dest)) {
-                        RenameHelper.askSwapName(context, dialogUtil, file, dest, s, pane1, finish);
+                    if (dest.exists() && !RenameUtil.sameFile(file, dest)) {
+                        RenameUtil.askSwapName(context, dialogUtil, file, dest, s, pane1, finish);
                         return;
                     }
-                    if (RenameHelper.renameFile(context, file, dest)) {
+                    if (RenameUtil.renameFile(context, file, dest)) {
                         context.refreshPaneAfterChange(pane1, s);
                         context.flashPaneItem(pane1, s);
                         finish.run();

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stable ids for the code-built behavior settings page rows. The old page
+     layout declared these with @+id on row includes and switch views. The
+     rows attach to the section containers in code now, so the ids live
+     here. ids.xml stays unchanged. -->
+<resources>
+    <!-- Section container ids -->
+    <item name="sectionBehaviorCard" type="id" />
+    <!-- Switch row roots -->
+    <item name="autosignRow" type="id" />
+    <item name="hapticsEnabledRow" type="id" />
+    <item name="hapticsSelectionRow" type="id" />
+    <item name="hapticsActionsRow" type="id" />
+    <item name="hapticsNavigationRow" type="id" />
+    <item name="hapticsCompletionRow" type="id" />
+    <item name="backNavigatesFoldersRow" type="id" />
+    <item name="independentWindowsRow" type="id" />
+    <item name="logToggleRow" type="id" />
+    <item name="playerModeToggleRow" type="id" />
+    <item name="askBookmarkTabRow" type="id" />
+    <item name="sidebarBookmarksRow" type="id" />
+    <item name="sidebarBookmarkGroupsRow" type="id" />
+    <item name="sidebarPluginsRow" type="id" />
+    <item name="sidebarHideHeadersRow" type="id" />
+    <item name="rightMenuHideHeadersRow" type="id" />
+    <item name="searchHistoryLimitRow" type="id" />
+    <!-- Switch controls -->
+    <item name="autosign" type="id" />
+    <item name="hapticsEnabled" type="id" />
+    <item name="hapticsSelection" type="id" />
+    <item name="hapticsActions" type="id" />
+    <item name="hapticsNavigation" type="id" />
+    <item name="hapticsCompletion" type="id" />
+    <item name="backNavigatesFoldersToggle" type="id" />
+    <item name="independentWindowsToggle" type="id" />
+    <item name="logToggle" type="id" />
+    <item name="playerModeToggle" type="id" />
+    <item name="askBookmarkTabToggle" type="id" />
+    <item name="sidebarBookmarksToggle" type="id" />
+    <item name="sidebarBookmarkGroupsToggle" type="id" />
+    <item name="sidebarPluginsToggle" type="id" />
+    <item name="sidebarHideHeadersToggle" type="id" />
+    <item name="rightMenuHideHeadersToggle" type="id" />
+    <!-- Single-line select row roots -->
+    <item name="minimizedProcessesMenuSelect" type="id" />
+    <item name="minimizedProcessesDisplaySelect" type="id" />
+    <item name="installInfoSelect" type="id" />
+    <!-- Collapsible info bodies -->
+    <item name="backNavigatesFoldersInfo" type="id" />
+    <item name="independentWindowsInfo" type="id" />
+</resources>

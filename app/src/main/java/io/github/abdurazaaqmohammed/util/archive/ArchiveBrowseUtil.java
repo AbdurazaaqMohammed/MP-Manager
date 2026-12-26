@@ -13,9 +13,9 @@ import com.github.junrar.rarfile.FileHeader;
 
 import androidx.annotation.Nullable;
 
-import io.github.abdurazaaqmohammed.feature.payload.PayloadEntry;
-import io.github.abdurazaaqmohammed.feature.payload.PayloadExtractor;
-import io.github.abdurazaaqmohammed.feature.payload.PayloadParser;
+import io.github.abdurazaaqmohammed.util.archive.payload.PayloadEntry;
+import io.github.abdurazaaqmohammed.util.archive.payload.PayloadExtractor;
+import io.github.abdurazaaqmohammed.util.archive.payload.PayloadParser;
 import org.apache.commons.compress.archivers.ar.ArArchiveEntry;
 import org.apache.commons.compress.archivers.ar.ArArchiveInputStream;
 import org.apache.commons.compress.archivers.cpio.CpioArchiveEntry;

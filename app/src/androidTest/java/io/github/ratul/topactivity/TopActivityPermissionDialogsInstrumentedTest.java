@@ -48,11 +48,9 @@ import io.github.ratul.topactivity.utils.PermissionUtil;
  * app-font chrome. Driven leg on the real MainActivity host: the
  * shared PermissionUtil prompt shows and Cancel dismisses it, running
  * its dismiss callback without the settings action. The
- * SettingsActivity instance leg is not driven: that activity is not
- * declared in the manifest (pre-existing; its QS-tile launch path is
- * likewise unresolvable), so it cannot be launched by instrumentation.
- * Its check-update feedback now calls `MpFeedback` directly; that leg
- * is helper-covered reflectively on the MainActivity host.
+ * SettingsActivity instance leg launches the activity directly since
+ * the manifest declaration landed. Its check-update feedback calls
+ * `MpFeedback` directly; that leg is helper-covered reflectively.
  */
 @SdkSuppress(minSdkVersion = 29)
 public class TopActivityPermissionDialogsInstrumentedTest {
@@ -116,6 +114,28 @@ public class TopActivityPermissionDialogsInstrumentedTest {
         pollUntil(dismissed::get, "Dismiss callback ran");
         assertTrue("Settings action not run on cancel", !opened.get());
         assertTrue("Activity still alive", !host.isDestroyed());
+    }
+
+    @Test public void settingsActivityInstanceLegLaunchesAndShowsFeedback() throws Exception {
+        SettingsActivity settings = (SettingsActivity) instrumentation.startActivitySync(
+                new Intent(context, SettingsActivity.class)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        instrumentation.waitForIdleSync();
+        assertNotNull("SettingsActivity launched", settings);
+        instrumentation.runOnMainSync(() -> {
+            try {
+                Method feedback = SettingsActivity.class.getDeclaredMethod(
+                        "feedback", Activity.class, int.class);
+                feedback.setAccessible(true);
+                feedback.invoke(null, settings, R.string.checking_for_update);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        Thread.sleep(400);
+        assertTrue("SettingsActivity still alive after feedback", !settings.isDestroyed());
+        instrumentation.runOnMainSync(settings::finish);
+        instrumentation.waitForIdleSync();
     }
 
     @Test public void settingsActivityFeedbackHelperCompletes() throws Exception {

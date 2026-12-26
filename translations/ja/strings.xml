@@ -844,7 +844,6 @@
 <string name="folder_size_all">システム全体</string>
 <string name="folder_size_none">表示しない</string>
 <string name="file_operations">ファイル操作</string>
-<string name="elevated_install">インストール中</string>
 
 <string name="elevated_status_available">利用可能</string>
 

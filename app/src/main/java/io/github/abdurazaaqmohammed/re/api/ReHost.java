@@ -41,6 +41,20 @@ public interface ReHost {
     /** Refreshes the visible listing after a background write (mirrors refreshPane). */
     void refreshPane(boolean pane1);
 
+    /** Refreshes every visible pane (mirrors MainActivity.refreshAllPanes). */
+    default void refreshAllPanes() {
+        refreshPane(true);
+        refreshPane(false);
+    }
+
+    /**
+     * String resource of the host context (mirrors MainActivity.rss, which
+     * stores getResources()). Used where host code read the field directly.
+     */
+    default android.content.res.Resources rss() {
+        return context().getResources();
+    }
+
     /**
      * Refreshes the visible listing after a change while preserving scroll,
      * optionally following (highlighting) one item by name. Hosts with a

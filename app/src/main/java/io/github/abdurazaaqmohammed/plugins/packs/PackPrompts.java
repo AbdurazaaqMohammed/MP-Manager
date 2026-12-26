@@ -9,14 +9,11 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.database.Cursor;
 import android.os.Build;
-import android.os.Handler;
-import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 
@@ -189,7 +186,8 @@ public final class PackPrompts {
                 }
                 if (!ok) {
                     synchronized (PackPrompts.class) { DOWNLOADING.remove(pack.id); }
-                    Toast.makeText(appContext, "Download failed", Toast.LENGTH_SHORT).show();
+                    Activity live = owner.get();
+                    if (live != null) MpFeedback.show(live, "Download failed", null);
                     View button = actionView.get();
                     if (button != null) button.setEnabled(true);
                     return;
@@ -198,13 +196,14 @@ public final class PackPrompts {
                 AppExecutors.io().execute(() -> {
                     String error = PackManager.installDownloadedPack(appContext, pack, downloaded);
                     synchronized (PackPrompts.class) { DOWNLOADING.remove(pack.id); }
-                    new Handler(Looper.getMainLooper()).post(() -> {
+                    AppExecutors.mainHandler().post(() -> {
                         if (error == null) {
-                            Toast.makeText(appContext, pack.title + " installed", Toast.LENGTH_SHORT).show();
                             Activity live = owner.get();
+                            if (live != null) MpFeedback.show(live, pack.title + " installed", null);
                             if (live != null && !live.isFinishing() && !live.isDestroyed() && onInstalled != null) onInstalled.run();
                         } else {
-                            Toast.makeText(appContext, error, Toast.LENGTH_LONG).show();
+                            Activity live = owner.get();
+                            if (live != null) MpFeedback.show(live, error, null);
                             View button = actionView.get();
                             if (button != null) button.setEnabled(true);
                         }
@@ -230,7 +229,7 @@ public final class PackPrompts {
             synchronized (PackPrompts.class) { DOWNLOADING.remove(pack.id); }
             DownloadManager manager = (DownloadManager) appContext.getSystemService(Context.DOWNLOAD_SERVICE);
             if (manager != null) manager.remove(downloadId);
-            Toast.makeText(appContext, "Could not start pack download", Toast.LENGTH_LONG).show();
+            MpFeedback.show(activity, "Could not start pack download", null);
             if (action != null) action.setEnabled(true);
         }
     }

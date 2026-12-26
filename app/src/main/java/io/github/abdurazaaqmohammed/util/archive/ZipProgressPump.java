@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.util.archive;
 
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 
 import net.lingala.zip4j.progress.ProgressMonitor;
@@ -34,7 +35,6 @@ public final class ZipProgressPump {
      * side of the "from/to" pair that is.
      */
     private final Consumer<String> currentPath;
-    private final Thread thread;
     private volatile boolean running = true;
 
     public ZipProgressPump(ProgressMonitor monitor, FileUtils.TransferListener byteSink,
@@ -42,12 +42,10 @@ public final class ZipProgressPump {
         this.monitor = monitor;
         this.byteSink = byteSink;
         this.currentPath = currentPath;
-        this.thread = new Thread(this::loop, "zip-progress-pump");
-        this.thread.setDaemon(true);
     }
 
     public void start() {
-        thread.start();
+        AppExecutors.io().execute(this::loop);
     }
 
     public void stop() {

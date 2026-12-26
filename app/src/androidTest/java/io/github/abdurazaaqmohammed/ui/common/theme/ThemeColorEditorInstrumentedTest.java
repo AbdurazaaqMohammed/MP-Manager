@@ -40,10 +40,9 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.feature.files.SettingsController;
 import io.github.abdurazaaqmohammed.plugins.themes.LocalThemes;
 import io.github.abdurazaaqmohammed.ui.common.components.gallery.ComponentGalleryActivity;
-import io.github.abdurazaaqmohammed.ui.main.ColorWheelView;
+import io.github.abdurazaaqmohammed.ui.common.views.ColorWheelView;
 
 /** Real color subdialogs on the gallery host, using unsaved in-memory theme drafts. */
 @SdkSuppress(minSdkVersion = 29)
@@ -173,11 +172,11 @@ public class ThemeColorEditorInstrumentedTest {
         draft = LocalThemes.newDraft("Color review draft", false);
         draft.colors.put(PRIMARY, 0xFF336699);
         Method show = ThemeEditorDialog.class.getDeclaredMethod("showEditor", AppCompatActivity.class,
-                SettingsController.ExternalSettingLauncher.class, Runnable.class, LocalThemes.Draft.class);
+                ExternalSettingLauncher.class, LauncherIconChoices.class, Runnable.class, LocalThemes.Draft.class);
         show.setAccessible(true);
         instrumentation.runOnMainSync(() -> {
             try {
-                show.invoke(null, activity, null, null, draft);
+                show.invoke(null, activity, null, null, null, draft);
             } catch (Exception e) {
                 throw new RuntimeException(e);
             }

@@ -4,7 +4,6 @@ import android.content.Context;
 import android.content.pm.PackageInfo;
 import android.graphics.drawable.Drawable;
 import android.os.Handler;
-import android.os.Looper;
 import android.text.TextUtils;
 import android.text.format.Formatter;
 import android.util.LruCache;
@@ -27,19 +26,19 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /** Lists scanned install packages with their real icon, format, size and path. */
 public final class InstallPackageAdapter extends RecyclerView.Adapter<InstallPackageAdapter.ViewHolder>
         implements Filterable {
 
     /** Icon and metadata work runs off the main thread; results are cached by path. */
-    private static final ExecutorService IO = Executors.newFixedThreadPool(4);
-    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static final ExecutorService IO = AppExecutors.io();
+    private static final Handler MAIN = AppExecutors.mainHandler();
     private static final int ICON_CACHE_MAX = 200;
 
     private final Context context;

@@ -833,7 +833,6 @@
     <string name="folder_size_all">Toàn hệ thống</string>
     <string name="folder_size_none">Không bao giờ</string>
     <string name="file_operations">Thao tác tệp</string>
-    <string name="elevated_install">Đang cài đặt</string>
 
     <string name="elevated_status_available">khả dụng</string>
     

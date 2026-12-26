@@ -5,7 +5,6 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.os.Build;
 import android.os.Handler;
-import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
 
@@ -51,7 +50,7 @@ public final class RiveThumbnailRenderer {
     private static final long CAPTURE_RETRY_MS = 200L;
     private static final int CAPTURE_ATTEMPTS = 5;
 
-    private static final Handler handler = new Handler(Looper.getMainLooper());
+    private static final Handler handler = AppExecutors.mainHandler();
     private static final ArrayDeque<Task> queue = new ArrayDeque<>();
     private static final Set<String> pendingKeys = new HashSet<>();
     private static Task active;

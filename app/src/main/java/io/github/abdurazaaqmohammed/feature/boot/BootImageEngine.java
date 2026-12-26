@@ -2,6 +2,8 @@ package io.github.abdurazaaqmohammed.feature.boot;
 
 import org.json.JSONObject;
 
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
+
 import java.io.BufferedOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
@@ -211,12 +213,10 @@ public class BootImageEngine {
                 try (FileInputStream fis = new FileInputStream(ramdiskCompressed);
                      GZIPInputStream gis = new GZIPInputStream(fis);
                      FileOutputStream fos = new FileOutputStream(cpioOut)) {
-                    byte[] b = new byte[65536];
-                    int r;
-                    while ((r = gis.read(b)) > 0) fos.write(b, 0, r);
+                    FileUtils.copyFile(gis, fos);
                 }
             } else {
-                copyFile(ramdiskCompressed, cpioOut);
+                FileUtils.copyFile(ramdiskCompressed, cpioOut);
             }
 
             meta.put("ramdisk_compression", compType);
@@ -331,9 +331,7 @@ public class BootImageEngine {
                 try (FileInputStream fis = new FileInputStream(tempCpio);
                      FileOutputStream fos = new FileOutputStream(tempCompressed);
                      GZIPOutputStream gos = new GZIPOutputStream(fos)) {
-                    byte[] b = new byte[65536];
-                    int r;
-                    while ((r = fis.read(b)) > 0) gos.write(b, 0, r);
+                    FileUtils.copyFile(fis, gos);
                 }
             } else {
                 // Default LZ4 Legacy
@@ -407,27 +405,21 @@ public class BootImageEngine {
             // Write Kernel if exists (only for boot.img)
             if (!isVendorBoot && kernelSize > 0 && kernelFile.exists()) {
                 try (FileInputStream fis = new FileInputStream(kernelFile)) {
-                    byte[] b = new byte[65536];
-                    int r;
-                    while ((r = fis.read(b)) > 0) bos.write(b, 0, r);
+                    FileUtils.copyFile(fis, bos);
                 }
                 writePadding(bos, kernelSize, pageSize);
             }
 
             // Write Ramdisk
             try (FileInputStream fis = new FileInputStream(tempCompressed)) {
-                byte[] b = new byte[65536];
-                int r;
-                while ((r = fis.read(b)) > 0) bos.write(b, 0, r);
+                FileUtils.copyFile(fis, bos);
             }
             writePadding(bos, compressedRamdiskLen, pageSize);
 
             // Write DTB if vendor_boot
             if (isVendorBoot && dtbFile.exists()) {
                 try (FileInputStream fis = new FileInputStream(dtbFile)) {
-                    byte[] b = new byte[65536];
-                    int r;
-                    while ((r = fis.read(b)) > 0) bos.write(b, 0, r);
+                    FileUtils.copyFile(fis, bos);
                 }
                 writePadding(bos, dtbLen, pageSize);
             }
@@ -435,9 +427,7 @@ public class BootImageEngine {
             // Write Bootconfig if vendor_boot v4
             if (isVendorBoot && bootconfigFile.exists()) {
                 try (FileInputStream fis = new FileInputStream(bootconfigFile)) {
-                    byte[] b = new byte[65536];
-                    int r;
-                    while ((r = fis.read(b)) > 0) bos.write(b, 0, r);
+                    FileUtils.copyFile(fis, bos);
                 }
                 writePadding(bos, bootconfigLen, pageSize);
             }
@@ -531,15 +521,6 @@ public class BootImageEngine {
             if (r == -1) break;
             out.write(buf, 0, r);
             remaining -= r;
-        }
-    }
-
-    private static void copyFile(File src, File dest) throws IOException {
-        try (FileInputStream fis = new FileInputStream(src);
-             FileOutputStream fos = new FileOutputStream(dest)) {
-            byte[] buf = new byte[65536];
-            int r;
-            while ((r = fis.read(buf)) > 0) fos.write(buf, 0, r);
         }
     }
 

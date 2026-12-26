@@ -10,13 +10,13 @@ import android.net.nsd.NsdManager;
 import android.net.nsd.NsdServiceInfo;
 import android.net.wifi.WifiManager;
 import android.os.Handler;
-import android.os.Looper;
 
 import com.hierynomus.smbj.SMBClient;
 import com.hierynomus.smbj.SmbConfig;
 import com.hierynomus.smbj.connection.Connection;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import okhttp3.HttpUrl;
 
 import java.io.Closeable;
@@ -40,8 +40,7 @@ import java.net.NetworkInterface;
 import java.net.SocketTimeoutException;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -55,11 +54,10 @@ public final class NetworkDiscovery implements Closeable {
     private final Context context;
     private final Listener listener;
     private final NsdManager nsd;
-    private final Handler main = new Handler(Looper.getMainLooper());
+    private final Handler main = AppExecutors.mainHandler();
     private final AtomicBoolean closed = new AtomicBoolean();
     private final AtomicBoolean scanning = new AtomicBoolean();
-    private final ExecutorService probes = Executors.newFixedThreadPool(8);
-    private final ExecutorService announcements = Executors.newSingleThreadExecutor();
+    private final Set<Future<?>> probeFutures = ConcurrentHashMap.newKeySet();
     private final Set<DatagramSocket> sockets = ConcurrentHashMap.newKeySet();
     private WifiManager.MulticastLock multicastLock;
     private final List<NsdManager.DiscoveryListener> discoveries = new ArrayList<>();
@@ -162,6 +160,12 @@ public final class NetworkDiscovery implements Closeable {
         return "smb:" + uri.getHost().toLowerCase(Locale.ROOT) + ":" + (uri.getPort() == -1 ? 445 : uri.getPort());
     }
 
+    private Future<?> submitProbe(Runnable task) {
+        Future<?> future = AppExecutors.io().submit(task);
+        probeFutures.add(future);
+        return future;
+    }
+
     public void scanSmb() {
         if (closed.get() || !scanning.compareAndSet(false, true)) return;
         Lan lan = findLan();
@@ -172,10 +176,10 @@ public final class NetworkDiscovery implements Closeable {
         }
         listener.status(context.getString(R.string.network_discovery_scanning));
         List<String> targets = DiscoverySubnet.hosts(lan.address.getAddress(), lan.address.getPrefixLength());
-        announcements.submit(() -> scanWindows(lan));
+        submitProbe(() -> scanWindows(lan));
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
         AtomicInteger remaining = new AtomicInteger(targets.size());
-        for (String host : targets) probes.submit(() -> {
+        for (String host : targets) submitProbe(() -> {
             try {
                 if (closed.get() || System.nanoTime() > deadline) return;
                 probeSmb(lan, host);
@@ -291,8 +295,7 @@ public final class NetworkDiscovery implements Closeable {
 
     @Override public void close() {
         if (!closed.compareAndSet(false, true)) return;
-        probes.shutdownNow();
-        announcements.shutdownNow();
+        for (Future<?> future : probeFutures) future.cancel(true);
         for (DatagramSocket socket : sockets) socket.close();
         sockets.clear();
         try { if (multicastLock != null && multicastLock.isHeld()) multicastLock.release(); }

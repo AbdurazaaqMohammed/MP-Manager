@@ -15,6 +15,7 @@ This standard applies to new UI and to changed UI.
 This standard does not apply to vendored editor trees.
 This standard does not apply to imported plugin packs.
 A plugin pack applies this standard in the change that extracts the pack.
+All main UI lives under `ui/`. See section 17.
 
 ## 2. Before You Write Code
 
@@ -108,6 +109,37 @@ dismiss, or a failed check. Use `Handle.revert` for programmatic
 reverts. Never call `setChecked(false)` before the dialog.
 Use `integerSlider` for integer sliders.
 Use `setError` to show a field error.
+
+### Settings Row Standard
+
+Build settings rows inside section container cards.
+Inflate the standard section template `view_settings_section` through an `<include>` tag.
+Call `MpFields.attachSection` with the include tag and the title.
+The section card applies `Widget.MPManager.SettingsContainer`.
+The card style owns the 16dp horizontal padding through `contentPaddingStart` and `contentPaddingEnd`.
+Give every row zero horizontal padding.
+Let the container padding align all row content.
+Keep the three-layer model: section container card, plain row line, full-width body text.
+Render body text full-width below the row line in the row body container.
+Do not add horizontal padding to a row.
+Keep the three-segment row line: icon column, title line, tail group.
+Keep the icon column at `mp_row_icon_column` in every row variant.
+Do not change the icon column geometry per row.
+Inflate `view_settings_row` for a title with a trailing control.
+Inflate `view_settings_row_stacked` when a wide control needs its own line.
+Attach both with `MpFields.attachSettingsRow`.
+Inflate `view_settings_row_select` for a single-line select row.
+Attach it with `MpFields.attachSelectRow`.
+Show the current value in the row value line.
+Open a single-choice dialog on row click for the pick.
+Write the preference in the pick callback.
+Put trailing controls in the tail group in this order: info toggle, 8dp gap, switch or chevron or button.
+Do not put tail controls outside the tail group.
+Persist each page fold state in a bitset preference named `settings_fold_<page>`.
+Set one bit per section index in declaration order.
+Wire the section header click to toggle the bit and the expansion.
+Use `MpInfoExpand` for the explanation.
+Host `bodyView` in the body container, or call `setExpanded` on the whole component.
 
 Build buttons with `UiButtons`.
 Use `create` for text buttons.
@@ -362,3 +394,22 @@ Do not do these things:
 - Do not copy a shared helper into a feature class.
 - Do not restyle a screen in a verbatim move change.
 - Do not claim device coverage that you did not execute.
+
+## 17. Central UI Ownership
+
+All main UI lives under `ui/`.
+This rule covers Activities, Fragments, Dialogs and screen interaction.
+The `feature/`, `re/` and `mcp/` trees must not own main UI.
+Feature code supplies data and actions through public APIs.
+The UI renders that data and sends the actions back.
+
+Compose every page from the standard components in `ui/common`.
+Use the page scaffolds, `BaseActivity`, `BaseDialog`, `MpFields`, `UiButtons`,
+`PopupMenus`, `MpFeedback`, `AppFont` and `ThemeRegistry`.
+Build new UI from these components from the first change.
+Do not hand-build a page per feature.
+The component catalog lives in `docs/PUBLIC_APIS.md`.
+
+Legacy screens in feature-owned homes move to `ui/` verbatim.
+Rebuild a moved screen in a separate later slice.
+Relocation is not migration. See section 13.

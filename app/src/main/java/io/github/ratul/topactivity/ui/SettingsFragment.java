@@ -36,7 +36,6 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     public ListPreference serviceMode;
     public SwitchPreferenceCompat useAccessibility;
     public ListPreference scanSpeed;
-    public ListPreference historySize;
     public ListPreference windowSize;
     public Preference enableAutostart;
     public SwitchPreferenceCompat autoUpdate;
@@ -45,12 +44,11 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 
     @Override
     public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
-        setPreferencesFromResource(R.xml.preferences, rootKey);
+        setPreferencesFromResource(R.xml.topactivity_preferences, rootKey);
 
         serviceMode = findPreference("service_mode");
         useAccessibility = findPreference("use_accessibility");
         scanSpeed = findPreference("scan_speed");
-        historySize = findPreference("history_size");
         windowSize = findPreference("window_size");
         enableAutostart = findPreference("enable_autostart");
         autoUpdate = findPreference("auto_update");

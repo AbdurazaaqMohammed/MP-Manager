@@ -1,6 +1,9 @@
 package io.github.abdurazaaqmohammed.feature.payload;
 
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.util.archive.payload.PayloadEntry;
+import io.github.abdurazaaqmohammed.util.archive.payload.PayloadExtractor;
+import io.github.abdurazaaqmohammed.util.archive.payload.PayloadParser;
 
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -35,7 +38,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
-import io.github.abdurazaaqmohammed.ui.main.FileIconSpec;
+import io.github.abdurazaaqmohammed.ui.common.util.FileIconSpec;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.boot.BootInspectManager;

@@ -4,12 +4,6 @@ import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 
-
-import android.os.Handler;
-import android.os.Looper;
-
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-
 import androidx.appcompat.app.AlertDialog;
 
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
@@ -177,7 +171,7 @@ public class BootInspectManager {
                 activeSessions.put(cacheDir.getAbsolutePath(), session);
                 activeSessions.put(openTarget.getAbsolutePath(), session);
 
-                new Handler(Looper.getMainLooper()).post(() -> {
+                AppExecutors.mainHandler().post(() -> {
                     if (!pm.isCancelling()) context.loadFolderInPane(openTarget, pane1, true);
                 });
             } catch (Exception e) {
@@ -190,7 +184,7 @@ public class BootInspectManager {
                         || TransferCancelledException.isCancellation(e)) {
                     return;
                 }
-                new Handler(Looper.getMainLooper()).post(() ->
+                AppExecutors.mainHandler().post(() ->
                         new ErrorUtil(context).showError(e));
             } finally {
                 pm.onFinished();
@@ -285,18 +279,18 @@ public class BootInspectManager {
                         tempOut.delete();
                     }
                     session.takeSnapshot();
-                    new Handler(Looper.getMainLooper()).post(() -> {
+                    AppExecutors.mainHandler().post(() -> {
                         feedback(context, R.string.boot_repacked_successfully);
                         context.refreshAllPanes();
                     });
                 }
             } catch (Exception e) {
                 if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
-                    new Handler(Looper.getMainLooper()).post(() ->
+                    AppExecutors.mainHandler().post(() ->
                             feedback(context, R.string.cancelled));
                     return;
                 }
-                new Handler(Looper.getMainLooper()).post(() ->
+                AppExecutors.mainHandler().post(() ->
                         new ErrorUtil(context).showError(e));
             } finally {
                 if (tempOut.exists()) //noinspection ResultOfMethodCallIgnored

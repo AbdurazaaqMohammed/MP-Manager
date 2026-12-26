@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.system;
 
+import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.util.text.FileSize;
 
 import java.io.BufferedInputStream;
@@ -242,9 +243,14 @@ public final class SystemImageEngine {
             bytesRead = raf.read(buffer);
         } catch (Exception e) {
             // 2. If permission denied or block device, try root
+            // shortcut: identifyImage reads raw binary header bytes, which
+            // PrivilegeManager.Root.execute (UTF-8 text) would corrupt; keep a
+            // streaming exec until a binary root read API exists.
             Process p = null;
             try {
-                p = Runtime.getRuntime().exec(new String[]{"su", "-c", "toybox head -c 36864 '" + imgFile.getAbsolutePath() + "' || head -c 36864 '" + imgFile.getAbsolutePath() + "'"});
+                p = Runtime.getRuntime().exec(new String[]{
+                        PrivilegeManager.Root.suBinary(io.github.ratul.topactivity.App.getInstance()),
+                        "-c", "toybox head -c 36864 '" + imgFile.getAbsolutePath() + "' || head -c 36864 '" + imgFile.getAbsolutePath() + "'"});
                 try (InputStream is = p.getInputStream()) {
                     int r;
                     while (bytesRead < buffer.length && (r = is.read(buffer, bytesRead, buffer.length - bytesRead)) != -1) {

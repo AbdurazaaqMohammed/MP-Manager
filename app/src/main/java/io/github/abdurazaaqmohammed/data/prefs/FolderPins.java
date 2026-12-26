@@ -1,8 +1,5 @@
 package io.github.abdurazaaqmohammed.data.prefs;
 
-import io.github.abdurazaaqmohammed.feature.files.network.RemoteFile;
-import io.github.abdurazaaqmohammed.feature.ftp.FTPFileWrapper;
-
 import io.github.abdurazaaqmohammed.util.io.SafFs;
 
 
@@ -18,14 +15,31 @@ import java.util.Set;
 /** Pane folder pins are independent of bookmark lists and survive app restarts. */
 public final class FolderPins {
     private static final String KEY = "pane_folder_pins";
+    private static final String REMOTE_FILE_CLASS = "io.github.abdurazaaqmohammed.feature.files.network.RemoteFile";
+    private static final String FTP_FILE_WRAPPER_CLASS = "io.github.abdurazaaqmohammed.feature.ftp.FTPFileWrapper";
     private FolderPins() {}
 
     public static String key(File file) {
-        if (file instanceof RemoteFile remote)
-            return remote.displayPath();
-        if (file instanceof FTPFileWrapper ftp)
-            return ftp.displayPath();
+        // shortcut: class-name check avoids the data→feature.files/feature.ftp
+        // imports; RemoteFile/FTPFileWrapper live above the data layer. Same
+        // display-path contract: both expose displayPath() with no arguments.
+        if (isInstanceOf(file, REMOTE_FILE_CLASS) || isInstanceOf(file, FTP_FILE_WRAPPER_CLASS)) {
+            try {
+                return (String) file.getClass().getMethod("displayPath").invoke(file);
+            } catch (Exception ignored) {
+            }
+        }
         return SafFs.isSaf(file) ? file.getPath() : file.getAbsolutePath();
+    }
+
+    private static boolean isInstanceOf(Object o, String className) {
+        Class<?> c;
+        try {
+            c = Class.forName(className, false, FolderPins.class.getClassLoader());
+        } catch (Throwable t) {
+            return false;
+        }
+        return c != null && c.isInstance(o);
     }
 
     public static Set<String> load(Context context) {

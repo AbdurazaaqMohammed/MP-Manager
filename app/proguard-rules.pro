@@ -140,10 +140,8 @@
 #    (loadAlgorithms), so R8 deleted CertificateFactory/KeyFactory/KeyStore
 #    SPIs and loading fails with "X.509 not found" (debug works).
 -keep class org.bouncycastle.jce.provider.BouncyCastleProvider { *; }
+# Broad keep: BC loads SPIs by name reflection. Narrowing needs an on-device regression pass.
 -keep class org.bouncycastle.jcajce.provider.** { *; }
--keep class org.bouncycastle.jcajce.util.BCJcaJceHelper { *; }
--keep class org.bouncycastle.jcajce.util.ProviderJcaJceHelper { *; }
--keep class org.bouncycastle.jcajce.util.DefaultJcaJceHelper { *; }
 
 # 4) FTPServer/MINA are loaded via META-INF/services + SLF4J.
 #    Keep the service-listed impls + listeners; the rest is directly

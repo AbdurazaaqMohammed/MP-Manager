@@ -1,20 +1,18 @@
 package io.github.abdurazaaqmohammed.util.net;
 
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
+import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 
 
 import android.content.Context;
 
-import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
-import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -78,55 +76,22 @@ public class WifiPasswordUtil {
     }
 
     private static String runSuCat(Context context, String path) {
-        String su = "su";
         try {
-            su = PrivilegeManager.Root.suBinary(context);
-        } catch (Exception ignored) {
-        }
-        if (su == null || su.trim().isEmpty()) {
-            su = "su";
-        }
-        Process process = null;
-        try {
-            String quoted = ShellQuote.escapeShellArg(path);
-            process = Runtime.getRuntime().exec(new String[]{su, "-c", "cat " + quoted});
-            BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8));
-            StringBuilder builder = new StringBuilder();
-            char[] buffer = new char[8192];
-            int read;
-            long total = 0;
-            while ((read = reader.read(buffer)) != -1) {
-                total += read;
-                if (total > 2097152) {
-                    break;
-                }
-                builder.append(buffer, 0, read);
-            }
-            boolean finished = process.waitFor(15, TimeUnit.SECONDS);
-            if (!finished) {
-                try {
-                    process.destroyForcibly();
-                } catch (Exception ignored) {
-                }
+            ShellSession.ShellResult res = PrivilegeManager.Root.execute(
+                    context, "cat " + ShellQuote.escapeShellArg(path), 15);
+            if (res == null || res.exitCode() != 0) {
                 return null;
             }
-            if (process.exitValue() != 0) {
-                return null;
+            String result = res.output();
+            if (result.length() > 2097152) {
+                result = result.substring(0, 2097152);
             }
-            String result = builder.toString();
             if (result.trim().isEmpty()) {
                 return null;
             }
             return result;
         } catch (Exception e) {
             return null;
-        } finally {
-            if (process != null) {
-                try {
-                    process.destroy();
-                } catch (Exception ignored) {
-                }
-            }
         }
     }
 
