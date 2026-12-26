@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.sqlite;
 
+import io.github.abdurazaaqmohammed.ui.database.SqliteViewerActivity;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
@@ -171,7 +172,7 @@ public class SqliteBlobEditorInstrumentedTest {
             }
         });
         Class<?> refClass = Class.forName(
-                "io.github.abdurazaaqmohammed.feature.sqlite.SqliteViewerActivity$RowKeyRef");
+                "io.github.abdurazaaqmohammed.ui.database.SqliteViewerActivity$RowKeyRef");
         Constructor<?> ctor = refClass.getDeclaredConstructor(
                 SqliteEditor.RowKey.class, SqliteEditor.Cell[].class, List.class);
         ctor.setAccessible(true);

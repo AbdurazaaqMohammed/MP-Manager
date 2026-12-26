@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.feature.organizer;
+package io.github.abdurazaaqmohammed.ui.organizer;
 
 import android.os.Bundle;
 import android.os.Environment;
@@ -29,6 +29,9 @@ import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 import java.util.List;
+import io.github.abdurazaaqmohammed.feature.organizer.OrganizerStore;
+import io.github.abdurazaaqmohammed.feature.organizer.OrganizerRule;
+import io.github.abdurazaaqmohammed.feature.organizer.OrganizerExecutor;
 
 /** Form editor for a single {@link OrganizerRule}: no code, just fields. */
 public final class RuleEditorActivity extends BaseActivity {

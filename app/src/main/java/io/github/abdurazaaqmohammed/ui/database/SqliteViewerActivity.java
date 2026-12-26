@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.feature.sqlite;
+package io.github.abdurazaaqmohammed.ui.database;
 
 import android.app.Activity;
 import android.content.ClipData;
@@ -77,6 +77,11 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.feature.sqlite.SqliteSqlUtils;
+import io.github.abdurazaaqmohammed.feature.sqlite.SqliteSave;
+import io.github.abdurazaaqmohammed.feature.sqlite.SqliteFormat;
+import io.github.abdurazaaqmohammed.feature.sqlite.SqliteEditor;
+import io.github.abdurazaaqmohammed.feature.sqlite.SqlCipherLibraries;
 
 /**
  * SQLite viewer and editor.

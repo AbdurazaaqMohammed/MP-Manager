@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.feature.database.realm;
+package io.github.abdurazaaqmohammed.ui.database;
 
 import android.content.Intent;
 import android.graphics.Color;
@@ -72,6 +72,7 @@ import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.realm.DynamicRealmObject;
 import io.realm.RealmFieldType;
+import io.github.abdurazaaqmohammed.feature.database.realm.RealmEditor;
 
 /** Class browser and object editor for Realm files, driven by the file schema. */
 public class RealmViewerActivity extends BaseActivity {

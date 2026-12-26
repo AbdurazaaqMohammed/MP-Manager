@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.feature.organizer;
+package io.github.abdurazaaqmohammed.ui.organizer;
 
 import android.content.Context;
 import android.content.Intent;
@@ -46,6 +46,9 @@ import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 
 import java.util.ArrayList;
 import java.util.List;
+import io.github.abdurazaaqmohammed.feature.organizer.OrganizerStore;
+import io.github.abdurazaaqmohammed.feature.organizer.OrganizerRule;
+import io.github.abdurazaaqmohammed.feature.organizer.OrganizerExecutor;
 
 /** Lists saved organization rules and lets the user add, edit, run or delete them. */
 public final class OrganizerActivity extends BaseActivity {

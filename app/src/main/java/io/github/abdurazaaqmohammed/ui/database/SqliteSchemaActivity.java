@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.feature.sqlite;
+package io.github.abdurazaaqmohammed.ui.database;
 
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -44,6 +44,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.feature.sqlite.SqliteEditor;
 
 /**
  * Full-screen schema browser.

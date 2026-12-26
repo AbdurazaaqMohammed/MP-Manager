@@ -1,5 +1,6 @@
-package io.github.abdurazaaqmohammed.feature.database.kv;
+package io.github.abdurazaaqmohammed.ui.database;
 
+import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
@@ -29,23 +30,26 @@ import androidx.core.graphics.ColorUtils;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
-import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
 import java.io.File;
-import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 import io.github.abdurazaaqmohammed.feature.database.DatabaseFiles;
 import io.github.abdurazaaqmohammed.feature.database.DatabaseFingerprint;
-import io.github.abdurazaaqmohammed.feature.database.DatabaseFormat;
-import io.github.abdurazaaqmohammed.feature.database.kv.KeyValueEditor.Engine;
-import io.github.abdurazaaqmohammed.feature.database.kv.KeyValueEditor.Entry;
-import io.github.abdurazaaqmohammed.feature.database.kv.KeyValueEditor.Page;
+import io.github.abdurazaaqmohammed.feature.database.h2.H2Editor.Column;
+import io.github.abdurazaaqmohammed.feature.database.h2.H2Editor.Page;
+import io.github.abdurazaaqmohammed.feature.database.h2.H2Editor.SqlResult;
+import io.github.abdurazaaqmohammed.feature.database.h2.H2Editor.Table;
+import io.github.abdurazaaqmohammed.feature.sqlite.SqliteSave;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -58,35 +62,41 @@ import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.feature.database.h2.H2Editor;
 
-/** Key browser and value editor for LevelDB and RocksDB directories. */
-public class KeyValueViewerActivity extends BaseActivity {
+/** Table browser and row editor for H2 database files. */
+public class H2ViewerActivity extends BaseActivity {
 
     public static final String EXTRA_DB_PATH = "extra_db_path";
     public static final String EXTRA_ORIGINAL_PATH = "extra_original_path";
 
-    private static final String STATE_WORKING = "kv:working";
-    private static final String STATE_FINGERPRINT = "kv:fingerprint";
-    private static final String STATE_DIRTY = "kv:dirty";
-    private static final String STATE_PAGE = "kv:page";
-    private static final String STATE_PREFIX = "kv:prefix";
-    private static final String STATE_HSCROLL = "kv:hscroll";
-    private static final String STATE_VSCROLL = "kv:vscroll";
-    private static final String WORK_DIR = "kv_editor";
+    private static final String STATE_WORKING = "h2:working";
+    private static final String STATE_FINGERPRINT = "h2:fingerprint";
+    private static final String STATE_DIRTY = "h2:dirty";
+    private static final String STATE_TABLE = "h2:table";
+    private static final String STATE_PAGE = "h2:page";
+    private static final String STATE_FILTER = "h2:filter";
+    private static final String STATE_HSCROLL = "h2:hscroll";
+    private static final String STATE_VSCROLL = "h2:vscroll";
+    private static final String WORK_DIR = "h2_editor";
 
     private String dbPath;
     private String originalPath;
-    private File workingDir;
+    private File workingFile;
     private String originalFingerprint;
-    private volatile KeyValueEditor editor;
+    private volatile H2Editor editor;
+    private List<Table> tables = new ArrayList<>();
+    private Table table;
     private Page page;
     private int pageIndex;
-    private String prefix = "";
+    private String filter = "";
     private boolean dirty;
     private boolean busy;
+    private boolean readOnly;
     private long loadToken;
 
     private MaterialToolbar toolbar;
+    private MaterialButton tableButton;
     private MaterialButton saveButton;
     private MaterialButton addButton;
     private MaterialButton previousButton;
@@ -104,6 +114,7 @@ public class KeyValueViewerActivity extends BaseActivity {
     private boolean pendingScrollRestore;
     private int pendingScrollX;
     private int pendingScrollY;
+    private String pendingTableLabel;
     private TableLayout headerTable;
     private TableLayout dataTable;
 
@@ -129,15 +140,16 @@ public class KeyValueViewerActivity extends BaseActivity {
             String saved = state.getString(STATE_WORKING);
             if (saved != null) {
                 File candidate = new File(saved);
-                if (candidate.isDirectory()) workingDir = candidate;
+                if (candidate.isFile()) workingFile = candidate;
             }
             dirty = state.getBoolean(STATE_DIRTY, false);
-            prefix = state.getString(STATE_PREFIX, "");
+            filter = state.getString(STATE_FILTER, "");
             originalFingerprint = state.getString(STATE_FINGERPRINT);
-            if (searchInput != null) searchInput.setText(prefix);
+            if (searchInput != null) searchInput.setText(filter);
             // After setText: its watcher resets pageIndex to 0, so restore the
             // saved page last or recreation would always land on page one.
             pageIndex = state.getInt(STATE_PAGE, 0);
+            pendingTableLabel = state.getString(STATE_TABLE);
             pendingScrollX = state.getInt(STATE_HSCROLL, 0);
             pendingScrollY = state.getInt(STATE_VSCROLL, 0);
             pendingScrollRestore = pendingScrollX != 0 || pendingScrollY != 0;
@@ -148,15 +160,16 @@ public class KeyValueViewerActivity extends BaseActivity {
     @Override
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
-        if (workingDir != null) out.putString(STATE_WORKING, workingDir.getAbsolutePath());
+        if (workingFile != null) out.putString(STATE_WORKING, workingFile.getAbsolutePath());
         if (originalFingerprint != null) {
             out.putString(STATE_FINGERPRINT, originalFingerprint);
         }
         out.putBoolean(STATE_DIRTY, dirty);
         out.putInt(STATE_PAGE, pageIndex);
-        out.putString(STATE_PREFIX, prefix);
+        out.putString(STATE_FILTER, filter);
         out.putInt(STATE_HSCROLL, dataScroll == null ? 0 : dataScroll.getScrollX());
         out.putInt(STATE_VSCROLL, verticalScroll == null ? 0 : verticalScroll.getScrollY());
+        if (table != null) out.putString(STATE_TABLE, table.label());
     }
 
     private View buildUi() {
@@ -169,7 +182,7 @@ public class KeyValueViewerActivity extends BaseActivity {
 
         toolbar = new MaterialToolbar(this);
         toolbar.setTitle(new File(dbPath).getName());
-        toolbar.setSubtitle(getString(R.string.database_kv_title));
+        toolbar.setSubtitle(getString(R.string.database_h2_subtitle, folder()));
         for (int i = 0; i < toolbar.getChildCount(); i++) {
             if (toolbar.getChildAt(i) instanceof TextView text) AppFont.applyTo(text);
         }
@@ -177,8 +190,30 @@ public class KeyValueViewerActivity extends BaseActivity {
         toolbar.setNavigationOnClickListener(v -> attemptFinish());
         root.addView(toolbar, wrap());
 
+        LinearLayout controls = new LinearLayout(this);
+        controls.setOrientation(LinearLayout.VERTICAL);
+        controls.setPadding(dp(16), dp(10), dp(16), dp(4));
+
+        LinearLayout pickerRow = new LinearLayout(this);
+        pickerRow.setGravity(Gravity.CENTER_VERTICAL);
+        tableButton = UiButtons.create(this, getString(R.string.sqlite_choose_table),
+                R.drawable.ic_database_24px, UiButtons.Variant.TONAL);
+        AppFont.applyTo(tableButton);
+        tableButton.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        tableButton.setOnClickListener(v -> showTablePicker());
+        pickerRow.addView(tableButton, new LinearLayout.LayoutParams(0, wrap(), 1f));
+
+        MaterialButton sqlButton = UiButtons.createIcon(this, R.drawable.code_24px,
+                R.string.sqlite_sql);
+        sqlButton.setOnClickListener(v -> showSqlDialog());
+        LinearLayout.LayoutParams sqlLp = new LinearLayout.LayoutParams(wrap(), wrap());
+        sqlLp.leftMargin = dp(8);
+        pickerRow.addView(sqlButton, sqlLp);
+        controls.addView(pickerRow, wrap());
+        root.addView(controls, wrap());
+
         searchLayout = MpFields.searchField(this,
-                getString(R.string.database_prefix_hint), null);
+                getString(R.string.sqlite_search_hint), null);
         searchInput = (TextInputEditText) searchLayout.getEditText();
         searchInput.addTextChangedListener(new TextWatcher() {
             @Override
@@ -191,13 +226,14 @@ public class KeyValueViewerActivity extends BaseActivity {
 
             @Override
             public void afterTextChanged(Editable s) {
-                prefix = s.toString();
+                filter = s.toString();
                 pageIndex = 0;
                 loadPage();
             }
         });
-        LinearLayout.LayoutParams searchLp = new LinearLayout.LayoutParams(match(), wrap());
-        searchLp.setMargins(dp(16), dp(10), dp(16), 0);
+        LinearLayout.LayoutParams searchLp = new LinearLayout.LayoutParams(
+                match(), ViewGroup.LayoutParams.WRAP_CONTENT);
+        searchLp.setMargins(dp(16), dp(4), dp(16), 0);
         root.addView(searchLayout, searchLp);
 
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
@@ -218,8 +254,8 @@ public class KeyValueViewerActivity extends BaseActivity {
         readonlyView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         readonlyView.setText(R.string.database_read_only);
         readonlyView.setTextColor(color(com.google.android.material.R.attr.colorError, 0xFFB3261E));
-        readonlyView.setVisibility(View.GONE);
         AppFont.applyTo(readonlyView);
+        readonlyView.setVisibility(View.GONE);
         root.addView(readonlyView);
 
         MaterialCardView card = new MaterialCardView(this);
@@ -288,15 +324,15 @@ public class KeyValueViewerActivity extends BaseActivity {
         nextButton = UiButtons.createIcon(this, R.drawable.keyboard_double_arrow_right_24px,
                 R.string.next);
         nextButton.setOnClickListener(v -> {
-            if (!busy && page != null && pageIndex + 1 < page.pageCount()) {
+            if (!busy && page != null && pageIndex + 1 < page.pageCount) {
                 pageIndex++;
                 loadPage();
             }
         });
         bottom.addView(nextButton);
         bottom.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
-        addButton = UiButtons.createIcon(this, R.drawable.add_24px, R.string.database_add_entry);
-        addButton.setOnClickListener(v -> showEntryForm(-1));
+        addButton = UiButtons.createIcon(this, R.drawable.add_24px, R.string.sqlite_add_row);
+        addButton.setOnClickListener(v -> showRowForm(-1, null));
         bottom.addView(addButton);
         saveButton = UiButtons.create(this, getString(R.string.save), R.drawable.save_24px,
                 UiButtons.Variant.PRIMARY);
@@ -314,30 +350,29 @@ public class KeyValueViewerActivity extends BaseActivity {
 
     private void openDatabase() {
         final File source = new File(dbPath);
-        final boolean reuse = workingDir != null && workingDir.isDirectory();
+        final boolean reuse = workingFile != null && workingFile.isFile();
         setBusy(true);
         AppExecutors.io().execute(() -> {
             try {
-                DatabaseFormat format = DatabaseFormat.detect(source);
-                Engine engine = format.kind == DatabaseFormat.Kind.ROCKSDB
-                        ? Engine.ROCKSDB : Engine.LEVELDB;
-                if (!reuse) workingDir = prepareWorkingCopy(source);
-                KeyValueEditor opened = new KeyValueEditor(this, workingDir, engine);
+                if (!reuse) workingFile = prepareWorkingCopy(source);
+                H2Editor opened = new H2Editor(this, workingFile);
                 opened.open();
+                List<Table> loaded;
+                try {
+                    loaded = opened.loadTables();
+                } catch (Exception e) {
+                    opened.close();
+                    throw e;
+                }
                 editor = opened;
-                AppExecutors.runOnUiIfAlive(this, () -> {
-                    toolbar.setSubtitle(getString(R.string.database_kv_subtitle,
-                            engine.label, folder()));
-                    readonlyView.setVisibility(opened.isReadOnly() ? View.VISIBLE : View.GONE);
-                    setBusy(false);
-                    loadPage();
-                });
+                readOnly = opened.isReadOnly();
+                AppExecutors.runOnUiIfAlive(this, () -> onDatabaseReady(loaded, reuse));
             } catch (Exception e) {
                 String message = Exceptions.briefMessage(e);
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     setBusy(false);
                     AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
-                            .setTitle(R.string.database_kv_title)
+                            .setTitle(R.string.database_h2_title)
                             .setMessage(message)
                             .setPositiveButton(android.R.string.ok, (d, w) -> finish()));
                     applyDialogChrome(dialog);
@@ -347,17 +382,23 @@ public class KeyValueViewerActivity extends BaseActivity {
     }
 
     private File prepareWorkingCopy(File source) throws Exception {
-        if (source == null || !source.isDirectory()) {
-            throw new java.io.IOException("Store folder not found: " + dbPath);
+        if (source == null || !source.isFile()) {
+            throw new java.io.IOException("Database file not found: " + dbPath);
         }
         cleanupStaleCopies();
-        File dir = new File(getCacheDir(), WORK_DIR + "/" + System.currentTimeMillis()
-                + "-" + safe(source.getName()));
+        File dir = new File(getCacheDir(), WORK_DIR);
         if (!dir.isDirectory() && !dir.mkdirs() && !dir.isDirectory()) {
             throw new java.io.IOException("Could not create the editor workspace");
         }
-        File copy = new File(dir, "store");
-        DatabaseFiles.copyTree(source, copy);
+        String name = source.getName().toLowerCase(java.util.Locale.ROOT);
+        String suffix = name.endsWith(".mv.db") ? ".mv.db"
+                : name.endsWith(".h2.db") ? ".h2.db" : ".mv.db";
+        String base = source.getName();
+        if (base.toLowerCase(java.util.Locale.ROOT).endsWith(suffix)) {
+            base = base.substring(0, base.length() - suffix.length());
+        }
+        File copy = new File(dir, System.currentTimeMillis() + "-" + safe(base) + suffix);
+        SqliteSave.copyFile(source, copy);
         originalFingerprint = DatabaseFingerprint.capture(source).encode();
         return copy;
     }
@@ -372,14 +413,42 @@ public class KeyValueViewerActivity extends BaseActivity {
         }
     }
 
+    private void onDatabaseReady(List<Table> loaded, boolean restored) {
+        tables = loaded;
+        setBusy(false);
+        if (tables.isEmpty()) {
+            showEmpty(getString(R.string.sqlite_no_tables));
+            return;
+        }
+        Table chosen = tables.get(0);
+        if (restored) {
+            // Fresh instance: page is null, so restore the saved table label
+            // (and keep the saved page) instead of always landing on table one.
+            for (Table candidate : tables) {
+                if (candidate.label().equals(pendingTableLabel)) {
+                    chosen = candidate;
+                    break;
+                }
+            }
+        } else {
+            pageIndex = 0;
+        }
+        table = chosen;
+        updateTableButton();
+        loadPage();
+    }
+
+    // ------------------------------------------------------------------ page
+
     private void loadPage() {
-        KeyValueEditor active = editor;
-        if (active == null) return;
+        H2Editor active = editor;
+        Table selected = table;
+        if (active == null || selected == null) return;
         final long token = ++loadToken;
         setBusy(true);
         AppExecutors.io().execute(() -> {
             try {
-                Page loaded = active.loadPage(prefix, pageIndex * KeyValueEditor.PAGE_SIZE);
+                Page loaded = active.loadPage(selected, filter, null, true, pageIndex);
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     if (token != loadToken) return;
                     renderPage(loaded);
@@ -398,18 +467,17 @@ public class KeyValueViewerActivity extends BaseActivity {
 
     private void renderPage(Page loaded) {
         page = loaded;
-        int currentPage = loaded.offset / KeyValueEditor.PAGE_SIZE + 1;
-        String info = loaded.capped
-                ? getString(R.string.database_entries_capped, loaded.totalRows,
-                currentPage, loaded.pageCount())
-                : getString(R.string.database_entries_info, loaded.totalRows,
-                currentPage, loaded.pageCount());
-        info += " · " + getString(R.string.database_storage_size,
-                humanSize(DatabaseFiles.sizeOf(workingDir)), editor.engine().label);
+        readonlyView.setVisibility(table != null && !table.editable ? View.VISIBLE : View.GONE);
+        String info = getString(R.string.database_rows_info, loaded.totalRows,
+                loaded.pageIndex + 1, loaded.pageCount);
+        if (!filter.isEmpty() && loaded.baseRows != loaded.totalRows) {
+            info += " · " + getString(R.string.database_filter_info, loaded.totalRows, loaded.baseRows);
+        }
         infoView.setText(info);
-        pageView.setText(getString(R.string.sqlite_page_info, currentPage, loaded.pageCount()));
-        previousButton.setEnabled(currentPage > 1);
-        nextButton.setEnabled(currentPage < loaded.pageCount());
+        pageView.setText(getString(R.string.sqlite_page_info,
+                loaded.pageIndex + 1, loaded.pageCount));
+        previousButton.setEnabled(loaded.pageIndex > 0);
+        nextButton.setEnabled(loaded.pageIndex + 1 < loaded.pageCount);
         renderTable(loaded);
         if (pendingScrollRestore) {
             pendingScrollRestore = false;
@@ -438,68 +506,110 @@ public class KeyValueViewerActivity extends BaseActivity {
     private void renderTable(Page loaded) {
         headerTable.removeAllViews();
         dataTable.removeAllViews();
-        TableRow header = new TableRow(this);
-        TextView keyHeader = new TextView(this);
-        keyHeader.setText(R.string.database_key);
-        keyHeader.setTypeface(Typeface.DEFAULT_BOLD);
-        AppFont.applyTo(keyHeader);
-        keyHeader.setTextColor(color(android.R.attr.textColorPrimary, Color.WHITE));
-        keyHeader.setPadding(dp(12), dp(10), dp(12), dp(10));
-        keyHeader.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        header.addView(keyHeader, new TableRow.LayoutParams(dp(220), wrap()));
-        TextView valueHeader = new TextView(this);
-        valueHeader.setText(R.string.database_value);
-        valueHeader.setTypeface(Typeface.DEFAULT_BOLD);
-        AppFont.applyTo(valueHeader);
-        valueHeader.setTextColor(color(android.R.attr.textColorPrimary, Color.WHITE));
-        valueHeader.setPadding(dp(12), dp(10), dp(12), dp(10));
-        valueHeader.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        header.addView(valueHeader, new TableRow.LayoutParams(dp(300), wrap()));
-        headerTable.addView(header);
-
-        if (loaded.entries.isEmpty()) {
-            emptyView.setVisibility(View.VISIBLE);
-            emptyView.setText(R.string.database_empty_store);
+        if (loaded.columnNames.isEmpty()) {
+            showEmpty(getString(R.string.sqlite_no_tables));
             return;
         }
         emptyView.setVisibility(View.GONE);
-        for (int i = 0; i < loaded.entries.size(); i++) {
-            final int index = i;
-            Entry entry = loaded.entries.get(i);
+        int[] widths = columnWidths(loaded);
+        TableRow header = new TableRow(this);
+        for (int i = 0; i < loaded.columnNames.size(); i++) {
+            TextView cell = new TextView(this);
+            cell.setText(loaded.columnNames.get(i));
+            cell.setTypeface(Typeface.DEFAULT_BOLD);
+            AppFont.applyTo(cell);
+            cell.setTextColor(color(android.R.attr.textColorPrimary, Color.WHITE));
+            cell.setPadding(dp(12), dp(10), dp(12), dp(10));
+            cell.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            header.addView(cell, new TableRow.LayoutParams(widths[i], wrap()));
+        }
+        headerTable.addView(header);
+        if (loaded.rows.isEmpty()) {
+            emptyView.setVisibility(View.VISIBLE);
+            emptyView.setText(R.string.database_no_rows);
+        }
+        for (int r = 0; r < loaded.rows.size(); r++) {
+            final int rowIndex = r;
             TableRow row = new TableRow(this);
-            TextView key = cell(KeyValueEditor.preview(entry.key));
-            key.setTypeface(Typeface.MONOSPACE);
-            row.addView(key, new TableRow.LayoutParams(dp(220), wrap()));
-            TextView value = cell(KeyValueEditor.preview(entry.value));
-            value.setTypeface(Typeface.MONOSPACE);
-            row.addView(value, new TableRow.LayoutParams(dp(300), wrap()));
-            row.setFocusable(true);
-            row.setContentDescription(key.getText() + ", " + value.getText());
-            row.setOnClickListener(v -> showEntryForm(index));
+            String[] values = loaded.rows.get(r);
+            for (int c = 0; c < values.length; c++) {
+                final int columnIndex = c;
+                TextView cell = new TextView(this);
+                String value = values[c];
+                cell.setText(value == null ? "NULL" : value);
+                if (value == null) cell.setAlpha(0.5f);
+                cell.setTextColor(color(android.R.attr.textColorPrimary, Color.WHITE));
+                cell.setTypeface(Typeface.MONOSPACE);
+                cell.setMaxLines(3);
+                cell.setPadding(dp(12), dp(10), dp(12), dp(10));
+                cell.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+                cell.setOnClickListener(v -> showRowForm(rowIndex, values));
+                row.addView(cell, new TableRow.LayoutParams(widths[c], wrap()));
+            }
             row.setOnLongClickListener(v -> {
-                showEntryMenu(index);
+                showRowMenu(rowIndex);
                 return true;
             });
+            row.setFocusable(true);
+            StringBuilder description = new StringBuilder();
+            for (int c = 0; c < row.getChildCount(); c++) {
+                if (c > 0) description.append(", ");
+                description.append(((TextView) row.getChildAt(c)).getText());
+            }
+            row.setContentDescription(description);
             dataTable.addView(row);
         }
     }
 
-    private TextView cell(@Nullable String text) {
-        TextView cell = new TextView(this);
-        cell.setText(text == null ? getString(R.string.database_null_value) : text);
-        cell.setTextColor(color(android.R.attr.textColorPrimary, Color.WHITE));
-        cell.setMaxLines(3);
-        cell.setPadding(dp(12), dp(10), dp(12), dp(10));
-        cell.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        return cell;
+    private int[] columnWidths(Page loaded) {
+        int[] widths = new int[loaded.columnNames.size()];
+        for (int i = 0; i < widths.length; i++) {
+            int longest = loaded.columnNames.get(i).length();
+            for (String[] row : loaded.rows) {
+                if (row[i] != null) longest = Math.max(longest, Math.min(row[i].length(), 46));
+            }
+            widths[i] = dp(Math.max(88, Math.min(236, 20 + longest * 7)));
+        }
+        return widths;
+    }
+
+    private void showEmpty(String message) {
+        emptyView.setText(message);
+        emptyView.setVisibility(View.VISIBLE);
+        headerTable.removeAllViews();
+        dataTable.removeAllViews();
     }
 
     // --------------------------------------------------------------- actions
 
-    private void showEntryForm(int index) {
-        if (busy || page == null) return;
-        boolean insert = index < 0;
-        Entry existing = insert ? null : page.entries.get(index);
+    private void showTablePicker() {
+        if (tables.isEmpty()) return;
+        String[] labels = new String[tables.size()];
+        for (int i = 0; i < tables.size(); i++) labels[i] = tables.get(i).label();
+        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+                .setTitle(R.string.sqlite_choose_table)
+                .setItems(labels, (d, which) -> {
+                    table = tables.get(which);
+                    pageIndex = 0;
+                    updateTableButton();
+                    loadPage();
+                }));
+        applyDialogChrome(dialog);
+    }
+
+    private void updateTableButton() {
+        if (tableButton == null) return;
+        tableButton.setText(table == null ? getString(R.string.sqlite_choose_table) : table.label());
+    }
+
+    private void showRowForm(int rowIndex, @Nullable String[] existing) {
+        if (table == null || busy) return;
+        if (!table.editable) {
+            feedback(R.string.database_table_read_only);
+            return;
+        }
+        boolean insert = existing == null;
+        Object[] key = insert ? null : page.keys.get(rowIndex);
 
         MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
         android.content.Context dialogContext = builder.getContext();
@@ -507,62 +617,55 @@ public class KeyValueViewerActivity extends BaseActivity {
         body.setOrientation(LinearLayout.VERTICAL);
         int pad = dp(20);
         body.setPadding(pad, dp(8), pad, 0);
-
-        TextInputLayout keyLayout = MpFields.outlinedText(dialogContext,
-                getString(R.string.database_key), null, false);
-        TextInputEditText keyInput = (TextInputEditText) keyLayout.getEditText();
-        keyInput.setSingleLine(true);
-        body.addView(keyLayout, layoutParams(dp(8)));
-
-        TextInputLayout valueLayout = MpFields.outlinedText(dialogContext,
-                getString(R.string.database_value), null, true);
-        TextInputEditText valueInput = (TextInputEditText) valueLayout.getEditText();
-        valueInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
-        valueInput.setMinLines(3);
-        valueInput.setGravity(Gravity.TOP | Gravity.START);
-        valueInput.setTypeface(Typeface.MONOSPACE);
-        body.addView(valueLayout, layoutParams(dp(8)));
-
-        MaterialCheckBox hex = MpFields.checkBox(dialogContext,
-                getString(R.string.database_hex), false, null);
-        body.addView(hex);
-
-        if (existing != null) {
-            keyInput.setText(new String(existing.key, StandardCharsets.UTF_8));
-            if (KeyValueEditor.isPrintable(existing.value)) {
-                valueInput.setText(new String(existing.value, StandardCharsets.UTF_8));
-            } else {
-                valueInput.setText(KeyValueEditor.hex(existing.value, 4096));
-                hex.setChecked(true);
+        View scroll = KeyboardUtil.boundedScroll(dialogContext, body);
+        List<TextInputEditText> inputs = new ArrayList<>();
+        List<Column> editableColumns = new ArrayList<>();
+        for (Column column : table.columns) {
+            boolean skip = !insert && column.primaryKey;
+            TextInputLayout layout = MpFields.outlinedText(dialogContext,
+                    column.name + " · " + column.type, null, true);
+            if (!column.nullable || column.primaryKey) {
+                layout.setHelperText(column.primaryKey ? getString(R.string.database_primary_key)
+                        : getString(R.string.database_required));
             }
+            TextInputEditText input = (TextInputEditText) layout.getEditText();
+            input.setSingleLine(false);
+            input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+            if (!insert) {
+                int index = page.columnNames.indexOf(column.name);
+                if (index >= 0 && existing != null) input.setText(existing[index]);
+                if (skip) input.setEnabled(false);
+            } else if (column.defaultValue != null) {
+                layout.setHelperText(getString(R.string.database_default, column.defaultValue));
+            }
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(match(), wrap());
+            lp.bottomMargin = dp(8);
+            body.addView(layout, lp);
+            inputs.add(input);
+            editableColumns.add(column);
         }
 
-        builder.setTitle(insert ? R.string.database_add_entry : R.string.database_edit_entry)
-                .setView(KeyboardUtil.boundedScroll(dialogContext, body))
+        builder.setTitle(insert ? R.string.sqlite_add_row : R.string.database_edit_row)
+                .setView(scroll)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.save, null);
         AlertDialog dialog = builder.create();
         dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
                 .setOnClickListener(v -> {
-                    String keyText = text(keyInput);
-                    if (keyText.isEmpty()) {
-                        showError(getString(R.string.database_required_value, getString(R.string.database_key)));
-                        return;
-                    }
-                    byte[] valueBytes;
-                    if (hex.isChecked()) {
-                        valueBytes = KeyValueEditor.parseHex(text(valueInput));
-                        if (valueBytes == null) {
-                            showError(getString(R.string.database_invalid_hex));
-                            return;
+                    Map<String, Object> values = new LinkedHashMap<>();
+                    for (int i = 0; i < editableColumns.size(); i++) {
+                        Column column = editableColumns.get(i);
+                        if (!insert && column.primaryKey) continue;
+                        String text = text(inputs.get(i));
+                        if (text.isEmpty() && column.nullable && !column.primaryKey) {
+                            values.put(column.name, null);
+                        } else if (!insert || !text.isEmpty()) {
+                            values.put(column.name, typed(column, text));
                         }
-                    } else {
-                        valueBytes = text(valueInput).getBytes(StandardCharsets.UTF_8);
                     }
-                    byte[] keyBytes = keyText.getBytes(StandardCharsets.UTF_8);
                     dialog.dismiss();
-                    if (insert) insertEntry(keyBytes, valueBytes);
-                    else updateEntry(existing.key, keyBytes, valueBytes);
+                    if (insert) insertRow(values);
+                    else updateRow(key, values);
                 }));
         KeyboardUtil.resizeForIme(dialog);
         dialog.show();
@@ -570,86 +673,76 @@ public class KeyValueViewerActivity extends BaseActivity {
         applyDialogChrome(dialog);
     }
 
-    private void showEntryMenu(int index) {
-        if (page == null || index < 0 || index >= page.entries.size()) return;
+    private void insertRow(Map<String, Object> values) {
+        H2Editor active = editor;
+        if (active == null || table == null) return;
+        setBusy(true);
+        AppExecutors.io().execute(() -> {
+            try {
+                active.insertRow(table, values);
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    dirty = true;
+                    updateSaveState();
+                    setBusy(false);
+                    loadPage();
+                });
+            } catch (Exception e) {
+                String message = Exceptions.briefMessage(e);
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    setBusy(false);
+                    showError(message);
+                });
+            }
+        });
+    }
+
+    private void updateRow(Object[] key, Map<String, Object> values) {
+        H2Editor active = editor;
+        if (active == null || table == null) return;
+        setBusy(true);
+        AppExecutors.io().execute(() -> {
+            try {
+                active.updateRow(table, key, values);
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    dirty = true;
+                    updateSaveState();
+                    setBusy(false);
+                    loadPage();
+                });
+            } catch (Exception e) {
+                String message = Exceptions.briefMessage(e);
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    setBusy(false);
+                    showError(message);
+                });
+            }
+        });
+    }
+
+    private void showRowMenu(int rowIndex) {
+        if (page == null || rowIndex < 0 || rowIndex >= page.keys.size()) return;
         AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
-                .setTitle(R.string.database_entry_actions)
-                .setItems(new String[]{getString(R.string.database_edit_entry),
-                        getString(R.string.database_delete_entry)}, (d, which) -> {
-                    if (which == 0) showEntryForm(index);
-                    else deleteEntry(index);
+                .setTitle(R.string.database_row_actions)
+                .setItems(new String[]{getString(R.string.database_edit_row),
+                        getString(R.string.database_delete_row)}, (d, which) -> {
+                    if (which == 0) showRowForm(rowIndex, page.rows.get(rowIndex));
+                    else deleteRow(rowIndex);
                 }));
         applyDialogChrome(dialog);
     }
 
-    private void insertEntry(byte[] key, byte[] value) {
-        KeyValueEditor active = editor;
-        if (active == null) return;
-        setBusy(true);
-        AppExecutors.io().execute(() -> {
-            try {
-                if (active.has(key)) {
-                    throw new IllegalArgumentException(getString(R.string.database_key_exists));
-                }
-                active.put(key, value);
-                AppExecutors.runOnUiIfAlive(this, () -> {
-                    dirty = true;
-                    updateSaveState();
-                    setBusy(false);
-                    loadPage();
-                });
-            } catch (Exception e) {
-                String message = Exceptions.briefMessage(e);
-                AppExecutors.runOnUiIfAlive(this, () -> {
-                    setBusy(false);
-                    showError(message);
-                });
-            }
-        });
-    }
-
-    private void updateEntry(byte[] oldKey, byte[] newKey, byte[] value) {
-        KeyValueEditor active = editor;
-        if (active == null) return;
-        setBusy(true);
-        AppExecutors.io().execute(() -> {
-            try {
-                boolean renamed = !java.util.Arrays.equals(oldKey, newKey);
-                if (renamed && active.has(newKey)) {
-                    throw new IllegalArgumentException(getString(R.string.database_key_exists));
-                }
-                if (renamed) active.rename(oldKey, newKey, value);
-                else active.put(newKey, value);
-                AppExecutors.runOnUiIfAlive(this, () -> {
-                    dirty = true;
-                    updateSaveState();
-                    setBusy(false);
-                    loadPage();
-                });
-            } catch (Exception e) {
-                String message = Exceptions.briefMessage(e);
-                AppExecutors.runOnUiIfAlive(this, () -> {
-                    setBusy(false);
-                    showError(message);
-                });
-            }
-        });
-    }
-
-    private void deleteEntry(int index) {
-        KeyValueEditor active = editor;
-        if (active == null) return;
-        byte[] key = page.entries.get(index).key;
-        String label = KeyValueEditor.preview(key);
+    private void deleteRow(int rowIndex) {
+        H2Editor active = editor;
+        if (active == null || table == null) return;
+        Object[] key = page.keys.get(rowIndex);
         AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
-                .setTitle(R.string.database_delete_entry_title)
-                .setMessage(getString(R.string.database_delete_entry_message)
-                        + (label == null ? "" : "\n\n" + label))
-                .setPositiveButton(R.string.database_delete_entry, (d, w) -> {
+                .setTitle(R.string.database_delete_row_title)
+                .setMessage(R.string.database_delete_row_message)
+                .setPositiveButton(R.string.database_delete_row, (d, w) -> {
                     setBusy(true);
                     AppExecutors.io().execute(() -> {
                         try {
-                            active.delete(key);
+                            active.deleteRow(table, key);
                             AppExecutors.runOnUiIfAlive(this, () -> {
                                 dirty = true;
                                 updateSaveState();
@@ -669,12 +762,154 @@ public class KeyValueViewerActivity extends BaseActivity {
         applyDialogChrome(dialog);
     }
 
+    private void showSqlDialog() {
+        if (editor == null || busy) return;
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        android.content.Context dialogContext = builder.getContext();
+        TextInputLayout layout = MpFields.outlinedText(dialogContext, null,
+                "SELECT * FROM \"PUBLIC\".\"TABLE\"", true);
+        TextInputEditText input = (TextInputEditText) layout.getEditText();
+        input.setMinLines(4);
+        input.setGravity(Gravity.TOP | Gravity.START);
+        input.setTypeface(Typeface.MONOSPACE);
+        int pad = dp(20);
+        FrameLayout wrapper = new FrameLayout(dialogContext);
+        wrapper.setPadding(pad, dp(8), pad, 0);
+        wrapper.addView(layout);
+        AlertDialog dialog = DialogUtil.showHorizontal(builder
+                .setTitle(R.string.sqlite_sql)
+                .setView(wrapper)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.database_run, (d, w) ->
+                        runSql(text(input))));
+        applyDialogChrome(dialog);
+    }
+
+    private void runSql(String sql) {
+        H2Editor active = editor;
+        if (active == null) return;
+        if (sql.trim().isEmpty()) {
+            feedback(R.string.database_enter_sql);
+            return;
+        }
+        setBusy(true);
+        AppExecutors.io().execute(() -> {
+            try {
+                SqlResult result = active.executeSql(sql);
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    setBusy(false);
+                    if (result.changed) {
+                        dirty = true;
+                        updateSaveState();
+                        reloadTables();
+                    }
+                    showSqlResult(result);
+                });
+            } catch (Exception e) {
+                String message = Exceptions.briefMessage(e);
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    setBusy(false);
+                    showError(message);
+                });
+            }
+        });
+    }
+
+    private void showSqlResult(SqlResult result) {
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        android.content.Context dialogContext = builder.getContext();
+        LinearLayout body = new LinearLayout(dialogContext);
+        body.setOrientation(LinearLayout.VERTICAL);
+        int pad = dp(20);
+        body.setPadding(pad, dp(8), pad, 0);
+        TextView summary = new TextView(dialogContext);
+        summary.setText(result.message);
+        summary.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        summary.setAlpha(0.75f);
+        AppFont.applyTo(summary);
+        body.addView(summary);
+        if (result.hasRows()) {
+            HorizontalScrollView horizontal = new HorizontalScrollView(dialogContext);
+            LinearLayout vertical = new LinearLayout(dialogContext);
+            vertical.setOrientation(LinearLayout.VERTICAL);
+            TableLayout grid = new TableLayout(dialogContext);
+            TableRow header = new TableRow(dialogContext);
+            for (String column : result.columns) {
+                TextView cell = new TextView(dialogContext);
+                cell.setText(column);
+                cell.setTypeface(Typeface.DEFAULT_BOLD);
+                AppFont.applyTo(cell);
+                cell.setPadding(dp(10), dp(8), dp(10), dp(8));
+                cell.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+                header.addView(cell);
+            }
+            grid.addView(header);
+            for (String[] row : result.rows) {
+                TableRow tableRow = new TableRow(dialogContext);
+                for (String value : row) {
+                    TextView cell = new TextView(dialogContext);
+                    cell.setText(value == null ? "NULL" : value);
+                    cell.setTypeface(Typeface.MONOSPACE);
+                    cell.setMaxLines(4);
+                    cell.setPadding(dp(10), dp(8), dp(10), dp(8));
+                    cell.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+                    tableRow.addView(cell);
+                }
+                grid.addView(tableRow);
+            }
+            horizontal.addView(grid);
+            vertical.addView(horizontal);
+            ScrollView scroll = new ScrollView(dialogContext);
+            scroll.addView(vertical);
+            body.addView(scroll, new LinearLayout.LayoutParams(match(), dp(280)));
+        }
+        AlertDialog dialog = DialogUtil.showHorizontal(builder
+                .setTitle(R.string.database_query_result)
+                .setView(body)
+                .setPositiveButton(android.R.string.ok, null));
+        applyDialogChrome(dialog);
+    }
+
+    private void reloadTables() {
+        H2Editor active = editor;
+        if (active == null) return;
+        final String current = table == null ? null : table.label();
+        setBusy(true);
+        AppExecutors.io().execute(() -> {
+            try {
+                List<Table> loaded = active.loadTables();
+                Table chosen = loaded.isEmpty() ? null : loaded.get(0);
+                for (Table candidate : loaded) {
+                    if (candidate.label().equals(current)) {
+                        chosen = candidate;
+                        break;
+                    }
+                }
+                Table finalChosen = chosen;
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    tables = loaded;
+                    table = finalChosen;
+                    setBusy(false);
+                    updateTableButton();
+                    if (table == null) showEmpty(getString(R.string.sqlite_no_tables));
+                    else loadPage();
+                });
+            } catch (Exception e) {
+                String message = Exceptions.briefMessage(e);
+                AppExecutors.runOnUiIfAlive(this, () -> {
+                    setBusy(false);
+                    showError(message);
+                });
+            }
+        });
+    }
+
     // ------------------------------------------------------------------ save
 
     private void saveDatabase(boolean finishAfter) {
         if (editor == null) {
             feedback(getString(R.string.sqlite_save_failed,
-                    getString(R.string.database_kv_title)));
+                    getString(R.string.database_h2_title)));
             return;
         }
         if (!dirty) {
@@ -689,19 +924,20 @@ public class KeyValueViewerActivity extends BaseActivity {
                 .setCancellable(true)
                 .setHideable(false);
         saving.show();
-        KeyValueEditor active = editor;
-        Engine engine = active.engine();
+        H2Editor active = editor;
         Future<?> future = AppExecutors.io().submit(() -> {
             String failure = null;
             DatabaseFiles.SaveResult result = null;
             boolean cancelled = false;
             try {
                 saving.control().checkpoint();
+                active.quickCheck();
+                saving.control().checkpoint();
                 active.checkpoint();
                 saving.control().checkpoint();
                 active.close();
                 editor = null;
-                result = DatabaseFiles.saveDirectory(this, workingDir, originalPath, backup,
+                result = DatabaseFiles.saveFile(this, workingFile, originalPath, backup,
                         originalFingerprint);
             } catch (Exception e) {
                 if (TransferCancelledException.isCancellation(e) || saving.isCancelling()) {
@@ -711,7 +947,7 @@ public class KeyValueViewerActivity extends BaseActivity {
                 }
             } finally {
                 try {
-                    KeyValueEditor reopened = new KeyValueEditor(this, workingDir, engine);
+                    H2Editor reopened = new H2Editor(this, workingFile);
                     reopened.open();
                     editor = reopened;
                 } catch (Exception e) {
@@ -752,7 +988,7 @@ public class KeyValueViewerActivity extends BaseActivity {
                     AlertDialog failedDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                             .setTitle(R.string.database_save_failed_title)
                             .setMessage(error == null ? getString(R.string.sqlite_save_failed,
-                                    getString(R.string.database_kv_title)) : error)
+                                    getString(R.string.database_h2_title)) : error)
                             .setPositiveButton(android.R.string.ok, null));
                     applyDialogChrome(failedDialog);
                 }
@@ -780,18 +1016,20 @@ public class KeyValueViewerActivity extends BaseActivity {
     }
 
     private void closeAndFinish() {
-        KeyValueEditor active = editor;
+        H2Editor active = editor;
         editor = null;
-        if (active != null) AppExecutors.io().execute(active::close);
+        if (active != null) {
+            AppExecutors.io().execute(active::close);
+        }
         finish();
     }
 
     private void discardWorking() {
-        KeyValueEditor active = editor;
+        H2Editor active = editor;
         editor = null;
         AppExecutors.io().execute(() -> {
             if (active != null) active.close();
-            if (workingDir != null) DatabaseFiles.deleteTree(workingDir.getParentFile());
+            if (workingFile != null) DatabaseFiles.deleteTree(workingFile);
         });
     }
 
@@ -799,9 +1037,9 @@ public class KeyValueViewerActivity extends BaseActivity {
     protected void onDestroy() {
         // Explicit finish paths close via closeAndFinish/discardWorking, but
         // recreation (rotation, theme change) reaches onDestroy with the editor
-        // still open; releasing its LevelDB/RocksDB lock here lets the restored
-        // instance reopen the same working copy.
-        KeyValueEditor active = editor;
+        // still open; releasing its connection here lets the restored instance
+        // reopen the same working copy.
+        H2Editor active = editor;
         editor = null;
         if (active != null) active.close();
         super.onDestroy();
@@ -818,12 +1056,13 @@ public class KeyValueViewerActivity extends BaseActivity {
         busy = value;
         if (progress != null) progress.setVisibility(value ? View.VISIBLE : View.GONE);
         if (saveButton != null) saveButton.setEnabled(dirty && !value && editor != null);
-        if (addButton != null) addButton.setEnabled(!value && editor != null);
+        if (addButton != null) addButton.setEnabled(!value && editor != null && table != null
+                && table.editable);
     }
 
     private void showError(String message) {
         AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
-                .setTitle(R.string.database_kv_title)
+                .setTitle(R.string.database_h2_title)
                 .setMessage(message)
                 .setPositiveButton(android.R.string.ok, null));
         applyDialogChrome(dialog);
@@ -838,6 +1077,26 @@ public class KeyValueViewerActivity extends BaseActivity {
         AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
 
+    private Object typed(Column column, String value) {
+        String type = column.type.toUpperCase(java.util.Locale.ROOT);
+        try {
+            if (type.contains("INT")) return Long.parseLong(value.trim());
+            if (type.contains("DECIMAL") || type.contains("NUMERIC")) {
+                return new java.math.BigDecimal(value.trim());
+            }
+            if (type.contains("DOUBLE") || type.contains("REAL") || type.contains("FLOAT")) {
+                return Double.parseDouble(value.trim());
+            }
+            if (type.contains("BOOL")) return Boolean.parseBoolean(value.trim());
+            if (type.contains("TIMESTAMP")) return java.sql.Timestamp.valueOf(value.trim());
+            if (type.equals("DATE")) return java.sql.Date.valueOf(value.trim());
+            if (type.equals("TIME")) return java.sql.Time.valueOf(value.trim());
+        } catch (Exception ignored) {
+            // Send the raw text; H2 reports the conversion error verbatim.
+        }
+        return value;
+    }
+
     private static String text(EditText input) {
         return input.getText() == null ? "" : input.getText().toString();
     }
@@ -847,20 +1106,9 @@ public class KeyValueViewerActivity extends BaseActivity {
         return parent == null ? "" : parent.getName();
     }
 
-    private static String humanSize(long bytes) {
-        if (bytes < 1024) return bytes + " B";
-        double value = bytes;
-        String[] units = {"KB", "MB", "GB", "TB"};
-        for (String unit : units) {
-            value /= 1024.0;
-            if (value < 1024.0) return String.format(java.util.Locale.ROOT, "%.1f %s", value, unit);
-        }
-        return String.format(java.util.Locale.ROOT, "%.1f PB", value / 1024.0);
-    }
-
     private static String safe(String name) {
         String out = name.replaceAll("[^a-zA-Z0-9._-]", "_");
-        return out.isEmpty() ? "store" : out;
+        return out.isEmpty() ? "database" : out;
     }
 
     private void feedback(CharSequence message) {
@@ -886,11 +1134,5 @@ public class KeyValueViewerActivity extends BaseActivity {
 
     private int wrap() {
         return ViewGroup.LayoutParams.WRAP_CONTENT;
-    }
-
-    private LinearLayout.LayoutParams layoutParams(int bottomMargin) {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(match(), wrap());
-        lp.bottomMargin = bottomMargin;
-        return lp;
     }
 }

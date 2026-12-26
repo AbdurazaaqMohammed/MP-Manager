@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.feature.organizer;
+package io.github.abdurazaaqmohammed.ui.organizer;
 
 /** Shared log-buffer helpers for the organizer run and batch dialogs. */
 final class OrganizerLog {

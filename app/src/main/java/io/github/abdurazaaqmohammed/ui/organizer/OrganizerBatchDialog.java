@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.feature.organizer;
+package io.github.abdurazaaqmohammed.ui.organizer;
 
 import android.app.Activity;
 import android.content.Context;
@@ -26,6 +26,8 @@ import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
+import io.github.abdurazaaqmohammed.feature.organizer.OrganizerRule;
+import io.github.abdurazaaqmohammed.feature.organizer.OrganizerExecutor;
 
 /**
  * Runs several rules in sequence: preview each, then execute, aggregating the
