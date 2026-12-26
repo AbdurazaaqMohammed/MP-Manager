@@ -1,5 +1,7 @@
 package io.github.abdurazaaqmohammed.util.io;
 
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+
 import java.io.File;
 import java.util.ArrayDeque;
 import java.util.function.LongConsumer;
@@ -27,7 +29,6 @@ public final class DestSizePoller implements Runnable {
     private static final int MAX_ENTRIES = 4000;
 
     private final LongConsumer sink;
-    private final Thread thread;
     private volatile boolean running = true;
     private volatile File target;
     /** Bytes accounted for by items that already finished. */
@@ -38,12 +39,10 @@ public final class DestSizePoller implements Runnable {
      */
     public DestSizePoller(LongConsumer sink) {
         this.sink = sink;
-        this.thread = new Thread(this, "dest-size-poller");
-        this.thread.setDaemon(true);
     }
 
     public void start() {
-        thread.start();
+        AppExecutors.io().execute(this);
     }
 
     public void stop() {

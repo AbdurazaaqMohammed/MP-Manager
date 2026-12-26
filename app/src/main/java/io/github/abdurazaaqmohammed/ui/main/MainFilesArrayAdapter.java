@@ -3,6 +3,9 @@ package io.github.abdurazaaqmohammed.ui.main;
 import androidx.appcompat.app.AlertDialog;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.apk.ApkManifestEditor;
+import io.github.abdurazaaqmohammed.ui.apk.ApkToolsHandler;
+import io.github.abdurazaaqmohammed.ui.signing.SignatureKeyDialog;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.data.prefs.FolderPins;
 import io.github.abdurazaaqmohammed.data.prefs.ListPrefs;
@@ -43,10 +46,10 @@ import io.github.abdurazaaqmohammed.re.compare.CompareZipDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 import io.github.abdurazaaqmohammed.ui.common.views.FileNameTextView;
-import io.github.abdurazaaqmohammed.ui.editor.ChecksumDialogs;
+import io.github.abdurazaaqmohammed.ui.files.ChecksumDialogs;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.main.SwipeTouchListener;
-import io.github.abdurazaaqmohammed.ui.main.UIHelper;
+import io.github.abdurazaaqmohammed.ui.common.util.UIHelper;
 import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveUtil;
@@ -103,7 +106,7 @@ import io.github.abdurazaaqmohammed.feature.files.FileEncryptionDialog;
 import io.github.abdurazaaqmohammed.feature.files.FileEncryptionTool;
 import io.github.abdurazaaqmohammed.feature.files.FileToolsActions;
 import io.github.abdurazaaqmohammed.feature.files.FileToolsDialog;
-import io.github.abdurazaaqmohammed.feature.lan.QuickTransferDialog;
+import io.github.abdurazaaqmohammed.ui.network.lan.QuickTransferDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 
 public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAdapter.ViewHolder> {

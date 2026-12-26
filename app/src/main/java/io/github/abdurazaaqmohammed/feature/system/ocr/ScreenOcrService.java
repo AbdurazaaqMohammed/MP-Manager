@@ -27,7 +27,6 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.IBinder;
-import android.os.Looper;
 import android.provider.Settings;
 import android.util.DisplayMetrics;
 import android.view.Gravity;
@@ -36,7 +35,6 @@ import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.WindowManager;
 import android.widget.ImageButton;
-import android.widget.Toast;
 
 import androidx.core.app.NotificationCompat;
 import androidx.core.content.IntentCompat;
@@ -46,6 +44,8 @@ import java.nio.ByteBuffer;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /** User-initiated projection session. Captures are converted only on demand, never logged or persisted. */
 public final class ScreenOcrService extends Service {
@@ -58,7 +58,7 @@ public final class ScreenOcrService extends Service {
     private static WeakReference<ScreenOcrService> current = new WeakReference<>(null);
     private static volatile boolean running;
     private static boolean uiVisible;
-    private final Handler main = new Handler(Looper.getMainLooper());
+    private final Handler main = AppExecutors.mainHandler();
     private final AtomicBoolean armed = new AtomicBoolean();
     private final AtomicBoolean delivered = new AtomicBoolean();
     private HandlerThread captureThread;
@@ -104,6 +104,8 @@ public final class ScreenOcrService extends Service {
         windows = (WindowManager) getSystemService(WINDOW_SERVICE);
         captureThread = new HandlerThread("ocr-screen-capture");
         captureThread.start();
+        // shortcut: dedicated capture looper; shared pools would add jitter to
+        // frame grabs. Upgrade if AppExecutors adds a dedicated-handler helper.
         capture = new Handler(captureThread.getLooper());
     }
 
@@ -139,7 +141,7 @@ public final class ScreenOcrService extends Service {
             running = true;
             updateBubble();
         } catch (Exception | LinkageError error) {
-            Toast.makeText(this, getString(R.string.ocr_capture_start_failed, error.getMessage()), Toast.LENGTH_LONG).show();
+            MpFeedback.show(this, getString(R.string.ocr_capture_start_failed, error.getMessage()), null);
             stopSelf();
         }
         return START_NOT_STICKY;
@@ -285,7 +287,7 @@ public final class ScreenOcrService extends Service {
             for (int y = 0; y < height; y++) {
                 for (int x = 0; x < width; x++) {
                     int offset = y * rowStride + x * pixelStride;
-                    row[x] = Color.argb(255, pixels.get(offset) & 255, pixels.get(offset + 1) & 255,
+                    row[x] = Color.rgb(pixels.get(offset) & 255, pixels.get(offset + 1) & 255,
                             pixels.get(offset + 2) & 255);
                 }
                 screenshot.setPixels(row, 0, width, 0, y, width, 1);
@@ -311,7 +313,7 @@ public final class ScreenOcrService extends Service {
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
         } catch (Exception error) {
             uiVisible = false;
-            Toast.makeText(this, R.string.ocr_capture_failed, Toast.LENGTH_LONG).show();
+            MpFeedback.show(this, getString(R.string.ocr_capture_failed), null);
         }
         // Begin reading immediately; the result UI can still cancel and choose
         // a tighter crop. This keeps normal copy-on-screen use to one bubble tap.
@@ -326,7 +328,7 @@ public final class ScreenOcrService extends Service {
         capturing = false;
         if (display != null) display.setSurface(null);
         updateBubble();
-        Toast.makeText(this, R.string.ocr_capture_failed, Toast.LENGTH_LONG).show();
+        MpFeedback.show(this, getString(R.string.ocr_capture_failed), null);
     }
 
     @Override public void onConfigurationChanged(Configuration configuration) {

@@ -3,7 +3,6 @@ package io.github.abdurazaaqmohammed.feature.webpreview.tools;
 import android.os.Build;
 import android.os.FileObserver;
 import android.os.Handler;
-import android.os.Looper;
 
 import java.io.File;
 import java.util.HashMap;
@@ -14,6 +13,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 import io.github.abdurazaaqmohammed.feature.webpreview.detector.HtmlEntryPointResolver;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
  * Monitors a web project directory for HTML, CSS, JS, and asset modifications
@@ -39,7 +39,7 @@ public final class ProjectFileMonitor {
 
     private final File rootDir;
     private final Listener listener;
-    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final Handler mainHandler = AppExecutors.mainHandler();
     private final Map<String, Long> snapshotMtimes = new HashMap<>();
 
     private FileObserver rootObserver;
@@ -73,6 +73,8 @@ public final class ProjectFileMonitor {
             scanMtimes(rootDir, "", 0, snapshotMtimes);
         }
         startObserver();
+        // shortcut: fixed-delay scheduling needs a scheduled pool; AppExecutors
+        // has none. Upgrade when AppExecutors adds a scheduled executor.
         poller = Executors.newSingleThreadScheduledExecutor(r -> {
             Thread t = new Thread(r, "wp-file-monitor");
             t.setPriority(Thread.MIN_PRIORITY + 1);

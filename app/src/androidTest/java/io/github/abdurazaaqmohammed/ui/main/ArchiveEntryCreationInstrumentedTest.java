@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
+import io.github.abdurazaaqmohammed.ui.common.util.UIHelper;
 import android.app.Activity;
 import android.app.Instrumentation;
 import android.content.Context;

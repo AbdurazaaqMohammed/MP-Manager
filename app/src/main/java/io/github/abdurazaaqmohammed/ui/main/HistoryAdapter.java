@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
+import io.github.abdurazaaqmohammed.ui.common.util.FileIconSpec;
 import io.github.abdurazaaqmohammed.feature.files.network.RemoteFile;
 
 import io.github.abdurazaaqmohammed.util.io.SafFile;

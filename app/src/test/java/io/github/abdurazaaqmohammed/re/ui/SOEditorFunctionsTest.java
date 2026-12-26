@@ -8,7 +8,7 @@ import java.nio.ByteOrder;
 import java.util.Collections;
 import java.util.List;
 
-import io.github.abdurazaaqmohammed.feature.apk.nativelib.ElfParser;
+import io.github.abdurazaaqmohammed.nativelib.ElfParser;
 import io.github.abdurazaaqmohammed.re.arm64.Arm64Function;
 import io.github.abdurazaaqmohammed.re.arm64.Arm64Instruction;
 import io.github.abdurazaaqmohammed.re.arm64.ArmFunctionDiscovery;

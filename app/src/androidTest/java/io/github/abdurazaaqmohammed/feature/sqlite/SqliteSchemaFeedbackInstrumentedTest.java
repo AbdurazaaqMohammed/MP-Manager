@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.sqlite;
 
+import io.github.abdurazaaqmohammed.ui.database.SqliteSchemaActivity;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;

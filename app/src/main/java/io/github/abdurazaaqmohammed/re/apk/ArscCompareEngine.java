@@ -35,8 +35,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
@@ -219,9 +219,9 @@ public final class ArscCompareEngine {
 
         if (!bothPaths.isEmpty()) {
             int threads = Math.min(4, Math.max(2, Runtime.getRuntime().availableProcessors()));
-            ExecutorService pool = Executors.newFixedThreadPool(threads);
+            ExecutorService pool = AppExecutors.cpu();
+            List<Future<ComparedEntry>> futures = new ArrayList<>(bothPaths.size());
             try {
-                List<Future<ComparedEntry>> futures = new ArrayList<>(bothPaths.size());
                 for (String path : bothPaths) {
                     LeafRef leftRef = leftSnapshot.get(path);
                     LeafRef rightRef = rightSnapshot.get(path);
@@ -246,7 +246,7 @@ public final class ArscCompareEngine {
                     }
                 }
             } finally {
-                pool.shutdownNow();
+                for (Future<ComparedEntry> future : futures) future.cancel(true);
             }
         }
 

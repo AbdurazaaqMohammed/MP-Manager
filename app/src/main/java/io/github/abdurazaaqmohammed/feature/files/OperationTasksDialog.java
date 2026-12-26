@@ -6,7 +6,6 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.os.Handler;
-import android.os.Looper;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -38,6 +37,7 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /** Lists live progress operations and lets the user reopen their progress dialog. */
 public final class OperationTasksDialog {
@@ -119,7 +119,7 @@ public final class OperationTasksDialog {
                 .setView(content)
                 .setNegativeButton(android.R.string.ok, null)
                 .create();
-        Handler handler = new Handler(Looper.getMainLooper());
+        Handler handler = AppExecutors.mainHandler();
         Map<ProgressManager, TaskRow> rows = new IdentityHashMap<>();
         Runnable refresh = new Runnable() {
             @Override

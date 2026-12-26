@@ -98,15 +98,14 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.Semaphore;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Pattern;
 
 import io.github.abdurazaaqmohammed.re.apk.FastDexPatch;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
@@ -475,7 +474,7 @@ public final class LogInjector {
             DexContext context = new DexContext(opts, helperClass, control, tracker, workDir,
                     reuseSelection, reusableScan, helperSlot, successSeq,
                     dexParallelism == 1 ? 8 : 2, entries.size());
-            ExecutorService dexExec = Executors.newFixedThreadPool(dexParallelism);
+            ExecutorService dexExec = AppExecutors.cpu();
             List<Future<DexOutcome>> futures = new ArrayList<>(entries.size());
             try {
                 int submitIndex = 0;
@@ -504,18 +503,18 @@ public final class LogInjector {
                     }));
                 }
             } catch (IOException | RuntimeException | Error e) {
-                dexExec.shutdownNow();
-                awaitPool(dexExec);
+                cancelAll(futures);
+                awaitFutures(futures);
                 throw e;
             }
             List<DexOutcome> outcomes = new ArrayList<>(futures.size());
             try {
                 for (Future<DexOutcome> future : futures) {
-                    outcomes.add(getDexOutcome(future, dexExec, control));
+                    outcomes.add(getDexOutcome(future, futures, control));
                 }
             } finally {
-                dexExec.shutdownNow();
-                awaitPool(dexExec);
+                cancelAll(futures);
+                awaitFutures(futures);
             }
             for (DexOutcome outcome : outcomes) {
                 aggregateOutcome(outcome, result, replacements, logger, entries.size());
@@ -656,22 +655,22 @@ public final class LogInjector {
         }
     }
 
-    private static DexOutcome getDexOutcome(Future<DexOutcome> future, ExecutorService pool,
+    private static DexOutcome getDexOutcome(Future<DexOutcome> future, List<Future<DexOutcome>> futures,
                                             TransferControl control) throws Exception {
         try {
             return future.get();
         } catch (ExecutionException e) {
-            pool.shutdownNow();
+            cancelAll(futures);
             Throwable cause = e.getCause();
             if (cause instanceof Error) throw (Error) cause;
             if (cause instanceof Exception) throw (Exception) cause;
             throw e;
         } catch (CancellationException e) {
-            pool.shutdownNow();
+            cancelAll(futures);
             if (control != null) throw new TransferCancelledException();
             throw new IOException("DEX patching was cancelled", e);
         } catch (InterruptedException e) {
-            pool.shutdownNow();
+            cancelAll(futures);
             Thread.currentThread().interrupt();
             if (control != null) throw new TransferCancelledException();
             throw new IOException("Interrupted while patching DEX files", e);
@@ -921,46 +920,63 @@ public final class LogInjector {
             }
             return results;
         }
-        ExecutorService pool = Executors.newFixedThreadPool(threads);
-        List<Future<ClassPatch>> futures = new ArrayList<>(total);
-        for (Callable<ClassPatch> task : tasks) futures.add(pool.submit(task));
+        // Chunked onto the shared io pool: callers may already run on a
+        // cpu() worker, and a bounded shared pool could deadlock there.
+        List<Future<List<ClassPatch>>> futures = new ArrayList<>(threads);
+        int chunkSize = (total + threads - 1) / threads;
+        for (int start = 0; start < total; start += chunkSize) {
+            final int from = start;
+            final int to = Math.min(total, start + chunkSize);
+            futures.add(AppExecutors.io().submit(() -> {
+                List<ClassPatch> part = new ArrayList<>(to - from);
+                for (int i = from; i < to; i++) part.add(tasks.get(i).call());
+                return part;
+            }));
+        }
         try {
-            for (Future<ClassPatch> future : futures) {
+            for (Future<List<ClassPatch>> future : futures) {
                 try {
-                    results.add(future.get());
+                    results.addAll(future.get());
                 } catch (ExecutionException e) {
-                    pool.shutdownNow();
+                    cancelAll(futures);
                     Throwable cause = e.getCause();
                     if (cause instanceof Error) throw (Error) cause;
                     if (cause instanceof Exception) throw (Exception) cause;
                     throw e;
                 } catch (CancellationException e) {
-                    pool.shutdownNow();
+                    cancelAll(futures);
                     if (control != null) throw new TransferCancelledException();
                     throw new IOException("Patching classes was cancelled", e);
                 } catch (InterruptedException e) {
-                    pool.shutdownNow();
+                    cancelAll(futures);
                     Thread.currentThread().interrupt();
                     if (control != null) throw new TransferCancelledException();
                     throw new IOException("Interrupted while patching classes", e);
                 }
             }
         } finally {
-            pool.shutdownNow();
-            awaitPool(pool);
+            cancelAll(futures);
+            awaitFutures(futures);
         }
         return results;
     }
 
-    private static void awaitPool(ExecutorService pool) {
+    private static void cancelAll(List<? extends Future<?>> futures) {
+        for (Future<?> future : futures) future.cancel(true);
+    }
+
+    private static void awaitFutures(List<? extends Future<?>> futures) {
         boolean interrupted = false;
-        while (true) {
-            try {
-                pool.awaitTermination(Long.MAX_VALUE, TimeUnit.NANOSECONDS);
-                break;
-            } catch (InterruptedException e) {
-                interrupted = true;
-                pool.shutdownNow();
+        for (Future<?> future : futures) {
+            while (true) {
+                try {
+                    future.get();
+                    break;
+                } catch (InterruptedException e) {
+                    interrupted = true;
+                } catch (ExecutionException | CancellationException ignored) {
+                    break;
+                }
             }
         }
         if (interrupted) Thread.currentThread().interrupt();

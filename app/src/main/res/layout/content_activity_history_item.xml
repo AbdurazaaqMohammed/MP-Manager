@@ -26,7 +26,7 @@
             android:paddingEnd="3dp"
             android:paddingTop="2dp"
             android:paddingBottom="2dp"
-            android:textColor="#FFFFFF"
+            android:textColor="?attr/colorOnSurface"
             android:textSize="13sp" />
 
         <ImageView
@@ -61,7 +61,7 @@
             android:paddingEnd="3dp"
             android:paddingTop="2dp"
             android:paddingBottom="2dp"
-            android:textColor="#F5F5F5"
+            android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="13sp" />
 
         <ImageView

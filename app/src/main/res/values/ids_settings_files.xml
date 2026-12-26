@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stable ids for the code-built files settings page rows. The old page
+     layout declared these with @+id on row includes. The rows attach to the
+     section containers in code now, so the ids live here. ids.xml stays
+     unchanged. -->
+<resources>
+    <item name="startupSelect1" type="id" />
+    <item name="startupSelect2" type="id" />
+    <item name="pickAppPathBtn" type="id" />
+    <item name="pickApkExtractPathBtn" type="id" />
+    <item name="pickLogsPathBtn" type="id" />
+    <item name="pickRecycleBinBtn" type="id" />
+    <item name="customizeMenuBtn" type="id" />
+    <item name="recycleBinModeSelect" type="id" />
+    <item name="recycleBinRetentionSelect" type="id" />
+    <item name="conflictNamingStyleSelect" type="id" />
+    <item name="compressLevelSelect" type="id" />
+</resources>

@@ -11,6 +11,8 @@ import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.text.TextUtils;
 
+import io.github.abdurazaaqmohammed.util.io.StoragePathChecks;
+
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
@@ -36,16 +38,11 @@ public final class ApkIconHelper {
     private ApkIconHelper() {}
 
     public static boolean isApkLikeExt(String extWithDot) {
-        return ".apk".equals(extWithDot) || ".apks".equals(extWithDot)
-                || ".xapk".equals(extWithDot) || ".apkm".equals(extWithDot)
-                || ".aspk".equals(extWithDot);
+        return StoragePathChecks.isApkLikeExt(extWithDot);
     }
 
     public static boolean isApkLikeFile(String name) {
-        if (name == null) return false;
-        String l = name.toLowerCase(Locale.ROOT);
-        return l.endsWith(".apk") || l.endsWith(".apks") || l.endsWith(".xapk")
-                || l.endsWith(".apkm") || l.endsWith(".aspk");
+        return StoragePathChecks.isApkLikeFile(name);
     }
 
     /**
@@ -54,7 +51,7 @@ public final class ApkIconHelper {
      * container rather than the app inside it.
      */
     public static boolean isApkArchiveName(String name) {
-        return name != null && name.toLowerCase(Locale.ROOT).endsWith(".apk");
+        return StoragePathChecks.isApkArchiveName(name);
     }
 
     public static Drawable getApkIcon(Context context, String path) {

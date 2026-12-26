@@ -56,8 +56,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.regex.Matcher;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
@@ -89,7 +87,6 @@ public final class ScreenOcrActivity extends BaseActivity {
         feedback(getString(resId));
     }
     public static final String EXTRA_CAPTURE = "ocr_capture_ready";
-    private final ExecutorService imageWorker = Executors.newSingleThreadExecutor(r -> new Thread(r, "ocr-image-import"));
     private LinearLayout content;
     private OcrSelectionView preview;
     private TextView status;
@@ -343,7 +340,7 @@ public final class ScreenOcrActivity extends BaseActivity {
     private void importImage(Uri uri) {
         if (loadingImage) return;
         loadingImage = true;
-        imageWorker.execute(() -> {
+        AppExecutors.io().execute(() -> {
             try {
                 Bitmap bitmap = decodeImage(uri);
                 AppExecutors.runOnUiIfAlive(ScreenOcrActivity.this, () -> {
@@ -622,7 +619,6 @@ public final class ScreenOcrActivity extends BaseActivity {
     @Override protected void onDestroy() {
         OcrSession.removeObserver(sessionListener);
         OcrModelDownloads.removeObserver(downloadListener);
-        imageWorker.shutdownNow();
         if (isFinishing()) OcrSession.clear();
         super.onDestroy();
     }

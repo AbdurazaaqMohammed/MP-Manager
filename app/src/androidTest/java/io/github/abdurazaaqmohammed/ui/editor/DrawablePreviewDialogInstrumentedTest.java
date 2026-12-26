@@ -47,6 +47,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.ui.viewer.image.DrawablePreviewDialog;
 
 /**
  * DrawablePreviewDialog (Wave E): builder-context main and XML-source

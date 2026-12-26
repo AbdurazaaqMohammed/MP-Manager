@@ -41,7 +41,6 @@ import android.content.res.Configuration;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.Handler;
-import android.os.Looper;
 import android.text.InputType;
 import android.text.TextUtils;
 import android.util.Log;
@@ -725,7 +724,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             if (isSmali) updateSmaliCursorInfo();
         });
 
-        new Handler(Looper.getMainLooper()).post(() -> {
+        AppExecutors.mainHandler().post(() -> {
             if (!isAdded()) return;
             updateEditorUI();
             loadEditorSettings(true);
@@ -923,9 +922,9 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 }
             }
         }
-        new Handler(Looper.getMainLooper()).post(() -> isInitializing = false);
+        AppExecutors.mainHandler().post(() -> isInitializing = false);
         if (!skipRestorePosition && !pendingInFlight && positionManager != null) {
-            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            AppExecutors.mainHandler().postDelayed(() -> {
                 try {
                     EditorPositionManager.Position pos = positionManager.getPosition(className);
                     if (pos != null && pos.lineno >= 0 && pos.lineno < editor.getText().getLineCount()) {
@@ -945,7 +944,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     private void retryPendingNavigation(final int attempt) {
         if (consumePendingNavigation()) return;
         if (attempt >= 30) return; // ~3s; the pending info stays for later attempts
-        new Handler(Looper.getMainLooper()).postDelayed(() -> retryPendingNavigation(attempt + 1), 100);
+        AppExecutors.mainHandler().postDelayed(() -> retryPendingNavigation(attempt + 1), 100);
     }
 
     /**
@@ -1027,7 +1026,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         } finally {
             isInitializing = false;
         }
-        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+        AppExecutors.mainHandler().postDelayed(() -> {
             try {
                 EditorPositionManager.Position pos = positionManager.getPosition(className);
                 if (pos != null && pos.lineno >= 0 && pos.lineno < editor.getText().getLineCount()) {
@@ -3205,7 +3204,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             // Content still loading; retry a bounded number of times (a class
             // that fails to load would otherwise spin forever).
             if (attempt < 50) {
-                new Handler(Looper.getMainLooper()).postDelayed(() -> navigateTo(lineNum, column, query, attempt + 1), 100);
+                AppExecutors.mainHandler().postDelayed(() -> navigateTo(lineNum, column, query, attempt + 1), 100);
             }
             return;
         }
@@ -3265,7 +3264,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             return;
         }
         if (attempt >= 15) return;
-        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+        AppExecutors.mainHandler().postDelayed(() -> {
             if (!isAdded() || editor == null) return;
             boolean scrollerBusy = false;
             boolean visible;
@@ -3294,7 +3293,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
 
     public void showMethodFieldList() {
         if (!isSmali) return;
-        new Handler(Looper.getMainLooper()).post(() -> {
+        AppExecutors.mainHandler().post(() -> {
             try {
                 // Snapshot on the UI thread, but write the (potentially large) temp file on a
                 // worker: the navigator reads it back on its own thread, so a UI-thread write
@@ -3305,13 +3304,13 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                     try {
                         saveSmaliCodeToFile(content, tempSmaliPath, null);
                     } catch (final Exception e) {
-                        new Handler(Looper.getMainLooper()).post(() -> {
+                        AppExecutors.mainHandler().post(() -> {
                             if (getContext() != null)
                                 Notify_MT.Notify(getContext(), getString(R.string.error), e.toString(), getString(R.string.close));
                         });
                         return;
                     }
-                    new Handler(Looper.getMainLooper()).post(() -> {
+                    AppExecutors.mainHandler().post(() -> {
                         if (getActivity() instanceof DexEditorActivity)
                             ((DexEditorActivity) getActivity()).showSmaliNavigation(tempSmaliPath, title, cursorLine);
                     });
@@ -3678,7 +3677,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         private final WeakReference<UnifiedEditorFragment> fragmentRef;
         private final String target;
         private final Content text;
-        private final Handler mainHandler = new Handler(Looper.getMainLooper());
+        private final Handler mainHandler = AppExecutors.mainHandler();
 
         ExtractMethodFieldInfoTask(UnifiedEditorFragment fragment, String target) {
             this.fragmentRef = new WeakReference<>(fragment);

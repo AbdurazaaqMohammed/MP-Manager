@@ -15,8 +15,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import io.github.abdurazaaqmohammed.feature.webpreview.integration.WebPreviewEligibilityChecker;
@@ -27,6 +25,7 @@ import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProjectType;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
 import io.github.abdurazaaqmohammed.util.io.SafFile;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
  * Background-compatible detection engine for Web Preview Studio.
@@ -71,12 +70,6 @@ public final class WebProjectDetector {
     private static volatile DetectionCacheStore persistentStore;
     private static final AtomicBoolean PRELOAD_SCHEDULED = new AtomicBoolean(false);
 
-    private static final ExecutorService EXECUTOR = Executors.newFixedThreadPool(2, r -> {
-        Thread t = new Thread(r, "web-project-detector");
-        t.setPriority(Thread.NORM_PRIORITY - 1);
-        return t;
-    });
-
     private WebProjectDetector() {}
 
     /**
@@ -93,7 +86,7 @@ public final class WebProjectDetector {
             }
         }
         if (PRELOAD_SCHEDULED.compareAndSet(false, true)) {
-            EXECUTOR.execute(WebProjectDetector::preloadSyncFromStore);
+            AppExecutors.io().execute(WebProjectDetector::preloadSyncFromStore);
         }
     }
 
@@ -107,7 +100,7 @@ public final class WebProjectDetector {
     public static void initAsync(Context context) {
         if (context == null) return;
         Context appContext = context.getApplicationContext();
-        EXECUTOR.execute(() -> init(appContext != null ? appContext : context));
+        AppExecutors.io().execute(() -> init(appContext != null ? appContext : context));
     }
 
     public static DetectionCacheStore getPersistentStore() {
@@ -307,7 +300,7 @@ public final class WebProjectDetector {
         }
 
         if (isLeader) {
-            EXECUTOR.execute(() -> {
+            AppExecutors.io().execute(() -> {
                 ProjectStructureReport report = null;
                 try {
                     report = detectSync(target);
@@ -408,7 +401,7 @@ public final class WebProjectDetector {
         }
         DetectionCacheStore store = persistentStore;
         if (store != null) {
-            EXECUTOR.execute(() -> {
+            AppExecutors.io().execute(() -> {
                 if (canonicalKey != null) store.deleteDetection(canonicalKey);
                 if (rawPath != null && !rawPath.equals(canonicalKey)) store.deleteDetection(rawPath);
             });

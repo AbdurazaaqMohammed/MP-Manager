@@ -30,6 +30,7 @@ import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingStore;
 import io.github.abdurazaaqmohammed.util.archive.IncrementalZipUpdater;
 import io.github.abdurazaaqmohammed.util.archive.SplitArchiveUtil;
 import io.github.abdurazaaqmohammed.util.archive.ZipCompat;
+import io.github.abdurazaaqmohammed.util.io.BatchTextReplaceEngine;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 
 /**

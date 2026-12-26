@@ -206,7 +206,7 @@ public class DraggableTabLayout extends TabLayout {
         // Intentional literal: fallback only if the theme lacks the token.
         pill.setColor(MaterialColors.getColor(tab.view,
                 com.google.android.material.R.attr.colorSecondaryContainer,
-                Color.argb(48, 128, 128, 128)));
+                0x30808080));
         pill.setStroke(Math.max(1, dp(1.5f)), MaterialColors.getColor(tab.view,
                 com.google.android.material.R.attr.colorPrimary, Color.GRAY));
         tab.view.setBackground(pill);

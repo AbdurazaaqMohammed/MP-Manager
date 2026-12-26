@@ -314,7 +314,7 @@ public final class PackDownloadHelper {
         pm.show();
         TransferControl control = pm.control();
 
-        Thread worker = new Thread(() -> {
+        AppExecutors.io().execute(() -> {
             int ok = 0;
             boolean cancelled = false;
             List<String> failedNames = new ArrayList<>();
@@ -428,9 +428,7 @@ public final class PackDownloadHelper {
                 }
                 if (onDone != null) onDone.run();
             });
-        }, "mp-pack-batch");
-        worker.setDaemon(true);
-        worker.start();
+        });
     }
 
     private static boolean downloadToolPackBlocking(Context app, PackDescriptor pack,

@@ -52,7 +52,8 @@ import java.util.Collections;
 import java.util.Locale;
 import java.util.concurrent.Executor;
 
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import android.content.SharedPreferences;
+import android.os.Build;
 
 public class SignWrapper {
 
@@ -115,7 +116,7 @@ public class SignWrapper {
         this(new File(pathToSignatureFile), password, v1Enabled, v2Enabled, v3Enabled, v4Enabled, null);
     }
 
-    public SignWrapper(String pathToSignatureFile, String password, MainActivity context) {
+    public SignWrapper(String pathToSignatureFile, String password, AppCompatActivity context) {
         SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
         this.key = new File(pathToSignatureFile);
         this.password = password == null ? new char[0] : password.toCharArray();

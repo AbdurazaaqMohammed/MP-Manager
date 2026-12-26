@@ -15,6 +15,8 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.color.MaterialColors;
+
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -127,7 +129,8 @@ public final class NativeReRowAdapter extends RecyclerView.Adapter<NativeReRowAd
         TextView tag = new TextView(context);
         tag.setId(android.R.id.text2);
         tag.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
-        tag.setTextColor(0xFFFFFFFF);
+        tag.setTextColor(MaterialColors.getColor(context,
+                com.google.android.material.R.attr.colorOnPrimary, 0xFFFFFFFF));
         tag.setPadding(dp(7), dp(2), dp(7), dp(2));
         tag.setVisibility(View.GONE);
         LinearLayout.LayoutParams tagLp = new LinearLayout.LayoutParams(
@@ -189,15 +192,15 @@ public final class NativeReRowAdapter extends RecyclerView.Adapter<NativeReRowAd
     }
 
     // Hosts pass their activity as the adapter context; route through
-    // MpFeedback anchored at its bottom bar when present, keeping the
-    // Toast fallback for non-activity contexts.
+    // MpFeedback anchored at its bottom bar when present, and through its
+    // Context overload otherwise.
     private void feedback(@androidx.annotation.StringRes int messageRes) {
         Activity activity = asActivity(context);
         if (activity != null && !activity.isFinishing() && !activity.isDestroyed()) {
             MpFeedback.show(activity, activity.getString(messageRes),
                     activity.findViewById(R.id.bottomBar));
         } else {
-            android.widget.Toast.makeText(context, messageRes, android.widget.Toast.LENGTH_SHORT).show();
+            MpFeedback.show(context, context.getString(messageRes), null);
         }
     }
 

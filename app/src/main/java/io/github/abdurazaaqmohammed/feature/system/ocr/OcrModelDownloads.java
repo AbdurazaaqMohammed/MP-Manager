@@ -2,7 +2,6 @@ package io.github.abdurazaaqmohammed.feature.system.ocr;
 
 import android.content.Context;
 import android.os.Handler;
-import android.os.Looper;
 import android.system.Os;
 
 import java.io.File;
@@ -16,18 +15,16 @@ import java.security.MessageDigest;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArraySet;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import io.github.abdurazaaqmohammed.util.Exceptions;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /** Explicit, cancellable downloads of data only. No remote code or inference requests. */
 public final class OcrModelDownloads {
     public record State(String language, boolean running, long bytes, long total, String error) {}
     public interface Listener { void changed(State state); }
-    private static final Handler MAIN = new Handler(Looper.getMainLooper());
-    private static final ExecutorService WORKER = Executors.newSingleThreadExecutor(r -> new Thread(r, "ocr-model-download"));
+    private static final Handler MAIN = AppExecutors.mainHandler();
     private static final Set<Listener> LISTENERS = new CopyOnWriteArraySet<>();
     private static final AtomicBoolean CANCELLED = new AtomicBoolean();
     private static volatile State state = new State("", false, 0, 0, null);
@@ -48,7 +45,7 @@ public final class OcrModelDownloads {
         Context app = context.getApplicationContext();
         CANCELLED.set(false);
         publish(new State(language.id(), true, 0, 0, null));
-        WORKER.execute(() -> {
+        AppExecutors.io().execute(() -> {
             String error = null;
             try {
                 downloadArtifact(app, language.id(), OcrModels.DETECTOR);

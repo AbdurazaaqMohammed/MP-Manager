@@ -50,6 +50,10 @@ public class McpHttpServer {
     private final int port;
     private final String authToken;
     private final JsonRpcHandler handler;
+    // shortcut: per-instance pool because stop() calls pool.shutdownNow() to
+    // interrupt keep-alive SSE threads and close their sockets promptly; a
+    // shared pool must never be shut down, so it cannot replace this. Upgrade
+    // when stop() can cancel per-task futures on a shared pool instead.
     private final ExecutorService pool = Executors.newCachedThreadPool();
     private ServerSocket serverSocket;
     private final AtomicBoolean running = new AtomicBoolean(false);
@@ -75,6 +79,10 @@ public class McpHttpServer {
     public void start() throws IOException {
         serverSocket = new ServerSocket(port, 50);
         running.set(true);
+        // shortcut: dedicated acceptor thread blocked in accept() for the
+        // listener socket's whole lifetime; a pooled worker holds no
+        // cancellation advantage here. Upgrade only if AppExecutors gains a
+        // named long-lived task factory.
         Thread acceptor = new Thread(this::acceptLoop, "McpServer-Acceptor");
         acceptor.setDaemon(false);
         acceptor.start();

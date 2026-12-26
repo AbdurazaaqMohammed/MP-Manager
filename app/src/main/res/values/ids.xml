@@ -8,8 +8,6 @@
     <item name="arsc_menu_more" type="id" />
     <!-- ARSC Plus: fragment container for the Sora text editor -->
     <item name="arsc_text_editor_container" type="id" />
-    <!-- One-shot flag tag for compressed path pre-draw retry -->
-    <item name="compress_path_pending" type="id" />
     <!-- Canonical un-ellipsized path stored for currentFolderPath -->
     <item name="compress_path_full" type="id" />
     <!-- Settings: dynamically added Plugins section card (made collapsible) -->
@@ -28,6 +26,74 @@
     <!-- Web Preview Studio library search: MpFields uniquifies its edit-text
          id, so the stable resource id is restored programmatically -->
     <item name="wp_library_search" type="id" />
+    <!-- View tag key for MpFields.SettingsRow holders attached to row includes -->
+    <item name="mp_settings_row_holder" type="id" />
+    <!-- View tag key for MpFields.SettingsSection holders attached to
+         view_settings_section include tags -->
+    <item name="mp_settings_section_holder" type="id" />
+    <!-- View tag key for MpFields.SettingsSelectRow holders attached to
+         view_settings_row_select include tags -->
+    <item name="mp_settings_select_row_holder" type="id" />
+    <!-- Settings root page: controls that moved from the layout into
+         MpFields.SettingsRow tail groups. attachSettingsRow uniquifies
+         template ids, so the stable resource ids are restored in code. -->
+    <item name="silentInstallToggle" type="id" />
+    <item name="rootChannelToggle" type="id" />
+    <item name="dhizukuChannelToggle" type="id" />
+    <item name="shizukuChannelToggle" type="id" />
+    <item name="rootFileOpsToggle" type="id" />
+    <item name="rootExtractorToggle" type="id" />
+    <item name="shizukuFileOpsToggle" type="id" />
+    <item name="shizukuSilentToggle" type="id" />
+    <item name="deadManProtectionToggle" type="id" />
+    <item name="deadManScriptAuditToggle" type="id" />
+    <item name="rebootMenuBtn" type="id" />
+    <item name="grantDhizukuBtn" type="id" />
+    <item name="grantShizukuBtn" type="id" />
+    <item name="deadManRulesBtn" type="id" />
+    <!-- Settings files page: legacy row-child ids that moved from the page
+         XML into code-created controls. The controller restores each id with
+         setId so findViewById and tests keep resolving them. -->
+    <item name="appPathTv" type="id" />
+    <item name="apkExtractPathTv" type="id" />
+    <item name="logsPathTv" type="id" />
+    <item name="recycleBinPathTv" type="id" />
+    <item name="backupSwitch" type="id" />
+    <item name="showRestoreDialogToggle" type="id" />
+    <item name="deferredArchiveSaveToggle" type="id" />
+    <item name="confirmDeleteToggle" type="id" />
+    <item name="preserveSwitch" type="id" />
+    <item name="recycleBinFloatingToggle" type="id" />
+    <item name="fileMenuTwoColumnSwitch" type="id" />
+    <item type="id" name="filePermsSwitch" />
+    <item type="id" name="iconTapToggle" />
+    <item name="showRestoreDialogInfo" type="id" />
+    <item name="confirmDeleteDialogInfo" type="id" />
+    <!-- Settings other page: same convention. Switches and summary texts
+         moved from the page XML into code-created controls. -->
+    <item name="checkUpdatesToggle" type="id" />
+    <item name="soEditorShowExtraSwitch" type="id" />
+    <item name="packsSummaryText" type="id" />
+    <item name="cloudBackupNowSummary" type="id" />
+    <item name="soEditorShowExtraSummary" type="id" />
+    <!-- Settings general page: legacy row-child ids that moved from the
+         page XML into code-created controls. The controller restores each
+         id with setId so findViewById and tests keep resolving them. -->
+    <item name="accentColorValue" type="id" />
+    <item name="installedThemesValue" type="id" />
+    <item name="shortcutAppBadgeToggle" type="id" />
+    <item name="paneHighlightAnimateSwitch" type="id" />
+    <item name="settingsLayoutToggle" type="id" />
+    <item name="settingsLayoutUnifiedInfo" type="id" />
+    <!-- Settings general page: row include-tag ids for migrated rows. -->
+    <item name="shortcutAppBadgeRow" type="id" />
+    <item name="fontSelectRow" type="id" />
+    <item name="dateFormatSelectRow" type="id" />
+    <item name="languageSelectRow" type="id" />
+    <item name="paneHighlightSelectRow" type="id" />
+    <item name="paneHighlightAnimateRow" type="id" />
+    <item name="folderAnimSelectRow" type="id" />
+    <item name="settingsLayoutUnifiedRow" type="id" />
     <!-- Activity recording overlay action buttons are created with UiButtons. -->
     <item name="inspectBtn" type="id" />
     <item name="closeBtn" type="id" />

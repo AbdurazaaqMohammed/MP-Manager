@@ -7,7 +7,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -18,7 +17,9 @@ import java.util.Locale;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.webpreview.engine.WebViewEngine;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
  * Shared controller managing a single lazy-loaded, locally bundled official Eruda instance
@@ -46,7 +47,7 @@ public final class ErudaDevToolsController {
 
     private final WebViewEngine engine;
     private final LayoutMode layoutMode;
-    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final Handler mainHandler = AppExecutors.mainHandler();
 
     private StateListener stateListener;
     private boolean open = false;
@@ -90,7 +91,8 @@ public final class ErudaDevToolsController {
         }
 
         if (!isPreviewUrlActive()) {
-            Toast.makeText(engine.getAppContext(), R.string.wp_no_project_selected, Toast.LENGTH_SHORT).show();
+            MpFeedback.show(engine.getAppContext(),
+                    engine.getAppContext().getString(R.string.wp_no_project_selected), null);
             return;
         }
 
@@ -258,7 +260,8 @@ public final class ErudaDevToolsController {
                 if (!success) {
                     open = false;
                     notifyStateChanged(false);
-                    Toast.makeText(engine.getAppContext(), R.string.wp_eruda_load_failed, Toast.LENGTH_SHORT).show();
+                    MpFeedback.show(engine.getAppContext(),
+                            engine.getAppContext().getString(R.string.wp_eruda_load_failed), null);
                 } else if (!open) {
                     hideInPage();
                 }

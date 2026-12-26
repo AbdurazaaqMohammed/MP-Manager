@@ -9,6 +9,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
+
 /** Pure Java helpers coordinating background cache export and atomic move for CompareDexActivity. */
 final class CompareDexExportSupport {
 
@@ -31,9 +33,7 @@ final class CompareDexExportSupport {
                 "." + targetFile.getName() + "." + System.nanoTime() + ".tmp");
         try (InputStream in = new BufferedInputStream(new FileInputStream(cacheFile), IO_BUFFER_SIZE);
              OutputStream out = new BufferedOutputStream(new FileOutputStream(staging), IO_BUFFER_SIZE)) {
-            byte[] buf = new byte[IO_BUFFER_SIZE];
-            int r;
-            while ((r = in.read(buf)) != -1) out.write(buf, 0, r);
+            FileUtils.copyFile(in, out);
             out.flush();
         } catch (IOException e) {
             deleteQuietly(staging);

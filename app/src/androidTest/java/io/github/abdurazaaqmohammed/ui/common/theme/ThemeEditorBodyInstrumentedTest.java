@@ -42,7 +42,6 @@ import java.util.Map;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.feature.files.SettingsController;
 import io.github.abdurazaaqmohammed.plugins.themes.LocalThemes;
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePackContracts;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -377,12 +376,20 @@ public class ThemeEditorBodyInstrumentedTest {
     private View showEditor(LocalThemes.Draft draft) throws Exception {
         java.lang.reflect.Method show = ThemeEditorDialog.class.getDeclaredMethod(
                 "showEditor", AppCompatActivity.class,
-                SettingsController.ExternalSettingLauncher.class, Runnable.class,
+                ExternalSettingLauncher.class, LauncherIconChoices.class, Runnable.class,
                 LocalThemes.Draft.class);
         show.setAccessible(true);
+        // Real launcher choices: this suite drives the launcher chooser row.
+        LauncherIconChoices iconChoices = () -> {
+            java.util.List<LauncherIconChoices.Entry> entries = new java.util.ArrayList<>();
+            for (LauncherIcons.Choice choice : LauncherIcons.choices()) {
+                entries.add(new LauncherIconChoices.Entry(choice.id, choice.labelRes));
+            }
+            return entries;
+        };
         instrumentation.runOnMainSync(() -> {
             try {
-                show.invoke(null, host, null, null, draft);
+                show.invoke(null, host, null, iconChoices, null, draft);
             } catch (Exception e) {
                 throw new RuntimeException(e);
             }

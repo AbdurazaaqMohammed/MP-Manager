@@ -1652,7 +1652,6 @@
     <string name="folder_size_user_space">Только пространство пользователя</string>
     <string name="folder_size_all">Вся система</string>
     <string name="folder_size_none">Никогда</string>
-    <string name="elevated_install">Установка</string>
 
     <string name="elevated_status_available">доступен</string>
     

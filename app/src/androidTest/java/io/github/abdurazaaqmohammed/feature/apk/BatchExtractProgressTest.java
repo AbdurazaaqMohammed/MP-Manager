@@ -24,7 +24,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 import io.github.abdurazaaqmohammed.feature.apk.APKExtractorActivity;
-import io.github.abdurazaaqmohammed.ui.main.AppRecyclerViewAdapter;
+import io.github.abdurazaaqmohammed.ui.apk.AppRecyclerViewAdapter;
 
 /**
  * Regression for the batch APK-extract redesign (performAction case 0). The
@@ -79,13 +79,13 @@ public class BatchExtractProgressTest {
         // via the activity's PM is what refreshApps does; constructing the
         // adapter directly avoids driving the async app-list refresh). Pick
         // the smallest APKs so the copies finish in seconds on the emulator.
-        List<io.github.abdurazaaqmohammed.feature.apk.AppInfo> apps = new ArrayList<>();
+        List<io.github.abdurazaaqmohammed.data.model.AppInfo> apps = new ArrayList<>();
         PackageManager pm = context.getPackageManager();
         List<PackageInfo> installed = pm.getInstalledPackages(0);
         for (PackageInfo pi : installed) {
             if (pi.applicationInfo == null || pi.applicationInfo.sourceDir == null) continue;
-            io.github.abdurazaaqmohammed.feature.apk.AppInfo ai =
-                    new io.github.abdurazaaqmohammed.feature.apk.AppInfo(
+            io.github.abdurazaaqmohammed.data.model.AppInfo ai =
+                    new io.github.abdurazaaqmohammed.data.model.AppInfo(
                             pi.applicationInfo.sourceDir,
                             pi.applicationInfo.loadLabel(pm).toString(),
                             (Drawable) null,

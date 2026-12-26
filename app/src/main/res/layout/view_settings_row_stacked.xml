@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stacked settings row, inflated by MpFields.attachSettingsRow from an
+     <include> tag. Same icon column and title line as the inline variant.
+     The row carries no horizontal padding. The card provides 16dp
+     horizontal padding. Wide controls such as select fields attach to
+     mp_row_bottom below the title line. Do not add tail children here;
+     migration code adds the controls in the tail order documented in
+     docs/UI_STANDARD.md section 5. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/mp_row_root"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:minHeight="@dimen/mp_list_row_min_height"
+    android:gravity="center_vertical"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:id="@+id/mp_row_icon"
+            android:layout_width="@dimen/mp_row_icon_column"
+            android:layout_height="wrap_content"
+            android:scaleType="centerInside"
+            android:importantForAccessibility="no"
+            app:tint="?attr/colorOnSurfaceVariant" />
+
+        <TextView
+            android:id="@+id/mp_row_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="@dimen/mp_space_sm"
+            android:textAppearance="@style/TextAppearance.MPManager.BodyLarge"
+            android:textColor="?attr/colorOnSurface" />
+
+        <!-- tail order: [info toggle][8dp gap][switch/chevron/button] -->
+        <LinearLayout
+            android:id="@+id/mp_row_tail"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/mp_space_sm"
+            android:gravity="center_vertical"
+            android:orientation="horizontal" />
+    </LinearLayout>
+
+    <!-- Full-width content line for wide controls such as select fields.
+         Margins align its children with the title text above. -->
+    <FrameLayout
+        android:id="@+id/mp_row_bottom"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/mp_row_icon_column"
+        android:layout_marginTop="@dimen/mp_space_xs"
+        android:paddingStart="@dimen/mp_space_sm"
+        android:visibility="visible" />
+</LinearLayout>

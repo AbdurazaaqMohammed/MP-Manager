@@ -14,7 +14,6 @@ import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
-import android.os.Looper;
 import android.os.SystemClock;
 import android.view.Surface;
 
@@ -77,7 +76,7 @@ public class PlayerManager {
     private AudioFocusRequest audioFocusRequest;
     private boolean hasAudioFocus;
 
-    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Handler handler = AppExecutors.mainHandler();
     private final List<PlaybackCallback> callbacks = new ArrayList<>();
     private final Random random = new Random();
     private List<Integer> shuffleOrder;

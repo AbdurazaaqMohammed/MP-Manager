@@ -4,14 +4,11 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Rect;
 import android.os.Handler;
-import android.os.Looper;
 
 import java.io.File;
 import java.util.Set;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CopyOnWriteArraySet;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import io.github.abdurazaaqmohammed.plugins.api.PluginRegistry;
@@ -23,6 +20,7 @@ import io.github.abdurazaaqmohammed.plugins.packs.PackCatalog;
 import io.github.abdurazaaqmohammed.plugins.packs.PackDescriptor;
 import io.github.abdurazaaqmohammed.plugins.packs.PackManager;
 import io.github.abdurazaaqmohammed.util.Exceptions;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
  * Ephemeral, process-local capture/result handoff. Nothing is serialized to disk
@@ -30,9 +28,10 @@ import io.github.abdurazaaqmohammed.util.Exceptions;
  */
 final class OcrSession {
     interface Listener { void changed(); }
-    private static final Handler MAIN = new Handler(Looper.getMainLooper());
-    private static final ExecutorService WORKER = Executors.newSingleThreadExecutor(r -> new Thread(r, "screen-ocr"));
+    private static final Handler MAIN = AppExecutors.mainHandler();
     private static final Set<Listener> LISTENERS = new CopyOnWriteArraySet<>();
+    // Serializes engine access: AppExecutors.io() can overlap recognize and closeEngine tasks.
+    private static final Object ENGINE_LOCK = new Object();
     private static final AtomicInteger GENERATION = new AtomicInteger();
     private static Bitmap image;
     private static OcrResult result;
@@ -82,7 +81,7 @@ final class OcrSession {
         notifyListeners();
     }
 
-    static void releaseEngine() { WORKER.execute(OcrSession::closeEngine); }
+    static void releaseEngine() { AppExecutors.io().execute(OcrSession::closeEngine); }
 
     static void scheduleIdleRelease() {
         MAIN.removeCallbacks(IDLE_RELEASE);
@@ -104,7 +103,7 @@ final class OcrSession {
         result = null;
         error = null;
         notifyListeners();
-        WORKER.execute(() -> {
+        AppExecutors.io().execute(() -> {
             Bitmap crop = null;
             try {
                 if (GENERATION.get() != generation) return;
@@ -112,17 +111,20 @@ final class OcrSession {
                 File recognition = OcrModels.file(app, language.model());
                 String key = language.id() + ":" + recognition.lastModified() + ":" + detection.lastModified()
                         + ":" + PackManager.packFile(app, "ocr").lastModified();
-                if (!key.equals(engineKey) || engine == null) {
-                    closeEngine();
-                    ToolPlugin plugin = ensurePlugin(app);
-                    if (!(plugin instanceof OcrToolPlugin ocr)) throw new IllegalStateException("OCR Pack is not ready");
-                    engine = ocr.createEngine(detection, recognition);
-                    engineKey = key;
+                final OcrResult recognized;
+                synchronized (ENGINE_LOCK) {
+                    if (!key.equals(engineKey) || engine == null) {
+                        closeEngine();
+                        ToolPlugin plugin = ensurePlugin(app);
+                        if (!(plugin instanceof OcrToolPlugin ocr)) throw new IllegalStateException("OCR Pack is not ready");
+                        engine = ocr.createEngine(detection, recognition);
+                        engineKey = key;
+                    }
+                    if (GENERATION.get() != generation) return;
+                    crop = Bitmap.createBitmap(source, region.left, region.top, region.width(), region.height());
+                    recognized = engine.recognize(crop, () -> GENERATION.get() != generation)
+                            .offset(region.left, region.top);
                 }
-                if (GENERATION.get() != generation) return;
-                crop = Bitmap.createBitmap(source, region.left, region.top, region.width(), region.height());
-                OcrResult recognized = engine.recognize(crop, () -> GENERATION.get() != generation)
-                        .offset(region.left, region.top);
                 MAIN.post(() -> {
                     if (GENERATION.get() != generation) return;
                     result = recognized;
@@ -157,9 +159,11 @@ final class OcrSession {
     }
 
     private static void closeEngine() {
-        try { if (engine != null) engine.close(); } catch (Exception ignored) {}
-        engine = null;
-        engineKey = null;
+        synchronized (ENGINE_LOCK) {
+            try { if (engine != null) engine.close(); } catch (Exception ignored) {}
+            engine = null;
+            engineKey = null;
+        }
     }
 
     private static void notifyListeners() {

@@ -4,7 +4,7 @@ import io.github.abdurazaaqmohammed.re.apk.JiaguDumpDialog;
 import io.github.abdurazaaqmohammed.re.apk.JiaguDumpEngine;
 import io.github.abdurazaaqmohammed.re.apk.JiaguUnpackEngine;
 
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.re.api.ReHost;
 
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
@@ -53,7 +53,7 @@ public final class JiaguUnpackDialog {
         AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
 
-    public static void show(MainActivity context, File file) {
+    public static void show(ReHost context, File file) {
         AppExecutors.io().execute(() -> {
             String pkg = null;
             boolean jiagu;
@@ -62,25 +62,25 @@ public final class JiaguUnpackDialog {
                 JiaguUnpackEngine.ManifestData md = JiaguUnpackEngine.decodeManifest(file);
                 pkg = md.entries != null ? JiaguUnpackEngine.manifestAttr(md.entries, "package") : null;
             } catch (Exception e) {
-                new ErrorUtil(context).showError(e);
+                new ErrorUtil((android.app.Activity) context.context()).showError(e);
                 return;
             }
             if (!jiagu) {
-                context.handler.post(() -> showDialog(BaseDialog.builder(context)
+                context.uiHandler().post(() -> showDialog(BaseDialog.builder(context.context())
                         .setTitle(R.string.jiagu_unpack)
                         .setMessage(R.string.jiagu_not_protected)
                         .setPositiveButton(android.R.string.ok, null)));
                 return;
             }
             String packageName = pkg;
-            File dump = JiaguDumpEngine.latestDump(context, packageName);
+            File dump = JiaguDumpEngine.latestDump(context.context(), packageName);
             if (dump == null) {
-                context.handler.post(() -> showDialog(BaseDialog.builder(context)
+                context.uiHandler().post(() -> showDialog(BaseDialog.builder(context.context())
                         .setTitle(R.string.jiagu_unpack)
-                        .setMessage(context.getString(R.string.jiagu_no_dump, packageName))
+                        .setMessage(context.context().getString(R.string.jiagu_no_dump, packageName))
                         .setNegativeButton(android.R.string.cancel, null)
                         .setPositiveButton(R.string.jiagu_open_dumper, (d, w) ->
-                                JiaguDumpDialog.show(context, packageName))));
+                                JiaguDumpDialog.show((androidx.appcompat.app.AppCompatActivity) context.context(), packageName))));
                 return;
             }
             List<File> dexes = new ArrayList<>();
@@ -91,31 +91,31 @@ public final class JiaguUnpackDialog {
                 }
             }
             if (dexes.isEmpty()) {
-                context.handler.post(() -> showDialog(BaseDialog.builder(context)
+                context.uiHandler().post(() -> showDialog(BaseDialog.builder(context.context())
                         .setTitle(R.string.jiagu_unpack)
-                        .setMessage(context.getString(R.string.jiagu_no_dump, packageName))
+                        .setMessage(context.context().getString(R.string.jiagu_no_dump, packageName))
                         .setPositiveButton(android.R.string.ok, null)));
                 return;
             }
             int dexCount = dexes.size();
             String dumpPath = dump.getAbsolutePath();
-            boolean autosign = PreferenceManager.getDefaultSharedPreferences(context)
+            boolean autosign = PreferenceManager.getDefaultSharedPreferences(context.context())
                     .getBoolean("autosign", true);
-            context.handler.post(() -> showDialog(BaseDialog.builder(context)
+            context.uiHandler().post(() -> showDialog(BaseDialog.builder(context.context())
                     .setTitle(R.string.jiagu_unpack)
-                    .setMessage(context.getString(R.string.jiagu_unpack_confirm, dexCount, dumpPath))
+                    .setMessage(context.context().getString(R.string.jiagu_unpack_confirm, dexCount, dumpPath))
                     .setNegativeButton(android.R.string.cancel, null)
                     .setPositiveButton(R.string.jiagu_unpack, (d, w) ->
                             run(context, file, dexes, autosign))));
         });
     }
 
-    private static void run(MainActivity context, File file, List<File> dexes, boolean autosign) {
-        ProgressManager pm = new ProgressManager(context, false)
+    private static void run(ReHost context, File file, List<File> dexes, boolean autosign) {
+        ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), false)
                 .setCancellable(true)
                 .setHideable(true)
                 .setProgress(0, 100)
-                .setOperation(context.getString(R.string.jiagu_unpack))
+                .setOperation(context.context().getString(R.string.jiagu_unpack))
                 .setFile(file.getName())
                 .show();
         APKLogger logger = pm.getLogger();
@@ -124,7 +124,7 @@ public final class JiaguUnpackDialog {
             try {
                 pm.control().checkpoint();
                 pm.setProgress(15, 100);
-                result = JiaguUnpackEngine.unpack(context, file, dexes, logger);
+                result = JiaguUnpackEngine.unpack(context.context(), file, dexes, logger);
                 pm.control().checkpoint();
                 pm.setProgress(90, 100);
                 for (String line : result.log) logger.logMessage(line);
@@ -137,18 +137,18 @@ public final class JiaguUnpackDialog {
                 pm.dismiss();
                 final File unpackedApk = result.apk;
                 if (autosign) {
-                    context.handler.post(() -> SignWrapper.requireAuth(context, wrapper -> {
-                        ProgressManager signPm = new ProgressManager(context, false)
+                    context.uiHandler().post(() -> SignWrapper.requireAuth((androidx.appcompat.app.AppCompatActivity) context.context(), wrapper -> {
+                        ProgressManager signPm = new ProgressManager((android.app.Activity) context.context(), false)
                                 .setCancellable(true)
                                 .setProgress(0, 100)
-                                .setOperation(context.getString(R.string.signing_card))
+                                .setOperation(context.context().getString(R.string.signing_card))
                                 .setFile(unpackedApk.getName())
-                                .setText(context.getString(R.string.signing, unpackedApk.getName()))
+                                .setText(context.context().getString(R.string.signing, unpackedApk.getName()))
                                 .show();
                         Future<?> signFuture = AppExecutors.io().submit(() -> {
                             try {
                                 wrapper.signApk(unpackedApk, signPm);
-                                context.handler.post(() -> {
+                                context.uiHandler().post(() -> {
                                     try {
                                         context.refreshAllPanes();
                                     } catch (Exception ignored) {
@@ -156,11 +156,11 @@ public final class JiaguUnpackDialog {
                                 });
                             } catch (Exception e) {
                                 if (TransferCancelledException.isCancellation(e) || signPm.isCancelling()) {
-                                    AppExecutors.runOnUiIfAlive(context, () -> MpFeedback.show(
-                                            context, context.getString(R.string.cancelled), context.findViewById(R.id.bottomBar)));
+                                    AppExecutors.runOnUiIfAlive((android.app.Activity) context.context(), () -> MpFeedback.show(
+                                            (android.app.Activity) context.context(), context.context().getString(R.string.cancelled), ((android.app.Activity) context.context()).findViewById(R.id.bottomBar)));
                                     return;
                                 }
-                                new ErrorUtil(context).showError(e);
+                                new ErrorUtil((android.app.Activity) context.context()).showError(e);
                             } finally {
                                 signPm.onFinished();
                                 signPm.dismiss();
@@ -169,7 +169,7 @@ public final class JiaguUnpackDialog {
                         signPm.bindFuture(signFuture);
                     }));
                 } else {
-                    context.handler.post(() -> {
+                    context.uiHandler().post(() -> {
                         try {
                             context.refreshAllPanes();
                         } catch (Exception ignored) {
@@ -180,17 +180,17 @@ public final class JiaguUnpackDialog {
                 if (result != null && result.apk != null) //noinspection ResultOfMethodCallIgnored
                     result.apk.delete();
                 System.gc();
-                AppExecutors.runOnUiIfAlive(context, () -> new ErrorUtil(context).showError(
-                        new OutOfMemoryError(context.getString(R.string.out_of_memory_operation))));
+                AppExecutors.runOnUiIfAlive((android.app.Activity) context.context(), () -> new ErrorUtil((android.app.Activity) context.context()).showError(
+                        new OutOfMemoryError(context.context().getString(R.string.out_of_memory_operation))));
             } catch (Exception e) {
                 if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
                     if (result != null && result.apk != null) //noinspection ResultOfMethodCallIgnored
                         result.apk.delete();
-                    AppExecutors.runOnUiIfAlive(context, () -> MpFeedback.show(
-                            context, context.getString(R.string.cancelled), context.findViewById(R.id.bottomBar)));
+                    AppExecutors.runOnUiIfAlive((android.app.Activity) context.context(), () -> MpFeedback.show(
+                            (android.app.Activity) context.context(), context.context().getString(R.string.cancelled), ((android.app.Activity) context.context()).findViewById(R.id.bottomBar)));
                     return;
                 }
-                new ErrorUtil(context).showError(e);
+                new ErrorUtil((android.app.Activity) context.context()).showError(e);
             } finally {
                 try {
                     logger.close();

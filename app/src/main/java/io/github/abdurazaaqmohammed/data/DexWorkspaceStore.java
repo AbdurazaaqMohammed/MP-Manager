@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.data;
 
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -12,8 +13,6 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 /** Private DEX working files are disposable only after their last consumer releases them. */
 public final class DexWorkspaceStore {
@@ -28,11 +27,6 @@ public final class DexWorkspaceStore {
     private static final Map<String, File> deleteWhenUnused = new HashMap<>();
     private static final Map<String, File> deleteAfterResult = new HashMap<>();
     private static final Map<String, File> queuedDeletes = new HashMap<>();
-    private static final ExecutorService cleanupExecutor = Executors.newSingleThreadExecutor(r -> {
-        Thread thread = new Thread(r, "dex-workspace-delete");
-        thread.setDaemon(true);
-        return thread;
-    });
     private static final Map<String, PendingResult> pendingResults = new HashMap<>();
     private static File privateRoot;
 
@@ -227,7 +221,7 @@ public final class DexWorkspaceStore {
     private static void queueDelete(File directory) {
         String key = directory.getPath();
         if (queuedDeletes.put(key, directory) != null) return;
-        cleanupExecutor.execute(() -> {
+        AppExecutors.io().execute(() -> {
             File disposable = directory;
             synchronized (DexWorkspaceStore.class) {
                 if (queuedDeletes.remove(key) == null) return;

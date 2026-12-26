@@ -7,7 +7,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Handler;
-import android.os.Looper;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.view.accessibility.AccessibilityEvent;
@@ -16,6 +15,8 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 public class CacheCleaner {
     public static class QueueItem {
@@ -66,7 +67,7 @@ public class CacheCleaner {
     private static long lastAction;
     private static Listener listener;
     private static Context appContext;
-    private static final Handler handler = new Handler(Looper.getMainLooper());
+    private static final Handler handler = AppExecutors.mainHandler();
     private static final Runnable watchdog = CacheCleaner::onWatchdog;
 
     private static final int STATE_FIND = 0;

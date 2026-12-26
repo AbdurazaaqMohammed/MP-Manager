@@ -632,11 +632,12 @@ public class FileUtils {
     private static final long TRANSFER_CHUNK = 1024L * 1024L;
 
     public static void copyFile(InputStream is, OutputStream os) throws IOException {
-        if (LegacyUtils.supportsWriteExternalStorage) {
-            byte[] buffer = new byte[IO_BUFFER_SIZE];
-            int length;
-            while ((length = is.read(buffer)) > 0) os.write(buffer, 0, length);
-        } else android.os.FileUtils.copy(is, os);
+        // Pure Java loop: the platform android.os.FileUtils.copy shortcut
+        // breaks JVM unit tests, which do not mock the android framework.
+        // Semantics are identical to the platform copy.
+        byte[] buffer = new byte[IO_BUFFER_SIZE];
+        int length;
+        while ((length = is.read(buffer)) > 0) os.write(buffer, 0, length);
     }
 
     /** Streaming copy that reports every chunk it writes. */

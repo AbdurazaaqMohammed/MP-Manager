@@ -6,9 +6,12 @@ import android.view.View;
 
 import androidx.annotation.LayoutRes;
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 
 /**
  * Single place for dialog and modal bottom-sheet construction. Keeps
@@ -21,6 +24,23 @@ public final class BaseDialog {
 
     public static MaterialAlertDialogBuilder builder(@NonNull Context context) {
         return new MaterialAlertDialogBuilder(context);
+    }
+
+    /**
+     * Builder whose {@code show()} pins the action buttons to one horizontal
+     * row (see {@link DialogUtil#keepButtonsHorizontal}). Owns the raw
+     * MaterialAlertDialogBuilder construction so DialogUtil stays a caller.
+     */
+    public static MaterialAlertDialogBuilder pinnedButtonBarBuilder(@NonNull Context context) {
+        return new MaterialAlertDialogBuilder(context) {
+            @NonNull
+            @Override
+            public AlertDialog show() {
+                AlertDialog dialog = super.show();
+                DialogUtil.keepButtonsHorizontal(dialog);
+                return dialog;
+            }
+        };
     }
 
     @NonNull

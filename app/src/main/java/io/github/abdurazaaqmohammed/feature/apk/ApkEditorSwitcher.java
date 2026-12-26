@@ -7,7 +7,6 @@ import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.os.Build;
 import android.os.Handler;
-import android.os.Looper;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -64,7 +63,7 @@ public final class ApkEditorSwitcher {
     private static final long ARSC_CACHE_TTL_MS = TimeUnit.HOURS.toMillis(2);
     private static final Pattern DEX_ENTRY_PATTERN = Pattern.compile("^classes(\\d*)\\.dex$");
     private static final AtomicBoolean SWITCH_IN_FLIGHT = new AtomicBoolean(false);
-    private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
+    private static final Handler MAIN_HANDLER = AppExecutors.mainHandler();
 
     private ApkEditorSwitcher() {
     }
@@ -122,43 +121,6 @@ public final class ApkEditorSwitcher {
         title.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         row.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         return new DrawerSwitchRow(row, icon, title);
-    }
-
-    /** Resolves a canonical switch scope key for matching minimized companion editors. */
-    public static String resolveScopeKeyFromIntent(Intent intent) {
-        if (intent == null) return null;
-        String explicit = intent.getStringExtra(MinimizedEditors.EXTRA_SWITCH_SCOPE_KEY);
-        if (!TextUtils.isEmpty(explicit)) return explicit;
-
-        String apk = intent.getStringExtra("apkPath");
-        if (TextUtils.isEmpty(apk)) apk = intent.getStringExtra("zipFilePath");
-        if (!TextUtils.isEmpty(apk)) {
-            return "apk:" + canonicalPath(new File(apk));
-        }
-
-        ArrayList<String> dexList = intent.getStringArrayListExtra("SelectedDexFiles");
-        String firstDex = (dexList != null && !dexList.isEmpty()) ? dexList.get(0) : null;
-        if (!TextUtils.isEmpty(firstDex)) {
-            File stagedArchive = io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway()
-                    .archiveForStagedFile(firstDex);
-            if (stagedArchive != null) {
-                return "apk:" + canonicalPath(stagedArchive);
-            }
-        }
-
-        String singlePath = intent.getStringExtra("path");
-        if (TextUtils.isEmpty(singlePath)) singlePath = firstDex;
-        if (!TextUtils.isEmpty(singlePath)) {
-            File parent = new File(singlePath).getParentFile();
-            if (parent != null) {
-                if ("dex".equals(parent.getName()) && parent.getParentFile() != null
-                        && findLocalArscCandidate(parent.getParentFile()) != null) {
-                    parent = parent.getParentFile();
-                }
-                return "dir:" + canonicalPath(parent);
-            }
-        }
-        return null;
     }
 
     public static final class Target {

@@ -5,9 +5,9 @@ import android.content.Context;
 import com.google.gson.Gson;
 import com.google.gson.annotations.SerializedName;
 
-import io.github.abdurazaaqmohammed.feature.apk.APKExtractorActivity;
-import io.github.abdurazaaqmohammed.feature.apk.AppInfo;
+import io.github.abdurazaaqmohammed.data.model.AppInfo;
 import io.github.abdurazaaqmohammed.util.text.AppGson;
+import io.github.abdurazaaqmohammed.util.text.DateFormatUtil;
 
 import java.io.File;
 import java.io.FileReader;
@@ -104,8 +104,8 @@ public final class ExtractorCache {
                 Row r = dto.rows.get(i);
                 if (r == null || r.pkg == null || r.pkg.isEmpty() || r.name == null) continue;
                 AppInfo ai = new AppInfo(r.filePath, r.name, null, r.pkg, r.enabled, r.split,
-                        APKExtractorActivity.formatDate(r.firstInstall, dateFormat),
-                        APKExtractorActivity.formatDate(r.lastUpdate, dateFormat),
+                        DateFormatUtil.formatDate(r.firstInstall, dateFormat),
+                        DateFormatUtil.formatDate(r.lastUpdate, dateFormat),
                         r.versionCode, r.versionName == null ? "" : r.versionName);
                 ai.firstInstall = r.firstInstall;
                 ai.lastUpdate = r.lastUpdate;

@@ -22,7 +22,6 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
-import android.os.Looper;
 import android.os.Process;
 import android.provider.MediaStore;
 import android.service.quicksettings.TileService;
@@ -84,7 +83,7 @@ import io.github.abdurazaaqmohammed.util.net.WifiPasswordUtil;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 public class WifiManagerActivity extends BaseActivity {
-    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Handler handler = AppExecutors.mainHandler();
     private LinearLayout dnsList;
     private TextView dnsCurrent;
     private TextView connText;
@@ -178,7 +177,7 @@ public class WifiManagerActivity extends BaseActivity {
         t.setTypeface(Typeface.MONOSPACE);
         t.setTextIsSelectable(true);
         t.setPadding(dp(12), dp(12), dp(12), dp(12));
-        t.setBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceContainerHigh, Color.parseColor("#14000000")));
+        t.setBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceContainerHigh, 0x14000000));
         t.setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.BLACK));
         box.addView(t, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return t;

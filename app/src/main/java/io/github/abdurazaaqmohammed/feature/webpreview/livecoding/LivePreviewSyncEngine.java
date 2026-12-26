@@ -1,7 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.webpreview.livecoding;
 
 import android.os.Handler;
-import android.os.Looper;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -19,6 +18,7 @@ import io.github.abdurazaaqmohammed.feature.webpreview.engine.WebViewEngine;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.ConsoleLogEntry;
 import io.github.abdurazaaqmohammed.feature.webpreview.tools.JavaScriptConsole;
 import io.github.abdurazaaqmohammed.feature.webpreview.tools.LiveReloadController;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
  * Coordinates real-time preview synchronization between in-memory code buffers,
@@ -48,7 +48,7 @@ public final class LivePreviewSyncEngine implements JavaScriptConsole.Listener {
     private final WebViewEngine engine;
     private final PreviewElementHighlighter highlighter;
     private final JavaScriptConsole console;
-    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final Handler mainHandler = AppExecutors.mainHandler();
     private final Map<String, String> lastRenderedHtmlByPath = new HashMap<>();
     private final Map<String, Long> internalSaveSuppressedUntilMs = new HashMap<>();
 

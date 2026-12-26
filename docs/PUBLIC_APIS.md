@@ -1,0 +1,115 @@
+# Public APIs — capability catalog
+
+This catalog lists the public capabilities of the app.
+Read it before you add a cross-domain capability or a new UI surface.
+Every entry names the entry point, the path, and the extension location.
+Do not re-implement an entry in another place.
+
+## Registration rule
+
+- Register a new public API in this catalog in the same change.
+- Do not merge an interface without a real consumer.
+- Name the consumer next to the entry.
+- Update the path when the package moves.
+
+## Reverse engineering — re.api
+
+| Capability | Entry point | Path | Use it for | Do not re-implement | Extend at |
+| --- | --- | --- | --- | --- | --- |
+| Host → domain seam | `ReGateway` | `app/src/main/java/io/github/abdurazaaqmohammed/re/api/ReGateway.java` | Launch RE flows from host code through intents | RE activity launches from host code | `ReGateway` + `re/impl/DefaultReGateway` |
+| Host capability callbacks | `ReHost` | `app/src/main/java/io/github/abdurazaaqmohammed/re/api/ReHost.java` | Give the domain shell services without a MainActivity import | Direct `ui.main` access from `re/` | `ReHost` default methods with a real consumer |
+| Dex tool session | `DexToolsFacade` | `app/src/main/java/io/github/abdurazaaqmohammed/re/api/DexToolsFacade.java` | Drive the per-pane dex dialog flows | Dex dialog construction in host code | `DexToolsFacade` + the host binding |
+| Dex open-with routing | `DexToolsFacade.OpenWith` | nested in `DexToolsFacade` | Route a file into the dex tool session | A second open-with decision table | `DexToolsFacade.OpenWith` |
+| Native analysis | `NativeReFacade` | `app/src/main/java/io/github/abdurazaaqmohammed/re/api/NativeReFacade.java` | Expose ELF, Dart AOT, CFG and decompiler analysis outside `re/` | Direct `re.*` internal imports from tools | `NativeReFacade` + `re/impl` |
+
+## Privilege — privilege.api
+
+| Capability | Entry point | Path | Use it for | Do not re-implement | Extend at |
+| --- | --- | --- | --- | --- | --- |
+| Privileged operations | `PrivilegeManager` | `app/src/main/java/io/github/abdurazaaqmohammed/privilege/api/PrivilegeManager.java` | Run root, Shizuku and installer operations | Direct `su` or `sh` calls | The `PrivilegeManager` mirrors |
+
+## Remote files — feature.files.network
+
+| Capability | Entry point | Path | Use it for | Do not re-implement | Extend at |
+| --- | --- | --- | --- | --- | --- |
+| Remote operations | `RemoteClient` | `app/src/main/java/io/github/abdurazaaqmohammed/feature/files/network/RemoteClient.java` | One protocol client per profile | A second remote client abstraction | `RemoteClient` implementations |
+| Protocol descriptor | `NetworkProtocol` | `app/src/main/java/io/github/abdurazaaqmohammed/feature/files/network/NetworkProtocol.java` | Describe one protocol to the connection editor | Per-protocol editor forms | `NetworkProtocol` implementations |
+| Protocol registry | `NetworkProtocolRegistry` | `app/src/main/java/io/github/abdurazaaqmohammed/feature/files/network/NetworkProtocolRegistry.java` | List and register protocols | A second protocol list | `NetworkProtocolRegistry.register` |
+
+## Reading — feature.reader
+
+| Capability | Entry point | Path | Use it for | Do not re-implement | Extend at |
+| --- | --- | --- | --- | --- | --- |
+| Document reading | `ReaderEngine` | `app/src/main/java/io/github/abdurazaaqmohammed/feature/reader/ReaderEngine.java` | TOC and search over one open document | A second reader abstraction | `ReaderEngine` implementations |
+
+## Databases — feature.sqlite, feature.database
+
+| Capability | Entry point | Path | Use it for | Do not re-implement | Extend at |
+| --- | --- | --- | --- | --- | --- |
+| SQLite access | `SqliteSession` | `app/src/main/java/io/github/abdurazaaqmohammed/feature/sqlite/SqliteSession.java` | The SQLite slice the editor needs | A second SQLite wrapper | `SqliteSession` implementations |
+| Database routing | `DatabaseOpen` | `app/src/main/java/io/github/abdurazaaqmohammed/feature/database/DatabaseOpen.java` | Send a database file to its editor | A second database router | `DatabaseOpen` detection table |
+
+## Archives — util.archive
+
+| Capability | Entry point | Path | Use it for | Do not re-implement | Extend at |
+| --- | --- | --- | --- | --- | --- |
+| Deferred archive edits | `ArchiveStagingStore` | `app/src/main/java/io/github/abdurazaaqmohammed/util/archive/ArchiveStagingStore.java` | Stage and persist archive edits | A second archive staging cache | `ArchiveStagingStore` |
+
+## Signing utilities — apkkit
+
+| Capability | Entry point | Path | Use it for | Do not re-implement | Extend at |
+| --- | --- | --- | --- | --- | --- |
+| Zip alignment | `ApkZipAlignUtil` | `apkkit/src/main/java/io/github/abdurazaaqmohammed/utils/ApkZipAlignUtil.java` | Align APK entries before signing | A second zipalign implementation | `ApkZipAlignUtil` |
+| Certificate helpers | `CertUtil` | `apkkit/src/main/java/io/github/abdurazaaqmohammed/utils/CertUtil.java` | Read and build signing certificates | A second certificate parser | `CertUtil` |
+
+## Plugin SDK — sdk and plugins.api
+
+| Capability | Entry point | Path | Use it for | Do not re-implement | Extend at |
+| --- | --- | --- | --- | --- | --- |
+| Tool contract | `ToolPlugin` | `sdk/src/main/java/io/github/abdurazaaqmohammed/plugins/api/ToolPlugin.java` | Declare one tool to the hub | A second tool interface | `ToolPlugin` implementations |
+| Tool pack | `ToolPack` | `sdk/src/main/java/io/github/abdurazaaqmohammed/plugins/api/ToolPack.java` | Ship a group of tools | A second pack format | `ToolPack` implementations |
+| Host extension points | `ExtensionRegistry` | `sdk/src/main/java/io/github/abdurazaaqmohammed/plugins/ext/ExtensionRegistry.java` | Register sidebar, menu and editor extensions | A second extension bus | `ExtensionRegistry` |
+| Tool aggregation | `PluginRegistry` | `app/src/main/java/io/github/abdurazaaqmohammed/plugins/api/PluginRegistry.java` | Aggregate custom and legacy tools | A second tool registry | `PluginRegistry.register` |
+| Pack hook base | `ExtensibleToolPlugin` | `app/src/main/java/io/github/abdurazaaqmohammed/plugins/api/ExtensibleToolPlugin.java` | Keep SDK hooks overridable in release builds | A second hook-preservation subclass | `ExtensibleToolPlugin` |
+| Translation engines | `TranslationEnginePlugin`, `TranslationPluginRegistry` | `app/src/main/java/io/github/abdurazaaqmohammed/plugins/api/` | Register translation engines | A second translation registry | `TranslationPluginRegistry` |
+
+## Shared utilities — util
+
+| Capability | Entry point | Path | Use it for | Do not re-implement | Extend at |
+| --- | --- | --- | --- | --- | --- |
+| Stream and file copy | `FileUtils` | `app/src/main/java/io/github/abdurazaaqmohammed/util/io/FileUtils.java` | Copy streams and files | A new copy loop | `FileUtils` |
+| Threading | `AppExecutors` | `app/src/main/java/io/github/abdurazaaqmohammed/util/misc/AppExecutors.java` | Background pools and main dispatch | Ad-hoc threads and handlers | `AppExecutors` |
+| Credential storage | `CredentialVault` | `app/src/main/java/io/github/abdurazaaqmohammed/util/security/CredentialVault.java` | Store archive and network secrets | A second credential store | `CredentialVault` |
+
+## UI components — ui.common
+
+All screens live under `ui/`. Features do not own main UI.
+Compose pages from these standard components.
+
+| Capability | Entry point | Path | Use it for | Do not re-implement | Extend at |
+| --- | --- | --- | --- | --- | --- |
+| Page base | `BaseActivity` | `app/src/main/java/io/github/abdurazaaqmohammed/ui/common/base/BaseActivity.java` | Base for every screen | A new mandatory activity base | `BaseActivity` |
+| Dialog factory | `BaseDialog` | `app/src/main/java/io/github/abdurazaaqmohammed/ui/common/base/BaseDialog.java` | Build every dialog and bottom sheet | Raw `MaterialAlertDialogBuilder` or `BottomSheetDialog` calls | `BaseDialog` |
+| Fields and rows | `MpFields` | `app/src/main/java/io/github/abdurazaaqmohammed/ui/common/components/MpFields.java` | Text, search, select, checkbox, switch, slider rows | Hand-built field layouts | `MpFields` |
+| Buttons | `UiButtons` | `app/src/main/java/io/github/abdurazaaqmohammed/ui/common/util/UiButtons.java` | Text, icon and responsive bar buttons | Hand-built button styles | `UiButtons` |
+| Popup menus | `PopupMenus` | `app/src/main/java/io/github/abdurazaaqmohammed/ui/common/util/PopupMenus.java` | Show every popup menu | Raw `PopupMenu` construction | `PopupMenus` |
+| Feedback | `MpFeedback` | `app/src/main/java/io/github/abdurazaaqmohammed/ui/common/components/MpFeedback.java` | Snackbar and Toast feedback in activity code | `Toast.makeText` in activity code | `MpFeedback` |
+| App font | `AppFont` | `app/src/main/java/io/github/abdurazaaqmohammed/ui/common/util/AppFont.java` | Apply the font to programmatic text | A second font applier | `AppFont` |
+| Theme colors | `ThemeRegistry` | `app/src/main/java/io/github/abdurazaaqmohammed/ui/common/theme/ThemeRegistry.java` | Resolve colors from the applied theme | A new palette policy | `ThemeRegistry` |
+| Page scaffolds | `SettingsPageScaffold`, `FormPageScaffold`, `ListPageScaffold` | `app/src/main/java/io/github/abdurazaaqmohammed/ui/common/components/` | Bind the page structure for each page type | A second scaffold family | The scaffold classes |
+| Confirming switch | `ConfirmingSwitch` | `app/src/main/java/io/github/abdurazaaqmohammed/ui/common/util/ConfirmingSwitch.java` | Switch with a confirmation dialog | Hand-rolled revert logic | `ConfirmingSwitch` |
+| Info expander | `MpInfoExpand` | `app/src/main/java/io/github/abdurazaaqmohammed/ui/common/components/MpInfoExpand.java` | Explanation body in settings rows | A second expander component | `MpInfoExpand` |
+| Path breadcrumb | `PathBreadcrumbBar` | `app/src/main/java/io/github/abdurazaaqmohammed/ui/common/views/PathBreadcrumbBar.java` | Filesystem path breadcrumbs | A second breadcrumb bar | `PathBreadcrumbBar` |
+| File name text | `FileNameTextView` | `app/src/main/java/io/github/abdurazaaqmohammed/ui/common/views/FileNameTextView.java` | File name rows with visible extensions | A second file name view | `FileNameTextView` |
+
+## PLANNED (not existing)
+
+These capabilities are planned. No code exists for them today.
+Do not call them. Do not add partial implementations.
+
+| Capability | Planned entry point | Use it for | Status |
+| --- | --- | --- | --- |
+| Signing surface | apkkit `sign` / `analyze` | Sign an APK and inspect its signature record | planned |
+| Remote display path | `RemoteClient.displayPath()` | Show a stable display path for a remote entry | planned |
+| Result callbacks | `ResultSink` host callbacks | Return tool results to the host without an activity result | planned |
+| Preview registry | `PreviewRegistry` | Route file previews by family | deferred |

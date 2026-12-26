@@ -21,8 +21,8 @@ import org.junit.Test;
 
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
-import io.github.abdurazaaqmohammed.ui.main.FileIconArt;
-import io.github.abdurazaaqmohammed.ui.main.FileIconSpec;
+import io.github.abdurazaaqmohammed.ui.common.icon.FileIconArt;
+import io.github.abdurazaaqmohammed.ui.common.util.FileIconSpec;
 
 /**
  * Selective plugin icon override, end to end on a device: the installed v2
