@@ -32,6 +32,8 @@ public class MultiSelectController {
 
     public static final int ADD_ROTATION_MAX_LEVEL = 10000;
     private static final int ADD_ROTATION_DURATION_MS = 500;
+    private static final DecelerateInterpolator ROTATION_INTERPOLATOR =
+            new DecelerateInterpolator();
 
     private final MainActivity activity;
     private boolean multiSelectUIActive;
@@ -97,7 +99,7 @@ public class MultiSelectController {
                 * Math.abs(toLevel - fromLevel) / ADD_ROTATION_MAX_LEVEL);
         ObjectAnimator animator = ObjectAnimator.ofInt(rotate, "level", fromLevel, toLevel);
         animator.setDuration(remaining);
-        animator.setInterpolator(new DecelerateInterpolator());
+        animator.setInterpolator(ROTATION_INTERPOLATOR);
         animator.addUpdateListener(animation ->
                 addRotationLevel = (int) animation.getAnimatedValue());
         animator.start();

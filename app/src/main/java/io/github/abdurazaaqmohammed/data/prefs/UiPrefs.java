@@ -35,6 +35,11 @@ public final class UiPrefs {
     public static final String FOLDER_ANIM_SLIDE_FADE = "slide_fade";
     public static final String FOLDER_ANIM_DEFAULT = FOLDER_ANIM_FADE;
 
+    /** Stateless decelerate curve reused across folder transitions to avoid
+     * allocating a new interpolator on every directory change. */
+    private static final DecelerateInterpolator FOLDER_TRANSITION_INTERPOLATOR =
+            new DecelerateInterpolator();
+
     /** Duplicate-conflict naming styles; see FileUtils.ConflictStyle. */
     public static final String CONFLICT_NAMING_KEY = "conflict_naming_style";
     public static final String CONFLICT_NAMING_UNDERSCORE = "underscore";
@@ -285,8 +290,7 @@ public final class UiPrefs {
             pane.animate().cancel();
             float density = pane.getResources().getDisplayMetrics().density;
             long dur = 170;
-            DecelerateInterpolator interp =
-                    new DecelerateInterpolator();
+            DecelerateInterpolator interp = FOLDER_TRANSITION_INTERPOLATOR;
             if (FOLDER_ANIM_FADE.equals(mode)) {
                 pane.setAlpha(0.35f);
                 pane.setTranslationX(0f);
