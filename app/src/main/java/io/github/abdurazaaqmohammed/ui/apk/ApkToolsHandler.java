@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.ui.main;
+package io.github.abdurazaaqmohammed.ui.apk;
 
 import io.github.abdurazaaqmohammed.feature.apk.ApkBatchTools;
 import io.github.abdurazaaqmohammed.feature.apk.ApkInfoDialogs;

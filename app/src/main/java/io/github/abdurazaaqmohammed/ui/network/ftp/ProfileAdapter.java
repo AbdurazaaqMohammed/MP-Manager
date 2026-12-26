@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.ui.main;
+package io.github.abdurazaaqmohammed.ui.network.ftp;
 
 import io.github.abdurazaaqmohammed.feature.ftp.FtpProfile;
 import android.view.LayoutInflater;
