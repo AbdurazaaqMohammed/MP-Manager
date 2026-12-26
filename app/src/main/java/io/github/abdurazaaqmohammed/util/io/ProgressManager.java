@@ -962,6 +962,32 @@ public class ProgressManager {
             }
 
             @Override
+            public boolean supportsPinnedProgress() {
+                return true;
+            }
+
+            @Override
+            public void onPinnedFile(File source, File destination, long totalBytes) {
+                File shown = destination != null ? destination : source;
+                if (shown != null) fileName = formatDisplayFile(shown);
+                if (source != null) fromPath = source.getAbsolutePath();
+                if (destination != null) toPath = destination.getAbsolutePath();
+                currentFileBytesDone.set(0L);
+                currentFileBytesTotal = totalBytes > 0L ? totalBytes : -1L;
+            }
+
+            @Override
+            public void onFileCounted(File source, File destination) {
+                if (incrementItemsOnFile && (source == null || destination != null || !source.isDirectory())) {
+                    synchronized (streamedItemsDone) {
+                        int next = streamedItemsDone.incrementAndGet();
+                        int limit = maxVal;
+                        progressVal = limit > 0 ? Math.min(next, limit) : next;
+                    }
+                }
+            }
+
+            @Override
             public void onBytes(long count) {
                 addBytes(count);
                 if (count > 0L) currentFileBytesDone.addAndGet(count);
