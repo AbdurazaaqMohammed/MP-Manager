@@ -2,12 +2,12 @@ package io.github.abdurazaaqmohammed.ui.common.util;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
-import io.github.abdurazaaqmohammed.feature.apk.ApkIconHelper;
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;
+import io.github.abdurazaaqmohammed.ui.common.icon.FileIconArt;
+import io.github.abdurazaaqmohammed.ui.common.icon.FileIconModernArt;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
-import io.github.abdurazaaqmohammed.ui.main.FileIconArt;
-import io.github.abdurazaaqmohammed.ui.main.FileIconModernArt;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import io.github.abdurazaaqmohammed.util.io.StoragePathChecks;
 
 import android.content.Context;
 import android.graphics.Bitmap;
@@ -100,7 +100,7 @@ public record FileIconSpec(int glyph, int background, int foreground, int label)
     public static FileIconSpec forPath(String path, boolean directory, int theme) {
         if (directory) return FOLDER;
         String extension = "." + FilenameUtils.getExtension(path).toLowerCase(Locale.ROOT);
-        if (ApkIconHelper.isApkLikeExt(extension))
+        if (StoragePathChecks.isApkLikeExt(extension))
             return List.of(".apks", ".xapk", ".apkm", ".aspk").contains(extension) ? ARCHIVE : APK;
         if (FileUtils.matchExt(extension, FileUtils.IMAGE_EXTS)) return IMAGE;
         if (FileUtils.matchExt(extension, FileUtils.VIDEO_EXTS)) return VIDEO;

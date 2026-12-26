@@ -37,7 +37,6 @@ import java.util.Map;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.feature.files.SettingsController;
 import io.github.abdurazaaqmohammed.plugins.themes.LocalThemes;
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePackContracts;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
@@ -164,12 +163,12 @@ public class ThemeEditorDialogInstrumentedTest {
     private void showEditor(LocalThemes.Draft draft) throws Exception {
         java.lang.reflect.Method show = ThemeEditorDialog.class.getDeclaredMethod(
                 "showEditor", AppCompatActivity.class,
-                SettingsController.ExternalSettingLauncher.class, Runnable.class,
+                ExternalSettingLauncher.class, LauncherIconChoices.class, Runnable.class,
                 LocalThemes.Draft.class);
         show.setAccessible(true);
         instrumentation.runOnMainSync(() -> {
             try {
-                show.invoke(null, activity, null, null, draft);
+                show.invoke(null, activity, null, null, null, draft);
             } catch (Exception e) {
                 throw new RuntimeException(e);
             }

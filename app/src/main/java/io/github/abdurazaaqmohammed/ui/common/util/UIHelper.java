@@ -1,7 +1,5 @@
 package io.github.abdurazaaqmohammed.ui.common.util;
 
-import io.github.abdurazaaqmohammed.ui.main.SignatureKeyDialog;
-
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -34,13 +32,36 @@ import java.util.List;
 
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
-import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 
 public class UIHelper {
+
+    /** Opens the signing-key settings dialog. The shell wires this once so
+     *  this helper stays free of ui.main imports. */
+    public interface SignSettingsOpener {
+        void open(AppCompatActivity activity);
+    }
+
+    /** Re-opens the settings dialog from the About screen. The shell wires
+     *  this once so this helper stays free of ui.main imports. */
+    public interface SettingsOpener {
+        void openSettings(AppCompatActivity activity);
+    }
+
+    private static volatile SignSettingsOpener sSignSettingsOpener;
+    private static volatile SettingsOpener sSettingsOpener;
+
+    /** Wires the signing-settings opener; null clears it. */
+    public static void setSignSettingsOpener(SignSettingsOpener opener) {
+        sSignSettingsOpener = opener;
+    }
+
+    /** Wires the About-to-settings opener; null clears it. */
+    public static void setSettingsOpener(SettingsOpener opener) {
+        sSettingsOpener = opener;
+    }
+
     private final AppCompatActivity context;
     public record AboutLibrary(String name, String author, String url, String licenseName,
                                 String licenseFile) {
@@ -177,7 +198,8 @@ new AboutLibrary("Apache Log4j 2", "Apache Software Foundation", "https://loggin
         // header or from inside Settings itself).
         aboutView.findViewById(R.id.aboutSettings).setOnClickListener(v -> {
             aboutDialog.dismiss();
-            if (context instanceof MainActivity main) main.showSettingsDialog();
+            SettingsOpener opener = sSettingsOpener;
+            if (opener != null) opener.openSettings(context);
         });
     }
 
@@ -256,7 +278,10 @@ new AboutLibrary("Apache Log4j 2", "Apache Software Foundation", "https://loggin
     }
 
     public View.OnClickListener showSignSettingsDialog() {
-        return v -> SignatureKeyDialog.show(context);
+        return v -> {
+            SignSettingsOpener opener = sSignSettingsOpener;
+            if (opener != null) opener.open(context);
+        };
     }
 
     public static String radioGroupValue(RadioGroup group, String defaultValue) {

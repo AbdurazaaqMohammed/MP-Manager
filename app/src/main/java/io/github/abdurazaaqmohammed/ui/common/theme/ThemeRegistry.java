@@ -127,6 +127,9 @@ public final class ThemeRegistry {
      *  can rebuild the composite without a Context parameter. */
     private static volatile Context sAppContext;
     private static volatile boolean sLauncherIconSynced;
+    /** Host action that applies a pack's launcher-icon request; wired once
+     *  by the shell so this registry stays free of ui.main imports. */
+    private static volatile LauncherIconApplier sLauncherIconApplier;
 
     static {
         // Bridge ThemePacks transitions into epoch bumps + UI notifications.
@@ -195,11 +198,13 @@ public final class ThemeRegistry {
      */
     private static void syncLauncherIcon(Context context, ThemePacks.Snapshot pack) {
         try {
+            final LauncherIconApplier applier = sLauncherIconApplier;
+            if (applier == null) return;
             final Context app = context.getApplicationContext();
             final String icon = pack == null ? null : pack.launcherIcon;
             final Runnable sync = () -> {
                 try {
-                    io.github.abdurazaaqmohammed.ui.main.LauncherIcons.sync(app, icon);
+                    applier.sync(app, icon);
                     sLauncherIconSynced = true;
                 } catch (Exception ignored) {
                 }
@@ -285,6 +290,18 @@ public final class ThemeRegistry {
      *  successful relevant changes, outside any lock, on the main thread. */
     public static void setOnThemeChangedListener(Runnable listener) {
         sParentListener = listener;
+    }
+
+    /** Applies a theme pack's launcher-icon request. The shell wires this
+     *  once (e.g. {@code LauncherIcons::sync}) so this registry stays free
+     *  of ui.main imports. */
+    public interface LauncherIconApplier {
+        void sync(Context app, String launcherIconId);
+    }
+
+    /** Wires the launcher-icon applier; null clears it. */
+    public static void setLauncherIconApplier(LauncherIconApplier applier) {
+        sLauncherIconApplier = applier;
     }
 
     public static void clearOnThemeChangedListener() {

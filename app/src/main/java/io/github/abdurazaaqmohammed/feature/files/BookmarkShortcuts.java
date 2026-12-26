@@ -24,7 +24,7 @@ import java.util.Collections;
 import java.util.Locale;
 
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
-import io.github.abdurazaaqmohammed.ui.main.FileIconArt;
+import io.github.abdurazaaqmohammed.ui.common.icon.FileIconArt;
 import io.github.abdurazaaqmohammed.ui.common.util.FileIconSpec;
 
 /** Shortcut identity, bitmap rendering and explicit navigation are shared by both launcher modes. */
