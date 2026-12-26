@@ -3132,35 +3132,7 @@
     <string name="fileopener_error">خطا: %1$s</string>
     <string name="split_install_unsupported">نصب APK های تقسیم شده در این نسخه از اندروید پشتیبانی نمی شود :(</string>
     <string name="split_install_hint">می توانید APK را ادغام کرده و سپس آن را نصب کنید</string>
-    <string name="arm64_elf_not_found">فایل ELF یافت نشد: %1$s</string>
-    <string name="arm64_patch_mode_enabled">حالت وصله فعال است (برای ویرایش بایت ها روی یک ردیف ضربه بزنید)</string>
-    <string name="arm64_patch_mode_disabled">حالت وصله غیرفعال شد</string>
-    <string name="arm64_disasm_error">خطای جداسازی قطعات: %1$s</string>
-    <string name="arm64_load_more_error">خطای بارگیری بیشتر: %1$s</string>
-    <string name="arm64_invalid_hex_number">شماره هگز نامعتبر است</string>
-    <string name="arm64_target_out_of_bounds">خارج از محدوده هدف: 0x%1$s</string>
-    <string name="arm64_back_to">&lt;- بازگشت به 0x%1$s</string>
-    <string name="arm64_jumped_to">پرش به 0x%1$08X (خط %2$d)</string>
-    <string name="arm64_jumped_to_name">پرش به: %1$s</string>
-    <string name="arm64_invalid_hex_bytes">بایت های هگز نامعتبر! باید %1$d نویسه باشد.</string>
-    <string name="arm64_exported_to_download">صادر شد: %1$s برای دانلود</string>
     <string name="arm64_export_failed">صادر نشد: %1$s</string>
-    <string name="arm64_patch_applied">وصله اعمال شد: %1$s</string>
-    <string name="arm64_reverted_original">به حالت اصلی برگردانده شد</string>
-    <string name="arm64_no_pending_patches">هیچ وصله معلقی برای بررسی وجود ندارد</string>
-    <string name="arm64_all_reverted">همه وصله ها برگردانده شدند</string>
-    <string name="arm64_discarded_patches">همه وصله ها را دور انداخت</string>
-    <string name="arm64_patches_saved">%1$d وصله(های) با موفقیت ذخیره شد!</string>
-    <string name="arm64_copied_text">کپی شده: %1$s</string>
-    <string name="arm64_patched_bytes">%1$d بایت در 0x%2$s وصله شد</string>
-    <string name="arm64_no_patches_undo">بدون وصله برای لغو</string>
-    <string name="arm64_patch_reverted_at">پچ در 0x%1$s برگردانده شد</string>
-    <string name="arm64_invalid_offset">افست نامعتبر: %1$s</string>
-    <string name="arm64_patch_mode_on">حالت وصله: روشن</string>
-    <string name="arm64_patch_mode_off">حالت وصله: خاموش</string>
-    <string name="arm64_copied_analysis">تجزیه و تحلیل در کلیپ بورد کپی شد</string>
-    <string name="arm64_match_found_line">مطابقت در خط %1$d پیدا شد</string>
-    <string name="arm64_no_match_found">هیچ منطبقی برای: %1$s یافت نشد</string>
     <string name="archive_integrity_title">یکپارچگی آرشیو</string>
     <string name="archive_integrity_testing">در حال بررسی %1$s…</string>
     <string name="archive_integrity_checking_entry">در حال بررسی %1$s…</string>
@@ -3841,7 +3813,6 @@
     <string name="installed_theme_selected">%1$s (انتخاب شده)</string>
     <string name="installed_theme_description">%1$s — %2$s</string>
     <string name="dex_editor">ویرایشگر DEX</string>
-    <string name="arm64_disassembler">جداساز ARM64</string>
     <string name="boot_image_inspector">بازرس تصویر بوت</string>
     <string name="boot_repacked_successfully">تصویر بوت با موفقیت بسته بندی و به روز شد!</string>
     <string name="customize_open_with">با سفارش باز کنید</string>
@@ -4081,7 +4052,6 @@
     <string name="lp_action_minimize">پنجره را به حداقل فرآیندهای کوچک کنید</string>
     <string name="lp_target_save">دکمه ذخیره</string>
     <string name="lp_action_save_copy">یک کپی را در یک پوشه انتخابی ذخیره کنید</string>
-    <string name="lp_action_review_patches">بررسی وصله های باینری معلق / تفاوت (در صورت مشاهده)</string>
     <string name="lp_target_translate_selection">دکمه ترجمه (نوار انتخاب متن)</string>
     <string name="lp_action_translate_options">موتور ترجمه و زبان مقصد را انتخاب کنید</string>
     <string name="lp_target_class_header">نام کلاس / سربرگ کشو</string>
@@ -4098,8 +4068,6 @@
     <string name="lp_action_hex_select">انتخاب محدوده بایت را شروع کنید و منوی اقدامات بایت را باز کنید</string>
     <string name="lp_target_export_compare">صادرات نتیجه مقایسه (در منوی ⋮)</string>
     <string name="lp_action_export_saf">مقایسه صادرات از طریق انتخابگر فایل سیستم (SAF)</string>
-    <string name="lp_target_elf_rows">تابع / رشته / ردیف هگز</string>
-    <string name="lp_action_elf_rows">مقدار را کپی کنید یا منوی بازرسی/وصله ردیف را باز کنید</string>
     <string name="lp_target_compare_dex_row">ردیف کلاس / بسته</string>
     <string name="lp_action_compare_dex_copy">نام کامل کلاس یا بسته را کپی کنید</string>
     <string name="lp_target_logcat_row">ردیف ورودی گزارش</string>
@@ -5072,4 +5040,8 @@
         <item quantity="other">%1$d فایل انتخاب شد</item>
     </plurals>
     <string name="il2cpp_output_hint">پس از نصب برنامه وصله‌شده و یک بار راه‌اندازی آن، dump.cs در /data/data/&lt;package&gt;/files/il2cpp_dump/ ظاهر می‌شود (بازگشت: Android/data/&lt;package&gt;/files/il2cpp_dump/، سپس /sdcard/il2cpp_dump/). با روشن بودن گزینه ارائه دهنده، بدون روت از طریق ارائه دهندگان اسناد به آن دسترسی پیدا کنید.</string>
+    <string name="menu_edit_tip_title">تغییر روش مرتب‌سازی منوها</string>
+    <string name="menu_edit_tip_message">• برای پنهان یا نمایش هر مورد (یا عنوان بخش در نوار کناری)، روی آن ضربه بزنید.\n• برای جابه‌جایی، از هر نقطه لمس طولانی کرده و بکشید.\n• آیکون‌های چشم و دستگیره برای فضای بیشتر حذف شدند. همچنین می‌توانید از تنظیمات ← ظاهر گزینه «فونت کوچک‌تر در دکمه‌های تنگ» را فعال کنید.</string>
+    <string name="menu_edit_tip_got_it">متوجه شدم</string>
+    <string name="menu_edit_tip_dont_show">دیگر نشان نده</string>
 </resources>

@@ -2954,35 +2954,7 @@
     <string name="fileopener_error">त्रुटि: %1$s</string>
     <string name="split_install_unsupported">एंड्रॉइड के इस संस्करण पर स्प्लिट एपीके इंस्टॉल करना समर्थित नहीं है :(</string>
     <string name="split_install_hint">आप एपीके को मर्ज करने और फिर उसे इंस्टॉल करने का प्रयास कर सकते हैं</string>
-    <string name="arm64_elf_not_found">ELF फ़ाइल नहीं मिली: %1$s</string>
-    <string name="arm64_patch_mode_enabled">पैच मोड सक्षम (बाइट्स संपादित करने के लिए एक पंक्ति टैप करें)</string>
-    <string name="arm64_patch_mode_disabled">पैच मोड अक्षम किया गया</string>
-    <string name="arm64_disasm_error">जुदा करने में त्रुटि: %1$s</string>
-    <string name="arm64_load_more_error">अधिक लोड करें त्रुटि: %1$s</string>
-    <string name="arm64_invalid_hex_number">अमान्य हेक्स संख्या</string>
-    <string name="arm64_target_out_of_bounds">लक्ष्य सीमा से बाहर ऑफसेट: 0x%1$s</string>
-    <string name="arm64_back_to">&lt;- 0x%1$s पर वापस जाएं</string>
-    <string name="arm64_jumped_to">0x%1$08X पर पहुंच गया (पंक्ति %2$d)</string>
-    <string name="arm64_jumped_to_name">यहां पहुंचे: %1$s</string>
-    <string name="arm64_invalid_hex_bytes">अमान्य हेक्स बाइट्स! %1$d अक्षर होने चाहिए.</string>
-    <string name="arm64_exported_to_download">निर्यातित: डाउनलोड करने के लिए %1$s</string>
     <string name="arm64_export_failed">निर्यात विफल: %1$s</string>
-    <string name="arm64_patch_applied">पैच लागू: %1$s</string>
-    <string name="arm64_reverted_original">मूल में वापस लाया गया</string>
-    <string name="arm64_no_pending_patches">समीक्षा के लिए कोई लंबित पैच नहीं</string>
-    <string name="arm64_all_reverted">सभी पैच वापस कर दिए गए</string>
-    <string name="arm64_discarded_patches">सभी पैच हटा दिए गए</string>
-    <string name="arm64_patches_saved">%1$d पैच सफलतापूर्वक सहेजा गया!</string>
-    <string name="arm64_copied_text">कॉपी किया गया: %1$s</string>
-    <string name="arm64_patched_bytes">%1$d बाइट्स को 0x%2$s पर पैच किया गया</string>
-    <string name="arm64_no_patches_undo">पूर्ववत करने के लिए कोई पैच नहीं</string>
-    <string name="arm64_patch_reverted_at">0x%1$s पर पैच वापस लाया गया</string>
-    <string name="arm64_invalid_offset">अमान्य ऑफ़सेट: %1$s</string>
-    <string name="arm64_patch_mode_on">पैच मोड: चालू</string>
-    <string name="arm64_patch_mode_off">पैच मोड: बंद</string>
-    <string name="arm64_copied_analysis">विश्लेषण को क्लिपबोर्ड पर कॉपी किया गया</string>
-    <string name="arm64_match_found_line">पंक्ति %1$d पर मिलान मिला</string>
-    <string name="arm64_no_match_found">इसके लिए कोई मिलान नहीं मिला: %1$s</string>
     <string name="copy">कॉपी करें</string>
     <string name="archive_integrity_title">पुरालेख अखंडता</string>
     <string name="archive_integrity_testing">%1$s की जाँच हो रही है...</string>
@@ -3575,7 +3547,6 @@
     <string name="shell_stop_confirm">एक प्रक्रिया अभी भी चल रही है. इसे रोक?</string>
     <string name="icon_tap_toggles_selection">चयन/अचयनित करने के लिए फ़ाइल आइकन टैप करें (खोलने के लिए नाम टैप करें)</string>
     <string name="dex_editor">DEX संपादक</string>
-    <string name="arm64_disassembler">ARM64 डिस्सेबलर</string>
     <string name="boot_image_inspector">बूट छवि निरीक्षक</string>
     <string name="boot_repacked_successfully">बूट छवि दोबारा पैक की गई और सफलतापूर्वक अपडेट की गई!</string>
     <string name="customize_open_with">ऑर्डर के साथ खोलें</string>
@@ -3815,7 +3786,6 @@
     <string name="lp_action_minimize">न्यूनतम प्रक्रियाओं के लिए विंडो को छोटा करें</string>
     <string name="lp_target_save">सहेजें बटन</string>
     <string name="lp_action_save_copy">एक प्रति चुने हुए फ़ोल्डर में सहेजें</string>
-    <string name="lp_action_review_patches">लंबित बाइनरी पैच / अंतर की समीक्षा करें (जब दिखाई दे)</string>
     <string name="lp_target_translate_selection">अनुवाद बटन (पाठ चयन बार)</string>
     <string name="lp_action_translate_options">अनुवाद इंजन और लक्ष्य भाषा चुनें</string>
     <string name="lp_target_class_header">कक्षा का नाम/दराज शीर्षलेख</string>
@@ -3832,8 +3802,6 @@
     <string name="lp_action_hex_select">बाइट रेंज चयन प्रारंभ करें और बाइट क्रिया मेनू खोलें</string>
     <string name="lp_target_export_compare">तुलना परिणाम निर्यात करें (⋮ मेनू में)</string>
     <string name="lp_action_export_saf">सिस्टम फ़ाइल पिकर (SAF) के माध्यम से निर्यात तुलना</string>
-    <string name="lp_target_elf_rows">फ़ंक्शन/स्ट्रिंग/हेक्स पंक्ति</string>
-    <string name="lp_action_elf_rows">मान कॉपी करें या पंक्ति निरीक्षण/पैच मेनू खोलें</string>
     <string name="lp_target_compare_dex_row">कक्षा/पैकेज पंक्ति</string>
     <string name="lp_action_compare_dex_copy">पूरी कक्षा या पैकेज का नाम कॉपी करें</string>
     <string name="lp_target_logcat_row">लॉग प्रविष्टि पंक्ति</string>
@@ -4726,4 +4694,8 @@
         <item quantity="one">%1$d फ़ाइल चयनित</item>
         <item quantity="other">%1$d फ़ाइलें चयनित</item>
     </plurals>
+    <string name="menu_edit_tip_title">मेनू संपादन का नया तरीका</string>
+    <string name="menu_edit_tip_message">• किसी भी आइटम (या साइडबार में सेक्शन हेडर) को छुपाने या दिखाने के लिए टैप करें।\n• क्रम बदलने के लिए कहीं से भी देर तक दबाएँ और खींचें।\n• नामों के लिए अधिक जगह देने हेतु आंख और ड्रैग आइकन हटा दिए गए हैं। आप सेटिंग्स → दिखावट में \"छोटे बटन में छोटा फ़ॉन्ट\" भी चालू कर सकते हैं।</string>
+    <string name="menu_edit_tip_got_it">समझ गया</string>
+    <string name="menu_edit_tip_dont_show">फिर न दिखाएँ</string>
 </resources>

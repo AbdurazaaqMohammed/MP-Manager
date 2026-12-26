@@ -24,6 +24,29 @@ jobs:
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+
+      - name: Cache CMake 3.22.1
+        uses: actions/cache@v4
+        with:
+          path: /usr/local/lib/android/sdk/cmake/3.22.1
+          key: ${{ runner.os }}-cmake-3.22.1
+
+      - name: Cache ccache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ccache
+          key: ${{ runner.os }}-ccache-release-${{ hashFiles('app/src/main/cpp/**') }}
+          restore-keys: |
+            ${{ runner.os }}-ccache-release-
+
+      - name: Ensure ccache
+        run: |
+          if ! command -v ccache >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends ccache
+          fi
 
       - name: Grant execute permission
         run: chmod +x gradlew
@@ -87,7 +110,10 @@ jobs:
           RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD || secrets.KEYSTORE_PASSWORD || secrets.STORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS || secrets.KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD || secrets.KEY_PASSWORD }}
+          CCACHE_MAXSIZE: 500M
+          CCACHE_COMPRESS: '1'
         run: |
+          export CCACHE_DIR="$HOME/.cache/ccache"
           if [ "$SIGNING_MODE" = "debug" ]; then
             export RELEASE_STORE_FILE="$SIGNING_STORE_FILE"
             export RELEASE_STORE_PASSWORD="android"
@@ -101,17 +127,25 @@ jobs:
               export RELEASE_KEY_PASSWORD="$RELEASE_STORE_PASSWORD"
             fi
           fi
-          ./gradlew assembleFullRelease -x lint
+          ./gradlew assembleFullRelease -Pmp.ccache=true -x lint
+          ccache -s || true
 
       - name: Verify APK signature
         run: |
-          APKSIGNER="$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}" \
-            /usr/lib/android-sdk /opt/android-sdk -name apksigner -type f 2>/dev/null | sort | tail -1)"
+          shopt -s nullglob
+          candidates=(
+            "${ANDROID_HOME:-/usr/local/lib/android/sdk}"/build-tools/*/apksigner
+            /usr/lib/android-sdk/build-tools/*/apksigner
+            /opt/android-sdk/build-tools/*/apksigner
+          )
+          APKSIGNER=""
+          if [ ${#candidates[@]} -gt 0 ]; then
+            APKSIGNER="$(printf '%s\n' "${candidates[@]}" | sort -V | tail -1)"
+          fi
           if [ -z "$APKSIGNER" ]; then
             echo "apksigner not found in the Android SDK" >&2
             exit 1
           fi
-          shopt -s nullglob
           apks=(app/build/outputs/apk/full/release/*.apk)
           if [ ${#apks[@]} -eq 0 ]; then
             echo "No release APK was found." >&2
@@ -152,6 +186,7 @@ jobs:
         with:
           name: MP-Manager-APK
           path: app/build/outputs/named-apk/*.apk
+          compression-level: 0
           if-no-files-found: error
 
       - name: Publish Release

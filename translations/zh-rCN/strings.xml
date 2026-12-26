@@ -2877,35 +2877,7 @@ Layout Inspector
     <string name="fileopener_error">错误：%1$s</string>
     <string name="split_install_unsupported">此 Android 版本不支持安装拆分 APK :(</string>
     <string name="split_install_hint">您可以合并 APK 后再安装</string>
-    <string name="arm64_elf_not_found">未找到 ELF 文件：%1$s</string>
-    <string name="arm64_patch_mode_enabled">补丁模式已启用（点按行编辑字节）</string>
-    <string name="arm64_patch_mode_disabled">补丁模式已禁用</string>
-    <string name="arm64_disasm_error">反汇编错误：%1$s</string>
-    <string name="arm64_load_more_error">加载更多错误：%1$s</string>
-    <string name="arm64_invalid_hex_number">无效的十六进制数字</string>
-    <string name="arm64_target_out_of_bounds">目标偏移越界：0x%1$s</string>
-    <string name="arm64_back_to">&lt;- 返回 0x%1$s</string>
-    <string name="arm64_jumped_to">已跳转到 0x%1$08X（第 %2$d 行）</string>
-    <string name="arm64_jumped_to_name">已跳转到：%1$s</string>
-    <string name="arm64_invalid_hex_bytes">十六进制字节无效！必须为 %1$d 个字符。</string>
-    <string name="arm64_exported_to_download">已导出：%1$s 到下载目录</string>
     <string name="arm64_export_failed">导出失败：%1$s</string>
-    <string name="arm64_patch_applied">补丁已应用：%1$s</string>
-    <string name="arm64_reverted_original">已还原为原始内容</string>
-    <string name="arm64_no_pending_patches">没有待审核的补丁</string>
-    <string name="arm64_all_reverted">所有补丁已还原</string>
-    <string name="arm64_discarded_patches">已丢弃所有补丁</string>
-    <string name="arm64_patches_saved">成功保存 %1$d 个补丁！</string>
-    <string name="arm64_copied_text">已复制：%1$s</string>
-    <string name="arm64_patched_bytes">已修补 0x%2$s 处 %1$d 字节</string>
-    <string name="arm64_no_patches_undo">没有可撤销的补丁</string>
-    <string name="arm64_patch_reverted_at">已还原 0x%1$s 处的补丁</string>
-    <string name="arm64_invalid_offset">偏移无效：%1$s</string>
-    <string name="arm64_patch_mode_on">补丁模式：开</string>
-    <string name="arm64_patch_mode_off">补丁模式：关</string>
-    <string name="arm64_copied_analysis">分析结果已复制到剪贴板</string>
-    <string name="arm64_match_found_line">在第 %1$d 行找到匹配</string>
-    <string name="arm64_no_match_found">未找到匹配：%1$s</string>
 
     <string name="dex_to_java">DEX 转 Java（JADX）</string>
     <string name="decompile_to_java_jadx">反编译为 Java（JADX）</string>
@@ -3183,7 +3155,6 @@ Layout Inspector
     <string name="database_read_only_format">此格式仅用于识别和查看。尚未实现编辑功能，因此原文件不会被修改。</string>
     <string name="shizuku_root_data_unavailable">在此 Android 版本上，Shizuku 的 ADB shell 无法读取该系统目录。请以 root 启动 Shizuku，或切换到 root 模式后再浏览。</string>
     <string name="dex_editor">DEX 编辑器</string>
-    <string name="arm64_disassembler">ARM64 反汇编器</string>
     <string name="boot_image_inspector">Boot 镜像查看器</string>
     <string name="boot_repacked_successfully">Boot 镜像重新打包并更新成功！</string>
     <string name="customize_open_with">打开方式排序</string>
@@ -3515,7 +3486,6 @@ Layout Inspector
     <string name="lp_action_minimize">最小化窗口到“最小化的进程”</string>
     <string name="lp_target_save">保存按钮</string>
     <string name="lp_action_save_copy">保存副本到选定文件夹</string>
-    <string name="lp_action_review_patches">查看待处理的二进制补丁 / 差异（可见时）</string>
     <string name="lp_target_translate_selection">翻译按钮（文本选择栏）</string>
     <string name="lp_action_translate_options">选择翻译引擎和目标语言</string>
     <string name="lp_target_class_header">类名 / 抽屉标题栏</string>
@@ -3532,8 +3502,6 @@ Layout Inspector
     <string name="lp_action_hex_select">开始字节范围选择并打开字节操作菜单</string>
     <string name="lp_target_export_compare">导出对比结果（在 ⋮ 菜单中）</string>
     <string name="lp_action_export_saf">通过系统文件选择器 (SAF) 导出对比结果</string>
-    <string name="lp_target_elf_rows">函数 / 字符串 / 十六进制行</string>
-    <string name="lp_action_elf_rows">复制值或打开行检查/修补菜单</string>
     <string name="lp_target_compare_dex_row">类 / 包行</string>
     <string name="lp_action_compare_dex_copy">复制完整类名或包名</string>
     <string name="lp_target_logcat_row">日志条目行</string>
@@ -4606,4 +4574,8 @@ Layout Inspector
     <string name="org_edit_keyword_exclude_hint">排除关键词</string>
     <string name="organizer_batch_summary_trash">%1$d. %2$s — %3$s\n   来自 %4$s\n   （文件移至回收站）</string>
     <string name="organizer_log_trash">正在移动 %1$s 到回收站</string>
+    <string name="menu_edit_tip_title">菜单编辑方式已更新</string>
+    <string name="menu_edit_tip_message">• 点按任意项（或侧边栏中的分组标题）即可隐藏或显示。\n• 在任意位置长按并拖动即可重新排序。\n• 已移除眼睛和拖动图标以留出更多文字空间。也可以在 设置 → 外观 中开启“紧凑按钮使用较小字体”。</string>
+    <string name="menu_edit_tip_got_it">知道了</string>
+    <string name="menu_edit_tip_dont_show">不再提示</string>
 </resources>

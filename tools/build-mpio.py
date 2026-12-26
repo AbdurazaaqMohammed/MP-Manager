@@ -44,12 +44,6 @@ def main():
                         help="Output executable filename inside each ABI directory")
     parser.add_argument("--force", action="store_true",
                         help="Rebuild even when outputs are newer than mpio.c")
-    args = parser.parse_args()
-
-    src = root / "app/src/main/cpp/mpio/mpio.c"
-    script_self = Path(__file__).resolve()
-    out_root = Path(args.out_dir)
-
     targets = {
         "arm64-v8a": "aarch64-linux-android23",
         "armeabi-v7a": "armv7a-linux-androideabi23",
@@ -57,9 +51,20 @@ def main():
         "x86_64": "x86_64-linux-android23",
     }
 
+    parser.add_argument("--abi", action="append", choices=list(targets.keys()),
+                        help="Build only the specified ABI (repeatable; defaults to all ABIs)")
+    args = parser.parse_args()
+
+    src = root / "app/src/main/cpp/mpio/mpio.c"
+    script_self = Path(__file__).resolve()
+    out_root = Path(args.out_dir)
+
+    selected_abis = args.abi if args.abi else list(targets.keys())
+    selected_targets = {abi: targets[abi] for abi in selected_abis}
+
     if not args.force:
         src_mtime = max(src.stat().st_mtime, script_self.stat().st_mtime)
-        outputs = [out_root / abi / args.filename for abi in targets]
+        outputs = [out_root / abi / args.filename for abi in selected_targets]
         if all(p.is_file() and p.stat().st_size > 0 and p.stat().st_mtime >= src_mtime for p in outputs):
             print("mpio native binaries are already up to date.")
             return
@@ -77,7 +82,7 @@ def main():
     build = root / "app/build/mpio"
     build.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="build-", dir=build) as temporary:
-        for abi, target in targets.items():
+        for abi, target in selected_targets.items():
             output = Path(temporary) / abi
             subprocess.run([
                 str(clang), "--target=" + target, "-std=c11", "-pthread", "-O2", "-Wall", "-Wextra", "-Werror",
@@ -85,8 +90,8 @@ def main():
                 "-Wl,-z,max-page-size=16384", "-Wl,-z,common-page-size=16384", "-Wl,-s",
                 str(src), "-o", str(output), "-ldl",
             ], check=True)
-        # Do not replace any targets until all four ABI builds succeed.
-        for abi in targets:
+        # Do not replace any targets until all selected ABI builds succeed.
+        for abi in selected_targets:
             destination = out_root / abi / args.filename
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(Path(temporary) / abi, destination)

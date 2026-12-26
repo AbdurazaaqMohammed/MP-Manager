@@ -2942,35 +2942,7 @@
     <string name="fileopener_error">Erro: %1$s</string>
     <string name="split_install_unsupported">A instalação de APKs divididos não é compatível com esta versão do Android :(</string>
     <string name="split_install_hint">Você pode tentar mesclar o APK e instalá-lo</string>
-    <string name="arm64_elf_not_found">Arquivo ELF não encontrado: %1$s</string>
-    <string name="arm64_patch_mode_enabled">Modo patch ativado (toque em uma linha para editar bytes)</string>
-    <string name="arm64_patch_mode_disabled">Modo patch desativado</string>
-    <string name="arm64_disasm_error">Erro de desmontagem: %1$s</string>
-    <string name="arm64_load_more_error">Erro ao carregar mais: %1$s</string>
-    <string name="arm64_invalid_hex_number">Número hexadecimal inválido</string>
-    <string name="arm64_target_out_of_bounds">Deslocamento de meta fora dos limites: 0x%1$s</string>
-    <string name="arm64_back_to">&lt;- Voltar para 0x%1$s</string>
-    <string name="arm64_jumped_to">Saltou para 0x%1$08X (linha %2$d)</string>
-    <string name="arm64_jumped_to_name">Saltou para: %1$s</string>
-    <string name="arm64_invalid_hex_bytes">Bytes hexadecimais inválidos! Deve ter %1$d caracteres.</string>
-    <string name="arm64_exported_to_download">Exportado: %1$s para download</string>
     <string name="arm64_export_failed">Falha na exportação: %1$s</string>
-    <string name="arm64_patch_applied">Patch aplicado: %1$s</string>
-    <string name="arm64_reverted_original">Revertido para original</string>
-    <string name="arm64_no_pending_patches">Não há patches pendentes para revisar</string>
-    <string name="arm64_all_reverted">Todos os patches foram revertidos</string>
-    <string name="arm64_discarded_patches">Descartou todos os patches</string>
-    <string name="arm64_patches_saved">%1$d patch(s) salvo(s) com sucesso!</string>
-    <string name="arm64_copied_text">Copiado: %1$s</string>
-    <string name="arm64_patched_bytes">%1$d bytes corrigidos em 0x%2$s</string>
-    <string name="arm64_no_patches_undo">Não há patches para desfazer</string>
-    <string name="arm64_patch_reverted_at">Patch revertido em 0x%1$s</string>
-    <string name="arm64_invalid_offset">Deslocamento inválido: %1$s</string>
-    <string name="arm64_patch_mode_on">Modo patch: LIGADO</string>
-    <string name="arm64_patch_mode_off">Modo patch: DESLIGADO</string>
-    <string name="arm64_copied_analysis">Análise copiada para a área de transferência</string>
-    <string name="arm64_match_found_line">Correspondência encontrada na linha %1$d</string>
-    <string name="arm64_no_match_found">Nenhuma correspondência encontrada para: %1$s</string>
     <string name="copy">Copiar</string>
     <string name="archive_integrity_title">Integridade do arquivo</string>
     <string name="archive_integrity_testing">Verificando %1$s…</string>
@@ -3563,7 +3535,6 @@
     <string name="shell_stop_confirm">Um processo ainda está em execução. Pare com isso?</string>
     <string name="icon_tap_toggles_selection">Toque no ícone do arquivo para selecionar/desmarcar (toque no nome para abrir)</string>
     <string name="dex_editor">Editor DEX</string>
-    <string name="arm64_disassembler">Desmontador ARM64</string>
     <string name="boot_image_inspector">Inspetor de imagem de inicialização</string>
     <string name="boot_repacked_successfully">Imagem de inicialização reembalada e atualizada com sucesso!</string>
     <string name="customize_open_with">Abrir com pedido</string>
@@ -3803,7 +3774,6 @@
     <string name="lp_action_minimize">Minimizar janela para Processos Minimizados</string>
     <string name="lp_target_save">Botão Salvar</string>
     <string name="lp_action_save_copy">Salve uma cópia em uma pasta escolhida</string>
-    <string name="lp_action_review_patches">Revise patches/diff binários pendentes (quando visíveis)</string>
     <string name="lp_target_translate_selection">Botão Traduzir (barra de seleção de texto)</string>
     <string name="lp_action_translate_options">Escolha o mecanismo de tradução e o idioma de destino</string>
     <string name="lp_target_class_header">Nome da classe/cabeçalho da gaveta</string>
@@ -3820,8 +3790,6 @@
     <string name="lp_action_hex_select">Inicie a seleção do intervalo de bytes e abra o menu de ações de bytes</string>
     <string name="lp_target_export_compare">Exportar resultado de comparação (no menu ⋮)</string>
     <string name="lp_action_export_saf">Comparação de exportação via seletor de arquivos do sistema (SAF)</string>
-    <string name="lp_target_elf_rows">Função / String / Linha hexadecimal</string>
-    <string name="lp_action_elf_rows">Copiar valor ou abrir menu de inspeção/correção de linha</string>
     <string name="lp_target_compare_dex_row">Linha classe/pacote</string>
     <string name="lp_action_compare_dex_copy">Copie o nome completo da classe ou do pacote</string>
     <string name="lp_target_logcat_row">Linha de entrada de registro</string>
@@ -4714,4 +4682,8 @@
         <item quantity="one">%1$d arquivo selecionado</item>
         <item quantity="other">%1$d arquivos selecionados</item>
     </plurals>
+    <string name="menu_edit_tip_title">Nova edição de menus</string>
+    <string name="menu_edit_tip_message">• Toque em qualquer item (ou cabeçalho de seção na barra lateral) para ocultar ou mostrar.\n• Pressione e arraste de qualquer lugar para reordenar.\n• Os ícones de olho e alça foram removidos para dar mais espaço aos nomes. Você também pode ativar \"Fonte menor em botões estreitos\" em Configurações → Aparência.</string>
+    <string name="menu_edit_tip_got_it">Entendi</string>
+    <string name="menu_edit_tip_dont_show">Não mostrar novamente</string>
 </resources>

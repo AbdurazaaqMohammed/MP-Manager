@@ -43,7 +43,7 @@
                 android:id="@+id/titleText"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:ellipsize="middle"
+                android:ellipsize="start"
                 android:gravity="center_vertical"
                 android:textColor="?attr/colorOnSurface"
                 android:textSize="16sp"

@@ -164,7 +164,7 @@ public enum ReaderFormat {
                     return XLSX;
                 } else if (name.equals("ppt/presentation.xml")) {
                     return PPTX;
-                } else if (name.endsWith(".fb2")) {
+                } else if (name.toLowerCase(Locale.ROOT).endsWith(".fb2")) {
                     fb2Entry = name;
                 }
             }
@@ -193,8 +193,9 @@ public enum ReaderFormat {
     }
 
     private static boolean isImageName(String name) {
-        return name.endsWith(".jpg") || name.endsWith(".jpeg") || name.endsWith(".png")
-                || name.endsWith(".gif") || name.endsWith(".webp") || name.endsWith(".bmp");
+        String lower = name == null ? "" : name.toLowerCase(Locale.ROOT);
+        return lower.endsWith(".jpg") || lower.endsWith(".jpeg") || lower.endsWith(".png")
+                || lower.endsWith(".gif") || lower.endsWith(".webp") || lower.endsWith(".bmp");
     }
 
     private static byte[] readUpTo(java.io.InputStream in, int max) throws java.io.IOException {

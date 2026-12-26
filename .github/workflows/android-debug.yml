@@ -1,0 +1,150 @@
+name: Build MP-Manager Debug APK (arm64)
+
+on:
+  workflow_dispatch:
+    inputs:
+      flavor:
+        description: 'Build flavor (full includes LSPatch, lite is faster)'
+        type: choice
+        default: full
+        options:
+          - full
+          - lite
+      side_by_side:
+        description: 'Install alongside main app (.editorregression suffix)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build-debug:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+
+      - name: Cache CMake 3.22.1
+        uses: actions/cache@v4
+        with:
+          path: /usr/local/lib/android/sdk/cmake/3.22.1
+          key: ${{ runner.os }}-cmake-3.22.1
+
+      - name: Cache ccache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ccache
+          key: ${{ runner.os }}-ccache-arm64-${{ hashFiles('app/src/main/cpp/**') }}
+          restore-keys: |
+            ${{ runner.os }}-ccache-arm64-
+
+      - name: Ensure ccache
+        run: |
+          if ! command -v ccache >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends ccache
+          fi
+
+      - name: Grant execute permission
+        run: chmod +x gradlew
+
+      - name: Build arm64 debug APK
+        env:
+          FLAVOR: ${{ inputs.flavor || 'full' }}
+          SIDE_BY_SIDE: ${{ inputs.side_by_side || 'false' }}
+          CCACHE_MAXSIZE: 300M
+          CCACHE_COMPRESS: '1'
+        run: |
+          export CCACHE_DIR="$HOME/.cache/ccache"
+          if [ "$FLAVOR" = "lite" ]; then
+            TASK="assembleLiteDebug"
+          else
+            TASK="assembleFullDebug"
+          fi
+          ARGS=(-Pmp.arm64Only=true -Pmp.ccache=true)
+          if [ "$SIDE_BY_SIDE" = "true" ]; then
+            ARGS+=(-PeditorRegressionBuild)
+          fi
+          ./gradlew "$TASK" "${ARGS[@]}" -x lint --no-daemon
+          ccache -s || true
+
+      - name: Verify APK signature
+        env:
+          FLAVOR: ${{ inputs.flavor || 'full' }}
+        run: |
+          shopt -s nullglob
+          candidates=(
+            "${ANDROID_HOME:-/usr/local/lib/android/sdk}"/build-tools/*/apksigner
+            /usr/lib/android-sdk/build-tools/*/apksigner
+            /opt/android-sdk/build-tools/*/apksigner
+          )
+          APKSIGNER=""
+          if [ ${#candidates[@]} -gt 0 ]; then
+            APKSIGNER="$(printf '%s\n' "${candidates[@]}" | sort -V | tail -1)"
+          fi
+          if [ -z "$APKSIGNER" ]; then
+            echo "apksigner not found in the Android SDK" >&2
+            exit 1
+          fi
+          apks=(app/build/outputs/apk/"$FLAVOR"/debug/*.apk)
+          if [ ${#apks[@]} -eq 0 ]; then
+            echo "No debug APK was found for flavor '$FLAVOR'." >&2
+            exit 1
+          fi
+          for apk in "${apks[@]}"; do
+            if "$APKSIGNER" verify "$apk"; then
+              echo "OK $(basename "$apk") signature is valid (debug)"
+            else
+              echo "FAIL signature verification failed for $apk" >&2
+              exit 1
+            fi
+          done
+
+      - name: Rename Built APK
+        env:
+          FLAVOR: ${{ inputs.flavor || 'full' }}
+        run: |
+          BUILD_DATE=$(TZ=Africa/Cairo date +'%-d-%-m-%y')
+          OUT_DIR="app/build/outputs/named-apk"
+          mkdir -p "$OUT_DIR"
+          shopt -s nullglob
+          apks=(app/build/outputs/apk/"$FLAVOR"/debug/*.apk)
+          if [ ${#apks[@]} -eq 0 ]; then
+            echo "No APK files were produced" >&2
+            exit 1
+          fi
+          PREFIX="MP-debug"
+          if [ "$FLAVOR" = "lite" ]; then
+            PREFIX="MP-debug-lite"
+          fi
+          if [ ${#apks[@]} -eq 1 ]; then
+            cp "${apks[0]}" "$OUT_DIR/${PREFIX} ${BUILD_DATE}.apk"
+          else
+            idx=1
+            for apk in "${apks[@]}"; do
+              cp "$apk" "$OUT_DIR/${PREFIX} ${BUILD_DATE}-${idx}.apk"
+              idx=$((idx + 1))
+            done
+          fi
+          ls -lh "$OUT_DIR"
+
+      - name: Upload Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MP-Manager-Debug-APK
+          path: app/build/outputs/named-apk/*.apk
+          compression-level: 0
+          if-no-files-found: error

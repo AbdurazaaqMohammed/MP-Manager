@@ -134,7 +134,6 @@ public final class EditorTasks {
                 || "io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity".equals(name)
                 || "io.github.abdurazaaqmohammed.re.apk.ArscTextActivity".equals(name)
                 || "io.github.abdurazaaqmohammed.re.translation.ArscTranslationActivity".equals(name)
-                || "io.github.abdurazaaqmohammed.re.arm64.Arm64DisassemblerActivity".equals(name)
                 || "io.github.abdurazaaqmohammed.re.compare.CompareDexActivity".equals(name)
                 || "io.github.abdurazaaqmohammed.re.compare.CompareAxmlActivity".equals(name)
                 || "io.github.abdurazaaqmohammed.re.compare.CompareHexActivity".equals(name)

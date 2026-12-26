@@ -2954,35 +2954,7 @@ L’application stub est remplacée par la vraie application trouvée dans le du
     <string name="fileopener_error">Erreur : %1$s</string>
     <string name="split_install_unsupported">L\'installation d\'APK fractionnés n\'est pas prise en charge sur cette version d\'Android :(</string>
     <string name="split_install_hint">Vous pouvez essayer de fusionner l\'APK puis de l\'installer</string>
-    <string name="arm64_elf_not_found">Fichier ELF introuvable : %1$s</string>
-    <string name="arm64_patch_mode_enabled">Mode Patch activé (appuyez sur une ligne pour modifier les octets)</string>
-    <string name="arm64_patch_mode_disabled">Mode patch désactivé</string>
-    <string name="arm64_disasm_error">Erreur de démontage : %1$s</string>
-    <string name="arm64_load_more_error">Erreur de chargement supplémentaire : %1$s</string>
-    <string name="arm64_invalid_hex_number">Numéro hexadécimal invalide</string>
-    <string name="arm64_target_out_of_bounds">Décalage cible hors limites : 0x%1$s</string>
-    <string name="arm64_back_to">&lt;- Retour à 0x%1$s</string>
-    <string name="arm64_jumped_to">Sauté à 0x%1$08X (ligne %2$d)</string>
-    <string name="arm64_jumped_to_name">Sauté à : %1$s</string>
-    <string name="arm64_invalid_hex_bytes">Octets hexadécimaux invalides ! Doit contenir %1$d caractères.</string>
-    <string name="arm64_exported_to_download">Exporté : %1$s à télécharger</string>
     <string name="arm64_export_failed">Échec de l\'exportation : %1$s</string>
-    <string name="arm64_patch_applied">Correctif appliqué : %1$s</string>
-    <string name="arm64_reverted_original">Revenu à l\'original</string>
-    <string name="arm64_no_pending_patches">Aucun correctif en attente à examiner</string>
-    <string name="arm64_all_reverted">Tous les correctifs ont été annulés</string>
-    <string name="arm64_discarded_patches">J\'ai supprimé tous les correctifs</string>
-    <string name="arm64_patches_saved">%1$d patch(s) enregistré(s) avec succès !</string>
-    <string name="arm64_copied_text">Copié : %1$s</string>
-    <string name="arm64_patched_bytes">%1$d octets corrigés à 0x%2$s</string>
-    <string name="arm64_no_patches_undo">Aucun correctif à annuler</string>
-    <string name="arm64_patch_reverted_at">Patch annulé à 0x%1$s</string>
-    <string name="arm64_invalid_offset">Décalage invalide : %1$s</string>
-    <string name="arm64_patch_mode_on">Mode patch : activé</string>
-    <string name="arm64_patch_mode_off">Mode Patch : OFF</string>
-    <string name="arm64_copied_analysis">Analyse copiée dans le presse-papiers</string>
-    <string name="arm64_match_found_line">Correspondance trouvée à la ligne %1$d</string>
-    <string name="arm64_no_match_found">Aucune correspondance trouvée pour : %1$s</string>
     <string name="copy">Copier</string>
     <string name="archive_integrity_title">Intégrité des archives</string>
     <string name="archive_integrity_testing">Vérification de %1$s…</string>
@@ -3575,7 +3547,6 @@ L’application stub est remplacée par la vraie application trouvée dans le du
     <string name="shell_stop_confirm">Un processus est toujours en cours. L\'arrêter ?</string>
     <string name="icon_tap_toggles_selection">Appuyez sur l\'icône du fichier pour sélectionner/désélectionner (appuyez sur le nom pour l\'ouvrir)</string>
     <string name="dex_editor">Éditeur DEX</string>
-    <string name="arm64_disassembler">Désassembleur ARM64</string>
     <string name="boot_image_inspector">Inspecteur d’image de démarrage</string>
     <string name="boot_repacked_successfully">Image de démarrage reconditionnée et mise à jour avec succès !</string>
     <string name="customize_open_with">Ouvert sur commande</string>
@@ -3815,7 +3786,6 @@ L’application stub est remplacée par la vraie application trouvée dans le du
     <string name="lp_action_minimize">Réduire la fenêtre vers les processus réduits</string>
     <string name="lp_target_save">Bouton Enregistrer</string>
     <string name="lp_action_save_copy">Enregistrer une copie dans un dossier choisi</string>
-    <string name="lp_action_review_patches">Examiner les correctifs binaires/diff en attente (lorsqu\'ils sont visibles)</string>
     <string name="lp_target_translate_selection">Bouton Traduire (barre de sélection de texte)</string>
     <string name="lp_action_translate_options">Choisissez le moteur de traduction et la langue cible</string>
     <string name="lp_target_class_header">Nom de la classe / en-tête du tiroir</string>
@@ -3832,8 +3802,6 @@ L’application stub est remplacée par la vraie application trouvée dans le du
     <string name="lp_action_hex_select">Démarrer la sélection de la plage d\'octets et ouvrir le menu des actions d\'octet</string>
     <string name="lp_target_export_compare">Exporter le résultat de la comparaison (dans le menu ⋮)</string>
     <string name="lp_action_export_saf">Comparaison des exportations via le sélecteur de fichiers système (SAF)</string>
-    <string name="lp_target_elf_rows">Fonction / Chaîne / Ligne hexadécimale</string>
-    <string name="lp_action_elf_rows">Copier la valeur ou ouvrir le menu d\'inspection/correctif de ligne</string>
     <string name="lp_target_compare_dex_row">Ligne classe/package</string>
     <string name="lp_action_compare_dex_copy">Copier le nom complet de la classe ou du package</string>
     <string name="lp_target_logcat_row">Ligne d\'entrée du journal</string>
@@ -4726,4 +4694,8 @@ L’application stub est remplacée par la vraie application trouvée dans le du
         <item quantity="one">%1$d fichier sélectionné</item>
         <item quantity="other">%1$d fichiers sélectionnés</item>
     </plurals>
+    <string name="menu_edit_tip_title">Nouvelle édition des menus</string>
+    <string name="menu_edit_tip_message">• Appuyez sur un élément (ou un en-tête de section dans le panneau latéral) pour le masquer ou l\'afficher.\n• Appuyez longuement et faites glisser depuis n\'importe où pour réorganiser.\n• Les icônes œil et poignée ont été retirées pour laisser plus d\'espace aux libellés. Vous pouvez aussi activer « Police plus petite dans les boutons étroits » dans Paramètres → Apparence.</string>
+    <string name="menu_edit_tip_got_it">Compris</string>
+    <string name="menu_edit_tip_dont_show">Ne plus afficher</string>
 </resources>

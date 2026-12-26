@@ -2954,35 +2954,7 @@ L\'applicazione stub viene sostituita con quella reale trovata nel dump e tutte 
     <string name="fileopener_error">Errore: %1$s</string>
     <string name="split_install_unsupported">L\'installazione di APK suddivisi non è supportata su questa versione di Android :(</string>
     <string name="split_install_hint">Potresti provare a unire l\'APK e quindi a installarlo</string>
-    <string name="arm64_elf_not_found">File ELF non trovato: %1$s</string>
-    <string name="arm64_patch_mode_enabled">Modalità patch abilitata (tocca una riga per modificare i byte)</string>
-    <string name="arm64_patch_mode_disabled">Modalità patch disabilitata</string>
-    <string name="arm64_disasm_error">Errore di disassemblaggio: %1$s</string>
-    <string name="arm64_load_more_error">Carica altro Errore: %1$s</string>
-    <string name="arm64_invalid_hex_number">Numero esadecimale non valido</string>
-    <string name="arm64_target_out_of_bounds">Offset target fuori limite: 0x%1$s</string>
-    <string name="arm64_back_to">&lt;- Torna a 0x%1$s</string>
-    <string name="arm64_jumped_to">Passato a 0x%1$08X (riga %2$d)</string>
-    <string name="arm64_jumped_to_name">Passato a: %1$s</string>
-    <string name="arm64_invalid_hex_bytes">Byte esadecimali non validi! Devono essere %1$d caratteri.</string>
-    <string name="arm64_exported_to_download">Esportato: %1$s da scaricare</string>
     <string name="arm64_export_failed">Esportazione non riuscita: %1$s</string>
-    <string name="arm64_patch_applied">Patch applicata: %1$s</string>
-    <string name="arm64_reverted_original">Ripristinato all\'originale</string>
-    <string name="arm64_no_pending_patches">Nessuna patch in sospeso da rivedere</string>
-    <string name="arm64_all_reverted">Tutte le patch sono state ripristinate</string>
-    <string name="arm64_discarded_patches">Scartate tutte le patch</string>
-    <string name="arm64_patches_saved">%1$d patch salvate con successo!</string>
-    <string name="arm64_copied_text">Copiato: %1$s</string>
-    <string name="arm64_patched_bytes">%1$d byte corretti a 0x%2$s</string>
-    <string name="arm64_no_patches_undo">Nessuna patch da annullare</string>
-    <string name="arm64_patch_reverted_at">Patch ripristinata a 0x%1$s</string>
-    <string name="arm64_invalid_offset">Offset non valido: %1$s</string>
-    <string name="arm64_patch_mode_on">Modalità patch: attiva</string>
-    <string name="arm64_patch_mode_off">Modalità patch: disattivata</string>
-    <string name="arm64_copied_analysis">Analisi copiata negli appunti</string>
-    <string name="arm64_match_found_line">Corrispondenza trovata alla riga %1$d</string>
-    <string name="arm64_no_match_found">Nessuna corrispondenza trovata per: %1$s</string>
     <string name="copy">Copia</string>
     <string name="archive_integrity_title">Integrità dell\'archivio</string>
     <string name="archive_integrity_testing">Controllo %1$s…</string>
@@ -3575,7 +3547,6 @@ L\'applicazione stub viene sostituita con quella reale trovata nel dump e tutte 
     <string name="shell_stop_confirm">Un processo è ancora in corso. Smettila?</string>
     <string name="icon_tap_toggles_selection">Tocca l\'icona del file per selezionare/deselezionare (tocca il nome per aprire)</string>
     <string name="dex_editor">Editore DEX</string>
-    <string name="arm64_disassembler">Disassemblatore ARM64</string>
     <string name="boot_image_inspector">Ispettore immagine di avvio</string>
     <string name="boot_repacked_successfully">Immagine di avvio reimballata e aggiornata con successo!</string>
     <string name="customize_open_with">Aperti con ordine</string>
@@ -3815,7 +3786,6 @@ L\'applicazione stub viene sostituita con quella reale trovata nel dump e tutte 
     <string name="lp_action_minimize">Riduci a icona la finestra sui processi ridotti a icona</string>
     <string name="lp_target_save">Pulsante Salva</string>
     <string name="lp_action_save_copy">Salva una copia in una cartella scelta</string>
-    <string name="lp_action_review_patches">Rivedi patch binarie/diff in sospeso (se visibili)</string>
     <string name="lp_target_translate_selection">Pulsante Traduci (barra di selezione del testo)</string>
     <string name="lp_action_translate_options">Scegli il motore di traduzione e la lingua di destinazione</string>
     <string name="lp_target_class_header">Nome della classe/intestazione del drawer</string>
@@ -3832,8 +3802,6 @@ L\'applicazione stub viene sostituita con quella reale trovata nel dump e tutte 
     <string name="lp_action_hex_select">Avvia la selezione dell\'intervallo di byte e apre il menu delle azioni dei byte</string>
     <string name="lp_target_export_compare">Esporta risultato del confronto (nel menu ⋮)</string>
     <string name="lp_action_export_saf">Confronto delle esportazioni tramite il selettore file di sistema (SAF)</string>
-    <string name="lp_target_elf_rows">Funzione/Stringa/Riga esadecimale</string>
-    <string name="lp_action_elf_rows">Copia il valore o apri il menu di ispezione/patch della riga</string>
     <string name="lp_target_compare_dex_row">Riga classe/pacchetto</string>
     <string name="lp_action_compare_dex_copy">Copia il nome completo della classe o del pacchetto</string>
     <string name="lp_target_logcat_row">Riga di immissione del registro</string>
@@ -4726,4 +4694,8 @@ L\'applicazione stub viene sostituita con quella reale trovata nel dump e tutte 
         <item quantity="one">%1$d file selezionato</item>
         <item quantity="other">%1$d file selezionati</item>
     </plurals>
+    <string name="menu_edit_tip_title">Nuova modifica dei menu</string>
+    <string name="menu_edit_tip_message">• Tocca una voce (o l\'intestazione di sezione nella barra laterale) per nasconderla o mostrarla.\n• Tieni premuto e trascina da qualsiasi punto per riordinare.\n• Le icone occhio e maniglia sono state rimosse per lasciare più spazio ai nomi. Puoi anche attivare \"Carattere più piccolo nei pulsanti stretti\" in Impostazioni → Aspetto.</string>
+    <string name="menu_edit_tip_got_it">Ho capito</string>
+    <string name="menu_edit_tip_dont_show">Non mostrare più</string>
 </resources>

@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
+import io.github.abdurazaaqmohammed.ui.common.util.MarqueeTextHelper;
 
 
 import android.graphics.drawable.Drawable;
@@ -99,6 +100,8 @@ public class DialogAdapter extends RecyclerView.Adapter<DialogAdapter.ViewHolder
         }
         holder.label.setCompoundDrawablesRelative(drawable, null, null, null);
         holder.label.setCompoundDrawablePadding(Extensions.dp2px(context, 8));
+        MarqueeTextHelper.applyTightButtonText(
+                holder.label, grid ? 2 : Integer.MAX_VALUE, holder.baseTextSizePx);
 
         // disabledIds is computed off the UI thread (canonical path checks do
         // filesystem I/O); the reference equality here is a free fallback.
@@ -138,10 +141,12 @@ public class DialogAdapter extends RecyclerView.Adapter<DialogAdapter.ViewHolder
 
     static class ViewHolder extends RecyclerView.ViewHolder {
         final TextView label;
+        final float baseTextSizePx;
 
         ViewHolder(@NonNull View itemView) {
             super(itemView);
             label = itemView.findViewById(R.id.menuItemLabel);
+            baseTextSizePx = label.getTextSize();
         }
     }
 }

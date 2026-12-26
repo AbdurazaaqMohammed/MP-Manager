@@ -32,7 +32,8 @@
             android:id="@+id/axml_file_path"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:ellipsize="middle"
+            android:ellipsize="start"
+            android:textDirection="ltr"
             android:singleLine="true"
             android:textColor="?attr/colorOnSurface"
             android:textSize="12sp" />

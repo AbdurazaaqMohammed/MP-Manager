@@ -113,7 +113,7 @@ public final class CfgDialog {
         heading.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         heading.setTextColor(onSurface);
         heading.setSingleLine(true);
-        heading.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+        heading.setEllipsize(TextUtils.TruncateAt.START);
 
         TextView summary = new TextView(activity);
         summary.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);

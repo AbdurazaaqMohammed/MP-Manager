@@ -150,7 +150,7 @@ public final class CustomSyntaxManager {
         if (cached != null) return cached;
 
         File dir = getSyntaxDir(context);
-        File[] files = dir.listFiles((d, name) -> name.endsWith(".tmLanguage.json") || name.endsWith(".json"));
+        File[] files = dir.listFiles((d, name) -> name.toLowerCase(java.util.Locale.ROOT).endsWith(".json"));
         if (files == null || files.length == 0) {
             cachedSyntaxes = Collections.emptyList();
             return cachedSyntaxes;

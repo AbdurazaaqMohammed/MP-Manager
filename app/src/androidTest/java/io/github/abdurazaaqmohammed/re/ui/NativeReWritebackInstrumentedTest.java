@@ -31,7 +31,6 @@ import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.re.arm64.Arm64DisassemblerActivity;
 import io.github.abdurazaaqmohammed.feature.files.FileOpener;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.editor.EditorSaveState;
@@ -114,37 +113,10 @@ public class NativeReWritebackInstrumentedTest {
             assertEquals(safPath, field(inspector, "originalPath"));
             assertEquals(providerStage.getAbsolutePath(), editResult().getData().getPath());
         });
-        Arm64DisassemblerActivity disassembler = openDisassembler();
-        assertEquals(safPath, disassembler.getIntent().getStringExtra(
-                Arm64DisassemblerActivity.EXTRA_ORIGINAL_PATH));
-        Arm64DisassemblerActivity savingArm64 = disassembler;
-        CountDownLatch arm64Saved = new CountDownLatch(1);
-        disassembler = saveAcrossRecreation(disassembler, () -> {
-            patches(savingArm64).put(0x80L, returnPatch());
-            invoke(savingArm64, "saveAllPatches", new Class<?>[]{Runnable.class},
-                    (Runnable) arm64Saved::countDown);
-        }, arm64Saved);
-        assertArrayEquals("Disassembler patch reached the provider document",
-                Files.readAllBytes(providerStage.toPath()), Files.readAllBytes(original.toPath()));
-        disassembler = recreate(disassembler);
-        activities.add(disassembler);
-        Intent prior = editResult();
-        INSTRUMENTATION.runOnMainSync(disassembler::finish);
-        awaitMain("Inspector received the SAF patch result", () -> editResult() != prior);
-        assertEquals(providerStage.getAbsolutePath(), editResult().getData().getPath());
     }
 
     @Test @SdkSuppress(minSdkVersion = 29)
     public void hexStructuralSaveFirstRelaysArchiveResultWhenRecreatedBeforeCompletion() throws Exception {
-        delayedArchiveSaveRelaysToMain(false);
-    }
-
-    @Test @SdkSuppress(minSdkVersion = 29)
-    public void arm64SaveFirstRelaysArchiveResultWhenRecreatedBeforeCompletion() throws Exception {
-        delayedArchiveSaveRelaysToMain(true);
-    }
-
-    private void delayedArchiveSaveRelaysToMain(boolean arm64) throws Exception {
         dir = workspace();
         File staged = elf(dir, "libsample.so", 0x1000);
         File archive = new File(dir, "sample.zip");
@@ -161,32 +133,20 @@ public class NativeReWritebackInstrumentedTest {
                 field(opener, "BUILTIN_NATIVE_RE"), staged, staged.getName(), archive, entry, staged));
         awaitLoaded();
         CountDownLatch saved = new CountDownLatch(1);
-        Activity replacement;
-        if (arm64) {
-            Arm64DisassemblerActivity editor = openDisassembler();
-            replacement = saveAcrossRecreation(editor, () -> {
-                patches(editor).put(0x80L, returnPatch());
-                invoke(editor, "saveAllPatches", new Class<?>[]{Runnable.class, boolean.class},
-                        (Runnable) saved::countDown, true);
-            }, saved);
-            byte[] changed = Files.readAllBytes(staged.toPath());
-            for (int i = 0; i < returnPatch().length; i++) assertEquals(returnPatch()[i], changed[0x80 + i]);
-        } else {
-            HexEditorActivity editor = (HexEditorActivity) launchChild(HexEditorActivity.class,
-                    () -> invoke(inspector, "openHexAt", new Class<?>[]{long.class}, 0x1000L));
-            replacement = saveAcrossRecreation(editor, () -> {
-                // Append bytes so the save must own a source handle after onDestroy
-                // closes the old Activity's RAF, then replace the staged inode.
-                invoke(editor, "replaceBytesAt", new Class<?>[]{long.class, long.class, byte[].class},
-                        staged.length(), 0L, new byte[]{0x5a, 0x6b});
-                invoke(editor, "saveChangesRoot", new Class<?>[]{Runnable.class, boolean.class},
-                        (Runnable) saved::countDown, true);
-            }, saved);
-            byte[] changed = Files.readAllBytes(staged.toPath());
-            assertEquals(0x1c2, changed.length);
-            assertEquals(0x5a, changed[0x1c0]);
-            assertEquals(0x6b, changed[0x1c1]);
-        }
+        HexEditorActivity editor = (HexEditorActivity) launchChild(HexEditorActivity.class,
+                () -> invoke(inspector, "openHexAt", new Class<?>[]{long.class}, 0x1000L));
+        Activity replacement = saveAcrossRecreation(editor, () -> {
+            // Append bytes so the save must own a source handle after onDestroy
+            // closes the old Activity's RAF, then replace the staged inode.
+            invoke(editor, "replaceBytesAt", new Class<?>[]{long.class, long.class, byte[].class},
+                    staged.length(), 0L, new byte[]{0x5a, 0x6b});
+            invoke(editor, "saveChangesRoot", new Class<?>[]{Runnable.class, boolean.class},
+                    (Runnable) saved::countDown, true);
+        }, saved);
+        byte[] changed = Files.readAllBytes(staged.toPath());
+        assertEquals(0x1c2, changed.length);
+        assertEquals(0x5a, changed[0x1c0]);
+        assertEquals(0x6b, changed[0x1c1]);
         awaitMain("Save First closes the replacement editor", () ->
                 replacement.isFinishing() || replacement.isDestroyed());
         awaitEditResult();
@@ -267,22 +227,6 @@ public class NativeReWritebackInstrumentedTest {
             assertEquals(archive.getAbsolutePath(), editResult().getStringExtra("zipFilePath"));
             assertEquals(entry, editResult().getStringExtra("zipEntryPath"));
         });
-        Arm64DisassemblerActivity disassembler = openDisassembler();
-        assertEquals(staged.getAbsolutePath(), disassembler.getIntent().getStringExtra(
-                Arm64DisassemblerActivity.EXTRA_ORIGINAL_PATH));
-        assertEquals(archive.getAbsolutePath(), disassembler.getIntent().getStringExtra("zipFilePath"));
-        assertEquals(entry, disassembler.getIntent().getStringExtra("zipEntryPath"));
-        savePatch(disassembler, staged);
-        Intent prior = editResult();
-        INSTRUMENTATION.runOnMainSync(disassembler::finish);
-        awaitMain("Inspector received the archive patch result", () -> editResult() != prior);
-        recreateInspector();
-        INSTRUMENTATION.runOnMainSync(() -> {
-            Intent result = editResult();
-            assertEquals(staged.getAbsolutePath(), result.getData().getPath());
-            assertEquals(archive.getAbsolutePath(), result.getStringExtra("zipFilePath"));
-            assertEquals(entry, result.getStringExtra("zipEntryPath"));
-        });
         // MainActivity owns the user-confirmed archive update after the inspector exits.
         assertArrayEquals(archiveBefore, Files.readAllBytes(archive.toPath()));
         INSTRUMENTATION.runOnMainSync(() -> inspector.setResult(Activity.RESULT_CANCELED));
@@ -307,7 +251,7 @@ public class NativeReWritebackInstrumentedTest {
                 if (intent.getComponent() == null) return null;
                 String type = intent.getComponent().getClassName();
                 if (!type.equals(HexEditorActivity.class.getName())
-                        && !type.equals(Arm64DisassemblerActivity.class.getName())) return null;
+                        && !type.equals(SOEditorActivity.class.getName())) return null;
                 launched.set(new Intent(intent));
                 return new Instrumentation.ActivityResult(Activity.RESULT_CANCELED, null);
             }
@@ -318,9 +262,9 @@ public class NativeReWritebackInstrumentedTest {
                 invoke(inspector, "openFunction", new Class<?>[]{long.class}, -1L);
                 assertNotNull(launched.get());
                 assertEquals(original.getAbsolutePath(), launched.get().getStringExtra(
-                        Arm64DisassemblerActivity.EXTRA_ORIGINAL_PATH));
+                        SOEditorActivity.EXTRA_ORIGINAL_PATH));
                 assertEquals(staged.getAbsolutePath(), launched.get().getStringExtra(
-                        Arm64DisassemblerActivity.EXTRA_SO_PATH));
+                        SOEditorActivity.EXTRA_SO_PATH));
                 launched.set(null);
                 invoke(inspector, "openHexAt", new Class<?>[]{long.class}, 0x1000L);
                 assertNotNull(launched.get());
@@ -340,15 +284,6 @@ public class NativeReWritebackInstrumentedTest {
         return new FileOpener(main, new DialogUtil(main), true, null, null, null);
     }
 
-    private Arm64DisassemblerActivity openDisassembler() {
-        Arm64DisassemblerActivity activity = (Arm64DisassemblerActivity) launchChild(
-                Arm64DisassemblerActivity.class,
-                () -> invoke(inspector, "openFunction", new Class<?>[]{long.class}, -1L));
-        awaitMain("Disassembler loaded the fixture", () ->
-                ((View) field(activity, "progressBar")).getVisibility() == View.GONE);
-        return activity;
-    }
-
     private void saveHex(HexEditorActivity hex) throws Exception {
         CountDownLatch saved = new CountDownLatch(1);
         INSTRUMENTATION.runOnMainSync(() -> {
@@ -356,22 +291,6 @@ public class NativeReWritebackInstrumentedTest {
             invoke(hex, "saveChangesRoot", new Class<?>[]{Runnable.class}, (Runnable) saved::countDown);
         });
         assertTrue("Hex save completed", saved.await(30, TimeUnit.SECONDS));
-    }
-
-    private void savePatch(Arm64DisassemblerActivity disassembler, File staged) throws Exception {
-        CountDownLatch saved = new CountDownLatch(1);
-        byte[] patch = returnPatch();
-        INSTRUMENTATION.runOnMainSync(() -> {
-            patches(disassembler).put(0x80L, patch);
-            invoke(disassembler, "saveAllPatches", new Class<?>[]{Runnable.class}, (Runnable) saved::countDown);
-        });
-        assertTrue("Disassembler saved the staged patch", saved.await(30, TimeUnit.SECONDS));
-        byte[] changed = Files.readAllBytes(staged.toPath());
-        for (int i = 0; i < patch.length; i++) assertEquals(patch[i], changed[0x80 + i]);
-    }
-
-    private static byte[] returnPatch() {
-        return new byte[]{(byte) 0xc0, 0x03, 0x5f, (byte) 0xd6}; // AArch64 ret
     }
 
     private <T extends Activity> T saveAcrossRecreation(T editor, Runnable save, CountDownLatch saved)
@@ -478,10 +397,5 @@ public class NativeReWritebackInstrumentedTest {
     @SuppressWarnings("unchecked")
     private static Map<Long, Integer> byteMods(HexEditorActivity hex) {
         return (Map<Long, Integer>) field(hex, "mods");
-    }
-
-    @SuppressWarnings("unchecked")
-    private static Map<Long, byte[]> patches(Arm64DisassemblerActivity disassembler) {
-        return (Map<Long, byte[]>) field(disassembler, "pendingPatches");
     }
 }

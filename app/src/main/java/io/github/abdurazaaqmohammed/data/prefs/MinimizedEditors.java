@@ -560,7 +560,7 @@ public final class MinimizedEditors {
                     titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
                     titleView.setTextColor(textColor);
                     titleView.setMaxLines(2);
-                    titleView.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+                    titleView.setEllipsize(TextUtils.TruncateAt.START);
                     titleView.setPadding(0, padV, dp(activity, 8), padV);
                     if (rippleBg.resourceId != 0) titleView.setBackgroundResource(rippleBg.resourceId);
                     row.addView(titleView, new LinearLayout.LayoutParams(

@@ -53,6 +53,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 import io.github.abdurazaaqmohammed.ui.common.util.MarqueeTextHelper;
+import io.github.abdurazaaqmohammed.ui.common.util.MenuEditTipDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.common.util.ProgressiveEdgeScroller;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
@@ -143,12 +144,22 @@ public class SidebarController {
         sidebarAdapter = new SidebarAdapter(activity, new SidebarAdapter.Callbacks() {
             @Override
             public void onEntryClicked(SidebarAdapter.SidebarEntry entry, View view) {
-                if (sidebarOrganizeMode) return;
+                if (sidebarOrganizeMode) {
+                    if (entry != null && entry.type() != SidebarAdapter.EntryType.STORAGE
+                            && entry.type() != SidebarAdapter.EntryType.HEADER) {
+                        onEntryHideRequested(entry);
+                    }
+                    return;
+                }
                 openSidebarEntry(entry);
             }
 
             @Override
             public void onHeaderToggle(SidebarAdapter.SidebarEntry entry) {
+                if (sidebarOrganizeMode) {
+                    onEntryHideRequested(entry);
+                    return;
+                }
                 boolean collapsed = !sidebarAdapter.isCollapsed(entry.section());
                 sidebarAdapter.setCollapsed(entry.section(), collapsed);
                 SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
@@ -212,10 +223,6 @@ public class SidebarController {
 
             @Override
             public void onEntryHideRequested(SidebarAdapter.SidebarEntry entry) {
-                if (entry.type() == SidebarAdapter.EntryType.HEADER) {
-                    sidebarAdapter.setCollapsed(entry.section(), true);
-                    return;
-                }
                 if (sidebarAdapter.isHidden(entry)) sidebarAdapter.unhideEntry(entry);
                 else sidebarAdapter.hideEntry(entry);
                 PreferenceManager.getDefaultSharedPreferences(activity).edit()
@@ -286,8 +293,18 @@ public class SidebarController {
             return false;
         });
         organizeButton.setOnClickListener(v -> setSidebarOrganizeMode(!sidebarOrganizeMode));
-        View.OnClickListener onClickListener = v ->
+        View.OnClickListener onClickListener = v -> {
+            if (sidebarOrganizeMode) {
+                SharedPreferences p = PreferenceManager.getDefaultSharedPreferences(activity);
+                Set<String> hidden = new HashSet<>(p.getStringSet("sidebar_hidden_items", Collections.emptySet()));
+                if (hidden.contains("settings")) hidden.remove("settings");
+                else hidden.add("settings");
+                p.edit().putStringSet("sidebar_hidden_items", hidden).apply();
+                updateSettingsFooterVisibility(true);
+            } else {
                 activity.runFromDrawer(GravityCompat.START, activity::showSettingsDialog);
+            }
+        };
         // Fixed Settings entry at the very bottom of the drawer (footer row).
         View settingsFooter = activity.findViewById(R.id.sidebarSettingsFooter);
         if (settingsFooter != null) settingsFooter.setOnClickListener(onClickListener);
@@ -500,8 +517,7 @@ public class SidebarController {
             card.setAlpha(isHidden ? 0.7f : 1.0f);
             ImageButton hideBtn = activity.findViewById(R.id.sidebarSettingsHideButton);
             if (hideBtn != null) {
-                hideBtn.setVisibility(View.VISIBLE);
-                hideBtn.setContentDescription(activity.getString(isHidden ? R.string.restore_sidebar_item : R.string.hide));
+                hideBtn.setVisibility(View.GONE);
             }
             TextView text = activity.findViewById(R.id.sidebarSettingsText);
             if (text != null) {
@@ -656,6 +672,9 @@ public class SidebarController {
         updateSettingsFooterVisibility(enabled);
         if (drawerVisible && sidebarAdapter != null) {
             sidebarAdapter.setMarqueeActive(true, sidebarList);
+        }
+        if (enabled) {
+            MenuEditTipDialog.show(activity, MenuEditTipDialog.SURFACE_SIDEBAR);
         }
     }
 

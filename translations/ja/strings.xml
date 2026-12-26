@@ -2942,35 +2942,7 @@
     <string name="fileopener_error">エラー: %1$s</string>
     <string name="split_install_unsupported">分割 APK のインストールは、このバージョンの Android ではサポートされていません:(</string>
     <string name="split_install_hint">APKをマージしてからインストールしてみてください</string>
-    <string name="arm64_elf_not_found">ELF ファイルが見つかりません: %1$s</string>
-    <string name="arm64_patch_mode_enabled">パッチモードが有効です (行をタップしてバイトを編集します)</string>
-    <string name="arm64_patch_mode_disabled">パッチモードが無効になっています</string>
-    <string name="arm64_disasm_error">逆アセンブリエラー: %1$s</string>
-    <string name="arm64_load_more_error">さらに読み込みエラー: %1$s</string>
-    <string name="arm64_invalid_hex_number">無効な 16 進数</string>
-    <string name="arm64_target_out_of_bounds">ターゲット オフセットが範囲外です: 0x%1$s</string>
-    <string name="arm64_back_to">&lt;- 0x%1$s に戻る</string>
-    <string name="arm64_jumped_to">0x%1$08X (%2$d 行目) にジャンプしました</string>
-    <string name="arm64_jumped_to_name">ジャンプ先: %1$s</string>
-    <string name="arm64_invalid_hex_bytes">無効な 16 進バイトです! %1$d 文字である必要があります。</string>
-    <string name="arm64_exported_to_download">エクスポート済み: %1$s をダウンロード</string>
     <string name="arm64_export_failed">エクスポートに失敗しました: %1$s</string>
-    <string name="arm64_patch_applied">適用されたパッチ: %1$s</string>
-    <string name="arm64_reverted_original">元に戻しました</string>
-    <string name="arm64_no_pending_patches">レビューする保留中のパッチはありません</string>
-    <string name="arm64_all_reverted">すべてのパッチが元に戻されました</string>
-    <string name="arm64_discarded_patches">すべてのパッチを破棄しました</string>
-    <string name="arm64_patches_saved">%1$d 個のパッチが正常に保存されました!</string>
-    <string name="arm64_copied_text">コピーされました: %1$s</string>
-    <string name="arm64_patched_bytes">0x%2$s の %1$d バイトにパッチを適用しました</string>
-    <string name="arm64_no_patches_undo">元に戻すパッチはありません</string>
-    <string name="arm64_patch_reverted_at">0x%1$s のパッチを元に戻しました</string>
-    <string name="arm64_invalid_offset">無効なオフセット: %1$s</string>
-    <string name="arm64_patch_mode_on">パッチモード：ON</string>
-    <string name="arm64_patch_mode_off">パッチモード：OFF</string>
-    <string name="arm64_copied_analysis">分析をクリップボードにコピーしました</string>
-    <string name="arm64_match_found_line">行 %1$d で一致が見つかりました</string>
-    <string name="arm64_no_match_found">一致するものが見つかりません: %1$s</string>
     <string name="copy">コピー</string>
     <string name="archive_integrity_title">アーカイブの整合性</string>
     <string name="archive_integrity_testing">%1$sをチェック中…</string>
@@ -3563,7 +3535,6 @@
     <string name="shell_stop_confirm">プロセスがまだ実行中です。やめて？</string>
     <string name="icon_tap_toggles_selection">ファイルアイコンをタップして選択/選択解除します（ファイル名をタップして開きます）</string>
     <string name="dex_editor">DEXエディター</string>
-    <string name="arm64_disassembler">ARM64 逆アセンブラ</string>
     <string name="boot_image_inspector">ブートイメージインスペクター</string>
     <string name="boot_repacked_successfully">ブート イメージが再パックされ、正常に更新されました。</string>
     <string name="customize_open_with">注文を受けてオープン</string>
@@ -3803,7 +3774,6 @@
     <string name="lp_action_minimize">ウィンドウを最小化してプロセスを最小化する</string>
     <string name="lp_target_save">保存ボタン</string>
     <string name="lp_action_save_copy">選択したフォルダーにコピーを保存します</string>
-    <string name="lp_action_review_patches">保留中のバイナリ パッチ/差分を確認します (表示されている場合)</string>
     <string name="lp_target_translate_selection">翻訳ボタン (テキスト選択バー)</string>
     <string name="lp_action_translate_options">翻訳エンジンとターゲット言語を選択してください</string>
     <string name="lp_target_class_header">クラス名 / ドロワーヘッダー</string>
@@ -3820,8 +3790,6 @@
     <string name="lp_action_hex_select">バイト範囲選択を開始し、バイトアクションメニューを開く</string>
     <string name="lp_target_export_compare">比較結果のエクスポート (⋮ メニュー内)</string>
     <string name="lp_action_export_saf">システム ファイル ピッカー (SAF) によるエクスポート比較</string>
-    <string name="lp_target_elf_rows">関数 / 文字列 / 16 進数行</string>
-    <string name="lp_action_elf_rows">値をコピーするか、行検査/パッチメニューを開く</string>
     <string name="lp_target_compare_dex_row">クラス/パッケージ行</string>
     <string name="lp_action_compare_dex_copy">完全なクラスまたはパッケージ名をコピーします</string>
     <string name="lp_target_logcat_row">ログエントリ行</string>
@@ -4714,4 +4682,8 @@
         <item quantity="one">%1$d ファイルが選択されました</item>
         <item quantity="other">%1$d ファイルが選択されました</item>
     </plurals>
+    <string name="menu_edit_tip_title">メニュー編集の新しい操作</string>
+    <string name="menu_edit_tip_message">• 項目（サイドバーのセクション見出しも含む）をタップして表示/非表示を切り替えます。\n• どこからでも長押ししてドラッグすると並べ替えできます。\n• ラベルを広く表示するため目とハンドルアイコンを削除しました。設定 → 外観で「狭いボタンで小さいフォント」も有効にできます。</string>
+    <string name="menu_edit_tip_got_it">わかりました</string>
+    <string name="menu_edit_tip_dont_show">次回から表示しない</string>
 </resources>

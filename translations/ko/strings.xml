@@ -2954,35 +2954,7 @@
     <string name="fileopener_error">오류: %1$s</string>
     <string name="split_install_unsupported">이 Android 버전에서는 분할 APK 설치가 지원되지 않습니다.</string>
     <string name="split_install_hint">APK를 병합한 다음 설치해 보세요.</string>
-    <string name="arm64_elf_not_found">ELF 파일을 찾을 수 없습니다: %1$s</string>
-    <string name="arm64_patch_mode_enabled">패치 모드 활성화됨(바이트를 편집하려면 행을 탭하세요)</string>
-    <string name="arm64_patch_mode_disabled">패치 모드 비활성화됨</string>
-    <string name="arm64_disasm_error">분해 오류: %1$s</string>
-    <string name="arm64_load_more_error">추가 로드 오류: %1$s</string>
-    <string name="arm64_invalid_hex_number">잘못된 16진수</string>
-    <string name="arm64_target_out_of_bounds">범위를 벗어난 대상 오프셋: 0x%1$s</string>
-    <string name="arm64_back_to">&lt;- 0x%1$s로 돌아가기</string>
-    <string name="arm64_jumped_to">0x%1$08X(%2$d행)으로 점프했습니다.</string>
-    <string name="arm64_jumped_to_name">다음으로 이동: %1$s</string>
-    <string name="arm64_invalid_hex_bytes">잘못된 16진수 바이트입니다! %1$d자여야 합니다.</string>
-    <string name="arm64_exported_to_download">내보냈습니다: 다운로드할 %1$s</string>
     <string name="arm64_export_failed">내보내기 실패: %1$s</string>
-    <string name="arm64_patch_applied">패치 적용됨: %1$s</string>
-    <string name="arm64_reverted_original">원본으로 되돌렸습니다.</string>
-    <string name="arm64_no_pending_patches">검토할 보류 중인 패치가 없습니다.</string>
-    <string name="arm64_all_reverted">모든 패치가 복구되었습니다.</string>
-    <string name="arm64_discarded_patches">모든 패치를 폐기했습니다.</string>
-    <string name="arm64_patches_saved">%1$d개의 패치가 성공적으로 저장되었습니다!</string>
-    <string name="arm64_copied_text">복사됨: %1$s</string>
-    <string name="arm64_patched_bytes">0x%2$s에서 %1$d바이트를 패치했습니다.</string>
-    <string name="arm64_no_patches_undo">실행 취소할 패치 없음</string>
-    <string name="arm64_patch_reverted_at">0x%1$s에서 패치를 되돌렸습니다.</string>
-    <string name="arm64_invalid_offset">잘못된 오프셋: %1$s</string>
-    <string name="arm64_patch_mode_on">패치 모드: 켜짐</string>
-    <string name="arm64_patch_mode_off">패치 모드: 꺼짐</string>
-    <string name="arm64_copied_analysis">분석을 클립보드에 복사했습니다.</string>
-    <string name="arm64_match_found_line">%1$d행에서 일치하는 항목을 찾았습니다.</string>
-    <string name="arm64_no_match_found">일치하는 항목 없음: %1$s</string>
     <string name="copy">복사</string>
     <string name="archive_integrity_title">아카이브 무결성</string>
     <string name="archive_integrity_testing">%1$s 확인 중…</string>
@@ -3575,7 +3547,6 @@
     <string name="shell_stop_confirm">프로세스가 아직 실행 중입니다. 그만해요?</string>
     <string name="icon_tap_toggles_selection">파일 아이콘을 눌러 선택/선택 취소하세요(열려면 이름을 누르세요).</string>
     <string name="dex_editor">DEX 편집기</string>
-    <string name="arm64_disassembler">ARM64 디스어셈블러</string>
     <string name="boot_image_inspector">부팅 이미지 검사기</string>
     <string name="boot_repacked_successfully">부팅 이미지가 다시 압축되고 업데이트되었습니다!</string>
     <string name="customize_open_with">주문으로 오픈</string>
@@ -3815,7 +3786,6 @@
     <string name="lp_action_minimize">창을 최소화된 프로세스로 최소화</string>
     <string name="lp_target_save">저장 버튼</string>
     <string name="lp_action_save_copy">선택한 폴더에 복사본 저장</string>
-    <string name="lp_action_review_patches">보류 중인 바이너리 패치/diff 검토(표시되는 경우)</string>
     <string name="lp_target_translate_selection">번역 버튼(텍스트 선택 표시줄)</string>
     <string name="lp_action_translate_options">번역 엔진과 대상 언어를 선택하세요</string>
     <string name="lp_target_class_header">클래스 이름/서랍 헤더</string>
@@ -3832,8 +3802,6 @@
     <string name="lp_action_hex_select">바이트 범위 선택 시작 및 바이트 작업 메뉴 열기</string>
     <string name="lp_target_export_compare">비교 결과 내보내기 (⋮ 메뉴에서)</string>
     <string name="lp_action_export_saf">SAF(시스템 파일 선택기)를 통해 비교 내보내기</string>
-    <string name="lp_target_elf_rows">함수/문자열/16진수 행</string>
-    <string name="lp_action_elf_rows">값 복사 또는 행 검사/패치 메뉴 열기</string>
     <string name="lp_target_compare_dex_row">클래스/패키지 행</string>
     <string name="lp_action_compare_dex_copy">전체 클래스 또는 패키지 이름 복사</string>
     <string name="lp_target_logcat_row">로그 항목 행</string>
@@ -4726,4 +4694,8 @@
         <item quantity="one">%1$d개 파일이 선택됨</item>
         <item quantity="other">%1$d개의 파일이 선택되었습니다.</item>
     </plurals>
+    <string name="menu_edit_tip_title">메뉴 편집 방식 변경</string>
+    <string name="menu_edit_tip_message">• 항목(사이드바의 섹션 제목 포함)을 탭하여 숨기거나 표시할 수 있습니다.\n• 어디서든 길게 눌러 드래그하여 순서를 바꿀 수 있습니다.\n• 이름 공간을 넓히기 위해 눈 및 드래그 아이콘을 제거했습니다. 설정 → 모양에서 \"좁은 버튼에 작은 글꼴\"도 켤 수 있습니다.</string>
+    <string name="menu_edit_tip_got_it">확인</string>
+    <string name="menu_edit_tip_dont_show">다시 표시하지 않기</string>
 </resources>
