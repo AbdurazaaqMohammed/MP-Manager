@@ -138,8 +138,6 @@ public class MainSettingsActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        io.github.abdurazaaqmohammed.feature.system.ToolShortcuts.syncPinnedShortcutsWithTheme(
-                this, io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry.currentEpoch());
 
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
         unifiedMode = prefs.getBoolean(PREF_UNIFIED_LAYOUT, false);

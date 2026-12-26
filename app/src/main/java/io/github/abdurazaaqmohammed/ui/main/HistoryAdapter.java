@@ -28,7 +28,6 @@ import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.files.NavigationHistoryEntry;
-import io.github.abdurazaaqmohammed.ui.common.views.FileNameTextView;
 
 public class HistoryAdapter extends ArrayAdapter<NavigationHistoryEntry> {
     private final MainActivity context;
@@ -93,13 +92,13 @@ public class HistoryAdapter extends ArrayAdapter<NavigationHistoryEntry> {
             fileName = new File(entry.zipPath()).getName() + " (" + fileName + ")";
             path = path + "!/" + entry.zipPath();
         }
-        FileNameTextView.setFileName(fileNameView, fileName, !entry.isOpenedFile());
+        fileNameView.setText(fileName);
         fileDateView.setText(path);
         fileDateView.setContentDescription(context.rss.getString(R.string.filepath));
 
         fileIconView.setColorFilter(null);
         if (entry.isOpenedFile()) {
-            fileIconView.setImageDrawable(FileIconSpec.drawableForPath(context, fileName, false, context.theme));
+            fileIconView.setImageDrawable(FileIconSpec.forPath(fileName, false, context.theme).drawable(context));
         } else {
             fileIconView.setImageDrawable((entry.isZip() ? FileIconSpec.ARCHIVE : FileIconSpec.FOLDER).drawable(context));
         }

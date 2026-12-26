@@ -261,21 +261,15 @@ public class SettingsController {
         // by the theme manager and the accent setting.
         View accentRow = settingsDialog.findViewById(R.id.accentColorRow);
         TextView accentValue = settingsDialog.findViewById(R.id.accentColorValue);
-        boolean pureBlack = ThemeRegistry.isPureBlackTheme(activity);
         View.OnClickListener accentClick = v ->
                 io.github.abdurazaaqmohammed.ui.common.theme.ColorSchemeDialog.show(
                         activity, this::refreshTheme);
-        if (accentRow != null) {
-            accentRow.setEnabled(!pureBlack);
-            accentRow.setClickable(!pureBlack);
-            accentRow.setAlpha(pureBlack ? 0.5f : 1.0f);
-            accentRow.setOnClickListener(pureBlack ? null : accentClick);
-        }
+        if (accentRow != null) accentRow.setOnClickListener(accentClick);
         if (accentValue != null) {
             Runnable refreshAccent = () -> accentValue.setText(
                     ThemeRegistry.currentAccentLabel(activity));
             refreshAccent.run();
-            if (accentRow != null && !pureBlack) {
+            if (accentRow != null) {
                 accentRow.setOnLongClickListener(v -> {
                     refreshAccent.run();
                     return true;
@@ -407,15 +401,18 @@ public class SettingsController {
                         EditorTasks.updateRecentsVisibility(activity, true);
                     },
                     () -> {
-                        // Cancel/dismiss of the confirmation dialog also runs this
-                        // callback; only sync tasks when the setting actually changes.
-                        if (UiPrefs.isMultiWindow(activity)) {
-                            UiPrefs.setMultiWindow(activity, false);
-                            EditorTasks.updateRecentsVisibility(activity, false);
-                        }
+                        UiPrefs.setMultiWindow(activity, false);
+                        EditorTasks.updateRecentsVisibility(activity, false);
                     });
             independentWindowsHandle.setCheckedQuietly(UiPrefs.isMultiWindow(activity));
         }
+
+        CompoundButton compressPathToggle = settingsDialog.findViewById(R.id.compressPathToggle);
+        compressPathToggle.setChecked(settings.getBoolean("compress_path_display", false));
+        compressPathToggle.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            settings.edit().putBoolean("compress_path_display", isChecked).apply();
+            if (activity instanceof MainActivity main) main.refreshFolderPathDisplay();
+        });
 
         CompoundButton askBookmarkTabToggle = settingsDialog.findViewById(R.id.askBookmarkTabToggle);
         askBookmarkTabToggle.setChecked(settings.getBoolean("ask_bookmark_tab", false));
@@ -1622,16 +1619,6 @@ public class SettingsController {
         };
     }
 
-    private android.graphics.drawable.Drawable previewSampleDrawable(String sample) {
-        if (sample == null) {
-            return io.github.abdurazaaqmohammed.ui.main.FileIconSpec.parentDrawable(activity);
-        }
-        if (sample.isEmpty()) {
-            return io.github.abdurazaaqmohammed.ui.main.FileIconSpec.FOLDER.drawable(activity);
-        }
-        return io.github.abdurazaaqmohammed.ui.main.FileIconSpec.drawableForPath(activity, sample, false, 0);
-    }
-
     private void setupAppearanceSettings(ViewFinder root, SharedPreferences settings) {
         TextView sizeLabel = root.findViewById(R.id.fileSizeLabel);
         SeekBar sizeSeek = root.findViewById(R.id.fileSizeSeek);
@@ -1647,11 +1634,11 @@ public class SettingsController {
         ImageView pvIcon = previewRow.findViewById(R.id.fileIcon);
         String sampleName = activity.getString(R.string.preview_sample_name);
         pvName.setText(sampleName);
-        pvIcon.setImageDrawable(io.github.abdurazaaqmohammed.ui.main.FileIconSpec.drawableForPath(
-                activity, sampleName, false, 0));
+        pvIcon.setImageDrawable(io.github.abdurazaaqmohammed.ui.main.FileIconSpec.forPath(
+                sampleName, false).drawable(activity));
         previewHolder.addView(previewRow);
 
-        // Add a six-type icon strip so Classic, Modern, and 3D contrast clearly.
+        // Add a six-type icon strip so the 3D Icons toggle shows clear contrast.
         View stripDivider = new View(activity);
         int outlineColor = MaterialColors.getColor(
                 activity, com.google.android.material.R.attr.colorOutlineVariant, 0);
@@ -1672,18 +1659,25 @@ public class SettingsController {
         stripDivider.setBackgroundColor(outlineColor);
         previewHolder.addView(stripDivider, divParams);
 
-        String[] previewSamples = {null, "", "doc.pdf", "Main.kt", "archive.zip", "setup.exe"};
+        io.github.abdurazaaqmohammed.ui.main.FileIconSpec[] previewSpecs = {
+                io.github.abdurazaaqmohammed.ui.main.FileIconSpec.FOLDER,
+                io.github.abdurazaaqmohammed.ui.main.FileIconSpec.forPath("doc.pdf", false),
+                io.github.abdurazaaqmohammed.ui.main.FileIconSpec.forPath("app.apk", false),
+                io.github.abdurazaaqmohammed.ui.main.FileIconSpec.forPath("archive.zip", false),
+                io.github.abdurazaaqmohammed.ui.main.FileIconSpec.forPath("photo.png", false),
+                io.github.abdurazaaqmohammed.ui.main.FileIconSpec.forPath("song.mp3", false)
+        };
         LinearLayout iconStrip = new LinearLayout(activity);
         iconStrip.setOrientation(LinearLayout.HORIZONTAL);
         iconStrip.setGravity(Gravity.CENTER_VERTICAL);
         iconStrip.setPadding(0, spaceXs, 0, spaceXs);
-        ImageView[] sampleIcons = new ImageView[previewSamples.length];
-        for (int i = 0; i < previewSamples.length; i++) {
+        ImageView[] sampleIcons = new ImageView[previewSpecs.length];
+        for (int i = 0; i < previewSpecs.length; i++) {
             android.widget.FrameLayout cell = new android.widget.FrameLayout(activity);
             ImageView iv = new ImageView(activity);
             iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
             iv.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            iv.setImageDrawable(previewSampleDrawable(previewSamples[i]));
+            iv.setImageDrawable(previewSpecs[i].drawable(activity));
             android.widget.FrameLayout.LayoutParams ivLp = new android.widget.FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                     Gravity.CENTER);
@@ -1695,34 +1689,23 @@ public class SettingsController {
         previewHolder.addView(iconStrip, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        MaterialButtonToggleGroup iconStyleGroup = root.findViewById(R.id.iconStyleToggleGroup);
-        if (iconStyleGroup != null) {
-            String currentStyle = UiPrefs.fileIconStyle(activity);
-            int initialId = switch (currentStyle) {
-                case UiPrefs.ICON_STYLE_MODERN -> R.id.iconStyleModernButton;
-                case UiPrefs.ICON_STYLE_3D -> R.id.iconStyle3dButton;
-                default -> R.id.iconStyleClassicButton;
-            };
-            iconStyleGroup.check(initialId);
-            iconStyleGroup.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
-                if (!isChecked) return;
-                String chosen = checkedId == R.id.iconStyleModernButton
-                        ? UiPrefs.ICON_STYLE_MODERN
-                        : (checkedId == R.id.iconStyle3dButton
-                                ? UiPrefs.ICON_STYLE_3D
-                                : UiPrefs.ICON_STYLE_CLASSIC);
-                if (chosen.equals(UiPrefs.fileIconStyle(activity))) return;
-                UiPrefs.setFileIconStyle(activity, chosen);
-                io.github.abdurazaaqmohammed.ui.main.FileIconArt.clearCache();
-                Haptics.perform(group, Haptics.Event.SELECTION);
-                pvIcon.setImageDrawable(io.github.abdurazaaqmohammed.ui.main.FileIconSpec.drawableForPath(
-                        activity, sampleName, false, 0));
-                for (int i = 0; i < previewSamples.length; i++) {
-                    sampleIcons[i].setImageDrawable(previewSampleDrawable(previewSamples[i]));
-                }
-                refreshFileLists();
-            });
+        MaterialSwitch use3dSwitch = root.findViewById(R.id.use3dIconsSwitch);
+        if (use3dSwitch == null) {
+            use3dSwitch = new MaterialSwitch(activity);
+            use3dSwitch.setText(R.string.use_3d_icons_title);
+            previewHolder.addView(use3dSwitch);
         }
+        use3dSwitch.setChecked(UiPrefs.use3dIcons(activity));
+        use3dSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            UiPrefs.setUse3dIcons(activity, isChecked);
+            io.github.abdurazaaqmohammed.ui.main.FileIconArt.clearCache();
+            pvIcon.setImageDrawable(io.github.abdurazaaqmohammed.ui.main.FileIconSpec.forPath(
+                    sampleName, false).drawable(activity));
+            for (int i = 0; i < previewSpecs.length; i++) {
+                sampleIcons[i].setImageDrawable(previewSpecs[i].drawable(activity));
+            }
+            refreshFileLists();
+        });
 
         final int defaultSizeProgress = 40;
         final int defaultLinesProgress = 1;

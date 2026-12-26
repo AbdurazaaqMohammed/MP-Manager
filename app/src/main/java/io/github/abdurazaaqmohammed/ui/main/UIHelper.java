@@ -23,6 +23,7 @@ import android.widget.TextView;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.widget.NestedScrollView;
+import androidx.preference.PreferenceManager;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.color.MaterialColors;
@@ -30,6 +31,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.common.io.Files;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -321,7 +323,13 @@ new AboutLibrary("Apache Log4j 2", "Apache Software Foundation", "https://loggin
         String resolved = fullPath != null ? fullPath : "";
         textView.setTag(R.id.compress_path_full, resolved);
         clearPendingCompressListener(textView);
-        compressPath(textView, resolved);
+        if (PreferenceManager.getDefaultSharedPreferences(context)
+                .getBoolean("compress_path_display", false)) {
+            compressPath(textView, resolved);
+            return;
+        }
+        textView.setText(resolved);
+        scrollTextView(textView);
     }
 
     private static void clearPendingCompressListener(TextView textView) {
@@ -333,19 +341,18 @@ new AboutLibrary("Apache Log4j 2", "Apache Software Foundation", "https://loggin
         textView.setTag(R.id.compress_path_pending, null);
     }
 
-    // Trims from the start to fill the full bar while keeping the last folder
-    // and its parents visible. If the last folder alone exceeds the bar width,
-    // trims the end of that folder name so its beginning stays readable.
+    // Keeps the head and tail of an overlong path, dropping middle segments,
+    // so the current folder stays visible and the bar stays as full as fits.
+    // Short paths are shown untouched.
     private void compressPath(TextView textView, String fullPath) {
         textView.setSingleLine(true);
+        textView.setEllipsize(TextUtils.TruncateAt.END);
         textView.setHorizontallyScrolling(false);
         textView.setSelected(false);
 
-        String full = fullPath != null ? fullPath : "";
-        int available = textView.getWidth() - textView.getCompoundPaddingLeft() - textView.getCompoundPaddingRight();
+        int available = textView.getWidth() - textView.getPaddingLeft() - textView.getPaddingRight();
         if (available <= 0) {
-            textView.setEllipsize(TextUtils.TruncateAt.START);
-            textView.setText(full);
+            textView.setText(fullPath);
             // View not laid out yet (first draw); retry once right before draw.
             if (textView.getTag(R.id.compress_path_pending) == null) {
                 ViewTreeObserver vto = textView.getViewTreeObserver();
@@ -358,7 +365,14 @@ new AboutLibrary("Apache Log4j 2", "Apache Software Foundation", "https://loggin
                             if (textView.getTag(R.id.compress_path_pending) == this) {
                                 textView.setTag(R.id.compress_path_pending, null);
                             }
-                            compressPath(textView, fullTextOf(textView));
+                            String latest = fullTextOf(textView);
+                            if (PreferenceManager.getDefaultSharedPreferences(context)
+                                    .getBoolean("compress_path_display", false)) {
+                                compressPath(textView, latest);
+                            } else {
+                                textView.setText(latest);
+                                scrollTextView(textView);
+                            }
                             return true;
                         }
                     };
@@ -369,32 +383,46 @@ new AboutLibrary("Apache Log4j 2", "Apache Software Foundation", "https://loggin
             return;
         }
 
+        String full = fullPath != null ? fullPath : "";
         TextPaint paint = textView.getPaint();
         if (paint.measureText(full) <= available) {
-            textView.setEllipsize(TextUtils.TruncateAt.START);
             textView.setText(full);
             return;
         }
 
-        String last = lastSegmentOf(full);
-        if (!last.isEmpty() && paint.measureText("\u2026" + last) > available) {
-            textView.setEllipsize(TextUtils.TruncateAt.END);
-            textView.setText(last);
-            return;
+        String head = leadingSegment(full);
+        // Drop tail segments from the front until the compressed form fits.
+        List<String> middle = new ArrayList<>();
+        String tail = full.substring(head.length());
+        String sep = head.endsWith("/") ? "…" : "/…";
+        while (!tail.isEmpty() && paint.measureText(head + sep + tail) > available) {
+            String seg = leadingSegment(tail);
+            middle.add(seg);
+            tail = tail.substring(seg.length());
         }
-        textView.setEllipsize(TextUtils.TruncateAt.START);
-        textView.setText(TextUtils.ellipsize(full, paint, available, TextUtils.TruncateAt.START));
+        if (tail.isEmpty()) {
+            textView.setText(full);
+            return; // even the head alone does not fit; keep END ellipsize
+        }
+
+        // Grow the head back into the dropped middle, as far as still fits.
+        StringBuilder grown = new StringBuilder(head);
+        for (String seg : middle) {
+            if (paint.measureText(grown + seg + sep + tail) <= available) grown.append(seg);
+            else break;
+        }
+        textView.setText(grown + sep + tail);
     }
 
-    private static String lastSegmentOf(String path) {
-        int end = path.length();
-        while (end > 1 && (path.charAt(end - 1) == '/' || path.charAt(end - 1) == '!')) {
-            end--;
+    private static String leadingSegment(String path) {
+        int scheme = path.indexOf("://");
+        if (scheme > 0) {
+            int slash = path.indexOf('/', scheme + 3);
+            return slash < 0 ? path : path.substring(0, slash);
         }
-        if (end <= 1) return path.substring(0, end);
-        int sep = Math.max(path.lastIndexOf('/', end - 1), path.lastIndexOf('!', end - 1));
-        if (sep < 0 || sep + 1 >= end) return path.substring(0, end);
-        return path.substring(sep + 1, end);
+        // Keep a leading "/" attached to the first segment.
+        int i = path.indexOf('/', 1);
+        return i < 0 ? path : path.substring(0, i);
     }
 
     public LinearLayout getProperties() {

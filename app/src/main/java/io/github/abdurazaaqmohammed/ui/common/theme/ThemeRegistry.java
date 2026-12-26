@@ -33,6 +33,7 @@ import androidx.preference.PreferenceManager;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 
+import com.google.android.material.color.ColorRoles;
 import com.google.android.material.color.MaterialColors;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
@@ -88,17 +89,14 @@ public final class ThemeRegistry {
         final ThemePacks.Snapshot pack;
         final String themeId;
         final String accentMode;
-        final String monetStyle;
         final Integer accentCustom;
         final int systemNight;
 
         EffectiveState(ThemePacks.Snapshot pack, String themeId,
-                       String accentMode, String monetStyle,
-                       Integer accentCustom, int systemNight) {
+                       String accentMode, Integer accentCustom, int systemNight) {
             this.pack = pack;
             this.themeId = themeId;
             this.accentMode = accentMode;
-            this.monetStyle = monetStyle;
             this.accentCustom = accentCustom;
             this.systemNight = systemNight;
         }
@@ -110,7 +108,6 @@ public final class ThemeRegistry {
             return packSame
                     && eq(themeId, other.themeId)
                     && eq(accentMode, other.accentMode)
-                    && eq(monetStyle, other.monetStyle)
                     && eq(accentCustom, other.accentCustom)
                     && systemNight == other.systemNight;
         }
@@ -157,15 +154,11 @@ public final class ThemeRegistry {
             SharedPreferences prefs =
                     PreferenceManager.getDefaultSharedPreferences(context);
             String accentMode = prefs.getString(ACCENT_PREF_KEY, null);
-            String monetStyle = ThemePackPalette.supportsDynamicPalette()
-                    ? MonetPalette.normalizeStyle(
-                            prefs.getString(ACCENT_STYLE_PREF_KEY, MonetPalette.STYLE_TONAL))
-                    : MonetPalette.STYLE_TONAL;
             Integer accentCustom = prefs.contains(ACCENT_CUSTOM_PREF_KEY)
                     ? prefs.getInt(ACCENT_CUSTOM_PREF_KEY, 0) : null;
             int systemNight = context.getApplicationContext().getResources().getConfiguration().uiMode
                     & Configuration.UI_MODE_NIGHT_MASK;
-            return new EffectiveState(pack, themeId, accentMode, monetStyle, accentCustom, systemNight);
+            return new EffectiveState(pack, themeId, accentMode, accentCustom, systemNight);
         } catch (Exception e) {
             return null;
         }
@@ -447,20 +440,6 @@ public final class ThemeRegistry {
      *  change. Null/follow = theme's own color. */
     public static final String ACCENT_PREF_KEY = "accent_color";
     public static final String ACCENT_CUSTOM_PREF_KEY = "accent_custom_color";
-    public static final String ACCENT_STYLE_PREF_KEY = "accent_monet_style";
-    public static final String ACCENT_MONOCHROME = "monochrome";
-
-    /** Returns the normalized Monet style ({@code soft}, {@code tonal}, or {@code vibrant}). */
-    public static String getMonetStyle(Context context) {
-        if (!ThemePackPalette.supportsDynamicPalette()) return MonetPalette.STYLE_TONAL;
-        try {
-            String raw = PreferenceManager.getDefaultSharedPreferences(context)
-                    .getString(ACCENT_STYLE_PREF_KEY, MonetPalette.STYLE_TONAL);
-            return MonetPalette.normalizeStyle(raw);
-        } catch (Exception ignored) {
-            return MonetPalette.STYLE_TONAL;
-        }
-    }
 
     /** Persisted effective palette: the single source of truth for rendered
      *  colors. Applying a theme rewrites it wholesale; picking an accent
@@ -485,9 +464,6 @@ public final class ThemeRegistry {
     /** Localized label of the currently selected color scheme. "Automatic"
      *  means no overlay is applied and the base theme's own colors show. */
     public static String currentAccentLabel(Context context) {
-        if (isPureBlackTheme(context)) {
-            return context.getString(R.string.accent_disabled_in_black);
-        }
         String current = null;
         try {
             current = PreferenceManager.getDefaultSharedPreferences(context)
@@ -496,28 +472,6 @@ public final class ThemeRegistry {
         }
         if (current == null || current.isEmpty() || "follow".equals(current)) {
             return context.getString(R.string.accent_follow_system);
-        }
-        if (ACCENT_MONOCHROME.equalsIgnoreCase(current)) {
-            return context.getString(R.string.accent_monochrome);
-        }
-        if ("custom".equalsIgnoreCase(current)) {
-            int custom = 0;
-            try {
-                custom = PreferenceManager.getDefaultSharedPreferences(context)
-                        .getInt(ACCENT_CUSTOM_PREF_KEY, 0);
-            } catch (Exception ignored) {
-            }
-            if (!ThemePackPalette.supportsDynamicPalette()) {
-                if (custom != 0) {
-                    return accentPresetLabel(context, ACCENT_PRESETS[closestPresetIndex(custom)][0]);
-                }
-                return context.getString(R.string.accent_follow_system);
-            }
-            if (custom != 0) {
-                String hex = String.format(Locale.US, "#%06X", custom & 0xFFFFFF);
-                return context.getString(R.string.accent_custom_value, hex);
-            }
-            return context.getString(R.string.accent_custom);
         }
         String name = current.startsWith("preset:")
                 ? current.substring("preset:".length()) : current;
@@ -578,7 +532,7 @@ public final class ThemeRegistry {
 
     /** Finds the nearest preset overlay index in {@link AccentOverlays#RES} using
      *  perceptual weighted RGB distance (used pre-API 30 and as a fallback). */
-    static int closestPresetIndex(int argb) {
+    private static int closestPresetIndex(int argb) {
         int r1 = (argb >> 16) & 0xFF;
         int g1 = (argb >> 8) & 0xFF;
         int b1 = argb & 0xFF;
@@ -602,11 +556,6 @@ public final class ThemeRegistry {
             }
         }
         return bestIdx;
-    }
-
-    private static int effectiveSeedForApi(int seed) {
-        if (seed == 0 || ThemePackPalette.supportsDynamicPalette()) return seed;
-        return presetArgb(ACCENT_PRESETS[closestPresetIndex(seed)][0]);
     }
 
     /** Pref key: most-recently-used custom accent colors (JSON int array). */
@@ -663,34 +612,23 @@ public final class ThemeRegistry {
             // theme and persist it.
             saved = themePalette(context);
         }
-        if (!isPureBlackTheme(context)) {
-            Map<String, Integer> roles = null;
-            if (isMonochromeAccent(context)) {
-                roles = MonetPalette.generateMonochrome(isDarkTheme(context));
-            } else {
-                int seed = effectiveSeedForApi(resolveUserAccent(context));
-                if (seed != 0) {
-                    roles = MonetPalette.generate(seed, isDarkTheme(context), getMonetStyle(context));
-                }
-            }
-            if (roles != null) {
-                boolean changed = !hadSaved;
-                if (!changed) {
-                    for (Map.Entry<String, Integer> entry : roles.entrySet()) {
-                        if (!entry.getValue().equals(saved.get(entry.getKey()))) {
-                            changed = true;
-                            break;
-                        }
+        int seed = resolveUserAccent(context);
+        if (seed != 0) {
+            Map<String, Integer> roles = accentRoles(seed, !isDarkTheme(context));
+            boolean changed = !hadSaved;
+            if (!changed) {
+                for (Map.Entry<String, Integer> entry : roles.entrySet()) {
+                    if (!entry.getValue().equals(saved.get(entry.getKey()))) {
+                        changed = true;
+                        break;
                     }
                 }
-                if (changed) {
-                    saved.putAll(roles);
-                    savePalette(context, saved);
-                }
-                return saved;
             }
-        }
-        if (!hadSaved && !saved.isEmpty()) {
+            if (changed) {
+                saved.putAll(roles);
+                savePalette(context, saved);
+            }
+        } else if (!hadSaved && !saved.isEmpty()) {
             savePalette(context, saved);
         }
         return saved;
@@ -731,60 +669,51 @@ public final class ThemeRegistry {
         }
     }
 
-    /** True when the active base theme is Pure AMOLED Black (detached from Monet). */
-    public static boolean isPureBlackTheme(Context context) {
-        return BuiltInThemes.BLACK_ID.equals(appliedBaseId(context));
+    /** Accent roles from a seed. Primary/secondary use the exact picked color
+     *  so the swatch shown is the color applied in both light and dark themes;
+     *  Material's getAccent() would shift red toward orange at tone 80 in
+     *  dark mode. Containers keep the generated tonal variants, and on-colors
+     *  are chosen from the seed's own luminance so text stays readable. */
+    private static Map<String, Integer> accentRoles(int argb, boolean isLight) {
+        ColorRoles roles = MaterialColors.getColorRoles(argb, isLight);
+        int on = contrastingOnColor(argb);
+        Map<String, Integer> colors = new HashMap<>();
+        colors.put("colorPrimary", argb);
+        colors.put("colorOnPrimary", on);
+        colors.put("colorPrimaryContainer", roles.getAccentContainer());
+        colors.put("colorOnPrimaryContainer", roles.getOnAccentContainer());
+        colors.put("colorSecondary", argb);
+        colors.put("colorOnSecondary", on);
+        colors.put("colorSecondaryContainer", roles.getAccentContainer());
+        colors.put("colorOnSecondaryContainer", roles.getOnAccentContainer());
+        colors.put("colorAccent", argb);
+        return colors;
     }
 
-    /** True when the user selected the achromatic Monochrome color scheme. */
-    public static boolean isMonochromeAccent(Context context) {
-        try {
-            String mode = PreferenceManager.getDefaultSharedPreferences(context)
-                    .getString(ACCENT_PREF_KEY, null);
-            return ACCENT_MONOCHROME.equalsIgnoreCase(mode);
-        } catch (Exception ignored) {
-            return false;
-        }
+    /** Black or white for readable text on an exact seed color. */
+    private static int contrastingOnColor(int argb) {
+        double r = Color.red(argb) / 255.0;
+        double g = Color.green(argb) / 255.0;
+        double b = Color.blue(argb) / 255.0;
+        double luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        return luminance > 0.5 ? Color.BLACK : Color.WHITE;
     }
 
-    /**
-     * Applies Pure AMOLED Black (clearing any Monet loader), the achromatic
-     * {@link MonetPalette#generateMonochrome(boolean)} scheme, or a full
-     * Material 3 Monet palette generated from the selected seed color. Clears
-     * any owned loader on Automatic/System so platform dynamic colors show.
-     */
+    /** Applies the accent before inflation through ONE mechanism only: a
+     *  picked seed maps to a single complete, precomputed M3 overlay via a
+     *  plain applyStyle(). No runtime color generation and no ResourcesLoader
+     *  ever touch the on-screen colors, which removes both failure modes of
+     *  the loader path (the reload/recreate crash and white placeholder
+     *  screens) and keeps every semantic role in sync. "Automatic" applies no
+     *  overlay at all and keeps the base theme's own colors. A stale loader
+     *  installed by an older build is always removed first so it cannot win. */
     public static void applyAccent(Activity activity) {
-        if (isPureBlackTheme(activity)) {
-            try {
-                ThemePackPalette.clear(activity);
-            } catch (RuntimeException ignored) {
-            }
-            return;
-        }
-        boolean dark = isDarkTheme(activity);
-        if (isMonochromeAccent(activity)) {
-            Map<String, Integer> mono = MonetPalette.generateMonochrome(dark);
-            if (!ThemePackPalette.apply(activity, mono, null)) {
-                Resources.Theme theme = activity.getTheme();
-                if (theme != null) {
-                    theme.applyStyle(dark ? AccentOverlays.MONOCHROME_DARK
-                            : AccentOverlays.MONOCHROME_LIGHT, true);
-                }
-            }
-            return;
+        try {
+            ThemePackPalette.clear(activity);
+        } catch (RuntimeException ignored) {
         }
         int seed = resolveUserAccent(activity);
-        if (seed == 0) {
-            try {
-                ThemePackPalette.clear(activity);
-            } catch (RuntimeException ignored) {
-            }
-            return;
-        }
-        Map<String, Integer> monet = MonetPalette.generate(seed, dark, getMonetStyle(activity));
-        if (!ThemePackPalette.apply(activity, monet, seed)) {
-            applyClosestAccent(activity, seed);
-        }
+        if (seed != 0) applyClosestAccent(activity, seed);
     }
 
     private static void applyClosestAccent(Activity activity, int argb) {
@@ -1145,10 +1074,8 @@ public final class ThemeRegistry {
 
     /**
      * Tints the status/navigation bars from the active theme (pack tokens
-     * {@code status_bar}/{@code nav_bar}, else {@code colorSurfaceContainer} to
-     * match top and bottom bars) and flips light-icon appearance where the
-     * platform supports it. Also paints edge-to-edge inset scrims on the decor
-     * view so bars match on Android 15+ where window bar colors are ignored.
+     * {@code status_bar}/{@code nav_bar}, else the resolved Material surface)
+     * and flips the light-icon appearance where the platform supports it.
      * Pre-M light bars fall back to dark bar colors for icon contrast; the
      * nav bar falls back to onSurface between API 23 and 26 where dark nav
      * icons are not renderable. Pure runtime calls: no overlay APK/XML/dex.
@@ -1163,9 +1090,6 @@ public final class ThemeRegistry {
             int barColor = MaterialColors.getColor(activity,
                     com.google.android.material.R.attr.colorSurfaceContainer, fallbackSurface);
             int statusBarColor = packColor(activity, "status_bar", barColor);
-            // Light navigation icons are only renderable on API 26+ (flag) and
-            // reliably on 27+; below that a surface-colored bar shows white
-            // icons on white, so use a dark bar to keep the buttons visible.
             boolean lightNavSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1;
             int navBarColor = (lightBars && !lightNavSupported)
                     ? MaterialColors.getColor(activity,
@@ -1189,33 +1113,7 @@ public final class ThemeRegistry {
         }
     }
 
-    /**
-     * Paints the window background with the active {@code colorSurface} so
-     * runtime theme overlays and in-place refreshes do not leak a stale
-     * dynamic wallpaper background behind views. Translucent windows are skipped.
-     */
-    public static void applyWindowBackground(Activity activity) {
-        if (activity == null) return;
-        android.view.Window window = activity.getWindow();
-        if (window == null) return;
-        android.content.res.TypedArray ta = activity.obtainStyledAttributes(
-                new int[]{android.R.attr.windowIsTranslucent});
-        try {
-            if (ta.getBoolean(0, false)) return;
-        } finally {
-            ta.recycle();
-        }
-        try {
-            int surface = MaterialColors.getColor(
-                    activity, com.google.android.material.R.attr.colorSurface, Color.TRANSPARENT);
-            if (surface != Color.TRANSPARENT) {
-                window.setBackgroundDrawable(new ColorDrawable(surface));
-            }
-        } catch (Exception ignored) {
-        }
-    }
-
-    /** Updates the height of edge-to-edge system bar scrims from current insets. */
+    /** Updates edge-to-edge system bar scrim heights on Android 15+. */
     public static void updateSystemBarScrimInsets(Activity activity, int topPx, int bottomPx) {
         if (activity == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
             return;
@@ -1224,8 +1122,8 @@ public final class ThemeRegistry {
             android.view.Window window = activity.getWindow();
             if (window == null) return;
             android.view.ViewGroup decor = (android.view.ViewGroup) window.getDecorView();
-            setScrimHeight(decor, TAG_STATUS_BAR_SCRIM, Gravity.TOP, topPx);
-            setScrimHeight(decor, TAG_NAV_BAR_SCRIM, Gravity.BOTTOM, bottomPx);
+            setScrimHeight(decor, TAG_STATUS_BAR_SCRIM, topPx);
+            setScrimHeight(decor, TAG_NAV_BAR_SCRIM, bottomPx);
         } catch (Exception ignored) {
         }
     }
@@ -1255,14 +1153,14 @@ public final class ThemeRegistry {
     }
 
     private static void setScrimHeight(android.view.ViewGroup decor, String tag,
-                                       int gravity, int heightPx) {
-        int clamped = Math.max(0, heightPx);
+                                       int heightPx) {
         View scrim = decor.findViewWithTag(tag);
-        if (scrim == null) {
-            if (clamped == 0) return;
-            scrim = ensureScrim(decor, tag, gravity);
-        }
-        android.view.ViewGroup.LayoutParams lp = scrim.getLayoutParams();
+        if (scrim == null) return;
+        int clamped = Math.max(0, heightPx);
+        android.widget.FrameLayout.LayoutParams lp =
+                scrim.getLayoutParams() instanceof android.widget.FrameLayout.LayoutParams
+                        ? (android.widget.FrameLayout.LayoutParams) scrim.getLayoutParams()
+                        : null;
         if (lp != null && lp.height != clamped) {
             lp.height = clamped;
             scrim.setLayoutParams(lp);
@@ -1471,8 +1369,7 @@ public final class ThemeRegistry {
         try {
             String mode = PreferenceManager.getDefaultSharedPreferences(context)
                     .getString(ACCENT_PREF_KEY, null);
-            if (mode == null || mode.isEmpty() || "follow".equals(mode)
-                    || ACCENT_MONOCHROME.equalsIgnoreCase(mode)) return 0;
+            if (mode == null || mode.isEmpty() || "follow".equals(mode)) return 0;
             if (mode.startsWith("preset:")) return presetArgb(mode.substring("preset:".length()));
             if ("custom".equals(mode)) {
                 return PreferenceManager.getDefaultSharedPreferences(context)
@@ -1491,21 +1388,9 @@ public final class ThemeRegistry {
      * Activities without a pack use the static accent overlay.
      */
     public static void applyAccentToPalette(Context context, String mode, int customArgb) {
-        applyAccentToPalette(context, mode, customArgb, getMonetStyle(context));
-    }
-
-    /**
-     * Stores the accent selection and Monet style, rebuilds the saved palette,
-     * and notifies listeners so active screens and pinned shortcuts update.
-     */
-    public static void applyAccentToPalette(
-            Context context, String mode, int customArgb, String monetStyle) {
         if (context == null) return;
         String normalized = (mode == null || mode.isEmpty() || "follow".equals(mode))
                 ? null : mode;
-        boolean dynamicSupported = ThemePackPalette.supportsDynamicPalette();
-        String resolvedStyle = !dynamicSupported ? MonetPalette.STYLE_TONAL
-                : (monetStyle == null ? getMonetStyle(context) : MonetPalette.normalizeStyle(monetStyle));
         try {
             SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
             SharedPreferences.Editor editor = prefs.edit();
@@ -1514,26 +1399,15 @@ public final class ThemeRegistry {
             } else {
                 editor.putString(ACCENT_PREF_KEY, normalized);
             }
-            if (monetStyle != null && dynamicSupported) {
-                editor.putString(ACCENT_STYLE_PREF_KEY, resolvedStyle);
-            }
             if ("custom".equals(normalized)) editor.putInt(ACCENT_CUSTOM_PREF_KEY, customArgb);
             editor.apply();
         } catch (Exception ignored) {
         }
         Map<String, Integer> colors = themePalette(context);
-        if (!isPureBlackTheme(context)) {
-            if (ACCENT_MONOCHROME.equalsIgnoreCase(normalized)) {
-                colors.putAll(MonetPalette.generateMonochrome(isDarkTheme(context)));
-            } else {
-                int seed = effectiveSeedForApi("custom".equals(normalized) ? customArgb
-                        : normalized == null ? 0 : presetArgb(normalized.startsWith("preset:")
-                                ? normalized.substring("preset:".length()) : normalized));
-                if (seed != 0) {
-                    colors.putAll(MonetPalette.generate(seed, isDarkTheme(context), resolvedStyle));
-                }
-            }
-        }
+        int seed = "custom".equals(normalized) ? customArgb
+                : normalized == null ? 0 : presetArgb(normalized.startsWith("preset:")
+                        ? normalized.substring("preset:".length()) : normalized);
+        if (seed != 0) colors.putAll(accentRoles(seed, !isDarkTheme(context)));
         savePalette(context, colors);
         reload(context);
     }
@@ -1623,10 +1497,6 @@ public final class ThemeRegistry {
         }
         try {
             applySystemBars(activity);
-        } catch (Exception ignored) {
-        }
-        try {
-            applyWindowBackground(activity);
         } catch (Exception ignored) {
         }
         try {

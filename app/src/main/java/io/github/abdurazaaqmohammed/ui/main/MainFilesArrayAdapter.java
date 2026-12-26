@@ -42,7 +42,6 @@ import io.github.abdurazaaqmohammed.re.compare.CompareTextActivity;
 import io.github.abdurazaaqmohammed.re.compare.CompareZipDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
-import io.github.abdurazaaqmohammed.ui.common.views.FileNameTextView;
 import io.github.abdurazaaqmohammed.ui.editor.ChecksumDialogs;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.main.SwipeTouchListener;
@@ -841,15 +840,12 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
             entry = (ZipEntryInfo) item;
             iconLoader.setupZipEntryView(entry, holder.fileIconView, holder.fileDateView);
             file = null;
-            FileNameTextView.setFileName(holder.fileNameView, fileName = entry.getName(), entry.isDirectory());
+            holder.fileNameView.setText(fileName = entry.getName());
             if (holder.appBadgeView != null) holder.appBadgeView.setVisibility(View.GONE);
         } else {
             entry = null;
             file = (File) item;
-            FileNameTextView.setFileName(
-                    holder.fileNameView,
-                    fileName = (position == 0 ? ".." : file.getName()),
-                    position == 0 || isDirCached(file));
+            holder.fileNameView.setText(fileName = (position == 0 ? ".." : file.getName()));
             if (position == 0) {
                 iconLoader.setupUpView(holder.fileIconView, holder.fileDateView);
                 if (holder.appBadgeView != null) holder.appBadgeView.setVisibility(View.GONE);
