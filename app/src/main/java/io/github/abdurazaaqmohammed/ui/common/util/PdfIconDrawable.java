@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.ui.main;
+package io.github.abdurazaaqmohammed.ui.common.util;
 
 import android.graphics.Canvas;
 import android.graphics.Color;

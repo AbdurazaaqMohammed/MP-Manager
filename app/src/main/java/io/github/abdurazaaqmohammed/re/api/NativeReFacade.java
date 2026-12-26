@@ -10,7 +10,7 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 
-import io.github.abdurazaaqmohammed.feature.apk.nativelib.ElfParser;
+import io.github.abdurazaaqmohammed.nativelib.ElfParser;
 
 /**
  * Domain-boundary facade exposing native ELF / Dart AOT / CFG / decompiler

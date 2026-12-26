@@ -10,7 +10,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
-import io.github.abdurazaaqmohammed.feature.apk.nativelib.ElfParser;
+import io.github.abdurazaaqmohammed.nativelib.ElfParser;
 import io.github.abdurazaaqmohammed.re.disasm.NativeAnalyzer;
 import io.github.abdurazaaqmohammed.re.elf.ElfAnalysis;
 import io.github.abdurazaaqmohammed.re.elf.FileFacts;

@@ -2,7 +2,6 @@ package io.github.abdurazaaqmohammed.privilege.internal;
 
 import io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs;
 import io.github.abdurazaaqmohammed.data.prefs.WorkingModePrefs;
-import io.github.abdurazaaqmohammed.feature.apk.ApkInstallAnalysis;
 import io.github.abdurazaaqmohammed.privilege.internal.InstallerConfig;
 import io.github.abdurazaaqmohammed.privilege.internal.RootManager;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
@@ -231,20 +230,35 @@ public final class PrivilegedInstaller {
      *
      * <p>This used to abort the install outright. It no longer does: a mismatch
      * is information the user should see <em>before</em> deciding, not a fatal
-     * error, and it is exactly what Core Patch exists to work around. The
-     * comparison now feeds {@code ApkInstallAnalysis}, which shows the warning
-     * and offers uninstall-and-reinstall. Unknown results report "matches" so
-     * nothing is blocked on a guess.
+     * error, and it is exactly what Core Patch exists to work around. Unknown
+     * results report "matches" so nothing is blocked on a guess.
      */
     public static boolean hasSignatureMismatch(Context context, List<File> apkFiles) {
+        if (signatureMismatchProbe == null) return false;
         try {
             if (apkFiles == null || apkFiles.isEmpty()) return false;
-            return ApkInstallAnalysis
-                    .analyze(context, apkFiles.get(0)).isDifferentSigner();
+            return signatureMismatchProbe.isDifferentSigner(context, apkFiles.get(0));
         } catch (Throwable t) {
             return false;
         }
     }
+
+    /**
+     * Injected at the composition root. Keeps {@code privilege/} free of the
+     * {@code feature.apk} dependency; unset probes report "matches" (false),
+     * preserving the old unknown-result behavior.
+     */
+    public static void setSignatureMismatchProbe(SignatureMismatchProbe probe) {
+        signatureMismatchProbe = probe;
+    }
+
+    /** Probe interface; implemented above the privilege layer. */
+    public interface SignatureMismatchProbe {
+        /** True when the APK is signed by a key different from the installed copy. */
+        boolean isDifferentSigner(Context context, File apkFile);
+    }
+
+    private static volatile SignatureMismatchProbe signatureMismatchProbe;
 
     // ---- flags ----
 

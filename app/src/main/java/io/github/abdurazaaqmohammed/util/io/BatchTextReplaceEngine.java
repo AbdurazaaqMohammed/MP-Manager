@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.feature.files;
+package io.github.abdurazaaqmohammed.util.io;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;

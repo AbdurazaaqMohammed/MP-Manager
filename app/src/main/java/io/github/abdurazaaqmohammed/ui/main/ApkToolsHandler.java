@@ -6,7 +6,7 @@ import io.github.abdurazaaqmohammed.feature.apk.ApkOverlayTools;
 import io.github.abdurazaaqmohammed.re.apk.ApkSignatureTools;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
-import io.github.abdurazaaqmohammed.ui.main.UIHelper;
+import io.github.abdurazaaqmohammed.ui.common.util.UIHelper;
 
 import java.io.File;
 import java.util.List;

@@ -1,10 +1,12 @@
-package io.github.abdurazaaqmohammed.ui.main;
+package io.github.abdurazaaqmohammed.ui.common.util;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 import io.github.abdurazaaqmohammed.feature.apk.ApkIconHelper;
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
+import io.github.abdurazaaqmohammed.ui.main.FileIconArt;
+import io.github.abdurazaaqmohammed.ui.main.FileIconModernArt;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 
 import android.content.Context;
@@ -127,7 +129,7 @@ public record FileIconSpec(int glyph, int background, int foreground, int label)
         return theme == R.style.Theme_MyApp_Light ? spec(FILE.glyph, 0xFF616161, R.string.file) : FILE;
     }
 
-    static boolean isDatabaseExt(String ext) {
+    public static boolean isDatabaseExt(String ext) {
         return ".db".equals(ext) || ".sqlite".equals(ext) || ".sqlite3".equals(ext)
                 || ".db-wal".equals(ext) || ".db-shm".equals(ext) || ".db-journal".equals(ext)
                 || ".workdb".equals(ext) || ".workdb-wal".equals(ext) || ".workdb-shm".equals(ext)
@@ -136,11 +138,11 @@ public record FileIconSpec(int glyph, int background, int foreground, int label)
                 || ".wallet".equals(ext) || ".keychain".equals(ext);
     }
 
-    static boolean isFontExt(String ext) {
+    public static boolean isFontExt(String ext) {
         return ".ttf".equals(ext) || ".otf".equals(ext) || ".woff".equals(ext) || ".woff2".equals(ext) || ".ttc".equals(ext);
     }
 
-    static boolean isBinaryExt(String ext) {
+    public static boolean isBinaryExt(String ext) {
         return ".so".equals(ext) || ".bin".equals(ext) || ".dat".equals(ext) || ".vdex".equals(ext)
                 || ".odex".equals(ext) || ".art".equals(ext) || ".o".equals(ext) || ".dylib".equals(ext) || ".dll".equals(ext)
                 || ".binproto".equals(ext) || ".binwalk".equals(ext) || ".bios".equals(ext) || ".rom".equals(ext)
@@ -155,35 +157,35 @@ public record FileIconSpec(int glyph, int background, int foreground, int label)
                 || ".xpo".equals(ext) || ".crypt14".equals(ext) || ".crypt15".equals(ext);
     }
 
-    static boolean isProtoExt(String ext) {
+    public static boolean isProtoExt(String ext) {
         return ".pb".equals(ext) || ".proto".equals(ext) || ".preferences_pb".equals(ext) || ".pma".equals(ext) || ".bson".equals(ext)
                 || ".parquet".equals(ext) || ".arrow".equals(ext) || ".avro".equals(ext);
     }
 
-    static boolean isWordExt(String ext) {
+    public static boolean isWordExt(String ext) {
         return ".doc".equals(ext) || ".docx".equals(ext) || ".odt".equals(ext) || ".rtf".equals(ext)
                 || ".fb2".equals(ext) || ".mobi".equals(ext) || ".azw3".equals(ext);
     }
 
-    static boolean isSheetExt(String ext) {
+    public static boolean isSheetExt(String ext) {
         return ".xls".equals(ext) || ".xlsx".equals(ext) || ".csv".equals(ext) || ".ods".equals(ext) || ".tsv".equals(ext);
     }
 
-    static boolean isSlideExt(String ext) {
+    public static boolean isSlideExt(String ext) {
         return ".ppt".equals(ext) || ".pptx".equals(ext) || ".odp".equals(ext);
     }
 
-    static boolean isScriptExt(String ext) {
+    public static boolean isScriptExt(String ext) {
         return ".sh".equals(ext) || ".bash".equals(ext) || ".py".equals(ext) || ".c".equals(ext)
                 || ".cpp".equals(ext) || ".h".equals(ext) || ".hpp".equals(ext) || ".cs".equals(ext)
                 || ".rs".equals(ext) || ".go".equals(ext) || ".lua".equals(ext);
     }
 
-    static boolean isBackupExt(String ext) {
+    public static boolean isBackupExt(String ext) {
         return ".bak".equals(ext) || ".backup".equals(ext) || ".old".equals(ext) || ".orig".equals(ext) || ".save".equals(ext);
     }
 
-    static boolean isCertExt(String ext) {
+    public static boolean isCertExt(String ext) {
         return ".pem".equals(ext) || ".crt".equals(ext) || ".cer".equals(ext) || ".key".equals(ext)
                 || ".keystore".equals(ext) || ".jks".equals(ext) || ".bks".equals(ext) || ".der".equals(ext) || ".p12".equals(ext) || ".pfx".equals(ext)
                 || ".asc".equals(ext) || ".gpg".equals(ext) || ".csr".equals(ext) || ".crl".equals(ext)

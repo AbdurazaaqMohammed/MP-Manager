@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
+import io.github.abdurazaaqmohammed.ui.common.util.FileIconSpec;
 import android.content.Context;
 import android.content.res.Resources;
 import android.graphics.Bitmap;

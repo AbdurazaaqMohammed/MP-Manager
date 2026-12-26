@@ -54,7 +54,7 @@ import com.google.android.material.tabs.TabLayout;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
-import io.github.abdurazaaqmohammed.feature.apk.nativelib.ElfParser;
+import io.github.abdurazaaqmohammed.nativelib.ElfParser;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.re.arm64.decoder.Arm32DisasmDecoder;
 import io.github.abdurazaaqmohammed.re.arm64.decoder.ArmDisasmDecoder;

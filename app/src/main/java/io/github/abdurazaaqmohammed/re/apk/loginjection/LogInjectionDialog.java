@@ -34,7 +34,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.re.api.ReHost;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -81,13 +81,13 @@ public final class LogInjectionDialog {
     private LogInjectionDialog() {
     }
 
-    public static void show(MainActivity context, File file) {
-        ProgressManager scanPm = new ProgressManager(context, false)
+    public static void show(ReHost context, File file) {
+        ProgressManager scanPm = new ProgressManager((android.app.Activity) context.context(), false)
                 .setCancellable(true)
                 .setProgress(0, 100)
-                .setOperation(context.getString(R.string.log_inject_title))
+                .setOperation(context.context().getString(R.string.log_inject_title))
                 .setFile(file.getName())
-                .setText(context.getString(R.string.log_inject_scanning, file.getName()))
+                .setText(context.context().getString(R.string.log_inject_scanning, file.getName()))
                 .show();
         Future<?> future = AppExecutors.io().submit(() -> {
             LogInjector.Options options = loadOptions(context);
@@ -98,7 +98,7 @@ public final class LogInjectionDialog {
                     scanPm.setScaledProgress(done, Math.max(1, total), 0, 100);
                 });
                 if (scanPm.isCancelling() || Thread.currentThread().isInterrupted()) return;
-                context.handler.post(() -> {
+                context.uiHandler().post(() -> {
                     if (!scanPm.isCancelling()) showOptions(context, file, scan);
                 });
             } catch (Exception e) {
@@ -107,7 +107,7 @@ public final class LogInjectionDialog {
                         || Thread.currentThread().isInterrupted()) {
                     return;
                 }
-                new ErrorUtil(context).showError(e);
+                new ErrorUtil((android.app.Activity) context.context()).showError(e);
             } finally {
                 scanPm.onFinished();
                 scanPm.dismiss();
@@ -116,16 +116,16 @@ public final class LogInjectionDialog {
         scanPm.bindFuture(future);
     }
 
-    private static void showOptions(MainActivity context, File file, LogInjector.ScanResult scan) {
+    private static void showOptions(ReHost context, File file, LogInjector.ScanResult scan) {
         if (scan.isEmpty()) {
-            DialogUtil.showHorizontal(BaseDialog.builder(context)
+            DialogUtil.showHorizontal(BaseDialog.builder(context.context())
                     .setTitle(R.string.log_inject_title)
                     .setMessage(R.string.log_inject_nothing)
                     .setPositiveButton(android.R.string.ok, null));
             return;
         }
 
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(context.context());
         Context dialogContext = builder.getContext();
 
         LinearLayout layout = new LinearLayout(dialogContext);
@@ -169,7 +169,7 @@ public final class LogInjectionDialog {
         for (int i = 0; i < LOG_LEVEL_LABELS.length; i++) {
             levelLabels[i] = dialogContext.getString(LOG_LEVEL_LABELS[i]);
         }
-        int[] selectedLevel = {savedLevelIndex(context)};
+        int[] selectedLevel = {savedLevelIndex(context.context())};
         TextInputLayout levelField = MpFields.exposedSelect(dialogContext,
                 dialogContext.getString(R.string.log_inject_level), levelLabels,
                 selectedLevel[0], index -> selectedLevel[0] = index);
@@ -178,9 +178,9 @@ public final class LogInjectionDialog {
         for (int i = 0; i < OUTPUT_MODE_LABELS.length; i++) {
             outputLabels[i] = dialogContext.getString(OUTPUT_MODE_LABELS[i]);
         }
-        int[] selectedOutput = {savedOutputIndex(context)};
+        int[] selectedOutput = {savedOutputIndex(context.context())};
 
-        String savedPath = PreferenceManager.getDefaultSharedPreferences(context)
+        String savedPath = PreferenceManager.getDefaultSharedPreferences(context.context())
                 .getString(PREF_LOG_PATH, LogInjector.DEFAULT_LOG_PATH);
         TextInputLayout pathField = MpFields.outlinedText(dialogContext,
                 dialogContext.getString(R.string.log_inject_file_path),
@@ -254,7 +254,7 @@ public final class LogInjectionDialog {
         layout.addView(pathPreview, previewLp);
 
         OptionsScrollView scroll = new OptionsScrollView(dialogContext,
-                context.getWindow().getDecorView());
+                ((android.app.Activity) context.context()).getWindow().getDecorView());
         scroll.setFillViewport(false);
         scroll.addView(layout, new NestedScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -269,8 +269,8 @@ public final class LogInjectionDialog {
                 .setView(scroll)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setNeutralButton(R.string.log_inject_docs, (d, w) ->
-                        MpFeedback.show(context,
-                                context.getString(R.string.log_inject_docs_message), null))
+                        MpFeedback.show((android.app.Activity) context.context(),
+                                context.context().getString(R.string.log_inject_docs_message), null))
                 .setPositiveButton(R.string.log_inject_run, (d, w) -> {
                     LogInjector.Options options = new LogInjector.Options();
                     options.includeConstructors = constructors.isChecked();
@@ -298,19 +298,19 @@ public final class LogInjectionDialog {
         scroll.setDialogWindow(dialog.getWindow());
     }
 
-    private static void run(MainActivity context, File file, LogInjector.Options options,
+    private static void run(ReHost context, File file, LogInjector.Options options,
                             LogInjector.ScanResult scan) {
-        ProgressManager pm = new ProgressManager(context, false)
+        ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), false)
                 .setCancellable(true)
                 .setHideable(true)
                 .setProgress(0, 100)
-                .setOperation(context.getString(R.string.log_inject_title))
+                .setOperation(context.context().getString(R.string.log_inject_title))
                 .setFile(file.getName())
-                .setText(context.getString(R.string.log_inject_running, file.getName()))
+                .setText(context.context().getString(R.string.log_inject_running, file.getName()))
                 .show();
         Future<?> future = AppExecutors.io().submit(() -> {
             com.reandroid.apk.APKLogger logger = pm.getLogger(15, 90);
-            File workDir = new File(context.getCacheDir(),
+            File workDir = new File(context.context().getCacheDir(),
                     "log_inject_" + System.currentTimeMillis());
             LogInjector.Result result = null;
             try {
@@ -334,18 +334,18 @@ public final class LogInjectionDialog {
                 pm.onFinished();
                 pm.dismiss();
                 final LogInjector.Result finalResult = result;
-                boolean autosign = PreferenceManager.getDefaultSharedPreferences(context)
+                boolean autosign = PreferenceManager.getDefaultSharedPreferences(context.context())
                         .getBoolean("autosign", true);
-                context.handler.post(() -> {
+                context.uiHandler().post(() -> {
                     refresh(context);
                     if (autosign) {
-                        SignWrapper.requireAuth(context, wrapper -> {
-                            ProgressManager signPm = new ProgressManager(context, false)
+                        SignWrapper.requireAuth((androidx.appcompat.app.AppCompatActivity) context.context(), wrapper -> {
+                            ProgressManager signPm = new ProgressManager((android.app.Activity) context.context(), false)
                                     .setCancellable(true)
                                     .setProgress(0, 100)
-                                    .setOperation(context.getString(R.string.signing_card))
+                                    .setOperation(context.context().getString(R.string.signing_card))
                                     .setFile(finalResult.apk.getName())
-                                    .setText(context.getString(
+                                    .setText(context.context().getString(
                                             R.string.signing, finalResult.apk.getName())).show();
                             Future<?> signFuture = AppExecutors.io().submit(() -> {
                                 boolean signedOk = false;
@@ -359,24 +359,24 @@ public final class LogInjectionDialog {
                                     if (TransferCancelledException.isCancellation(e) || signPm.isCancelling()) {
                                         signCancelled = true;
                                     } else {
-                                        new ErrorUtil(context).showError(e);
+                                        new ErrorUtil((android.app.Activity) context.context()).showError(e);
                                     }
                                 } finally {
                                     signPm.onFinished();
                                     signPm.dismiss();
                                 }
                                 if (signCancelled) {
-                                    AppExecutors.runOnUiIfAlive(context, () ->
-                                            MpFeedback.show(context, context.getString(R.string.cancelled), null));
+                                    AppExecutors.runOnUiIfAlive((android.app.Activity) context.context(), () ->
+                                            MpFeedback.show((android.app.Activity) context.context(), context.context().getString(R.string.cancelled), null));
                                 }
                                 // The injected APK exists on disk in every outcome.
                                 // Always report its path and the log file paths.
                                 boolean unsigned = !signedOk;
-                                context.handler.post(() -> showCompletionDialog(
+                                context.uiHandler().post(() -> showCompletionDialog(
                                         context, finalResult, options, unsigned));
                             });
                             signPm.bindFuture(signFuture);
-                        }, () -> context.handler.post(() -> showCompletionDialog(
+                        }, () -> context.uiHandler().post(() -> showCompletionDialog(
                                 context, finalResult, options, true)));
                     } else {
                         showCompletionDialog(context, finalResult, options, true);
@@ -387,18 +387,18 @@ public final class LogInjectionDialog {
                 if (result != null && result.apk != null) //noinspection ResultOfMethodCallIgnored
                     result.apk.delete();
                 System.gc();
-                AppExecutors.runOnUiIfAlive(context, () -> new ErrorUtil(context).showError(
-                        new OutOfMemoryError(context.getString(R.string.out_of_memory_operation))));
+                AppExecutors.runOnUiIfAlive((android.app.Activity) context.context(), () -> new ErrorUtil((android.app.Activity) context.context()).showError(
+                        new OutOfMemoryError(context.context().getString(R.string.out_of_memory_operation))));
             } catch (Exception e) {
                 com.reandroid.apkeditor.Util.deleteDir(workDir);
                 if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
                     if (result != null && result.apk != null) //noinspection ResultOfMethodCallIgnored
                         result.apk.delete();
-                    AppExecutors.runOnUiIfAlive(context, () ->
-                            MpFeedback.show(context, context.getString(R.string.cancelled), null));
+                    AppExecutors.runOnUiIfAlive((android.app.Activity) context.context(), () ->
+                            MpFeedback.show((android.app.Activity) context.context(), context.context().getString(R.string.cancelled), null));
                     return;
                 }
-                new ErrorUtil(context).showError(e);
+                new ErrorUtil((android.app.Activity) context.context()).showError(e);
             } finally {
                 try {
                     logger.close();
@@ -536,33 +536,33 @@ public final class LogInjectionDialog {
         return view;
     }
 
-    private static LogInjector.Options loadOptions(MainActivity context) {
+    private static LogInjector.Options loadOptions(ReHost context) {
         LogInjector.Options options = new LogInjector.Options();
-        options.includeConstructors = PreferenceManager.getDefaultSharedPreferences(context)
+        options.includeConstructors = PreferenceManager.getDefaultSharedPreferences(context.context())
                 .getBoolean(PREF_CONSTRUCTORS, true);
-        options.includeStaticInitializers = PreferenceManager.getDefaultSharedPreferences(context)
+        options.includeStaticInitializers = PreferenceManager.getDefaultSharedPreferences(context.context())
                 .getBoolean(PREF_STATIC_INIT, false);
-        options.skipLibraries = PreferenceManager.getDefaultSharedPreferences(context)
+        options.skipLibraries = PreferenceManager.getDefaultSharedPreferences(context.context())
                 .getBoolean(PREF_SKIP_LIBRARIES, true);
-        options.includeSynthetic = PreferenceManager.getDefaultSharedPreferences(context)
+        options.includeSynthetic = PreferenceManager.getDefaultSharedPreferences(context.context())
                 .getBoolean(PREF_SYNTHETIC, false);
-        options.logExit = PreferenceManager.getDefaultSharedPreferences(context)
+        options.logExit = PreferenceManager.getDefaultSharedPreferences(context.context())
                 .getBoolean(PREF_EXIT, true);
-        options.logArguments = PreferenceManager.getDefaultSharedPreferences(context)
+        options.logArguments = PreferenceManager.getDefaultSharedPreferences(context.context())
                 .getBoolean(PREF_ARGUMENTS, false);
-        options.logReturnValues = PreferenceManager.getDefaultSharedPreferences(context)
+        options.logReturnValues = PreferenceManager.getDefaultSharedPreferences(context.context())
                 .getBoolean(PREF_RETURN_VALUES, false);
-        options.logFieldReads = PreferenceManager.getDefaultSharedPreferences(context)
+        options.logFieldReads = PreferenceManager.getDefaultSharedPreferences(context.context())
                 .getBoolean(PREF_FIELD_READS, false);
-        options.logFieldWrites = PreferenceManager.getDefaultSharedPreferences(context)
+        options.logFieldWrites = PreferenceManager.getDefaultSharedPreferences(context.context())
                 .getBoolean(PREF_FIELD_WRITES, false);
-        options.logLevel = PreferenceManager.getDefaultSharedPreferences(context)
+        options.logLevel = PreferenceManager.getDefaultSharedPreferences(context.context())
                 .getString(PREF_LEVEL, "d");
         options.outputMode = LogInjector.normalizeOutputMode(
-                PreferenceManager.getDefaultSharedPreferences(context)
+                PreferenceManager.getDefaultSharedPreferences(context.context())
                         .getString(PREF_OUTPUT_MODE, LogInjector.OUTPUT_FILE_AND_LOGCAT));
         options.logFilePath = LogInjector.normalizeLogPath(
-                PreferenceManager.getDefaultSharedPreferences(context)
+                PreferenceManager.getDefaultSharedPreferences(context.context())
                         .getString(PREF_LOG_PATH, LogInjector.DEFAULT_LOG_PATH));
         return options;
     }
@@ -576,49 +576,50 @@ public final class LogInjectionDialog {
         return 0;
     }
 
-    private static void showCompletionDialog(MainActivity context, LogInjector.Result finalResult,
+    private static void showCompletionDialog(ReHost context, LogInjector.Result finalResult,
                                              LogInjector.Options options, boolean unsigned) {
-        if (context == null || context.isFinishing() || context.isDestroyed() || finalResult == null) {
+        if (context == null || ((android.app.Activity) context.context()).isFinishing()
+                || ((android.app.Activity) context.context()).isDestroyed() || finalResult == null) {
             return;
         }
         StringBuilder message = new StringBuilder();
-        message.append(context.getString(
+        message.append(context.context().getString(
                 R.string.log_inject_done, finalResult.apk.getName(),
                 finalResult.methodsPatched, finalResult.classesPatched));
         if (options.logExit && finalResult.returnSites > 0) {
-            message.append('\n').append(context.getString(
+            message.append('\n').append(context.context().getString(
                     R.string.log_inject_exit_count, finalResult.returnSites));
         }
         if (finalResult.fieldSites > 0) {
-            message.append('\n').append(context.getString(
+            message.append('\n').append(context.context().getString(
                     R.string.log_inject_field_count, finalResult.fieldSites));
         }
         if (finalResult.methodsSkipped > 0) {
-            message.append('\n').append(context.getString(
+            message.append('\n').append(context.context().getString(
                     R.string.log_inject_skipped_count, finalResult.methodsSkipped));
         }
         if (unsigned) {
-            message.append('\n').append(context.getString(R.string.log_inject_unsigned));
+            message.append('\n').append(context.context().getString(R.string.log_inject_unsigned));
         }
         if (finalResult.resolvedLogPath != null) {
-            message.append("\n\n").append(context.getString(
+            message.append("\n\n").append(context.context().getString(
                     R.string.log_inject_done_file_paths,
                     finalResult.resolvedLogPath, finalResult.fallbackLogPath));
         } else {
-            message.append("\n\n").append(context.getString(R.string.log_inject_done_logcat_only));
+            message.append("\n\n").append(context.context().getString(R.string.log_inject_done_logcat_only));
         }
 
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(context)
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(context.context())
                 .setTitle(R.string.log_inject_title)
                 .setMessage(message.toString())
                 .setPositiveButton(android.R.string.ok, null);
         if (finalResult.resolvedLogPath != null) {
             String copyTarget = LogInjector.copyableLogPath(finalResult.resolvedLogPath);
             builder.setNeutralButton(R.string.log_inject_copy_path, (d, w) -> {
-                ClipboardManager cm = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+                ClipboardManager cm = (ClipboardManager) context.context().getSystemService(Context.CLIPBOARD_SERVICE);
                 if (cm != null) {
                     cm.setPrimaryClip(ClipData.newPlainText("log_path", copyTarget));
-                    MpFeedback.show(context, context.getString(R.string.copied), null);
+                    MpFeedback.show((android.app.Activity) context.context(), context.context().getString(R.string.copied), null);
                 }
             });
         }
@@ -641,8 +642,8 @@ public final class LogInjectionDialog {
         return 1;
     }
 
-    private static void saveOptions(MainActivity context, LogInjector.Options options) {
-        PreferenceManager.getDefaultSharedPreferences(context).edit()
+    private static void saveOptions(ReHost context, LogInjector.Options options) {
+        PreferenceManager.getDefaultSharedPreferences(context.context()).edit()
                 .putBoolean(PREF_CONSTRUCTORS, options.includeConstructors)
                 .putBoolean(PREF_STATIC_INIT, options.includeStaticInitializers)
                 .putBoolean(PREF_SKIP_LIBRARIES, options.skipLibraries)
@@ -658,8 +659,8 @@ public final class LogInjectionDialog {
                 .apply();
     }
 
-    private static void refresh(MainActivity context) {
-        context.handler.post(() -> {
+    private static void refresh(ReHost context) {
+        context.uiHandler().post(() -> {
             try {
                 context.refreshAllPanes();
             } catch (Exception ignored) {

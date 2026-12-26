@@ -56,7 +56,7 @@ import io.github.abdurazaaqmohammed.plugins.themes.ThemePackContracts;
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;
 import io.github.abdurazaaqmohammed.ui.main.ColorWheelView;
 import io.github.abdurazaaqmohammed.ui.main.FileIconArt;
-import io.github.abdurazaaqmohammed.ui.main.FileIconSpec;
+import io.github.abdurazaaqmohammed.ui.common.util.FileIconSpec;
 import io.github.abdurazaaqmohammed.ui.main.LauncherIcons;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 

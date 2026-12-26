@@ -5,6 +5,8 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import io.github.abdurazaaqmohammed.ui.common.util.FileIconSpec;
+
 import org.junit.Test;
 
 /** Unit tests for {@link FileIconModernArt} recipes and automatic extension strip labels. */

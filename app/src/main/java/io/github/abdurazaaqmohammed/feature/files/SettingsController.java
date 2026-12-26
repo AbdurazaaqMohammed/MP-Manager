@@ -26,7 +26,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.components.MpInfoExpand;
 import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
-import io.github.abdurazaaqmohammed.ui.main.UIHelper;
+import io.github.abdurazaaqmohammed.ui.common.util.UIHelper;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.common.util.DeadManWarningDialog;
@@ -41,7 +41,7 @@ import io.github.abdurazaaqmohammed.ui.main.FileMenuOrder;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.main.PaneHighlightView;
 import io.github.abdurazaaqmohammed.ui.main.SignatureKeyDialog;
-import io.github.abdurazaaqmohammed.ui.main.UIHelper;
+import io.github.abdurazaaqmohammed.ui.common.util.UIHelper;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingStore;
 import io.github.abdurazaaqmohammed.util.archive.CompressionLevelLabels;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
@@ -2052,12 +2052,12 @@ public class SettingsController {
 
     private android.graphics.drawable.Drawable previewSampleDrawable(String sample) {
         if (sample == null) {
-            return io.github.abdurazaaqmohammed.ui.main.FileIconSpec.parentDrawable(activity);
+            return io.github.abdurazaaqmohammed.ui.common.util.FileIconSpec.parentDrawable(activity);
         }
         if (sample.isEmpty()) {
-            return io.github.abdurazaaqmohammed.ui.main.FileIconSpec.FOLDER.drawable(activity);
+            return io.github.abdurazaaqmohammed.ui.common.util.FileIconSpec.FOLDER.drawable(activity);
         }
-        return io.github.abdurazaaqmohammed.ui.main.FileIconSpec.drawableForPath(activity, sample, false, 0);
+        return io.github.abdurazaaqmohammed.ui.common.util.FileIconSpec.drawableForPath(activity, sample, false, 0);
     }
 
     private void setupAppearanceSettings(ViewFinder root, SharedPreferences settings) {
@@ -2073,7 +2073,7 @@ public class SettingsController {
         ImageView pvIcon = previewRow.findViewById(R.id.fileIcon);
         String sampleName = activity.getString(R.string.preview_sample_name);
         pvName.setText(sampleName);
-        pvIcon.setImageDrawable(io.github.abdurazaaqmohammed.ui.main.FileIconSpec.drawableForPath(
+        pvIcon.setImageDrawable(io.github.abdurazaaqmohammed.ui.common.util.FileIconSpec.drawableForPath(
                 activity, sampleName, false, 0));
         previewHolder.addView(previewRow);
 
@@ -2141,7 +2141,7 @@ public class SettingsController {
                 UiPrefs.setFileIconStyle(activity, chosen);
                 io.github.abdurazaaqmohammed.ui.main.FileIconArt.clearCache();
                 Haptics.perform(group, Haptics.Event.SELECTION);
-                pvIcon.setImageDrawable(io.github.abdurazaaqmohammed.ui.main.FileIconSpec.drawableForPath(
+                pvIcon.setImageDrawable(io.github.abdurazaaqmohammed.ui.common.util.FileIconSpec.drawableForPath(
                         activity, sampleName, false, 0));
                 for (int i = 0; i < previewSamples.length; i++) {
                     sampleIcons[i].setImageDrawable(previewSampleDrawable(previewSamples[i]));

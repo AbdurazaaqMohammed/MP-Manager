@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.feature.apk.nativelib;
+package io.github.abdurazaaqmohammed.nativelib;
 
 import java.util.ArrayList;
 import java.util.List;

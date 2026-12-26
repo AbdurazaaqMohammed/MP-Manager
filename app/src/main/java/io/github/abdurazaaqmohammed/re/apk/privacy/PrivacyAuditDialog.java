@@ -40,12 +40,12 @@ import java.util.Locale;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
+import io.github.abdurazaaqmohammed.re.api.ReHost;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
@@ -62,25 +62,27 @@ public final class PrivacyAuditDialog {
 
     private PrivacyAuditDialog() {}
 
-    private static void feedback(android.app.Activity activity, CharSequence message) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    private static void feedback(ReHost activity, CharSequence message) {
+        if (activity == null) return;
+        android.app.Activity host = (android.app.Activity) activity.context();
+        if (host.isFinishing() || host.isDestroyed()) return;
+        MpFeedback.show(host, message, host.findViewById(R.id.bottomBar));
     }
 
-    private static void feedback(android.app.Activity activity,
+    private static void feedback(ReHost activity,
                                  @androidx.annotation.StringRes int resId) {
-        feedback(activity, activity.getString(resId));
+        feedback(activity, activity.context().getString(resId));
     }
 
-    public static void showForApk(MainActivity context, File apkFile, String fileName) {
+    public static void showForApk(ReHost context, File apkFile, String fileName) {
         if (apkFile == null || !apkFile.isFile()) return;
 
-        ProgressManager pm = new ProgressManager(context, false)
+        ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), false)
                 .setOperation(R.string.privacy_audit_title)
                 .setFile(fileName)
                 .setControllable(true)
                 .show();
-        pm.setText(context.getString(R.string.privacy_auditing));
+        pm.setText(context.context().getString(R.string.privacy_auditing));
 
         java.util.concurrent.Future<?> future = AppExecutors.io().submit(() -> {
             try {
@@ -91,16 +93,16 @@ public final class PrivacyAuditDialog {
                             pm.setItems(done, safeTotal);
                             if (stage != null) pm.setFile(stage);
                         });
-                AppExecutors.runOnUiIfAlive(context, () -> {
+                AppExecutors.runOnUiIfAlive((android.app.Activity) context.context(), () -> {
                     if (report.threats.isEmpty()) {
-                        feedback(context, context.getString(R.string.privacy_no_threats));
+                        feedback(context, context.context().getString(R.string.privacy_no_threats));
                         return;
                     }
                     displayDialog(context, apkFile, report);
                 });
             } catch (Throwable t) {
                 if (!TransferCancelledException.isCancellation(t) && !pm.isCancelling()) {
-                    AppExecutors.runOnUiIfAlive(context, () -> new ErrorUtil(context).showError(t));
+                    AppExecutors.runOnUiIfAlive((android.app.Activity) context.context(), () -> new ErrorUtil((android.app.Activity) context.context()).showError(t));
                 }
             } finally {
                 pm.onFinished();
@@ -110,8 +112,8 @@ public final class PrivacyAuditDialog {
         pm.bindFuture(future);
     }
 
-    private static void displayDialog(MainActivity context, File apkFile, PrivacyAuditReport report) {
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
+    private static void displayDialog(ReHost context, File apkFile, PrivacyAuditReport report) {
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(context.context());
         Context dialogContext = builder.getContext();
         int pad = Extensions.dp2px(dialogContext, 16);
         int padSmall = Extensions.dp2px(dialogContext, 8);
@@ -148,10 +150,10 @@ public final class PrivacyAuditDialog {
         TextView statsSummary = new TextView(dialogContext);
         statsSummary.setText(String.format(Locale.ROOT,
                 "• %s\n• %s\n• %s\n• %s",
-                context.getString(R.string.privacy_hw_score, report.hardwareScore),
-                context.getString(R.string.privacy_track_score, report.trackerScore),
-                context.getString(R.string.privacy_surv_score, report.surveillanceScore),
-                context.getString(R.string.privacy_log_score, report.logLeakScore)
+                context.context().getString(R.string.privacy_hw_score, report.hardwareScore),
+                context.context().getString(R.string.privacy_track_score, report.trackerScore),
+                context.context().getString(R.string.privacy_surv_score, report.surveillanceScore),
+                context.context().getString(R.string.privacy_log_score, report.logLeakScore)
         ));
         statsSummary.setTextSize(13);
         statsSummary.setPadding(0, padSmall, 0, 0);
@@ -170,7 +172,7 @@ public final class PrivacyAuditDialog {
         AppFont.applyTo(modeHeader);
         root.addView(modeHeader);
 
-        SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
+        SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context.context());
         String savedModeName = settings.getString("privacy_mode", SanitizationMode.STANDARD.name());
         SanitizationMode initialMode;
         try {
@@ -188,8 +190,8 @@ public final class PrivacyAuditDialog {
         rbStandard.setMinimumHeight(Extensions.dp2px(dialogContext, 48));
         rbStandard.setId(View.generateViewId());
         rbStandard.setText(createModeSpan(
-                context.getString(R.string.privacy_mode_standard_title),
-                context.getString(R.string.privacy_mode_standard_desc)
+                context.context().getString(R.string.privacy_mode_standard_title),
+                context.context().getString(R.string.privacy_mode_standard_desc)
         ));
         rbStandard.setPaddingRelative(padSmall, padSmall / 2, 0, padSmall / 2);
         AppFont.applyTo(rbStandard);
@@ -198,8 +200,8 @@ public final class PrivacyAuditDialog {
         rbAggressive.setMinimumHeight(Extensions.dp2px(dialogContext, 48));
         rbAggressive.setId(View.generateViewId());
         rbAggressive.setText(createModeSpan(
-                context.getString(R.string.privacy_mode_aggressive_title),
-                context.getString(R.string.privacy_mode_aggressive_desc)
+                context.context().getString(R.string.privacy_mode_aggressive_title),
+                context.context().getString(R.string.privacy_mode_aggressive_desc)
         ));
         rbAggressive.setPaddingRelative(padSmall, padSmall / 2, 0, padSmall / 2);
         AppFont.applyTo(rbAggressive);
@@ -352,7 +354,7 @@ public final class PrivacyAuditDialog {
                     if (dialog.getButton(AlertDialog.BUTTON_POSITIVE) != null) {
                         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
                             if (!hasAnySelected(report.threats)) {
-                                feedback(context, context.getString(R.string.privacy_nothing_selected));
+                                feedback(context, context.context().getString(R.string.privacy_nothing_selected));
                                 return;
                             }
                             settings.edit().putString("privacy_mode", selectedMode[0].name()).apply();
@@ -472,7 +474,7 @@ public final class PrivacyAuditDialog {
         }
     }
 
-    private static void sanitizeAndSave(MainActivity context, File apkFile, PrivacyAuditReport report, boolean doSign, SanitizationMode selectedMode) {
+    private static void sanitizeAndSave(ReHost context, File apkFile, PrivacyAuditReport report, boolean doSign, SanitizationMode selectedMode) {
         // Consent model: options are built strictly from SELECTED (checked, excisable)
         // threats. Each engine flag is enabled only by a selected threat of its kind;
         // nothing is enabled by category alone beyond its kind, and audit-only findings
@@ -527,7 +529,7 @@ public final class PrivacyAuditDialog {
         SignWrapper[] wrapper = new SignWrapper[1];
 
         Runnable doSanitize = () -> {
-            ProgressManager pm = new ProgressManager(context, false)
+            ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), false)
                     .setControllable(true)
                     .setProgress(0, 100)
                     .show();
@@ -565,8 +567,8 @@ public final class PrivacyAuditDialog {
 
                     if (signFailed) {
                         final String detail = signFailureDetail;
-                        AppExecutors.runOnUiIfAlive(context, () -> {
-                            feedback(context, context.getString(
+                        AppExecutors.runOnUiIfAlive((android.app.Activity) context.context(), () -> {
+                            feedback(context, context.context().getString(
                                     R.string.privacy_signing_failed_kept, detail,
                                     outFile.getAbsolutePath()));
                             context.refreshAllPanes();
@@ -576,15 +578,15 @@ public final class PrivacyAuditDialog {
                     if (stats.totalMutations() == 0 || !outFile.isFile()) {
                         //noinspection ResultOfMethodCallIgnored
                         if (outFile.exists()) outFile.delete();
-                        AppExecutors.runOnUiIfAlive(context, () ->
-                                feedback(context, context.getString(R.string.privacy_no_mutations)));
+                        AppExecutors.runOnUiIfAlive((android.app.Activity) context.context(), () ->
+                                feedback(context, context.context().getString(R.string.privacy_no_mutations)));
                         return;
                     }
                     final int totalMutations = stats.totalMutations();
-                    AppExecutors.runOnUiIfAlive(context, () -> {
-                        String message = context.getString(R.string.privacy_done, totalMutations);
+                    AppExecutors.runOnUiIfAlive((android.app.Activity) context.context(), () -> {
+                        String message = context.context().getString(R.string.privacy_done, totalMutations);
                         if (!doSign) {
-                            message += " " + context.getString(
+                            message += " " + context.context().getString(
                                     R.string.privacy_unsigned_kept_at, outFile.getAbsolutePath());
                         }
                         feedback(context, message);
@@ -595,16 +597,16 @@ public final class PrivacyAuditDialog {
                         // Cancelled during/after sanitize: keep any unsigned output,
                         // do not sign, do not delete, and do not claim success.
                         final String keptPath = outFile.isFile() ? outFile.getAbsolutePath() : null;
-                        AppExecutors.runOnUiIfAlive(context, () -> {
+                        AppExecutors.runOnUiIfAlive((android.app.Activity) context.context(), () -> {
                             feedback(context, keptPath != null
-                                    ? context.getString(R.string.privacy_sanitize_cancelled_kept, keptPath)
-                                    : context.getString(R.string.privacy_sanitize_cancelled));
+                                    ? context.context().getString(R.string.privacy_sanitize_cancelled_kept, keptPath)
+                                    : context.context().getString(R.string.privacy_sanitize_cancelled));
                             if (keptPath != null) context.refreshAllPanes();
                         });
                     } else {
                         //noinspection ResultOfMethodCallIgnored
                         if (outFile.exists()) outFile.delete();
-                        AppExecutors.runOnUiIfAlive(context, () -> new ErrorUtil(context).showError(t));
+                        AppExecutors.runOnUiIfAlive((android.app.Activity) context.context(), () -> new ErrorUtil((android.app.Activity) context.context()).showError(t));
                     }
                 } finally {
                     logger.close();
@@ -616,7 +618,7 @@ public final class PrivacyAuditDialog {
         };
 
         if (doSign) {
-            SignWrapper.requireAuth(context, sw -> {
+            SignWrapper.requireAuth((androidx.appcompat.app.AppCompatActivity) context.context(), sw -> {
                 wrapper[0] = sw;
                 doSanitize.run();
             });

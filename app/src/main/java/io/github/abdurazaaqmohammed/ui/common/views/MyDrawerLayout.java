@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.ui.main;
+package io.github.abdurazaaqmohammed.ui.common.views;
 
 // Source - https://stackoverflow.com/a/39591263
 // Posted by MohammadReza Moradi, modified by community. See post 'Timeline' for change history

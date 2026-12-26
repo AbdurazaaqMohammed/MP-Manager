@@ -33,7 +33,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.ui.main.FileIconSpec;
+import io.github.abdurazaaqmohammed.ui.common.util.FileIconSpec;
 
 public class ArscTreeAdapter extends RecyclerView.Adapter<ArscTreeAdapter.Holder> {
 

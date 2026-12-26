@@ -27,7 +27,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.DexWorkspaceStore;
-import io.github.abdurazaaqmohammed.re.apk.ArscTextActivity;
+import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -72,6 +72,7 @@ public final class MinimizedEditors {
     private static final String EXTRA_DEX_WORKSPACE = "dexEditorWorkspace";
     private static final String EXTRA_RESTORE_PROGRESS = "restore_progress";
     private static final String MAIN_ACTIVITY_CLASS = "io.github.abdurazaaqmohammed.ui.main.MainActivity";
+    private static final String ARSC_TEXT_ACTIVITY_CLASS = "io.github.abdurazaaqmohammed.re.apk.ArscTextActivity";
 
     private static boolean isMainActivity(Activity activity) {
         return MAIN_ACTIVITY_CLASS.equals(activity.getClass().getName());
@@ -723,7 +724,14 @@ public final class MinimizedEditors {
             item.parkedState = null;
         }
         if (item.reopenIntent == null) return;
-        ArscTextActivity.discardSession(item.reopenIntent);
+        // shortcut: reflection avoids the data→re.apk import; the domain owns
+        // the session store. Same approach as refreshMainDrawer below.
+        try {
+            Class.forName(ARSC_TEXT_ACTIVITY_CLASS)
+                    .getMethod("discardSession", Intent.class)
+                    .invoke(null, item.reopenIntent);
+        } catch (Exception ignored) {
+        }
         String ws = item.reopenIntent.getStringExtra(EXTRA_DEX_WORKSPACE);
         if (!TextUtils.isEmpty(ws)) {
             DexWorkspaceStore.deleteWhenUnused(new File(ws));

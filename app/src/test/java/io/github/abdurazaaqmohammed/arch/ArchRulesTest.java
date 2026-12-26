@@ -10,7 +10,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -21,159 +25,362 @@ import java.util.stream.Stream;
  * new dependencies — so it runs in the existing PR CI as a plain unit test.
  *
  * <p>Rule 1 (outside → re/): code outside the reverse-engineering domain may
- * import only {@code re.api.*}. The in-module gateway implementation lives
- * under {@code re/impl}, which counts as inside.</p>
+ * reference only {@code re.api.*}. Every other {@code re.*} reference counts —
+ * imports and inline or string (reflection) fully qualified names alike. The
+ * in-module gateway implementation lives under {@code re/impl}, which counts
+ * as inside.</p>
  *
- * <p>Rule 2 (re/ → outside): the domain may not import the host shell
+ * <p>Rule 2 (re/ → outside): the domain may not reference the host shell
  * ({@code ui.main}, {@code feature.files}, {@code ui.viewer},
- * {@code feature.system}). Shared layers ({@code ui.common}, {@code ui.editor},
- * {@code util}, {@code data}, {@code domain}, {@code privilege}, {@code
- * plugins}) stay legal; screens due to relocate into the domain in later
- * batches are allow-listed until their move lands.</p>
+ * {@code feature.system}) or {@code feature.apk}. Shared layers
+ * ({@code ui.common}, {@code ui.editor}, {@code util}, {@code data},
+ * {@code domain}, {@code privilege}, {@code plugins}) stay legal; screens due
+ * to relocate into the domain in later batches are allow-listed until their
+ * move lands.</p>
  *
- * <p>The allow-lists below are ratchets: each PR must shrink them, never grow
- * them.</p>
+ * <p>The allow-lists below are exact-pair ratchets
+ * ({@code source/file/Path.java -> fully.qualified.Target}): a live violation
+ * must match exactly one entry, and an entry that no longer matches any live
+ * violation fails the test. Prune every stale entry in the same PR that
+ * resolves the edge. Each entry names its resolving batch per
+ * {@code docs/ARCH_ROLLOUT_PLAN.md}. Seed the lists only from a fresh scan of
+ * the current tree — never from the stale counts in the plan documents.</p>
  */
 public class ArchRulesTest {
 
     /** Root of the main source tree, resolved relative to the checkout. */
     private static final Path SRC = findSrcRoot();
 
-    /** Packages the reverse-engineering domain owns outright. */
     /**
-     * Rule 1 exceptions — outside files that still import re-internal classes.
-     * Each entry must disappear in the move batch that relocates the imported
-     * class into {@code re/} (or flips the call-site to the gateway).
+     * Rule 1 exceptions — outside files that still reference re-internal
+     * classes. Each entry must disappear in the batch named in its comment.
      */
     private static final List<String> RULE1_ALLOWED = List.of(
-            // Composition root: the one place allowed to know the impl class
-            // (standard DI wiring — everything else goes through re.api).
-            "io/github/ratul/topactivity/App.java",
-            // feature/system ↔ feature/dumper: both stay outside re/ (dumper is
-            // a system-domain capability, decided 2026-12-13). dumper imports
-            // feature.system back — resolved when dumper joins feature/system.
-            "io/github/abdurazaaqmohammed/feature/system/ToolLauncher.java",
-            "io/github/abdurazaaqmohammed/feature/system/SystemImageEngine.java",
-            "io/github/abdurazaaqmohammed/feature/system/SystemImageMountManager.java",
-            // Surviving consumers of the families that relocated in Phase 7/8 —
-            // each flips to the gateway (or migrates into the domain) in its
-            // follow-up slice; the list shrinks as those land.
-            "io/github/abdurazaaqmohammed/ui/main/MainFilesArrayAdapter.java",
-            "io/github/abdurazaaqmohammed/ui/viewer/SharedEntryActivity.java",
-            // apk file-management half that stayed in feature/apk — its
-            // RE-affine half moved to re/apk; these call-sites flip to the
-            // gateway in the dedicated slice after the re/ PR:
-            "io/github/abdurazaaqmohammed/feature/apk/APKExtractorActivity.java",
-            "io/github/abdurazaaqmohammed/feature/apk/Aapt2ApkSpecs.java",
-            "io/github/abdurazaaqmohammed/feature/apk/Aapt2Optimizer.java",
-            "io/github/abdurazaaqmohammed/feature/apk/ApkBatchTools.java",
-            "io/github/abdurazaaqmohammed/feature/apk/ApkInfoDialogs.java",
-            "io/github/abdurazaaqmohammed/feature/apk/ApkInstallAnalysis.java",
-            "io/github/abdurazaaqmohammed/feature/apk/ApkOptimizer.java",
-            // Deep-optimize dialog (landed via #257 after this ratchet): same
-            // apk file-management half, flips to the gateway with the group.
-            "io/github/abdurazaaqmohammed/feature/apk/ApkOptimizeDialog.java",
-            "io/github/abdurazaaqmohammed/feature/apk/ApkOverlayTools.java",
-            "io/github/abdurazaaqmohammed/feature/apk/ApkResultHandler.java",
-            "io/github/abdurazaaqmohammed/feature/apk/AppDetailsDialog.java",
-            "io/github/abdurazaaqmohammed/feature/apk/InstallInfoDialog.java",
-            "io/github/abdurazaaqmohammed/feature/apk/MergeUtil.java",
-            "io/github/abdurazaaqmohammed/feature/apk/OverlayInjectorUtil.java",
-            "io/github/abdurazaaqmohammed/feature/apk/flutter/FlutterToolsDialog.java",
-            "io/github/abdurazaaqmohammed/data/prefs/MinimizedEditors.java",
-            "io/github/abdurazaaqmohammed/feature/files/EntryDialogs.java",
-            "io/github/abdurazaaqmohammed/feature/system/FridaConsoleActivity.java",
-            "io/github/abdurazaaqmohammed/mcp/McpApkTools.java",
-            "io/github/abdurazaaqmohammed/ui/editor/ArscResourceLanguage.java",
-            "io/github/abdurazaaqmohammed/ui/editor/TextEditorActivity.java",
-            "io/github/abdurazaaqmohammed/ui/editor/UnifiedEditorFragment.java",
-            "io/github/abdurazaaqmohammed/ui/main/ApkManifestEditor.java",
-            "io/github/abdurazaaqmohammed/ui/main/ApkToolsHandler.java",
-            "io/github/abdurazaaqmohammed/ui/main/FileOperationsHelper.java",
-            "io/github/abdurazaaqmohammed/ui/main/MainActivity.java",
-            "io/github/abdurazaaqmohammed/ui/main/SignatureKeyDialog.java",
-            "io/github/abdurazaaqmohammed/util/io/RenameUtil.java",
-            "io/github/abdurazaaqmohammed/util/misc/ToastInjectorUtil.java",
-            "modder/hub/dexeditor/activity/DexEditorActivity.java",
-            "modder/hub/dexeditor/smali/Smali2Java.java",
-            "modder/hub/dexeditor/utils/DexBatchExporter.java",
-            // dex-editor translation entry (Phase 7/8):
-            "modder/hub/dexeditor/activity/TranslationModeActivity.java"
-    );
+            // ---- permanent composition root (never resolves; sole impl-aware
+            // call site, standard DI wiring) ----
+            "io/github/ratul/topactivity/App.java -> io.github.abdurazaaqmohammed.re.impl.DefaultReGateway",
+            // ---- W1 upward edges (util/ + data/ consume re/ downward is
+            // illegal; flips to re.api.ReGateway) ----
+            "io/github/abdurazaaqmohammed/data/prefs/MinimizedEditors.java -> io.github.abdurazaaqmohammed.re.apk.ArscTextActivity",
+            "io/github/abdurazaaqmohammed/util/io/RenameUtil.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
+            "io/github/abdurazaaqmohammed/util/misc/ToastInjectorUtil.java -> io.github.abdurazaaqmohammed.re.apk.FastDexPatch",
+            "io/github/abdurazaaqmohammed/util/misc/EditorTasks.java -> io.github.abdurazaaqmohammed.re.apk.ArscEditorActivity",
+            "io/github/abdurazaaqmohammed/util/misc/EditorTasks.java -> io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity",
+            "io/github/abdurazaaqmohammed/util/misc/EditorTasks.java -> io.github.abdurazaaqmohammed.re.apk.ArscTextActivity",
+            "io/github/abdurazaaqmohammed/util/misc/EditorTasks.java -> io.github.abdurazaaqmohammed.re.arm64.Arm64DisassemblerActivity",
+            "io/github/abdurazaaqmohammed/util/misc/EditorTasks.java -> io.github.abdurazaaqmohammed.re.compare.CompareAxmlActivity",
+            "io/github/abdurazaaqmohammed/util/misc/EditorTasks.java -> io.github.abdurazaaqmohammed.re.compare.CompareDexActivity",
+            "io/github/abdurazaaqmohammed/util/misc/EditorTasks.java -> io.github.abdurazaaqmohammed.re.compare.CompareHexActivity",
+            "io/github/abdurazaaqmohammed/util/misc/EditorTasks.java -> io.github.abdurazaaqmohammed.re.compare.CompareTextActivity",
+            "io/github/abdurazaaqmohammed/util/misc/EditorTasks.java -> io.github.abdurazaaqmohammed.re.translation.ArscTranslationActivity",
+            // ---- W2 ReHost inversion (MainActivity direct uses) ----
+            "io/github/abdurazaaqmohammed/ui/main/MainActivity.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
+            // ---- W3 apkkit api reroute (feature.apk / feature.system /
+            // ui.editor / ui.main consumers flip to the apkkit api) ----
+            "io/github/abdurazaaqmohammed/feature/apk/APKExtractorActivity.java -> io.github.abdurazaaqmohammed.re.apk.ApkProtectionDetector",
+            "io/github/abdurazaaqmohammed/feature/apk/APKExtractorActivity.java -> io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo",
+            "io/github/abdurazaaqmohammed/feature/apk/APKExtractorActivity.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
+            "io/github/abdurazaaqmohammed/feature/apk/Aapt2ApkSpecs.java -> io.github.abdurazaaqmohammed.re.apk.deepopt.AbiFilter",
+            "io/github/abdurazaaqmohammed/feature/apk/Aapt2OptimizeDialog.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
+            "io/github/abdurazaaqmohammed/feature/apk/Aapt2Optimizer.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
+            "io/github/abdurazaaqmohammed/feature/apk/Aapt2Optimizer.java -> io.github.abdurazaaqmohammed.re.apk.deepopt.AbiFilter",
+            "io/github/abdurazaaqmohammed/feature/apk/ApkBatchTools.java -> io.github.abdurazaaqmohammed.re.compare.CompareArscDialog",
+            "io/github/abdurazaaqmohammed/feature/apk/ApkBatchTools.java -> io.github.abdurazaaqmohammed.re.compare.CompareDexOptionsDialog",
+            "io/github/abdurazaaqmohammed/feature/apk/ApkBatchTools.java -> io.github.abdurazaaqmohammed.re.compare.CompareZipDialog",
+            "io/github/abdurazaaqmohammed/feature/apk/ApkEditorSwitcher.java -> io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity",
+            "io/github/abdurazaaqmohammed/feature/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.re.apk.ApkDeepOptimizer",
+            "io/github/abdurazaaqmohammed/feature/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.re.apk.ApkSignatureTools",
+            "io/github/abdurazaaqmohammed/feature/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.re.apk.FastDexPatch",
+            "io/github/abdurazaaqmohammed/feature/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.re.apk.Il2CppDumperUtil",
+            "io/github/abdurazaaqmohammed/feature/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.re.apk.JiaguUnpackDialog",
+            "io/github/abdurazaaqmohammed/feature/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.re.apk.NativeLibPatcher",
+            "io/github/abdurazaaqmohammed/feature/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.re.apk.ResGuardObfuscator",
+            "io/github/abdurazaaqmohammed/feature/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
+            "io/github/abdurazaaqmohammed/feature/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.re.apk.SignatureInfoDialog",
+            "io/github/abdurazaaqmohammed/feature/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.re.apk.frida.FridaGadgetDialog",
+            "io/github/abdurazaaqmohammed/feature/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.re.apk.loginjection.LogInjectionDialog",
+            "io/github/abdurazaaqmohammed/feature/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.re.apk.privacy.PrivacyAuditDialog",
+            "io/github/abdurazaaqmohammed/feature/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.re.dex.DexTools",
+            "io/github/abdurazaaqmohammed/feature/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.re.dex.JadxDecompileHelper",
+            "io/github/abdurazaaqmohammed/feature/apk/ApkInfoLoader.java -> io.github.abdurazaaqmohammed.re.apk.ApkProtectionDetector",
+            "io/github/abdurazaaqmohammed/feature/apk/ApkInfoLoader.java -> io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo",
+            "io/github/abdurazaaqmohammed/feature/apk/ApkInstallAnalysis.java -> io.github.abdurazaaqmohammed.re.apk.ApkProtectionDetector",
+            "io/github/abdurazaaqmohammed/feature/apk/ApkInstallAnalysis.java -> io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo",
+            "io/github/abdurazaaqmohammed/feature/apk/ApkInstallAnalysis.java -> io.github.abdurazaaqmohammed.re.apk.SecurityScanReport",
+            "io/github/abdurazaaqmohammed/feature/apk/ApkOptimizeDialog.java -> io.github.abdurazaaqmohammed.re.apk.ApkDeepOptimizer",
+            "io/github/abdurazaaqmohammed/feature/apk/ApkOptimizeDialog.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
+            "io/github/abdurazaaqmohammed/feature/apk/ApkOptimizer.java -> io.github.abdurazaaqmohammed.re.apk.deepopt.RepackUtil",
+            "io/github/abdurazaaqmohammed/feature/apk/ApkOverlayTools.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
+            "io/github/abdurazaaqmohammed/feature/apk/ApkResultHandler.java -> io.github.abdurazaaqmohammed.re.apk.ApkSignaturePreserver",
+            "io/github/abdurazaaqmohammed/feature/apk/ApkResultHandler.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
+            "io/github/abdurazaaqmohammed/feature/apk/AppDetailsDialog.java -> io.github.abdurazaaqmohammed.re.apk.SignatureInfoDialog",
+            "io/github/abdurazaaqmohammed/feature/apk/InstallInfoDialog.java -> io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo",
+            "io/github/abdurazaaqmohammed/feature/apk/InstallInfoDialog.java -> io.github.abdurazaaqmohammed.re.apk.SecurityScanReport",
+            "io/github/abdurazaaqmohammed/feature/apk/MergeUtil.java -> io.github.abdurazaaqmohammed.re.apk.ApkProtectionDetector",
+            "io/github/abdurazaaqmohammed/feature/apk/MergeUtil.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
+            "io/github/abdurazaaqmohammed/feature/apk/OverlayInjectorUtil.java -> io.github.abdurazaaqmohammed.re.apk.FastDexPatch",
+            "io/github/abdurazaaqmohammed/feature/apk/flutter/FlutterToolsDialog.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
+            "io/github/abdurazaaqmohammed/feature/system/FridaConsoleActivity.java -> io.github.abdurazaaqmohammed.re.apk.frida.FridaConfig",
+            "io/github/abdurazaaqmohammed/feature/system/FridaConsoleActivity.java -> io.github.abdurazaaqmohammed.re.apk.frida.FridaGadgetPatcher",
+            "io/github/abdurazaaqmohammed/feature/system/FridaConsoleActivity.java -> io.github.abdurazaaqmohammed.re.apk.frida.FridaModuleDialog",
+            "io/github/abdurazaaqmohammed/feature/system/ToolLauncher.java -> io.github.abdurazaaqmohammed.re.apk.JiaguDumpDialog",
+            "io/github/abdurazaaqmohammed/feature/system/ToolLauncher.java -> io.github.abdurazaaqmohammed.re.ui.NativeReActivity",
+            "io/github/abdurazaaqmohammed/ui/editor/ArscResourceLanguage.java -> io.github.abdurazaaqmohammed.re.apk.ArscResourceText",
+            "io/github/abdurazaaqmohammed/ui/editor/TextEditorActivity.java -> io.github.abdurazaaqmohammed.re.apk.ManifestPermissionCommenter",
+            "io/github/abdurazaaqmohammed/ui/editor/UnifiedEditorFragment.java -> io.github.abdurazaaqmohammed.re.apk.ArscTextActivity",
+            "io/github/abdurazaaqmohammed/ui/editor/UnifiedEditorFragment.java -> io.github.abdurazaaqmohammed.re.dex.DexControlFlowCleaner",
+            "io/github/abdurazaaqmohammed/ui/main/ApkManifestEditor.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
+            "io/github/abdurazaaqmohammed/ui/main/ApkToolsHandler.java -> io.github.abdurazaaqmohammed.re.apk.ApkSignatureTools",
+            "io/github/abdurazaaqmohammed/ui/main/FileOperationsHelper.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
+            "io/github/abdurazaaqmohammed/ui/main/MainFilesArrayAdapter.java -> io.github.abdurazaaqmohammed.re.compare.CompareArscDialog",
+            "io/github/abdurazaaqmohammed/ui/main/MainFilesArrayAdapter.java -> io.github.abdurazaaqmohammed.re.compare.CompareAxmlActivity",
+            "io/github/abdurazaaqmohammed/ui/main/MainFilesArrayAdapter.java -> io.github.abdurazaaqmohammed.re.compare.CompareDexOptionsDialog",
+            "io/github/abdurazaaqmohammed/ui/main/MainFilesArrayAdapter.java -> io.github.abdurazaaqmohammed.re.compare.CompareHexActivity",
+            "io/github/abdurazaaqmohammed/ui/main/MainFilesArrayAdapter.java -> io.github.abdurazaaqmohammed.re.compare.CompareTextActivity",
+            "io/github/abdurazaaqmohammed/ui/main/MainFilesArrayAdapter.java -> io.github.abdurazaaqmohammed.re.compare.CompareZipDialog",
+            "io/github/abdurazaaqmohammed/ui/main/SignatureKeyDialog.java -> io.github.abdurazaaqmohammed.re.apk.KeystoreInspector",
+            "io/github/abdurazaaqmohammed/ui/main/SignatureKeyDialog.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
+            // ---- W5 gateway flip (files / viewer / mcp / modder flip to
+            // re.api.ReGateway) ----
+            "io/github/abdurazaaqmohammed/feature/files/EntryDialogs.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
+            "io/github/abdurazaaqmohammed/feature/files/FileOpener.java -> io.github.abdurazaaqmohammed.re.bytecode.ClassFileViewerActivity",
+            "io/github/abdurazaaqmohammed/mcp/McpApkTools.java -> io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo",
+            "io/github/abdurazaaqmohammed/mcp/McpApkTools.java -> io.github.abdurazaaqmohammed.re.apk.JiaguDumpEngine",
+            "io/github/abdurazaaqmohammed/mcp/McpApkTools.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
+            "io/github/abdurazaaqmohammed/ui/viewer/SharedEntryActivity.java -> io.github.abdurazaaqmohammed.re.compare.CompareDexActivity",
+            "modder/hub/dexeditor/activity/DexEditorActivity.java -> io.github.abdurazaaqmohammed.re.dex.DexResourceIdResolver",
+            "modder/hub/dexeditor/activity/TranslationModeActivity.java -> io.github.abdurazaaqmohammed.re.apk.ArscData",
+            "modder/hub/dexeditor/activity/TranslationModeActivity.java -> io.github.abdurazaaqmohammed.re.translation.ArscTranslationActivity",
+            "modder/hub/dexeditor/activity/TranslationModeActivity.java -> io.github.abdurazaaqmohammed.re.translation.ArscTranslationEngine",
+            "modder/hub/dexeditor/activity/TranslationModeActivity.java -> io.github.abdurazaaqmohammed.re.translation.DictionaryUiHelper",
+            "modder/hub/dexeditor/activity/TranslationModeActivity.java -> io.github.abdurazaaqmohammed.re.translation.JsonTranslationEngine",
+            "modder/hub/dexeditor/activity/TranslationModeActivity.java -> io.github.abdurazaaqmohammed.re.translation.TranslationBottomBarShortcuts",
+            "modder/hub/dexeditor/activity/TranslationModeActivity.java -> io.github.abdurazaaqmohammed.re.translation.TranslationNoiseFilter",
+            "modder/hub/dexeditor/activity/TranslationModeActivity.java -> io.github.abdurazaaqmohammed.re.translation.TranslationPlaceholderChecker",
+            "modder/hub/dexeditor/smali/Smali2Java.java -> io.github.abdurazaaqmohammed.re.dex.JadxLoader",
+            "modder/hub/dexeditor/utils/DexBatchExporter.java -> io.github.abdurazaaqmohammed.re.dex.JadxDecompileHelper");
 
     /**
-     * Rule 2 exceptions — domain files still importing the host shell. The
-     * apk screens brought their installer/signature flows with them; these
-     * entries die when those flows decouple from MainActivity/UIHelper
-     * (dedicated slice after the re/ PR).
+     * Rule 2 exceptions — domain files still referencing the host shell or
+     * {@code feature.apk}. Each entry must disappear in the batch named in its
+     * comment.
      */
     private static final List<String> RULE2_ALLOWED = List.of(
-            // DexTools renders drawable previews through ui.viewer's renderer.
-            "io/github/abdurazaaqmohammed/re/dex/DexTools.java",
-            // CompareDexActivity reads FileIconSpec for its picker icons.
-            "io/github/abdurazaaqmohammed/re/compare/CompareDexActivity.java",
-            // apk-family host couplings (signature/install/arsc/frida/privacy):
-            "io/github/abdurazaaqmohammed/re/apk/ApkSignatureTools.java",
-            "io/github/abdurazaaqmohammed/re/apk/ArscEditorPlusActivity.java",
-            "io/github/abdurazaaqmohammed/re/apk/ArscTreeAdapter.java",
-            "io/github/abdurazaaqmohammed/re/apk/JiaguUnpackDialog.java",
-            "io/github/abdurazaaqmohammed/re/apk/SignWrapper.java",
-            "io/github/abdurazaaqmohammed/re/apk/frida/FridaGadgetDialog.java",
-            "io/github/abdurazaaqmohammed/re/apk/loginjection/LogInjectionDialog.java",
-            "io/github/abdurazaaqmohammed/re/apk/privacy/PrivacyAuditDialog.java"
-    );
+            // ---- W2 D1 native move (ElfParser/InstructionDecoder leave
+            // feature.apk.nativelib for the shared nativelib/):
+            // RESOLVED, ratchet entries pruned 2026-12-26 ----
+            // ---- W2 ReHost inversion (MainActivity direct uses): RESOLVED,
+            // ratchet entries pruned 2026-12-26 ----
+            // ---- W2 D6 (FileIconSpec, MyDrawerLayout, UIHelper move to
+            // ui/common): RESOLVED, ratchet entries pruned 2026-12-26 ----
+            // ---- W2/D6 (renderer import) ----
+            "io/github/abdurazaaqmohammed/re/dex/DexTools.java -> io.github.abdurazaaqmohammed.ui.viewer.ApkDrawableRenderer",
+            // ---- W3 D3 (SignatureKeyDialog) ----
+            "io/github/abdurazaaqmohammed/re/apk/ApkSignatureTools.java -> io.github.abdurazaaqmohammed.ui.main.SignatureKeyDialog",
+            // ---- W3 riders (move into the domain or reroute) ----
+            "io/github/abdurazaaqmohammed/re/apk/ArscEditorPlusActivity.java -> io.github.abdurazaaqmohammed.feature.apk.ApkEditorSwitcher",
+            "io/github/abdurazaaqmohammed/re/apk/Il2CppDumperUtil.java -> io.github.abdurazaaqmohammed.feature.apk.DocumentsProviderInjector",
+            "io/github/abdurazaaqmohammed/re/apk/ManifestPermissionCommenter.java -> io.github.abdurazaaqmohammed.feature.apk.ApkPermissionAnalyzer",
+            "io/github/abdurazaaqmohammed/re/apk/SecurityScanReport.java -> io.github.abdurazaaqmohammed.feature.apk.ApkInstallAnalysis",
+            "io/github/abdurazaaqmohammed/re/impl/DefaultReGateway.java -> io.github.abdurazaaqmohammed.feature.apk.flutter.FlutterToolsDialog",
+            // ---- W5 re-to-files flip (flip to re.api or a port) ----
+            "io/github/abdurazaaqmohammed/re/dex/DexCompareEngine.java -> io.github.abdurazaaqmohammed.feature.files.BackupOpenPolicy",
+            "io/github/abdurazaaqmohammed/re/dex/DexTools.java -> io.github.abdurazaaqmohammed.feature.files.FileOpener");
 
-    private static final Pattern IMPORT = Pattern.compile(
-            "^\\s*import\\s+(?:static\\s+)?([\\w.]+)\\s*;", Pattern.MULTILINE);
+    /**
+     * Rule 2 bans, in {@code startsWith} form. The trailing dot keeps
+     * {@code ui.common} legal (it is not a prefix of {@code ui.main}) and
+     * makes {@code feature.apk} cover {@code feature.apk.flutter}.
+     */
+    private static final List<String> RULE2_BANNED = List.of(
+            "io.github.abdurazaaqmohammed.ui.main.",
+            "io.github.abdurazaaqmohammed.feature.files.",
+            "io.github.abdurazaaqmohammed.ui.viewer.",
+            "io.github.abdurazaaqmohammed.feature.system.",
+            "io.github.abdurazaaqmohammed.feature.apk.");
+
+    /**
+     * Matches an inline fully qualified {@code io.github.abdurazaaqmohammed.*}
+     * reference on a word boundary. Matches imports and inline or string
+     * (reflection) references alike, several per line.
+     */
+    private static final Pattern FQN = Pattern.compile(
+            "(?<![\\w.])io\\.github\\.abdurazaaqmohammed(\\.[A-Za-z_][A-Za-z0-9_]*)+");
+
+    /** Declared class FQN of every source file, used to trim suffixes. */
+    private static final List<String> DECLARED = listDeclared();
 
     @Test
     public void outsideCodeMayImportOnlyReApi() throws IOException {
         List<String> violations = new ArrayList<>();
-        walk(SRC, path -> {
-            String rel = relPath(path);
-            if (insideReDomain(rel)) return;
-            String src = read(path);
-            Matcher m = IMPORT.matcher(src);
-            while (m.find()) {
-                String target = m.group(1);
-                if (target.startsWith("io.github.abdurazaaqmohammed.re.")
-                        && !target.startsWith("io.github.abdurazaaqmohammed.re.api.")) {
-                    violations.add(rel + " -> " + target);
-                }
-            }
+        List<String> stale = new ArrayList<>();
+        Set<String> live = new HashSet<>();
+        scan(false, (rel, target) -> {
+            live.add(pair(rel, target));
+            if (!allowed(RULE1_ALLOWED, rel, target)) violations.add(pair(rel, target));
         });
-        assertTrue("Files outside the re/ domain import re internals"
+        for (String entry : RULE1_ALLOWED) if (!live.contains(entry)) stale.add(entry);
+        report("Files outside the re/ domain reference re internals"
                         + " (only re.api.* is allowed):\n  " + String.join("\n  ", violations)
                         + "\nEither route through io.github.abdurazaaqmohammed.re.api"
                         + " (see DOMAIN_BOUNDARIES_PLAN.md) or shrink, never grow, RULE1_ALLOWED.",
-                violations.stream().filter(v -> !allowed(RULE1_ALLOWED, v)).toList().isEmpty());
+                violations,
+                "Stale RULE1_ALLOWED entries (match no live violation; prune them):",
+                stale);
     }
 
     @Test
     public void reDomainMayNotImportHostShell() throws IOException {
         List<String> violations = new ArrayList<>();
-        Pattern forbidden = Pattern.compile(
-                "io\\.github\\.abdurazaaqmohammed\\.(ui\\.main|feature\\.files|ui\\.viewer|feature\\.system)\\.");
-        walk(SRC, path -> {
-            String rel = relPath(path);
-            if (!insideReDomain(rel)) return;
-            String src = read(path);
-            Matcher m = IMPORT.matcher(src);
-            while (m.find()) {
-                if (forbidden.matcher(m.group(1)).find()) {
-                    violations.add(rel + " -> " + m.group(1));
-                }
-            }
+        List<String> stale = new ArrayList<>();
+        Set<String> live = new HashSet<>();
+        scan(true, (rel, target) -> {
+            live.add(pair(rel, target));
+            if (!allowed(RULE2_ALLOWED, rel, target)) violations.add(pair(rel, target));
         });
-        assertTrue("Files inside the re/ domain import the host shell"
-                        + " (ui.main / feature.files / ui.viewer / feature.system):\n  "
-                        + String.join("\n  ", violations)
+        for (String entry : RULE2_ALLOWED) if (!live.contains(entry)) stale.add(entry);
+        report("Files inside the re/ domain reference the host shell"
+                        + " (ui.main / feature.files / ui.viewer / feature.system"
+                        + " / feature.apk):\n  " + String.join("\n  ", violations)
                         + "\nRoute through io.github.abdurazaaqmohammed.re.api.ReHost"
                         + " or shrink, never grow, RULE2_ALLOWED.",
-                violations.stream().filter(v -> !allowed(RULE2_ALLOWED, v)).toList().isEmpty());
+                violations,
+                "Stale RULE2_ALLOWED entries (match no live violation; prune them):",
+                stale);
     }
 
     // ------------------------------------------------------------------
+
+    private interface EdgeVisitor {
+        void accept(String rel, String target);
+    }
+
+    private static void scan(boolean insideDomain, EdgeVisitor visitor) throws IOException {
+        walk(SRC, path -> {
+            String rel = relPath(path);
+            if (insideReDomain(rel) != insideDomain) return;
+            Matcher m = FQN.matcher(maskComments(read(path)));
+            Set<String> seen = new TreeSet<>();
+            while (m.find()) seen.add(canonicalize(m.group()));
+            for (String target : seen) {
+                if (insideDomain) {
+                    for (String banned : RULE2_BANNED) {
+                        if (target.startsWith(banned)) {
+                            visitor.accept(rel, target);
+                            break;
+                        }
+                    }
+                } else if (target.startsWith("io.github.abdurazaaqmohammed.re.")
+                        && !target.startsWith("io.github.abdurazaaqmohammed.re.api.")) {
+                    visitor.accept(rel, target);
+                }
+            }
+        });
+    }
+
+    private static void report(String violationHeader, List<String> violations,
+            String staleHeader, List<String> stale) {
+        StringBuilder message = new StringBuilder();
+        if (!violations.isEmpty()) {
+            message.append(violationHeader).append('\n');
+        }
+        if (!stale.isEmpty()) {
+            message.append('\n').append(staleHeader).append("\n  ")
+                    .append(String.join("\n  ", stale));
+        }
+        assertTrue(message.toString(), violations.isEmpty() && stale.isEmpty());
+    }
+
+    /**
+     * Masks line, block, and Javadoc comments. Keeps string, char, and text
+     * block content verbatim: reflection class names are real edges.
+     */
+    private static String maskComments(String src) {
+        StringBuilder out = new StringBuilder(src.length());
+        int i = 0;
+        int n = src.length();
+        int state = 0; // 0 code, 1 line comment, 2 block comment, 3 string, 4 char, 5 text block
+        while (i < n) {
+            char c = src.charAt(i);
+            char next = i + 1 < n ? src.charAt(i + 1) : '\0';
+            switch (state) {
+                case 0 -> {
+                    if (c == '/' && next == '/') { state = 1; out.append("  "); i += 2; }
+                    else if (c == '/' && next == '*') { state = 2; out.append("  "); i += 2; }
+                    else if (c == '"') {
+                        if (i + 2 < n && src.charAt(i + 1) == '"' && src.charAt(i + 2) == '"') {
+                            state = 5; out.append("\"\"\""); i += 3;
+                        } else { state = 3; out.append(c); i++; }
+                    }
+                    else if (c == '\'') { state = 4; out.append(c); i++; }
+                    else { out.append(c); i++; }
+                }
+                case 1 -> { if (c == '\n') { state = 0; out.append(c); } else out.append(' '); i++; }
+                case 2 -> {
+                    if (c == '*' && next == '/') { state = 0; out.append("  "); i += 2; }
+                    else { out.append(c == '\n' ? '\n' : ' '); i++; }
+                }
+                case 3 -> {
+                    if (c == '\\') { out.append(c).append(next); i += 2; }
+                    else if (c == '"') { state = 0; out.append(c); i++; }
+                    else { out.append(c); i++; }
+                }
+                case 4 -> {
+                    if (c == '\\') { out.append(c).append(next); i += 2; }
+                    else if (c == '\'') { state = 0; out.append(c); i++; }
+                    else { out.append(c); i++; }
+                }
+                case 5 -> {
+                    if (c == '\\') { out.append(c).append(next); i += 2; }
+                    else if (c == '"' && i + 2 < n && src.charAt(i + 1) == '"'
+                            && src.charAt(i + 2) == '"') {
+                        // Java rule: a delimiter preceded by an odd escape does not close.
+                        int bs = 0;
+                        int j = out.length() - 1;
+                        while (j >= 0 && out.charAt(j) == '\\') { bs++; j--; }
+                        if (bs % 2 == 0) { state = 0; out.append("\"\"\""); i += 3; }
+                        else { out.append(c); i++; }
+                    } else { out.append(c); i++; }
+                }
+            }
+        }
+        return out.toString();
+    }
+
+    /**
+     * Trims a matched FQN to the longest declared prefix, so a member access
+     * like {@code some.re.Class.CONST} resolves to the class (or package)
+     * that the tree actually declares.
+     */
+    private static String canonicalize(String match) {
+        if (DECLARED.contains(match)) return match;
+        String[] segments = match.split("\\.");
+        for (int end = segments.length - 1; end >= 1; end--) {
+            String candidate = String.join(".", Arrays.copyOfRange(segments, 0, end));
+            if (DECLARED.contains(candidate)) return candidate;
+        }
+        return match;
+    }
+
+    private static List<String> listDeclared() {
+        try {
+            List<String> declared = new ArrayList<>();
+            walk(SRC, path -> declared.add(
+                    relPath(path).replace('/', '.').replaceAll("\\.java$", "")));
+            return List.copyOf(declared);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    private static String pair(String rel, String target) {
+        return rel + " -> " + target;
+    }
+
+    private static boolean allowed(List<String> allowList, String rel, String target) {
+        return allowList.contains(pair(rel, target));
+    }
+
     private static boolean insideReDomain(String rel) {
         if (rel.startsWith("io/github/abdurazaaqmohammed/re/")) return true; // api + impl + engines
         return rel.matches("io/github/abdurazaaqmohammed/feature/(arm64|jasm|translation)/.*");
@@ -231,13 +438,6 @@ public class ArchRulesTest {
         });
         assertTrue("ApkModule.loadApkFile violations:\n" + String.join("\n", violations),
                 violations.isEmpty());
-    }
-
-    private static boolean allowed(List<String> allowList, String violation) {
-        for (String allowed : allowList) {
-            if (violation.startsWith(allowed + " ->")) return true;
-        }
-        return false;
     }
 
     private static String relPath(Path path) {
