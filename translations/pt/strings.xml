@@ -2376,8 +2376,6 @@
 <string name="protected_banner">⚠️ Protegida: %1$s</string>
 <string name="back_navigates_folders">O botão Voltar navega entre pastas</string>
 <string name="back_navigates_folders_summary">Desative para sair com dois toques em Voltar sem percorrer o histórico de pastas. Os botões de navegação no ecrã continuam a funcionar.</string>
-<string name="compress_path_display">Comprimir exibição do caminho</string>
-<string name="compress_path_display_summary">Caminhos demasiado longos comprimem-se para início…/pasta atual, usando o máximo da barra possível. Desligado mantém o deslocamento contínuo.</string>
 <string name="show_file_permissions">Mostrar permissões em vez de datas fora do armazenamento partilhado</string>
 <string name="checksum_generate_sfv">Gerar .sfv (CRC32)</string>
 <string name="checksum_generate_md5">Gerar .md5</string>
@@ -3576,7 +3574,6 @@
     <string name="image_options_message">Tipo de imagem: %1$s%2$s\n\nGostaria de navegar e explorar o conteúdo do sistema de arquivos ou abrir com um aplicativo externo?</string>
     <string name="image_explorer_title">Explorador de imagens do sistema</string>
     <string name="image_browse_files">Navegar pelos arquivos</string>
-    <string name="use_3d_icons_title">Ícones 3D</string>
     <string name="app_icon_title">Ícone do aplicativo</string>
     <string name="app_icon_note">O iniciador geralmente atualiza o ícone em um minuto; alguns iniciadores só o pegam após reiniciar o aplicativo ou o dispositivo.</string>
     <string name="app_icon_theme_note">Os plug-ins de tema podem solicitar apenas um desses ícones agrupados. O Android não pode usar imagens de plug-ins arbitrárias como ícone do inicializador, portanto, solicitações desconhecidas voltam para o ícone padrão.</string>

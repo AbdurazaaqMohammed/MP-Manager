@@ -68,6 +68,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
+import io.github.abdurazaaqmohammed.ui.common.views.FileNameTextView;
 import modder.hub.dexeditor.views.FastScrollerRecyclerView;
 
 public class FilePickerDialog {
@@ -645,7 +646,7 @@ public class FilePickerDialog {
         @Override
         public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
             if (position == 0) {
-                holder.fileNameView.setText("..");
+                FileNameTextView.setFileName(holder.fileNameView, "..", true);
                 iconLoader.setupUpView(holder.fileIconView, holder.fileDateView);
                 holder.itemView.setBackgroundColor(Color.TRANSPARENT);
                 if (holder.selectIndicatorView != null) holder.selectIndicatorView.setVisibility(View.GONE);
@@ -657,7 +658,7 @@ public class FilePickerDialog {
             }
             File f = entries.get(position - 1);
             iconLoader.setupFileView(f, holder.fileIconView, holder.fileDateView);
-            holder.fileNameView.setText(f.getName());
+            FileNameTextView.setFileName(holder.fileNameView, f.getName(), f.isDirectory());
             boolean selected = selectedPaths.contains(f.getAbsolutePath());
             Context itemContext = holder.itemView.getContext();
             int primary = MaterialColors.getColor(itemContext,

@@ -33,6 +33,7 @@ import io.github.abdurazaaqmohammed.feature.files.network.NetworkFileMenu;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.views.FileNameTextView;
 import io.github.abdurazaaqmohammed.util.text.FileSize;
 
 public final class RemoteFilesArrayAdapter extends RecyclerView.Adapter<RemoteFilesArrayAdapter.Holder> {
@@ -89,7 +90,7 @@ public final class RemoteFilesArrayAdapter extends RecyclerView.Adapter<RemoteFi
         holder.badge.setImageDrawable(null);
         holder.badge.setTag(null);
         if (position == 0) {
-            holder.name.setText("..");
+            FileNameTextView.setFileName(holder.name, "..", true);
             holder.name.setAlpha(1f);
             holder.icon.setAlpha(1f);
             icons.setupMetadataView("..", true, 0, 0, true, holder.icon, holder.detail);
@@ -98,7 +99,7 @@ public final class RemoteFilesArrayAdapter extends RecyclerView.Adapter<RemoteFi
             return;
         }
         RemoteFile file = files[position - 1];
-        holder.name.setText(file.getName());
+        FileNameTextView.setFileName(holder.name, file.getName(), file.isDirectory());
         icons.setupMetadataView(file.getName(), file.isDirectory(), file.length(), file.lastModified(),
                 false, holder.icon, holder.detail);
         holder.name.setAlpha(file.isHidden() ? 0.55f : 1f);

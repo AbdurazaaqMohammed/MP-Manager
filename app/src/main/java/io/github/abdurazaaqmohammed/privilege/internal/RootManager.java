@@ -1963,8 +1963,52 @@ public class RootManager {
         if (dirPath == null) return;
         try {
             listCache.remove(dirPath);
+            String target = canonicalCacheKey(dirPath);
+            for (String key : listCache.snapshot().keySet()) {
+                if (key != null && target.equals(canonicalCacheKey(key))) {
+                    listCache.remove(key);
+                }
+            }
         } catch (Exception ignored) {
         }
+    }
+
+    public synchronized void invalidateTree(String path) {
+        if (path == null || path.isEmpty()) return;
+        try {
+            String norm = canonicalCacheKey(path);
+            String prefix = "/".equals(norm) ? "/" : norm + "/";
+            String parent = parentOfPath(norm);
+            for (String key : listCache.snapshot().keySet()) {
+                if (key == null) continue;
+                String k = canonicalCacheKey(key);
+                if (k.equals(norm) || k.startsWith(prefix) || (parent != null && k.equals(parent))) {
+                    listCache.remove(key);
+                }
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private static String canonicalCacheKey(String path) {
+        String p = trimTrailingSlash(path);
+        if (p.equals("/sdcard") || p.startsWith("/sdcard/")) {
+            p = "/storage/emulated/0" + p.substring("/sdcard".length());
+        }
+        return trimTrailingSlash(emulatedAlias(p));
+    }
+
+    private static String trimTrailingSlash(String path) {
+        String p = path;
+        while (p.endsWith("/") && p.length() > 1) p = p.substring(0, p.length() - 1);
+        return p;
+    }
+
+    private static String parentOfPath(String norm) {
+        if (norm == null || norm.isEmpty() || "/".equals(norm)) return null;
+        int last = norm.lastIndexOf('/');
+        if (last <= 0) return "/";
+        return norm.substring(0, last);
     }
 
     public synchronized void invalidateListCache() {
@@ -2244,12 +2288,15 @@ public class RootManager {
         if (dirPath == null || dirPath.isEmpty() || !isRootUsable()) return null;
         String cleanPath = (dirPath.endsWith("/") && dirPath.length() > 1)
                 ? dirPath.substring(0, dirPath.length() - 1) : dirPath;
+        String cleanArg = ShellQuote.escapeShellArg(cleanPath);
         String listTarget = cleanPath.endsWith("/") ? cleanPath : cleanPath + "/";
-        ShellResult result = executeFs("ls -1ALp -- " + ShellQuote.escapeShellArg(listTarget) + " 2>/dev/null", 30);
+        String prefix = "[ -d " + cleanArg + " ] || exit 2; ";
+        ShellResult result = executeFs(prefix + "ls -1ALp -- " + ShellQuote.escapeShellArg(listTarget) + " 2>/dev/null", 30);
+        if (result != null && result.exitCode() == 2) return null;
         if (result == null || !result.isSuccess() || result.output() == null || result.output().trim().isEmpty()) {
-            result = executeFs("ls -1Ap -- " + ShellQuote.escapeShellArg(listTarget) + " 2>/dev/null", 30);
+            result = executeFs(prefix + "ls -1Ap -- " + ShellQuote.escapeShellArg(listTarget) + " 2>/dev/null", 30);
         }
-        if (!result.isSuccess() || result.output() == null) return null;
+        if (result == null || !result.isSuccess() || result.output() == null) return null;
         List<File> files = new ArrayList<>();
         for (String line : result.output().split("\\r?\\n")) {
             if (line.isEmpty()) continue;
@@ -2268,6 +2315,7 @@ public class RootManager {
         String cleanPath = (dirPath.endsWith("/") && dirPath.length() > 1)
                 ? dirPath.substring(0, dirPath.length() - 1) : dirPath;
         String script = "d=" + ShellQuote.escapeShellArg(cleanPath) + "; "
+                + "[ -d \"$d\" ] || exit 2; "
                 + "for f in \"$d\"/* \"$d\"/.*; do "
                 + "[ -e \"$f\" ] || [ -L \"$f\" ] || continue; "
                 + "case \"$f\" in \"$d/..\"|\"$d/.\") continue;; esac; "

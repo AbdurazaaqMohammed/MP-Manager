@@ -2388,8 +2388,6 @@ L’application stub est remplacée par la vraie application trouvée dans le du
 <string name="protected_banner">⚠️ Protégée : %1$s</string>
 <string name="back_navigates_folders">Le bouton Retour navigue dans les dossiers</string>
 <string name="back_navigates_folders_summary">Désactivez pour quitter avec deux pressions sur Retour sans reprendre l’historique des dossiers. Les boutons de navigation à l’écran continuent de fonctionner.</string>
-<string name="compress_path_display">Compression de l’affichage du chemin</string>
-<string name="compress_path_display_summary">Les chemins trop longs sont comprimés en début…/dossier actuel, en utilisant autant de la barre que possible. Désactivé, le défilement continu est conservé.</string>
 <string name="show_file_permissions">Afficher les autorisations au lieu des dates hors du stockage partagé</string>
 <string name="checksum_generate_sfv">Générer un .sfv (CRC32)</string>
 <string name="checksum_generate_md5">Générer un .md5</string>
@@ -3588,7 +3586,6 @@ L’application stub est remplacée par la vraie application trouvée dans le du
     <string name="image_options_message">Type d\'image : %1$s%2$s\n\nVoulez-vous parcourir et explorer le contenu du système de fichiers ou l\'ouvrir avec une application externe ?</string>
     <string name="image_explorer_title">Explorateur d\'images système</string>
     <string name="image_browse_files">Parcourir les fichiers</string>
-    <string name="use_3d_icons_title">Icônes 3D</string>
     <string name="app_icon_title">Icône de l\'application</string>
     <string name="app_icon_note">Le lanceur actualise généralement l\'icône en une minute ; certains lanceurs ne le récupèrent qu\'après avoir redémarré l\'application ou l\'appareil.</string>
     <string name="app_icon_theme_note">Les plugins de thème ne peuvent demander qu’une seule de ces icônes groupées. Android ne peut pas utiliser d\'images de plugin arbitraires comme icône de lancement, donc les requêtes inconnues reviennent à l\'icône par défaut.</string>

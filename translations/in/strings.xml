@@ -2387,8 +2387,6 @@
 <string name="protected_banner">⚠️ Dilindungi: %1$s</string>
 <string name="back_navigates_folders">Tombol Kembali untuk navigasi folder</string>
 <string name="back_navigates_folders_summary">Matikan agar keluar dengan dua tekan Kembali tanpa menelusuri ulang riwayat folder. Tombol navigasi di layar tetap berfungsi.</string>
-<string name="compress_path_display">Padatkan tampilan jalur</string>
-<string name="compress_path_display_summary">Jalur yang terlalu panjang dipadatkan menjadi awal…/folder saat ini, memakai bilah sepanjang yang muat. Saat nonaktif, dipakai teks berjalan (marquee).</string>
 <string name="show_file_permissions">Tampilkan izin alih-alih tanggal di luar penyimpanan bersama</string>
 <string name="checksum_generate_sfv">Buat .sfv (CRC32)</string>
 <string name="checksum_generate_md5">Buat .md5</string>
@@ -3584,7 +3582,6 @@
     <string name="image_options_message">Tipe Gambar: %1$s%2$s\n\nApakah Anda ingin menelusuri dan menjelajahi konten sistem file atau membuka dengan aplikasi eksternal?</string>
     <string name="image_explorer_title">Penjelajah Gambar Sistem</string>
     <string name="image_browse_files">Jelajahi File</string>
-    <string name="use_3d_icons_title">Ikon 3D</string>
     <string name="app_icon_title">Ikon Aplikasi</string>
     <string name="app_icon_note">Peluncur biasanya menyegarkan ikon dalam satu menit; beberapa peluncur hanya mengambilnya setelah memulai ulang aplikasi atau perangkat.</string>
     <string name="app_icon_theme_note">Plugin tema hanya dapat meminta salah satu dari ikon yang dibundel ini. Android tidak dapat menggunakan gambar plugin sembarangan sebagai ikon peluncur, sehingga permintaan yang tidak diketahui akan kembali ke ikon default.</string>

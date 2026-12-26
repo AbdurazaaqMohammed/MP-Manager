@@ -32,6 +32,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.ui.common.views.FileNameTextView;
 import io.github.abdurazaaqmohammed.ui.main.FileIconSpec;
 import io.github.abdurazaaqmohammed.util.io.RecycleBin;
 
@@ -112,7 +113,7 @@ final class RecycleBinEntryAdapter extends RecyclerView.Adapter<RecycleBinEntryA
         LinearLayout textCol = new LinearLayout(context);
         textCol.setOrientation(LinearLayout.VERTICAL);
 
-        TextView title = new TextView(context);
+        FileNameTextView title = new FileNameTextView(context);
         TextViewCompat.setTextAppearance(
                 title, com.google.android.material.R.style.TextAppearance_Material3_BodyLarge);
         title.setTypeface(title.getTypeface(), Typeface.BOLD);
@@ -172,11 +173,13 @@ final class RecycleBinEntryAdapter extends RecyclerView.Adapter<RecycleBinEntryA
         holder.checkBox.setVisibility(selectionMode ? View.VISIBLE : View.GONE);
         holder.checkBox.setChecked(selected);
 
-        holder.icon.setImageDrawable(FileIconSpec.forPath(
-                entry.displayName(), entry.file != null && entry.file.isDirectory())
-                .drawable(context));
+        holder.icon.setImageDrawable(FileIconSpec.drawableForPath(
+                context, entry.displayName(), entry.file != null && entry.file.isDirectory(), 0));
 
-        holder.title.setText(entry.displayName());
+        FileNameTextView.setFileName(
+                holder.title,
+                entry.displayName(),
+                entry.file != null && entry.file.isDirectory());
         holder.title.setTextColor(onSurface);
 
         if (entry.originPath != null && !entry.originPath.isEmpty()) {

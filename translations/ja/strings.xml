@@ -2376,8 +2376,6 @@
 <string name="protected_banner">⚠️ 保護: %1$s</string>
 <string name="back_navigates_folders">戻るボタンでフォルダーを移動</string>
 <string name="back_navigates_folders_summary">オフにすると、フォルダー履歴をたどらずに戻るボタン2回で終了できます。画面上のナビゲーションボタンは引き続き機能します。</string>
-<string name="compress_path_display">パス表示を圧縮</string>
-<string name="compress_path_display_summary">長すぎるパスは「先頭…/現在のフォルダー」に圧縮され、バーに収まる範囲で表示されます。オフにするとスクロールするマーキー表示になります。</string>
 <string name="show_file_permissions">共有ストレージ外では日付の代わりに権限を表示</string>
 <string name="checksum_generate_sfv">.sfvを生成（CRC32）</string>
 <string name="checksum_generate_md5">.md5を生成</string>
@@ -3576,7 +3574,6 @@
     <string name="image_options_message">画像タイプ: %1$s%2$s\n\nファイル システムの内容を参照して探索しますか、それとも外部アプリで開きますか?</string>
     <string name="image_explorer_title">システム イメージ エクスプローラー</string>
     <string name="image_browse_files">ファイルを参照する</string>
-    <string name="use_3d_icons_title">3D アイコン</string>
     <string name="app_icon_title">アプリアイコン</string>
     <string name="app_icon_note">通常、ランチャーは 1 分以内にアイコンを更新します。一部のランチャーは、アプリまたはデバイスの再起動後にのみそれを取得します。</string>
     <string name="app_icon_theme_note">テーマ プラグインは、これらのバンドルされたアイコンの 1 つだけを要求できます。 Android では、任意のプラグイン イメージをランチャー アイコンとして使用できないため、不明なリクエストはデフォルトのアイコンにフォールバックされます。</string>

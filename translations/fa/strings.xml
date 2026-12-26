@@ -3814,8 +3814,6 @@
     <string name="protected_banner">⚠️ محافظت شده: %1$s</string>
     <string name="back_navigates_folders">دکمه برگشت پوشه ها را هدایت می کند</string>
     <string name="back_navigates_folders_summary">برای خروج با دو بار فشار دادن بدون ردیابی مجدد سابقه پوشه، آن را خاموش کنید. دکمه های پیمایش روی صفحه همچنان کار می کنند.</string>
-    <string name="compress_path_display">نمایش مسیر فشرده</string>
-    <string name="compress_path_display_summary">مسیرهای طولانی به پوشه سر…/جاری فشرده می‌شوند و از نوار به اندازه مناسب استفاده می‌کنند. خاموش خیمه پیمایش را نگه می دارد.</string>
     <string name="show_file_permissions">به جای تاریخ‌های خارج از فضای ذخیره‌سازی مشترک، مجوزها را نشان دهید</string>
     <string name="icon_tap_toggles_selection">برای انتخاب/لغو انتخاب روی نماد فایل ضربه بزنید (برای باز کردن روی نام ضربه بزنید)</string>
     <string name="checksum_generate_sfv">ایجاد .sfv (CRC32)</string>
@@ -3854,7 +3852,6 @@
     <string name="image_options_message">نوع تصویر: %1$s%2$s\n\nآیا می‌خواهید محتویات سیستم فایل را مرور و کاوش کنید یا با یک برنامه خارجی باز کنید؟</string>
     <string name="image_explorer_title">کاوشگر تصویر سیستم</string>
     <string name="image_browse_files">مرور فایل ها</string>
-    <string name="use_3d_icons_title">آیکون های سه بعدی</string>
     <string name="app_icon_title">نماد برنامه</string>
     <string name="app_icon_note">لانچر معمولاً نماد را در عرض یک دقیقه تازه می کند. برخی از راه‌اندازها تنها پس از راه‌اندازی مجدد برنامه یا دستگاه، آن را دریافت می‌کنند.</string>
     <string name="app_icon_theme_note">افزونه های تم فقط می توانند یکی از این نمادهای همراه را درخواست کنند. اندروید نمی‌تواند از تصاویر دلخواه افزونه به عنوان نماد راه‌انداز استفاده کند، بنابراین درخواست‌های ناشناخته به نماد پیش‌فرض برمی‌گردند.</string>

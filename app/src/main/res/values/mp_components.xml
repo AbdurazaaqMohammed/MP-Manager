@@ -98,6 +98,14 @@
         <item name="cardElevation">@dimen/mp_elevation_flat</item>
     </style>
 
+    <!-- Tappable action cards inside dialogs and modal bottom sheets (which already sit on colorSurfaceContainerHigh). -->
+    <style name="Widget.MPManager.Card.DialogItem" parent="Widget.Material3.CardView.Filled">
+        <item name="cardCornerRadius">@dimen/mp_radius_md_sm</item>
+        <item name="cardBackgroundColor">?attr/colorSurfaceContainerHighest</item>
+        <item name="strokeWidth">0dp</item>
+        <item name="cardElevation">@dimen/mp_elevation_flat</item>
+    </style>
+
     <style name="Widget.MPManager.Card.Section" parent="Widget.MPManager.Card.Outlined" />
 
     <style name="Widget.MPManager.Card.Elevated" parent="Widget.Material3.CardView.Elevated">
@@ -206,6 +214,21 @@
         <item name="android:paddingStart">@dimen/mp_radius_lg</item>
         <item name="android:paddingEnd">@dimen/mp_radius_lg</item>
         <item name="cornerRadius">@dimen/mp_radius_xl</item>
+    </style>
+
+    <!-- M3 segmented text button for compact 3-way preference selectors. -->
+    <style name="Widget.MPManager.SegmentedTextButton" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">@dimen/mp_touch_target</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:paddingStart">@dimen/mp_space_sm</item>
+        <item name="android:paddingEnd">@dimen/mp_space_sm</item>
+        <item name="cornerRadius">@dimen/mp_radius_xl</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:ellipsize">end</item>
     </style>
 
     <!-- Borderless action button used inside the vertical segmented group. -->

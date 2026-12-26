@@ -2388,8 +2388,6 @@ Die Stub-Anwendung wird durch die im Dump gefundene echte ersetzt und alle injiz
 <string name="protected_banner">⚠️ Geschützt: %1$s</string>
 <string name="back_navigates_folders">Zurück-Taste navigiert durch Ordner</string>
 <string name="back_navigates_folders_summary">Ausschalten, um mit zweimal „Zurück“ zu beenden, ohne die Ordnerhistorie zurückzuverfolgen. Die Navigationsschaltflächen auf dem Bildschirm funktionieren weiterhin.</string>
-<string name="compress_path_display">Pfadanzeige komprimieren</string>
-<string name="compress_path_display_summary">Überlange Pfade werden zu Anfang…/aktueller Ordner komprimiert und nutzen die Leiste so weit wie möglich. Aus lässt die scrollende Laufschrift.</string>
 <string name="show_file_permissions">Außerhalb des gemeinsamen Speichers Berechtigungen statt Daten anzeigen</string>
 <string name="checksum_generate_sfv">.sfv generieren (CRC32)</string>
 <string name="checksum_generate_md5">.md5 generieren</string>
@@ -3521,7 +3519,6 @@ Die Stub-Anwendung wird durch die im Dump gefundene echte ersetzt und alle injiz
     <string name="image_options_message">Bildtyp: %1$s%2$s\n\nMöchten Sie den Inhalt des Dateisystems durchsuchen und erkunden oder mit einer externen App öffnen?</string>
     <string name="image_explorer_title">System-Image-Explorer</string>
     <string name="image_browse_files">Dateien durchsuchen</string>
-    <string name="use_3d_icons_title">3D-Symbole</string>
     <string name="app_icon_title">App-Symbol</string>
     <string name="app_icon_note">Der Launcher aktualisiert das Symbol normalerweise innerhalb einer Minute; Einige Launcher erkennen es erst nach einem Neustart der App oder des Geräts.</string>
     <string name="app_icon_theme_note">Theme-Plugins können nur eines dieser gebündelten Symbole anfordern. Android kann keine beliebigen Plugin-Bilder als Startsymbol verwenden, sodass unbekannte Anfragen auf das Standardsymbol zurückgreifen.</string>

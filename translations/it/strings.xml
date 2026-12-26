@@ -2388,8 +2388,6 @@ L\'applicazione stub viene sostituita con quella reale trovata nel dump e tutte 
 <string name="protected_banner">⚠️ Protetta: %1$s</string>
 <string name="back_navigates_folders">Il pulsante Indietro naviga tra le cartelle</string>
 <string name="back_navigates_folders_summary">Disattiva per uscire con due pressioni di Indietro senza ripercorrere la cronologia delle cartelle. I pulsanti di navigazione a schermo funzionano comunque.</string>
-<string name="compress_path_display">Comprimi visualizzazione percorso</string>
-<string name="compress_path_display_summary">I percorsi troppo lunghi si comprimono in inizio…/cartella corrente, usando quanto basta della barra. Se disattivo resta la scritta scorrevole.</string>
 <string name="show_file_permissions">Mostra le autorizzazioni invece delle date fuori dall\'archiviazione condivisa</string>
 <string name="checksum_generate_sfv">Genera .sfv (CRC32)</string>
 <string name="checksum_generate_md5">Genera .md5</string>
@@ -3588,7 +3586,6 @@ L\'applicazione stub viene sostituita con quella reale trovata nel dump e tutte 
     <string name="image_options_message">Tipo immagine: %1$s%2$s\n\nVuoi sfogliare ed esplorare il contenuto del filesystem o aprirlo con un\'app esterna?</string>
     <string name="image_explorer_title">Esplora immagini di sistema</string>
     <string name="image_browse_files">Sfoglia file</string>
-    <string name="use_3d_icons_title">Icone 3D</string>
     <string name="app_icon_title">Icona dell\'app</string>
     <string name="app_icon_note">Il programma di avvio solitamente aggiorna l\'icona entro un minuto; alcuni launcher lo rilevano solo dopo aver riavviato l\'app o il dispositivo.</string>
     <string name="app_icon_theme_note">I plugin del tema possono richiedere solo una di queste icone in bundle. Android non può utilizzare immagini plug-in arbitrarie come icona di avvio, quindi le richieste sconosciute ricadono sull\'icona predefinita.</string>

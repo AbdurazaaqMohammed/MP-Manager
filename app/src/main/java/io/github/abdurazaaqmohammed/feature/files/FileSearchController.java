@@ -12,6 +12,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.InvalidRegexDialog;
 import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
+import io.github.abdurazaaqmohammed.ui.common.views.FileNameTextView;
 import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryDropdown;
 import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
 
@@ -1548,7 +1549,7 @@ public class FileSearchController {
                 textLp.setMarginStart(dp(12));
                 textCol.setLayoutParams(textLp);
 
-                TextView title = new TextView(dialogContext);
+                FileNameTextView title = new FileNameTextView(dialogContext);
                 title.setTextSize(14);
                 title.setTypeface(null, Typeface.BOLD);
                 AppFont.applyTo(title);
@@ -1578,12 +1579,12 @@ public class FileSearchController {
                 TextView title = (TextView) textCol.getChildAt(0);
                 TextView sub = (TextView) textCol.getChildAt(1);
 
-                title.setText(f.getName());
+                FileNameTextView.setFileName(title, f.getName(), f.isDirectory());
                 String snippet = contentSnippets.get(f);
                 sub.setText(snippet != null ? snippet : (f.getParent() != null ? f.getParent() : ""));
                 icon.setColorFilter(null);
                 icon.setImageDrawable(
-                        FileIconSpec.forPath(f.getPath(), f.isDirectory(), activity.theme).drawable(activity));
+                        FileIconSpec.drawableForPath(activity, f.getPath(), f.isDirectory(), activity.theme));
 
                 row.setOnClickListener(v -> {
                     if (list.getLayoutManager() != null) {
@@ -2306,7 +2307,7 @@ public class FileSearchController {
                 sub.setText(entry.getFullPath());
                 icon.setColorFilter(null);
                 icon.setImageDrawable(
-                        FileIconSpec.forPath(entry.getName(), entry.isDirectory(), activity.theme).drawable(dialogContext));
+                        FileIconSpec.drawableForPath(dialogContext, entry.getName(), entry.isDirectory(), activity.theme));
 
                 row.setOnClickListener(v -> {
                     if (list.getLayoutManager() != null) {
