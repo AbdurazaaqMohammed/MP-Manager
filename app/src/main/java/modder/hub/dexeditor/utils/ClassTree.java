@@ -653,12 +653,121 @@ public class ClassTree {
 
     // removal of batch or single classes from tree node
     public void removeClasses(List<String> classNames) {
-        if (classNames == null || classNames.isEmpty()) return;
+        removeClassesWithSnapshot(classNames);
+    }
 
+    public static final class RemovedClassState {
+        final String className;
+        final ClassDef def;
+        final String pendingSmali;
+
+        RemovedClassState(String className, ClassDef def, String pendingSmali) {
+            this.className = className;
+            this.def = def;
+            this.pendingSmali = pendingSmali;
+        }
+    }
+
+    public static final class RemovalSnapshot {
+        private final List<RemovedClassState> entries;
+
+        RemovalSnapshot(List<RemovedClassState> entries) {
+            this.entries = Collections.unmodifiableList(new ArrayList<>(entries));
+        }
+
+        public int size() {
+            return entries.size();
+        }
+    }
+
+    /** Removes matching classes and records enough in-memory state to undo the removal. */
+    public RemovalSnapshot removeClassesWithSnapshot(List<String> classNames) {
+        if (classNames == null || classNames.isEmpty()) {
+            return new RemovalSnapshot(Collections.emptyList());
+        }
+        RemovalSnapshot snapshot;
         synchronized (editLock) {
+            List<String> folderPrefixes = new ArrayList<>();
+            Set<String> individualClasses = new HashSet<>();
+            for (String name : classNames) {
+                if (name == null || name.isEmpty()) continue;
+                if (name.endsWith("/")) folderPrefixes.add(name);
+                else individualClasses.add(name);
+            }
+            Set<String> matched = new HashSet<>();
+            for (String cls : classMap.keySet()) {
+                if (shouldRemove(cls, individualClasses, folderPrefixes)) matched.add(cls);
+            }
+            for (String cls : pendingSmaliMap.keySet()) {
+                if (shouldRemove(cls, individualClasses, folderPrefixes)) matched.add(cls);
+            }
+            List<String> ordered = new ArrayList<>(matched);
+            Collections.sort(ordered);
+            List<RemovedClassState> states = new ArrayList<>(ordered.size());
+            for (String cls : ordered) {
+                states.add(new RemovedClassState(cls, classMap.get(cls), pendingSmaliMap.get(cls)));
+            }
+            snapshot = new RemovalSnapshot(states);
             removeClassesLocked(classNames);
         }
         scheduleAutoSave();
+        return snapshot;
+    }
+
+    /** Restores classes captured by removeClassesWithSnapshot and re-marks their dex files dirty. */
+    public int restoreRemovedClasses(RemovalSnapshot snapshot) {
+        if (snapshot == null || snapshot.entries.isEmpty()) return 0;
+        int restored = 0;
+        synchronized (editLock) {
+            for (RemovedClassState state : snapshot.entries) {
+                String cls = state.className;
+                if (classMap.containsKey(cls) || pendingSmaliMap.containsKey(cls)) continue;
+                if (state.def != null) {
+                    classMap.put(cls, state.def);
+                    String rawType = "L" + cls + ";";
+                    Integer idx = classDefIndex.get(rawType);
+                    if (idx == null || idx < 0 || idx >= classDefList.size()) {
+                        synchronized (classDefList) {
+                            boolean found = false;
+                            for (int i = 0; i < classDefList.size(); i++) {
+                                ClassDef existing = classDefList.get(i);
+                                if (existing != null && rawType.equals(existing.getType())) {
+                                    classDefList.set(i, state.def);
+                                    classDefIndex.put(rawType, i);
+                                    found = true;
+                                    break;
+                                }
+                            }
+                            if (!found) {
+                                classDefIndex.put(rawType, classDefList.size());
+                                classDefList.add(state.def);
+                            }
+                        }
+                    }
+                }
+                if (state.pendingSmali != null) {
+                    pendingSmaliMap.put(cls, state.pendingSmali);
+                }
+                pureSmaliCache.remove(cls);
+                String fileName = typeToDexMap.get("L" + cls + ";");
+                if (fileName != null) {
+                    HashSet<String> deleted = deletedClassJson.get(fileName);
+                    if (deleted != null) {
+                        synchronized (deleted) {
+                            deleted.remove(cls);
+                        }
+                    }
+                }
+                recordEditedClass(cls);
+                bumpDexForType(cls);
+                restored++;
+            }
+            tree = new Tree(classMap);
+            saveDeletedClasses();
+        }
+        saveStateListener.accept(true, false);
+        scheduleAutoSave();
+        return restored;
     }
 
     private void removeClassesLocked(List<String> classNames) {

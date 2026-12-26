@@ -1617,88 +1617,21 @@ public class SearchFragment extends Fragment {
                             }
 
                             if (originalText != null) {
-                                String modifiedText;
-                                int countInClass = 0;
-
-                                if (type.equals("String")) {
-                                    try {
-                                        SmaliSearchText.ReplaceResult repResult = SmaliSearchText.replaceLiterals(originalText, decoded -> {
-                                            Matcher im = stringPattern.matcher(decoded);
-                                            StringBuffer inner = new StringBuffer();
-                                            int hits = 0;
-                                            while (im.find()) {
-                                                hits++;
-                                                if (isRegex) {
-                                                    RegexGuard.appendCustomReplacement(im, inner, replaceWith);
-                                                } else {
-                                                    im.appendReplacement(inner, Matcher.quoteReplacement(RegexGuard.unescapeReplacement(replaceWith)));
-                                                }
-                                            }
-                                            if (hits == 0 && unescapedStringPattern != null) {
-                                                im = unescapedStringPattern.matcher(decoded);
-                                                inner.setLength(0);
-                                                while (im.find()) {
-                                                    hits++;
-                                                    im.appendReplacement(inner, Matcher.quoteReplacement(RegexGuard.unescapeReplacement(replaceWith)));
-                                                }
-                                            }
-                                            if (hits == 0) return null;
-                                            im.appendTail(inner);
-                                            return new SmaliSearchText.LiteralReplacement(inner.toString(), hits);
-                                        });
-                                        modifiedText = repResult.text();
-                                        countInClass = repResult.count();
-                                    } catch (Exception e) {
-                                        errorClasses.add(className + ": invalid replacement pattern - " + e.getMessage());
-                                        final int processedErr = processedCount.incrementAndGet();
-                                        progressDialog.setProgress(processedErr, total);
-                                        return;
-                                    }
-                                } else {
-                                    if (isRegex) {
-                                        Matcher m = compiledPattern.matcher(originalText);
-                                        StringBuffer sb = new StringBuffer();
-                                        while (m.find()) {
-                                            countInClass++;
-                                            try {
-                                                RegexGuard.appendCustomReplacement(m, sb, replaceWith);
-                                            } catch (Exception e) {
-                                                errorClasses.add(className + ": invalid replacement pattern - " + e.getMessage());
-                                                final int processedErr = processedCount.incrementAndGet();
-                                                progressDialog.setProgress(processedErr, total);
-                                                return;
-                                            }
-                                        }
-                                        m.appendTail(sb);
-                                        modifiedText = sb.toString();
-                                    } else {
-                                        String search = findQuery;
-                                        String replacement = RegexGuard.unescapeReplacement(replaceWith);
-                                        if (matchCase) {
-                                            countInClass = countOccurrences(originalText, search);
-                                            modifiedText = originalText.replace(search, replacement);
-                                        } else {
-                                            Pattern p = Pattern.compile(Pattern.quote(search), Pattern.CASE_INSENSITIVE | Pattern.MULTILINE);
-                                            Matcher m = p.matcher(originalText);
-                                            StringBuffer sb = new StringBuffer();
-                                            while (m.find()) {
-                                                countInClass++;
-                                                m.appendReplacement(sb, Matcher.quoteReplacement(replacement));
-                                            }
-                                            m.appendTail(sb);
-                                            modifiedText = sb.toString();
-                                        }
-                                    }
-                                }
-
-                                if (countInClass > 0) {
+                                TextChange change = computeReplacement(className, originalText);
+                                if (change != null && change.count > 0) {
+                                    String modifiedText = change.text;
+                                    boolean isOpenTab = openTabsContent.containsKey(className);
                                     try {
                                         ClassDef newDef = Smali.assemble(modifiedText, SharedSmaliUtils.ASSEMBLE_OPTIONS, dexVersion);
-                                        editorActivity.classTree.saveClassDefIfChanged(newDef, modifiedText);
+                                        if (!isOpenTab) {
+                                            editorActivity.classTree.saveClassDefIfChanged(newDef, modifiedText);
+                                        }
                                     } catch (Exception e) {
-                                        editorActivity.classTree.saveSmali(className, modifiedText);
+                                        if (!isOpenTab) {
+                                            editorActivity.classTree.saveSmali(className, modifiedText);
+                                        }
                                         String errorMsg = e.getMessage();
-                                        errorClasses.add(className + " (Saved as raw): " + errorMsg);
+                                        errorClasses.add(className + (isOpenTab ? " (Open in tab): " : " (Saved as raw): ") + errorMsg);
                                         synchronized (ReplaceTask.this) {
                                             if (firstErrorClass == null) {
                                                 firstErrorClass = className;
@@ -1716,11 +1649,15 @@ public class SearchFragment extends Fragment {
                                             }
                                         }
                                     }
-                                    replacedCount.addAndGet(countInClass);
+                                    replacedCount.addAndGet(change.count);
                                     affectedClasses.incrementAndGet();
-                                    if (openTabsContent.containsKey(className)) {
+                                    if (isOpenTab) {
                                         replacedTabsContent.put(className, modifiedText);
                                     }
+                                } else if (change == null) {
+                                    final int processedErr = processedCount.incrementAndGet();
+                                    progressDialog.setProgress(processedErr, total);
+                                    return;
                                 }
                             }
                         } catch (Exception e) {
@@ -1754,6 +1691,83 @@ public class SearchFragment extends Fragment {
             };
             java.util.concurrent.Future<?> future = AppExecutors.io().submit(replaceWorker);
             progressDialog.bindFuture(future);
+        }
+
+        private static final class TextChange {
+            final String text;
+            final int count;
+
+            TextChange(String text, int count) {
+                this.text = text;
+                this.count = count;
+            }
+        }
+
+        private TextChange computeReplacement(String className, String originalText) {
+            if (type.equals("String")) {
+                try {
+                    SmaliSearchText.ReplaceResult repResult = SmaliSearchText.replaceLiterals(originalText, decoded -> {
+                        Matcher im = stringPattern.matcher(decoded);
+                        StringBuffer inner = new StringBuffer();
+                        int hits = 0;
+                        while (im.find()) {
+                            hits++;
+                            if (isRegex) {
+                                RegexGuard.appendCustomReplacement(im, inner, replaceWith);
+                            } else {
+                                im.appendReplacement(inner, Matcher.quoteReplacement(RegexGuard.unescapeReplacement(replaceWith)));
+                            }
+                        }
+                        if (hits == 0 && unescapedStringPattern != null) {
+                            im = unescapedStringPattern.matcher(decoded);
+                            inner.setLength(0);
+                            while (im.find()) {
+                                hits++;
+                                im.appendReplacement(inner, Matcher.quoteReplacement(RegexGuard.unescapeReplacement(replaceWith)));
+                            }
+                        }
+                        if (hits == 0) return null;
+                        im.appendTail(inner);
+                        return new SmaliSearchText.LiteralReplacement(inner.toString(), hits);
+                    });
+                    return new TextChange(repResult.text(), repResult.count());
+                } catch (Exception e) {
+                    errorClasses.add(className + ": invalid replacement pattern - " + e.getMessage());
+                    return null;
+                }
+            }
+            if (isRegex) {
+                Matcher m = compiledPattern.matcher(originalText);
+                StringBuffer sb = new StringBuffer();
+                int countInClass = 0;
+                while (m.find()) {
+                    countInClass++;
+                    try {
+                        RegexGuard.appendCustomReplacement(m, sb, replaceWith);
+                    } catch (Exception e) {
+                        errorClasses.add(className + ": invalid replacement pattern - " + e.getMessage());
+                        return null;
+                    }
+                }
+                m.appendTail(sb);
+                return new TextChange(sb.toString(), countInClass);
+            }
+            String search = findQuery;
+            String replacement = RegexGuard.unescapeReplacement(replaceWith);
+            if (matchCase) {
+                int count = countOccurrences(originalText, search);
+                return new TextChange(originalText.replace(search, replacement), count);
+            }
+            Pattern p = Pattern.compile(Pattern.quote(search), Pattern.CASE_INSENSITIVE | Pattern.MULTILINE);
+            Matcher m = p.matcher(originalText);
+            StringBuffer sb = new StringBuffer();
+            int countInClass = 0;
+            while (m.find()) {
+                countInClass++;
+                m.appendReplacement(sb, Matcher.quoteReplacement(replacement));
+            }
+            m.appendTail(sb);
+            return new TextChange(sb.toString(), countInClass);
         }
 
         private int countOccurrences(String text, String find) {
@@ -1800,15 +1814,26 @@ public class SearchFragment extends Fragment {
                     for (int i = 0; i < activity.tabs.size(); i++) {
                         DexEditorActivity.EditorTab tab = activity.tabs.get(i);
                         if (tab.className.equals(className) && tab.type == 0) {
-                            tab.content = newText;
-                            tab.isModified = false;
                             UnifiedEditorFragment fragment = activity.getFragmentAtIndex(i);
                             if (fragment != null && fragment.getEditor() != null) {
-                                fragment.getEditor().setText(newText);
+                                String live = fragment.getEditor().getText().toString();
+                                String toApply = newText;
+                                String expected = openTabsContent.get(className);
+                                if (expected == null || !live.equals(expected)) {
+                                    TextChange fresh = computeReplacement(className, live);
+                                    if (fresh == null || fresh.count == 0) continue;
+                                    toApply = fresh.text;
+                                }
+                                // One undoable batch replace on the open tab; saving stays with the user.
+                                fragment.replaceTextUndoable(toApply);
+                            } else {
+                                tab.content = newText;
+                                tab.isModified = !newText.equals(tab.originalContent);
                             }
                         }
                     }
                 }
+                activity.handleUndoRedo();
                 if (activity.tabsAdapter != null) activity.tabsAdapter.notifyDataSetChanged();
             }
 

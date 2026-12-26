@@ -92,16 +92,13 @@ import com.google.gson.reflect.TypeToken;
 
 import java.io.BufferedReader;
 import java.io.FileReader;
-import java.io.FileWriter;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-import com.android.tools.smali.dexlib2.AccessFlags;
 import com.android.tools.smali.dexlib2.iface.ClassDef;
-import com.android.tools.smali.smali2.Smali;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import modder.hub.dexeditor.GraphDot.DrawFlowDiagram;
@@ -114,7 +111,6 @@ import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import modder.hub.dexeditor.activity.AIOverViewActivity;
 import modder.hub.dexeditor.activity.DexEditorActivity;
-import modder.hub.dexeditor.smali.SharedSmaliUtils;
 import modder.hub.dexeditor.smali.Smali2Java;
 import modder.hub.dexeditor.smali.SmaliFieldAccessParser;
 import modder.hub.dexeditor.smali.SmaliMethodBody;
@@ -812,13 +808,22 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
     private void clearMethod(HashMap<String, Object> item) {
         Activity act = getActivity();
         if (!(act instanceof DexEditorActivity) || ((DexEditorActivity) act).classTree == null || item == null) return;
-        String methodOrFieldName = Objects.requireNonNull(item.get("MethodOrFieldName")).toString();
-        String[] parsed = splitMethodTarget(methodOrFieldName);
+        Object targetObj = item.get("MethodOrFieldName");
+        if (targetObj == null) return;
+        String[] parsed = splitMethodTarget(targetObj.toString());
         if (parsed == null) return;
         String mName = parsed[0];
         String proto = parsed[1];
         String slashClass = SmaliHelper.smali2OnlySlash(fullClassName);
         DexEditorActivity activity = (DexEditorActivity) act;
+        int openTabIndex = findSmaliTabIndex(activity, slashClass);
+        if (openTabIndex >= 0) {
+            applyMethodBodyClearOnTab(activity, slashClass, mName, proto, 0);
+            return;
+        }
+
+        // Class has no open tab yet: open a tab from current in-memory text and
+        // edit it there so the clear stays undoable and unsaved until Save.
         final ProgressManager pd = new ProgressManager(activity, true)
                 .setOperation(R.string.clearing_method)
                 .setText(act.getString(R.string.clearing_method))
@@ -827,125 +832,107 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
                 .show();
         Future<?> task = AppExecutors.io().submit(() -> {
             try {
-                ClassDef def;
-                synchronized (activity.classTree) {
-                    def = activity.classTree.classMap.get(slashClass);
-                }
-                if (def == null) throw new Exception("Class not found");
-                com.android.tools.smali.dexlib2.iface.Method target = DexUsageHelper.findMethod(def, mName, proto);
-                if (target == null) throw new Exception("Method not found");
-                int flags = target.getAccessFlags();
-                if (AccessFlags.ABSTRACT.isSet(flags) || AccessFlags.NATIVE.isSet(flags))
-                    throw new Exception("Cannot clear abstract or native method");
-                boolean isStatic = AccessFlags.STATIC.isSet(flags);
-                int paramCount = target.getParameters().size();
-                String ret = target.getReturnType();
-                int numParams = paramCount + (isStatic ? 0 : 1);
-                char rc = (ret == null || ret.isEmpty()) ? 'V' : ret.charAt(0);
-                boolean wide = rc == 'J' || rc == 'D';
-                int registers = numParams + (wide ? 2 : 1);
-                List<String> body = new ArrayList<>();
-                body.add("    .registers " + registers);
-                if (rc == 'V') {
-                    body.add("    return-void");
-                } else if (rc == 'Z' || rc == 'B' || rc == 'S' || rc == 'C' || rc == 'I') {
-                    body.add("    const/4 v0, 0x0");
-                    body.add("    return v0");
-                } else if (rc == 'F') {
-                    body.add("    const v0, 0x0");
-                    body.add("    return v0");
-                } else if (wide) {
-                    body.add("    const-wide v0, 0x0");
-                    body.add("    return-wide v0");
-                } else {
-                    body.add("    const v0, 0x0");
-                    body.add("    return-object v0");
-                }
                 String current;
                 synchronized (activity.classTree) {
+                    com.android.tools.smali.dexlib2.iface.ClassDef def =
+                            activity.classTree.classMap.get(slashClass);
+                    if (def == null) throw new IllegalArgumentException("Class not found");
                     String pending = activity.classTree.getPendingSmaliMap().get(slashClass);
                     current = pending != null ? pending : activity.classTree.getSmaliByType(def);
                 }
-                if (current == null) throw new Exception("Cannot read class");
-                String[] lines = current.split("\n", -1);
-                int start = -1;
-                int end = -1;
-                String needle = mName + proto;
-                for (int i = 0; i < lines.length; i++) {
-                    String t = lines[i].trim();
-                    if (t.startsWith(".method") && t.contains(needle)) {
-                        start = i;
-                        break;
-                    }
-                }
-                if (start == -1) throw new Exception("Method block not found");
-                for (int i = start + 1; i < lines.length; i++) {
-                    if (lines[i].trim().startsWith(".end method")) {
-                        end = i;
-                        break;
-                    }
-                }
-                if (end == -1) throw new Exception("Method block not found");
-                StringBuilder sb = new StringBuilder();
-                for (int i = 0; i <= start; i++) sb.append(lines[i]).append("\n");
-                for (String b : body) sb.append(b).append("\n");
-                for (int i = end; i < lines.length; i++) {
-                    sb.append(lines[i]);
-                    if (i < lines.length - 1) sb.append("\n");
-                }
-                String newSmali = sb.toString();
-                if (pd.isCancelling() || Thread.currentThread().isInterrupted()) return;
-                try {
-                    ClassDef newDef = Smali.assemble(newSmali, SharedSmaliUtils.ASSEMBLE_OPTIONS, activity.dexVersion);
-                    if (pd.isCancelling() || Thread.currentThread().isInterrupted()) return;
-                    activity.classTree.saveClassDef(newDef);
-                } catch (Throwable e) {
-                    if (pd.isCancelling() || Thread.currentThread().isInterrupted()) return;
-                    activity.classTree.saveSmali(slashClass, newSmali);
-                }
-                try {
-                    String pure = SmaliHelper.stripSmaliHeaderUnchecked(newSmali);
-                    FileWriter fw = new FileWriter(smaliFilePath);
-                    fw.write(pure);
-                    fw.close();
-                } catch (Exception ignored) {
-                }
-                if (pd.isCancelling() || Thread.currentThread().isInterrupted()) return;
-                final String doneSmali = newSmali;
-                final int clearedLine = start;
+                if (current == null) throw new IllegalArgumentException("Cannot read class");
+                final String source = current;
                 AppExecutors.runOnUiIfAlive(activity, () -> {
-                    try {
-                        dismiss();
-                    } catch (Exception ignored) {
-                    }
-                    for (int i = 0; i < activity.tabs.size(); i++) {
-                        DexEditorActivity.EditorTab tab = activity.tabs.get(i);
-                        if (tab.className.equals(slashClass) && tab.type == 0) {
-                            tab.content = doneSmali;
-                            tab.isModified = false;
-                            UnifiedEditorFragment ef = activity.getFragmentAtIndex(i);
-                            if (ef != null && ef.getEditor() != null) {
-                                ef.getEditor().setText(doneSmali);
-                                ef.navigateTo(clearedLine, -1, null);
-                            }
-                        }
-                    }
-                    activity.isChanged = true;
-                    activity.refreshExplorerPage(1);
-                    new LoadDataRunnable().run();
-                    MpFeedback.show(activity, "Method cleared", null);
+                    if (pd.isCancelling()) return;
+                    activity.addTab(slashClass, SmaliHelper.extractSimpleName(slashClass), source, 0);
+                    int idx = findSmaliTabIndex(activity, slashClass);
+                    if (idx >= 0) applyMethodBodyClearOnTab(activity, slashClass, mName, proto, 0);
                 });
             } catch (Throwable e) {
                 if (pd.isCancelling() || Thread.currentThread().isInterrupted()) return;
                 final String msg = String.valueOf(e.getMessage());
-                AppExecutors.runOnUiIfAlive(activity, () ->
-                        Notify_MT.Notify(activity, "Error", msg == null ? "Failed" : msg, "Close"));
+                AppExecutors.runOnUiIfAlive(activity, () -> Notify_MT.Notify(activity,
+                        activity.getString(R.string.error), msg, activity.getString(R.string.close)));
             } finally {
                 pd.onFinished();
                 pd.dismiss();
             }
         });
         pd.bindFuture(task);
+    }
+
+    private static int findSmaliTabIndex(DexEditorActivity activity, String slashClass) {
+        for (int i = 0; i < activity.tabs.size(); i++) {
+            DexEditorActivity.EditorTab tab = activity.tabs.get(i);
+            if (tab.type == 0 && slashClass.equals(tab.className)) return i;
+        }
+        return -1;
+    }
+
+    private void applyMethodBodyClearOnTab(DexEditorActivity activity, String slashClass,
+                                           String mName, String proto, int attempt) {
+        if (!activity.isFinishing() && !activity.isDestroyed() && isAdded()) {
+            if (clearMethodBodyInTab(activity, slashClass, mName, proto)) {
+                try {
+                    dismiss();
+                } catch (Exception ignored) {
+                }
+                MpFeedback.show(activity, activity.getString(R.string.method_cleared), null);
+                return;
+            }
+            if (attempt < 30) {
+                AppExecutors.mainHandler().postDelayed(() -> applyMethodBodyClearOnTab(
+                        activity, slashClass, mName, proto, attempt + 1), 100);
+            } else {
+                Notify_MT.Notify(activity, activity.getString(R.string.error),
+                        "Method block not found", activity.getString(R.string.close));
+            }
+        }
+    }
+
+    /** Replaces only the method body in the open editor tab as one undoable batch edit. */
+    public static boolean clearMethodBodyInTab(DexEditorActivity activity, String slashClass,
+                                               String mName, String proto) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return false;
+        int tabIndex = findSmaliTabIndex(activity, slashClass);
+        if (tabIndex < 0) return false;
+        DexEditorActivity.EditorTab tab = activity.tabs.get(tabIndex);
+        UnifiedEditorFragment ef = activity.getFragmentAtIndex(tabIndex);
+        String current = (ef != null && ef.getEditor() != null)
+                ? ef.getEditor().getText().toString()
+                : (tab.content != null ? tab.content : "");
+        try {
+            modder.hub.dexeditor.smali.SmaliMethodClearer.MethodBodyEdit edit =
+                    modder.hub.dexeditor.smali.SmaliMethodClearer.createBodyEdit(current, mName, proto);
+            if (ef != null && ef.getEditor() != null) {
+                io.github.rosemoe.sora.text.Content content = ef.getEditor().getText();
+                if (edit.bodyEndLine >= content.getLineCount()) {
+                    return false;
+                }
+                content.beginBatchEdit();
+                try {
+                    content.replace(edit.bodyStartLine, 0, edit.bodyEndLine, 0, edit.bodyText);
+                } finally {
+                    content.endBatchEdit();
+                }
+                activity.onContentModified(slashClass);
+                activity.handleUndoRedo();
+                ef.navigateTo(edit.methodLine, -1, null);
+            } else {
+                applyBodyEditToTabModel(tab, current, edit);
+            }
+            if (activity.tabsAdapter != null) activity.tabsAdapter.notifyDataSetChanged();
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private static void applyBodyEditToTabModel(DexEditorActivity.EditorTab tab, String current,
+                                                modder.hub.dexeditor.smali.SmaliMethodClearer.MethodBodyEdit edit) {
+        String next = modder.hub.dexeditor.smali.SmaliMethodClearer.applyBodyEdit(current, edit);
+        tab.content = next;
+        tab.isModified = !next.equals(tab.originalContent);
     }
 
     public void showExceptionDlg(final Activity activity, final Exception e) {        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {

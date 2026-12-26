@@ -182,6 +182,7 @@ import com.android.tools.smali.dexlib2.dexbacked.DexBackedClassDef;
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile;
 import com.android.tools.smali.dexlib2.iface.ClassDef;
 import com.google.android.material.checkbox.MaterialCheckBox;
+import com.google.android.material.snackbar.Snackbar;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -1325,7 +1326,7 @@ public class DexEditorActivity extends BaseActivity {
                     final String reloaded = fresh;
                     AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () -> {
                         if (pd.isCancelling()) return;
-                        fragment.setText(reloaded);
+                        fragment.replaceTextUndoable(reloaded);
                         tab.content = reloaded;
                         tab.originalContent = reloaded;
                         tab.isModified = false;
@@ -2997,17 +2998,7 @@ public class DexEditorActivity extends BaseActivity {
                         @SuppressLint("NotifyDataSetChanged")
                         @Override
                         public void onNodeDeleted(TreeNode node) {
-                            activity.clearPositionSaving(node.getFullName());
-                            activity.removeTabsForClass(node.getFullName(), node.isDirectory());
-                            // Folder nodes carry no trailing slash, but ClassTree only treats
-                            // names ending in '/' as folder deletions; without it nothing is
-                            // recorded and every class inside survives the save.
-                            activity.classTree.removeClass(node.getFullName() + (node.isDirectory() ? "/" : ""));
-                            activity.isChanged = true;
-                            activity.needsModifiedTreeRebuild = true;
-                            activity.needsExplorerRefresh = true;
-                            activity.refreshExplorerPage(1);
-                            activity.tabsAdapter.notifyDataSetChanged();
+                            activity.deleteTreeTargetsWithUndo(Collections.singletonList(node), false, null);
                         }
 
                         @Override
@@ -3666,16 +3657,23 @@ public class DexEditorActivity extends BaseActivity {
 
                         if (countInClass > 0) {
                             String modified = res.text();
+                            boolean isOpenTab = openTabsContent.containsKey(className);
+                            boolean deferToOpenTab = isOpenTab && findSubstring != null;
                             try {
                                 ClassDef newDef = Smali.assemble(modified, SharedSmaliUtils.ASSEMBLE_OPTIONS, activity.dexVersion);
-                                activity.classTree.saveClassDefIfChanged(newDef, modified);
+                                if (!deferToOpenTab) {
+                                    activity.classTree.saveClassDefIfChanged(newDef, modified);
+                                }
                             } catch (Exception e) {
-                                activity.classTree.saveSmali(className, modified);
-                                failedClasses.add(className + " (Saved as raw): " + e.getMessage());
+                                if (!deferToOpenTab) {
+                                    activity.classTree.saveSmali(className, modified);
+                                }
+                                failedClasses.add(className + (deferToOpenTab
+                                        ? " (Left in open tab): " : " (Saved as raw): ") + e.getMessage());
                             }
                             replacedCount += countInClass;
                             affectedClasses++;
-                            if (openTabsContent.containsKey(className)) updatedTabs.put(className, modified);
+                            if (isOpenTab) updatedTabs.put(className, modified);
                         }
                     } catch (Exception e) {
                         failedClasses.add(className + ": " + (e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName()));
@@ -3696,12 +3694,30 @@ public class DexEditorActivity extends BaseActivity {
                             for (int i = 0; i < activity.tabs.size(); i++) {
                                 EditorTab tab = activity.tabs.get(i);
                                 if (tab.className.equals(e.getKey()) && tab.type == 0) {
-                                    tab.content = e.getValue();
                                     UnifiedEditorFragment ef = activity.getFragmentAtIndex(i);
-                                    if (ef != null && ef.getEditor() != null) ef.getEditor().setText(e.getValue());
+                                    String toApply = e.getValue();
+                                    if (findSubstring != null) {
+                                        String live = ef != null && ef.getEditor() != null
+                                                ? ef.getEditor().getText().toString()
+                                                : (tab.content != null ? tab.content : "");
+                                        String expected = openTabsContent.get(e.getKey());
+                                        if (expected == null || !live.equals(expected)) {
+                                            SmaliSearchText.ReplaceResult fresh = computeReplace(live);
+                                            if (fresh == null || fresh.count() == 0) continue;
+                                            toApply = fresh.text();
+                                        }
+                                    }
+                                    if (ef != null && ef.getEditor() != null) {
+                                        ef.replaceTextUndoable(toApply);
+                                    } else {
+                                        tab.content = toApply;
+                                        tab.isModified = !toApply.equals(tab.originalContent);
+                                    }
                                 }
                             }
                         }
+                        activity.handleUndoRedo();
+                        if (activity.tabsAdapter != null) activity.tabsAdapter.notifyDataSetChanged();
                     }
                     Notify_MT.Notify(activity, "Info", "Replaced " + finalReplaced + " occurrence(s) in " + finalAffected + " class(es).", "Close");
                     if (!failedClasses.isEmpty() && !activity.isFinishing() && !activity.isDestroyed()) {
@@ -3731,6 +3747,17 @@ public class DexEditorActivity extends BaseActivity {
                 });
             });
             progressDialog.bindFuture(future);
+        }
+
+        private SmaliSearchText.ReplaceResult computeReplace(String source) {
+            try {
+                return SmaliSearchText.replaceLiterals(source, decoded -> {
+                    String replaced = applyRules(decoded);
+                    return replaced.equals(decoded) ? null : new SmaliSearchText.LiteralReplacement(replaced, 1);
+                });
+            } catch (Exception e) {
+                return null;
+            }
         }
 
         private String applyRules(String literal) {
@@ -4091,75 +4118,163 @@ public class DexEditorActivity extends BaseActivity {
     private class DeleteButtonClickListener implements View.OnClickListener {
         @Override
         public void onClick(View view) {
-            final ProgressManager pm = new ProgressManager(DexEditorActivity.this, false)
-                    .setOperation(R.string.deleting_classes)
-                    .setText(getString(R.string.deleting_classes))
-                    .setCancellable(true)
-                    .setHideable(false)
-                    .show();
-            progressDialog = pm;
-            Future<?> future = AppExecutors.io().submit(() -> {
-                try {
-                    pm.control().checkpoint();
-                    Fragment currentFragment = getSupportFragmentManager().findFragmentByTag("f" + (2000 + explorerViewPager.getCurrentItem()));
-                    if (currentFragment instanceof ExplorerPageFragment) {
-                        RecyclerView rv = ((ExplorerPageFragment) currentFragment).rv;
-                        if (rv != null && rv.getAdapter() instanceof TreeAdapter adapter) {
-                            List<TreeNode> selected = adapter.getSelectedNodes();
-                            List<String> namesToDelete = new ArrayList<>();
-                            List<String> rawNames = new ArrayList<>();
-                            List<Boolean> rawDirs = new ArrayList<>();
-                            int total = selected.size();
-                            int done = 0;
-                            pm.setProgress(0, Math.max(1, total));
-                            for (TreeNode node : selected) {
-                                pm.control().checkpoint();
-                                String fullName = node.getFullName();
-                                namesToDelete.add(fullName + (node.isDirectory() ? "/" : ""));
-                                rawNames.add(fullName);
-                                rawDirs.add(node.isDirectory());
-                                done++;
-                                pm.setProgress(done, Math.max(1, total));
-                            }
-                            pm.control().checkpoint();
-                            classTree.removeClasses(namesToDelete);
-                            EditorPositionManager posManager = EditorPositionManager.getInstance(DexEditorActivity.this);
-                            for (String fullName : rawNames) {
-                                posManager.removePosition(fullName);
-                            }
-                            AppExecutors.runOnUiIfAlive(DexEditorActivity.this, new Runnable() {
-                                @SuppressLint("NotifyDataSetChanged")
-                                @Override
-                                public void run() {
-                                    for (int i = 0; i < rawNames.size(); i++) {
-                                        removeTabsForClass(rawNames.get(i), rawDirs.get(i));
-                                    }
-                                    adapter.removeSelectedNodes();
-                                    adapter.setSelectionMode(false);
-                                    showMultipleFabs(false);
-                                    fabDelete.hide();
-                                    isChanged = true;
-                                    needsModifiedTreeRebuild = true;
-                                    refreshExplorerPage(1);
-                                    tabsAdapter.notifyDataSetChanged();
-                                }
-                            });
-                        }
+            if (classTree == null || explorerViewPager == null) return;
+            Fragment currentFragment = getSupportFragmentManager().findFragmentByTag(
+                    "f" + (2000 + explorerViewPager.getCurrentItem()));
+            TreeAdapter targetAdapter = null;
+            List<TreeNode> selected = null;
+            if (currentFragment instanceof ExplorerPageFragment) {
+                RecyclerView rv = ((ExplorerPageFragment) currentFragment).rv;
+                if (rv != null && rv.getAdapter() instanceof TreeAdapter adapter) {
+                    targetAdapter = adapter;
+                    selected = new ArrayList<>(adapter.getSelectedNodes());
+                }
+            }
+            if (targetAdapter == null || selected == null || selected.isEmpty()) return;
+            final TreeAdapter adapterRef = targetAdapter;
+            final List<TreeNode> selectedRef = selected;
+            AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(DexEditorActivity.this)
+                    .setTitle(R.string.delete)
+                    .setMessage(getString(R.string.confirm_delete_selected_count, selectedRef.size()))
+                    .setPositiveButton(R.string.delete, (d, w) ->
+                            deleteTreeTargetsWithUndo(selectedRef, true, () -> {
+                                adapterRef.removeSelectedNodes();
+                                adapterRef.setSelectionMode(false);
+                                showMultipleFabs(false);
+                                fabDelete.hide();
+                            }))
+                    .setNegativeButton(android.R.string.cancel, null));
+            AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+            AppFont.applyTo(dialog.findViewById(android.R.id.message));
+            AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+            AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        }
+    }
+
+    private void deleteTreeTargetsWithUndo(List<TreeNode> targets, boolean batch, Runnable uiCleanup) {
+        if (classTree == null || targets == null || targets.isEmpty()) return;
+        final List<String> namesToDelete = new ArrayList<>();
+        final List<String> rawNames = new ArrayList<>();
+        final List<Boolean> rawDirs = new ArrayList<>();
+        for (TreeNode node : targets) {
+            if (node == null || node.getFullName() == null) continue;
+            String fullName = node.getFullName();
+            namesToDelete.add(fullName + (node.isDirectory() ? "/" : ""));
+            rawNames.add(fullName);
+            rawDirs.add(node.isDirectory());
+        }
+        if (namesToDelete.isEmpty()) return;
+
+        final List<EditorTab> closedTabSnapshots = snapshotTabsForDeletion(rawNames, rawDirs);
+        final ProgressManager pm = batch
+                ? new ProgressManager(this, false)
+                        .setOperation(R.string.deleting_classes)
+                        .setText(getString(R.string.deleting_classes))
+                        .setCancellable(true)
+                        .setHideable(false)
+                        .show()
+                : null;
+        if (pm != null) progressDialog = pm;
+
+        Future<?> future = AppExecutors.io().submit(() -> {
+            try {
+                if (pm != null) pm.control().checkpoint();
+                ClassTree.RemovalSnapshot snapshot = classTree.removeClassesWithSnapshot(namesToDelete);
+                final List<TreeNode> roots = classTree.buildFullTree();
+                final List<TreeNode> modified = classTree.buildEditedFullTree();
+                AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () -> {
+                    for (int i = 0; i < rawNames.size(); i++) {
+                        removeTabsForClass(rawNames.get(i), rawDirs.get(i));
                     }
-                } catch (Exception e) {
-                    if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
-                        AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () ->
-                                MpFeedback.show(DexEditorActivity.this, getString(R.string.cancelled), null));
-                    } else {
-                        AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () -> showErrorDialog(e.toString()));
-                    }
-                } finally {
+                    if (uiCleanup != null) uiCleanup.run();
+                    treeRoots.clear();
+                    treeRoots.addAll(roots);
+                    modifiedNodes.clear();
+                    modifiedNodes.addAll(modified);
+                    needsModifiedTreeRebuild = false;
+                    needsExplorerRefresh = true;
+                    isChanged = true;
+                    refreshExplorerPage(0);
+                    refreshExplorerPage(1);
+                    if (tabsAdapter != null) tabsAdapter.notifyDataSetChanged();
+                    if (snapshot.size() > 0) showDeleteUndoSnackbar(snapshot, closedTabSnapshots);
+                });
+            } catch (Exception e) {
+                if (pm != null && (TransferCancelledException.isCancellation(e) || pm.isCancelling())) {
+                    AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () ->
+                            MpFeedback.show(DexEditorActivity.this, getString(R.string.cancelled), null));
+                } else {
+                    AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () -> showErrorDialog(e.toString()));
+                }
+            } finally {
+                if (pm != null) {
                     pm.onFinished();
                     pm.dismiss();
                 }
-            });
-            pm.bindFuture(future);
+            }
+        });
+        if (pm != null) pm.bindFuture(future);
+    }
+
+    private List<EditorTab> snapshotTabsForDeletion(List<String> rawNames, List<Boolean> rawDirs) {
+        List<EditorTab> snapshots = new ArrayList<>();
+        for (EditorTab tab : tabs) {
+            boolean matches = false;
+            for (int i = 0; i < rawNames.size(); i++) {
+                String name = rawNames.get(i);
+                if (rawDirs.get(i) ? tab.className.startsWith(name + "/") : tab.className.equals(name)) {
+                    matches = true;
+                    break;
+                }
+            }
+            if (matches) {
+                EditorTab copy = new EditorTab(tab.className, tab.title, tab.subtitle, tab.content, tab.type);
+                copy.originalContent = tab.originalContent;
+                copy.isModified = tab.isModified;
+                copy.isReadOnly = tab.isReadOnly;
+                snapshots.add(copy);
+            }
         }
+        return snapshots;
+    }
+
+    private void showDeleteUndoSnackbar(ClassTree.RemovalSnapshot snapshot, List<EditorTab> closedTabs) {
+        View anchor = viewPager != null ? viewPager : getWindow().getDecorView();
+        // Feedback needs an action button: quick undo after class or package deletion.
+        Snackbar.make(anchor, getString(R.string.deleted_count, snapshot.size()), Snackbar.LENGTH_LONG)
+                .setAction(R.string.undo, v -> undoClassDeletion(snapshot, closedTabs))
+                .show();
+    }
+
+    private void undoClassDeletion(ClassTree.RemovalSnapshot snapshot, List<EditorTab> closedTabs) {
+        if (classTree == null) return;
+        AppExecutors.io().execute(() -> {
+            int restored = classTree.restoreRemovedClasses(snapshot);
+            final List<TreeNode> roots = classTree.buildFullTree();
+            final List<TreeNode> modified = classTree.buildEditedFullTree();
+            AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () -> {
+                treeRoots.clear();
+                treeRoots.addAll(roots);
+                modifiedNodes.clear();
+                modifiedNodes.addAll(modified);
+                needsModifiedTreeRebuild = false;
+                needsExplorerRefresh = true;
+                for (EditorTab saved : closedTabs) {
+                    if (getTabForClassName(saved.className, saved.type) != null) continue;
+                    EditorTab copy = new EditorTab(saved.className, saved.title, saved.subtitle,
+                            saved.content, saved.type);
+                    copy.originalContent = saved.originalContent;
+                    copy.isModified = saved.isModified;
+                    copy.isReadOnly = saved.isReadOnly;
+                    tabs.add(copy);
+                }
+                if (tabAdapter != null) tabAdapter.notifyDataSetChanged();
+                if (tabsAdapter != null) tabsAdapter.notifyDataSetChanged();
+                refreshExplorerPage(0);
+                refreshExplorerPage(1);
+                MpFeedback.show(this, getString(R.string.undo_delete_restored, restored), null);
+            });
+        });
     }
 
     public void showAddClassDialog(TreeNode node) {
@@ -4631,28 +4746,28 @@ public class DexEditorActivity extends BaseActivity {
                             tab.className = newCls;
                             tab.title = newTitle;
                             tab.subtitle = null;
+                            UnifiedEditorFragment ef = getFragmentAtIndex(i);
+                            if (ef != null) {
+                                ef.updateClassInfo(newCls, newTitle);
+                                if (updatedSmali != null) {
+                                    ef.replaceTextUndoable(updatedSmali);
+                                }
+                            } else if (updatedSmali != null) {
+                                tab.content = updatedSmali;
+                            }
                             if (updatedSmali != null) {
                                 tab.content = updatedSmali;
                                 tab.originalContent = updatedSmali;
                                 tab.isModified = false;
                             }
+                        } else if (updatedSmali != null) {
                             UnifiedEditorFragment ef = getFragmentAtIndex(i);
                             if (ef != null) {
-                                ef.updateClassInfo(newCls, newTitle);
-                                if (updatedSmali != null) {
-                                    ef.setText(updatedSmali);
-                                    tab.isModified = false;
-                                }
+                                ef.replaceTextUndoable(updatedSmali);
                             }
-                        } else if (updatedSmali != null) {
                             tab.content = updatedSmali;
                             tab.originalContent = updatedSmali;
                             tab.isModified = false;
-                            UnifiedEditorFragment ef = getFragmentAtIndex(i);
-                            if (ef != null) {
-                                ef.setText(updatedSmali);
-                                tab.isModified = false;
-                            }
                         }
                     }
 
