@@ -34,7 +34,7 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
-import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
+import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.preference.PreferenceManager;

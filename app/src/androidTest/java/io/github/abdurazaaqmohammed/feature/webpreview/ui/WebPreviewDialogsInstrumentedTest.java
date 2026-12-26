@@ -106,7 +106,7 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
-import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
+import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
 
 /** Behavioral coverage for shared Web Preview dialogs, using the ErrorUtil dialog harness. */
 @SdkSuppress(minSdkVersion = 29)

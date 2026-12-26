@@ -40,9 +40,9 @@ import java.util.Map;
 import java.util.UUID;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
-import io.github.abdurazaaqmohammed.ui.editor.EditorSettingsActivity;
-import io.github.abdurazaaqmohammed.ui.editor.UnifiedEditorFragment;
+import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
+import io.github.abdurazaaqmohammed.ui.editor.core.EditorSettingsActivity;
+import io.github.abdurazaaqmohammed.ui.editor.core.UnifiedEditorFragment;
 import io.github.abdurazaaqmohammed.util.io.CopyUtil;
 import io.github.abdurazaaqmohammed.utils.LegacyUtils;
 

@@ -81,7 +81,7 @@ import io.github.abdurazaaqmohammed.domain.files.XmlSearchOptions;
 import io.github.abdurazaaqmohammed.domain.files.XmlSearchOptions.XmlSearchType;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.ui.UiFields;
-import io.github.abdurazaaqmohammed.ui.editor.TextEditorActivity;
+import io.github.abdurazaaqmohammed.ui.editor.text.TextEditorActivity;
 import io.github.abdurazaaqmohammed.util.io.ArchiveLocationDisplay;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;

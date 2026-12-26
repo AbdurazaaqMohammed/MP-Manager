@@ -1,5 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.editor;
 
+import io.github.abdurazaaqmohammed.ui.editor.hex.HexEditorActivity;
+import io.github.abdurazaaqmohammed.ui.editor.core.EditorSaveState;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;

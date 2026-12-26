@@ -1,5 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.editor;
 
+import io.github.abdurazaaqmohammed.ui.editor.core.UnifiedEditorFragment;
+import io.github.abdurazaaqmohammed.ui.editor.text.TextEditorActivity;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;

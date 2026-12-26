@@ -2,7 +2,7 @@ package io.github.abdurazaaqmohammed.feature.editor;
 
 import java.util.function.UnaryOperator;
 
-import io.github.abdurazaaqmohammed.ui.editor.CodeFormatter;
+import io.github.abdurazaaqmohammed.ui.editor.core.CodeFormatter;
 import io.github.rosemoe.sora.lang.format.AsyncFormatter;
 import io.github.rosemoe.sora.text.Content;
 import io.github.rosemoe.sora.text.TextRange;

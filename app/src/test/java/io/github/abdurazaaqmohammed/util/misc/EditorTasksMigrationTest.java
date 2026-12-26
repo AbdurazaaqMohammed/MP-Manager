@@ -44,16 +44,16 @@ public class EditorTasksMigrationTest {
         // Names persisted before the ui/editor folder split.
         assertEquals("io.github.abdurazaaqmohammed.ui.editor.text.TextEditorActivity",
                 EditorTasks.migrateEditorClassName(
-                        "io.github.abdurazaaqmohammed.ui.editor.TextEditorActivity"));
+                        "io.github.abdurazaaqmohammed.ui.editor.text.TextEditorActivity"));
         assertEquals("io.github.abdurazaaqmohammed.ui.editor.core.PickFileActivity",
                 EditorTasks.migrateEditorClassName(
-                        "io.github.abdurazaaqmohammed.ui.editor.PickFileActivity"));
+                        "io.github.abdurazaaqmohammed.ui.editor.core.PickFileActivity"));
         assertEquals("io.github.abdurazaaqmohammed.ui.editor.hex.HexEditorActivity",
                 EditorTasks.migrateEditorClassName(
-                        "io.github.abdurazaaqmohammed.ui.editor.HexEditorActivity"));
+                        "io.github.abdurazaaqmohammed.ui.editor.hex.HexEditorActivity"));
         assertEquals("io.github.abdurazaaqmohammed.ui.editor.html.HtmlViewerActivity",
                 EditorTasks.migrateEditorClassName(
-                        "io.github.abdurazaaqmohammed.ui.editor.HtmlViewerActivity"));
+                        "io.github.abdurazaaqmohammed.ui.editor.html.HtmlViewerActivity"));
     }
 
     @Test

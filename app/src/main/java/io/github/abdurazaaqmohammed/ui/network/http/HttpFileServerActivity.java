@@ -37,7 +37,7 @@ import io.github.abdurazaaqmohammed.feature.httpserv.HttpFileServerService;
 import io.github.abdurazaaqmohammed.feature.httpserv.HttpServerConfig;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
-import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
+import io.github.abdurazaaqmohammed.ui.editor.core.FilePickerDialog;
 
 /** Configuration panel for the HTTP file server, read-only until explicitly enabled. */
 public final class HttpFileServerActivity extends BaseActivity {

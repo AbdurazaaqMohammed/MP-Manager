@@ -4,8 +4,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.UnaryOperator;
 
-import io.github.abdurazaaqmohammed.ui.editor.BraceFormatter;
-import io.github.abdurazaaqmohammed.ui.editor.CodeFormatter;
+import io.github.abdurazaaqmohammed.ui.editor.core.BraceFormatter;
+import io.github.abdurazaaqmohammed.ui.editor.core.CodeFormatter;
 import io.github.abdurazaaqmohammed.ui.editor.dex.smali.SmaliIndentFormatter;
 
 /**

@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.editor;
 
+import io.github.abdurazaaqmohammed.ui.editor.diff.DiffMinimapMath;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
@@ -8,7 +9,7 @@ import org.junit.Test;
 import java.util.ArrayList;
 import java.util.List;
 
-import io.github.abdurazaaqmohammed.ui.editor.DiffMinimapMath.MarkerKind;
+import io.github.abdurazaaqmohammed.ui.editor.diff.DiffMinimapMath.MarkerKind;
 
 /** Unit tests for unified diff minimap bucket quantization and fast-scroll slider math. */
 public class DiffMinimapMathTest {
