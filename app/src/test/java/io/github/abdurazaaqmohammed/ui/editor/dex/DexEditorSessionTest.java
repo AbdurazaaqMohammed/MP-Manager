@@ -11,8 +11,11 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
+import java.io.File;
 import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 
 import io.github.abdurazaaqmohammed.data.DexWorkspaceStore;
 import io.github.abdurazaaqmohammed.domain.editor.EditBatch;
@@ -149,5 +152,37 @@ public class DexEditorSessionTest {
         assertTrue(session.undo());
         assertEquals("Xbc", session.document().text().region(0, 3).toString());
         assertSame(session, adopter.existingEditorSession("a.smali"));
+    }
+
+    @Test
+    public void adoptFromTransfersPathsSoParkedDiscardCannotFinishThem() throws Exception {
+        DexEditorSession parked = new DexEditorSession();
+        Field workspaceField = DexEditorSession.class.getDeclaredField("workspace");
+        workspaceField.setAccessible(true);
+        workspaceField.set(parked,
+                DexWorkspaceStore.create(folder.getRoot(), DexWorkspaceStore.EDITOR_PREFIX));
+        Field pathsField = DexEditorSession.class.getDeclaredField("paths");
+        pathsField.setAccessible(true);
+        List<String> inputPaths = new ArrayList<>(Collections.singletonList(
+                new File(folder.getRoot(), "input.dex").getPath()));
+        pathsField.set(parked, inputPaths);
+        EditorSession session = parked.obtainEditorSession("a.smali", "abc");
+        assertTrue(session.apply(EditBatch.of(0L,
+                Collections.singletonList(TextEdit.replace(0, 1, "X")))).applied());
+        parked.setParked(true);
+
+        DexEditorSession adopter = new DexEditorSession();
+        adopter.adoptFrom(parked);
+
+        // The adopter owns the input paths; the parked holder must not keep them.
+        assertSame(inputPaths, pathsField.get(adopter));
+        assertNull(pathsField.get(parked));
+
+        // Final shutdown of the parked holder must not finish the adopter's inputs.
+        parked.discardParked();
+        assertNull(pathsField.get(parked));
+        assertSame(inputPaths, pathsField.get(adopter));
+        assertSame(session, adopter.existingEditorSession("a.smali"));
+        assertTrue(session.canUndo());
     }
 }

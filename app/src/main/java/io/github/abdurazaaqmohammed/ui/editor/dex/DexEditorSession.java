@@ -121,13 +121,15 @@ public class DexEditorSession extends ViewModel {
                     if (other.closed || other.workspace == null) return;
                     this.workspace = other.workspace;
                     this.inputs.addAll(other.inputs);
-                    this.paths = other.paths != null ? new ArrayList<>(other.paths) : null;
+                    // Move input paths so the parked holder cannot finish them.
+                    this.paths = other.paths;
                     this.tree = other.tree;
                     // Move sessions so the parked session cannot close or retain them.
                     this.editorSessions.putAll(other.editorSessions);
                     other.editorSessions.clear();
                     other.workspace = null;
                     other.inputs.clear();
+                    other.paths = null;
                     other.tree = null;
                     other.parked = false;
                     this.parked = false;
