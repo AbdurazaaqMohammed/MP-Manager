@@ -126,7 +126,7 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
         List<EntrySnapshot> out = new ArrayList<>(entries.size());
         for (SidebarEntry entry : entries) {
             StorageUtil.StorageInfo info = entry.storage;
-            boolean isCollapsed = entry.type == EntryType.HEADER && Boolean.TRUE.equals(collapsed.get(entry.section));
+            boolean isCollapsed = !organizeMode && entry.type == EntryType.HEADER && Boolean.TRUE.equals(collapsed.get(entry.section));
             boolean anim = entry.type == EntryType.HEADER && entry.section.equals(animateToggleSection);
             out.add(new EntrySnapshot(
                     entry.type, entry.section, entry.id, entry.label, entry.icon,
@@ -309,7 +309,7 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
             if (!organizeMode && headerHidden) continue;
             if (showHeaders) {
                 entries.add(headerEntry);
-                if (Boolean.TRUE.equals(collapsed.get(section))) continue;
+                if (!organizeMode && Boolean.TRUE.equals(collapsed.get(section))) continue;
             }
             if ("storage".equals(section)) {
                 for (StorageUtil.StorageInfo info : storage) {
@@ -856,7 +856,7 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
             holder.headerDragHandle.setVisibility(View.GONE);
             holder.headerDragHandle.setOnTouchListener(null);
             holder.headerToggle.setVisibility(organizeMode ? View.GONE : View.VISIBLE);
-            boolean groupCollapsed = Boolean.TRUE.equals(this.collapsed.get(entry.section));
+            boolean groupCollapsed = !organizeMode && Boolean.TRUE.equals(this.collapsed.get(entry.section));
             Drawable d = ResourcesCompat.getDrawable(context.getResources(),
                     groupCollapsed ? R.drawable.arrow_drop_up_24px : R.drawable.arrow_drop_down_24px, null);
             if (d != null) holder.headerToggle.setImageDrawable(d.mutate());

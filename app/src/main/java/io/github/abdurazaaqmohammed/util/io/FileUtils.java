@@ -58,6 +58,31 @@ public class FileUtils {
         default void onFileSize(long totalBytes) {
         }
 
+        /**
+         * Returns true when this listener supports separate pinned-label and
+         * per-file-count callbacks for parallel recursive transfers.
+         */
+        default boolean supportsPinnedProgress() {
+            return false;
+        }
+
+        /**
+         * Updates the displayed file label and expected size without incrementing
+         * the completed-items counter. Used by parallel transfers so the UI stays
+         * pinned to the largest active file.
+         */
+        default void onPinnedFile(File source, File destination, long totalBytes) {
+            onFile(source, destination);
+            onFileSize(totalBytes);
+        }
+
+        /**
+         * Counts one file without altering the displayed file label or per-file
+         * progress counters. Used alongside {@link #onPinnedFile}.
+         */
+        default void onFileCounted(File source, File destination) {
+        }
+
         /** {@code count} more bytes were written. */
         void onBytes(long count);
 
@@ -441,27 +466,7 @@ public class FileUtils {
      * so a single walk can drive both the item counter and the byte rate.
      */
     public static void copyFolder(File src, File dest, TransferListener listener) throws IOException {
-        if (listener != null) listener.checkpoint();
-        if (src.isDirectory()) {
-            if (!dest.exists() && !dest.mkdirs() && !dest.isDirectory()) {
-                throw new IOException("Cannot create directory: " + dest.getAbsolutePath());
-            }
-            String[] children = src.list();
-            if (children == null) {
-                throw new IOException("Cannot read directory: " + src.getAbsolutePath());
-            }
-            for (String child : children) {
-                if (listener != null) listener.checkpoint();
-                File srcChild = new File(src, child);
-                File dstChild = new File(dest, child);
-                copyFolder(srcChild, dstChild, listener);
-            }
-        } else {
-            // dest might be the parent dir OR the exact target file (when called
-            // from the recursive case above it is always the exact target file).
-            File target = dest.isDirectory() ? new File(dest, src.getName()) : dest;
-            copyFile(src, target, listener);
-        }
+        ParallelCopyTree.copy(src, dest, listener);
     }
 
     public static OutputStream getOutputStream(String filepath) throws IOException {
