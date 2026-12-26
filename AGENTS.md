@@ -8,12 +8,27 @@ Read the documents in this table before you change code.
 
 | Document | Authority |
 | --- | --- |
+| `docs/THREE_LAYER_ARCHITECTURE.md` | Mandatory standard for the layered architecture. This document governs layer boundaries and editor code placement. |
 | `docs/UI_STANDARD.md` | Mandatory standard for all UI work. This document governs new screens and new dialogs. |
 | `docs/UI_THEME_CONSISTENCY_PLAN.md` | Archived UI plan. Historical record only. Do not add new work to it. |
 
 If two documents conflict, obey the document in the higher row.
 Report the conflict to the user in the same message.
 Do not resolve a conflict silently.
+
+### 1.1 Three-Layer Architecture
+
+Read `docs/THREE_LAYER_ARCHITECTURE.md` before you edit code.
+
+1. Put editor UI controllers under `ui/editor/<family>/`.
+2. Put editor business rules under `domain/editor/<family>/`.
+3. Put editor storage adapters under `data/editor/<family>/`.
+4. Put editor page layouts under `res/layout/` with an `editor_` prefix.
+5. Mirror editor tests under the same family and layer.
+6. Do not add editor sessions, undo logic, or document rules to `util/`.
+7. Do not add editor screens to `feature/` or `re/`.
+8. Keep generic DEX, ELF, and parser engines in their owning business domains.
+9. Name the standard as the first input of every delegated editor task.
 
 ## 2. Writing Rule: ASD-STE100
 
@@ -59,7 +74,7 @@ These items are exempt from the 20-word limit:
 Before you commit a document, run the STE100 check:
 
 ```powershell
-python tools/check-ste100.py AGENTS.md docs/UI_STANDARD.md
+python tools/check-ste100.py AGENTS.md docs/UI_STANDARD.md docs/THREE_LAYER_ARCHITECTURE.md
 ```
 
 Fix every sentence that the check reports.

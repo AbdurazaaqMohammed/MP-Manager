@@ -35,6 +35,11 @@ CAUTION: A duplicate palette policy breaks theme packs and black mode.
 
 ## 3. Page Structure
 
+Declare static page structure in XML.
+Put the page hierarchy in `res/layout/`.
+Use Java only to inflate the layout, bind state, and forward events.
+Do not build page structure with Java view constructors.
+
 Compose `BaseActivity` with one scaffold.
 Do not add a new mandatory activity base class.
 
@@ -45,8 +50,13 @@ Do not add a new mandatory activity base class.
 | List page | `ListPageScaffold.bind` | Row and list screens |
 
 Bind the scaffold with the activity and the title.
+The scaffold supplies page chrome around the XML body.
+The scaffold does not replace XML page structure.
 Keep existing preference keys and view identifiers.
 Keep existing callbacks and result codes.
+
+`docs/THREE_LAYER_ARCHITECTURE.md` governs layer boundaries.
+Read that standard before you change screen structure.
 
 ## 4. Dialogs
 
