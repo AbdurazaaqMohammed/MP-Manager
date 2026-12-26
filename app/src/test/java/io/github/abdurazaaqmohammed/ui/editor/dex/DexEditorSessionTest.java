@@ -1,0 +1,188 @@
+package io.github.abdurazaaqmohammed.ui.editor.dex;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
+
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+
+import java.io.File;
+import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+import io.github.abdurazaaqmohammed.data.DexWorkspaceStore;
+import io.github.abdurazaaqmohammed.domain.editor.EditBatch;
+import io.github.abdurazaaqmohammed.domain.editor.EditorDocument;
+import io.github.abdurazaaqmohammed.domain.editor.EditorSession;
+import io.github.abdurazaaqmohammed.domain.editor.TextEdit;
+
+/**
+ * Lifecycle checks for the DEX editor session holder.
+ * Covers obtain, existing, close, closeAll, parking, and adoption.
+ */
+public class DexEditorSessionTest {
+
+    @Rule
+    public final TemporaryFolder folder = new TemporaryFolder();
+
+    @Test
+    public void obtainStartsAtRevisionZeroAndCachesByDocumentKey() {
+        DexEditorSession holder = new DexEditorSession();
+        EditorSession first = holder.obtainEditorSession("a.smali", ".class public Lx;\n");
+
+        EditorDocument document = first.document();
+        assertEquals(0L, document.revision());
+        assertEquals(0L, document.savedRevision());
+        assertFalse(document.isDirty());
+        assertEquals(".class public Lx;\n",
+                document.text().region(0, document.text().length()).toString());
+
+        // A second obtain for the same key returns the cached session.
+        assertSame(first, holder.obtainEditorSession("a.smali", "ignored new text"));
+        assertSame(first, holder.existingEditorSession("a.smali"));
+    }
+
+    @Test
+    public void existingEditorSessionReturnsNullForUnknownKey() {
+        DexEditorSession holder = new DexEditorSession();
+        assertNull(holder.existingEditorSession("missing.smali"));
+        holder.obtainEditorSession("a.smali", "text");
+        assertNull(holder.existingEditorSession("other.smali"));
+    }
+
+    @Test
+    public void closeEditorSessionRemovesAndClosesThatSessionOnly() {
+        DexEditorSession holder = new DexEditorSession();
+        EditorSession target = holder.obtainEditorSession("a.smali", "abc");
+        EditorSession kept = holder.obtainEditorSession("b.smali", "abc");
+        assertTrue(target.apply(EditBatch.of(0L,
+                Collections.singletonList(TextEdit.replace(0, 1, "X")))).applied());
+        assertTrue(target.canUndo());
+
+        holder.closeEditorSession("a.smali");
+
+        assertNull(holder.existingEditorSession("a.smali"));
+        assertSame(kept, holder.existingEditorSession("b.smali"));
+        assertFalse("Closed session must report no undo", target.canUndo());
+        try {
+            target.undo();
+            fail("Closed session must refuse undo");
+        } catch (IllegalStateException expected) {
+            // Expected.
+        }
+        // Unrelated session stays open and still accepts edits.
+        assertTrue(kept.apply(EditBatch.of(0L,
+                Collections.singletonList(TextEdit.replace(0, 1, "Y")))).applied());
+    }
+
+    @Test
+    public void closeAllEditorSessionsClosesEverySession() {
+        DexEditorSession holder = new DexEditorSession();
+        EditorSession one = holder.obtainEditorSession("a.smali", "abc");
+        EditorSession two = holder.obtainEditorSession("b.smali", "abc");
+        one.apply(EditBatch.of(0L, Collections.singletonList(TextEdit.replace(0, 1, "X"))));
+        two.apply(EditBatch.of(0L, Collections.singletonList(TextEdit.replace(0, 1, "Y"))));
+
+        holder.closeAllEditorSessions();
+
+        assertNull(holder.existingEditorSession("a.smali"));
+        assertNull(holder.existingEditorSession("b.smali"));
+        assertFalse(one.canUndo());
+        assertFalse(two.canUndo());
+    }
+
+    @Test
+    public void clearedHolderClosesItsSessions() {
+        DexEditorSession holder = new DexEditorSession();
+        EditorSession session = holder.obtainEditorSession("a.smali", "abc");
+        session.apply(EditBatch.of(0L, Collections.singletonList(TextEdit.replace(0, 1, "X"))));
+
+        holder.onCleared();
+
+        assertNull(holder.existingEditorSession("a.smali"));
+        assertFalse(session.canUndo());
+    }
+
+    @Test
+    public void clearedParkedHolderKeepsItsSessionsAlive() {
+        DexEditorSession holder = new DexEditorSession();
+        EditorSession session = holder.obtainEditorSession("a.smali", "abc");
+        session.apply(EditBatch.of(0L, Collections.singletonList(TextEdit.replace(0, 1, "X"))));
+        holder.setParked(true);
+
+        holder.onCleared();
+
+        assertSame(session, holder.existingEditorSession("a.smali"));
+        assertTrue(session.canUndo());
+        assertTrue(session.undo());
+        assertEquals("abc", session.document().text().region(0, 3).toString());
+    }
+
+    @Test
+    public void adoptFromMovesSessionsAndParkedDiscardLeavesThemOpen() throws Exception {
+        DexEditorSession parked = new DexEditorSession();
+        Field workspaceField = DexEditorSession.class.getDeclaredField("workspace");
+        workspaceField.setAccessible(true);
+        workspaceField.set(parked,
+                DexWorkspaceStore.create(folder.getRoot(), DexWorkspaceStore.EDITOR_PREFIX));
+        EditorSession session = parked.obtainEditorSession("a.smali", "abc");
+        assertTrue(session.apply(EditBatch.of(0L,
+                Collections.singletonList(TextEdit.replace(0, 1, "X")))).applied());
+        parked.setParked(true);
+
+        DexEditorSession adopter = new DexEditorSession();
+        adopter.adoptFrom(parked);
+
+        // The adopter owns the session now; the parked holder must not keep it.
+        assertSame(session, adopter.existingEditorSession("a.smali"));
+        assertNull(parked.existingEditorSession("a.smali"));
+
+        // Final shutdown of the parked holder must not close the adopted session.
+        parked.discardParked();
+        assertTrue(session.canUndo());
+        assertTrue(session.apply(EditBatch.of(1L,
+                Collections.singletonList(TextEdit.replace(1, 2, "Y")))).applied());
+        assertTrue(session.undo());
+        assertEquals("Xbc", session.document().text().region(0, 3).toString());
+        assertSame(session, adopter.existingEditorSession("a.smali"));
+    }
+
+    @Test
+    public void adoptFromTransfersPathsSoParkedDiscardCannotFinishThem() throws Exception {
+        DexEditorSession parked = new DexEditorSession();
+        Field workspaceField = DexEditorSession.class.getDeclaredField("workspace");
+        workspaceField.setAccessible(true);
+        workspaceField.set(parked,
+                DexWorkspaceStore.create(folder.getRoot(), DexWorkspaceStore.EDITOR_PREFIX));
+        Field pathsField = DexEditorSession.class.getDeclaredField("paths");
+        pathsField.setAccessible(true);
+        List<String> inputPaths = new ArrayList<>(Collections.singletonList(
+                new File(folder.getRoot(), "input.dex").getPath()));
+        pathsField.set(parked, inputPaths);
+        EditorSession session = parked.obtainEditorSession("a.smali", "abc");
+        assertTrue(session.apply(EditBatch.of(0L,
+                Collections.singletonList(TextEdit.replace(0, 1, "X")))).applied());
+        parked.setParked(true);
+
+        DexEditorSession adopter = new DexEditorSession();
+        adopter.adoptFrom(parked);
+
+        // The adopter owns the input paths; the parked holder must not keep them.
+        assertSame(inputPaths, pathsField.get(adopter));
+        assertNull(pathsField.get(parked));
+
+        // Final shutdown of the parked holder must not finish the adopter's inputs.
+        parked.discardParked();
+        assertNull(pathsField.get(parked));
+        assertSame(inputPaths, pathsField.get(adopter));
+        assertSame(session, adopter.existingEditorSession("a.smali"));
+        assertTrue(session.canUndo());
+    }
+}

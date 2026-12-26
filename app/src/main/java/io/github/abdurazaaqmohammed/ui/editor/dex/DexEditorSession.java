@@ -121,10 +121,15 @@ public class DexEditorSession extends ViewModel {
                     if (other.closed || other.workspace == null) return;
                     this.workspace = other.workspace;
                     this.inputs.addAll(other.inputs);
-                    this.paths = other.paths != null ? new ArrayList<>(other.paths) : null;
+                    // Move input paths so the parked holder cannot finish them.
+                    this.paths = other.paths;
                     this.tree = other.tree;
+                    // Move sessions so the parked session cannot close or retain them.
+                    this.editorSessions.putAll(other.editorSessions);
+                    other.editorSessions.clear();
                     other.workspace = null;
                     other.inputs.clear();
+                    other.paths = null;
                     other.tree = null;
                     other.parked = false;
                     this.parked = false;
@@ -149,6 +154,8 @@ public class DexEditorSession extends ViewModel {
     protected void onCleared() {
         if (parked) return;
         closed = true;
+        // Final shutdown closes every document session. Keep parked sessions alive.
+        closeAllEditorSessions();
         // Loading or a final autosave may still own the tree; never block the UI to join it.
         AppExecutors.io().execute(() -> {
             synchronized (loadLock) {

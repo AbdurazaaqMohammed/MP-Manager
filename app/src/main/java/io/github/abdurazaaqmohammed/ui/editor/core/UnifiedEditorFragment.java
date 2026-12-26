@@ -5,6 +5,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
 import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryDropdown;
 import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
+import io.github.abdurazaaqmohammed.domain.editor.DocumentSnapshot;
 import io.github.abdurazaaqmohammed.domain.editor.EditorSession;
 import io.github.abdurazaaqmohammed.feature.editor.ColorPreviewHelper;
 import io.github.abdurazaaqmohammed.feature.editor.ColorPreviewLanguageWrapper;
@@ -281,6 +282,9 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     private int type = TYPE_TEXT;
     private boolean isSmali = false;
     private String initialContentText;
+    // shortcut: legacy dirty flag for non-DEX text editors only.
+    // PagedTextEditorActivity still calls markSaved(). DEX smali tabs
+    // use isBusinessDirty(); do not read this flag on the DEX path.
     private boolean saved = true;
     private boolean axml = false;
     /** ARSC resource editor uses a dedicated MT Manager-style highlighter, not generic XML. */
@@ -568,7 +572,8 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
 
         if (symbolInputView != null) {
             symbolActionHost = new SoraSymbolActionHost(editor, isSmali ? "#" : "//",
-                    () -> openSymbolDrawerScreen(false), this::executeBottomBarCustomAction);
+                    () -> openSymbolDrawerScreen(false), this::executeBottomBarCustomAction,
+                    this::routeHistoryCommand);
             symbolInputView.setOnOpenManagerListener(() -> {
                 openSymbolDrawerScreen(false);
                 return Unit.INSTANCE;
@@ -596,6 +601,26 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
 
         setupHeaderListeners();
         setupSearchListeners();
+    }
+
+    /**
+     * Routes symbol-bar history commands. A bound business session owns
+     * history; without one the legacy Sora stack handles the command.
+     */
+    private boolean routeHistoryCommand(String commandId) {
+        boolean undo = "undo".equals(commandId) || "history.undo".equals(commandId);
+        boolean redo = "redo".equals(commandId) || "history.redo".equals(commandId);
+        if (!undo && !redo) return false;
+        if (businessSession != null) return undo ? undoFromBusiness() : redoFromBusiness();
+        if (editor == null) return false;
+        if (undo) {
+            if (!editor.canUndo()) return false;
+            editor.undo();
+        } else {
+            if (!editor.canRedo()) return false;
+            editor.redo();
+        }
+        return true;
     }
 
     private void setupHeaderListeners() {
@@ -695,7 +720,9 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         editor.setLineNumberEnabled(resolveShowLineNumbers(editorPrefs));
         editor.subscribeEvent(ContentChangeEvent.class, (event, unsubscribe) -> {
             if (isInitializing) return;
-            saved = false;
+            // shortcut: DEX smali tabs derive dirty state from the business
+            // document; keep this flag for non-DEX editors until they migrate.
+            if (businessSession == null) saved = false;
             Activity act = getActivity();
             if (act instanceof DexEditorActivity) {
                 ((DexEditorActivity) act).onContentModified(className);
@@ -709,7 +736,11 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             updateInteractiveStatusStrip();
             if (callback != null) {
                 callback.onContentModified(className);
-                callback.onUndoRedoChanged(editor.canUndo(), editor.canRedo());
+                if (businessSession != null) {
+                    callback.onUndoRedoChanged(canUndoFromBusiness(), canRedoFromBusiness());
+                } else {
+                    callback.onUndoRedoChanged(editor.canUndo(), editor.canRedo());
+                }
             }
             if (editorPrefs != null && editorPrefs.getBoolean("pref_show_invisible_characters", false)) {
                 EditorHelper.updateInvisibleCharacters(editor, true);
@@ -718,7 +749,13 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         editor.subscribeEvent(SelectionChangeEvent.class, (event, unsubscribe) -> {
             updateUndoRedoButtons();
             updateInteractiveStatusStrip();
-            if (callback != null) callback.onUndoRedoChanged(editor.canUndo(), editor.canRedo());
+            if (callback != null) {
+                if (businessSession != null) {
+                    callback.onUndoRedoChanged(canUndoFromBusiness(), canRedoFromBusiness());
+                } else {
+                    callback.onUndoRedoChanged(editor.canUndo(), editor.canRedo());
+                }
+            }
             if (!isNavigating) {
                 recordPosition(editor.getCursor().getLeftLine(), editor.getCursor().getLeftColumn());
             }
@@ -737,6 +774,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 isInitializing = true;
                 contentApplied = true;
                 editor.setText(initialContentText);
+                bindDexBusinessSession(initialContentText);
                 postInitialize(false);
             } else if (!contentApplied && isSmali) {
                 loadSmaliInBackground();
@@ -850,6 +888,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                     isInitializing = true;
                     contentApplied = true;
                     editor.setText(smaliCode);
+                    bindDexBusinessSession(smaliCode);
                     DexEditorActivity.EditorTab tab = dexActivity.getTabForClassName(className);
                     if (tab != null) {
                         tab.content = smaliCode;
@@ -1335,21 +1374,60 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
 
     // Wiring scaffold. Lane U1 owns the real binding implementation.
     private EditorSession businessSession;
+    private SoraEditorBinding soraBinding;
 
+    /**
+     * Binds one business session to this view. Binding the same session
+     * twice is a no-op. Binding a different session detaches the old one.
+     */
     public void bindEditorSession(EditorSession session) {
-        this.businessSession = session;
+        if (session == businessSession && soraBinding != null) return;
+        if (soraBinding != null) {
+            soraBinding.detach();
+            soraBinding = null;
+        }
+        businessSession = session;
+        if (session != null && editor != null && type == TYPE_SMALI && isSmali) {
+            soraBinding = SoraEditorBinding.attach(editor, session);
+        }
+    }
+
+    /**
+     * Obtains the DEX business session for this tab and binds it. DEX smali
+     * source tabs (type 0) only; Java, read-only, and non-DEX editors keep
+     * the legacy Sora undo path.
+     */
+    private void bindDexBusinessSession(String text) {
+        if (type != TYPE_SMALI || !isSmali || editor == null
+                || !(getActivity() instanceof DexEditorActivity)) return;
+        bindEditorSession(((DexEditorActivity) getActivity())
+                .obtainEditorSession(className, text != null ? text : ""));
     }
 
     public EditorSession editorSession() {
         return businessSession;
     }
 
+    /**
+     * Undoes through the session, projects the result into the view, and
+     * refreshes activity and callback state through the projection path.
+     */
     public boolean undoFromBusiness() {
-        return businessSession != null && businessSession.undo();
+        if (businessSession == null) return false;
+        boolean result = businessSession.undo();
+        if (result) projectFromDocument();
+        return result;
     }
 
+    /**
+     * Redoes through the session, projects the result into the view, and
+     * refreshes activity and callback state through the projection path.
+     */
     public boolean redoFromBusiness() {
-        return businessSession != null && businessSession.redo();
+        if (businessSession == null) return false;
+        boolean result = businessSession.redo();
+        if (result) projectFromDocument();
+        return result;
     }
 
     public boolean canUndoFromBusiness() {
@@ -1364,10 +1442,40 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         return businessSession != null && businessSession.document().isDirty();
     }
 
+    /**
+     * Projects the business snapshot into the view. After binding, the
+     * projection goes through {@link SoraEditorBinding#project}; a raw
+     * {@code editor.setText} would leave the binding on a dead Content.
+     * The projection suppresses the legacy ContentChangeEvent path, then
+     * this method refreshes undo, redo, and save state explicitly.
+     */
     public void projectFromDocument() {
         if (businessSession == null || editor == null) return;
-        editor.setText(businessSession.document().snapshot().region(0,
-                businessSession.document().snapshot().length()));
+        DocumentSnapshot snapshot = businessSession.document().snapshot();
+        CharSequence text = snapshot.region(0, snapshot.length());
+        if (soraBinding == null) {
+            editor.setText(text);
+            return;
+        }
+        isInitializing = true;
+        try {
+            soraBinding.project(text instanceof Content ? (Content) text : new Content(text), true);
+        } finally {
+            isInitializing = false;
+        }
+        refreshBusinessState();
+    }
+
+    /** Refreshes undo, redo, and save state after a business projection. */
+    private void refreshBusinessState() {
+        updateInteractiveStatusStrip();
+        Activity act = getActivity();
+        if (act instanceof DexEditorActivity) {
+            ((DexEditorActivity) act).handleUndoRedo();
+        }
+        if (callback != null) {
+            callback.onUndoRedoChanged(canUndoFromBusiness(), canRedoFromBusiness());
+        }
     }
 
     /** Result-launcher bridge for external editor plugins (see TextActionWindow). */
@@ -1399,6 +1507,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             } finally {
                 isInitializing = false;
             }
+            bindDexBusinessSession(text != null ? text.toString() : null);
         } else {
             contentApplied = false;
             initialContentText = text != null ? text.toString() : null;
@@ -1466,7 +1575,8 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
 
     public boolean isAxml() { return axml; }
 
-    public boolean isSaved() { return saved; }
+    // shortcut: kept for PagedTextEditorActivity, the last non-DEX caller.
+    // Remove when that lane migrates to the business session dirty state.
     public void markSaved() { saved = true; }
 
         private void recordPosition(int line, int col) {
@@ -1744,6 +1854,13 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         }
         symbolActionHost = null;
         symbolInputView = null;
+        // Detach the business binding with the view. Sora history stays off;
+        // detach never re-enables it.
+        if (soraBinding != null) {
+            soraBinding.detach();
+            soraBinding = null;
+        }
+        businessSession = null;
         // The editor view that held the applied syntax language is going away.
         // Forget the applied record so a recreated view (FragmentStateAdapter
         // page switching keeps the fragment instance while recreating views)

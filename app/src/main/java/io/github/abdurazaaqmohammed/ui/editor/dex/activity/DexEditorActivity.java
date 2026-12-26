@@ -1042,8 +1042,15 @@ public class DexEditorActivity extends BaseActivity {
 
             MenuItem saveItem = menu.findItem(R.id.save);
             saveItem.setVisible(isSmali);
-            saveItem.setEnabled(tab.isModified);
-            if (saveItem.getIcon() != null) saveItem.getIcon().setAlpha(tab.isModified ? 255 : 100);
+            boolean saveEnabled;
+            if (isSmali) {
+                UnifiedEditorFragment currentFragment = getCurrentFragment();
+                saveEnabled = currentFragment != null && currentFragment.isBusinessDirty();
+            } else {
+                saveEnabled = tab.isModified;
+            }
+            saveItem.setEnabled(saveEnabled);
+            if (saveItem.getIcon() != null) saveItem.getIcon().setAlpha(saveEnabled ? 255 : 100);
 
             menu.findItem(R.id.navigation).setVisible(isSmali);
             menu.findItem(R.id.edit_menu).setVisible(isSmali);
@@ -1148,11 +1155,11 @@ public class DexEditorActivity extends BaseActivity {
             CodeEditor editor = editorFragment.getEditor();
 
             if (id == R.id.undo) {
-                editor.undo();
+                editorFragment.undoFromBusiness();
                 handleUndoRedo();
                 return true;
             } else if (id == R.id.redo) {
-                editor.redo();
+                editorFragment.redoFromBusiness();
                 handleUndoRedo();
                 return true;
             } else if (id == R.id.save) {
@@ -1550,11 +1557,11 @@ public class DexEditorActivity extends BaseActivity {
             MenuItem redo = optionsMenu.findItem(R.id.redo);
             MenuItem save = optionsMenu.findItem(R.id.save);
 
-            boolean isModified = false;
+            boolean isSmaliTab = false;
             if (currentTabIndex >= 0 && currentTabIndex < tabs.size()) {
-                EditorTab current = tabs.get(currentTabIndex);
-                if (current.type == 0) isModified = current.isModified;
+                isSmaliTab = tabs.get(currentTabIndex).type == 0;
             }
+            boolean isModified = isSmaliTab && fragment.isBusinessDirty();
 
             if (save != null) {
                 save.setEnabled(isModified);
@@ -1564,7 +1571,7 @@ public class DexEditorActivity extends BaseActivity {
             }
 
             if (undo != null) {
-                undo.setEnabled(fragment.getEditor().canUndo());
+                undo.setEnabled(isSmaliTab ? fragment.canUndoFromBusiness() : fragment.getEditor().canUndo());
                 if (undo.getIcon() != null) {
                     // Used to force Color.WHITE here, which re-whitened the icons
                     // on every undo/redo change and made them invisible on the
@@ -1574,7 +1581,7 @@ public class DexEditorActivity extends BaseActivity {
                 }
             }
             if (redo != null) {
-                redo.setEnabled(fragment.getEditor().canRedo());
+                redo.setEnabled(isSmaliTab ? fragment.canRedoFromBusiness() : fragment.getEditor().canRedo());
                 if (redo.getIcon() != null) {
                     DrawableCompat.setTint(redo.getIcon(), onSurfaceColor());
                     redo.getIcon().setAlpha(redo.isEnabled() ? 255 : 100);
@@ -2734,6 +2741,10 @@ public class DexEditorActivity extends BaseActivity {
 
     @SuppressLint("NotifyDataSetChanged")
     private void removeTab(int index) {
+        EditorTab removedTab = tabs.get(index);
+        if (removedTab.type == 0) {
+            session.closeEditorSession(removedTab.className);
+        }
         tabs.remove(index);
         tabAdapter.notifyItemRemoved(index);
         tabsAdapter.notifyDataSetChanged();
