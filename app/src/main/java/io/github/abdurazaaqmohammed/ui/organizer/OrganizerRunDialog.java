@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.feature.organizer;
+package io.github.abdurazaaqmohammed.ui.organizer;
 
 import android.app.Activity;
 import android.content.Context;
@@ -27,6 +27,8 @@ import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 import java.util.List;
+import io.github.abdurazaaqmohammed.feature.organizer.OrganizerRule;
+import io.github.abdurazaaqmohammed.feature.organizer.OrganizerExecutor;
 
 /**
  * Live console for one rule run: shows a preview, asks for confirmation,

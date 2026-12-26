@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.feature.sqlite;
+package io.github.abdurazaaqmohammed.ui.database;
 
 import android.app.Activity;
 import android.graphics.Color;
@@ -45,6 +45,8 @@ import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.feature.sqlite.SqliteSqlUtils;
+import io.github.abdurazaaqmohammed.feature.sqlite.SqliteEditor;
 
 /** Statement console for one database file. Reports changes back to the viewer. */
 public class SqliteQueryActivity extends BaseActivity {
