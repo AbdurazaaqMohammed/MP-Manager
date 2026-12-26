@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-import io.github.abdurazaaqmohammed.feature.apk.nativelib.ElfParser;
+import io.github.abdurazaaqmohammed.nativelib.ElfParser;
 import io.github.abdurazaaqmohammed.re.api.NativeReFacade;
 import io.github.abdurazaaqmohammed.re.arm64.Arm64Function;
 import io.github.abdurazaaqmohammed.re.arm64.Arm64Instruction;

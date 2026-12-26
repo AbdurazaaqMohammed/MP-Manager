@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.feature.system;
 
 import io.github.abdurazaaqmohammed.feature.system.crash.AppCrash;
 import io.github.abdurazaaqmohammed.feature.system.crash.CrashType;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.LogcatReader;
 
 import android.Manifest;
@@ -21,7 +22,6 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
-import android.os.Looper;
 import android.provider.Settings;
 import android.text.Editable;
 import android.text.InputType;
@@ -122,7 +122,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         };
     }
 
-    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Handler handler = AppExecutors.mainHandler();
     private final List<LogcatReader.LogLine> visible = new ArrayList<>();
     private final LogcatAdapter adapter = new LogcatAdapter();
 

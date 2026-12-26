@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
+import io.github.abdurazaaqmohammed.ui.common.util.FileIconSpec;
 import io.github.abdurazaaqmohammed.data.prefs.DirSizeCache;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
@@ -42,8 +43,6 @@ import android.graphics.PorterDuffXfermode;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.media.ThumbnailUtils;
-import android.os.Handler;
-import android.os.Looper;
 import android.provider.MediaStore;
 import android.system.Os;
 import android.util.LruCache;
@@ -82,18 +81,24 @@ import io.github.ratul.topactivity.App;
 
 public class FileIconLoader {
 
+    // shortcut: dedicated bounded icon pool; AppExecutors.io() is shared with
+    // the shell-spawning stat pool below, whose listings starved icon work before.
     private static final ExecutorService iconLoaderService = Executors.newFixedThreadPool(4);
     /**
      * Backend (root/Shizuku) stat lookups run here instead of on the icon pool.
      * Each one may spawn a shell process, and sharing the pool let a listing of
      * stat requests starve real icon work.
      */
+    // shortcut: stays a private pool; mapping it onto the shared icon/io pool
+    // would reopen exactly the starvation this split fixed.
     private static final ExecutorService backendStatService = Executors.newFixedThreadPool(2);
     /**
      * Folder-size walks run alone, delayed and at minimum priority. A recursive
      * walk of a big tree hammers storage; racing it against listing and icon
      * I/O on cold start is what made opening the app feel slow.
      */
+    // shortcut: private scheduled pool; AppExecutors has no scheduled executor,
+    // and these walks need the delay plus single-thread MIN_PRIORITY isolation.
     private static final ScheduledExecutorService folderSizeService =
             Executors.newSingleThreadScheduledExecutor(r -> {
                 Thread t = new Thread(r, "folder-size");
@@ -135,8 +140,6 @@ public class FileIconLoader {
             }
         }
     }
-    private static final Handler badgeHandler = new Handler(Looper.getMainLooper());
-
     private static Drawable cachedUpFolderIcon, cachedFolderIcon, cachedApkIcon, cachedImageIcon, cachedVideoIcon, cachedRiveIcon,
             cachedDexIcon, cachedArscIcon,
             cachedMusicIcon, cachedArchiveIcon, cachedPdfIcon, cachedTextIcon, cachedFileIcon, cachedStickerIcon, cachedElfIcon, cachedImgIcon,
@@ -1477,7 +1480,7 @@ public class FileIconLoader {
         if (!maybeApp && !splitCandidate) return;
 
         badgeView.setTag(tag);
-        badgeHandler.postDelayed(() -> {
+        AppExecutors.mainHandler().postDelayed(() -> {
             if (!tag.equals(badgeView.getTag())) return;
             iconLoaderService.execute(() -> {
                 if (!tag.equals(badgeView.getTag())) return;

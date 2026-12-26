@@ -2,7 +2,6 @@ package io.github.abdurazaaqmohammed.feature.webpreview.livecoding;
 
 import android.annotation.SuppressLint;
 import android.os.Handler;
-import android.os.Looper;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 
@@ -14,6 +13,7 @@ import java.util.List;
 import java.util.UUID;
 
 import io.github.abdurazaaqmohammed.feature.webpreview.engine.WebViewEngine;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
  * Injects dashed purple DOM highlights with floating tag pills into the live WebView,
@@ -32,7 +32,7 @@ public final class PreviewElementHighlighter {
     private static final String JS_BRIDGE_NAME = "__mpLiveInspect";
 
     private WebView webView;
-    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final Handler mainHandler = AppExecutors.mainHandler();
     private final String sessionNonce = UUID.randomUUID().toString().replace("-", "");
 
     private InspectListener inspectListener;

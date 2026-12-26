@@ -11,6 +11,8 @@ import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import io.github.abdurazaaqmohammed.util.io.BatchTextReplaceEngine;
+
 /**
  * In-place editor for Android binary XML. Instead of decoding a document to
  * text and re-encoding it (seconds per file on large resource tables), this

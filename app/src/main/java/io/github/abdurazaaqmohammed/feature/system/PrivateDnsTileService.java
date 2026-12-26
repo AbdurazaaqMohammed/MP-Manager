@@ -4,13 +4,11 @@ import android.annotation.SuppressLint;
 import android.content.ComponentName;
 import android.content.Context;
 import android.os.Build;
-import android.os.Handler;
-import android.os.Looper;
 import android.service.quicksettings.Tile;
 import android.service.quicksettings.TileService;
-import android.widget.Toast;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.util.net.DnsManager;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -48,11 +46,11 @@ public class PrivateDnsTileService extends TileService {
                 applied = null;
             }
             final DnsManager.DnsProfile result = applied;
-            new Handler(Looper.getMainLooper()).post(() -> {
+            AppExecutors.mainHandler().post(() -> {
                 if (result != null) {
-                    Toast.makeText(this, getString(R.string.dns_applied, result.name), Toast.LENGTH_SHORT).show();
+                    MpFeedback.show(this, getString(R.string.dns_applied, result.name), null);
                 } else {
-                    Toast.makeText(this, getString(R.string.dns_switch_failed), Toast.LENGTH_SHORT).show();
+                    MpFeedback.show(this, getString(R.string.dns_switch_failed), null);
                 }
                 refresh();
             });

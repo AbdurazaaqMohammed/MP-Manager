@@ -11,16 +11,15 @@ import android.content.pm.ServiceInfo;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
-import android.os.Looper;
 
 import androidx.core.app.NotificationCompat;
 
 import java.io.File;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.network.http.HttpFileServerActivity;
 import io.github.abdurazaaqmohammed.util.Exceptions;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /** User-started foreground service that keeps the HTTP file server alive. */
 public final class HttpFileServerService extends Service {
@@ -33,12 +32,18 @@ public final class HttpFileServerService extends Service {
     private static final String EXTRA_ROOT = "root";
     private static final String EXTRA_WRITABLE = "writable";
     private static final Object SERVER_LOCK = new Object();
-    private static final Handler MAIN = new Handler(Looper.getMainLooper());
-    private static final ExecutorService STARTER = Executors.newSingleThreadExecutor(runnable -> {
-        Thread thread = new Thread(runnable, "HTTP-file-server-start");
-        thread.setDaemon(true);
-        return thread;
-    });
+    private static final Handler MAIN = AppExecutors.mainHandler();
+    // Serializes server lifecycle: the single-thread executor this replaced
+    // guaranteed start/stop operations never overlapped.
+    private static final Object SERIAL_LOCK = new Object();
+
+    private static void executeSerial(Runnable task) {
+        AppExecutors.io().execute(() -> {
+            synchronized (SERIAL_LOCK) {
+                task.run();
+            }
+        });
+    }
 
     private static volatile HttpFileServerService owner;
     private FileHttpServer activeServer; // Guarded by SERVER_LOCK.
@@ -112,7 +117,7 @@ public final class HttpFileServerService extends Service {
             failStart(e);
             return START_NOT_STICKY;
         }
-        STARTER.execute(() -> startServer(config));
+        executeSerial(() -> startServer(config));
         return START_NOT_STICKY;
     }
 

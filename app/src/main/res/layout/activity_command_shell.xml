@@ -356,7 +356,7 @@
                             android:padding="6dp"
                             android:textDirection="ltr"
                             android:textIsSelectable="true"
-                            android:gravity="top|left" />
+                            android:gravity="top|start" />
                     </HorizontalScrollView>
                 </androidx.core.widget.NestedScrollView>
 

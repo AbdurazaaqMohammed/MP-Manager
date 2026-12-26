@@ -19,7 +19,7 @@
             android:layout_weight="1"
             android:padding="8dp"
             android:text="@string/activity_history"
-            android:textColor="#FFFFFF"
+            android:textColor="?attr/colorOnSurface"
             android:textSize="14sp" />
 
         <ImageView

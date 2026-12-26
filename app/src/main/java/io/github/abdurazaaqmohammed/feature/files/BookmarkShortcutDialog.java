@@ -14,7 +14,6 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
 import android.os.Handler;
-import android.os.Looper;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.Gravity;
@@ -42,15 +41,15 @@ import java.io.File;
 import java.io.InputStream;
 import java.util.List;
 import java.util.Locale;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import java.util.function.IntConsumer;
 
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.main.FileIconLoader;
-import io.github.abdurazaaqmohammed.ui.main.FileIconSpec;
-import io.github.abdurazaaqmohammed.ui.main.ColorWheelView;
+import io.github.abdurazaaqmohammed.ui.common.util.FileIconSpec;
+import io.github.abdurazaaqmohammed.ui.common.views.ColorWheelView;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
@@ -66,8 +65,7 @@ public final class BookmarkShortcutDialog {
     private final MainActivity activity;
     private final File file;
     private final String label;
-    private final Handler handler = new Handler(Looper.getMainLooper());
-    private final ExecutorService images = Executors.newSingleThreadExecutor();
+    private final Handler handler = AppExecutors.mainHandler();
     private AlertDialog dialog;
     private FileIconSpec spec;
     private int foreground, background, imageGeneration;
@@ -176,7 +174,6 @@ public final class BookmarkShortcutDialog {
                 .setPositiveButton(R.string.create, null).create();
         dialog.setOnDismissListener(d -> {
             ++imageGeneration;
-            images.shutdownNow();
         });
         KeyboardUtil.resizeForIme(dialog);
         dialog.show();
@@ -207,7 +204,7 @@ public final class BookmarkShortcutDialog {
         });
         updatePreview();
         // Bookmarks restored from preferences no longer carry root/SAF stat.
-        images.execute(() -> {
+        AppExecutors.io().execute(() -> {
             boolean resolved = directory;
             try {
                 resolved = SafFs.isSaf(file) ? SafFs.statWrap(file.getPath()).isDirectory()
@@ -336,10 +333,9 @@ public final class BookmarkShortcutDialog {
 
     private interface ImageSource { Bitmap load() throws Exception; }
     private void loadImage(ImageSource source, boolean reportFailure) {
-        if (images.isShutdown()) return;
         int generation = ++imageGeneration;
         if (reportFailure) iconEdited = true;
-        images.execute(() -> {
+        AppExecutors.io().execute(() -> {
             Bitmap loaded = null;
             try { loaded = source.load(); } catch (Exception | OutOfMemoryError ignored) {}
             Bitmap result = loaded;

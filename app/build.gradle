@@ -146,6 +146,13 @@ android {
     packaging {
         resources.excludes.add("META-INF/DEPENDENCIES")
         resources.excludes.add("META-INF/versions/9/OSGI-INF/MANIFEST.MF")
+        resources.excludes.add("tables/Transcoder_*")
+        resources.excludes.add("google/protobuf/**")
+        resources.excludes.add("com/android/aapt/*.proto")
+        resources.excludes.add("Configuration.proto")
+        resources.excludes.add("Resources.proto")
+        resources.excludes.add("ResourcesInternal.proto")
+        resources.excludes.add("export/**")
         resources.excludes.add("META-INF/versions/9/OSGI-INF/LICENSES/**")
         // SQLCipher's native library is provisioned at runtime by
         // SqlCipherLibraries; only its Java API stays in the APK. Realm and
@@ -422,7 +429,7 @@ dependencies {
     // MINA transport works on the app's API 23 minimum; SSHD's NIO2 transport needs API 26.
     implementation 'org.apache.sshd:sshd-mina:2.20.1'
     // LSPatch (JingMatrix fork) integrated-mode patcher engine (vendored, see
-    // docs/XPOSED_PATCHER.md) — full flavor only — plus the vendored classes it
+    // docs/re/REVERSE_ENGINEERING.md) — full flavor only — plus the vendored classes it
     // links against: the aXML manifest editor (com.wind.meditor, pxb.android)
     // and the NeoApk raw-file V2/V3 signer used by APK multiplexing
     // (top.nkbe.nza). Shared deps are already provided: gson, jcommander,

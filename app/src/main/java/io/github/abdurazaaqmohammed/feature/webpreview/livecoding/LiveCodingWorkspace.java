@@ -6,7 +6,6 @@ import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Handler;
-import android.os.Looper;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.inputmethod.InputMethodManager;
@@ -46,6 +45,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.util.io.SafFile;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
  * Top-level orchestrator combining {@link LiveWebPreview}, {@link LiveCodeEditor},
@@ -74,7 +74,7 @@ public final class LiveCodingWorkspace {
     private final ProjectFileExplorer fileExplorer;
     private final LivePreviewSyncEngine syncEngine;
     private final ErudaDevToolsController erudaController;
-    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final Handler mainHandler = AppExecutors.mainHandler();
 
     private final MaterialToolbar toolbar;
     private final ImageButton erudaBtn;
@@ -479,7 +479,7 @@ public final class LiveCodingWorkspace {
         toolbar.setSubtitle(subtitle);
         WebPreviewManager.library(activity).markPreviewed(project.id);
 
-        new Thread(() -> {
+        AppExecutors.io().execute(() -> {
             try {
                 File diskRoot = WebPreviewManager.prepareWorkspaceRoot(activity, project);
                 String entryRel = HtmlEntryPointResolver.normalizeRelativePath(project.safeEntryPath());
@@ -548,7 +548,7 @@ public final class LiveCodingWorkspace {
                     feedback(e.getMessage());
                 });
             }
-        }).start();
+        });
     }
 
     private void openFileInEditor(String rawRelPath, @Nullable Runnable afterOpened) {
@@ -564,7 +564,7 @@ public final class LiveCodingWorkspace {
         }
         WebProject project = stateManager.getProject();
         File diskRoot = stateManager.getDiskRoot();
-        new Thread(() -> {
+        AppExecutors.io().execute(() -> {
             String text = readProjectFileText(project, diskRoot, relPath);
             activity.runOnUiThread(() -> {
                 if (activity.isFinishing() || activity.isDestroyed()) return;
@@ -581,7 +581,7 @@ public final class LiveCodingWorkspace {
                 if (afterOpened != null) afterOpened.run();
                 if (stateManager.isCodeTrackingEnabled()) scheduleCursorTrack();
             });
-        }).start();
+        });
     }
 
     private void closeTabNow(String relPath) {
@@ -597,7 +597,7 @@ public final class LiveCodingWorkspace {
 
     private void createProjectFileAndOpen(String relPath) {
         String template = defaultTemplateForPath(relPath);
-        new Thread(() -> {
+        AppExecutors.io().execute(() -> {
             try {
                 syncEngine.createNewProjectFile(relPath, template);
                 activity.runOnUiThread(() -> {
@@ -613,7 +613,7 @@ public final class LiveCodingWorkspace {
             } catch (Exception e) {
                 activity.runOnUiThread(() -> feedback(R.string.wp_lc_new_file_error));
             }
-        }).start();
+        });
     }
 
     private void saveBuffer(String relPath) {
@@ -769,7 +769,7 @@ public final class LiveCodingWorkspace {
             return;
         }
         File diskRoot = stateManager.getDiskRoot();
-        new Thread(() -> {
+        AppExecutors.io().execute(() -> {
             ProjectStructureReport report = WebPreviewManager.rescanProject(activity, project);
             if ((report == null || report.allFiles == null || report.allFiles.isEmpty())
                     && diskRoot != null && diskRoot.isDirectory()) {
@@ -796,7 +796,7 @@ public final class LiveCodingWorkspace {
                     applyChrome(infoDialog);
                 }
             });
-        }).start();
+        });
     }
 
     private void showWorkspaceHelp() {

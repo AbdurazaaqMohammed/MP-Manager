@@ -12,10 +12,10 @@ import java.util.Locale;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.feature.database.h2.H2ViewerActivity;
-import io.github.abdurazaaqmohammed.feature.database.kv.KeyValueViewerActivity;
-import io.github.abdurazaaqmohammed.feature.database.realm.RealmViewerActivity;
-import io.github.abdurazaaqmohammed.feature.sqlite.SqliteViewerActivity;
+import io.github.abdurazaaqmohammed.ui.database.H2ViewerActivity;
+import io.github.abdurazaaqmohammed.ui.database.KeyValueViewerActivity;
+import io.github.abdurazaaqmohammed.ui.database.RealmViewerActivity;
+import io.github.abdurazaaqmohammed.ui.database.SqliteViewerActivity;
 
 /**
  * Sends a database file to the editor that can actually handle it.

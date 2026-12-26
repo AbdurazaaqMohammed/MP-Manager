@@ -10,7 +10,9 @@ import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.Filter;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -182,9 +184,7 @@ public final class MpFields {
      * inside the box, from an {@code view_field_exposed_select_action}
      * include tag. The overlay is transparent by design: the field border
      * must stay continuously visible behind the action row. Callers set
-     * their own adapters; the input stays select-only. The input's end
-     * padding follows the measured action row width, so localized action
-     * labels never push the value text under the buttons.
+     * their own adapters; the input stays select-only.
      */
     @NonNull
     public static ActionSelect attachActionSelect(@NonNull View includeTag,
@@ -199,9 +199,10 @@ public final class MpFields {
 
         button.setText(actionText);
         AppFont.applyTo(button);
-        // Truncate long localized action labels; long-press shows the full text.
+        // Fixed width keeps the divider and end icon aligned across rows;
+        // long localized labels truncate, and long-press shows the full text.
         button.setMaxWidth(select.root.getResources().getDimensionPixelSize(
-                R.dimen.action_select_max_button_width));
+                R.dimen.action_select_button_width));
         TooltipCompat.setTooltipText(button, actionText);
         return select;
     }
@@ -255,6 +256,209 @@ public final class MpFields {
         MaterialButton button = root.findViewById(R.id.mp_action_select_button);
         LinearLayout actionRow = root.findViewById(R.id.mp_action_select_action_row);
         return new ActionSelect(root, layout, input, button, actionRow);
+    }
+
+    /** Views of one standard settings row, resolved from the include tag. */
+    public static final class SettingsRow {
+        /** Root view of the inflated row template. */
+        @NonNull public final View root;
+        /** Icon column. Callers set the drawable; the XML keeps the theme tint. */
+        @NonNull public final ImageView iconView;
+        /** Row title. Text and font are already applied. */
+        @NonNull public final TextView title;
+        /**
+         * Inline-variant body container ({@code mp_row_body}) for an
+         * attached explanation view. Null for the stacked variant.
+         */
+        @Nullable public final FrameLayout bodyContainer;
+        /**
+         * Stacked-variant content line ({@code mp_row_bottom}) for wide
+         * controls such as select fields. Null for the inline variant.
+         */
+        @Nullable public final FrameLayout bottomContainer;
+        /** Trailing control group. Empty until migration code fills it. */
+        @NonNull public final LinearLayout tailGroup;
+
+        SettingsRow(@NonNull View root,
+                    @NonNull ImageView iconView,
+                    @NonNull TextView title,
+                    @Nullable FrameLayout bodyContainer,
+                    @Nullable FrameLayout bottomContainer,
+                    @NonNull LinearLayout tailGroup) {
+            this.root = root;
+            this.iconView = iconView;
+            this.title = title;
+            this.bodyContainer = bodyContainer;
+            this.bottomContainer = bottomContainer;
+            this.tailGroup = tailGroup;
+        }
+    }
+
+    /**
+     * Attaches a standard settings row from a {@code view_settings_row}
+     * or {@code view_settings_row_stacked} include tag. Sets the title,
+     * uniquifies the template ids (see {@link #outlinedText}), and keeps
+     * the holder on the root tag. Add tail controls to
+     * {@link SettingsRow#tailGroup} in the order documented in
+     * {@code docs/UI_STANDARD.md} §5. Exactly one of
+     * {@link SettingsRow#bodyContainer} and
+     * {@link SettingsRow#bottomContainer} is non-null: the variant decides.
+     */
+    @NonNull
+    public static SettingsRow attachSettingsRow(@NonNull View includeTag,
+                                                @Nullable CharSequence title) {
+        View root = includeTag;
+        ImageView icon = root.findViewById(R.id.mp_row_icon);
+        TextView titleView = root.findViewById(R.id.mp_row_title);
+        FrameLayout body = root.findViewById(R.id.mp_row_body);
+        FrameLayout bottom = root.findViewById(R.id.mp_row_bottom);
+        LinearLayout tail = root.findViewById(R.id.mp_row_tail);
+
+        // See outlinedText: each inflated row gets unique IDs instead of
+        // the template's shared ones.
+        root.setId(View.generateViewId());
+        icon.setId(View.generateViewId());
+        titleView.setId(View.generateViewId());
+        if (body != null) body.setId(View.generateViewId());
+        if (bottom != null) bottom.setId(View.generateViewId());
+        tail.setId(View.generateViewId());
+
+        titleView.setText(title);
+        AppFont.applyTo(titleView);
+
+        SettingsRow row = new SettingsRow(root, icon, titleView, body, bottom, tail);
+        // The IDs above are unique per inflated row, so a later lookup by
+        // template ID would find nothing. Keep the resolved row on the root.
+        root.setTag(R.id.mp_settings_row_holder, row);
+        return row;
+    }
+
+    /** Views of one collapsible settings section, resolved from the include tag. */
+    public static final class SettingsSection {
+        /** Root view of the inflated section template (the card). */
+        @NonNull public final View root;
+        /** Header row. Replaces the internal toggle listener when set. */
+        @NonNull public final View headerView;
+        /** Section title on the header row. Text and font are already applied. */
+        @NonNull public final TextView titleView;
+        /** Header chevron. Expanded points down (rotation 90f); collapsed points right (0f). */
+        @NonNull public final ImageView chevronView;
+        /** Content group below the header. Holds the section rows. */
+        @NonNull public final LinearLayout contentGroup;
+
+        SettingsSection(@NonNull View root,
+                        @NonNull View headerView,
+                        @NonNull TextView titleView,
+                        @NonNull ImageView chevronView,
+                        @NonNull LinearLayout contentGroup) {
+            this.root = root;
+            this.headerView = headerView;
+            this.titleView = titleView;
+            this.chevronView = chevronView;
+            this.contentGroup = contentGroup;
+        }
+
+        /** Expands or collapses the section content and rotates the chevron. */
+        public void setExpanded(boolean expanded) {
+            contentGroup.setVisibility(expanded ? View.VISIBLE : View.GONE);
+            // Match the packs section pattern: a right chevron rotated 90f
+            // points down when expanded, and 0f points right when collapsed.
+            chevronView.setRotation(expanded ? 90f : 0f);
+        }
+
+        /** True when the section content is visible. */
+        public boolean isExpanded() {
+            return contentGroup.getVisibility() == View.VISIBLE;
+        }
+    }
+
+    /**
+     * Attaches a collapsible settings section from a
+     * {@code view_settings_section} include tag. Sets the title,
+     * uniquifies the template ids (see {@link #outlinedText}), wires the
+     * header row to toggle the content group, and keeps the holder on the
+     * root tag. The section starts expanded, matching the packs section.
+     */
+    @NonNull
+    public static SettingsSection attachSection(@NonNull View includeTag,
+                                                @Nullable CharSequence title) {
+        View root = includeTag;
+        View header = root.findViewById(R.id.mp_section_header);
+        TextView titleView = root.findViewById(R.id.mp_section_title);
+        ImageView chevron = root.findViewById(R.id.mp_section_chevron);
+        LinearLayout content = root.findViewById(R.id.mp_section_content);
+
+        // See outlinedText: each inflated section gets unique IDs instead of
+        // the template's shared ones.
+        root.setId(View.generateViewId());
+        header.setId(View.generateViewId());
+        titleView.setId(View.generateViewId());
+        chevron.setId(View.generateViewId());
+        content.setId(View.generateViewId());
+
+        titleView.setText(title);
+        AppFont.applyTo(titleView);
+
+        SettingsSection section = new SettingsSection(root, header, titleView, chevron, content);
+        header.setOnClickListener(v -> section.setExpanded(!section.isExpanded()));
+        // The IDs above are unique per inflated section, so a later lookup
+        // by template ID would find nothing. Keep the holder on the root.
+        root.setTag(R.id.mp_settings_section_holder, section);
+        return section;
+    }
+
+    /** Views of one single-line select row, resolved from the include tag. */
+    public static final class SettingsSelectRow {
+        /** Root view of the inflated row template. */
+        @NonNull public final View root;
+        /** Icon column. Callers set the drawable; the XML keeps the theme tint. */
+        @NonNull public final ImageView iconView;
+        /** Row title. Text and font are already applied. */
+        @NonNull public final TextView title;
+        /** Current value text before the chevron. Callers set the text. */
+        @NonNull public final TextView valueView;
+
+        SettingsSelectRow(@NonNull View root,
+                          @NonNull ImageView iconView,
+                          @NonNull TextView title,
+                          @NonNull TextView valueView) {
+            this.root = root;
+            this.iconView = iconView;
+            this.title = title;
+            this.valueView = valueView;
+        }
+    }
+
+    /**
+     * Attaches a single-line select row from a {@code view_settings_row_select}
+     * include tag. Sets the title, uniquifies the template ids (see
+     * {@link #outlinedText}), and keeps the holder on the root tag. Callers
+     * set the icon drawable, the value text, and the row click action.
+     */
+    @NonNull
+    public static SettingsSelectRow attachSelectRow(@NonNull View includeTag,
+                                                    @Nullable CharSequence title) {
+        View root = includeTag;
+        ImageView icon = root.findViewById(R.id.mp_row_icon);
+        TextView titleView = root.findViewById(R.id.mp_row_title);
+        TextView valueView = root.findViewById(R.id.mp_row_select_value);
+
+        // See outlinedText: each inflated row gets unique IDs instead of
+        // the template's shared ones.
+        root.setId(View.generateViewId());
+        icon.setId(View.generateViewId());
+        titleView.setId(View.generateViewId());
+        valueView.setId(View.generateViewId());
+
+        titleView.setText(title);
+        AppFont.applyTo(titleView);
+        AppFont.applyTo(valueView);
+
+        SettingsSelectRow row = new SettingsSelectRow(root, icon, titleView, valueView);
+        // The IDs above are unique per inflated row, so a later lookup by
+        // template ID would find nothing. Keep the holder on the root.
+        root.setTag(R.id.mp_settings_select_row_holder, row);
+        return row;
     }
 
     @NonNull

@@ -12,6 +12,7 @@ import android.util.Log;
 import io.github.abdurazaaqmohammed.MPManager.BuildConfig;
 import io.github.abdurazaaqmohammed.feature.apk.flutter.FlutterDetector;
 import io.github.abdurazaaqmohammed.util.archive.ZipCompat;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.utils.CertUtil;
 
 import java.io.File;
@@ -19,8 +20,6 @@ import java.io.IOException;
 import java.security.cert.X509Certificate;
 import java.util.Enumeration;
 import java.util.List;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
@@ -59,14 +58,6 @@ public final class ApkInfoLoader {
         public boolean fromCache;
     }
 
-    private static final ExecutorService POOL = Executors.newFixedThreadPool(
-            Math.max(2, Math.min(6, Runtime.getRuntime().availableProcessors())),
-            r -> {
-                Thread t = new Thread(r, "apk-info-loader");
-                t.setDaemon(true);
-                return t;
-            });
-
     private final Context context;
     private final File apk;
     private final String path;
@@ -92,7 +83,7 @@ public final class ApkInfoLoader {
     }
 
     public void start() {
-        POOL.execute(() -> {
+        AppExecutors.io().execute(() -> {
             if (!live()) return;
             ApkInfoCache.Snapshot cached = ApkInfoCache.get(apk, cacheKey);
             if (cached != null && cached.complete) {
@@ -302,7 +293,7 @@ public final class ApkInfoLoader {
     }
 
     private void submit(Runnable task) {
-        POOL.execute(() -> {
+        AppExecutors.io().execute(() -> {
             if (live()) task.run();
         });
     }

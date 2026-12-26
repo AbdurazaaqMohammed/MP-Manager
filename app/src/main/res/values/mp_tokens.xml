@@ -32,9 +32,11 @@
 
     <!-- Touch targets, chrome heights, and icon scale -->
     <dimen name="mp_touch_target">48dp</dimen>
+    <dimen name="mp_touch_target_sm">36dp</dimen>
     <dimen name="mp_list_row_min_height">56dp</dimen>
     <dimen name="mp_list_row_compact_height">48dp</dimen>
     <dimen name="mp_list_row_vertical_padding">10dp</dimen>
+    <dimen name="mp_row_icon_column">32dp</dimen>
     <dimen name="mp_top_bar_height">56dp</dimen>
     <dimen name="mp_bottom_bar_height">64dp</dimen>
     <dimen name="mp_icon_xs">16dp</dimen>

@@ -34,6 +34,7 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
  * Tool B: Responsive Inspector — independent activity for testing viewport presets,
@@ -242,7 +243,7 @@ public class ResponsiveInspectorActivity extends BaseActivity {
         toolbar.setSubtitle(project.displayName + " · " + project.safeEntryPath());
         WebPreviewManager.library(this).markPreviewed(project.id);
 
-        new Thread(() -> {
+        AppExecutors.io().execute(() -> {
             try {
                 File root = WebPreviewManager.prepareWorkspaceRoot(this, project);
                 runOnUiThread(() -> {
@@ -254,7 +255,7 @@ public class ResponsiveInspectorActivity extends BaseActivity {
             } catch (Exception e) {
                 runOnUiThread(() -> feedback(e.getMessage()));
             }
-        }).start();
+        });
     }
 
     // This layout has no bottom bar, so feedback is unanchored. A null

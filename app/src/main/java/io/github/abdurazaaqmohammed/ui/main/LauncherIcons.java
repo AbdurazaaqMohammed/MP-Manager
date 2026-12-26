@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Locale;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.util.misc.EditorTasks;
 
 /**
  * Runtime launcher-icon switching via {@code activity-alias} components.
@@ -209,12 +210,7 @@ public final class LauncherIcons {
      * recents classification and return-to-main do exactly that.
      */
     public static boolean isLauncherAliasClassName(String className) {
-        if (className == null) return false;
-        String simple = className.substring(className.lastIndexOf('.') + 1);
-        for (Choice icon : ICONS) {
-            if (icon.aliasSimpleName.equals(simple)) return true;
-        }
-        return false;
+        return EditorTasks.isLauncherAliasClassName(className);
     }
 
     /**

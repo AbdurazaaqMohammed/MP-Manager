@@ -18,8 +18,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import io.github.abdurazaaqmohammed.feature.apk.nativelib.ElfParser;
-import io.github.abdurazaaqmohammed.feature.apk.nativelib.InstructionDecoder;
+import io.github.abdurazaaqmohammed.nativelib.ElfParser;
+import io.github.abdurazaaqmohammed.nativelib.InstructionDecoder;
 import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import java.util.Locale;
 

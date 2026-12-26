@@ -6,7 +6,6 @@ import io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity;
 import android.content.SharedPreferences;
 import android.graphics.Typeface;
 import android.os.Handler;
-import android.os.Looper;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -39,11 +38,12 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 public final class ArscQuerier {
 
     private static View floatButton;
-    private static final Handler handler = new Handler(Looper.getMainLooper());
+    private static final Handler handler = AppExecutors.mainHandler();
     private static Runnable snapTask;
 
     private ArscQuerier() {

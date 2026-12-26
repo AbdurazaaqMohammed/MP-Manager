@@ -8,7 +8,6 @@ import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
-import android.os.Looper;
 import android.provider.DocumentsContract;
 import android.view.View;
 import android.view.ViewGroup;
@@ -44,6 +43,7 @@ import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProjectType;
 import io.github.abdurazaaqmohammed.feature.webpreview.tools.JavaScriptConsole;
 import io.github.abdurazaaqmohammed.util.io.SafFile;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
  * Shared hardened WebView engine for all four Web Preview Studio tools.
@@ -77,7 +77,7 @@ public final class WebViewEngine {
     private final Context appContext;
     private WebView webView;
     private final JavaScriptConsole console;
-    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final Handler mainHandler = AppExecutors.mainHandler();
     private EngineCallbacks callbacks;
 
     private WebProject currentProject;

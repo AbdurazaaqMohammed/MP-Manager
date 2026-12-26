@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
+import io.github.abdurazaaqmohammed.ui.common.util.FileIconSpec;
 import android.graphics.Color;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;

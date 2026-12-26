@@ -242,7 +242,7 @@ public class ThemeEditorManagerInstrumentedTest {
     }
 
     private View showManager() throws Exception {
-        instrumentation.runOnMainSync(() -> ThemeEditorDialog.show(host, null, null));
+        instrumentation.runOnMainSync(() -> ThemeEditorDialog.show(host, null, null, null));
         View manager = pollByTitle(context.getString(R.string.my_themes), 30_000);
         assertNotNull("Theme manager shown", manager);
         pollUntil(() -> findTextExact(manager, THEME_NAME) != null

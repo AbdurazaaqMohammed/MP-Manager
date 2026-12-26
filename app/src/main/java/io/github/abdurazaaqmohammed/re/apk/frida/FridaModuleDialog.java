@@ -246,7 +246,8 @@ public final class FridaModuleDialog {
         v.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 Math.max(1, UiButtons.dp(context, 1))));
         v.setAlpha(0.15f);
-        v.setBackgroundColor(0xFF888888);
+        v.setBackgroundColor(MaterialColors.getColor(context,
+                com.google.android.material.R.attr.colorOutlineVariant, 0xFF888888));
         return v;
     }
 

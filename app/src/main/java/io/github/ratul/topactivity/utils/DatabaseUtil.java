@@ -44,14 +44,6 @@ public final class DatabaseUtil {
         getPrefs().edit().putString("scan_speed", value).apply();
     }
 
-    public static String getHistorySize() {
-        return getPrefs().getString("history_size", "1");
-    }
-
-    public static void setHistorySize(String value) {
-        getPrefs().edit().putString("history_size", value).apply();
-    }
-
     public static String getWindowSize() {
         return getPrefs().getString("window_size", "1");
     }

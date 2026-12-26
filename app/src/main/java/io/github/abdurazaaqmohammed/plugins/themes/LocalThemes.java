@@ -30,6 +30,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
+
 /**
  * In-app ("My themes") frontend over the shared ThemePacks local-theme
  * backend. Local themes are ordinary snapshots stored under the reserved
@@ -1194,9 +1196,7 @@ public final class LocalThemes {
         if (file == null || !file.isFile()) return;
         ByteArrayOutputStream buffer = new ByteArrayOutputStream();
         try (InputStream in = new FileInputStream(file)) {
-            byte[] buf = new byte[8192];
-            int n;
-            while ((n = in.read(buf)) != -1) buffer.write(buf, 0, n);
+            FileUtils.copyFile(in, buffer);
         } catch (Exception e) {
             return;
         }

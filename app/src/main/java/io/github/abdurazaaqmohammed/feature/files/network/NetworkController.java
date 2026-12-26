@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.feature.files.network;
 import io.github.abdurazaaqmohammed.feature.ftp.FTPFileWrapper;
 import io.github.abdurazaaqmohammed.feature.ftp.FtpProfile;
 import io.github.abdurazaaqmohammed.ui.main.RemoteFilesArrayAdapter;
+import io.github.abdurazaaqmohammed.ui.network.NetworkConnectionsDialog;
 
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 
@@ -29,7 +30,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
@@ -49,7 +49,7 @@ import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 public final class NetworkController {
     private final MainActivity activity;
-    private final ExecutorService workers = Executors.newFixedThreadPool(2);
+    private final ExecutorService workers = AppExecutors.io();
     private final Set<RemoteClient> clients = Collections.synchronizedSet(new HashSet<>());
     private volatile boolean closed;
     private Runnable pendingConnection;
@@ -541,7 +541,6 @@ public final class NetworkController {
         pendingConnection = null;
         keyImportCallback = null;
         if (connections != null) connections.close();
-        workers.shutdownNow();
         // Socket/logoff teardown must not block Android's UI thread.
         AppExecutors.io().execute(() -> {
             synchronized (clients) {

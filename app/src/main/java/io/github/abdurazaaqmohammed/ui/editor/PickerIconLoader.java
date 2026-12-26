@@ -2,7 +2,7 @@ package io.github.abdurazaaqmohammed.ui.editor;
 
 import io.github.abdurazaaqmohammed.feature.apk.ApkIconHelper;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
-import io.github.abdurazaaqmohammed.ui.main.FileIconSpec;
+import io.github.abdurazaaqmohammed.ui.common.util.FileIconSpec;
 import io.github.abdurazaaqmohammed.ui.viewer.SvgRenderer;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.text.FileSize;
@@ -15,7 +15,6 @@ import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.media.ThumbnailUtils;
 import android.os.Handler;
-import android.os.Looper;
 import android.provider.MediaStore;
 import android.util.LruCache;
 import android.view.View;
@@ -30,15 +29,14 @@ import java.util.HashSet;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 import org.apache.commons.io.FilenameUtils;
+
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 
 public class PickerIconLoader {
 
-    private static final ExecutorService iconLoaderService = Executors.newFixedThreadPool(4);
     private static final LruCache<String, Drawable> iconCache = new LruCache<>(100);
 
     private static Drawable cachedUpFolderIcon, cachedFolderIcon, cachedApkIcon, cachedImageIcon, cachedVideoIcon,
@@ -51,7 +49,7 @@ public class PickerIconLoader {
     private static volatile Set<String> packArtKeys = Collections.emptySet();
 
     private final Context context;
-    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Handler handler = AppExecutors.mainHandler();
 
     public PickerIconLoader(Context context) {
         this.context = context;
@@ -139,7 +137,7 @@ public class PickerIconLoader {
     private void loadApkIconAsync(String path, ImageView fileIconView) {
         fileIconView.setTag(path);
         int themeAtStart = iconThemeVersion;
-        iconLoaderService.execute(() -> {
+        AppExecutors.io().execute(() -> {
             if (!path.equals(fileIconView.getTag())) return;
             try {
                 Drawable icon = ApkIconHelper.getApkIcon(context, path);
@@ -158,7 +156,7 @@ public class PickerIconLoader {
     private void loadThumbnailAsync(String path, ImageView fileIconView, boolean isVideo) {
         fileIconView.setTag(path);
         int themeAtStart = iconThemeVersion;
-        iconLoaderService.execute(() -> {
+        AppExecutors.io().execute(() -> {
             if (!path.equals(fileIconView.getTag())) return;
             Bitmap bitmap = isVideo ? loadVideoThumbnail(path) : loadImageThumbnail(path);
             if (bitmap == null || !path.equals(fileIconView.getTag()) || iconThemeVersion != themeAtStart) return;

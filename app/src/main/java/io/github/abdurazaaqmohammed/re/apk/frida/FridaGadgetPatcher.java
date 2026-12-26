@@ -268,7 +268,6 @@ public final class FridaGadgetPatcher {
         String destPath = dest.getCanonicalPath();
         try (ZipInputStream zis = new ZipInputStream(new BufferedInputStream(new FileInputStream(zip)))) {
             ZipEntry entry;
-            byte[] buf = new byte[65536];
             while ((entry = zis.getNextEntry()) != null) {
                 String name = entry.getName().replace('\\', '/');
                 while (name.startsWith("/")) name = name.substring(1);
@@ -283,8 +282,7 @@ public final class FridaGadgetPatcher {
                     File parent = out.getParentFile();
                     if (parent != null) parent.mkdirs();
                     try (OutputStream os = new FileOutputStream(out)) {
-                        int n;
-                        while ((n = zis.read(buf)) != -1) os.write(buf, 0, n);
+                        FileUtils.copyFile(zis, os);
                     }
                 }
                 zis.closeEntry();
@@ -295,9 +293,7 @@ public final class FridaGadgetPatcher {
     private static void xzDecompress(File src, File dest) throws IOException {
         try (InputStream in = new XZInputStream(new BufferedInputStream(new FileInputStream(src)));
              OutputStream os = new FileOutputStream(dest)) {
-            byte[] buf = new byte[65536];
-            int n;
-            while ((n = in.read(buf)) != -1) os.write(buf, 0, n);
+            FileUtils.copyFile(in, os);
         }
     }
 
@@ -589,9 +585,7 @@ public final class FridaGadgetPatcher {
             if (entry == null) throw new IOException("APK has no AndroidManifest.xml");
             ByteArrayOutputStream bos = new ByteArrayOutputStream();
             try (InputStream is = zip.getInputStream(entry)) {
-                byte[] buf = new byte[16384];
-                int n;
-                while ((n = is.read(buf)) != -1) bos.write(buf, 0, n);
+                FileUtils.copyFile(is, bos);
             }
             manifest = AndroidManifestBlock.load(new ByteArrayInputStream(bos.toByteArray()));
         }
@@ -798,9 +792,7 @@ public final class FridaGadgetPatcher {
     private static void copyFile(File src, File dest) throws IOException {
         try (InputStream in = new FileInputStream(src);
              OutputStream os = new FileOutputStream(dest)) {
-            byte[] buf = new byte[65536];
-            int n;
-            while ((n = in.read(buf)) != -1) os.write(buf, 0, n);
+            FileUtils.copyFile(in, os);
         }
     }
 }

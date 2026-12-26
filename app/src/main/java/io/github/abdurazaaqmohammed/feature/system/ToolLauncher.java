@@ -8,10 +8,12 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.mcp.McpServerActivity;
+import io.github.abdurazaaqmohammed.ui.network.http.HttpFileServerActivity;
+import io.github.abdurazaaqmohammed.ui.network.lan.LanTransferActivity;
 import io.github.abdurazaaqmohammed.feature.apk.APKExtractorActivity;
 import io.github.abdurazaaqmohammed.feature.dumper.PartitionDumperDialog;
 import io.github.abdurazaaqmohammed.feature.files.BookmarkShortcuts;
-import io.github.abdurazaaqmohammed.feature.httpserv.HttpFileServerActivity;
 import io.github.abdurazaaqmohammed.feature.system.appops.AppOpsActivity;
 import io.github.abdurazaaqmohammed.feature.system.ocr.ScreenOcrActivity;
 import io.github.abdurazaaqmohammed.feature.system.shell.CommandShellActivity;
@@ -20,7 +22,6 @@ import io.github.abdurazaaqmohammed.feature.webpreview.ui.LiveReloadActivity;
 import io.github.abdurazaaqmohammed.feature.webpreview.ui.ProjectPreviewActivity;
 import io.github.abdurazaaqmohammed.feature.webpreview.ui.ResponsiveInspectorActivity;
 import io.github.abdurazaaqmohammed.feature.webpreview.ui.WebPreviewStudioActivity;
-import io.github.abdurazaaqmohammed.mcp.McpServerActivity;
 import io.github.abdurazaaqmohammed.re.apk.JiaguDumpDialog;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
@@ -88,8 +89,7 @@ public final class ToolLauncher {
             case "wifi" -> WifiManagerActivity.class;
             case "mcp_server" -> McpServerActivity.class;
             case "http_server" -> HttpFileServerActivity.class;
-            case "lan_transfer" ->
-                    io.github.abdurazaaqmohammed.feature.lan.LanTransferActivity.class;
+            case "lan_transfer" -> LanTransferActivity.class;
             case "logcat" -> LogcatActivity.class;
             case "frida_console" -> FridaConsoleActivity.class;
             case "command_shell" -> CommandShellActivity.class;
@@ -102,7 +102,7 @@ public final class ToolLauncher {
             case "web_js_console" -> JavaScriptConsoleActivity.class;
             case "web_project_preview" -> ProjectPreviewActivity.class;
             case "file_crypto" -> io.github.abdurazaaqmohammed.feature.crypto.FileCryptoActivity.class;
-            case "organizer" -> io.github.abdurazaaqmohammed.feature.organizer.OrganizerActivity.class;
+            case "organizer" -> io.github.abdurazaaqmohammed.ui.organizer.OrganizerActivity.class;
             case "tools", "partition_dumper", "jiagu_dumper" -> ToolsHubActivity.class;
             case "recycle_bin", "ftp_server", "network_client", "archive_passwords", "layout",
                     "color_picker" -> MainActivity.class;

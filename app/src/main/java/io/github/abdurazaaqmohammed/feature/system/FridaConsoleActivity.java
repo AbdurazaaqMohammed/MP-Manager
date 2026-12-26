@@ -554,7 +554,10 @@ public class FridaConsoleActivity extends BaseActivity {
     private void runInjection(String pkg) throws Exception {
         File script = buildScriptFile();
         File runSh = buildRunScript(pkg, script);
-        appendConsole("$ su -c sh " + runSh.getAbsolutePath() + "\n");
+        appendConsole("$ " + PrivilegeManager.Root.suBinary(this) + " -c sh " + runSh.getAbsolutePath() + "\n");
+        // shortcut: frida-inject is an interactive long-lived session with live
+        // stream pumping; PrivilegeManager.Root.execute buffers output and caps
+        // it at a timeout, so keep a local streaming root process here.
         process = new ProcessBuilder(PrivilegeManager.Root.suBinary(this), "-c",
                 "sh " + ShellQuote.quoteForSh(runSh.getAbsolutePath()))
                 .redirectErrorStream(true)
@@ -654,13 +657,7 @@ public class FridaConsoleActivity extends BaseActivity {
         }
         if (killRemote) {
             // frida-inject runs as root: our destroy() only kills the su shell.
-            try {
-                Process pkill = Runtime.getRuntime().exec(new String[]{
-                        PrivilegeManager.Root.suBinary(this), "-c",
-                        "pkill -f " + REMOTE_DIR + "/inject"});
-                pkill.waitFor();
-            } catch (Exception ignored) {
-            }
+            PrivilegeManager.Root.execute(this, "pkill -f " + REMOTE_DIR + "/inject", 15);
         }
         setRunning(false);
     }

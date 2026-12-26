@@ -1,8 +1,9 @@
 package io.github.abdurazaaqmohammed.re.compare;
 
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.ui.main.FileIconSpec;
+import io.github.abdurazaaqmohammed.ui.common.util.FileIconSpec;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryDropdown;
 import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
@@ -88,7 +89,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiPredicate;
@@ -2803,7 +2803,8 @@ public class CompareDexActivity extends BaseActivity {
         final boolean arsc = isArscMode();
         final ArscCompareEngine activeArsc = arscEngine;
         int threads = Math.min(6, Math.max(2, Runtime.getRuntime().availableProcessors()));
-        ExecutorService pool = Executors.newFixedThreadPool(threads);
+        ExecutorService pool = AppExecutors.cpu();
+        List<Future<byte[][]>> futures = new ArrayList<>(64);
         try (ZipOutputStream zos = new ZipOutputStream(new BufferedOutputStream(new FileOutputStream(outFile), 131072))) {
             zos.setLevel(1);
             JSONObject info = new JSONObject();
@@ -2833,7 +2834,6 @@ public class CompareDexActivity extends BaseActivity {
 
             final int total = snapshot.size();
             final int batchSize = 64;
-            List<Future<byte[][]>> futures = new ArrayList<>(batchSize);
             for (int start = 0; start < total; start += batchSize) {
                 if (cancelCheck.isCancelled() || Thread.currentThread().isInterrupted()) {
                     throw new IOException("Export cancelled");
@@ -2899,7 +2899,7 @@ public class CompareDexActivity extends BaseActivity {
                 }
             }
         } finally {
-            pool.shutdownNow();
+            for (Future<byte[][]> future : futures) future.cancel(true);
         }
     }
 
@@ -2922,9 +2922,7 @@ public class CompareDexActivity extends BaseActivity {
 
     private static byte[] readAllBytes(InputStream in) throws IOException {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
-        byte[] buf = new byte[8192];
-        int r;
-        while ((r = in.read(buf)) != -1) out.write(buf, 0, r);
+        FileUtils.copyFile(in, out);
         return out.toByteArray();
     }
 

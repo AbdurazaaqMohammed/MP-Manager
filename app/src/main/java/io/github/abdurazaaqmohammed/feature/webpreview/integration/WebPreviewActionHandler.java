@@ -9,8 +9,6 @@ import java.io.File;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
@@ -26,6 +24,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.io.PathGuards;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
  * Coordinates file-manager taps, context menu actions, archive multi-project selection,
@@ -33,13 +32,19 @@ import io.github.abdurazaaqmohammed.util.io.PathGuards;
  */
 public final class WebPreviewActionHandler {
 
-    private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor(r -> {
-        Thread t = new Thread(r, "web-preview-actions");
-        t.setPriority(Thread.NORM_PRIORITY);
-        return t;
-    });
+    // Serializes archive resolution: the single-thread executor this replaced
+    // guaranteed same-target cache writes never overlapped.
+    private static final Object SERIAL_LOCK = new Object();
 
     private static final Set<String> IN_FLIGHT_OPENS = new HashSet<>();
+
+    private static void executeSerial(Runnable task) {
+        AppExecutors.io().execute(() -> {
+            synchronized (SERIAL_LOCK) {
+                task.run();
+            }
+        });
+    }
 
     private WebPreviewActionHandler() {}
 
@@ -99,7 +104,7 @@ public final class WebPreviewActionHandler {
             }
         }
 
-        EXECUTOR.execute(() -> {
+        executeSerial(() -> {
             WebPreviewEligibilityChecker.EligibilityResult result = WebPreviewEligibilityChecker.evaluate(file);
             activity.runOnUiThread(() -> {
                 synchronized (IN_FLIGHT_OPENS) {
@@ -135,7 +140,7 @@ public final class WebPreviewActionHandler {
         WebPreviewManager.ToolTarget effectiveTool = toolTarget == null
                 ? WebPreviewManager.ToolTarget.PROJECT_PREVIEW : toolTarget;
 
-        EXECUTOR.execute(() -> {
+        executeSerial(() -> {
             FileTypeResolver.FileKind kind = FileTypeResolver.resolve(target);
             if (kind == FileTypeResolver.FileKind.ZIP_ARCHIVE) {
                 WebProjectEntryResolver.ArchiveResolution res =
@@ -150,7 +155,7 @@ public final class WebPreviewActionHandler {
                         return;
                     }
                     if (res.multiProject && res.subProjects != null && !res.subProjects.isEmpty()) {
-                        showArchiveSubProjectChooser(activity, res.subProjects, sub -> EXECUTOR.execute(() -> {
+                        showArchiveSubProjectChooser(activity, res.subProjects, sub -> executeSerial(() -> {
                             WebProject selected = WebProjectEntryResolver.selectArchiveSubProject(
                                     activity, target, sub, overrideEntry);
                             activity.runOnUiThread(() -> {
@@ -185,7 +190,7 @@ public final class WebPreviewActionHandler {
 
     public static void addToLibrary(Activity activity, File target) {
         if (activity == null || target == null) return;
-        EXECUTOR.execute(() -> {
+        executeSerial(() -> {
             FileTypeResolver.FileKind kind = FileTypeResolver.resolve(target);
             if (kind == FileTypeResolver.FileKind.ZIP_ARCHIVE) {
                 WebProjectEntryResolver.ArchiveResolution res =
@@ -200,7 +205,7 @@ public final class WebPreviewActionHandler {
                         return;
                     }
                     if (res.multiProject && res.subProjects != null && !res.subProjects.isEmpty()) {
-                        showArchiveSubProjectChooser(activity, res.subProjects, sub -> EXECUTOR.execute(() -> {
+                        showArchiveSubProjectChooser(activity, res.subProjects, sub -> executeSerial(() -> {
                             WebProject selected = WebProjectEntryResolver.selectArchiveSubProject(
                                     activity, target, sub, null);
                             activity.runOnUiThread(() -> {
@@ -250,7 +255,7 @@ public final class WebPreviewActionHandler {
 
     public static void refreshDetection(Activity activity, File target, Consumer<ProjectStructureReport> onUiRefreshed) {
         if (activity == null || target == null) return;
-        EXECUTOR.execute(() -> {
+        executeSerial(() -> {
             WebProjectDetector.invalidate(target.getPath());
             ProjectStructureReport refreshed = WebProjectDetector.detectSync(target);
             activity.runOnUiThread(() -> {

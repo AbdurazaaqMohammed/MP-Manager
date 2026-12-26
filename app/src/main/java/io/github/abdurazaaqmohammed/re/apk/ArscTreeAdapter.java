@@ -33,7 +33,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.ui.main.FileIconSpec;
+import io.github.abdurazaaqmohammed.ui.common.util.FileIconSpec;
 
 public class ArscTreeAdapter extends RecyclerView.Adapter<ArscTreeAdapter.Holder> {
 
@@ -368,7 +368,7 @@ public class ArscTreeAdapter extends RecyclerView.Adapter<ArscTreeAdapter.Holder
         });
         holder.name.setText(node.label);
         if (node.checked && (!node.dir || node.tag instanceof TypeBlock)) {
-            holder.name.setTextColor(0xFF4CAF50);
+            holder.name.setTextColor(MaterialColors.getColor(context, com.google.android.material.R.attr.colorPrimary, 0xFF4CAF50));
             holder.name.setTypeface(null, Typeface.BOLD);
         } else {
             holder.name.setTextColor(MaterialColors.getColor(context, com.google.android.material.R.attr.colorOnSurface, 0xFF000000));

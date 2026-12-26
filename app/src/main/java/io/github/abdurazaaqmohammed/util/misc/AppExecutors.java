@@ -25,7 +25,9 @@ public final class AppExecutors {
                     Math.max(2, Runtime.getRuntime().availableProcessors()),
                     new NamedDaemonFactory("mp-cpu-"));
 
-    private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
+    // Lazy init: touching Looper in <clinit> crashes JVM unit tests
+    // that do not mock the android framework.
+    private static volatile Handler mainHandler;
 
     private AppExecutors() {
     }
@@ -39,7 +41,12 @@ public final class AppExecutors {
     }
 
     public static Handler mainHandler() {
-        return MAIN_HANDLER;
+        Handler handler = mainHandler;
+        if (handler == null) {
+            handler = new Handler(Looper.getMainLooper());
+            mainHandler = handler;
+        }
+        return handler;
     }
 
     /**
@@ -51,7 +58,7 @@ public final class AppExecutors {
             action.run();
             return;
         }
-        MAIN_HANDLER.post(() -> {
+        mainHandler().post(() -> {
             if (isActivityAlive(activity)) {
                 action.run();
             }

@@ -10,7 +10,6 @@ import android.content.Intent;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
 import android.os.Handler;
-import android.os.Looper;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -110,7 +109,7 @@ public class ArscTextActivity extends BaseActivity {
     private int loadToken;
     private String currentHighlight;
     private PopupWindow idPopup;
-    private final Handler selHandler = new Handler(Looper.getMainLooper());
+    private final Handler selHandler = AppExecutors.mainHandler();
     private boolean menuSubscribed;
 
     private ImageButton barButton(int icon, String desc) {

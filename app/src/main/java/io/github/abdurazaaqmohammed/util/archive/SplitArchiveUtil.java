@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.util.archive;
 
-import io.github.abdurazaaqmohammed.feature.apk.ApkIconHelper;
+import io.github.abdurazaaqmohammed.util.io.StoragePathChecks;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 
 
@@ -75,7 +75,7 @@ public final class SplitArchiveUtil {
      */
     public static boolean isSplitArchiveName(String name) {
         if (name == null || name.isEmpty()) return false;
-        if (ApkIconHelper.isApkLikeFile(name)) return false;
+        if (StoragePathChecks.isApkLikeFile(name)) return false;
         return PATTERN_PART_GENERIC.matcher(name).matches()
                 || PATTERN_NUMBERED_SPLIT.matcher(name).matches()
                 || PATTERN_OLD_RAR.matcher(name).matches()
@@ -93,7 +93,7 @@ public final class SplitArchiveUtil {
     public static boolean isPotentialSplitCandidate(File file) {
         if (file == null || !file.isFile()) return false;
         String name = file.getName();
-        if (name == null || name.isEmpty() || ApkIconHelper.isApkLikeFile(name)) return false;
+        if (name == null || name.isEmpty() || StoragePathChecks.isApkLikeFile(name)) return false;
 
         // 1. By naming convention
         if (isSplitArchiveName(name)) {
@@ -550,7 +550,7 @@ public final class SplitArchiveUtil {
         boolean hasConcretePart = false;
 
         for (File f : files) {
-            if (f == null || !f.isFile() || ApkIconHelper.isApkLikeFile(f.getName())) {
+            if (f == null || !f.isFile() || StoragePathChecks.isApkLikeFile(f.getName())) {
                 return false;
             }
             if (firstSig == null) {
@@ -586,7 +586,7 @@ public final class SplitArchiveUtil {
         // split-archive flows must never produce (mirrors the .apk exclusion
         // in isSplitArchiveName, where the literal name does not end in .apk).
         if (firstSig.family() == SplitFamily.NUMBERED_SPLIT
-                && ApkIconHelper.isApkLikeExt("." + firstSig.typeKey())) {
+                && StoragePathChecks.isApkLikeExt("." + firstSig.typeKey())) {
             return false;
         }
 
@@ -755,7 +755,7 @@ public final class SplitArchiveUtil {
      * Returns true if there are sibling parts forming a multi-volume sequence.
      */
     public static boolean hasSiblingParts(File file) {
-        if (file == null || !file.isFile() || ApkIconHelper.isApkLikeFile(file.getName())) return false;
+        if (file == null || !file.isFile() || StoragePathChecks.isApkLikeFile(file.getName())) return false;
         List<File> parts = getOrderedParts(file);
         return parts != null && parts.size() > 1;
     }

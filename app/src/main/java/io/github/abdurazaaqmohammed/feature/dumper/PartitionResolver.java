@@ -2,6 +2,8 @@ package io.github.abdurazaaqmohammed.feature.dumper;
 
 import android.content.Context;
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
+import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -76,12 +78,14 @@ public final class PartitionResolver {
                 + "  fi; "
                 + "done'";
         try {
-            Process p = Runtime.getRuntime().exec(new String[]{"su", "-c", cmd});
+            android.content.Context app = io.github.ratul.topactivity.App.getInstance();
+            if (app == null) return diffs;
+            ShellSession.ShellResult res = PrivilegeManager.Root.execute(app, cmd);
             Set<String> seen = new HashSet<>();
-            try (BufferedReader reader = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
-                String line;
-                while ((line = reader.readLine()) != null) {
-                    line = line.trim();
+            if (res != null) {
+                String[] lines = res.output().split("\n");
+                for (String raw : lines) {
+                    String line = raw.trim();
                     if (!line.isEmpty() && !seen.contains(line)) {
                         seen.add(line);
                         diffs.add(line);
@@ -111,87 +115,85 @@ public final class PartitionResolver {
                 + "grep -H \"PARTNAME=\" /sys/class/block/*/uevent 2>/dev/null | awk -F/ \"{dev=\\$5; sub(/.*PARTNAME=/, \\\"\\\", \\$0); print \\\"SYSFS|\\\" \\$0 \\\"|/dev/block/\\\" dev \\\"|/dev/block/\\\" dev}\""
                 + "'";
 
-        Process p = Runtime.getRuntime().exec(new String[]{"su", "-c", cmd});
+        ShellSession.ShellResult res = PrivilegeManager.Root.execute(context, cmd);
         Map<String, PartitionItem> itemMap = new HashMap<>();
         Map<String, Long> devSizes = new HashMap<>();
 
-        try (BufferedReader reader = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
-            String line;
-            while ((line = reader.readLine()) != null) {
-                line = line.trim();
-                if (line.isEmpty() || !line.contains("|")) continue;
-                String[] parts = line.split("\\|");
-                if (parts[0].equals("ACTIVE_SLOT")) {
-                    if (parts.length > 1 && !parts[1].trim().isEmpty()) {
-                        String s = parts[1].trim().toLowerCase(Locale.ROOT);
-                        if (s.startsWith("_")) s = s.substring(1);
-                        activeSlot = s;
-                    }
-                    continue;
+        String[] rawLines = res != null ? res.output().split("\n") : new String[0];
+        for (String raw : rawLines) {
+            String line = raw.trim();
+            if (line.isEmpty() || !line.contains("|")) continue;
+            String[] parts = line.split("\\|");
+            if (parts[0].equals("ACTIVE_SLOT")) {
+                if (parts.length > 1 && !parts[1].trim().isEmpty()) {
+                    String s = parts[1].trim().toLowerCase(Locale.ROOT);
+                    if (s.startsWith("_")) s = s.substring(1);
+                    activeSlot = s;
                 }
-                if (parts[0].equals("SIZE") && parts.length >= 3) {
-                    try {
-                        devSizes.put(parts[1], Long.parseLong(parts[2]));
-                    } catch (Exception ignored) {
-                    }
-                    continue;
-                }
-                if (parts.length < 4) continue;
-
-                String source = parts[0];
-                String rawName = parts[1];
-                String blockPath = parts[2];
-                String targetDev = parts[3];
-
-                String devBase = targetDev.substring(targetDev.lastIndexOf('/') + 1);
-                Long sec = devSizes.get(devBase);
-                if (sec == null) sec = devSizes.get(rawName);
-                long sectors = sec != null ? sec : 0;
-                long sizeBytes = sectors * 512L;
-
-                // Skip zero-sized partitions, APEX loop packages, and dummy placeholders
-                if (sectors <= 0 || sizeBytes <= 0 || isDummyOrEmptyPartition(rawName)) {
-                    continue;
-                }
-
-                // Prefer MAPPER & BYNAME over SYSFS raw block devices
-                if (itemMap.containsKey(rawName) && "SYSFS".equals(source)) {
-                    continue;
-                }
-
-                PartitionItem.Slot slot = PartitionItem.Slot.SHARED;
-                String lowerRaw = rawName.toLowerCase(Locale.ROOT);
-                if (lowerRaw.endsWith("_a")) slot = PartitionItem.Slot.A;
-                else if (lowerRaw.endsWith("_b")) slot = PartitionItem.Slot.B;
-
-                boolean isActiveSlot = false;
-                if (!activeSlot.isEmpty()) {
-                    if ((slot == PartitionItem.Slot.A && "a".equals(activeSlot))
-                            || (slot == PartitionItem.Slot.B && "b".equals(activeSlot))) {
-                        isActiveSlot = true;
-                    }
-                }
-
-                boolean isDynamic = "MAPPER".equals(source) || blockPath.contains("/mapper");
-
-                PartitionMeta meta = resolveMetadata(context, rawName, slot);
-
-                PartitionItem item = new PartitionItem(
-                        rawName,
-                        meta.friendlyName,
-                        meta.description,
-                        blockPath,
-                        targetDev,
-                        sizeBytes,
-                        slot,
-                        isActiveSlot,
-                        isDynamic,
-                        meta.outputFileName,
-                        meta.group
-                );
-
-                itemMap.put(rawName, item);
+                continue;
             }
+            if (parts[0].equals("SIZE") && parts.length >= 3) {
+                try {
+                    devSizes.put(parts[1], Long.parseLong(parts[2]));
+                } catch (Exception ignored) {
+                }
+                continue;
+            }
+            if (parts.length < 4) continue;
+
+            String source = parts[0];
+            String rawName = parts[1];
+            String blockPath = parts[2];
+            String targetDev = parts[3];
+
+            String devBase = targetDev.substring(targetDev.lastIndexOf('/') + 1);
+            Long sec = devSizes.get(devBase);
+            if (sec == null) sec = devSizes.get(rawName);
+            long sectors = sec != null ? sec : 0;
+            long sizeBytes = sectors * 512L;
+
+            // Skip zero-sized partitions, APEX loop packages, and dummy placeholders
+            if (sectors <= 0 || sizeBytes <= 0 || isDummyOrEmptyPartition(rawName)) {
+                continue;
+            }
+
+            // Prefer MAPPER & BYNAME over SYSFS raw block devices
+            if (itemMap.containsKey(rawName) && "SYSFS".equals(source)) {
+                continue;
+            }
+
+            PartitionItem.Slot slot = PartitionItem.Slot.SHARED;
+            String lowerRaw = rawName.toLowerCase(Locale.ROOT);
+            if (lowerRaw.endsWith("_a")) slot = PartitionItem.Slot.A;
+            else if (lowerRaw.endsWith("_b")) slot = PartitionItem.Slot.B;
+
+            boolean isActiveSlot = false;
+            if (!activeSlot.isEmpty()) {
+                if ((slot == PartitionItem.Slot.A && "a".equals(activeSlot))
+                        || (slot == PartitionItem.Slot.B && "b".equals(activeSlot))) {
+                    isActiveSlot = true;
+                }
+            }
+
+            boolean isDynamic = "MAPPER".equals(source) || blockPath.contains("/mapper");
+
+            PartitionMeta meta = resolveMetadata(context, rawName, slot);
+
+            PartitionItem item = new PartitionItem(
+                    rawName,
+                    meta.friendlyName,
+                    meta.description,
+                    blockPath,
+                    targetDev,
+                    sizeBytes,
+                    slot,
+                    isActiveSlot,
+                    isDynamic,
+                    meta.outputFileName,
+                    meta.group
+            );
+
+            itemMap.put(rawName, item);
         }
 
         List<PartitionItem> result = new ArrayList<>(itemMap.values());

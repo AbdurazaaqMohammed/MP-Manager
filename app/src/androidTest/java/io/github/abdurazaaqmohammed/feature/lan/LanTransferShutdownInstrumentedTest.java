@@ -46,6 +46,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.network.lan.LanTransferActivity;
 
 /** A held commit must delay terminal close without ever delaying Android's main looper. */
 public final class LanTransferShutdownInstrumentedTest {

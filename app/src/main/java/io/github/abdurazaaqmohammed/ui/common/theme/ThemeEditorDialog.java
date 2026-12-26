@@ -44,20 +44,18 @@ import java.util.Locale;
 import java.util.Map;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.feature.files.SettingsController;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.icon.FileIconArt;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.FileIconSpec;
+import io.github.abdurazaaqmohammed.ui.common.views.ColorWheelView;
 import io.github.abdurazaaqmohammed.plugins.themes.LocalThemes;
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePackContracts;
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;
-import io.github.abdurazaaqmohammed.ui.main.ColorWheelView;
-import io.github.abdurazaaqmohammed.ui.main.FileIconArt;
-import io.github.abdurazaaqmohammed.ui.main.FileIconSpec;
-import io.github.abdurazaaqmohammed.ui.main.LauncherIcons;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
@@ -67,15 +65,15 @@ import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
  * icons for EVERY supported file type ({@link ThemePackContracts#ICON_KINDS},
  * including the {@code parent_folder} row and optional light/dark variants)
  * through a dedicated subdialog, choose a bundled launcher icon
- * ({@link LauncherIcons}), preview everything live (editable before Apply),
+ * (host-supplied {@link LauncherIconChoices}), preview everything live (editable before Apply),
  * then save/apply/edit/delete, plus portable JSON export/import through SAF.
  * All persistence goes through {@link LocalThemes} (which uses the shared
  * ThemePacks local backend); no APK building or JSON editing is ever shown
  * to the user.
  *
  * <p>Integration: {@code ThemeEditorDialog.show(activity,
- * externalSettingLauncher, onApplied)} — {@code launcher} is the settings
- * SAF bridge ({@link SettingsController.ExternalSettingLauncher}),
+ * externalSettingLauncher, iconChoices, onApplied)} — {@code launcher} is
+ * the settings SAF bridge ({@link ExternalSettingLauncher}),
  * {@code onApplied} runs after a local theme was saved AND applied.
  */
 public final class ThemeEditorDialog {
@@ -85,9 +83,10 @@ public final class ThemeEditorDialog {
 
     /** Public entry point (the settings hookup calls this). */
     public static void show(AppCompatActivity activity,
-                            SettingsController.ExternalSettingLauncher launcher,
+                            ExternalSettingLauncher launcher,
+                            LauncherIconChoices iconChoices,
                             Runnable onApplied) {
-        showManager(activity, launcher, onApplied);
+        showManager(activity, launcher, iconChoices, onApplied);
     }
 
     /**
@@ -96,14 +95,15 @@ public final class ThemeEditorDialog {
      * This replaces the old standalone accent-color chooser.
      */
     public static void editCurrent(AppCompatActivity activity,
-                                   SettingsController.ExternalSettingLauncher launcher,
+                                   ExternalSettingLauncher launcher,
+                                   LauncherIconChoices iconChoices,
                                    Runnable onApplied) {
         AppExecutors.io().execute(() -> {
             final LocalThemes.Draft draft =
                     LocalThemes.draftFromSnapshot(activity, null);
             AppExecutors.runOnUiIfAlive(activity, () -> {
                 if (activity.isFinishing() || activity.isDestroyed()) return;
-                showEditor(activity, launcher, onApplied, draft);
+                showEditor(activity, launcher, iconChoices, onApplied, draft);
             });
         });
     }
@@ -133,7 +133,8 @@ public final class ThemeEditorDialog {
     }
 
     private static void showManager(AppCompatActivity activity,
-                                    SettingsController.ExternalSettingLauncher launcher,
+                                    ExternalSettingLauncher launcher,
+                                    LauncherIconChoices iconChoices,
                                     Runnable onApplied) {
         final Context app = activity.getApplicationContext();
         AppExecutors.io().execute(() -> {
@@ -150,7 +151,7 @@ public final class ThemeEditorDialog {
                 list.setDivider(null);
                 list.setAdapter(new ManagerAdapter(dialogContext, themes));
                 list.setOnItemClickListener((parent, view, position, id) ->
-                        showThemeActions(activity, launcher, onApplied,
+                        showThemeActions(activity, launcher, iconChoices, onApplied,
                                 themes.get(position)));
                 root.addView(list, new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
@@ -169,13 +170,14 @@ public final class ThemeEditorDialog {
                 applyChrome(dialog);
                 sManagerDialog = new java.lang.ref.WeakReference<>(dialog);
                 dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v ->
-                        showNewThemeMenu(activity, launcher, onApplied, dialog));
+                        showNewThemeMenu(activity, launcher, iconChoices, onApplied, dialog));
             });
         });
     }
 
     private static void showNewThemeMenu(AppCompatActivity activity,
-                                         SettingsController.ExternalSettingLauncher launcher,
+                                         ExternalSettingLauncher launcher,
+                                         LauncherIconChoices iconChoices,
                                          Runnable onApplied, AlertDialog parent) {
         AlertDialog menu = DialogUtil.showHorizontal(BaseDialog.builder(activity)
                 .setTitle(R.string.theme_editor_new)
@@ -192,19 +194,19 @@ public final class ThemeEditorDialog {
                                         LocalThemes.draftFromSnapshot(activity, null);
                                 draft.name = activity.getString(
                                         R.string.theme_editor_default_name);
-                                showEditor(activity, launcher, onApplied, draft);
+                                showEditor(activity, launcher, iconChoices, onApplied, draft);
                             } else if (which == 1) {
-                                showEditor(activity, launcher, onApplied,
+                                showEditor(activity, launcher, iconChoices, onApplied,
                                         LocalThemes.newDraft(
                                                 activity.getString(R.string.theme_editor_default_name),
                                                 false));
                             } else if (which == 2) {
-                                showEditor(activity, launcher, onApplied,
+                                showEditor(activity, launcher, iconChoices, onApplied,
                                         LocalThemes.newDraft(
                                                 activity.getString(R.string.theme_editor_default_name),
                                                 true));
                             } else {
-                                pickImportFile(activity, launcher, onApplied);
+                                pickImportFile(activity, launcher, iconChoices, onApplied);
                             }
                         })
                 .setNegativeButton(android.R.string.cancel, null));
@@ -212,7 +214,8 @@ public final class ThemeEditorDialog {
     }
 
     private static void showThemeActions(AppCompatActivity activity,
-                                         SettingsController.ExternalSettingLauncher launcher,
+                                         ExternalSettingLauncher launcher,
+                                         LauncherIconChoices iconChoices,
                                          Runnable onApplied,
                                          LocalThemes.LocalTheme theme) {
         AlertDialog actions = DialogUtil.showHorizontal(BaseDialog.builder(activity)
@@ -226,27 +229,27 @@ public final class ThemeEditorDialog {
                         },
                         (d, which) -> {
                             if (which == 0) {
-                                applyTheme(activity, launcher, onApplied, theme.id);
+                                applyTheme(activity, launcher, iconChoices, onApplied, theme.id);
                             } else if (which == 1) {
                                 AppExecutors.io().execute(() -> {
                                     LocalThemes.Draft draft =
                                             LocalThemes.draftFrom(activity, theme.id);
                                     AppExecutors.runOnUiIfAlive(activity, () -> {
                                         if (activity.isFinishing()) return;
-                                        showEditor(activity, launcher, onApplied, draft);
+                                        showEditor(activity, launcher, iconChoices, onApplied, draft);
                                     });
                                 });
                             } else if (which == 2) {
-                                pickExportFile(activity, launcher, theme);
+                                pickExportFile(activity, launcher, iconChoices, theme);
                             } else if (which == 3) {
                                 LocalThemes.Draft draft =
                                         LocalThemes.duplicate(activity, theme);
                                 draft.name = (theme.name == null ? "" : theme.name)
                                         + " (" + activity.getString(
                                         R.string.theme_editor_copy_suffix) + ")";
-                                showEditor(activity, launcher, onApplied, draft);
+                                showEditor(activity, launcher, iconChoices, onApplied, draft);
                             } else {
-                                confirmDelete(activity, launcher, onApplied, theme);
+                                confirmDelete(activity, launcher, iconChoices, onApplied, theme);
                             }
                         })
                 .setNegativeButton(android.R.string.cancel, null));
@@ -254,7 +257,8 @@ public final class ThemeEditorDialog {
     }
 
     private static void confirmDelete(AppCompatActivity activity,
-                                      SettingsController.ExternalSettingLauncher launcher,
+                                      ExternalSettingLauncher launcher,
+                                      LauncherIconChoices iconChoices,
                                       Runnable onApplied,
                                       LocalThemes.LocalTheme theme) {
         AlertDialog confirm = DialogUtil.showHorizontal(BaseDialog.builder(activity)
@@ -268,7 +272,7 @@ public final class ThemeEditorDialog {
                             toast(activity, ok ? R.string.theme_editor_deleted
                                     : R.string.theme_editor_error);
                             if (ok) ThemeRegistry.reload(activity);
-                            showManager(activity, launcher, onApplied);
+                            showManager(activity, launcher, iconChoices, onApplied);
                         });
                     });
                 })
@@ -277,7 +281,8 @@ public final class ThemeEditorDialog {
     }
 
     private static void applyTheme(AppCompatActivity activity,
-                                   SettingsController.ExternalSettingLauncher launcher,
+                                   ExternalSettingLauncher launcher,
+                                   LauncherIconChoices iconChoices,
                                    Runnable onApplied, String id) {
         AppExecutors.io().execute(() -> {
             boolean ok = LocalThemes.activate(activity, id);
@@ -289,7 +294,7 @@ public final class ThemeEditorDialog {
                 ThemeRegistry.reload(activity);
                 toast(activity, R.string.theme_editor_applied);
                 if (onApplied != null) onApplied.run();
-                showManager(activity, launcher, onApplied);
+                showManager(activity, launcher, iconChoices, onApplied);
             });
         });
     }
@@ -297,16 +302,18 @@ public final class ThemeEditorDialog {
     // ---------- editor ----------
 
     private static void showEditor(AppCompatActivity activity,
-                                   SettingsController.ExternalSettingLauncher launcher,
+                                   ExternalSettingLauncher launcher,
+                                   LauncherIconChoices iconChoices,
                                    Runnable onApplied, LocalThemes.Draft draft) {
-        EditorState state = new EditorState(activity, launcher, onApplied, draft);
+        EditorState state = new EditorState(activity, launcher, iconChoices, onApplied, draft);
         state.show();
     }
 
     /** Everything one editor dialog needs; keeps lambdas small. */
     private static final class EditorState {
         final AppCompatActivity activity;
-        final SettingsController.ExternalSettingLauncher launcher;
+        final ExternalSettingLauncher launcher;
+        final LauncherIconChoices iconChoices;
         final Runnable onApplied;
         final LocalThemes.Draft draft;
         ThemePreviewView preview;
@@ -319,10 +326,12 @@ public final class ThemeEditorDialog {
         final Map<String, TextView> chipCaptions = new java.util.LinkedHashMap<>();
 
         EditorState(AppCompatActivity activity,
-                    SettingsController.ExternalSettingLauncher launcher,
+                    ExternalSettingLauncher launcher,
+                    LauncherIconChoices iconChoices,
                     Runnable onApplied, LocalThemes.Draft draft) {
             this.activity = activity;
             this.launcher = launcher;
+            this.iconChoices = iconChoices;
             this.onApplied = onApplied;
             this.draft = draft;
         }
@@ -440,11 +449,14 @@ public final class ThemeEditorDialog {
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 0, padSmall, 0, 0));
 
-            // Launcher icon choice (shared bundled choices).
-            addSectionHeader(root, R.string.theme_editor_section_launcher);
-            root.addView(launcherRow(), marginParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT, 0, 0, 0, 0));
+            // Launcher icon choice (shared bundled choices), only when the
+            // host supplies them.
+            if (iconChoices != null && !iconChoices.entries().isEmpty()) {
+                addSectionHeader(root, R.string.theme_editor_section_launcher);
+                root.addView(launcherRow(), marginParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT, 0, 0, 0, 0));
+            }
 
             TextView note = new TextView(dialogContext);
             note.setText(R.string.theme_editor_apply_note);
@@ -501,7 +513,7 @@ public final class ThemeEditorDialog {
                         if (onApplied != null) onApplied.run();
                     } else {
                         // Saved: continue editing against the persisted state.
-                        showEditor(activity, launcher, onApplied, fresh);
+                        showEditor(activity, launcher, iconChoices, onApplied, fresh);
                     }
                 });
             });
@@ -1212,7 +1224,7 @@ public final class ThemeEditorDialog {
             return row;
         }
 
-        /** Bundled launcher icon choice via the shared LauncherIcons API. */
+        /** Bundled launcher icon choice via the host-supplied choices. */
         private View launcherRow() {
             LinearLayout row = new LinearLayout(dialogContext);
             row.setOrientation(LinearLayout.HORIZONTAL);
@@ -1230,13 +1242,13 @@ public final class ThemeEditorDialog {
         }
 
         private void showLauncherChooser() {
-            LauncherIcons.Choice[] choices = LauncherIcons.choices();
-            CharSequence[] names = new CharSequence[choices.length + 1];
+            List<LauncherIconChoices.Entry> choices = iconChoices.entries();
+            CharSequence[] names = new CharSequence[choices.size() + 1];
             int selected = 0;
             names[0] = activity.getString(R.string.theme_editor_launcher_none);
-            for (int i = 0; i < choices.length; i++) {
-                names[i + 1] = activity.getString(choices[i].labelRes);
-                if (choices[i].id.equals(draft.launcherId)) selected = i + 1;
+            for (int i = 0; i < choices.size(); i++) {
+                names[i + 1] = activity.getString(choices.get(i).labelRes);
+                if (choices.get(i).id.equals(draft.launcherId)) selected = i + 1;
             }
             final int[] picked = {selected};
             AlertDialog launcherDialog = DialogUtil.showHorizontal(
@@ -1245,7 +1257,7 @@ public final class ThemeEditorDialog {
                     .setSingleChoiceItems(names, selected, (d, which) -> picked[0] = which)
                     .setPositiveButton(android.R.string.ok, (d, w) ->
                             draft.launcherId = picked[0] == 0 ? null
-                                    : choices[picked[0] - 1].id)
+                                    : choices.get(picked[0] - 1).id)
                     .setNegativeButton(android.R.string.cancel, null));
             applyChrome(launcherDialog);
         }
@@ -1335,7 +1347,8 @@ public final class ThemeEditorDialog {
     }
 
     private static void pickExportFile(AppCompatActivity activity,
-                                       SettingsController.ExternalSettingLauncher launcher,
+                                       ExternalSettingLauncher launcher,
+                                       LauncherIconChoices iconChoices,
                                        LocalThemes.LocalTheme theme) {
         if (launcher == null) {
             toast(activity, R.string.theme_editor_error);
@@ -1375,7 +1388,8 @@ public final class ThemeEditorDialog {
     }
 
     private static void pickImportFile(AppCompatActivity activity,
-                                       SettingsController.ExternalSettingLauncher launcher,
+                                       ExternalSettingLauncher launcher,
+                                       LauncherIconChoices iconChoices,
                                        Runnable onApplied) {
         if (launcher == null) {
             toast(activity, R.string.theme_editor_error);
@@ -1406,7 +1420,7 @@ public final class ThemeEditorDialog {
                     AppExecutors.runOnUiIfAlive(activity, () -> {
                         if (finalResult.theme != null) {
                             toast(activity, R.string.theme_editor_imported);
-                            showManager(activity, launcher, onApplied);
+                            showManager(activity, launcher, iconChoices, onApplied);
                         } else {
                             toast(activity, finalResult.rejected
                                     ? R.string.theme_editor_import_rejected

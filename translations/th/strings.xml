@@ -1683,7 +1683,6 @@ androidx/
     <string name="folder_size_user_space">พื้นที่ผู้ใช้เท่านั้น</string>
     <string name="folder_size_all">ทั้งระบบ</string>
     <string name="folder_size_none">ไม่เลย</string>
-    <string name="elevated_install">กำลังติดตั้ง</string>
 
     <string name="elevated_status_available">พร้อมใช้งาน</string>
     

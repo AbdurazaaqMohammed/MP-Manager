@@ -3,6 +3,10 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // Local fallback for the MuPDF fitz AAR: maven.ghostscript.com drops
+        // large transfers, so the pre-downloaded artifact is served from
+        // ~/.m2 first. Remove this block once the remote source is stable.
+        mavenLocal()
         // MuPDF fitz Java bindings only; the native lib is excluded from the
         // APK and downloaded on first use (see MupdfPack / reader-packs).
         maven {

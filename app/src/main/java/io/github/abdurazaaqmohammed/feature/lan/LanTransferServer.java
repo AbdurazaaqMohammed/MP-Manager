@@ -115,6 +115,9 @@ public final class LanTransferServer implements AutoCloseable {
             throw e;
         }
         serverSocket = socket;
+        // shortcut: this server needs a bounded worker pool with an abort
+        // policy; AppExecutors pools are shared and unbounded. Upgrade when
+        // AppExecutors offers a bounded server pool.
         workers = new ThreadPoolExecutor(WORKER_COUNT, WORKER_COUNT, 0L, TimeUnit.MILLISECONDS,
                 new ArrayBlockingQueue<>(MAX_QUEUED_CONNECTIONS), runnable -> {
                     Thread thread = new Thread(runnable, "mp-lan-io");
@@ -126,6 +129,8 @@ public final class LanTransferServer implements AutoCloseable {
             close();
             throw new IOException("Receiver stopped during startup");
         }
+        // shortcut: one acceptor thread blocked in accept() for the
+        // listener lifetime; a server acceptor cannot share a pool.
         acceptThread = new Thread(this::acceptLoop, "mp-lan-accept");
         acceptThread.setDaemon(true);
         acceptThread.start();
@@ -172,7 +177,7 @@ public final class LanTransferServer implements AutoCloseable {
     }
 
     /** Nonblocking cancellation signal. Only close() guarantees publication has finished. */
-    void requestStop() {
+    public void requestStop() {
         stopRequested = true;
         listener = null;
         running.set(false);
@@ -415,7 +420,7 @@ public final class LanTransferServer implements AutoCloseable {
     }
 
     /** Keeps only the final path component and strips control characters. */
-    static String safeName(String rawName) {
+    public static String safeName(String rawName) {
         String name = rawName == null ? "" : rawName;
         int slash = Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\'));
         if (slash >= 0) name = name.substring(slash + 1);

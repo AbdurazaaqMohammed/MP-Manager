@@ -184,7 +184,7 @@ public final class UiButtons {
 
         View divider = new View(context);
         int divColor = MaterialColors.getColor(
-                context, com.google.android.material.R.attr.colorOutlineVariant, Color.argb(48, 128, 128, 128));
+                context, com.google.android.material.R.attr.colorOutlineVariant, Color.TRANSPARENT);
         divider.setBackgroundColor(divColor);
         container.addView(divider, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1));
 

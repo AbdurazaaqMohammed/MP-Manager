@@ -14,7 +14,6 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
-import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 
@@ -117,13 +116,14 @@ public class LogcatService extends Service implements LogcatReader.Listener, Cra
     private static final Object recordingLock = new Object();
     private static final List<RecordingListener> recordingListeners = new ArrayList<>();
 
-    /**
-     * Dedicated single-thread writer for recording appends: batches stay in
-     * arrival order (the shared cached IO pool could reorder them) and a stop
-     * enqueues its flush/close behind every already-submitted batch.
-     */
+    /** Single-thread recording writer; see the shortcut note above. */
+    // shortcut: dedicated single-thread writer; batches must stay in
+    // arrival order and a stop must enqueue its flush behind already
+    // submitted batches. Shared cached pools can reorder. Upgrade when
+    // AppExecutors offers a serial ordered queue.
     private static final ExecutorService recordingExecutor =
             Executors.newSingleThreadExecutor(r -> {
+                // shortcut: factory thread of the FIFO recording pool above.
                 Thread t = new Thread(r, "logcat-recording");
                 t.setDaemon(true);
                 return t;
@@ -552,7 +552,7 @@ public class LogcatService extends Service implements LogcatReader.Listener, Cra
         if (Looper.myLooper() == Looper.getMainLooper()) {
             task.run();
         } else {
-            new Handler(Looper.getMainLooper()).post(task);
+            AppExecutors.mainHandler().post(task);
         }
     }
 

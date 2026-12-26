@@ -19,7 +19,6 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
-import android.os.Looper;
 import android.os.Process;
 import android.os.storage.StorageManager;
 import android.provider.MediaStore;
@@ -40,7 +39,7 @@ import android.widget.TextView;
 
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
-import io.github.abdurazaaqmohammed.ui.main.FileIconSpec;
+import io.github.abdurazaaqmohammed.ui.common.util.FileIconSpec;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.FileProvider;
@@ -69,8 +68,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.PriorityQueue;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -92,7 +89,7 @@ public class StorageManagerActivity extends BaseActivity {
     private static final String KEY_CHECKED_FILES = "storage_checked_files";
     private static final String KEY_CHECKED_PACKAGES = "storage_checked_packages";
 
-    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Handler handler = AppExecutors.mainHandler();
     private LinearLayout volumeBox;
     private LinearLayout typeBox;
     private ListView largeList;
@@ -118,7 +115,6 @@ public class StorageManagerActivity extends BaseActivity {
     private Map<String, Long> lastBuckets = new HashMap<>();
     private long lastGrand;
     private LruCache<String, Bitmap> thumbCache;
-    private ExecutorService thumbExecutor;
 
     private static class FileRow {
         final File file;
@@ -824,7 +820,7 @@ public class StorageManagerActivity extends BaseActivity {
     }
 
     private void ensureThumbCache() {
-        if (thumbCache != null && thumbExecutor != null) return;
+        if (thumbCache != null) return;
         int mem = (int) (Runtime.getRuntime().maxMemory() / 1024);
         int size = Math.max(4096, mem / 8);
         thumbCache = new LruCache<>(size) {
@@ -836,7 +832,6 @@ public class StorageManagerActivity extends BaseActivity {
                 }
             }
         };
-        thumbExecutor = Executors.newFixedThreadPool(2);
     }
 
     private Bitmap loadThumb(File file, String bucket) {
@@ -950,7 +945,7 @@ public class StorageManagerActivity extends BaseActivity {
                         holder.thumb.setScaleType(ImageView.ScaleType.FIT_CENTER);
                         holder.thumb.setImageDrawable(FileIconSpec.forPath(absPath, false).drawable(StorageManagerActivity.this));
                         ImageView target = holder.thumb;
-                        thumbExecutor.execute(() -> {
+                        AppExecutors.io().execute(() -> {
                             Bitmap bmp = loadThumb(row.file, row.bucket);
                             if (bmp != null) {
                                 try {
@@ -1372,10 +1367,6 @@ public class StorageManagerActivity extends BaseActivity {
         }
         try {
             CacheCleaner.stopQuiet();
-        } catch (Exception ignored) {
-        }
-        try {
-            if (thumbExecutor != null) thumbExecutor.shutdownNow();
         } catch (Exception ignored) {
         }
         super.onDestroy();

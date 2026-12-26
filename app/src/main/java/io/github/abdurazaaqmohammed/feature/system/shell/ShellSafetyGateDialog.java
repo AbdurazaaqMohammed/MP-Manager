@@ -105,14 +105,15 @@ public final class ShellSafetyGateDialog {
         container.setOrientation(LinearLayout.VERTICAL);
         container.setPadding(pad, dp(dialogContext, 10), pad, dp(dialogContext, 6));
 
-        int errBg = MaterialColors.getColor(
-                dialogContext, com.google.android.material.R.attr.colorErrorContainer, Color.parseColor("#541D1D"));
-        int errFg = MaterialColors.getColor(
-                dialogContext, com.google.android.material.R.attr.colorOnErrorContainer, Color.WHITE);
         int surfBg = MaterialColors.getColor(
-                dialogContext, com.google.android.material.R.attr.colorSurfaceVariant, Color.parseColor("#2A2D32"));
+                dialogContext, com.google.android.material.R.attr.colorSurfaceVariant,
+                MaterialColors.getColor(dialogContext, com.google.android.material.R.attr.colorSurface, Color.TRANSPARENT));
+        int errBg = MaterialColors.getColor(
+                dialogContext, com.google.android.material.R.attr.colorErrorContainer, surfBg);
         int onSurf = MaterialColors.getColor(
                 dialogContext, com.google.android.material.R.attr.colorOnSurface, Color.WHITE);
+        int errFg = MaterialColors.getColor(
+                dialogContext, com.google.android.material.R.attr.colorOnErrorContainer, onSurf);
         int onSurfVar = MaterialColors.getColor(
                 dialogContext, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.LTGRAY);
 
@@ -241,7 +242,7 @@ public final class ShellSafetyGateDialog {
             pos.setEnabled(false);
             pos.setAlpha(0.55f);
             pos.setTextColor(MaterialColors.getColor(
-                    dialogContext, com.google.android.material.R.attr.colorError, Color.parseColor("#FF5252")));
+                    dialogContext, com.google.android.material.R.attr.colorError, onSurf));
             CountDownTimer timer = new CountDownTimer(ShellCommandAuditor.COUNTDOWN_SECONDS * 1000L, 1000L) {
                 @Override
                 public void onTick(long millisUntilFinished) {

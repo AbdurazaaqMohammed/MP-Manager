@@ -15,7 +15,6 @@ import android.graphics.Rect;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
-import android.os.Looper;
 import android.text.format.DateFormat;
 import android.util.Log;
 import android.util.LruCache;
@@ -79,7 +78,7 @@ import io.github.abdurazaaqmohammed.util.svg.SvgVectorConverter;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
-import io.github.abdurazaaqmohammed.ui.editor.NinePatchEditorDialog;
+import io.github.abdurazaaqmohammed.ui.viewer.image.NinePatchEditorDialog;
 import io.github.abdurazaaqmohammed.util.image.LivePhotoDetector;
 import io.github.abdurazaaqmohammed.util.ninepatch.NinePatchPng;
 
@@ -1581,7 +1580,7 @@ public class ImageViewerActivity extends BaseActivity {
         private final AtomicInteger epoch;
         private final PagePreparer preparer;
         private final PageDecodedListener decodedListener;
-        private final Handler mainHandler = new Handler(Looper.getMainLooper());
+        private final Handler mainHandler = AppExecutors.mainHandler();
         private final LruCache<String, Bitmap> bitmapCache;
         private final Set<String> inFlight = new HashSet<>();
         private final Map<String, ViewHolder> waiting = new java.util.HashMap<>();

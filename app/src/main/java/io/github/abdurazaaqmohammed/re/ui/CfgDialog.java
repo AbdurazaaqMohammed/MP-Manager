@@ -48,6 +48,10 @@ public final class CfgDialog {
     private CfgDialog() {
     }
 
+    private static int withAlpha(int color, int alpha) {
+        return (color & 0xFFFFFF) | (alpha << 24);
+    }
+
     public static void show(Activity activity, NativeAnalyzer.Function function) {
         if (activity == null || function == null) return;
         CfgGraph graph = CfgGraph.fromFunction(function);
@@ -110,7 +114,7 @@ public final class CfgDialog {
         heading.setText(title == null
                 ? activity.getString(R.string.native_re_cfg_title_fallback) : title);
         heading.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        heading.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        heading.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         heading.setTextColor(onSurface);
         heading.setSingleLine(true);
         heading.setEllipsize(TextUtils.TruncateAt.START);
@@ -150,7 +154,7 @@ public final class CfgDialog {
         col.addView(bar);
 
         View topDiv = new View(activity);
-        topDiv.setBackgroundColor(0x28FFFFFF);
+        topDiv.setBackgroundColor(withAlpha(onSurface, 0x28));
         topDiv.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 1));
         col.addView(topDiv);

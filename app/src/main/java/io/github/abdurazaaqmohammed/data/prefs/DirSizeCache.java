@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.data.prefs;
 
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.text.AppGson;
 
 import android.content.Context;
@@ -24,7 +25,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -77,11 +77,7 @@ public final class DirSizeCache {
 
     private static final AtomicBoolean loaded = new AtomicBoolean(false);
     private static final AtomicBoolean dirty = new AtomicBoolean(false);
-    private static final ExecutorService io = Executors.newSingleThreadExecutor(r -> {
-        Thread t = new Thread(r, "dir-size-cache-io");
-        t.setDaemon(true);
-        return t;
-    });
+    private static final ExecutorService io = AppExecutors.io();
     private static final AtomicBoolean saveQueued = new AtomicBoolean(false);
 
     private DirSizeCache() {
