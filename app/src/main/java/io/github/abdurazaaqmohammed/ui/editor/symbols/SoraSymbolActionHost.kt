@@ -14,11 +14,12 @@ import io.github.rosemoe.sora.widget.CodeEditor
 import io.github.rosemoe.sora.widget.SelectionMovement
 
 /** Sora stays in the host app; the drawer library has no editor dependency. */
-class SoraSymbolActionHost(
+class SoraSymbolActionHost @JvmOverloads constructor(
     private val editor: CodeEditor,
     private val commentMarker: String,
     private val onOpenManager: Runnable,
-    private val customAction: CustomAction
+    private val customAction: CustomAction,
+    private val historyCommand: ((String) -> Boolean)? = null
 ) : SymbolActionHost {
     fun interface CustomAction {
         fun execute(id: Int, text: String?, secondText: String?, options: String?): Boolean
@@ -125,8 +126,14 @@ class SoraSymbolActionHost(
         textActions.execute(SymbolActionId("builtin", commandId), document, effectivePayload)?.let { return it }
         if (!editor.isEditable && commandId !in setOf("select_all", "selection.selectAll")) return false
         when (commandId) {
-            "undo", "history.undo" -> if (editor.canUndo()) editor.undo() else return false
-            "redo", "history.redo" -> if (editor.canRedo()) editor.redo() else return false
+            "undo", "history.undo" -> {
+                historyCommand?.let { return it(commandId) }
+                if (editor.canUndo()) editor.undo() else return false
+            }
+            "redo", "history.redo" -> {
+                historyCommand?.let { return it(commandId) }
+                if (editor.canRedo()) editor.redo() else return false
+            }
             "select_all", "selection.selectAll" -> editor.selectAll()
             "indent", "editor.indent" -> editor.indentOrCommitTab()
             "unindent", "editor.unindent" -> editor.unindentSelection()
